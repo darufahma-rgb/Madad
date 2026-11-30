@@ -1,0 +1,4 @@
+/* Contoh tetap untuk cuplikan Majelis Waris di landing page (mayit laki-laki). Disalin dari hasil mesin hitung;
+   scripts/mawaris.test.mjs memastikan isinya tetap sama dengan mesin. Mesin hitungnya sendiri tidak dikirim ke browser. */
+export const MAWARIS_DEMO_INPUT = { deceased: 'm', heirs: { wife: 1, son: 1, daughter: 1, father: 1, fullBrother: 1, fullUncle: 1 } };
+export const MAWARIS_DEMO = {"ashl": 24, "rows": [{"id": "wife", "status": "fard", "shareLabel": "1/8", "blockedBy": null}, {"id": "son", "status": "asabah", "shareLabel": "'Ashabah bil ghair", "blockedBy": null}, {"id": "daughter", "status": "asabah", "shareLabel": "'Ashabah bil ghair", "blockedBy": null}, {"id": "father", "status": "fard", "shareLabel": "1/6", "blockedBy": null}, {"id": "fullBrother", "status": "mahjub", "shareLabel": "Mahjub", "blockedBy": "son"}, {"id": "fullUncle", "status": "mahjub", "shareLabel": "Mahjub", "blockedBy": "son"}]};

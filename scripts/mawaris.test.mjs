@@ -131,3 +131,60 @@ test('kakek bersama saudara belum didukung, tidak ditebak', () => {
   // Saudara seibu terhalang kakek, jadi kasus ini tetap bisa dihitung.
   assert.equal(hitungWaris({ deceased: 'm', heirs: { grandfather: 1, matBrother: 1 } }).supported, true);
 });
+
+/* ── Hitungan berbayar token (api/_lib/mawaris.js) ── */
+import { hitungBerbayar, MAWARIS_TOKENS } from '../api/_lib/mawaris.js';
+const fakeTokens = (balance, { on = true, chargeFails = false } = {}) => {
+  const log = [];
+  return {
+    log, get balance() { return balance; },
+    tokensOn: async () => on, ensureGrants: async () => {},
+    tokenState: async () => ({ balance, granted: balance }),
+    chargeTokens: async (code, amount, reason) => { if (chargeFails) return null; balance -= amount; log.push([code, amount, reason]); return { balance, granted: 0 }; },
+  };
+};
+const anggota = { code: 'TQ1', status: 'active', tier: 'free' };
+
+test('mawaris berbayar: memotong token dan mengembalikan hasil', async () => {
+  const t = fakeTokens(250);
+  const r = await hitungBerbayar(anggota, { deceased: 'f', heirs: { husband: 1, son: 1 } }, t);
+  assert.equal(r.ok, true); assert.equal(r.cost, MAWARIS_TOKENS); assert.equal(r.balance, 150);
+  assert.deepEqual(t.log, [['TQ1', MAWARIS_TOKENS, 'spend:mawaris']]);
+  assert.equal(fracText(r.result.rows[0].total), '1/4');
+});
+test('mawaris berbayar: saldo kurang → ditolak tanpa hasil dan tanpa potongan', async () => {
+  const t = fakeTokens(MAWARIS_TOKENS - 1);
+  const r = await hitungBerbayar(anggota, { deceased: 'm', heirs: { son: 1 } }, t);
+  assert.equal(r.ok, false); assert.equal(r.status, 'no_tokens'); assert.equal(r.result, undefined); assert.equal(t.log.length, 0);
+});
+test('mawaris berbayar: tanpa akun aktif ditolak', async () => {
+  assert.equal((await hitungBerbayar(null, { heirs: { son: 1 } }, fakeTokens(999))).status, 'no_member');
+  assert.equal((await hitungBerbayar({ code: 'X', status: 'inactive' }, { heirs: { son: 1 } }, fakeTokens(999))).status, 'no_member');
+});
+test('mawaris berbayar: kasus yang belum didukung dan susunan kosong tidak dipotong', async () => {
+  const t = fakeTokens(500);
+  const r = await hitungBerbayar(anggota, { deceased: 'm', heirs: { grandfather: 1, fullBrother: 1 } }, t);
+  assert.equal(r.ok, true); assert.equal(r.result.supported, false); assert.equal(r.cost, 0);
+  assert.equal((await hitungBerbayar(anggota, { heirs: {} }, t)).cost, 0);
+  assert.equal(t.log.length, 0);
+});
+test('mawaris berbayar: potongan gagal → hasil tidak diberikan', async () => {
+  const r = await hitungBerbayar(anggota, { heirs: { son: 1 } }, fakeTokens(500, { chargeFails: true }));
+  assert.equal(r.ok, false); assert.equal(r.status, 'unavailable'); assert.equal(r.result, undefined);
+});
+test('mawaris berbayar: aturan sisa yang satunya ikut dikirim, sekali potong', async () => {
+  const t = fakeTokens(500);
+  const r = await hitungBerbayar(anggota, { deceased: 'm', heirs: { mother: 1, daughter: 1 } }, t);
+  assert.equal(r.result.radd, true); assert.equal(r.alt.radd, false); assert.equal(fracText(r.alt.baitulMal), '1/3');
+  assert.equal(t.log.length, 1);
+});
+test('mawaris berbayar: sistem token belum aktif → tidak tersedia', async () => {
+  assert.equal((await hitungBerbayar(anggota, { heirs: { son: 1 } }, fakeTokens(500, { on: false }))).status, 'unavailable');
+});
+
+test('contoh di landing page sama dengan hasil mesin', async () => {
+  const { MAWARIS_DEMO, MAWARIS_DEMO_INPUT } = await import('../src/mawaris-demo.js');
+  const r = hitungWaris(MAWARIS_DEMO_INPUT);
+  assert.equal(MAWARIS_DEMO.ashl, r.ashl);
+  assert.deepEqual(MAWARIS_DEMO.rows, r.rows.map(x => ({ id: x.id, status: x.status, shareLabel: x.shareLabel, blockedBy: x.blockedBy })));
+});

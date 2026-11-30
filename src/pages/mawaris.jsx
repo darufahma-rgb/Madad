@@ -1,5 +1,5 @@
-import React, { useState, useMemo, useRef, useLayoutEffect } from 'react';
-import { HEIRS, HEIR_BY_ID, hitungWaris, fracText } from '../mawaris-engine.js';
+import React, { useState, useRef, useLayoutEffect } from 'react';
+import { HEIRS, HEIR_BY_ID, fracText } from '../mawaris-engine.js';
 import { HeirSprite, HeirSpriteStyles, heirColor } from '../components/heir-sprites.jsx';
 /* Talqeeh — Majelis Waris: belajar mawaris lewat karakter, bukan diagram.
    Susun keluarga yang ditinggalkan → terlihat siapa yang mahjub, siapa mendapat berapa, dan kenapa.
@@ -57,6 +57,24 @@ const ribuan = (digits) => (digits ? Number(digits).toLocaleString('id-ID') : ''
 // Nama pendek untuk panggung; dua nenek tetap dibedakan.
 const shortName = (h) => h.id === 'grandmotherM' ? 'Nenek dari ibu' : h.id === 'grandmotherP' ? 'Nenek dari ayah' : h.label.replace(/ \(.*\)/, '');
 
+// Pesan saat hitungan ditolak: belum punya token, sesi habis, atau gangguan.
+const TokenProblem = ({ problem, cost }) => {
+  if (!problem) return null;
+  const noTokens = problem.status === 'no_tokens' || problem.status === 'no_member';
+  return (
+    <div className="mt-3 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2.5" data-problem={problem.status}>
+      <div className="text-xs text-ink leading-relaxed">
+        {problem.status === 'no_tokens' ? `Tokenmu tidak cukup. Sisa ${(problem.balance || 0).toLocaleString('id-ID')} token, butuh ${problem.cost || cost}.`
+          : problem.status === 'no_member' ? 'Akunmu belum aktif untuk memakai fitur ini.'
+          : problem.status === 'unauthenticated' ? 'Sesi login-mu habis. Muat ulang halaman, lalu masuk lagi.'
+          : problem.status === 'unavailable' ? 'Hitungan belum bisa dipakai sekarang. Tokenmu tidak dipotong. Coba lagi sebentar.'
+          : 'Ada gangguan. Tokenmu tidak dipotong. Cek koneksimu, lalu coba lagi.'}
+      </div>
+      {noTokens && <button onClick={() => navigate('/gabung')} className="btn btn-primary px-4 py-2 text-xs mt-2.5">Beli token</button>}
+    </div>
+  );
+};
+
 const MawarisPage = () => {
   const [deceased, setDeceased] = useState(PRESETS[0].deceased);
   const [heirs, setHeirs] = useState(PRESETS[0].heirs);
@@ -77,8 +95,39 @@ const MawarisPage = () => {
   const [checked, setChecked] = useState(false);
   const [openGroup, setOpenGroup] = useState('Keturunan');
 
-  const result = useMemo(() => hitungWaris({ deceased, heirs, sisa }), [deceased, heirs, sisa]);
-  const reveal = mode === 'jelajah' || checked;
+  /* Hitungan berbayar token: dijalankan di server (api/_lib/mawaris.js) dan memotong token per hitungan. Hasil
+     disimpan per susunan selama halaman terbuka, jadi membuka lagi susunan yang sama tidak dipotong dua kali. */
+  const auth = useAuth();
+  const [cache, setCache] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState(null); // { status, cost, balance }
+  const [cost, setCost] = useState(100);
+  const keyOf = (rule) => JSON.stringify([deceased, rule, HEIRS.map(h => heirs[h.id] || 0)]);
+  const result = cache[keyOf(sisa)] || null;
+  const reveal = !!result && (mode === 'jelajah' || checked);
+  const openLogin = () => {
+    try { sessionStorage.setItem('talqeeh_return_to', JSON.stringify({ path: '/mawaris', at: Date.now() })); } catch {}
+    window.dispatchEvent(new CustomEvent('talqeeh:open-login', { detail: { keepPlan: false } }));
+  };
+  // Mengembalikan true kalau hasil sudah tersedia.
+  const calc = async () => {
+    if (result) return true;
+    if (auth?.authStatus !== 'member') { openLogin(); return false; }
+    setBusy(true); setProblem(null);
+    try {
+      const r = await window.authFetch('/api/login?action=mawaris', { method: 'POST', body: JSON.stringify({ deceased, heirs, sisa }) });
+      const d = await r.json().catch(() => null);
+      if (d?.cost) setCost(d.cost);
+      if (d?.ok && d.result) {
+        setCache(c => ({ ...c, [keyOf(sisa)]: d.result, ...(d.alt ? { [keyOf(sisa === 'radd' ? 'baitulmal' : 'radd')]: d.alt } : {}) }));
+        window.refreshAiStatus?.();
+        return true;
+      }
+      setProblem({ status: d?.status || (r.status === 401 ? 'unauthenticated' : 'error'), cost: d?.cost, balance: d?.balance });
+    } catch { setProblem({ status: 'error' }); }
+    finally { setBusy(false); }
+    return false;
+  };
   const resetGuess = () => { setGuesses({}); setChecked(false); };
 
   const setCount = (id, n) => {
@@ -94,7 +143,7 @@ const MawarisPage = () => {
     load(others[Math.floor(Math.random() * others.length)]);
   };
 
-  const rows = result.supported ? result.rows : [];
+  const rows = result?.supported ? result.rows : [];
   const present = HEIRS.filter(h => (heirs[h.id] || 0) > 0 && !(h.id === 'husband' && deceased === 'm') && !(h.id === 'wife' && deceased === 'f'));
   const rowOf = (id) => rows.find(r => r.id === id);
   /* Harta peninggalan (tirkah) tidak sama dengan harta yang dibagi: biaya jenazah, utang, lalu wasiat (paling banyak
@@ -126,7 +175,7 @@ const MawarisPage = () => {
     return () => window.removeEventListener('resize', measure);
   }, [blockPairs, present.map(h => h.id).join(',')]);
   const score = checked ? rows.filter(r => guesses[r.id] === answerOf(r)).length : 0;
-  const allGuessed = rows.length > 0 && rows.every(r => guesses[r.id]);
+  const allGuessed = present.length > 0 && present.every(h => guesses[h.id]);
   const groups = [...new Set(HEIRS.map(h => h.group))];
 
   return (
@@ -222,7 +271,7 @@ const MawarisPage = () => {
                         <div key={h.id} className={`flex flex-col items-center text-center ${mahjub ? 'cursor-pointer' : ''}`}
                           onClick={mahjub ? () => setFocus(f => (f === h.id ? null : h.id)) : undefined}>
                           <div className={`min-h-[26px] mb-1 px-2 py-0.5 rounded-md text-[11px] font-bold leading-tight ${!reveal || !row ? 'text-[#b9c7bd] border border-dashed border-white/20' : mahjub ? 'bg-rose-600/90 text-white' : row.status === 'habis' ? 'bg-white/15 text-white' : 'bg-gold-500 text-black'}`}>
-                            {!result.supported ? '?' : reveal && row ? row.shareLabel : (guess || '?')}
+                            {reveal && row ? row.shareLabel : (mode === 'tebak' && guess) || '?'}
                           </div>
                           <div className="relative" data-heir={h.id}>
                             <PixelHeir id={h.id} size={72} dim={mahjub} bob/>
@@ -356,21 +405,16 @@ const MawarisPage = () => {
 
           {/* ── Hasil / Tebakan ── */}
           <div className="card-glass-strong p-4 md:p-6 lg:sticky lg:top-24 min-w-0">
-            {!result.supported ? (
-              <div>
-                <div className="text-sm font-semibold text-ink">Kasus ini belum bisa dihitung di sini</div>
-                <p className="text-sm text-ink-muted mt-2 leading-relaxed">{result.reason}</p>
-              </div>
-            ) : rows.length === 0 ? (
+            {present.length === 0 ? (
               <p className="text-sm text-ink-muted">Hasil pembagian muncul di sini setelah ada ahli waris.</p>
             ) : mode === 'tebak' && !checked ? (
               <div>
                 <div className="text-sm font-semibold text-ink">Tebak dulu bagiannya</div>
                 <p className="text-xs text-ink-muted mt-1 leading-relaxed">Pilih bagian tiap ahli waris, baru periksa. Berpikir dulu membuat hafalanmu lebih melekat.</p>
                 <div className="mt-4 space-y-3">
-                  {rows.map(r => (
+                  {present.map(r => (
                     <div key={r.id}>
-                      <div className="text-xs text-ink mb-1.5">{HEIR_BY_ID[r.id].label}{r.count > 1 ? ` ×${r.count}` : ''}</div>
+                      <div className="text-xs text-ink mb-1.5">{r.label}{heirs[r.id] > 1 ? ` ×${heirs[r.id]}` : ''}</div>
                       <div className="flex flex-wrap gap-1.5">
                         {GUESS_OPTIONS.map(o => (
                           <button key={o} onClick={() => setGuesses(g => ({ ...g, [r.id]: o }))} aria-pressed={guesses[r.id] === o}
@@ -382,9 +426,30 @@ const MawarisPage = () => {
                     </div>
                   ))}
                 </div>
-                <button onClick={() => setChecked(true)} disabled={!allGuessed} className="btn btn-primary w-full px-5 py-3 text-sm mt-5 disabled:opacity-50">
-                  {allGuessed ? 'Periksa jawaban' : 'Jawab semua dulu'}
+                <button onClick={async () => { if (await calc()) setChecked(true); }} disabled={!allGuessed || busy} className="btn btn-primary w-full px-5 py-3 text-sm mt-5 disabled:opacity-50" data-calc>
+                  {busy ? 'Memeriksa…' : !allGuessed ? 'Jawab semua dulu' : auth?.authStatus !== 'member' ? 'Masuk untuk memeriksa' : result ? 'Periksa jawaban' : `Periksa jawaban · ${cost} token`}
                 </button>
+                <TokenProblem problem={problem} cost={cost}/>
+              </div>
+            ) : !result ? (
+              <div data-paywall>
+                <div className="text-sm font-semibold text-ink">Hitung pembagiannya</div>
+                <p className="text-xs text-ink-muted mt-1.5 leading-relaxed">
+                  Susunan keluarganya sudah siap. Tekan tombol di bawah untuk melihat siapa yang mahjub, bagian tiap ahli waris, asal masalah, dan dasarnya.
+                </p>
+                <button onClick={calc} disabled={busy} className="btn btn-primary w-full px-5 py-3 text-sm mt-4 disabled:opacity-60" data-calc>
+                  {busy ? 'Menghitung…' : auth?.authStatus !== 'member' ? 'Masuk untuk menghitung' : `Hitung pembagian · ${cost} token`}
+                </button>
+                <p className="text-[11px] text-ink-soft mt-2.5 leading-relaxed">
+                  Majelis Waris dipakai dengan token Talqeeh: {cost} token per hitungan. Susunan yang sama tidak dipotong dua kali selama halaman ini terbuka.
+                </p>
+                <TokenProblem problem={problem} cost={cost}/>
+              </div>
+            ) : !result.supported ? (
+              <div>
+                <div className="text-sm font-semibold text-ink">Kasus ini belum bisa dihitung di sini</div>
+                <p className="text-sm text-ink-muted mt-2 leading-relaxed">{result.reason}</p>
+                <p className="text-xs text-ink-soft mt-2">Tokenmu tidak dipotong untuk kasus ini.</p>
               </div>
             ) : (
               <div>
