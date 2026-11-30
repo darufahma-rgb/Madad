@@ -26,7 +26,7 @@ const PixelGrave = () => (
 );
 
 const LEVELS = [
-  [1, 'Dasar'], [2, 'Siapa terhalang (hajb)'], [3, 'Penerima sisa (\'ashabah)'], [4, 'Harta kurang (\'aul) & kasus khusus'],
+  [1, 'Dasar'], [2, 'Siapa terhalang (hajb)'], [3, 'Penerima sisa (\'ashabah)'], [4, 'Harta kurang (\'aul) & kasus khusus'], [5, 'Kakek bersama saudara'],
 ];
 // Tiap kasus mengandaikan: hanya ahli waris ini yang ada, tidak ada penghalang waris, dan harta sudah bersih.
 /* estate = harta bersih contoh (rupiah) yang ikut terisi saat kasus dibuka. Delapan kasus bertanda * adalah kasus
@@ -53,9 +53,15 @@ const PRESETS = [
   { level: 4, name: 'Mubahalah (\'aul 6 ke 8)', deceased: 'f', estate: 80e6, heirs: { husband: 1, mother: 1, fullSister: 1 } },
   { level: 4, name: 'Minbariyyah (\'aul 24 ke 27)', deceased: 'm', estate: 270e6, heirs: { wife: 1, daughter: 2, father: 1, mother: 1 } },
   { level: 4, name: 'Musytarakah', deceased: 'f', estate: 120e6, heirs: { husband: 1, mother: 1, matBrother: 2, fullBrother: 2 } },
+  { level: 5, name: 'Kakek dan satu saudara', deceased: 'm', estate: 100e6, heirs: { grandfather: 1, fullBrother: 1 } },
+  { level: 5, name: 'Kakek dan tiga saudara', deceased: 'm', estate: 90e6, heirs: { grandfather: 1, fullBrother: 3 } },
+  { level: 5, name: 'Kharqa\'', deceased: 'm', estate: 90e6, heirs: { mother: 1, grandfather: 1, fullSister: 1 } },
+  { level: 5, name: 'Akdariyyah', deceased: 'f', estate: 270e6, heirs: { husband: 1, mother: 1, grandfather: 1, fullSister: 1 } },
+  { level: 5, name: 'Mu\'addah (\'Asyriyyah)', deceased: 'm', estate: 100e6, heirs: { grandfather: 1, fullSister: 1, patBrother: 1 } },
+  { level: 5, name: 'Mukhtasarah Zaid', deceased: 'm', estate: 540e6, heirs: { mother: 1, grandfather: 1, fullSister: 1, patBrother: 1, patSister: 1 } },
 ];
 
-const GUESS_OPTIONS = ['Mahjub', '1/2', '1/4', '1/8', '2/3', '1/3', '1/6', '\'Ashabah', '1/6 + sisa', '1/3 sisa', 'Berbagi 1/3'];
+const GUESS_OPTIONS = ['Mahjub', '1/2', '1/4', '1/8', '2/3', '1/3', '1/6', '\'Ashabah', '1/6 + sisa', '1/3 sisa', 'Berbagi 1/3', 'Muqasamah'];
 // Jawaban benar untuk satu baris hasil, dalam pilihan di atas.
 const answerOf = (row) => row.status === 'mahjub' ? 'Mahjub' : /^'Ashabah/.test(row.shareLabel) ? '\'Ashabah' : row.shareLabel;
 
@@ -75,7 +81,7 @@ const STATUS_PLAIN = {
 
 // Label untuk orang awam: istilah Arabnya tetap ada, artinya ditaruh di depan.
 const plainLabel = (label) => (/^'Ashabah/.test(label) ? `Sisa (${label.replace(/^'A/, "'a")})` : label === 'Mahjub' ? 'Terhalang (mahjub)' : label === '-' ? 'Tidak dapat' : OPTION_LABEL[label] || label);
-const OPTION_LABEL = { Mahjub: 'Terhalang (mahjub)', "'Ashabah": "Sisa ('ashabah)", '1/6 + sisa': '1/6 + sisa', '1/3 sisa': '1/3 dari sisa', 'Berbagi 1/3': 'Ikut berbagi 1/3' };
+const OPTION_LABEL = { Mahjub: 'Terhalang (mahjub)', "'Ashabah": "Sisa ('ashabah)", '1/6 + sisa': '1/6 + sisa', '1/3 sisa': '1/3 dari sisa', 'Berbagi 1/3': 'Ikut berbagi 1/3', Muqasamah: 'Muqasamah (berbagi dengan saudara)' };
 const statusPlain = (r) => /bil ghair/.test(r.shareLabel) ? 'Penerima sisa bersama saudara laki-lakinya: laki-laki dua bagian, perempuan satu bagian.'
   : /ma'al ghair/.test(r.shareLabel) ? 'Jadi penerima sisa karena mayit punya anak atau cucu perempuan.'
   : STATUS_PLAIN[r.status];
@@ -93,6 +99,7 @@ const GLOSSARY = [
   ['Asal masalah', 'Angka pembagi bersama. Harta dibayangkan sebagai sekian keping yang sama besar supaya semua pecahan bisa dihitung bulat.'],
   ['Tashih', 'Memecah keping jadi lebih kecil supaya tiap orang mendapat jumlah keping yang bulat. Nilai harta tidak berubah.'],
   ['\'Aul', 'Jumlah bagian pasti melebihi harta. Asal masalah dinaikkan, sehingga bagian semua orang berkurang sebanding.'],
+  ['Muqasamah', 'Kakek berbagi dengan saudara kandung atau seayah, dihitung seperti seorang saudara laki-laki. Dipakai selama itu lebih menguntungkan kakek.'],
   ['Radd', 'Kebalikan \'aul: masih ada sisa tetapi tidak ada penerima sisa, jadi sisa dikembalikan kepada penerima bagian pasti selain suami/istri.'],
 ];
 
@@ -545,7 +552,7 @@ const MawarisPage = () => {
                   {result.aul && <span className="px-2 py-0.5 rounded-md bg-rose-600/20 border border-rose-500/40 text-xs text-ink">'Aul menjadi {result.aul.to}</span>}
                   {result.base !== (result.aul ? result.aul.to : result.ashl) && <span className="px-2 py-0.5 rounded-md bg-white/10 border border-white/20 text-xs text-ink">Tashih menjadi {result.base}</span>}
                   {result.radd && <span className="px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/40 text-xs text-ink">Radd</span>}
-                  {result.specialCase && <span className="px-2 py-0.5 rounded-md bg-gold-500/15 border border-gold-500/40 text-xs text-ink">{result.specialCase === 'umariyyatain' ? 'Umariyyatain' : 'Musytarakah'}</span>}
+                  {result.specialCase && <span className="px-2 py-0.5 rounded-md bg-gold-500/15 border border-gold-500/40 text-xs text-ink">{{ umariyyatain: 'Umariyyatain', musytarakah: 'Musytarakah', akdariyyah: 'Akdariyyah' }[result.specialCase]}</span>}
                 </div>
 
                 <p className="mt-3 text-sm text-ink leading-relaxed" data-summary>
@@ -628,7 +635,7 @@ const MawarisPage = () => {
 
         <p className="mt-8 text-xs text-ink-soft leading-relaxed max-w-3xl">
           Alat belajar, bukan fatwa. Hitungan mengikuti mazhab Syafi'i dan dibuat dengan rumus pasti, bukan AI. Setiap kasus mengandaikan tidak ada
-          penghalang waris (pembunuhan, beda agama) dan semua ahli waris hidup saat pewaris wafat. Belum mencakup kakek bersama saudara, Akdariyyah,
+          penghalang waris (pembunuhan, beda agama) dan semua ahli waris hidup saat pewaris wafat. Belum mencakup
           munasakhat, janin, khuntsa, mafqud, dan dzawil arham. Untuk pembagian waris yang sebenarnya, rujuk ulama atau lembaga yang berwenang.
         </p>
       </div>
