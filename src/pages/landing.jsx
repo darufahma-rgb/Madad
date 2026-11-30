@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
+import { HEIR_BY_ID, hitungWaris } from '../mawaris-engine.js';
+import { HeirSprite, HeirSpriteStyles } from '../components/heir-sprites.jsx';
 /* Talqih — Landing page v6: hero premium 2-kolom, geometric bg */
 
 
@@ -1698,11 +1700,62 @@ const SubmitSoalBanner = () => (
 /* Urutan mengikuti alur keputusan pengunjung baru: fitur baru → apa itu Talqeeh → bukti isi (maddah, bank soal)
    → bukti sosial → paket (langkah gabung 1-2-3-4 ada di dalam section paket, tepat di samping tombol bayar).
    Kampanye sampingan (submit soal, hadiah) tidak menghalangi alur utama. */
+/* Majelis Waris: cuplikan fitur visual mawaris. Bagian di kartu dihitung mesin yang sama dengan halaman /mawaris,
+   jadi contoh di landing tidak bisa berbeda dari hasil aslinya. */
+const MAWARIS_DEMO = hitungWaris({ deceased: 'm', heirs: { wife: 1, son: 1, daughter: 1, father: 1, fullBrother: 1, fullUncle: 1 } });
+const MawarisSection = () => (
+  <section id="majelis-waris" className="section pt-0 scroll-mt-20" aria-labelledby="mawaris-heading">
+    <HeirSpriteStyles/>
+    <div className="container-x">
+      <div className="max-w-6xl mx-auto rounded-3xl border border-gold-400/20 p-5 sm:p-8 lg:p-12 overflow-hidden" style={{ background: 'radial-gradient(ellipse at top left,rgba(201,168,106,.12),transparent 60%),linear-gradient(135deg,#131a14,#0d1210)' }}>
+        <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
+          <Reveal>
+            <div className="inline-flex flex-wrap items-center gap-2 text-[11px] mb-5"><span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 text-emerald-200 px-3 py-1">Baru</span><span className="text-gold-200">Majelis Waris · Mazhab Syafi'i</span></div>
+            <h2 id="mawaris-heading" className="font-display text-3xl sm:text-4xl lg:text-5xl font-semibold text-ink leading-[1.12]">Mawaris bukan hafalan diagram.<br/><span className="text-gold-300">Lihat orangnya.</span></h2>
+            <p className="text-base text-ink-muted leading-relaxed mt-5">Susun keluarga yang ditinggalkan, lalu lihat siapa yang terhalang, siapa mendapat berapa, dan apa dasarnya. Hitungannya dari rumus faraidh, bukan tebakan AI.</p>
+            <div className="space-y-4 mt-6">
+              {[
+                ['01', 'Hajb yang kelihatan', 'Ahli waris yang mahjub meredup, dengan garis ke orang yang menghalanginya.'],
+                ['02', 'Bagian beserta alasannya', 'Furudh, \'ashabah, \'aul, dan tashih tampil dengan alasan dan dasar hukumnya.'],
+                ['03', 'Tebak dulu, baru dibuka', '17 kasus dalam 4 level. Jawab dulu bagiannya, lalu periksa.'],
+              ].map(([n, title, text]) => <div key={n} className="flex items-start gap-3"><span className="text-[11px] text-gold-300 border border-gold-300/20 rounded-lg w-8 h-8 shrink-0 flex items-center justify-center">{n}</span><div><h3 className="text-sm font-semibold text-ink">{title}</h3><p className="text-sm text-ink-muted leading-relaxed mt-0.5">{text}</p></div></div>)}
+            </div>
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <button onClick={() => navigate('/mawaris')} className="btn btn-primary px-6 py-3 text-sm">Coba Majelis Waris <Icon name="arrowRight" className="w-4 h-4"/></button>
+              <span className="text-xs text-ink-soft">Gratis, tanpa login.</span>
+            </div>
+          </Reveal>
+          <Reveal>
+            <div className="rounded-2xl border border-white/10 p-4 sm:p-6 shadow-2xl" style={{ background: 'linear-gradient(180deg,#0c1a16,#10261f 60%,#1a2a1c)' }}>
+              <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3"><span className="text-sm font-medium text-[#f3ebda]">Seorang laki-laki wafat, meninggalkan:</span><span className="text-[10px] text-gold-200 rounded-full border border-gold-300/30 px-2.5 py-1 whitespace-nowrap">Asal masalah {MAWARIS_DEMO.ashl}</span></div>
+              <div className="mt-5 grid grid-cols-3 gap-x-2 gap-y-5">
+                {MAWARIS_DEMO.rows.map(r => {
+                  const h = HEIR_BY_ID[r.id], mahjub = r.status === 'mahjub';
+                  return (
+                    <div key={r.id} className="flex flex-col items-center text-center">
+                      <div className={`mb-1 px-2 py-0.5 rounded-md text-[11px] font-bold leading-tight ${mahjub ? 'bg-rose-600/90 text-white' : 'bg-gold-500 text-black'}`}>{r.shareLabel}</div>
+                      <HeirSprite id={r.id} group={h.group} size={68} dim={mahjub} bob/>
+                      <div className="mt-1 text-[11px] leading-tight text-[#e9e2d0]">{h.label.replace(/ \(.*\)/, '')}</div>
+                      {mahjub && <div className="text-[10px] leading-tight text-rose-300">oleh {HEIR_BY_ID[r.blockedBy].label.toLowerCase()}</div>}
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-[#b9c7bd] leading-relaxed mt-5">Alat belajar, bukan fatwa. Untuk pembagian waris yang sebenarnya, rujuk ulama atau lembaga yang berwenang.</p>
+            </div>
+          </Reveal>
+        </div>
+      </div>
+    </div>
+  </section>
+);
+
 const LandingPage = ({ onOpenLogin, onOpenJoin }) => (
   <div className="page-enter">
     <StyleInject/>
     <WorkshopBanner/>
     <LandingHero onOpenLogin={onOpenLogin} onOpenJoin={onOpenJoin}/>
+    <MawarisSection/>
     <ReferenceLibrarySection/>
     <LiveCaptionSection onOpenJoin={onOpenJoin}/>
     <TwoWaysSection/>
