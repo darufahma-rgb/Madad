@@ -52,6 +52,31 @@ const memberToSb = (member) => {
 /* ── Admin API Helpers (SEC-1, SEC-2) ── */
 const adminToken = () => sessionStorage.getItem('talqee_admin_token') || '';
 
+/* Token admin disimpan per tab (sessionStorage), jadi tautan admin yang dibuka di tab baru tidak membawanya.
+   Salinan dengan masa berlakunya disimpan di perangkat supaya tab baru tidak perlu PIN lagi selama token masih
+   berlaku. Kalau salinan yang dipulihkan ternyata ditolak server, salinan itu dibuang dan admin diminta login. */
+const ADMIN_TOKEN_COPY = 'talqee_admin_token_copy';
+const clearAdminSession = () => {
+  try { sessionStorage.removeItem('talqee_admin_token'); sessionStorage.removeItem('talqee_admin_restored'); localStorage.removeItem(ADMIN_TOKEN_COPY); } catch {}
+  setAdminLoggedIn(false);
+};
+const adminSessionReady = () => {
+  if (!isAdminLoggedIn()) return false;
+  if (adminToken()) return true;
+  try {
+    // Token tab ini sudah dihapus setelah dipulihkan = server menolaknya. Jangan dipulihkan lagi (bisa memuat ulang terus).
+    const rejected = sessionStorage.getItem('talqee_admin_restored') === '1';
+    const copy = JSON.parse(localStorage.getItem(ADMIN_TOKEN_COPY) || 'null');
+    if (!rejected && copy && copy.token && Date.parse(copy.expiresAt) > Date.now()) {
+      sessionStorage.setItem('talqee_admin_token', copy.token);
+      sessionStorage.setItem('talqee_admin_restored', '1');
+      return true;
+    }
+  } catch {}
+  clearAdminSession();
+  return false;
+};
+
 /* Tes sekali: apakah Mayar mengembalikan kode QRIS untuk tagihan metode QRIS (supaya QR bisa tampil langsung di Talqeeh).
    Membuat 1 tagihan uji Rp1.000 yang hangus 15 menit; hasilnya (jawaban mentah Mayar) bisa disalin untuk developer. */
 const MayarQrisProbe = () => {
@@ -87,8 +112,7 @@ const adminMembersAPI = async (action, code, row, extra = {}) => {
     body: JSON.stringify({ action, code, row, ...extra }),
   });
   if (r.status === 401) {
-    sessionStorage.removeItem('talqee_admin_token');
-    setAdminLoggedIn(false);
+    clearAdminSession();
     window.location.reload();
     throw new Error('Sesi expired, silakan login ulang');
   }
@@ -214,7 +238,7 @@ const ADMIN_TABS = [
 ];
 
 const AdminPage = () => {
-  const [loggedIn, setLoggedIn] = useState(isAdminLoggedIn());
+  const [loggedIn, setLoggedIn] = useState(adminSessionReady);
   // Tab bisa dibuka langsung lewat alamat, mis. /admin/workshop. Alamat ikut berubah saat tab diganti.
   const tabFromUrl = () => {
     const seg = (window.location.hash || '').replace(/^#/, '').split('?')[0].split('/')[2] || '';
@@ -296,7 +320,7 @@ const AdminPage = () => {
               </span>
             </div>
           </div>
-          <button onClick={() => { setAdminLoggedIn(false); setLoggedIn(false); }} className="px-3 py-1.5 rounded-lg text-sm text-ink-muted hover:text-rose-600 hover:bg-white/5 flex-shrink-0">
+          <button onClick={() => { clearAdminSession(); setLoggedIn(false); }} className="px-3 py-1.5 rounded-lg text-sm text-ink-muted hover:text-rose-600 hover:bg-white/5 flex-shrink-0">
             Logout
           </button>
         </div>
@@ -360,6 +384,8 @@ const AdminLogin = ({ onLogin }) => {
       const j = await r.json().catch(() => ({}));
       if (j.ok) {
         sessionStorage.setItem('talqee_admin_token', j.token);
+        sessionStorage.removeItem('talqee_admin_restored');
+        try { localStorage.setItem(ADMIN_TOKEN_COPY, JSON.stringify({ token: j.token, expiresAt: j.expiresAt })); } catch {}
         setAdminLoggedIn(true);
         onLogin();
       } else {
