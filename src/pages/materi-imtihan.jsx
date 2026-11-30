@@ -48,10 +48,10 @@ const Cards = ({ items }) => (
     ))}
   </div>
 );
-const Rows = ({ items, wide }) => (
+const Rows = ({ items, wide, tight }) => (
   <div>
     {items.map(([when, title, body], i) => (
-      <div key={title} className="mi-rise md:flex md:items-baseline gap-4 md:gap-10 py-2.5 md:py-4" style={{ borderTop: `1px solid ${C.line}`, animationDelay: `${i * 110}ms` }}>
+      <div key={title} className={`mi-rise md:flex md:items-baseline gap-4 md:gap-10 ${tight ? 'py-1.5 md:py-2.5' : 'py-2.5 md:py-4'}`} style={{ borderTop: `1px solid ${C.line}`, animationDelay: `${i * 110}ms` }}>
         {when && <div style={{ ...fs(12, 1.3, 23), color: C.emerald, width: wide ? undefined : 'clamp(96px, 13vw, 230px)' }} className="font-semibold flex-shrink-0">{when}</div>}
         <h3 style={{ ...fs(18, 2.1, 36), color: C.ink, lineHeight: 1.15, width: 'clamp(160px, 28vw, 520px)', letterSpacing: '-0.01em' }} className="font-display font-bold flex-shrink-0">{title}</h3>
         <p style={{ ...fs(14, 1.55, 26), color: C.muted, lineHeight: 1.45 }} className="flex-1 mt-0.5 md:mt-0">{body}</p>
@@ -61,6 +61,58 @@ const Rows = ({ items, wide }) => (
 );
 const Punch = ({ children }) => (
   <p style={{ ...fs(16, 1.8, 32), color: C.ink }} className="mt-4 md:mt-8 font-display font-bold">{children}</p>
+);
+
+// Satu putaran praktik: langkah di kiri, hasil yang diharapkan di kanan.
+const Practice = ({ minutes, steps, goal, tip }) => (
+  <div className="grid md:grid-cols-[1.35fr_1fr] gap-3 md:gap-6">
+    <div className="rounded-2xl p-4 md:p-7" style={{ background: C.glass, border: `1px solid ${C.line}` }}>
+      <div style={{ ...fs(11, 1.05, 17), color: C.goldSoft }} className="font-semibold uppercase tracking-widest mb-2 md:mb-4">Yang kamu lakukan</div>
+      {steps.map((t, i) => (
+        <div key={t} className="mi-rise flex items-start gap-3 md:gap-5 py-2 md:py-3" style={{ borderTop: i ? `1px solid ${C.line}` : 'none', animationDelay: `${i * 110}ms` }}>
+          <Chip>{i + 1}</Chip>
+          <p style={{ ...fs(15, 1.7, 29), color: C.ink, lineHeight: 1.4 }}>{t}</p>
+        </div>
+      ))}
+    </div>
+    <div className="flex flex-col gap-3 md:gap-5">
+      <div className="mi-rise rounded-2xl p-4 md:p-7" style={{ background: 'linear-gradient(135deg, rgba(62,207,142,0.16), rgba(62,207,142,0.04))', border: '1px solid rgba(62,207,142,0.35)', animationDelay: '200ms' }}>
+        <div className="flex items-center justify-between gap-3 mb-2 md:mb-3">
+          <span style={{ ...fs(11, 1.05, 17), color: C.emerald }} className="font-semibold uppercase tracking-widest">Hasilnya</span>
+          <span className="rounded-full px-3 py-1 font-bold" style={{ ...fs(12, 1.2, 20), background: C.emerald, color: '#0c0c0c' }}>{minutes} menit</span>
+        </div>
+        <p style={{ ...fs(15, 1.7, 29), color: C.ink, lineHeight: 1.4 }}>{goal}</p>
+      </div>
+      {tip && <p className="mi-rise" style={{ ...fs(13, 1.4, 23), color: C.muted, lineHeight: 1.5, animationDelay: '320ms' }}><b style={{ color: C.goldSoft }}>Ingat:</b> {tip}</p>}
+    </div>
+  </div>
+);
+// Prompt yang bisa disalin peserta dari HP masing-masing.
+const PromptList = ({ items }) => {
+  const [copied, setCopied] = useState(null);
+  const copy = async (text, i) => { try { await navigator.clipboard.writeText(text); setCopied(i); setTimeout(() => setCopied(null), 1500); } catch {} };
+  return (
+    <div>
+      {items.map(([use, text], i) => (
+        <div key={use} className="mi-rise flex items-start gap-2.5 md:gap-6 py-1.5 md:py-3" style={{ borderTop: `1px solid ${C.line}`, animationDelay: `${i * 90}ms` }}>
+          <div style={{ ...fs(11, 1.25, 22), color: C.emerald, width: 'clamp(62px, 11vw, 190px)' }} className="font-semibold flex-shrink-0 pt-0.5">{use}</div>
+          <p style={{ ...fs(12, 1.42, 25), color: C.ink, lineHeight: 1.38 }} className="flex-1">{text}</p>
+          <button onClick={() => copy(text, i)} className="rounded-full px-3 py-1 flex-shrink-0 font-semibold" style={{ ...fs(11, 1, 16), color: copied === i ? '#0c0c0c' : '#d4d4d4', background: copied === i ? C.emerald : C.glassStrong, border: `1px solid ${C.line}` }} data-copy>{copied === i ? 'Tersalin' : 'Salin'}</button>
+        </div>
+      ))}
+    </div>
+  );
+};
+// Slide cadangan tanya jawab: pertanyaan besar, lalu poin jawaban.
+const Answer = ({ points }) => (
+  <div>
+    {points.map(([head, text], i) => (
+      <div key={head} className="mi-rise md:flex md:items-baseline gap-4 md:gap-10 py-2.5 md:py-4" style={{ borderTop: `1px solid ${C.line}`, animationDelay: `${i * 110}ms` }}>
+        <h3 style={{ ...fs(17, 1.9, 32), color: C.ink, width: 'clamp(160px, 26vw, 470px)', letterSpacing: '-0.01em', lineHeight: 1.2 }} className="font-display font-bold flex-shrink-0">{head}</h3>
+        <p style={{ ...fs(14, 1.55, 26), color: C.muted, lineHeight: 1.45 }} className="flex-1 mt-0.5 md:mt-0">{text}</p>
+      </div>
+    ))}
+  </div>
 );
 
 /* ── Isi slide ── tone: 'emerald' | 'gold' | 'plain' (warna cahaya latar). notes = catatan pemateri. */
@@ -203,6 +255,19 @@ const SLIDES = [
       </div>
       <p style={{ ...fs(12, 1.25, 22), color: C.muted }} className="mt-3 md:mt-5">Label di kanan: peran AI di tiap langkah.</p>
     </>) },
+  { id: 'contoh', label: 'Contoh satu bab', tone: 'gold', notes: 'Ceritakan seperti kejadian nyata, pelan-pelan. Tekankan langkah 4: dua soal yang salah itu justru hasil terpenting malam itu. Babnya boleh diganti dengan bab yang sedang dipelajari peserta.',
+    body: () => (<>
+      <Eyebrow>Sesi 2 · Contoh nyata</Eyebrow>
+      <Title>Satu malam: <HL gold>mubtada’ dan khabar</HL></Title>
+      <Rows tight items={[
+        ['Langkah 1', 'Baca sendiri 20 menit', 'Ada satu bagian yang tidak paham: kapan khabar wajib didahulukan. Tandai bagian itu saja.'],
+        ['Langkah 2', 'Tanya bagian itu saja', 'Minta dijelaskan satu syarat demi satu syarat, masing-masing dengan satu contoh.'],
+        ['Langkah 3', 'Tulis talkhis lima baris', 'Dengan kata sendiri, kitab ditutup. Baru bandingkan dengan ringkasan AI: ternyata satu syarat terlewat.'],
+        ['Langkah 4', 'Kuis lima soal', 'Tanpa melihat catatan. Benar tiga, salah dua.'],
+        ['Langkah 5', 'Catat dua yang salah', 'Ulang besok pagi, lalu tiga hari lagi.'],
+      ]}/>
+      <p style={{ ...fs(14, 1.6, 28), color: C.ink }} className="mt-2 md:mt-5 font-display font-bold">Sekitar satu jam. Dua soal yang salah itulah <HL>hasil terpenting malam itu.</HL></p>
+    </>) },
   { id: 'tanya', label: 'Cara bertanya', tone: 'emerald', notes: 'Tunjukkan beda hasil antara “jelaskan bab ini” dan permintaan yang lengkap. Kalau sempat, peragakan langsung.',
     body: () => (<>
       <Eyebrow>Sesi 2 · Cara bertanya</Eyebrow>
@@ -216,6 +281,18 @@ const SLIDES = [
         <p style={{ ...fs(13, 1.45, 26), color: C.ink, lineHeight: 1.5 }}>“Aku mahasiswa tingkat dua Ushuluddin, sedang belajar bab hal dalam nahwu. Jelaskan syarat-syaratnya satu per satu, lalu uji aku dengan tiga soal sebelum lanjut.”</p>
       </div>
     </>) },
+  { id: 'prompt', label: 'Lima prompt siap salin', tone: 'plain', notes: 'Minta peserta membuka talqeeh.id/materi-imtihan di HP dan menekan Salin. Ganti bagian dalam kurung siku dengan maddah dan bab masing-masing.',
+    body: () => (<>
+      <Eyebrow>Sesi 2 · Siap salin</Eyebrow>
+      <Title>Lima prompt <HL>untuk lima keperluan</HL></Title>
+      <PromptList items={[
+        ['Memahami', 'Aku mahasiswa [tingkat] [fakultas], sedang belajar [bab] dari [kitab]. Jelaskan bagian [yang tidak kupahami] satu poin demi satu poin, tiap poin dengan satu contoh.'],
+        ['Diuji', 'Jangan jelaskan dulu. Uji aku tentang [bab] dengan lima soal, satu per satu. Tunggu jawabanku, lalu koreksi dan beri tahu bagian mana yang masih lemah.'],
+        ['Tahriri', 'Ini jawabanku untuk soal: [soal]. Jawabanku: [jawaban]. Nilai seperti duktur menilai tahriri: apa yang kurang, apa yang salah, dan bagaimana jawaban yang lengkap.'],
+        ['I’rab', 'Aku akan mengi’rab kalimat ini: [kalimat]. Jangan beri jawabannya. Periksa i’rabku kata demi kata, dan beri petunjuk kalau ada yang salah.'],
+        ['Merangkum', 'Ini talkhis yang kutulis sendiri tentang [bab]: [talkhis]. Bandingkan dengan materinya: poin apa yang terlewat atau keliru? Jangan tulis ulang talkhisnya.'],
+      ]}/>
+    </>) },
   { id: 'jadwal', label: 'Jadwal menuju hari-H', tone: 'plain', notes: 'Angka harinya bisa disesuaikan dengan jadwal imtihan masing-masing. Pesan utamanya: dicicil, dan berhenti menambah materi baru menjelang hari-H. Begadang merugikan dua kali: waktu menyimpan hafalan berkurang dan otak lambat saat ujian.',
     body: () => (<>
       <Eyebrow>Sesi 2 · Jadwal</Eyebrow>
@@ -226,6 +303,17 @@ const SLIDES = [
         ['H-3 sampai H-1', 'Berhenti menambah', 'Ulang ringkasan sendiri saja. Tidur cukup; begadang merugikan dua kali.'],
       ]}/>
       <p style={{ ...fs(16, 1.8, 32), color: C.ink }} className="mt-4 md:mt-8 font-display font-bold">Satu jam sehari selama sepuluh hari mengalahkan sepuluh jam dalam semalam.</p>
+    </>) },
+  { id: 'siap', label: 'Siapkan dulu', tone: 'gold', notes: 'Beri dua menit. Panitia pendamping berkeliling. Peserta yang sudah lunas mendapat token latihan otomatis; kalau ada yang tokennya belum masuk, minta ia membuka talqeeh.id/event sekali.',
+    body: () => (<>
+      <Eyebrow>Sesi 3 · Sebelum praktik</Eyebrow>
+      <Title>Tiga hal, <HL gold>dua menit</HL></Title>
+      <Cards items={[
+        ['01', 'Masuk ke talqeeh.id', 'Pakai akun Google yang dipakai mendaftar workshop.'],
+        ['02', 'Siapkan satu bab', 'PDF, foto halaman kitab, atau catatan. Pilih bab yang memang akan diujikan.'],
+        ['03', 'Token latihan sudah ada', 'Peserta workshop mendapat 5.000 token untuk praktik hari ini. Belum masuk? Buka talqeeh.id/event sekali.'],
+      ]}/>
+      <Punch>Tersangkut login atau koneksi? <HL>Angkat tangan,</HL> panitia akan datang.</Punch>
     </>) },
   { id: 'praktik', label: 'Praktik di Talqeeh', tone: 'emerald', notes: 'Minta peserta membuka talqeeh.id dan masuk dengan Google. Panitia pendamping berkeliling membantu yang tersangkut login atau koneksi. Kalau Wi-Fi lambat: demo dari layar, peserta mengikuti dari HP dengan data sendiri.',
     body: () => (<>
@@ -244,6 +332,46 @@ const SLIDES = [
           </div>
         ))}
       </div>
+    </>) },
+  { id: 'p1', label: 'Putaran 1 · Unggah materi', tone: 'plain', notes: 'Peragakan di layar lebih dulu, baru peserta mengikuti. Foto kitab yang miring atau gelap membuat hasilnya buruk; minta mereka memotret tegak dan terang.',
+    body: () => (<>
+      <Eyebrow>Sesi 3 · Putaran 1 dari 5</Eyebrow>
+      <Title>Unggah <HL>materimu</HL></Title>
+      <Practice minutes="10" goal="Bab muqarrar-mu sudah ada di AI Partner dan siap dipelajari."
+        steps={['Buka menu AI Partner, lalu buat materi baru.', 'Unggah PDF, foto halaman kitab, atau tempel teksnya.', 'Beri judul sesuai nama bab, lalu simpan.']}
+        tip="Cukup satu bab. Materi yang terlalu panjang justru membuat latihanmu tidak fokus."/>
+    </>) },
+  { id: 'p2', label: 'Putaran 2 · Pahami', tone: 'emerald', notes: 'Tekankan mode latihan i’rab: tebak dulu tiap kata, baru dibuka. Itu penerapan langsung dari “coba dulu, baru tanya”.',
+    body: () => (<>
+      <Eyebrow>Sesi 3 · Putaran 2 dari 5</Eyebrow>
+      <Title>Pahami, <HL>jangan hanya membaca</HL></Title>
+      <Practice minutes="15" goal="Kamu tahu bagian mana dari bab ini yang sudah paham dan mana yang belum."
+        steps={['Buka Ringkasan dan peta konsepnya. Baca sekilas, tandai yang asing.', 'Blok satu kalimat Arab yang sulit: lihat terjemah harfiyah dan terjemah bebasnya.', 'Buka i’rabnya dalam mode latihan: tebak kedudukan tiap kata dulu, baru buka jawabannya.']}
+        tip="Ringkasan dari AI bukan pengganti talkhis yang kamu tulis sendiri."/>
+    </>) },
+  { id: 'p3', label: 'Putaran 3 · Tutor mode guru', tone: 'gold', notes: 'Ini bukti nyata slide “AI yang memberi petunjuk”. Minta peserta memperhatikan bahwa AI tidak langsung menjawab. Kalau ada yang kesal karena tidak langsung dijawab, itu justru tandanya berhasil.',
+    body: () => (<>
+      <Eyebrow>Sesi 3 · Putaran 3 dari 5</Eyebrow>
+      <Title>Tutor <HL gold>mode guru</HL></Title>
+      <Practice minutes="15" goal="Satu bagian yang tadinya tidak paham kini bisa kamu jelaskan dengan kata sendiri."
+        steps={['Buka Tutor di materimu. Pastikan mode guru menyala.', 'Tanyakan satu hal yang tadi kamu tandai tidak paham.', 'Jawab “Giliranmu” dari AI. Coba dua kali sebelum menekan “Sudah coba, kasih jawabannya”.']}
+        tip="AI sengaja tidak langsung menjawab. Bagian yang terasa berat itulah yang membuatnya menempel."/>
+    </>) },
+  { id: 'p4', label: 'Putaran 4 · Uji diri', tone: 'emerald', notes: 'Putaran terpanjang. Beri tanda waktu tiap delapan menit. Arena Imtihan dipakai di akhir supaya suasana naik lagi.',
+    body: () => (<>
+      <Eyebrow>Sesi 3 · Putaran 4 dari 5</Eyebrow>
+      <Title>Uji diri, <HL>kitab ditutup</HL></Title>
+      <Practice minutes="25" goal="Kamu punya daftar soal yang salah: itulah bahan belajarmu malam ini."
+        steps={['Flashcard: jawab dalam hati dulu, baru balik kartunya.', 'Kuis: kerjakan tanpa melihat catatan, lalu catat soal yang salah.', 'Satu soal tahriri: tulis jawabanmu, minta dinilai AI. Kalau masih ada waktu, masuk Arena Imtihan.']}
+        tip="Jangan mengejar nilai sempurna. Yang dicari justru soal yang salah."/>
+    </>) },
+  { id: 'p5', label: 'Putaran 5 · Bonus Majelis Waris', tone: 'plain', notes: 'Cukup peragakan satu kasus dari layar, mis. Level 2 “Saudara terhalang ayah dan anak”. Hanya untuk yang sedang belajar faraidh; yang lain boleh melanjutkan putaran 4.',
+    body: () => (<>
+      <Eyebrow>Sesi 3 · Putaran 5 dari 5 · Bonus</Eyebrow>
+      <Title>Sedang belajar faraidh? <HL>Majelis Waris</HL></Title>
+      <Practice minutes="5" goal="Kamu melihat sendiri siapa yang mahjub, bagian tiap ahli waris, dan ta’lilnya dalam bahasa Arab."
+        steps={['Buka menu Majelis Waris, pilih satu kasus di Level 1 atau 2.', 'Tekan Hitung, lalu lihat keping saham dan bagian tiap orang.', 'Pindah ke mode Tebak dulu: jawab dulu bagiannya, baru periksa.']}
+        tip="Alat belajar, bukan fatwa. Untuk pembagian waris yang sebenarnya, rujuk ulama."/>
     </>) },
   { id: 'simulasi', label: 'Simulasi dan evaluasi', tone: 'gold', notes: 'Simulasi tanpa melihat catatan. Setelah itu minta tiap orang menulis komitmennya di kertas atau di HP, lalu dua-tiga orang membacakan.',
     body: () => (<>
@@ -270,6 +398,20 @@ const SLIDES = [
         ))}
       </div>
     </>) },
+  { id: 'pulang', label: 'Bawa pulang', tone: 'gold', notes: 'Minta peserta memotret slide ini atau menyimpan alamatnya. Semua slide, termasuk lima prompt, bisa dibuka lagi kapan saja.',
+    body: () => (<>
+      <Eyebrow>Penutup · Bawa pulang</Eyebrow>
+      <Title>Tiga hal untuk <HL gold>malam ini</HL></Title>
+      <Cards items={[
+        ['01', 'Alur lima langkah', 'Baca sendiri, pahami, rangkum sendiri, uji diri, ulang berjarak. Satu bab, satu jam.'],
+        ['02', 'Lima prompt', 'Memahami, diuji, tahriri, i’rab, merangkum. Tinggal salin dan ganti nama babnya.'],
+        ['03', 'Daftar soal yang salah', 'Dari simulasi tadi. Ulang besok pagi, lalu tiga hari lagi.'],
+      ]}/>
+      <div className="mt-4 md:mt-8 flex flex-wrap items-center gap-3">
+        <span className="rounded-full font-bold" style={{ ...fs(14, 1.5, 26), background: 'linear-gradient(135deg, #D4A017, #F0C040)', color: '#1a1a1a', padding: 'clamp(10px,1.1vw,18px) clamp(20px,2.2vw,36px)' }}>talqeeh.id/materi-imtihan</span>
+        <span style={{ ...fs(13, 1.3, 22), color: C.muted }}>Semua slide ini bisa dibuka lagi kapan saja.</span>
+      </div>
+    </>) },
   { id: 'penutup', label: 'Penutup', tone: 'emerald', notes: 'Tutup dengan doa dan ucapan terima kasih kepada HPIM dan panitia. Arahkan ke grup WhatsApp peserta untuk bahan dan pertanyaan lanjutan.',
     body: () => (<>
       <Eyebrow>Terima kasih</Eyebrow>
@@ -279,6 +421,36 @@ const SLIDES = [
         <span className="rounded-full font-bold" style={{ ...fs(14, 1.5, 26), background: 'linear-gradient(135deg, #D4A017, #F0C040)', color: '#1a1a1a', padding: 'clamp(10px,1.1vw,18px) clamp(20px,2.2vw,36px)' }}>talqeeh.id</span>
         <span style={{ ...fs(13, 1.3, 22), color: C.muted }}>Mulai malam ini, satu bab.</span>
       </div>
+    </>) },
+  { id: 'faq-berkah', label: 'Cadangan · Soal berkah', tone: 'gold', notes: 'Slide cadangan, dibuka hanya kalau ditanya. Jawab dengan tenang, jangan defensif. Akui bahwa kekhawatirannya wajar dan berangkat dari niat baik menjaga ilmu.',
+    body: () => (<>
+      <Eyebrow>Tanya jawab · Cadangan</Eyebrow>
+      <Title>“Belajar pakai AI, <HL gold>tidak mengurangi berkah?</HL>”</Title>
+      <Answer points={[
+        ['Alat bantu ilmu selalu ada', 'Kertas, percetakan, mu’jam, syarah, dan hasyiyah dulu juga hal baru. Semuanya memudahkan, dan ilmu tetap terjaga.'],
+        ['Berkah bukan dari sulitnya alat', 'Berkah datang dari niat, adab, kesungguhan, dan mengamalkan ilmu. Itu semua tetap harus kamu bawa sendiri.'],
+        ['Yang harus dijaga', 'Jangan sampai alat menggantikan mujahadah. Kalau AI membuatmu berhenti berpikir, di situ masalahnya, bukan pada alatnya.'],
+      ]}/>
+    </>) },
+  { id: 'faq-salah', label: 'Cadangan · Kalau AI salah', tone: 'plain', notes: 'Slide cadangan. Contoh yang bisa disebut: AI kadang mengarang nama kitab atau nomor hadis. Karena itu rujukan selalu dicek.',
+    body: () => (<>
+      <Eyebrow>Tanya jawab · Cadangan</Eyebrow>
+      <Title>“Kalau <HL>AI-nya salah</HL> bagaimana?”</Title>
+      <Answer points={[
+        ['AI memang bisa salah', 'Ia bisa keliru menjelaskan dan bisa mengarang rujukan. Anggap ia teman belajar yang pintar tetapi tidak maksum.'],
+        ['Kitab dan duktur hakimnya', 'Kalau penjelasan AI berbeda dengan muqarrar, muqarrar yang dipegang. Tanyakan ke duktur atau senior kalau ragu.'],
+        ['Mengecek itu bagian dari belajar', 'Membuka kitab untuk memastikan justru membuat materinya lebih menempel. Jangan dianggap beban tambahan.'],
+      ]}/>
+    </>) },
+  { id: 'faq-biaya', label: 'Cadangan · Soal biaya', tone: 'emerald', notes: 'Slide cadangan. Jawab apa adanya, jangan menjadi sesi jualan. Harga bisa berubah; arahkan ke halaman Paket untuk angka terbaru.',
+    body: () => (<>
+      <Eyebrow>Tanya jawab · Cadangan</Eyebrow>
+      <Title>“Pakai Talqeeh <HL>bayar berapa?</HL>”</Title>
+      <Answer points={[
+        ['Akun gratis', 'Masuk dengan Google sudah bisa mencoba: sebagian Library dan token coba untuk AI Partner.'],
+        ['Token, bukan langganan', 'Fitur AI memakai token yang dipotong sesuai pemakaian dan tidak hangus. Habis baru isi lagi.'],
+        ['Peserta hari ini', 'Sudah mendapat 5.000 token latihan. Harga paket terbaru ada di talqeeh.id, menu Paket.'],
+      ]}/>
     </>) },
 ];
 

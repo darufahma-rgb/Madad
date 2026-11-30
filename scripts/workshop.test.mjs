@@ -7,6 +7,7 @@ process.env.MAYAR_API_KEY = 'm';
 
 /* Tiruan Supabase (tabel event_registrations) dan Mayar di memori. */
 let rows = [], paidAtMayar = new Set(), mayarSeq = 0, tableReady = true, uid = 0;
+let tokensActive = false; const grants = new Map();
 const uuid = () => `00000000-0000-4000-8000-${String(++uid).padStart(12, '0')}`;
 const json = (status, body) => ({ ok: status < 400, status, json: async () => body, text: async () => JSON.stringify(body) });
 const inList = (v) => v.replace(/^in\.\(|\)$/g, '').split(',').map(x => x.replace(/"/g, ''));
@@ -24,6 +25,13 @@ const matches = (row, q) => {
 globalThis.fetch = async (url, opts = {}) => {
   const u = new URL(url), method = opts.method || 'GET', body = opts.body ? JSON.parse(opts.body) : null;
   if (u.host === 'sb.test') {
+    // Sistem token: setting aiTokensStart dan pemberian token (dicatat sekali per akun dan ref, seperti di database).
+    if (u.pathname.endsWith('/app_settings')) return json(200, tokensActive ? [{ key: 'aiTokensStart', value: '2026-01-01T00:00:00Z' }] : []);
+    if (u.pathname.endsWith('/rpc/grant_ai_tokens')) {
+      const k = `${body.p_code}|${body.p_ref}`;
+      if (!grants.has(k)) grants.set(k, body.p_amount);
+      return json(200, [{ balance: grants.get(k), granted: grants.get(k) }]);
+    }
     if (!tableReady) return json(404, { message: 'relation does not exist' });
     const q = [...u.searchParams];
     if (method === 'GET') return json(200, rows.filter(r => matches(r, q)).map(r => ({ ...r })));
@@ -187,4 +195,22 @@ test('tabel belum ada: tidak melempar galat dan webhook tidak terganggu', async 
   assert.equal((await reg(1)).status, 'not_ready');
   assert.equal(await W.matchWorkshopWebhook({ id: 'apa-saja-123', amount: 120000 }), null);
   assert.equal((await W.listRegistrations()).ready, false);
+});
+
+test('peserta lunas mendapat token latihan sekali, yang belum lunas tidak', async () => {
+  reset(); grants.clear(); tokensActive = true;
+  (await import('../api/_lib/tokens.js')).clearTokenCache();
+  at('2026-12-01T08:00:00Z');
+  const a = await reg(1), b = await reg(2);
+  assert.equal(grants.size, 0); // baru mendaftar, belum bayar
+  await W.setRegistrationStatus(a.registration.id, 'paid');
+  assert.deepEqual([...grants], [['MSR-1|workshop:menuju-imtihan', W.WORKSHOP.practiceTokens]]);
+  // Admin membuka daftar berkali-kali: tidak dobel, dan yang belum bayar tetap tidak dapat.
+  await W.listRegistrations(); await W.listRegistrations();
+  assert.equal(grants.size, 1);
+  // Lunas lewat Mayar (cek status) juga memberi token.
+  paidAtMayar.add(rows.find(r => r.id === b.registration.id).mayar_id);
+  await W.refreshRegistration(rows.find(r => r.id === b.registration.id));
+  assert.equal(grants.get('MSR-2|workshop:menuju-imtihan'), W.WORKSHOP.practiceTokens);
+  tokensActive = false; (await import('../api/_lib/tokens.js')).clearTokenCache();
 });

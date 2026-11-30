@@ -1,11 +1,13 @@
 /* Pendaftaran workshop "Menuju Imtihan: Belajar Efektif dengan AI" (halaman /event).
    - Pendaftar wajib login Google, jadi setiap pendaftar punya akun Talqeeh (akun gratis dibuat otomatis).
    - Bayar Rupiah lewat Mayar dan lunas otomatis. Bayar Pound Mesir dicatat menunggu, lalu ditandai lunas oleh admin.
-   - Tiket workshop TIDAK mengaktifkan Library atau AI Partner: tabelnya terpisah dari payment_checkouts.
+   - Tiket workshop TIDAK mengaktifkan Library: tabelnya terpisah dari payment_checkouts. Peserta yang lunas mendapat
+     token latihan (WORKSHOP.practiceTokens) sekali, supaya sesi praktik tidak terhenti karena token habis.
    - Kuota: kursi dipegang pendaftar lunas, dan pendaftar belum bayar selama HOLD_MS. Kalau penuh, pendaftaran ditutup.
    Tabel: migrations/event_registrations.sql. Selama tabel belum ada, semua fungsi mengembalikan "belum siap". */
 import { sbConfig, sbHeaders } from './member.js';
 import { mayarRequest, isPaidRequest, mayarConfigured, MayarError } from './payments.js';
+import { grantTokens, tokensOn } from './tokens.js';
 
 export const WORKSHOP = {
   slug: 'menuju-imtihan',
@@ -16,7 +18,23 @@ export const WORKSHOP = {
   closesAt: '2026-12-07T12:00:00Z',
   // Grup WhatsApp peserta. Hanya dikirim ke pendaftar yang SUDAH LUNAS (lihat publicRow), tidak pernah ke halaman publik.
   groupUrl: 'https://chat.whatsapp.com/HIuG5NRzFIACV1VXofRI5s',
+  // Token latihan untuk tiap peserta lunas, diberikan sekali per akun (1 token = $0,0001, jadi 5.000 token = paling banyak $0,50).
+  practiceTokens: 5000,
 };
+
+/* Beri token latihan kepada peserta yang sudah lunas. Aman dipanggil berulang: pemberian dicatat dengan ref unik per
+   akun, jadi tidak pernah dobel. Tidak pernah melempar error (pendaftaran tidak boleh gagal karena token). */
+export async function grantPracticeTokens(rows) {
+  try {
+    const paid = (Array.isArray(rows) ? rows : [rows]).filter(r => r && r.status === 'paid' && r.member_code);
+    if (!paid.length || !WORKSHOP.practiceTokens || !(await tokensOn())) return 0;
+    const done = await Promise.all(paid.map(r => grantTokens(r.member_code, WORKSHOP.practiceTokens, 'workshop', `workshop:${WORKSHOP.slug}`)));
+    return done.filter(Boolean).length;
+  } catch (err) {
+    console.warn('[workshop] token latihan gagal:', err.message);
+    return 0;
+  }
+}
 
 const HOLD_MS = 24 * 3600 * 1000;         // lama kursi dipegang pendaftar yang belum bayar
 const LINK_TTL_MS = 24 * 3600 * 1000;     // masa berlaku tautan bayar Mayar
@@ -154,6 +172,7 @@ export async function registerWorkshop({ user, member, name, whatsapp, currency,
 
 async function markPaid(row, via) {
   const claimed = await patch(row.id, { status: 'paid', paid_at: new Date().toISOString(), paid_via: via }, '&status=eq.pending');
+  if (claimed[0]) await grantPracticeTokens(claimed[0]);
   return claimed[0] || null;
 }
 
@@ -195,6 +214,8 @@ export async function listRegistrations() {
   const rows = await select(`event_slug=eq.${WORKSHOP.slug}&select=${FIELDS}&order=created_at.asc&limit=1000`);
   if (!rows) return { ready: false, rows: [], summary: null };
   const paid = rows.filter(r => r.status === 'paid');
+  // Admin membuka daftar peserta = semua yang lunas dipastikan sudah menerima token latihan (termasuk yang lunas sebelum fitur ini ada).
+  await grantPracticeTokens(paid);
   return {
     ready: true,
     rows: rows.map(r => ({ ...r, seat_held: holding(r) })),
@@ -227,5 +248,6 @@ export async function setRegistrationStatus(id, status, note) {
     : status === 'pending' ? { status, paid_at: null, paid_via: null, held_at: now }
       : { status, paid_at: null, paid_via: null };
   const [saved] = await patch(row.id, { ...body, ...(typeof note === 'string' ? { note: note.trim().slice(0, 200) } : {}) });
+  await grantPracticeTokens(saved);
   return { ok: true, row: { ...saved, seat_held: holding(saved) } };
 }
