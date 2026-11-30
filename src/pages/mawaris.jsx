@@ -63,6 +63,9 @@ const MawarisPage = () => {
   const [mode, setMode] = useState('jelajah');
   const [money, setMoney] = useState({ tirkah: '', jenazah: '', utang: '', wasiat: '' });
   const [cur, setCur] = useState('Rp');
+  // Barang peninggalan (rumah, tanah, kendaraan, emas…). Tiap barang wajib punya nilai supaya bisa dihitung.
+  const [items, setItems] = useState([]);
+  const setItem = (id, patch) => setItems(list => list.map(it => (it.id === id ? { ...it, ...patch } : it)));
   // Nominal per orang bisa pecahan; tampil paling banyak dua angka di belakang koma.
   const rupiah = (n) => cur + n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
   const [sisa, setSisa] = useState('radd');
@@ -97,12 +100,16 @@ const MawarisPage = () => {
   /* Harta peninggalan (tirkah) tidak sama dengan harta yang dibagi: biaya jenazah, utang, lalu wasiat (paling banyak
      sepertiga dari sisanya) dikeluarkan lebih dulu. */
   const num = (v) => Number(String(v).replace(/\D/g, '')) || 0;
-  const tirkah = num(money.tirkah);
+  const cash = num(money.tirkah);
+  const itemsTotal = items.reduce((sum, it) => sum + num(it.value), 0);
+  // Barang yang belum diberi nilai: nominal ditahan sampai nilainya diisi, supaya hasilnya tidak menyesatkan.
+  const unvalued = items.filter(it => !num(it.value));
+  const tirkah = cash + itemsTotal;
   const afterDebts = Math.max(0, tirkah - num(money.jenazah) - num(money.utang));
   const wasiatMax = Math.floor(afterDebts / 3);
   const wasiat = Math.min(num(money.wasiat), wasiatMax);
   const wasiatCapped = num(money.wasiat) > wasiatMax;
-  const estateNum = Math.max(0, afterDebts - wasiat);
+  const estateNum = unvalued.length ? 0 : Math.max(0, afterDebts - wasiat);
 
   // Garis dari ahli waris yang mahjub ke penghalangnya, supaya sebabnya terlihat, bukan hanya "tidak dapat".
   const blockPairs = reveal ? rows.filter(r => r.status === 'mahjub').map(r => `${r.id}>${r.blockedBy}`).join(',') : '';
@@ -288,7 +295,7 @@ const MawarisPage = () => {
               </div>
               <p className="text-xs text-ink-muted mt-1.5 leading-relaxed">Isi sesukamu. Harta tidak langsung dibagi: biaya jenazah, utang, lalu wasiat dikeluarkan lebih dulu.</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
-                {[['tirkah', 'Seluruh harta peninggalan'], ['jenazah', 'Biaya pengurusan jenazah'], ['utang', 'Utang mayit'], ['wasiat', 'Wasiat (maks. 1/3)']].map(([k, label]) => (
+                {[['tirkah', 'Uang (tunai, tabungan, piutang)'], ['jenazah', 'Biaya pengurusan jenazah'], ['utang', 'Utang mayit'], ['wasiat', 'Wasiat (maks. 1/3)']].map(([k, label]) => (
                   <label key={k} className={`block ${k === 'tirkah' ? 'col-span-2' : ''}`}>
                     <span className="text-[11px] text-ink-muted">{label}</span>
                     <input value={ribuan(money[k])} onChange={(e) => setMoney(m => ({ ...m, [k]: e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 15) }))} inputMode="numeric" placeholder="0" data-money={k}
@@ -296,9 +303,47 @@ const MawarisPage = () => {
                   </label>
                 ))}
               </div>
-              {tirkah > 0 ? (
+              <div className="mt-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-ink">Barang peninggalan</span>
+                  <button onClick={() => setItems(list => [...list, { id: Date.now() + Math.random(), name: '', value: '' }])} className="btn btn-ghost px-3 py-1.5 text-xs" data-add-item>
+                    + Tambah barang
+                  </button>
+                </div>
+                {items.length === 0
+                  ? <p className="mt-1.5 text-xs text-ink-soft">Rumah, tanah, kendaraan, emas, dan sejenisnya. Tiap barang perlu ditaksir nilainya.</p>
+                  : (
+                    <div className="mt-2 space-y-2">
+                      {items.map((it, i) => {
+                        const missing = !num(it.value);
+                        return (
+                          <div key={it.id} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-start" data-item>
+                            <input value={it.name} onChange={(e) => setItem(it.id, { name: e.target.value.slice(0, 40) })} placeholder={`Nama barang ${i + 1}`} aria-label={`Nama barang ${i + 1}`}
+                              className="w-full rounded-lg border border-white/12 bg-black/20 px-2.5 py-2 text-sm text-ink placeholder:text-ink-soft"/>
+                            <div>
+                              <input value={ribuan(it.value)} onChange={(e) => setItem(it.id, { value: e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 15) })} inputMode="numeric"
+                                placeholder="Nilai taksiran" aria-label={`Nilai ${it.name || 'barang ' + (i + 1)}`} aria-invalid={missing}
+                                className={`w-full rounded-lg border bg-black/20 px-2.5 py-2 text-sm text-ink placeholder:text-ink-soft ${missing ? 'border-amber-400/70' : 'border-white/12'}`}/>
+                              {missing && <div className="text-[11px] text-amber-300 mt-1">Nilainya wajib diisi.</div>}
+                            </div>
+                            <button onClick={() => setItems(list => list.filter(x => x.id !== it.id))} aria-label={`Hapus ${it.name || 'barang ' + (i + 1)}`}
+                              className="w-9 h-9 rounded-lg border border-white/12 text-ink-muted hover:text-rose-400 hover:border-rose-400/50">×</button>
+                          </div>
+                        );
+                      })}
+                      <p className="text-[11px] text-ink-soft leading-relaxed">Pakai nilai taksiran saat pembagian (harga pasar hari itu). Barang bisa dijual lalu dibagi, atau diambil satu ahli waris dengan mengganti selisihnya.</p>
+                    </div>
+                  )}
+              </div>
+              {unvalued.length > 0 ? (
+                <div className="mt-3 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2.5 text-xs text-ink leading-relaxed" data-unvalued>
+                  Nominal belum bisa dihitung: {unvalued.length} barang belum diberi nilai{unvalued.some(it => it.name) ? ` (${unvalued.filter(it => it.name).map(it => it.name).join(', ')})` : ''}. Isi nilainya, atau hapus barangnya.
+                </div>
+              ) : tirkah > 0 ? (
                 <div className="mt-3 rounded-lg border border-white/10 px-3 py-2.5 text-xs text-ink leading-relaxed">
-                  <div className="flex justify-between gap-3"><span className="text-ink-muted">Seluruh harta</span><span>{rupiah(tirkah)}</span></div>
+                  <div className="flex justify-between gap-3"><span className="text-ink-muted">Uang</span><span>{rupiah(cash)}</span></div>
+                  {items.map(it => <div key={it.id} className="flex justify-between gap-3"><span className="text-ink-muted truncate">{it.name || 'Barang tanpa nama'}</span><span>{rupiah(num(it.value))}</span></div>)}
+                  <div className="flex justify-between gap-3 mt-1 pt-1 border-t border-white/10"><span className="text-ink-muted">Seluruh tirkah</span><span>{rupiah(tirkah)}</span></div>
                   <div className="flex justify-between gap-3"><span className="text-ink-muted">Biaya jenazah dan utang</span><span>− {rupiah(tirkah - afterDebts)}</span></div>
                   <div className="flex justify-between gap-3"><span className="text-ink-muted">Wasiat</span><span>− {rupiah(wasiat)}</span></div>
                   <div className="flex justify-between gap-3 mt-1.5 pt-1.5 border-t border-white/10 font-semibold"><span>Dibagi kepada ahli waris</span><span className="text-emerald-300" data-estate>{rupiah(estateNum)}</span></div>
