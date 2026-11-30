@@ -300,8 +300,46 @@ export function hitungWaris(input) {
   else if (base !== before) steps.push(`Supaya tiap orang mendapat saham bulat, pembagian dihitung dari ${base} saham.`);
   steps.push(`Hasil: ${rows.filter(r => r.total.n).map(r => `${name(r.id)}${r.count > 1 ? ` (${r.count} orang)` : ''} ${r.siham * r.count}/${base}`).join(', ')}.`);
 
+  /* ── 7. Tahap keping saham untuk animasi: harta dibayangkan sebagai keping-keping yang sama besar ──
+     Tiap tahap: { key, title, caption, slots (jumlah keping yang tersedia), coins: [{ ids, n, per?, count?, asabah?, sisa? }] }.
+     Jumlah n boleh melebihi slots: itulah 'aul (keping yang diminta lebih banyak daripada yang ada). */
+  const stages = [];
+  const asabahIds = asabah ? [asabah.males, asabah.females].filter(Boolean) : [];
+  const listNames = (ids) => ids.map(name).join(' dan ');
+  if (groups.length) {
+    const coins = groups.map(g => ({ ids: g.ids, n: (g.f.n * ashl) / g.f.d }));
+    const left = ashl - sihamFard;
+    if (left > 0) coins.push(asabah && !musytarakah ? { ids: asabahIds, n: left, asabah: true } : { ids: [], n: left, sisa: true });
+    stages.push({
+      key: 'ashl', slots: ashl, coins, title: `Asal masalah ${ashl}`,
+      caption: `Harta dibayangkan sebagai ${ashl} keping yang sama besar. Penerima bagian pasti mengambil kepingnya lebih dulu`
+        + (aul ? `. Tetapi keping yang diminta ${aul.to} buah, padahal yang ada hanya ${ashl}: kurang ${aul.to - ashl}.`
+          : left > 0 && asabah && !musytarakah ? `, lalu ${left} keping sisanya untuk ${listNames(asabahIds)} sebagai penerima sisa.`
+          : left > 0 ? `. Masih tersisa ${left} keping yang belum punya pemilik.` : ', dan kepingnya pas habis.'),
+    });
+    if (aul) stages.push({
+      key: 'aul', slots: aul.to, coins, title: `'Aul: ${aul.from} menjadi ${aul.to}`,
+      caption: `Jalan keluarnya, harta dibagi menjadi ${aul.to} keping, bukan ${aul.from}. Jumlah keping tiap orang tetap, tetapi tiap keping jadi lebih kecil, sehingga bagian semua orang berkurang sebanding.`,
+    });
+  }
+  const finalCoins = rows.filter(r => r.total.n).map(r => ({ ids: [r.id], n: r.siham * r.count, per: r.siham, count: r.count }));
+  if (baitulMal.n) finalCoins.push({ ids: [], n: (baitulMal.n * base) / baitulMal.d, sisa: true });
+  const last = stages[stages.length - 1];
+  const alreadyFinal = last && last.slots === base && !radd && !musytarakah && last.coins.every(k => !k.sisa && k.ids.length === 1 && c[k.ids[0]] === 1);
+  if (!alreadyFinal) {
+    const factor = last && base % last.slots === 0 ? base / last.slots : 0;
+    stages.push({
+      key: radd ? 'radd' : musytarakah ? 'musytarakah' : factor > 1 ? 'tashih' : 'final', slots: base, coins: finalCoins,
+      title: radd ? `Radd: dibagi dari ${base} keping` : musytarakah ? 'Musytarakah: berbagi sepertiga' : factor > 1 ? `Tashih: ${last.slots} × ${factor} = ${base}` : `Pembagian akhir: ${base} keping`,
+      caption: radd ? 'Tidak ada penerima sisa, jadi keping yang tersisa dikembalikan kepada penerima bagian pasti selain suami/istri, sebanding dengan bagiannya.'
+        : musytarakah ? 'Keping sudah habis oleh bagian pasti. Dalam mazhab Syafi\'i, saudara kandung ikut berbagi keping sepertiga milik saudara seibu, dibagi rata per orang.'
+        : factor > 1 ? `Keping belum bisa dibagi rata per orang, jadi tiap keping dipecah menjadi ${factor}. Nilai harta tidak berubah, hanya kepingnya yang lebih kecil.`
+        : 'Keping dibagikan kepada tiap orang.',
+    });
+  }
+
   return {
-    supported: true, mazhab: 'syafii', rows, aul, radd, sisaApplies, baitulMal, base, specialCase, notes, steps,
+    supported: true, mazhab: 'syafii', rows, aul, radd, sisaApplies, baitulMal, base, specialCase, notes, steps, stages,
     ashl: ashl || (asabah ? (asabah.males ? c[asabah.males] * 2 : 0) + (asabah.females ? c[asabah.females] : 0) : 1),
   };
 }

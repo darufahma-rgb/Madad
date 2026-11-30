@@ -270,3 +270,26 @@ test('langkah hitungan menjelaskan asal masalah, sisa, dan tashih', () => {
   const aul = hitungWaris({ deceased: 'f', heirs: { husband: 1, fullSister: 2 } }).steps.join(' ');
   assert.match(aul, /'aul: asal masalah dinaikkan menjadi 7/);
 });
+
+test('tahap keping saham: tashih, \'aul, dan jumlah keping selalu pas di tahap akhir', () => {
+  const tahap = (deceased, heirs) => hitungWaris({ deceased, heirs }).stages;
+  const tashih = tahap('m', { wife: 1, son: 3 });
+  assert.deepEqual(tashih.map(x => [x.key, x.slots]), [['ashl', 8], ['tashih', 24]]);
+  assert.deepEqual(tashih[1].coins.map(k => [k.ids[0], k.n, k.per]), [['wife', 3, 3], ['son', 21, 7]]);
+  const aul = tahap('f', { husband: 1, fullSister: 2 });
+  assert.deepEqual(aul.map(x => [x.key, x.slots]), [['ashl', 6], ['aul', 7], ['final', 7]]);
+  assert.equal(aul[0].coins.reduce((n, k) => n + k.n, 0), 7); // diminta 7 dari 6 yang ada
+  assert.deepEqual(tahap('f', { husband: 1, son: 1 }).map(x => x.key), ['ashl']);
+  assert.deepEqual(tahap('m', { mother: 1, daughter: 1 }).map(x => x.key), ['ashl', 'radd']);
+  // Tahap akhir selalu membagi habis seluruh keping, untuk susunan apa pun.
+  let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const ids = ['husband', 'wife', 'son', 'daughter', 'sonSon', 'sonDaughter', 'father', 'mother', 'grandmotherM', 'fullBrother', 'fullSister', 'patSister', 'matBrother', 'fullUncle'];
+  for (let i = 0; i < 5000; i++) {
+    const heirs = {}; for (const id of ids) if (rnd() < 0.3) heirs[id] = 1 + Math.floor(rnd() * 3);
+    const r = hitungWaris({ deceased: rnd() < 0.5 ? 'm' : 'f', heirs });
+    if (!r.rows.length) continue;
+    const akhir = r.stages[r.stages.length - 1];
+    assert.equal(akhir.coins.reduce((n, k) => n + k.n, 0), akhir.slots, JSON.stringify(heirs));
+    for (const st of r.stages) for (const k of st.coins) assert.ok(Number.isInteger(k.n) && k.n > 0, JSON.stringify(heirs));
+  }
+});
