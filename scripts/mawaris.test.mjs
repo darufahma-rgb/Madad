@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { hitungWaris, fracText } from '../src/mawaris-engine.js';
+
+// Ringkas hasil jadi { id: 'pecahan per kelompok' } supaya mudah dibandingkan dengan jawaban kitab.
+const bagi = (deceased, heirs) => {
+  const r = hitungWaris({ deceased, heirs });
+  assert.equal(r.supported, true);
+  const out = Object.fromEntries(r.rows.map(x => [x.id, x.status === 'mahjub' ? 'mahjub' : fracText(x.total)]));
+  // Seluruh harta harus habis terbagi (ditambah baitul mal bila ada).
+  const sum = r.rows.reduce((s, x) => s + x.total.n / x.total.d, 0) + r.baitulMal.n / r.baitulMal.d;
+  assert.ok(Math.abs(sum - 1) < 1e-9, `jumlah bagian ${sum}`);
+  return { out, r };
+};
+const cek = (nama, deceased, heirs, harap, extra) => test(nama, () => {
+  const { out, r } = bagi(deceased, heirs);
+  assert.deepEqual(out, harap);
+  extra?.(r);
+});
+
+cek('suami + anak laki-laki', 'f', { husband: 1, son: 1 }, { husband: '1/4', son: '3/4' });
+cek('istri + anak lk + anak pr (2:1)', 'm', { wife: 1, son: 1, daughter: 1 }, { wife: '1/8', son: '7/12', daughter: '7/24' });
+cek('Umariyyatain: suami, ibu, ayah', 'f', { husband: 1, mother: 1, father: 1 }, { husband: '1/2', mother: '1/6', father: '1/3' }, r => assert.equal(r.specialCase, 'umariyyatain'));
+cek('Umariyyatain: istri, ibu, ayah', 'm', { wife: 1, mother: 1, father: 1 }, { wife: '1/4', mother: '1/4', father: '1/2' }, r => assert.equal(r.ashl, 4));
+cek('suami, ibu, kakek: ibu tetap 1/3', 'f', { husband: 1, mother: 1, grandfather: 1 }, { husband: '1/2', mother: '1/3', grandfather: '1/6' });
+cek("'aul 6 ke 7: suami + 2 saudari kandung", 'f', { husband: 1, fullSister: 2 }, { husband: '3/7', fullSister: '4/7' }, r => assert.deepEqual(r.aul, { from: 6, to: 7 }));
+cek("Mubahalah ('aul 6 ke 8): suami, ibu, saudari kandung", 'f', { husband: 1, mother: 1, fullSister: 1 }, { husband: '3/8', mother: '1/4', fullSister: '3/8' }, r => assert.deepEqual(r.aul, { from: 6, to: 8 }));
+cek("'aul 6 ke 9", 'f', { husband: 1, mother: 1, fullSister: 1, patSister: 1, matSister: 1 }, { husband: '1/3', mother: '1/9', fullSister: '1/3', patSister: '1/9', matSister: '1/9' }, r => assert.deepEqual(r.aul, { from: 6, to: 9 }));
+cek("Minbariyyah ('aul 24 ke 27)", 'm', { wife: 1, daughter: 2, father: 1, mother: 1 }, { wife: '1/9', daughter: '16/27', father: '4/27', mother: '4/27' }, r => assert.deepEqual(r.aul, { from: 24, to: 27 }));
+cek('Musytarakah', 'f', { husband: 1, mother: 1, matBrother: 2, fullBrother: 2 }, { husband: '1/2', mother: '1/6', matBrother: '1/6', fullBrother: '1/6' }, r => assert.equal(r.specialCase, 'musytarakah'));
+cek('bukan Musytarakah kalau saudaranya seayah: gugur', 'f', { husband: 1, mother: 1, matBrother: 2, patBrother: 1 }, { husband: '1/2', mother: '1/6', matBrother: '1/3', patBrother: '0' });
+cek("anak pr, cucu pr, saudari kandung ('ashabah ma'al ghair)", 'm', { daughter: 1, sonDaughter: 1, fullSister: 1 }, { daughter: '1/2', sonDaughter: '1/6', fullSister: '1/3' });
+cek('2 anak pr menghalangi cucu pr; sisa di-radd', 'm', { daughter: 2, sonDaughter: 1 }, { daughter: '1', sonDaughter: 'mahjub' }, r => assert.equal(r.radd, true));
+cek("cucu lk menyelamatkan cucu pr ('ashabah bil ghair)", 'm', { daughter: 2, sonDaughter: 1, sonSon: 1 }, { daughter: '2/3', sonSon: '2/9', sonDaughter: '1/9' });
+cek('ayah + anak pr: 1/6 + sisa', 'm', { father: 1, daughter: 1 }, { daughter: '1/2', father: '1/2' });
+cek('ayah, ibu, anak lk', 'm', { father: 1, mother: 1, son: 1 }, { son: '2/3', father: '1/6', mother: '1/6' });
+cek('ibu 1/6 karena 2 saudara walau terhalang ayah', 'm', { father: 1, mother: 1, fullBrother: 2 }, { father: '5/6', mother: '1/6', fullBrother: 'mahjub' });
+cek('radd: saudari kandung, seayah, seibu', 'm', { fullSister: 1, patSister: 1, matBrother: 1 }, { fullSister: '3/5', patSister: '1/5', matBrother: '1/5' }, r => assert.equal(r.radd, true));
+cek('saudari kandung 1/2, seayah 1/6, paman sisa', 'm', { fullSister: 1, patSister: 1, fullUncle: 1 }, { fullSister: '1/2', patSister: '1/6', fullUncle: '1/3' });
+cek('2 saudari kandung menghalangi saudari seayah', 'm', { fullSister: 2, patSister: 1, fullUncle: 1 }, { fullSister: '2/3', patSister: 'mahjub', fullUncle: '1/3' });
+cek('saudara seayah menyelamatkan saudari seayah', 'm', { fullSister: 2, patSister: 1, patBrother: 1 }, { fullSister: '2/3', patBrother: '2/9', patSister: '1/9' });
+cek('dua nenek berbagi 1/6', 'm', { grandmotherM: 1, grandmotherP: 1, son: 1 }, { son: '5/6', grandmotherM: '1/12', grandmotherP: '1/12' });
+cek('ayah menghalangi nenek dari ayah saja', 'm', { father: 1, grandmotherM: 1, grandmotherP: 1 }, { father: '5/6', grandmotherM: '1/6', grandmotherP: 'mahjub' });
+cek('anak lk menghalangi saudara dan paman', 'm', { son: 1, fullBrother: 1, matSister: 1, fullUncle: 1 }, { son: '1', fullBrother: 'mahjub', matSister: 'mahjub', fullUncle: 'mahjub' });
+cek('anak pr menghalangi saudara seibu, bukan saudara kandung', 'm', { daughter: 1, matBrother: 1, fullBrother: 1 }, { daughter: '1/2', fullBrother: '1/2', matBrother: 'mahjub' });
+cek('saudara seayah menghalangi anak saudara kandung', 'm', { patBrother: 1, fullNephew: 1 }, { patBrother: '1', fullNephew: 'mahjub' });
+cek("saudari kandung 'ashabah ma'al ghair menghalangi saudara seayah", 'm', { daughter: 1, fullSister: 1, patBrother: 1 }, { daughter: '1/2', fullSister: '1/2', patBrother: 'mahjub' });
+cek('urutan rantai: anak paman kandung terhalang paman seayah', 'm', { patUncle: 1, fullCousin: 1, patCousin: 1 }, { patUncle: '1', fullCousin: 'mahjub', patCousin: 'mahjub' });
+cek('4 istri berbagi 1/4', 'm', { wife: 4, fullBrother: 1 }, { wife: '1/4', fullBrother: '3/4' }, r => assert.equal(fracText(r.rows.find(x => x.id === 'wife').each), '1/16'));
+cek('istri saja: sisa ke baitul mal', 'm', { wife: 1 }, { wife: '1/4' }, r => assert.equal(fracText(r.baitulMal), '3/4'));
+cek('anak pr saja: radd jadi seluruh harta', 'm', { daughter: 1 }, { daughter: '1' });
+cek('radd tidak untuk suami', 'f', { husband: 1, daughter: 1 }, { husband: '1/4', daughter: '3/4' });
+cek('suami tidak ikut kalau mayit laki-laki', 'm', { husband: 1, son: 1 }, { son: '1' });
+cek('cucu pr 2/3 tanpa anak', 'm', { sonDaughter: 2, fullBrother: 1 }, { sonDaughter: '2/3', fullBrother: '1/3' });
+cek('kakek seperti ayah', 'm', { grandfather: 1, daughter: 1, mother: 1 }, { daughter: '1/2', mother: '1/6', grandfather: '1/3' });
+cek('saham bulat per orang', 'm', { wife: 2, daughter: 3, fullBrother: 2 }, { wife: '1/8', daughter: '2/3', fullBrother: '5/24' }, r => {
+  for (const x of r.rows) assert.ok(Number.isInteger(x.siham), 'saham bulat');
+  assert.equal(r.rows.reduce((s, x) => s + x.siham * x.count, 0), r.base);
+});
+
+test('kakek bersama saudara belum didukung, tidak ditebak', () => {
+  assert.equal(hitungWaris({ deceased: 'm', heirs: { grandfather: 1, fullBrother: 1 } }).supported, false);
+  assert.equal(hitungWaris({ deceased: 'm', heirs: { grandfather: 1, patSister: 1, wife: 1 } }).supported, false);
+  // Saudara seibu terhalang kakek, jadi kasus ini tetap bisa dihitung.
+  assert.equal(hitungWaris({ deceased: 'm', heirs: { grandfather: 1, matBrother: 1 } }).supported, true);
+});
