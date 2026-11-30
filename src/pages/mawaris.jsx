@@ -103,7 +103,7 @@ const GLOSSARY = [
   ['Tashih', 'تصحيح المسألة', 'Memecah saham jadi lebih kecil supaya tiap orang mendapat jumlah saham yang bulat. Nilai harta tidak berubah.'],
   ['\'Aul', 'العَول', 'Jumlah bagian pasti melebihi harta. Asal masalah dinaikkan, sehingga bagian semua orang berkurang sebanding.'],
   ['Muqasamah', 'المقاسمة', 'Kakek berbagi dengan saudara kandung atau seayah, dihitung seperti seorang saudara laki-laki. Dipakai selama itu al-ahazhzh (paling menguntungkan) bagi kakek.'],
-  ['Munasakhat', 'المناسخات', 'Seorang ahli waris wafat sebelum harta dibagi. Tiap kematian dihitung sendiri: bagiannya dari kasus pertama menjadi peninggalannya di kasus kedua.'],
+  ['Munasakhat', 'المناسخات', 'Satu atau beberapa ahli waris wafat berurutan sebelum harta dibagi. Tiap kematian dihitung sendiri: seluruh hak orang yang wafat dari kasus-kasus sebelumnya menjadi peninggalannya.'],
   ['Radd', 'الرَّد', 'Kebalikan \'aul: masih ada sisa tetapi tidak ada penerima sisa, jadi sisa dikembalikan kepada penerima bagian pasti selain suami/istri.'],
 ];
 
@@ -154,11 +154,14 @@ const MawarisPage = () => {
   const [problem, setProblem] = useState(null); // { status, cost, balance }
   const [cost, setCost] = useState(100);
   const [trialNote, setTrialNote] = useState(false);
-  /* Munasakhat: seorang ahli waris wafat sebelum harta dibagi. Kasus pertama disimpan di `chain`, lalu halaman dipakai
+  /* Munasakhat bertingkat: beberapa ahli waris wafat berurutan sebelum harta dibagi. `chain.ledger` adalah daftar
+     pemegang hak sampai kasus sebelumnya; kasus yang sedang dibuka menambah atau menggabung ke daftar itu.
+     Keterangan lama: kasus pertama disimpan di `chain`, lalu halaman dipakai
      untuk kasus kedua (ahli waris orang yang wafat itu) dengan bagiannya sebagai harta. `same` = orang yang sama di
      dua kasus, dipilih pengguna (mis. saudara yang juga anak pewaris pertama). */
   const [chain, setChain] = useState(null);
   const [same, setSame] = useState({});
+  const [names, setNames] = useState({}); // nama orang yang diketik pengguna, per kunci pemegang hak
   const keyOf = (rule) => JSON.stringify([deceased, rule, HEIRS.map(h => heirs[h.id] || 0)]);
   const result = cache[keyOf(sisa)] || null;
   const reveal = !!result && (mode === 'jelajah' || checked);
@@ -195,26 +198,58 @@ const MawarisPage = () => {
   };
   // Membuka contoh kasus ikut mengisi harta contohnya (barang dan potongan dikosongkan) supaya nominalnya langsung terlihat.
   const load = (p) => {
-    setChain(null); setSame({});
+    setChain(null); setSame({}); setNames({});
     setDeceased(p.deceased); setHeirs(p.heirs); resetGuess();
     if (p.estate) { setMoney({ tirkah: String(p.estate), jenazah: '', utang: '', wasiat: '' }); setItems([]); setCur('Rp'); }
   };
+  const holderLabel = (id, n) => `${shortName(HEIR_BY_ID[id])} (kasus ${n})`;
+  const openCase = (label, amount, gender) => {
+    setSame({}); setDeceased(gender); setHeirs({}); resetGuess();
+    setMoney({ tirkah: String(Math.round(amount)), jenazah: '', utang: '', wasiat: '' }); setItems([]);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  // Kematian kedua: dimulai dari salah satu ahli waris kasus pertama.
   const startChain = (r, rowsNow, estate) => {
     const amount = (estate * r.each.n) / r.each.d;
     setChain({
-      back: { deceased, heirs, money, items, cur },
-      estate, wafat: r.id, amount,
-      first: rowsNow.filter(x => x.total.n > 0).map(x => ({ id: x.id, people: x.id === r.id ? x.count - 1 : x.count, each: (estate * x.each.n) / x.each.d })).filter(x => x.people > 0),
+      back: { deceased, heirs, money, items, cur }, estate, extra: 0, n: 2,
+      current: { label: holderLabel(r.id, 1), amount },
+      ledger: rowsNow.filter(x => x.total.n > 0).map(x => ({ key: `1:${x.id}`, label: holderLabel(x.id, 1), gender: HEIR_BY_ID[x.id].gender, people: x.id === r.id ? x.count - 1 : x.count, each: (estate * x.each.n) / x.each.d })).filter(x => x.people > 0),
     });
-    setSame({});
-    setDeceased(HEIR_BY_ID[r.id].gender); setHeirs({}); resetGuess();
-    setMoney({ tirkah: String(Math.round(amount)), jenazah: '', utang: '', wasiat: '' }); setItems([]);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setNames({});
+    openCase(holderLabel(r.id, 1), amount, HEIR_BY_ID[r.id].gender);
+  };
+  /* Pemegang hak saat ini: daftar dari kasus-kasus sebelumnya ditambah hasil kasus yang sedang dibuka. Orang yang sama
+     digabung bila pengguna menandainya dan jumlah orangnya satu di kedua sisi. */
+  const holdersNow = (rowsNow, estate) => {
+    if (!chain) return [];
+    const list = chain.ledger.map(h => ({ ...h }));
+    for (const x of rowsNow) {
+      if (!x.total.n || !(estate > 0)) continue;
+      const each = (estate * x.each.n) / x.each.d;
+      const target = same[x.id] && x.count === 1 ? list.find(h => h.key === same[x.id] && h.people === 1) : null;
+      if (target) { target.each += each; target.label = `${target.label} = ${shortName(HEIR_BY_ID[x.id]).toLowerCase()} (kasus ${chain.n})`; }
+      else list.push({ key: `${chain.n}:${x.id}`, label: holderLabel(x.id, chain.n), gender: HEIR_BY_ID[x.id].gender, people: x.count, each });
+    }
+    return list;
+  };
+  // Kematian berikutnya: salah satu pemegang hak wafat; seluruh haknya sampai saat ini menjadi peninggalannya.
+  const nextDeath = (key, rowsNow, estate) => {
+    const list = holdersNow(rowsNow, estate);
+    const h = list.find(x => x.key === key);
+    if (!h) return;
+    const label = names[h.key] || h.label;
+    setChain({
+      ...chain, n: chain.n + 1, extra: chain.extra + Math.max(0, estate - chain.current.amount),
+      current: { label, amount: h.each },
+      ledger: list.map(x => (x.key === key ? { ...x, people: x.people - 1 } : x)).filter(x => x.people > 0),
+    });
+    openCase(label, h.each, h.gender);
   };
   const endChain = () => {
     if (!chain) return;
     const b = chain.back;
-    setDeceased(b.deceased); setHeirs(b.heirs); setMoney(b.money); setItems(b.items); setCur(b.cur); setChain(null); setSame({}); resetGuess();
+    setDeceased(b.deceased); setHeirs(b.heirs); setMoney(b.money); setItems(b.items); setCur(b.cur); setChain(null); setSame({}); setNames({}); resetGuess();
   };
   const switchDeceased = (g) => { setDeceased(g); setHeirs(prev => ({ ...prev, husband: 0, wife: 0 })); resetGuess(); };
   const randomCase = () => {
@@ -337,12 +372,12 @@ const MawarisPage = () => {
           <div className="min-w-0">
             {chain && (
               <div className="mb-3 rounded-2xl border border-gold-500/40 bg-gold-500/10 px-4 py-3" data-chain>
-                <div className="text-sm font-semibold text-ink">Munasakhat · kasus kedua</div>
+                <div className="text-sm font-semibold text-ink">Munasakhat · kematian ke-{chain.n}</div>
                 <p className="text-xs text-ink-muted mt-1 leading-relaxed">
-                  {shortName(HEIR_BY_ID[chain.wafat])} wafat sebelum harta pewaris pertama dibagi. Bagiannya, {rupiah(chain.amount)}, sekarang menjadi peninggalannya.
+                  <b className="text-ink">{chain.current.label}</b> wafat sebelum harta dibagi. Seluruh haknya sampai saat ini, {rupiah(chain.current.amount)}, menjadi peninggalannya.
                   Susun ahli waris <b>orang yang wafat ini</b>, lalu hitung. Kalau ia punya harta lain, tambahkan di kartu harta.
                 </p>
-                <button onClick={endChain} className="mt-2 text-xs text-gold-300 hover:text-gold-200 underline underline-offset-2">Batalkan, kembali ke kasus pertama</button>
+                <button onClick={endChain} className="mt-2 text-xs text-gold-300 hover:text-gold-200 underline underline-offset-2">Batalkan munasakhat, kembali ke kasus pertama</button>
               </div>
             )}
             <div className="relative rounded-3xl border border-white/10 overflow-hidden"
@@ -648,48 +683,49 @@ const MawarisPage = () => {
                 </div>
 
                 {chain && estateNum > 0 && (() => {
-                  /* Rekap dua kematian: penerima kasus pertama (tanpa yang wafat) ditambah penerima kasus kedua. Orang yang
-                     sama di dua kasus digabung bila pengguna menandainya dan jumlah orangnya satu di kedua sisi. */
-                  const second = rows.filter(x => x.total.n > 0).map(x => ({ id: x.id, people: x.count, each: (estateNum * x.each.n) / x.each.d }));
-                  const merged = chain.first.map(f => ({ key: '1' + f.id, label: shortName(HEIR_BY_ID[f.id]) + ' (kasus pertama)', people: f.people, a: f.each, b: 0 }));
-                  for (const x of second) {
-                    const target = same[x.id] && x.people === 1 ? merged.find(m => m.key === '1' + same[x.id] && m.people === 1) : null;
-                    if (target) { target.b += x.each; target.label = `${shortName(HEIR_BY_ID[same[x.id]])} = ${shortName(HEIR_BY_ID[x.id]).toLowerCase()} di kasus kedua`; }
-                    else merged.push({ key: '2' + x.id, label: shortName(HEIR_BY_ID[x.id]) + ' (kasus kedua)', people: x.people, a: 0, b: x.each });
-                  }
-                  const total = merged.reduce((t, m) => t + (m.a + m.b) * m.people, 0) + (estateNum * result.baitulMal.n) / result.baitulMal.d;
-                  const candidates = chain.first.filter(f => f.people === 1);
+                  const list = holdersNow(rows, estateNum);
+                  const total = list.reduce((t, h) => t + h.each * h.people, 0) + (estateNum * result.baitulMal.n) / result.baitulMal.d;
+                  const candidates = chain.ledger.filter(h => h.people === 1);
+                  const singles = rows.filter(x => x.total.n > 0 && x.count === 1);
+                  const other = chain.extra + Math.max(0, estateNum - chain.current.amount);
                   return (
                     <div className="mt-4 rounded-xl border border-gold-500/40 bg-gold-500/10 px-3 py-3" data-rekap>
-                      <div className="text-sm font-semibold text-ink">Rekap dua kematian</div>
-                      {candidates.length > 0 && second.some(x => x.people === 1) && (
+                      <div className="text-sm font-semibold text-ink">Rekap {chain.n} kematian</div>
+                      {candidates.length > 0 && singles.length > 0 && (
                         <div className="mt-2 space-y-1.5">
-                          <div className="text-[11px] text-ink-muted">Ada orang yang sama di dua kasus? Tandai supaya bagiannya dijumlahkan.</div>
-                          {second.filter(x => x.people === 1).map(x => (
+                          <div className="text-[11px] text-ink-muted">Ada ahli waris di kasus ini yang juga sudah punya hak dari kasus sebelumnya? Tandai supaya bagiannya dijumlahkan.</div>
+                          {singles.map(x => (
                             <label key={x.id} className="flex items-center justify-between gap-2 text-xs text-ink">
-                              <span>{shortName(HEIR_BY_ID[x.id])} di kasus kedua adalah</span>
+                              <span>{shortName(HEIR_BY_ID[x.id])} di kasus ini adalah</span>
                               <select value={same[x.id] || ''} onChange={(e) => setSame(m => ({ ...m, [x.id]: e.target.value }))} data-same={x.id}
-                                className="rounded-md border border-white/15 bg-black/30 px-2 py-1 text-xs text-ink">
-                                <option value="">orang lain</option>
-                                {candidates.map(f => <option key={f.id} value={f.id}>{shortName(HEIR_BY_ID[f.id])} di kasus pertama</option>)}
+                                className="rounded-md border border-white/15 bg-black/30 px-2 py-1 text-xs text-ink max-w-[55%]">
+                                <option value="">orang baru</option>
+                                {candidates.map(h => <option key={h.key} value={h.key}>{names[h.key] || h.label}</option>)}
                               </select>
                             </label>
                           ))}
                         </div>
                       )}
-                      <div className="mt-3 space-y-1">
-                        {merged.map(m => (
-                          <div key={m.key} className="flex items-baseline justify-between gap-3 text-xs">
-                            <span className="text-ink-muted">{m.label}{m.people > 1 ? ` ×${m.people}` : ''}</span>
-                            <span className="text-ink text-right">{m.a > 0 && m.b > 0 ? `${rupiah(m.a)} + ${rupiah(m.b)} = ` : ''}<b>{rupiah(m.a + m.b)}</b>{m.people > 1 ? ' per orang' : ''}</span>
+                      <div className="mt-3 space-y-1.5">
+                        {list.map(h => (
+                          <div key={h.key} className="rounded-lg border border-white/10 px-2.5 py-2" data-holder={h.key}>
+                            <div className="flex items-baseline justify-between gap-3 text-xs">
+                              <input value={names[h.key] || ''} onChange={(e) => setNames(n => ({ ...n, [h.key]: e.target.value.slice(0, 30) }))} placeholder="Beri nama (opsional)" aria-label={`Nama untuk ${h.label}`}
+                                className="min-w-0 flex-1 bg-transparent text-ink font-semibold placeholder:text-ink-soft placeholder:font-normal outline-none"/>
+                              <b className="text-ink whitespace-nowrap">{rupiah(h.each)}{h.people > 1 ? ' per orang' : ''}</b>
+                            </div>
+                            <div className="text-[11px] text-ink-muted mt-0.5">{h.label}{h.people > 1 ? ` ×${h.people}` : ''}</div>
+                            <button onClick={() => nextDeath(h.key, rows, estateNum)} className="mt-1 text-[11px] text-gold-300 hover:text-gold-200 underline underline-offset-2" data-next-death={h.key}>
+                              {h.people > 1 ? 'Salah satunya' : 'Orang ini'} juga wafat sebelum harta dibagi? Lanjut kematian ke-{chain.n + 1}
+                            </button>
                           </div>
                         ))}
-                        <div className="flex items-baseline justify-between gap-3 text-xs pt-1.5 mt-1.5 border-t border-white/10 font-semibold">
+                        <div className="flex items-baseline justify-between gap-3 text-xs pt-1.5 font-semibold">
                           <span className="text-ink">Total terbagi</span><span className="text-emerald-300" data-rekap-total>{rupiah(total)}</span>
                         </div>
                       </div>
                       <p className="mt-2 text-[11px] text-ink-soft leading-relaxed">
-                        Harta pewaris pertama {rupiah(chain.estate)}{Math.abs(estateNum - chain.amount) > 0.5 ? `, ditambah harta lain orang yang wafat kedua ${rupiah(estateNum - chain.amount)}` : ''}. Tiap kematian dihitung sendiri; hak orang yang wafat kedua tidak hilang dan tidak dihitung dua kali.
+                        Harta pewaris pertama {rupiah(chain.estate)}{other > 0.5 ? `, ditambah harta lain orang yang wafat kemudian ${rupiah(other)}` : ''}. Tiap kematian dihitung sendiri; hak orang yang wafat tidak hilang dan tidak dihitung dua kali.
                       </p>
                     </div>
                   );

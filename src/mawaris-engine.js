@@ -665,3 +665,37 @@ export function hitungMunasakhat({ pertama, harta, wafat, kedua, hartaLain = 0, 
   const total = penerima.reduce((t, p) => t + p.total * p.jumlahOrang, 0) + sisa;
   return { ok: Math.abs(total - (harta + hartaLain)) < 0.005, pertama: r1, kedua: r2, bagianWafat, hartaKedua: harta2, penerima, total };
 }
+
+/* Munasakhat bertingkat: beberapa orang wafat berurutan sebelum harta pewaris pertama dibagi.
+   input: { harta, pertama: { deceased, heirs }, lanjutan: [{ wafat: kunci pemegang hak, kasus: { deceased, heirs },
+            sama: { [id ahli waris di kasus ini]: kunci pemegang hak yang sudah ada }, hartaLain }] }
+   Kunci pemegang hak: "<nomor kasus>:<id ahli waris>", mis. "1:fullSister".
+   Yang wafat membawa SELURUH haknya sampai saat itu (dari semua kasus sebelumnya) sebagai peninggalannya.
+   Kembalian: { ok, kasus: [hasil tiap kematian], harta: [harta tiap kematian], pemegang: [{ kunci, id, jumlahOrang, perOrang }], total }. */
+export function hitungMunasakhatBertingkat({ harta, pertama, lanjutan = [] }) {
+  const kali = (uang, f) => (uang * f.n) / f.d;
+  const kasus = [hitungWaris(pertama)], hartaKasus = [harta];
+  if (!kasus[0].supported) return { ok: false, status: 'invalid', kasus };
+  let pemegang = kasus[0].rows.filter(x => x.total.n).map(x => ({ kunci: `1:${x.id}`, id: x.id, jumlahOrang: x.count, perOrang: kali(harta, x.each) }));
+  let masuk = harta, sisa = kali(harta, kasus[0].baitulMal);
+  lanjutan.forEach((step, i) => {
+    const n = i + 2;
+    const mati = pemegang.find(p => p.kunci === step.wafat);
+    if (!mati) throw new Error(`Pemegang hak ${step.wafat} tidak ada pada kematian ke-${n}`);
+    const peninggalan = mati.perOrang + (step.hartaLain || 0);
+    masuk += step.hartaLain || 0;
+    pemegang = pemegang.map(p => (p === mati ? { ...p, jumlahOrang: p.jumlahOrang - 1 } : p)).filter(p => p.jumlahOrang > 0);
+    const r = hitungWaris(step.kasus);
+    kasus.push(r); hartaKasus.push(peninggalan);
+    sisa += kali(peninggalan, r.baitulMal);
+    for (const x of r.rows) {
+      if (!x.total.n) continue;
+      const bagian = kali(peninggalan, x.each);
+      const lama = step.sama?.[x.id] && x.count === 1 ? pemegang.find(p => p.kunci === step.sama[x.id] && p.jumlahOrang === 1) : null;
+      if (lama) lama.perOrang += bagian;
+      else pemegang.push({ kunci: `${n}:${x.id}`, id: x.id, jumlahOrang: x.count, perOrang: bagian });
+    }
+  });
+  const total = pemegang.reduce((t, p) => t + p.perOrang * p.jumlahOrang, 0) + sisa;
+  return { ok: Math.abs(total - masuk) < 0.005, kasus, harta: hartaKasus, pemegang, total };
+}

@@ -401,3 +401,31 @@ test('katalog aturan: tiap aturan punya pemicu, dasar, mazhab, dan versi', () =>
   assert.deepEqual(r.rows.map(x => x.rules[0]), ['FRD-ZAWJAH', 'ASB-NAFS', 'HJB-HIRMAN']);
   assert.equal(r.rows[0].dalilUrl, 'https://quran.com/4/12');
 });
+
+/* ── Munasakhat bertingkat ── */
+import { hitungMunasakhatBertingkat } from '../src/mawaris-engine.js';
+test('munasakhat tiga kematian yang berawal dari Akdariyyah: total tetap 405 juta', () => {
+  const m = hitungMunasakhatBertingkat({
+    harta: 405e6,
+    // Maryam: suami, ibu, kakek, saudari kandung; nenek dari ayah (istri kakek) mahjub oleh ibu.
+    pertama: { deceased: 'f', heirs: { husband: 1, mother: 1, grandfather: 1, fullSister: 1, grandmotherP: 1 } },
+    lanjutan: [
+      // Fatimah (saudari): suami, ibu yang sama, kakek yang sama, dua anak perempuan.
+      { wafat: '1:fullSister', kasus: { deceased: 'f', heirs: { husband: 1, mother: 1, grandfather: 1, daughter: 2, grandmotherP: 1 } }, sama: { mother: '1:mother', grandfather: '1:grandfather' } },
+      // Abdullah (kakek): istri dan anak laki-laki. Haknya dari dua kasus dijumlahkan dulu.
+      { wafat: '1:grandfather', kasus: { deceased: 'm', heirs: { wife: 1, son: 1 } } },
+    ],
+  });
+  assert.equal(m.ok, true); assert.equal(m.total, 405e6);
+  assert.deepEqual(m.harta, [405e6, 60e6, 128e6]);
+  assert.equal(m.kasus[0].specialCase, 'akdariyyah'); assert.deepEqual(m.kasus[1].aul, { from: 12, to: 15 });
+  assert.deepEqual(Object.fromEntries(m.pemegang.map(p => [p.kunci, p.perOrang])),
+    { '1:husband': 135e6, '1:mother': 98e6, '2:husband': 12e6, '2:daughter': 16e6, '3:wife': 16e6, '3:son': 112e6 });
+  assert.equal(m.pemegang.find(p => p.kunci === '2:daughter').jumlahOrang, 2);
+});
+test('munasakhat bertingkat cocok dengan versi dua kematian (MW-007) dan menolak kunci yang tidak ada', () => {
+  const m = hitungMunasakhatBertingkat({ harta: 240e6, pertama: { deceased: 'm', heirs: { wife: 1, son: 2 } },
+    lanjutan: [{ wafat: '1:son', kasus: { deceased: 'm', heirs: { wife: 1, daughter: 1, mother: 1, fullBrother: 1 } }, sama: { mother: '1:wife', fullBrother: '1:son' } }] });
+  assert.deepEqual(Object.fromEntries(m.pemegang.map(p => [p.kunci, p.perOrang])), { '1:wife': 47.5e6, '1:son': 126.875e6, '2:wife': 13.125e6, '2:daughter': 52.5e6 });
+  assert.throws(() => hitungMunasakhatBertingkat({ harta: 1, pertama: { deceased: 'm', heirs: { son: 1 } }, lanjutan: [{ wafat: '1:wife', kasus: { deceased: 'f', heirs: {} } }] }));
+});
