@@ -14,7 +14,7 @@ import { getWelcomeOffer, getOfferState, claimInstagramCoupon, COUPON_PROMPT } f
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
 import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
-import { workshopInfo, registerWorkshop, getMyRegistration, refreshRegistration, publicRegistration } from './_lib/workshop.js';
+import { workshopInfo, registerWorkshop, getMyRegistration, refreshRegistration, publicRegistration, grantPracticeTokens } from './_lib/workshop.js';
 import { hitungBerbayar } from './_lib/mawaris.js';
 
 // Identity comes from the Supabase (Google) access token. Existing members link their
@@ -345,6 +345,8 @@ async function handleEventMe(user, res) {
   if (row) {
     try { row = await refreshRegistration(row); } catch (err) { console.warn('[login:event-me]', err.message); }
   }
+  // Peserta lunas yang membuka halaman event dipastikan sudah menerima token latihannya.
+  await grantPracticeTokens(row);
   return res.status(200).json({ ok: true, ...info, registration: publicRegistration(row) });
 }
 
