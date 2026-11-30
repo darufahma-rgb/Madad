@@ -37,7 +37,7 @@ const Cards = ({ items, dark }) => (
 const Rows = ({ items, wide }) => (
   <div>
     {items.map(([when, title, body], i) => (
-      <div key={title} className="mi-rise md:flex md:items-baseline gap-4 md:gap-10 py-2.5 md:py-5" style={{ borderTop: `2px solid ${C.line}`, animationDelay: `${i * 110}ms` }}>
+      <div key={title} className="mi-rise md:flex md:items-baseline gap-4 md:gap-10 py-2.5 md:py-4" style={{ borderTop: `2px solid ${C.line}`, animationDelay: `${i * 110}ms` }}>
         {when && <div style={{ ...fs(12, 1.4, 25), color: C.goldText, width: wide ? undefined : 'clamp(96px, 13vw, 230px)' }} className="font-bold flex-shrink-0">{when}</div>}
         <h3 style={{ ...serif, ...fs(19, 2.3, 40), color: C.dark, lineHeight: 1.15, width: 'clamp(160px, 28vw, 520px)' }} className="font-semibold flex-shrink-0">{title}</h3>
         <p style={{ ...fs(14, 1.62, 28), color: C.muted, lineHeight: 1.45 }} className="flex-1 mt-0.5 md:mt-0">{body}</p>
