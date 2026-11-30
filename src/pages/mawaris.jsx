@@ -28,24 +28,30 @@ const LEVELS = [
   [1, 'Dasar'], [2, 'Hajb'], [3, '\'Ashabah'], [4, '\'Aul & kasus khusus'],
 ];
 // Tiap kasus mengandaikan: hanya ahli waris ini yang ada, tidak ada penghalang waris, dan harta sudah bersih.
+/* estate = harta bersih contoh (rupiah) yang ikut terisi saat kasus dibuka. Delapan kasus bertanda * adalah kasus
+   acuan dari dokumen logika hukum Talqeeh; jawabannya dikunci di scripts/mawaris.test.mjs sampai nominalnya. */
 const PRESETS = [
-  { level: 1, name: 'Suami dan anak laki-laki', deceased: 'f', heirs: { husband: 1, son: 1 } },
-  { level: 1, name: 'Anak laki-laki dan perempuan (2:1)', deceased: 'f', heirs: { husband: 1, son: 1, daughter: 1 } },
-  { level: 1, name: 'Istri dan tiga anak laki-laki (tashih)', deceased: 'm', heirs: { wife: 1, son: 3 } },
-  { level: 1, name: 'Ayah, ibu, anak perempuan', deceased: 'm', heirs: { wife: 1, father: 1, mother: 1, daughter: 1 } },
-  { level: 2, name: 'Siapa menghalangi siapa', deceased: 'm', heirs: { wife: 1, son: 1, father: 1, grandfather: 1, fullBrother: 1, matBrother: 1, fullUncle: 1 } },
-  { level: 2, name: 'Cucu perempuan terhalang', deceased: 'm', heirs: { daughter: 2, sonDaughter: 1, fullBrother: 1 } },
-  { level: 2, name: 'Dua nenek', deceased: 'm', heirs: { grandmotherM: 1, grandmotherP: 1, daughter: 1, patBrother: 1 } },
-  { level: 2, name: 'Ibu turun karena dua saudara', deceased: 'm', heirs: { mother: 1, father: 1, fullBrother: 2 } },
-  { level: 3, name: 'Cucu perempuan penyempurna 2/3', deceased: 'm', heirs: { daughter: 1, sonDaughter: 1, fullSister: 1 } },
-  { level: 3, name: 'Cucu laki-laki penyelamat', deceased: 'm', heirs: { daughter: 2, sonDaughter: 1, sonSon: 1 } },
-  { level: 3, name: 'Tiga macam saudari', deceased: 'm', heirs: { fullSister: 1, patSister: 1, matSister: 1, fullUncle: 1 } },
-  { level: 3, name: 'Sisa tanpa \'ashabah', deceased: 'm', heirs: { mother: 1, daughter: 1 } },
-  { level: 4, name: 'Umariyyatain', deceased: 'f', heirs: { husband: 1, mother: 1, father: 1 } },
-  { level: 4, name: '\'Aul 6 ke 7', deceased: 'f', heirs: { husband: 1, fullSister: 2 } },
-  { level: 4, name: 'Mubahalah (\'aul 6 ke 8)', deceased: 'f', heirs: { husband: 1, mother: 1, fullSister: 1 } },
-  { level: 4, name: 'Minbariyyah (\'aul 24 ke 27)', deceased: 'm', heirs: { wife: 1, daughter: 2, father: 1, mother: 1 } },
-  { level: 4, name: 'Musytarakah', deceased: 'f', heirs: { husband: 1, mother: 1, matBrother: 2, fullBrother: 2 } },
+  { level: 1, name: 'Istri, anak laki-laki, anak perempuan', deceased: 'm', estate: 120e6, heirs: { wife: 1, son: 1, daughter: 1 } },            // *1
+  { level: 1, name: 'Istri dan tiga anak laki-laki (tashih)', deceased: 'm', estate: 240e6, heirs: { wife: 1, son: 3 } },                         // *5
+  { level: 1, name: 'Istri, ayah, ibu, dan dua anak', deceased: 'm', estate: 144e6, heirs: { wife: 1, father: 1, mother: 1, son: 1, daughter: 1 } }, // *2
+  { level: 1, name: 'Suami dan anak laki-laki', deceased: 'f', estate: 80e6, heirs: { husband: 1, son: 1 } },
+  { level: 1, name: 'Ayah, ibu, anak perempuan', deceased: 'm', estate: 96e6, heirs: { wife: 1, father: 1, mother: 1, daughter: 1 } },
+  { level: 2, name: 'Saudara terhalang ayah dan anak', deceased: 'm', estate: 120e6, heirs: { father: 1, son: 1, fullBrother: 1 } },             // *3
+  { level: 2, name: 'Siapa menghalangi siapa', deceased: 'm', estate: 240e6, heirs: { wife: 1, son: 1, father: 1, grandfather: 1, fullBrother: 1, matBrother: 1, fullUncle: 1 } },
+  { level: 2, name: 'Cucu perempuan terhalang', deceased: 'm', estate: 90e6, heirs: { daughter: 2, sonDaughter: 1, fullBrother: 1 } },
+  { level: 2, name: 'Dua nenek', deceased: 'm', estate: 120e6, heirs: { grandmotherM: 1, grandmotherP: 1, daughter: 1, patBrother: 1 } },
+  { level: 2, name: 'Ibu turun karena dua saudara', deceased: 'm', estate: 60e6, heirs: { mother: 1, father: 1, fullBrother: 2 } },
+  { level: 3, name: 'Anak pr, cucu pr, saudari kandung', deceased: 'm', estate: 120e6, heirs: { daughter: 1, sonDaughter: 1, fullSister: 1 } },  // *4
+  { level: 3, name: 'Cucu laki-laki penyelamat', deceased: 'm', estate: 90e6, heirs: { daughter: 2, sonDaughter: 1, sonSon: 1 } },
+  { level: 3, name: 'Tiga macam saudari', deceased: 'm', estate: 60e6, heirs: { fullSister: 1, patSister: 1, matSister: 1, fullUncle: 1 } },
+  { level: 3, name: 'Sisa tanpa \'ashabah', deceased: 'm', estate: 80e6, heirs: { mother: 1, daughter: 1 } },
+  { level: 4, name: 'Umariyyatain: istri, ayah, ibu', deceased: 'm', estate: 120e6, heirs: { wife: 1, father: 1, mother: 1 } },                  // *7
+  { level: 4, name: 'Umariyyatain: suami, ayah, ibu', deceased: 'f', estate: 120e6, heirs: { husband: 1, mother: 1, father: 1 } },
+  { level: 4, name: '\'Aul 6 ke 7', deceased: 'f', estate: 70e6, heirs: { husband: 1, fullSister: 2 } },                                         // *6
+  { level: 4, name: '\'Aul 12 ke 15', deceased: 'f', estate: 150e6, heirs: { husband: 1, father: 1, mother: 1, daughter: 2 } },                  // *8
+  { level: 4, name: 'Mubahalah (\'aul 6 ke 8)', deceased: 'f', estate: 80e6, heirs: { husband: 1, mother: 1, fullSister: 1 } },
+  { level: 4, name: 'Minbariyyah (\'aul 24 ke 27)', deceased: 'm', estate: 270e6, heirs: { wife: 1, daughter: 2, father: 1, mother: 1 } },
+  { level: 4, name: 'Musytarakah', deceased: 'f', estate: 120e6, heirs: { husband: 1, mother: 1, matBrother: 2, fullBrother: 2 } },
 ];
 
 const GUESS_OPTIONS = ['Mahjub', '1/2', '1/4', '1/8', '2/3', '1/3', '1/6', '\'Ashabah', '1/6 + sisa', '1/3 sisa', 'Berbagi 1/3'];
@@ -80,7 +86,7 @@ const MawarisPage = () => {
   const [deceased, setDeceased] = useState(PRESETS[0].deceased);
   const [heirs, setHeirs] = useState(PRESETS[0].heirs);
   const [mode, setMode] = useState('jelajah');
-  const [money, setMoney] = useState({ tirkah: '', jenazah: '', utang: '', wasiat: '' });
+  const [money, setMoney] = useState({ tirkah: String(PRESETS[0].estate || ''), jenazah: '', utang: '', wasiat: '' });
   const [cur, setCur] = useState('Rp');
   // Barang peninggalan (rumah, tanah, kendaraan, emas…). Tiap barang wajib punya nilai supaya bisa dihitung.
   const [items, setItems] = useState([]);
@@ -138,7 +144,11 @@ const MawarisPage = () => {
     setHeirs(prev => ({ ...prev, [id]: Math.max(0, Math.min(max, n)) }));
     resetGuess();
   };
-  const load = (p) => { setDeceased(p.deceased); setHeirs(p.heirs); resetGuess(); };
+  // Membuka contoh kasus ikut mengisi harta contohnya (barang dan potongan dikosongkan) supaya nominalnya langsung terlihat.
+  const load = (p) => {
+    setDeceased(p.deceased); setHeirs(p.heirs); resetGuess();
+    if (p.estate) { setMoney({ tirkah: String(p.estate), jenazah: '', utang: '', wasiat: '' }); setItems([]); setCur('Rp'); }
+  };
   const switchDeceased = (g) => { setDeceased(g); setHeirs(prev => ({ ...prev, husband: 0, wife: 0 })); resetGuess(); };
   const randomCase = () => {
     const pool = PRESETS.filter(p => p.level === level);
@@ -164,7 +174,7 @@ const MawarisPage = () => {
   const estateNum = unvalued.length ? 0 : Math.max(0, afterDebts - wasiat);
 
   // Garis dari ahli waris yang mahjub ke penghalangnya, supaya sebabnya terlihat, bukan hanya "tidak dapat".
-  const blockPairs = reveal ? rows.filter(r => r.status === 'mahjub').map(r => `${r.id}>${r.blockedBy}`).join(',') : '';
+  const blockPairs = reveal ? rows.filter(r => r.status === 'mahjub').flatMap(r => (r.blockedByAll || [r.blockedBy]).map(b => `${r.id}>${b}`)).join(',') : '';
   useLayoutEffect(() => {
     const measure = () => {
       const stage = stageRef.current;
@@ -282,7 +292,7 @@ const MawarisPage = () => {
                             {checked && row && <span className={`absolute -bottom-1 -right-3 w-5 h-5 rounded-full grid place-items-center text-[11px] font-bold ${right ? 'bg-emerald-500 text-black' : 'bg-rose-600 text-white'}`}>{right ? '✓' : '✕'}</span>}
                           </div>
                           <div className="mt-1 text-[11px] leading-tight text-[#e9e2d0]">{shortName(h)}</div>
-                          {mahjub && <div className="text-[10px] leading-tight text-rose-300">oleh {shortName(HEIR_BY_ID[row.blockedBy]).toLowerCase()}</div>}
+                          {mahjub && <div className="text-[10px] leading-tight text-rose-300">oleh {(row.blockedByAll || [row.blockedBy]).map(b => shortName(HEIR_BY_ID[b]).toLowerCase()).join(' dan ')}</div>}
                         </div>
                       );
                     })}
@@ -505,7 +515,7 @@ const MawarisPage = () => {
                             <div className="text-xs text-ink-muted mt-0.5 leading-relaxed">{r.reason}</div>
                             {r.total.n > 0 && (
                               <div className="text-xs text-ink mt-1">
-                                {r.siham * r.count} dari {result.base} saham ({fracText(r.total)})
+                                {r.siham * r.count} dari {result.base} saham ({fracText(r.total)} · {((r.total.n / r.total.d) * 100).toLocaleString('id-ID', { maximumFractionDigits: 2 })}%)
                                 {r.count > 1 && <span className="text-ink-muted">, tiap orang {r.siham} saham</span>}
                                 {estateNum > 0 && <span className="text-emerald-300 font-semibold"> · {rupiah((estateNum * r.each.n) / r.each.d)}{r.count > 1 ? ' per orang' : ''}</span>}
                               </div>
@@ -524,6 +534,15 @@ const MawarisPage = () => {
                     </div>
                   )}
                 </div>
+
+                {result.steps?.length > 0 && (
+                  <details className="mt-4 rounded-xl border border-white/10 px-3 py-2.5" open data-steps>
+                    <summary className="text-sm font-semibold text-ink cursor-pointer">Langkah hitungannya</summary>
+                    <ol className="mt-2 space-y-1.5 text-xs text-ink-muted leading-relaxed list-decimal pl-4">
+                      {result.steps.map((st, i) => <li key={i}>{st}</li>)}
+                    </ol>
+                  </details>
+                )}
 
                 {result.sisaApplies && (
                   <div className="mt-4 rounded-xl border border-sky-400/30 bg-sky-400/5 px-3 py-2.5">

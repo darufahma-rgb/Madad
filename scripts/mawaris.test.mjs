@@ -213,3 +213,60 @@ test('mawaris: riwayat token tidak terbaca → ditolak tanpa potongan', async ()
   const r = await hitungBerbayar(anggota, { heirs: { son: 1 } }, t);
   assert.equal(r.status, 'unavailable'); assert.equal(t.log.length, 0);
 });
+
+/* ── Delapan kasus acuan (dokumen logika hukum Talqeeh), lengkap dengan nominalnya ── */
+const nominal = (deceased, heirs, estate) => {
+  const r = hitungWaris({ deceased, heirs });
+  return { r, uang: Object.fromEntries(r.rows.map(x => [x.id, (estate * x.each.n) / x.each.d])), saham: Object.fromEntries(r.rows.map(x => [x.id, x.siham])) };
+};
+test('kasus acuan 1: istri, anak lk, anak pr (120 juta, tashih 8 ke 24)', () => {
+  const { r, uang, saham } = nominal('m', { wife: 1, son: 1, daughter: 1 }, 120e6);
+  assert.equal(r.ashl, 8); assert.equal(r.base, 24);
+  assert.deepEqual(saham, { wife: 3, son: 14, daughter: 7 });
+  assert.deepEqual(uang, { wife: 15e6, son: 70e6, daughter: 35e6 });
+});
+test('kasus acuan 2: istri, ayah, ibu, anak lk, anak pr (144 juta, tashih 24 ke 72)', () => {
+  const { r, uang, saham } = nominal('m', { wife: 1, father: 1, mother: 1, son: 1, daughter: 1 }, 144e6);
+  assert.equal(r.ashl, 24); assert.equal(r.base, 72);
+  assert.deepEqual(saham, { wife: 9, son: 26, daughter: 13, father: 12, mother: 12 });
+  assert.deepEqual(uang, { wife: 18e6, son: 52e6, daughter: 26e6, father: 24e6, mother: 24e6 });
+});
+test('kasus acuan 3: saudara terhalang ayah dan anak laki-laki (120 juta)', () => {
+  const { r, uang } = nominal('m', { father: 1, son: 1, fullBrother: 1 }, 120e6);
+  assert.deepEqual(uang, { son: 100e6, father: 20e6, fullBrother: 0 });
+  const saudara = r.rows.find(x => x.id === 'fullBrother');
+  assert.deepEqual(saudara.blockedByAll, ['son', 'father']);
+  assert.match(saudara.reason, /anak laki-laki dan ayah/);
+});
+test('kasus acuan 4: anak pr, cucu pr, saudari kandung (120 juta)', () => {
+  const { r, uang } = nominal('m', { daughter: 1, sonDaughter: 1, fullSister: 1 }, 120e6);
+  assert.deepEqual(uang, { daughter: 60e6, sonDaughter: 20e6, fullSister: 40e6 });
+  assert.match(r.rows.find(x => x.id === 'sonDaughter').dalil, /6736/);
+});
+test('kasus acuan 5: istri dan tiga anak lk (240 juta)', () => {
+  const { uang } = nominal('m', { wife: 1, son: 3 }, 240e6);
+  assert.deepEqual(uang, { wife: 30e6, son: 70e6 });
+});
+test("kasus acuan 6: 'aul 6 ke 7, suami dan dua saudari kandung (70 juta)", () => {
+  const { r, uang } = nominal('f', { husband: 1, fullSister: 2 }, 70e6);
+  assert.deepEqual(r.aul, { from: 6, to: 7 });
+  assert.deepEqual(uang, { husband: 30e6, fullSister: 20e6 });
+});
+test('kasus acuan 7: Umariyyatain istri, ayah, ibu (120 juta)', () => {
+  const { uang } = nominal('m', { wife: 1, father: 1, mother: 1 }, 120e6);
+  assert.deepEqual(uang, { wife: 30e6, father: 60e6, mother: 30e6 });
+});
+test("kasus acuan 8: 'aul 12 ke 15, suami, ayah, ibu, dua anak pr (150 juta)", () => {
+  const { r, uang } = nominal('f', { husband: 1, father: 1, mother: 1, daughter: 2 }, 150e6);
+  assert.deepEqual(r.aul, { from: 12, to: 15 });
+  assert.deepEqual(uang, { husband: 30e6, daughter: 40e6, father: 20e6, mother: 20e6 });
+});
+test('langkah hitungan menjelaskan asal masalah, sisa, dan tashih', () => {
+  const langkah = hitungWaris({ deceased: 'm', heirs: { wife: 1, father: 1, mother: 1, son: 1, daughter: 1 } }).steps.join(' ');
+  assert.match(langkah, /Asal masalah 24, yaitu KPK dari penyebut 8, 6/);
+  assert.match(langkah, /jumlahnya 11/);
+  assert.match(langkah, /Sisa 13 saham untuk 'ashabah/);
+  assert.match(langkah, /24 × 3 = 72/);
+  const aul = hitungWaris({ deceased: 'f', heirs: { husband: 1, fullSister: 2 } }).steps.join(' ');
+  assert.match(aul, /'aul: asal masalah dinaikkan menjadi 7/);
+});
