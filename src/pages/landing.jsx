@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
-import { HEIR_BY_ID, hitungWaris } from '../mawaris-engine.js';
+import { HEIR_BY_ID } from '../mawaris-engine.js';
+import { MAWARIS_DEMO } from '../mawaris-demo.js';
 import { HeirSprite, HeirSpriteStyles } from '../components/heir-sprites.jsx';
 /* Talqih — Landing page v6: hero premium 2-kolom, geometric bg */
 
@@ -1700,9 +1701,8 @@ const SubmitSoalBanner = () => (
 /* Urutan mengikuti alur keputusan pengunjung baru: fitur baru → apa itu Talqeeh → bukti isi (maddah, bank soal)
    → bukti sosial → paket (langkah gabung 1-2-3-4 ada di dalam section paket, tepat di samping tombol bayar).
    Kampanye sampingan (submit soal, hadiah) tidak menghalangi alur utama. */
-/* Majelis Waris: cuplikan fitur visual mawaris. Bagian di kartu dihitung mesin yang sama dengan halaman /mawaris,
-   jadi contoh di landing tidak bisa berbeda dari hasil aslinya. */
-const MAWARIS_DEMO = hitungWaris({ deceased: 'm', heirs: { wife: 1, son: 1, daughter: 1, father: 1, fullBrother: 1, fullUncle: 1 } });
+/* Majelis Waris: cuplikan fitur visual mawaris. Contohnya data tetap (src/mawaris-demo.js) yang dites sama dengan
+   hasil mesin hitung; hitungan sebenarnya berbayar token dan dijalankan di server. */
 const MawarisSection = () => (
   <section id="majelis-waris" className="section pt-0 scroll-mt-20" aria-labelledby="mawaris-heading">
     <HeirSpriteStyles/>
@@ -1722,7 +1722,7 @@ const MawarisSection = () => (
             </div>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <button onClick={() => navigate('/mawaris')} className="btn btn-primary px-6 py-3 text-sm">Coba Majelis Waris <Icon name="arrowRight" className="w-4 h-4"/></button>
-              <span className="text-xs text-ink-soft">Gratis, tanpa login.</span>
+              <span className="text-xs text-ink-soft">Dipakai dengan token Talqeeh.</span>
             </div>
           </Reveal>
           <Reveal>
