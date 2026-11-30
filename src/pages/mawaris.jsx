@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useLayoutEffect } from 'react';
 import { HEIRS, HEIR_BY_ID, hitungWaris, fracText } from '../mawaris-engine.js';
+import { HeirSprite, HeirSpriteStyles } from '../components/heir-sprites.jsx';
 /* Talqeeh — Majelis Waris: belajar mawaris lewat karakter, bukan diagram.
    Susun keluarga yang ditinggalkan → terlihat siapa yang mahjub, siapa mendapat berapa, dan kenapa.
    Semua hitungan dari mesin rumus (src/mawaris-engine.js, mazhab Syafi'i), bukan AI.
@@ -12,38 +13,8 @@ const GROUP_COLORS = {
   'Saudara':   { robe: '#a78bfa', dark: '#6d28d9', chip: 'border-violet-400/40 bg-violet-400/10', bar: '#a78bfa' },
   'Kerabat':   { robe: '#94a3b8', dark: '#475569', chip: 'border-slate-400/40 bg-slate-400/10', bar: '#94a3b8' },
 };
-const ELDERS = ['father', 'grandfather', 'mother', 'grandmotherM', 'grandmotherP', 'fullUncle', 'patUncle'];
-const YOUNG = ['son', 'daughter', 'sonSon', 'sonDaughter', 'fullNephew', 'patNephew', 'fullCousin', 'patCousin'];
-
-/* Karakter pixel 12×16, segaya dengan Arena Imtihan: laki-laki bertarbusy, perempuan berhijab, sesepuh berjanggut putih. */
-const PixelHeir = ({ id, size = 56, dim = false }) => {
-  const h = HEIR_BY_ID[id];
-  const col = GROUP_COLORS[h.group];
-  const elder = ELDERS.includes(id), young = YOUNG.includes(id);
-  const skin = '#e8b98a', eye = '#1f2937';
-  const px = (x, y, w, hh, fill, key) => <rect key={key} x={x} y={y} width={w} height={hh} fill={fill}/>;
-  const parts = [];
-  // badan + lengan + kaki
-  parts.push(px(2, 8, 8, 6, col.robe, 'body'), px(1, 9, 1, 4, col.dark, 'al'), px(10, 9, 1, 4, col.dark, 'ar'));
-  parts.push(px(5, 8, 2, 6, col.dark, 'fold'), px(3, 14, 2, 1, '#1f2937', 'fl'), px(7, 14, 2, 1, '#1f2937', 'fr'));
-  // kepala
-  parts.push(px(3, 3, 6, 5, skin, 'head'), px(4, 5, 1, 1, eye, 'el'), px(7, 5, 1, 1, eye, 'er'));
-  if (h.gender === 'f') {
-    const veil = /^grandmother/.test(id) ? '#e5e7eb' : col.dark;
-    parts.push(px(2, 1, 8, 2, veil, 'v1'), px(2, 3, 1, 6, veil, 'v2'), px(9, 3, 1, 6, veil, 'v3'), px(3, 2, 6, 1, veil, 'v4'), px(3, 8, 6, 1, veil, 'v5'));
-  } else {
-    if (elder) parts.push(px(3, 1, 6, 2, '#f5f5f4', 't1'), px(4, 0, 4, 1, '#b91c1c', 't2'));
-    else parts.push(px(3, 1, 6, 2, '#b91c1c', 't1'), px(4, 0, 4, 1, '#b91c1c', 't2'), px(8, 0, 1, 2, '#111827', 't3'));
-    if (!young) parts.push(px(3, 7, 6, 1, elder ? '#f5f5f4' : '#3f2d20', 'b1'), px(4, 8, 4, 1, elder ? '#f5f5f4' : '#3f2d20', 'b2'));
-  }
-  const s = young ? size * 0.84 : size;
-  return (
-    <svg viewBox="0 0 12 16" width={s * 0.75} height={s} shapeRendering="crispEdges" aria-hidden="true"
-      style={{ imageRendering: 'pixelated', filter: dim ? 'grayscale(1)' : 'none', opacity: dim ? 0.4 : 1, transition: 'opacity .3s, filter .3s' }}>
-      {parts}
-    </svg>
-  );
-};
+// Karakter digambar di components/heir-sprites.jsx; di sini cukup dipanggil dengan kelompoknya.
+const PixelHeir = ({ id, size = 64, dim = false, bob = false }) => <HeirSprite id={id} group={HEIR_BY_ID[id].group} size={size} dim={dim} bob={bob}/>;
 
 const PixelGrave = () => (
   <svg viewBox="0 0 16 14" width="64" height="56" shapeRendering="crispEdges" aria-hidden="true" style={{ imageRendering: 'pixelated' }}>
@@ -92,6 +63,7 @@ const MawarisPage = () => {
   const [level, setLevel] = useState(1);
   const stageRef = useRef(null);
   const [links, setLinks] = useState([]);
+  const [focus, setFocus] = useState(null);
   const [guesses, setGuesses] = useState({});
   const [checked, setChecked] = useState(false);
   const [openGroup, setOpenGroup] = useState('Keturunan');
@@ -146,6 +118,7 @@ const MawarisPage = () => {
 
   return (
     <div className="min-h-screen pb-24">
+      <HeirSpriteStyles/>
       <div className="container-x pt-8 md:pt-12">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -215,10 +188,12 @@ const MawarisPage = () => {
 
                 {present.length === 0 ? (
                   <p className="text-center text-sm text-[#b9c7bd] py-10">Belum ada ahli waris. Tambahkan dari daftar di bawah.</p>
-                ) : (
+                ) : (<>
+                  {links.length > 4 && <p className="mt-3 text-center text-[11px] text-[#b9c7bd]">Ketuk karakter yang mahjub untuk melihat siapa penghalangnya.</p>}
                   <div ref={stageRef} className="relative mt-5 grid grid-cols-3 sm:grid-cols-4 gap-x-2 gap-y-5">
                     <svg className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
-                      {links.map(l => (
+                      {/* Banyak yang mahjub → garis hanya untuk karakter yang diketuk, supaya tidak jadi benang kusut. */}
+                      {links.filter(l => links.length <= 4 || l.key.startsWith(focus + '>')).map(l => (
                         <g key={l.key}>
                           <line x1={l.a.x} y1={l.a.y} x2={l.b.x} y2={l.b.y} stroke="#fb7185" strokeWidth="1.5" strokeDasharray="4 4" opacity="0.75"/>
                           <circle cx={l.b.x} cy={l.b.y} r="3" fill="#fb7185"/>
@@ -231,12 +206,13 @@ const MawarisPage = () => {
                       const guess = guesses[h.id];
                       const right = checked && row && guess === answerOf(row);
                       return (
-                        <div key={h.id} className="flex flex-col items-center text-center">
+                        <div key={h.id} className={`flex flex-col items-center text-center ${mahjub ? 'cursor-pointer' : ''}`}
+                          onClick={mahjub ? () => setFocus(f => (f === h.id ? null : h.id)) : undefined}>
                           <div className={`min-h-[26px] mb-1 px-2 py-0.5 rounded-md text-[11px] font-bold leading-tight ${!reveal || !row ? 'text-[#b9c7bd] border border-dashed border-white/20' : mahjub ? 'bg-rose-600/90 text-white' : row.status === 'habis' ? 'bg-white/15 text-white' : 'bg-gold-500 text-black'}`}>
                             {!result.supported ? '?' : reveal && row ? row.shareLabel : (guess || '?')}
                           </div>
                           <div className="relative" data-heir={h.id}>
-                            <PixelHeir id={h.id} dim={mahjub}/>
+                            <PixelHeir id={h.id} size={72} dim={mahjub} bob/>
                             {heirs[h.id] > 1 && <span className="absolute -top-1 -right-3 px-1.5 rounded-full bg-white text-black text-[10px] font-bold">×{heirs[h.id]}</span>}
                             {checked && row && <span className={`absolute -bottom-1 -right-3 w-5 h-5 rounded-full grid place-items-center text-[11px] font-bold ${right ? 'bg-emerald-500 text-black' : 'bg-rose-600 text-white'}`}>{right ? '✓' : '✕'}</span>}
                           </div>
@@ -246,7 +222,7 @@ const MawarisPage = () => {
                       );
                     })}
                   </div>
-                )}
+                </>)}
               </div>
             </div>
 
@@ -270,7 +246,7 @@ const MawarisPage = () => {
                   const n = off ? 0 : (heirs[h.id] || 0);
                   return (
                     <div key={h.id} className={`flex items-center gap-2.5 rounded-xl border px-2.5 py-2 ${n ? GROUP_COLORS[h.group].chip : 'border-white/10'} ${off ? 'opacity-40' : ''}`}>
-                      <PixelHeir id={h.id} size={36}/>
+                      <PixelHeir id={h.id} size={40}/>
                       <div className="min-w-0 flex-1">
                         <div className="text-xs md:text-sm text-ink leading-tight">{h.label}</div>
                         <div className="text-[11px] text-ink-soft" dir="rtl" lang="ar" style={{ textAlign: 'left' }}>{h.ar}</div>
@@ -359,7 +335,7 @@ const MawarisPage = () => {
                     return (
                       <div key={r.id} className={`rounded-xl border px-3 py-2.5 ${r.status === 'mahjub' ? 'border-rose-600/30 bg-rose-600/5' : 'border-white/10'}`}>
                         <div className="flex items-start gap-2.5">
-                          <PixelHeir id={r.id} size={34} dim={r.status === 'mahjub'}/>
+                          <PixelHeir id={r.id} size={38} dim={r.status === 'mahjub'}/>
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                               <div className="text-sm font-semibold text-ink">{h.label}{r.count > 1 ? ` ×${r.count}` : ''}</div>
