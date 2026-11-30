@@ -104,42 +104,44 @@ const WOMAN = [
   '...ooo....ooo...',
 ];
 
-// Rupa tiap ahli waris: tutup kepala, janggut, warna janggut, tinggi relatif, dan tongkat.
+/* Rupa tiap ahli waris. TIDAK ADA dua karakter yang sama: masing-masing punya gabungan warna jubah (c), tutup kepala,
+   janggut, tinggi, dan untuk perempuan warna hijab (veil) sendiri. Warna juga membawa makna supaya mudah diingat:
+   kandung = ungu, seayah = nila, seibu = merah muda (jalur ibu), keturunan = hijau, orang tua = biru. */
 const LOOKS = {
-  husband:      { hat: 'turban',   face: 'full',  beard: 'dark' },
-  wife:         { woman: true },
-  son:          { hat: 'kufi',     face: 'none',  scale: 0.86 },
-  daughter:     { woman: true, young: true, scale: 0.86 },
-  sonSon:       { hat: 'hair',     face: 'none',  scale: 0.74 },
-  sonDaughter:  { woman: true, young: true, scale: 0.74 },
-  father:       { hat: 'turban',   face: 'full',  beard: 'grey' },
-  mother:       { woman: true },
-  grandfather:  { hat: 'turban',   face: 'full',  beard: 'white', long: true, cane: true },
-  grandmotherM: { woman: true, old: true, cane: true },
-  grandmotherP: { woman: true, old: true, cane: true },
-  fullBrother:  { hat: 'tarboush', face: 'short', beard: 'dark' },
-  fullSister:   { woman: true },
-  patBrother:   { hat: 'kufi',     face: 'short', beard: 'dark' },
-  patSister:    { woman: true },
-  matBrother:   { hat: 'hair',     face: 'short', beard: 'dark' },
-  matSister:    { woman: true },
-  fullNephew:   { hat: 'kufi',     face: 'none',  scale: 0.82 },
-  patNephew:    { hat: 'hair',     face: 'none',  scale: 0.82 },
-  fullUncle:    { hat: 'turban',   face: 'full',  beard: 'grey', long: true },
-  patUncle:     { hat: 'tarboush', face: 'full',  beard: 'grey' },
-  fullCousin:   { hat: 'tarboush', face: 'none',  scale: 0.9 },
-  patCousin:    { hat: 'kufi',     face: 'short', beard: 'dark', scale: 0.9 },
+  husband:      { c: '#c9a86a', hat: 'turban',   face: 'full',  beard: 'dark' },
+  wife:         { c: '#d9b877', woman: true, veil: '#8e2f4a' },
+  son:          { c: '#2fb886', hat: 'kufi',     face: 'none',  scale: 0.86 },
+  daughter:     { c: '#2fb886', woman: true, veil: '#a8f0d2', scale: 0.86 },
+  sonSon:       { c: '#1f9aa8', hat: 'hair',     face: 'none',  scale: 0.72 },
+  sonDaughter:  { c: '#1f9aa8', woman: true, veil: '#d7e86a', scale: 0.72 },
+  father:       { c: '#4f8fe6', hat: 'turban',   face: 'full',  beard: 'grey' },
+  mother:       { c: '#6aa5ee', woman: true, veil: '#1f3f86' },
+  grandfather:  { c: '#9cc4f7', hat: 'turban',   face: 'full',  beard: 'white', long: true, cane: true },
+  grandmotherM: { c: '#e58fb4', woman: true, veil: '#f1efe9', cane: true },
+  grandmotherP: { c: '#33508f', woman: true, veil: '#b9b5aa', cane: true },
+  fullBrother:  { c: '#9277e6', hat: 'tarboush', face: 'short', beard: 'dark' },
+  fullSister:   { c: '#9277e6', woman: true, veil: '#4b3596' },
+  patBrother:   { c: '#4d62d6', hat: 'kufi',     face: 'short', beard: 'dark' },
+  patSister:    { c: '#4d62d6', woman: true, veil: '#b9c3fb' },
+  matBrother:   { c: '#d9609b', hat: 'hair',     face: 'short', beard: 'dark' },
+  matSister:    { c: '#d9609b', woman: true, veil: '#8f2460' },
+  fullNephew:   { c: '#6fb0c9', hat: 'kufi',     face: 'none',  scale: 0.82 },
+  patNephew:    { c: '#c29a62', hat: 'hair',     face: 'none',  scale: 0.82 },
+  fullUncle:    { c: '#6b7a8f', hat: 'turban',   face: 'full',  beard: 'grey', long: true },
+  patUncle:     { c: '#8a6a4a', hat: 'tarboush', face: 'full',  beard: 'grey' },
+  fullCousin:   { c: '#97a44c', hat: 'tarboush', face: 'none',  scale: 0.92 },
+  patCousin:    { c: '#c06a3c', hat: 'kufi',     face: 'short', beard: 'dark', scale: 0.92 },
 };
 
 const BEARDS = { dark: '#2b1d14', grey: '#8d8d8d', white: '#eeeeea' };
 
-export const HEIR_PALETTES = {
-  'Pasangan':  { r: '#c9a86a', R: '#8f7238', l: '#e6cf9b', D: '#6b5326' },
-  'Keturunan': { r: '#2fb886', R: '#17785a', l: '#7fe3bd', D: '#0f5540' },
-  'Orang tua': { r: '#4f8fe6', R: '#2a59a8', l: '#9cc4f7', D: '#1c3f7c' },
-  'Saudara':   { r: '#9277e6', R: '#5d43ad', l: '#c4b3f7', D: '#432f82' },
-  'Kerabat':   { r: '#8695a8', R: '#4d5a6b', l: '#bcc7d4', D: '#36404d' },
+// Campur warna heksa dengan hitam (t < 0) atau putih (t > 0) untuk sisi gelap dan terang.
+const tone = (hex, t) => {
+  const n = parseInt(hex.slice(1), 16), to = t < 0 ? 0 : 255, k = Math.abs(t);
+  const ch = (v) => Math.round(v + (to - v) * k).toString(16).padStart(2, '0');
+  return `#${ch(n >> 16)}${ch((n >> 8) & 255)}${ch(n & 255)}`;
 };
+export const heirColor = (id) => (LOOKS[id] || LOOKS.fullBrother).c;
 
 const rowsFor = (look) => {
   if (look.woman) return WOMAN;
@@ -162,16 +164,15 @@ const toRects = (rows, colors) => {
   return out;
 };
 
-/* group: kelompok ahli waris (menentukan warna jubah). size: tinggi dalam px untuk karakter dewasa. */
-export function HeirSprite({ id, group, size = 64, dim = false, bob = false }) {
+/* size: tinggi dalam px untuk karakter dewasa. */
+export function HeirSprite({ id, size = 64, dim = false, bob = false }) {
   const look = LOOKS[id] || LOOKS.fullBrother;
-  const pal = HEIR_PALETTES[group] || HEIR_PALETTES['Kerabat'];
-  const veil = look.old ? { v: '#e9e7e1', V: '#bdb9ae' } : look.young ? { v: pal.l, V: pal.r } : { v: pal.R, V: pal.D };
+  const veil = look.veil ? { v: look.veil, V: tone(look.veil, -0.28) } : {};
   const colors = {
     o: '#14110f', s: '#e3ad7c', S: '#c58d5f', e: '#1b1512', m: '#8a4b3a',
     h: '#b3261e', H: '#7f1712', t: '#14110f', w: '#f4f1ea', W: '#cfcabd', k: '#2b1d14',
     d: BEARDS[look.beard] || BEARDS.dark, b: '#e9c46a', f: '#3a2a1e',
-    r: pal.r, R: pal.R, l: pal.l, ...veil,
+    r: look.c, R: tone(look.c, -0.32), l: tone(look.c, 0.4), ...veil,
   };
   const scale = look.scale || 1;
   const h = size * scale, w = (h * 18) / 22;

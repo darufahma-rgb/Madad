@@ -1734,7 +1734,7 @@ const MawarisSection = () => (
                   return (
                     <div key={r.id} className="flex flex-col items-center text-center">
                       <div className={`mb-1 px-2 py-0.5 rounded-md text-[11px] font-bold leading-tight ${mahjub ? 'bg-rose-600/90 text-white' : 'bg-gold-500 text-black'}`}>{r.shareLabel}</div>
-                      <HeirSprite id={r.id} group={h.group} size={68} dim={mahjub} bob/>
+                      <HeirSprite id={r.id} size={68} dim={mahjub} bob/>
                       <div className="mt-1 text-[11px] leading-tight text-[#e9e2d0]">{h.label.replace(/ \(.*\)/, '')}</div>
                       {mahjub && <div className="text-[10px] leading-tight text-rose-300">oleh {HEIR_BY_ID[r.blockedBy].label.toLowerCase()}</div>}
                     </div>
