@@ -218,6 +218,7 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
   const memberLinksExtra = [
     ...(eventLive ? [{ to: "/event", label: "Workshop Menuju Imtihan" }] : []),
     { to: "/battle",           label: "🎮 Arena Imtihan" },
+    { to: "/mawaris",          label: "Majelis Waris (Mawaris)" },
     { to: "/ai-partner",       label: "AI Partner" },
     { to: "/paths",            label: "Learning Path" },
     { to: "/framework",        label: "Framework" },
