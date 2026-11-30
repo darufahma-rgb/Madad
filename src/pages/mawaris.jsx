@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useLayoutEffect } from 'react';
 import { HEIRS, HEIR_BY_ID, hitungWaris, fracText } from '../mawaris-engine.js';
 /* Talqeeh — Majelis Waris: belajar mawaris lewat karakter, bukan diagram.
    Susun keluarga yang ditinggalkan → terlihat siapa yang mahjub, siapa mendapat berapa, dan kenapa.
@@ -53,19 +53,28 @@ const PixelGrave = () => (
   </svg>
 );
 
+const LEVELS = [
+  [1, 'Dasar'], [2, 'Hajb'], [3, '\'Ashabah'], [4, '\'Aul & kasus khusus'],
+];
+// Tiap kasus mengandaikan: hanya ahli waris ini yang ada, tidak ada penghalang waris, dan harta sudah bersih.
 const PRESETS = [
-  { name: 'Suami, anak laki-laki, anak perempuan', deceased: 'f', heirs: { husband: 1, son: 1, daughter: 1 } },
-  { name: 'Umariyyatain', deceased: 'f', heirs: { husband: 1, mother: 1, father: 1 } },
-  { name: 'Minbariyyah (\'aul)', deceased: 'm', heirs: { wife: 1, daughter: 2, father: 1, mother: 1 } },
-  { name: 'Mubahalah (\'aul)', deceased: 'f', heirs: { husband: 1, mother: 1, fullSister: 1 } },
-  { name: 'Musytarakah', deceased: 'f', heirs: { husband: 1, mother: 1, matBrother: 2, fullBrother: 2 } },
-  { name: 'Saudari jadi \'ashabah', deceased: 'm', heirs: { daughter: 1, sonDaughter: 1, fullSister: 1 } },
-  { name: 'Cucu perempuan terhalang', deceased: 'm', heirs: { daughter: 2, sonDaughter: 1, fullBrother: 1 } },
-  { name: 'Cucu laki-laki penyelamat', deceased: 'm', heirs: { daughter: 2, sonDaughter: 1, sonSon: 1 } },
-  { name: 'Ayah bersama anak perempuan', deceased: 'm', heirs: { wife: 1, father: 1, mother: 1, daughter: 1 } },
-  { name: 'Tiga macam saudari', deceased: 'm', heirs: { fullSister: 1, patSister: 1, matSister: 1, fullUncle: 1 } },
-  { name: 'Siapa menghalangi siapa', deceased: 'm', heirs: { wife: 1, son: 1, father: 1, grandfather: 1, fullBrother: 1, matBrother: 1, fullUncle: 1 } },
-  { name: 'Dua nenek', deceased: 'm', heirs: { grandmotherM: 1, grandmotherP: 1, daughter: 1, patBrother: 1 } },
+  { level: 1, name: 'Suami dan anak laki-laki', deceased: 'f', heirs: { husband: 1, son: 1 } },
+  { level: 1, name: 'Anak laki-laki dan perempuan (2:1)', deceased: 'f', heirs: { husband: 1, son: 1, daughter: 1 } },
+  { level: 1, name: 'Istri dan tiga anak laki-laki (tashih)', deceased: 'm', heirs: { wife: 1, son: 3 } },
+  { level: 1, name: 'Ayah, ibu, anak perempuan', deceased: 'm', heirs: { wife: 1, father: 1, mother: 1, daughter: 1 } },
+  { level: 2, name: 'Siapa menghalangi siapa', deceased: 'm', heirs: { wife: 1, son: 1, father: 1, grandfather: 1, fullBrother: 1, matBrother: 1, fullUncle: 1 } },
+  { level: 2, name: 'Cucu perempuan terhalang', deceased: 'm', heirs: { daughter: 2, sonDaughter: 1, fullBrother: 1 } },
+  { level: 2, name: 'Dua nenek', deceased: 'm', heirs: { grandmotherM: 1, grandmotherP: 1, daughter: 1, patBrother: 1 } },
+  { level: 2, name: 'Ibu turun karena dua saudara', deceased: 'm', heirs: { mother: 1, father: 1, fullBrother: 2 } },
+  { level: 3, name: 'Cucu perempuan penyempurna 2/3', deceased: 'm', heirs: { daughter: 1, sonDaughter: 1, fullSister: 1 } },
+  { level: 3, name: 'Cucu laki-laki penyelamat', deceased: 'm', heirs: { daughter: 2, sonDaughter: 1, sonSon: 1 } },
+  { level: 3, name: 'Tiga macam saudari', deceased: 'm', heirs: { fullSister: 1, patSister: 1, matSister: 1, fullUncle: 1 } },
+  { level: 3, name: 'Sisa tanpa \'ashabah', deceased: 'm', heirs: { mother: 1, daughter: 1 } },
+  { level: 4, name: 'Umariyyatain', deceased: 'f', heirs: { husband: 1, mother: 1, father: 1 } },
+  { level: 4, name: '\'Aul 6 ke 7', deceased: 'f', heirs: { husband: 1, fullSister: 2 } },
+  { level: 4, name: 'Mubahalah (\'aul 6 ke 8)', deceased: 'f', heirs: { husband: 1, mother: 1, fullSister: 1 } },
+  { level: 4, name: 'Minbariyyah (\'aul 24 ke 27)', deceased: 'm', heirs: { wife: 1, daughter: 2, father: 1, mother: 1 } },
+  { level: 4, name: 'Musytarakah', deceased: 'f', heirs: { husband: 1, mother: 1, matBrother: 2, fullBrother: 2 } },
 ];
 
 const GUESS_OPTIONS = ['Mahjub', '1/2', '1/4', '1/8', '2/3', '1/3', '1/6', '\'Ashabah', '1/6 + sisa', '1/3 sisa', 'Berbagi 1/3'];
@@ -78,12 +87,16 @@ const MawarisPage = () => {
   const [deceased, setDeceased] = useState(PRESETS[0].deceased);
   const [heirs, setHeirs] = useState(PRESETS[0].heirs);
   const [mode, setMode] = useState('jelajah');
-  const [estate, setEstate] = useState('');
+  const [money, setMoney] = useState({ tirkah: '', jenazah: '', utang: '', wasiat: '' });
+  const [sisa, setSisa] = useState('radd');
+  const [level, setLevel] = useState(1);
+  const stageRef = useRef(null);
+  const [links, setLinks] = useState([]);
   const [guesses, setGuesses] = useState({});
   const [checked, setChecked] = useState(false);
   const [openGroup, setOpenGroup] = useState('Keturunan');
 
-  const result = useMemo(() => hitungWaris({ deceased, heirs }), [deceased, heirs]);
+  const result = useMemo(() => hitungWaris({ deceased, heirs, sisa }), [deceased, heirs, sisa]);
   const reveal = mode === 'jelajah' || checked;
   const resetGuess = () => { setGuesses({}); setChecked(false); };
 
@@ -95,14 +108,38 @@ const MawarisPage = () => {
   const load = (p) => { setDeceased(p.deceased); setHeirs(p.heirs); resetGuess(); };
   const switchDeceased = (g) => { setDeceased(g); setHeirs(prev => ({ ...prev, husband: 0, wife: 0 })); resetGuess(); };
   const randomCase = () => {
-    const others = PRESETS.filter(p => JSON.stringify(p.heirs) !== JSON.stringify(heirs));
+    const pool = PRESETS.filter(p => p.level === level);
+    const others = pool.filter(p => JSON.stringify(p.heirs) !== JSON.stringify(heirs));
     load(others[Math.floor(Math.random() * others.length)]);
   };
 
   const rows = result.supported ? result.rows : [];
   const present = HEIRS.filter(h => (heirs[h.id] || 0) > 0 && !(h.id === 'husband' && deceased === 'm') && !(h.id === 'wife' && deceased === 'f'));
   const rowOf = (id) => rows.find(r => r.id === id);
-  const estateNum = Number(String(estate).replace(/\D/g, '')) || 0;
+  /* Harta peninggalan (tirkah) tidak sama dengan harta yang dibagi: biaya jenazah, utang, lalu wasiat (paling banyak
+     sepertiga dari sisanya) dikeluarkan lebih dulu. */
+  const num = (v) => Number(String(v).replace(/\D/g, '')) || 0;
+  const tirkah = num(money.tirkah);
+  const afterDebts = Math.max(0, tirkah - num(money.jenazah) - num(money.utang));
+  const wasiatMax = Math.floor(afterDebts / 3);
+  const wasiat = Math.min(num(money.wasiat), wasiatMax);
+  const wasiatCapped = num(money.wasiat) > wasiatMax;
+  const estateNum = Math.max(0, afterDebts - wasiat);
+
+  // Garis dari ahli waris yang mahjub ke penghalangnya, supaya sebabnya terlihat, bukan hanya "tidak dapat".
+  const blockPairs = reveal ? rows.filter(r => r.status === 'mahjub').map(r => `${r.id}>${r.blockedBy}`).join(',') : '';
+  useLayoutEffect(() => {
+    const measure = () => {
+      const stage = stageRef.current;
+      if (!stage || !blockPairs) { setLinks([]); return; }
+      const box = stage.getBoundingClientRect();
+      const mid = (id) => { const el = stage.querySelector(`[data-heir="${id}"]`); if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.left - box.left + b.width / 2, y: b.top - box.top + b.height / 2 }; };
+      setLinks(blockPairs.split(',').map(pair => { const [from, to] = pair.split('>'); const a = mid(from), b = mid(to); return a && b ? { key: pair, a, b } : null; }).filter(Boolean));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [blockPairs, present.map(h => h.id).join(',')]);
   const score = checked ? rows.filter(r => guesses[r.id] === answerOf(r)).length : 0;
   const allGuessed = rows.length > 0 && rows.every(r => guesses[r.id]);
   const groups = [...new Set(HEIRS.map(h => h.group))];
@@ -112,7 +149,7 @@ const MawarisPage = () => {
       <div className="container-x pt-8 md:pt-12">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="text-[11px] uppercase tracking-[0.2em] text-gold-400 mb-2">Majelis Waris · Mazhab Syafi'i</div>
+            <div className="text-[11px] uppercase tracking-[0.2em] text-gold-400 mb-2">Majelis Waris · Visual Mawaris</div>
             <h1 className="font-display text-3xl md:text-5xl font-semibold text-ink leading-tight">Belajar mawaris,<br className="md:hidden"/> lihat orangnya.</h1>
             <p className="text-sm md:text-base text-ink-muted mt-3 max-w-2xl leading-relaxed">
               Susun keluarga yang ditinggalkan. Kamu langsung melihat siapa yang terhalang, siapa mendapat berapa, dan alasannya.
@@ -128,11 +165,26 @@ const MawarisPage = () => {
           </div>
         </div>
 
-        {/* Contoh kasus */}
-        <div className="mt-6 flex gap-2 overflow-x-auto pb-2 -mx-1 px-1">
+        {/* Mazhab: parameter hitungan, bukan catatan kaki. Satu susunan keluarga bisa berbeda hasil antar mazhab. */}
+        <div className="mt-5 flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-ink-muted">Mazhab hitungan:</span>
+          <span className="px-2.5 py-1 rounded-md border border-gold-500/50 bg-gold-500/15 text-ink font-semibold">Syafi'i</span>
+          <span className="text-ink-soft">Perbandingan mazhab menyusul sebagai modul tersendiri.</span>
+        </div>
+
+        {/* Kasus per level */}
+        <div className="mt-4 flex gap-1.5 overflow-x-auto pb-1">
+          {LEVELS.map(([n, label]) => (
+            <button key={n} onClick={() => setLevel(n)} aria-pressed={level === n}
+              className={`px-3 py-1.5 rounded-lg border text-xs whitespace-nowrap flex-shrink-0 ${level === n ? 'border-gold-500/60 bg-gold-500/15 text-ink font-semibold' : 'border-white/10 text-ink-muted hover:text-ink'}`}>
+              Level {n} · {label}
+            </button>
+          ))}
+        </div>
+        <div className="mt-2 flex gap-2 overflow-x-auto pb-2 -mx-1 px-1">
           {mode === 'tebak'
-            ? <button onClick={randomCase} className="btn btn-ghost px-4 py-2 text-sm flex-shrink-0"><Icon name="refresh" className="w-4 h-4"/> Kasus acak</button>
-            : PRESETS.map(p => (
+            ? <button onClick={randomCase} className="btn btn-ghost px-4 py-2 text-sm flex-shrink-0"><Icon name="refresh" className="w-4 h-4"/> Kasus acak level {level}</button>
+            : PRESETS.filter(p => p.level === level).map(p => (
               <button key={p.name} onClick={() => load(p)}
                 className={`px-3.5 py-2 rounded-full border text-xs md:text-sm whitespace-nowrap flex-shrink-0 transition-colors ${JSON.stringify(p.heirs) === JSON.stringify(heirs) && p.deceased === deceased ? 'border-gold-500/60 bg-gold-500/15 text-ink' : 'border-white/10 text-ink-muted hover:text-ink hover:border-white/25'}`}>
                 {p.name}
@@ -164,7 +216,15 @@ const MawarisPage = () => {
                 {present.length === 0 ? (
                   <p className="text-center text-sm text-[#b9c7bd] py-10">Belum ada ahli waris. Tambahkan dari daftar di bawah.</p>
                 ) : (
-                  <div className="mt-5 grid grid-cols-3 sm:grid-cols-4 gap-x-2 gap-y-5">
+                  <div ref={stageRef} className="relative mt-5 grid grid-cols-3 sm:grid-cols-4 gap-x-2 gap-y-5">
+                    <svg className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+                      {links.map(l => (
+                        <g key={l.key}>
+                          <line x1={l.a.x} y1={l.a.y} x2={l.b.x} y2={l.b.y} stroke="#fb7185" strokeWidth="1.5" strokeDasharray="4 4" opacity="0.75"/>
+                          <circle cx={l.b.x} cy={l.b.y} r="3" fill="#fb7185"/>
+                        </g>
+                      ))}
+                    </svg>
                     {present.map(h => {
                       const row = rowOf(h.id);
                       const mahjub = reveal && row?.status === 'mahjub';
@@ -175,7 +235,7 @@ const MawarisPage = () => {
                           <div className={`min-h-[26px] mb-1 px-2 py-0.5 rounded-md text-[11px] font-bold leading-tight ${!reveal || !row ? 'text-[#b9c7bd] border border-dashed border-white/20' : mahjub ? 'bg-rose-600/90 text-white' : row.status === 'habis' ? 'bg-white/15 text-white' : 'bg-gold-500 text-black'}`}>
                             {!result.supported ? '?' : reveal && row ? row.shareLabel : (guess || '?')}
                           </div>
-                          <div className="relative">
+                          <div className="relative" data-heir={h.id}>
                             <PixelHeir id={h.id} dim={mahjub}/>
                             {heirs[h.id] > 1 && <span className="absolute -top-1 -right-3 px-1.5 rounded-full bg-white text-black text-[10px] font-bold">×{heirs[h.id]}</span>}
                             {checked && row && <span className={`absolute -bottom-1 -right-3 w-5 h-5 rounded-full grid place-items-center text-[11px] font-bold ${right ? 'bg-emerald-500 text-black' : 'bg-rose-600 text-white'}`}>{right ? '✓' : '✕'}</span>}
@@ -278,6 +338,7 @@ const MawarisPage = () => {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-semibold text-ink">Asal masalah {result.aul ? result.aul.from : result.ashl}</span>
                   {result.aul && <span className="px-2 py-0.5 rounded-md bg-rose-600/20 border border-rose-500/40 text-xs text-ink">'Aul menjadi {result.aul.to}</span>}
+                  {result.base !== (result.aul ? result.aul.to : result.ashl) && <span className="px-2 py-0.5 rounded-md bg-white/10 border border-white/20 text-xs text-ink">Tashih menjadi {result.base}</span>}
                   {result.radd && <span className="px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/40 text-xs text-ink">Radd</span>}
                   {result.specialCase && <span className="px-2 py-0.5 rounded-md bg-gold-500/15 border border-gold-500/40 text-xs text-ink">{result.specialCase === 'umariyyatain' ? 'Umariyyatain' : 'Musytarakah'}</span>}
                 </div>
@@ -312,6 +373,8 @@ const MawarisPage = () => {
                                 {estateNum > 0 && <span className="text-emerald-300 font-semibold"> · {rupiah((estateNum * r.each.n) / r.each.d)}{r.count > 1 ? ' per orang' : ''}</span>}
                               </div>
                             )}
+                            {r.nuqshan && <div className="text-xs text-amber-300 mt-1">Hajb nuqshan: {r.nuqshan}</div>}
+                            <div className="text-[11px] text-ink-soft mt-1 leading-relaxed">Dasar: {r.dalil}</div>
                             {wrong && <div className="text-xs text-rose-300 mt-1">Jawabanmu: {guesses[r.id]}</div>}
                           </div>
                         </div>
@@ -325,23 +388,53 @@ const MawarisPage = () => {
                   )}
                 </div>
 
+                {result.sisaApplies && (
+                  <div className="mt-4 rounded-xl border border-sky-400/30 bg-sky-400/5 px-3 py-2.5">
+                    <div className="text-xs font-semibold text-ink">Sisa harta tanpa 'ashabah mengikuti pendekatan:</div>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {[['radd', 'Radd (fatwa muta\'akhkhirin)'], ['baitulmal', 'Baitul mal (asal mazhab)']].map(([id, label]) => (
+                        <button key={id} onClick={() => { setSisa(id); resetGuess(); }} aria-pressed={sisa === id}
+                          className={`px-2.5 py-1.5 rounded-lg border text-xs ${sisa === id ? 'border-sky-400 bg-sky-400/20 text-ink font-semibold' : 'border-white/12 text-ink-muted hover:text-ink'}`}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {result.notes.map((n, i) => (
                   <p key={i} className="mt-3 text-xs text-ink-muted leading-relaxed border-l-2 border-gold-500/50 pl-3">{n}</p>
                 ))}
 
-                <label className="block mt-5">
-                  <span className="text-xs text-ink-muted">Harta yang dibagi (opsional, setelah utang dan wasiat)</span>
-                  <input value={estate} onChange={(e) => setEstate(e.target.value.replace(/[^\d.]/g, ''))} inputMode="numeric" placeholder="mis. 240000000"
-                    className="mt-1 w-full rounded-lg border border-white/12 bg-black/20 px-3 py-2 text-sm text-ink placeholder:text-ink-soft"/>
-                </label>
+                <details className="mt-5 rounded-xl border border-white/10 px-3 py-2.5" open={tirkah > 0}>
+                  <summary className="text-sm font-semibold text-ink cursor-pointer">Hitung nominalnya</summary>
+                  <p className="text-xs text-ink-muted mt-2 leading-relaxed">Harta peninggalan tidak langsung dibagi. Biaya jenazah, utang, lalu wasiat dikeluarkan lebih dulu.</p>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    {[['tirkah', 'Harta peninggalan (tirkah)'], ['jenazah', 'Biaya pengurusan jenazah'], ['utang', 'Utang'], ['wasiat', 'Wasiat (maks. 1/3)']].map(([k, label]) => (
+                      <label key={k} className="block">
+                        <span className="text-[11px] text-ink-muted">{label}</span>
+                        <input value={money[k]} onChange={(e) => setMoney(m => ({ ...m, [k]: e.target.value.replace(/\D/g, '') }))} inputMode="numeric" placeholder="0" data-money={k}
+                          className="mt-1 w-full rounded-lg border border-white/12 bg-black/20 px-2.5 py-2 text-sm text-ink placeholder:text-ink-soft"/>
+                      </label>
+                    ))}
+                  </div>
+                  {tirkah > 0 && (
+                    <div className="mt-3 text-xs text-ink leading-relaxed">
+                      Harta yang dibagi kepada ahli waris: <span className="font-semibold text-emerald-300">{rupiah(estateNum)}</span>
+                      {wasiatCapped && <div className="text-amber-300 mt-1">Wasiat melebihi sepertiga, jadi yang dihitung hanya {rupiah(wasiatMax)}. Kelebihannya butuh persetujuan ahli waris.</div>}
+                      {tirkah > 0 && afterDebts === 0 && <div className="text-amber-300 mt-1">Harta habis untuk biaya jenazah dan utang, tidak ada yang diwariskan.</div>}
+                    </div>
+                  )}
+                </details>
               </div>
             )}
           </div>
         </div>
 
         <p className="mt-8 text-xs text-ink-soft leading-relaxed max-w-3xl">
-          Alat belajar, bukan fatwa. Hitungan mengikuti mazhab Syafi'i dan dibuat dengan rumus pasti, bukan AI. Belum mencakup kakek bersama saudara,
-          munasakhat, khuntsa, mafqud, dan dzawil arham. Untuk pembagian waris yang sebenarnya, rujuk ulama atau lembaga yang berwenang.
+          Alat belajar, bukan fatwa. Hitungan mengikuti mazhab Syafi'i dan dibuat dengan rumus pasti, bukan AI. Setiap kasus mengandaikan tidak ada
+          penghalang waris (pembunuhan, beda agama) dan semua ahli waris hidup saat pewaris wafat. Belum mencakup kakek bersama saudara, Akdariyyah,
+          munasakhat, janin, khuntsa, mafqud, dan dzawil arham. Untuk pembagian waris yang sebenarnya, rujuk ulama atau lembaga yang berwenang.
         </p>
       </div>
     </div>

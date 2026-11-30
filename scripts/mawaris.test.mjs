@@ -58,6 +58,33 @@ cek('saham bulat per orang', 'm', { wife: 2, daughter: 3, fullBrother: 2 }, { wi
   assert.equal(r.rows.reduce((s, x) => s + x.siham * x.count, 0), r.base);
 });
 
+cek('tashih: istri + 3 anak laki-laki jadi 24 (3, 7, 7, 7)', 'm', { wife: 1, son: 3 }, { wife: '1/8', son: '7/8' }, r => {
+  assert.equal(r.ashl, 8); assert.equal(r.base, 24);
+  assert.deepEqual(r.rows.map(x => x.siham), [3, 7]);
+});
+
+test('sisa tanpa \'ashabah mengikuti pendekatan yang dipilih', () => {
+  const heirs = { mother: 1, daughter: 1 };
+  const radd = hitungWaris({ deceased: 'm', heirs });
+  assert.equal(radd.radd, true); assert.equal(radd.sisaApplies, true);
+  assert.deepEqual(radd.rows.map(x => fracText(x.total)), ['3/4', '1/4']);
+  const bm = hitungWaris({ deceased: 'm', heirs, sisa: 'baitulmal' });
+  assert.equal(bm.radd, false);
+  assert.deepEqual(bm.rows.map(x => fracText(x.total)), ['1/2', '1/6']);
+  assert.equal(fracText(bm.baitulMal), '1/3');
+});
+
+test('hajb nuqshan dan dalil ikut dilaporkan', () => {
+  const r = hitungWaris({ deceased: 'm', heirs: { wife: 1, daughter: 1, sonDaughter: 1, mother: 1, fullBrother: 1 } });
+  const row = (id) => r.rows.find(x => x.id === id);
+  assert.match(row('wife').nuqshan, /dari 1\/4/);
+  assert.match(row('mother').nuqshan, /dari 1\/3/);
+  assert.match(row('sonDaughter').nuqshan, /dari 1\/2/);
+  assert.equal(row('daughter').nuqshan, null);
+  for (const x of r.rows) assert.ok(x.dalil, `dalil ${x.id}`);
+  assert.match(row('fullBrother').dalil, /6732/);
+});
+
 test('kakek bersama saudara belum didukung, tidak ditebak', () => {
   assert.equal(hitungWaris({ deceased: 'm', heirs: { grandfather: 1, fullBrother: 1 } }).supported, false);
   assert.equal(hitungWaris({ deceased: 'm', heirs: { grandfather: 1, patSister: 1, wife: 1 } }).supported, false);

@@ -48,7 +48,33 @@ const cmp = (a, b) => a.n * b.d - b.n * a.d;
 const ZERO = frac(0), ONE = frac(1);
 export const fracText = (f) => (f.d === 1 ? String(f.n) : `${f.n}/${f.d}`);
 
-/* Hitung pembagian. input: { deceased: 'm' | 'f', heirs: { [id]: jumlah } }.
+/* Dasar tiap aturan, ditampilkan di samping alasannya supaya bisa diperiksa ke sumbernya. Nomor hadis hanya
+   dicantumkan bila sudah dipastikan; selebihnya cukup nama kitab dan babnya. */
+export const DALIL = {
+  spouse: 'QS. An-Nisa: 12',
+  child: 'QS. An-Nisa: 11',
+  parent: 'QS. An-Nisa: 11',
+  maternal: 'QS. An-Nisa: 12 (kalalah, saudara seibu)',
+  sibling: 'QS. An-Nisa: 176',
+  asabah: 'Hadis "Alhiqul faraidha bi ahliha", Shahih al-Bukhari no. 6732',
+  ibnMasud: 'Keputusan Nabi ﷺ riwayat Ibnu Mas\'ud: anak perempuan 1/2, cucu perempuan 1/6, sisanya saudari (Shahih al-Bukhari, Kitab al-Faraidh)',
+  grandmother: 'Hadis bagian nenek seperenam (riwayat Abu Dawud dan at-Tirmidzi) dan ijma\'',
+  descendant: 'Ijma\': keturunan dari anak laki-laki menempati kedudukan anak ketika anak tidak ada',
+  grandfather: 'Ijma\': kakek menempati kedudukan ayah ketika ayah tidak ada, selain bab kakek bersama saudara',
+  takmilah: 'Qiyas pada cucu perempuan bersama anak perempuan: penyempurna dua pertiga',
+  umar: 'Keputusan Umar bin al-Khaththab, dipegang jumhur termasuk mazhab Syafi\'i',
+  hajb: 'Kaidah hajb: yang lebih dekat menghalangi yang lebih jauh (Minhaj ath-Thalibin, fashl al-hajb)',
+};
+const DALIL_OF = {
+  husband: DALIL.spouse, wife: DALIL.spouse, son: DALIL.child, daughter: DALIL.child, sonSon: DALIL.descendant, sonDaughter: DALIL.descendant,
+  father: DALIL.parent, mother: DALIL.parent, grandfather: DALIL.grandfather, grandmotherM: DALIL.grandmother, grandmotherP: DALIL.grandmother,
+  fullBrother: DALIL.sibling, fullSister: DALIL.sibling, patBrother: DALIL.sibling, patSister: DALIL.sibling,
+  matBrother: DALIL.maternal, matSister: DALIL.maternal,
+};
+
+/* Hitung pembagian. input: { deceased: 'm' | 'f', heirs: { [id]: jumlah }, sisa?: 'radd' | 'baitulmal' }.
+   `sisa` menentukan nasib sisa harta bila tidak ada 'ashabah: radd (fatwa muta'akhkhirin Syafi'iyyah, bawaan)
+   atau baitul mal (pendapat asal mazhab). Ini pilihan pendekatan fikih, jadi dijadikan parameter, bukan ditebak.
    Kembalian (supported): { supported: true, rows, ashl, aul, radd, baitulMal, base, specialCase, notes }.
    rows: satu per jenis ahli waris yang hadir —
      { id, count, status: 'fard' | 'asabah' | 'fard+asabah' | 'mahjub' | 'habis', blockedBy, shareLabel, reason,
@@ -60,7 +86,8 @@ export function hitungWaris(input) {
   if (input?.deceased === 'm') c.husband = 0; else c.wife = 0;
 
   const present = HEIRS.filter(h => c[h.id] > 0).map(h => h.id);
-  if (!present.length) return { supported: true, rows: [], ashl: 1, aul: null, radd: false, baitulMal: ONE, base: 1, specialCase: null, notes: [] };
+  const sisaRule = input?.sisa === 'baitulmal' ? 'baitulmal' : 'radd';
+  if (!present.length) return { supported: true, mazhab: 'syafii', rows: [], ashl: 1, aul: null, radd: false, sisaApplies: false, baitulMal: ONE, base: 1, specialCase: null, notes: [] };
 
   const maleDesc = c.son > 0 || c.sonSon > 0;
   const anyDesc = maleDesc || c.daughter > 0 || c.sonDaughter > 0;
@@ -110,20 +137,22 @@ export function hitungWaris(input) {
   /* ── 2. Ashabul furudh ── */
   const fard = {};     // id kelompok → { ids, f, label, reason }
   const asabahNote = {};
-  const give = (key, ids, f, label, reason) => { fard[key] = { ids, f, label, reason }; };
+  // nuqshan: bagian yang turun karena hadirnya ahli waris lain (hajb nuqshan), mis. '1/2' → '1/4'.
+  const give = (key, ids, f, label, reason, extra = {}) => { fard[key] = { ids, f, label, reason, ...extra }; };
+  const dueDesc = 'karena ada keturunan mayit';
 
   let spouseShare = ZERO;
-  if (c.husband) { spouseShare = anyDesc ? frac(1, 4) : frac(1, 2); give('husband', ['husband'], spouseShare, fracText(spouseShare), anyDesc ? 'Ada keturunan mayit yang mewarisi.' : 'Tidak ada keturunan mayit yang mewarisi.'); }
-  if (c.wife) { spouseShare = anyDesc ? frac(1, 8) : frac(1, 4); give('wife', ['wife'], spouseShare, fracText(spouseShare), (anyDesc ? 'Ada keturunan mayit yang mewarisi.' : 'Tidak ada keturunan mayit yang mewarisi.') + (c.wife > 1 ? ' Dibagi rata antar istri.' : '')); }
+  if (c.husband) { spouseShare = anyDesc ? frac(1, 4) : frac(1, 2); give('husband', ['husband'], spouseShare, fracText(spouseShare), anyDesc ? 'Ada keturunan mayit yang mewarisi.' : 'Tidak ada keturunan mayit yang mewarisi.', anyDesc ? { nuqshan: `Turun dari 1/2 ${dueDesc}.` } : {}); }
+  if (c.wife) { spouseShare = anyDesc ? frac(1, 8) : frac(1, 4); give('wife', ['wife'], spouseShare, fracText(spouseShare), (anyDesc ? 'Ada keturunan mayit yang mewarisi.' : 'Tidak ada keturunan mayit yang mewarisi.') + (c.wife > 1 ? ' Dibagi rata antar istri.' : ''), anyDesc ? { nuqshan: `Turun dari 1/4 ${dueDesc}.` } : {}); }
 
   let specialCase = null;
   if (c.mother) {
     const siblings = fullSib + patSib + matSib;
-    if (anyDesc) give('mother', ['mother'], frac(1, 6), '1/6', 'Ada keturunan mayit yang mewarisi.');
-    else if (siblings >= 2) give('mother', ['mother'], frac(1, 6), '1/6', 'Ada dua saudara atau lebih (walaupun mereka terhalang).');
+    if (anyDesc) give('mother', ['mother'], frac(1, 6), '1/6', 'Ada keturunan mayit yang mewarisi.', { nuqshan: `Turun dari 1/3 ${dueDesc}.` });
+    else if (siblings >= 2) give('mother', ['mother'], frac(1, 6), '1/6', 'Ada dua saudara atau lebih (walaupun mereka terhalang).', { nuqshan: 'Turun dari 1/3 karena ada dua saudara atau lebih.' });
     else if (c.father && (c.husband || c.wife)) {
       specialCase = 'umariyyatain';
-      give('mother', ['mother'], div(sub(ONE, spouseShare), frac(3)), '1/3 sisa', 'Mas\'alah Umariyyatain (Gharrawain): ibu mendapat sepertiga dari sisa setelah bagian suami/istri.');
+      give('mother', ['mother'], div(sub(ONE, spouseShare), frac(3)), '1/3 sisa', 'Mas\'alah Umariyyatain (Gharrawain): ibu mendapat sepertiga dari sisa setelah bagian suami/istri.', { dalil: DALIL.umar });
     } else give('mother', ['mother'], frac(1, 3), '1/3', 'Tidak ada keturunan dan tidak ada dua saudara atau lebih.');
   }
 
@@ -139,7 +168,7 @@ export function hitungWaris(input) {
   if (c.daughter && !c.son) give('daughter', ['daughter'], c.daughter === 1 ? frac(1, 2) : frac(2, 3), c.daughter === 1 ? '1/2' : '2/3', c.daughter === 1 ? 'Sendirian, tanpa anak laki-laki.' : 'Dua orang atau lebih, tanpa anak laki-laki.');
 
   if (live('sonDaughter') && !c.sonSon) {
-    if (c.daughter === 1) give('sonDaughter', ['sonDaughter'], frac(1, 6), '1/6', 'Bersama satu anak perempuan: penyempurna dua pertiga (takmilah ats-tsulutsain).');
+    if (c.daughter === 1) give('sonDaughter', ['sonDaughter'], frac(1, 6), '1/6', 'Bersama satu anak perempuan: penyempurna dua pertiga (takmilah ats-tsulutsain).', { dalil: DALIL.ibnMasud, nuqshan: 'Turun dari 1/2 karena ada satu anak perempuan.' });
     else give('sonDaughter', ['sonDaughter'], c.sonDaughter === 1 ? frac(1, 2) : frac(2, 3), c.sonDaughter === 1 ? '1/2' : '2/3', 'Tidak ada anak; menempati kedudukan anak perempuan.');
   }
 
@@ -149,7 +178,7 @@ export function hitungWaris(input) {
   if (live('fullSister') && !c.fullBrother && !fullSisterAmg) give('fullSister', ['fullSister'], c.fullSister === 1 ? frac(1, 2) : frac(2, 3), c.fullSister === 1 ? '1/2' : '2/3', c.fullSister === 1 ? 'Sendirian, tanpa saudara kandung laki-laki.' : 'Dua orang atau lebih, tanpa saudara kandung laki-laki.');
 
   if (live('patSister') && !c.patBrother && !patSisterAmg) {
-    if (live('fullSister') && c.fullSister === 1) give('patSister', ['patSister'], frac(1, 6), '1/6', 'Bersama satu saudari kandung: penyempurna dua pertiga.');
+    if (live('fullSister') && c.fullSister === 1) give('patSister', ['patSister'], frac(1, 6), '1/6', 'Bersama satu saudari kandung: penyempurna dua pertiga.', { dalil: DALIL.takmilah, nuqshan: 'Turun dari 1/2 karena ada satu saudari kandung.' });
     else give('patSister', ['patSister'], c.patSister === 1 ? frac(1, 2) : frac(2, 3), c.patSister === 1 ? '1/2' : '2/3', 'Tidak ada saudari kandung; menempati kedudukannya.');
   }
 
@@ -170,7 +199,7 @@ export function hitungWaris(input) {
   const groups = Object.values(fard);
   let sum = groups.reduce((s, g) => add(s, g.f), ZERO);
   const ashl = groups.length ? groups.reduce((l, g) => lcm(l, g.f.d), 1) : 0;
-  let aul = null, radd = false, baitulMal = ZERO;
+  let aul = null, radd = false, baitulMal = ZERO, sisaApplies = false;
   const notes = [];
   const total = {}; // id → pecahan kelompok
   const each = {};  // id → pecahan per orang
@@ -209,32 +238,36 @@ export function hitungWaris(input) {
   if (cmp(remainder, ZERO) > 0 && !asabah) {
     // Radd: sisa dikembalikan kepada ashabul furudh selain suami/istri, sebanding dengan bagiannya.
     const back = groups.filter(g => g.ids[0] !== 'husband' && g.ids[0] !== 'wife');
-    if (back.length) {
+    sisaApplies = back.length > 0;
+    if (back.length && sisaRule === 'radd') {
       const backSum = back.reduce((s, g) => add(s, g.f), ZERO);
       for (const g of back) splitEqual(g.ids, add(g.f, mul(remainder, div(g.f, backSum))));
       radd = true;
       notes.push('Tidak ada \'ashabah, jadi sisa harta dikembalikan (radd) kepada ashabul furudh selain suami/istri sebanding dengan bagiannya. Ini fatwa muta\'akhkhirin Syafi\'iyyah ketika baitul mal tidak tertata; pendapat asal mazhab menyerahkan sisa ke baitul mal.');
     } else {
       baitulMal = remainder;
-      notes.push('Tidak ada \'ashabah dan tidak ada ashabul furudh selain suami/istri. Suami/istri tidak menerima radd, jadi sisa harta untuk dzawil arham atau baitul mal.');
+      notes.push(back.length
+        ? 'Tidak ada \'ashabah. Menurut pendapat asal mazhab Syafi\'i, sisa harta diserahkan ke baitul mal yang tertata, tidak dikembalikan kepada ashabul furudh.'
+        : 'Tidak ada \'ashabah dan tidak ada ashabul furudh selain suami/istri. Suami/istri tidak menerima radd, jadi sisa harta untuk dzawil arham atau baitul mal.');
     }
   }
 
   /* ── 5. Susun baris hasil ── */
   const fardOf = (id) => groups.find(g => g.ids.includes(id));
   const rows = present.map(id => {
-    const row = { id, count: c[id], blockedBy: null, total: total[id] || ZERO, each: each[id] || ZERO };
-    if (blocked[id]) return { ...row, status: 'mahjub', blockedBy: blocked[id], shareLabel: 'Mahjub', reason: `Terhalang oleh ${name(blocked[id])}.` };
     const g = fardOf(id);
+    const row = { id, count: c[id], blockedBy: null, total: total[id] || ZERO, each: each[id] || ZERO, dalil: g?.dalil || DALIL_OF[id] || DALIL.asabah, nuqshan: g?.nuqshan || null };
+    if (blocked[id]) return { ...row, status: 'mahjub', blockedBy: blocked[id], shareLabel: 'Mahjub', reason: `Terhalang oleh ${name(blocked[id])} (hajb hirman).`, dalil: DALIL.hajb, nuqshan: null };
     const isAsabah = asabah && (asabah.males === id || asabah.females === id);
-    if (musytarakah && isAsabah) return { ...row, status: 'fard', shareLabel: 'Berbagi 1/3', reason: 'Musytarakah: ikut berbagi sepertiga bersama saudara seibu.' };
+    if (musytarakah && isAsabah) return { ...row, status: 'fard', shareLabel: 'Berbagi 1/3', reason: 'Musytarakah: ikut berbagi sepertiga bersama saudara seibu.', dalil: DALIL.umar };
     if (g && isAsabah) return { ...row, status: 'fard+asabah', shareLabel: g.label, reason: g.reason };
     if (g) return { ...row, status: 'fard', shareLabel: g.label, reason: g.reason };
     if (isAsabah) {
       const label = asabah.kind === 'binafsih' ? '\'Ashabah' : `'Ashabah ${asabah.kind}`;
       const extra = asabah.kind === 'bil ghair' ? ' Laki-laki mendapat dua kali bagian perempuan.' : '';
       const none = cmp(row.total, ZERO) === 0 ? ' Namun harta sudah habis oleh ashabul furudh.' : '';
-      return { ...row, status: none ? 'habis' : 'asabah', shareLabel: label, reason: asabah.reason + extra + none };
+      const dalil = asabah.kind === 'ma\'al ghair' ? DALIL.ibnMasud : asabah.kind === 'bil ghair' ? (DALIL_OF[id] || DALIL.asabah) : DALIL.asabah;
+      return { ...row, status: none ? 'habis' : 'asabah', shareLabel: label, reason: asabah.reason + extra + none, dalil };
     }
     return { ...row, status: 'habis', shareLabel: '-', reason: 'Tidak mendapat bagian.' };
   });
@@ -243,7 +276,7 @@ export function hitungWaris(input) {
   for (const r of rows) r.siham = (r.each.n * base) / r.each.d;
 
   return {
-    supported: true, rows, aul, radd, baitulMal, base, specialCase, notes,
+    supported: true, mazhab: 'syafii', rows, aul, radd, sisaApplies, baitulMal, base, specialCase, notes,
     ashl: ashl || (asabah ? (asabah.males ? c[asabah.males] * 2 : 0) + (asabah.females ? c[asabah.females] : 0) : 1),
   };
 }
