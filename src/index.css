@@ -22,6 +22,11 @@
 :root { color-scheme: dark; }
 /* `clip`, bukan `hidden`: hidden menjadikan body scroll container sehingga semua elemen sticky tidak menempel. */
 html, body { background: var(--bg-0, #0c0c0c); color: var(--t-1, #ededed); overflow-x: hidden; overflow-x: clip; }
+/* Pengaman gulir: halaman tidak boleh bisa digulir melewati isinya. Apa pun yang meluber ke bawah batas aplikasi
+   (panel tersembunyi yang digeser, elemen absolut, sisipan ekstensi browser di dalam body) dipotong dan tidak menambah
+   tinggi dokumen. `clip`, bukan `hidden`, supaya elemen sticky tetap menempel dan tidak muncul wadah gulir baru. */
+body { position: relative; overflow-y: clip; }
+#root { overflow-y: clip; }
 body {
   font-family: 'DM Sans', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
