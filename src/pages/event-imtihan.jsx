@@ -100,8 +100,8 @@ const EVENT_ORGANIZERS = [
   { name: 'Talqeeh.id', role: 'Platform utama untuk sesi praktik dan panduan penggunaannya.' },
 ];
 
-const eventWaLink = () => EVENT.whatsapp
-  ? `https://wa.me/${EVENT.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Assalamu'alaikum, saya mau tanya tentang workshop "${EVENT.name}".`)}`
+const eventWaLink = (text) => EVENT.whatsapp
+  ? `https://wa.me/${EVENT.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(text || `Assalamu'alaikum, saya mau tanya tentang workshop "${EVENT.name}".`)}`
   : '';
 
 const eventCall = async (action, body) => {
@@ -136,11 +136,11 @@ const EventNotice = ({ tone = 'gold', title, children }) => (
   </div>
 );
 
-const EventWaButton = ({ label = 'Tanya panitia' }) => {
-  const wa = eventWaLink();
+const EventWaButton = ({ label = 'Tanya panitia', text, primary = false }) => {
+  const wa = eventWaLink(text);
   if (!wa) return null;
   return (
-    <a href={wa} target="_blank" rel="noopener noreferrer" className="btn btn-ghost px-5 py-2.5 text-sm">
+    <a href={wa} target="_blank" rel="noopener noreferrer" className={primary ? 'btn btn-primary px-6 py-3 text-sm' : 'btn btn-ghost px-5 py-2.5 text-sm'}>
       <Icon name="messageSquare" className="w-4 h-4"/> {label}
     </a>
   );
@@ -243,16 +243,22 @@ const EventRegisterBox = () => {
             </div>
           </>
         ) : (
-          <p className="text-sm text-ink-muted mt-2 leading-relaxed">
-            Bayar {price} langsung ke panitia. Hubungi panitia lewat tombol WhatsApp di bawah untuk cara bayarnya. Pendaftaranmu ditandai lunas setelah pembayaran diterima.
-          </p>
+          <>
+            <p className="text-sm text-ink-muted mt-2 leading-relaxed">
+              Kabari panitia lewat WhatsApp bahwa kamu sudah mendaftar dan mau bayar {price} dengan Pound Mesir. Panitia mencatat pembayaranmu, lalu tautan grup WhatsApp peserta muncul di halaman ini.
+            </p>
+            <div className="mt-4">
+              <EventWaButton primary label="Kabari panitia lewat WhatsApp"
+                text={`Assalamu'alaikum, saya ${mine.name} sudah mendaftar workshop "${EVENT.name}" dan mau bayar ${price} pakai Pound Mesir.`}/>
+            </div>
+          </>
         )}
         <p className="text-xs text-ink-soft mt-3 leading-relaxed">
           {mine.seatHeld ? 'Kursimu dipegang selama 24 jam sejak mendaftar. Setelah itu kursi bisa diambil peserta lain.' : 'Masa pegang kursimu sudah lewat. Kursi baru aman setelah pembayaran diterima.'}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <button onClick={() => setEditing(true)} className="text-xs text-gold-300 hover:text-gold-200 underline underline-offset-2">Ubah data atau cara bayar</button>
-          <EventWaButton/>
+          {mine.currency === 'IDR' && <EventWaButton/>}
         </div>
         {error && <p className="text-sm text-rose-400 mt-3">{error}</p>}
       </div>
