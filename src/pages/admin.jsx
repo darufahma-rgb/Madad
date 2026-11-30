@@ -215,7 +215,21 @@ const ADMIN_TABS = [
 
 const AdminPage = () => {
   const [loggedIn, setLoggedIn] = useState(isAdminLoggedIn());
-  const [tab, setTab] = useState("dashboard");
+  // Tab bisa dibuka langsung lewat alamat, mis. /admin/workshop. Alamat ikut berubah saat tab diganti.
+  const tabFromUrl = () => {
+    const seg = (window.location.hash || '').replace(/^#/, '').split('?')[0].split('/')[2] || '';
+    return ADMIN_TABS.some(t => t.id === seg) ? seg : 'dashboard';
+  };
+  const [tab, setTabState] = useState(tabFromUrl);
+  const setTab = (id) => {
+    setTabState(id);
+    try { window.history.replaceState(null, '', id === 'dashboard' ? '/admin#/admin' : `/admin/${id}#/admin/${id}`); } catch {}
+  };
+  useEffect(() => {
+    const onHash = () => setTabState(tabFromUrl());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
   const [sbStatus, setSbStatus] = useState("checking");
   const tabsRef = useRef(null);
   const contentRef = useRef(null);
