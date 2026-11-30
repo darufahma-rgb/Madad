@@ -141,21 +141,21 @@ function hitungInti(input) {
   const asabahNote = {};
   // nuqshan: bagian yang turun karena hadirnya ahli waris lain (hajb nuqshan), mis. '1/2' → '1/4'.
   const give = (key, ids, f, label, reason, extra = {}) => { fard[key] = { ids, f, label, reason, ...extra }; };
-  const dueDesc = 'karena ada keturunan mayit';
+  const dueDesc = 'karena ada far\' warits';
 
   let spouseShare = ZERO;
-  if (c.husband) { spouseShare = anyDesc ? frac(1, 4) : frac(1, 2); give('husband', ['husband'], spouseShare, fracText(spouseShare), anyDesc ? 'Ada keturunan mayit yang mewarisi.' : 'Tidak ada keturunan mayit yang mewarisi.', anyDesc ? { nuqshan: `Turun dari 1/2 ${dueDesc}.` } : {}); }
-  if (c.wife) { spouseShare = anyDesc ? frac(1, 8) : frac(1, 4); give('wife', ['wife'], spouseShare, fracText(spouseShare), (anyDesc ? 'Ada keturunan mayit yang mewarisi.' : 'Tidak ada keturunan mayit yang mewarisi.') + (c.wife > 1 ? ' Dibagi rata antar istri.' : ''), anyDesc ? { nuqshan: `Turun dari 1/4 ${dueDesc}.` } : {}); }
+  if (c.husband) { spouseShare = anyDesc ? frac(1, 4) : frac(1, 2); give('husband', ['husband'], spouseShare, fracText(spouseShare), anyDesc ? 'Ada far\' warits (keturunan mayit yang mewarisi).' : 'Tidak ada far\' warits (keturunan mayit yang mewarisi).', anyDesc ? { nuqshan: `Turun dari 1/2 ${dueDesc}.` } : {}); }
+  if (c.wife) { spouseShare = anyDesc ? frac(1, 8) : frac(1, 4); give('wife', ['wife'], spouseShare, fracText(spouseShare), (anyDesc ? 'Ada far\' warits (keturunan mayit yang mewarisi).' : 'Tidak ada far\' warits (keturunan mayit yang mewarisi).') + (c.wife > 1 ? ' Dibagi rata antar istri.' : ''), anyDesc ? { nuqshan: `Turun dari 1/4 ${dueDesc}.` } : {}); }
 
   let specialCase = null;
   if (c.mother) {
     const siblings = fullSib + patSib + matSib;
-    if (anyDesc) give('mother', ['mother'], frac(1, 6), '1/6', 'Ada keturunan mayit yang mewarisi.', { nuqshan: `Turun dari 1/3 ${dueDesc}.` });
-    else if (siblings >= 2) give('mother', ['mother'], frac(1, 6), '1/6', 'Ada dua saudara atau lebih (walaupun mereka terhalang).', { nuqshan: 'Turun dari 1/3 karena ada dua saudara atau lebih.' });
+    if (anyDesc) give('mother', ['mother'], frac(1, 6), '1/6', 'Ada far\' warits (keturunan mayit yang mewarisi).', { nuqshan: `Turun dari 1/3 ${dueDesc}.` });
+    else if (siblings >= 2) give('mother', ['mother'], frac(1, 6), '1/6', 'Ada jam\' minal ikhwah, yaitu dua saudara atau lebih, walaupun mereka mahjub.', { nuqshan: 'Turun dari 1/3 karena ada dua saudara atau lebih.' });
     else if (c.father && (c.husband || c.wife)) {
       specialCase = 'umariyyatain';
       give('mother', ['mother'], div(sub(ONE, spouseShare), frac(3)), '1/3 sisa', 'Mas\'alah Umariyyatain (Gharrawain): ibu mendapat sepertiga dari sisa setelah bagian suami/istri.', { dalil: DALIL.umar });
-    } else give('mother', ['mother'], frac(1, 3), '1/3', 'Tidak ada keturunan dan tidak ada dua saudara atau lebih.');
+    } else give('mother', ['mother'], frac(1, 3), '1/3', 'Tidak ada far\' warits dan tidak ada jam\' minal ikhwah (dua saudara atau lebih).');
   }
 
   const grandmothers = ['grandmotherM', 'grandmotherP'].filter(live);
@@ -163,8 +163,8 @@ function hitungInti(input) {
 
   for (const id of ['father', 'grandfather']) {
     if (!live(id) || (jadd && id === 'grandfather')) continue;
-    if (maleDesc) give(id, [id], frac(1, 6), '1/6', 'Ada keturunan laki-laki.');
-    else if (anyDesc) { give(id, [id], frac(1, 6), '1/6 + sisa', 'Ada keturunan perempuan saja: seperenam, lalu sisa sebagai \'ashabah.'); asabahNote[id] = 'plus'; }
+    if (maleDesc) give(id, [id], frac(1, 6), '1/6', 'Ada far\' warits mudzakkar (keturunan laki-laki).');
+    else if (anyDesc) { give(id, [id], frac(1, 6), '1/6 + sisa', 'Hanya ada far\' warits muannats: seperenam fardhan, lalu sisanya ta\'shiban.'); asabahNote[id] = 'plus'; }
   }
 
   if (c.daughter && !c.son) give('daughter', ['daughter'], c.daughter === 1 ? frac(1, 2) : frac(2, 3), c.daughter === 1 ? '1/2' : '2/3', c.daughter === 1 ? 'Sendirian, tanpa anak laki-laki.' : 'Dua orang atau lebih, tanpa anak laki-laki.');
@@ -394,7 +394,10 @@ function hitungInti(input) {
     return { ...row, status: 'habis', shareLabel: '-', reason: 'Tidak mendapat bagian.' };
   });
 
-  const base = rows.reduce((l, r) => (r.each.n ? lcm(l, r.each.d) : l), baitulMal.n ? baitulMal.d : 1);
+  let base = rows.reduce((l, r) => (r.each.n ? lcm(l, r.each.d) : l), baitulMal.n ? baitulMal.d : 1);
+  // Saham akhir selalu kelipatan asal masalah (mis. ayah + anak perempuan tetap dari 6: 3 dan 3, tidak disederhanakan jadi 2).
+  // Radd punya asal masalahnya sendiri, jadi tidak dipaksa.
+  if (!radd) base = lcm(base, aul ? aul.to : (ashl || 1));
   for (const r of rows) r.siham = (r.each.n * base) / r.each.d;
 
   /* ── 6. Langkah hitungan (jejak audit): dari furudh sampai saham akhir ── */
@@ -500,6 +503,69 @@ const FARD_RULE = { husband: 'FRD-ZAWJ', wife: 'FRD-ZAWJAH', daughter: 'FRD-BINT
 const dalilUrl = (d) => (/An-Nisa: 176/.test(d) ? 'https://quran.com/4/176' : /An-Nisa: 12/.test(d) ? 'https://quran.com/4/12' : /An-Nisa: 11/.test(d) ? 'https://quran.com/4/11'
   : /no\. 6732/.test(d) ? 'https://sunnah.com/bukhari:6732' : /no\. 6736/.test(d) ? 'https://sunnah.com/bukhari:6736' : null);
 
+
+/* ── Ta'lil berbahasa Arab ── tiap bagian dijelaskan dengan ungkapan yang lazim di kitab faraidh, supaya mahasiswa
+   yang belajar dari muqarrar berbahasa Arab mengenalinya. Kalimat disusun dengan «لِـ» dan mashdar supaya tidak
+   bergantung pada tashrif mudzakkar/muannats/jamak. Bentuk: [mufrad, jamak, mutsanna majrur]. */
+const AR_NAME = {
+  husband: ['الزوج'], wife: ['الزوجة', 'الزوجات', 'الزوجتين'], son: ['الابن', 'الأبناء', 'الابنين'], daughter: ['البنت', 'البنات', 'البنتين'],
+  sonSon: ['ابن الابن', 'أبناء الابن', 'ابني الابن'], sonDaughter: ['بنت الابن', 'بنات الابن', 'بنتي الابن'],
+  father: ['الأب'], mother: ['الأم'], grandfather: ['الجد'], grandmotherM: ['الجدة أم الأم'], grandmotherP: ['الجدة أم الأب'],
+  fullBrother: ['الأخ الشقيق', 'الإخوة الأشقاء', 'الأخوين الشقيقين'], fullSister: ['الأخت الشقيقة', 'الأخوات الشقيقات', 'الأختين الشقيقتين'],
+  patBrother: ['الأخ لأب', 'الإخوة لأب', 'الأخوين لأب'], patSister: ['الأخت لأب', 'الأخوات لأب', 'الأختين لأب'],
+  matBrother: ['الأخ لأم', 'الإخوة لأم', 'الأخوين لأم'], matSister: ['الأخت لأم', 'الأخوات لأم', 'الأختين لأم'],
+  fullNephew: ['ابن الأخ الشقيق', 'أبناء الأخ الشقيق', 'ابني الأخ الشقيق'], patNephew: ['ابن الأخ لأب', 'أبناء الأخ لأب', 'ابني الأخ لأب'],
+  fullUncle: ['العم الشقيق', 'الأعمام الأشقاء', 'العمين الشقيقين'], patUncle: ['العم لأب', 'الأعمام لأب', 'العمين لأب'],
+  fullCousin: ['ابن العم الشقيق', 'أبناء العم الشقيق', 'ابني العم الشقيق'], patCousin: ['ابن العم لأب', 'أبناء العم لأب', 'ابني العم لأب'],
+};
+const AR_FRAC = { '1/2': 'النصف', '1/4': 'الربع', '1/8': 'الثمن', '2/3': 'الثلثان', '1/3': 'الثلث', '1/6': 'السدس' };
+const arName = (id, n = 1) => { const a = AR_NAME[id]; return n === 1 ? a[0] : n === 2 && a[2] ? a[2] : a[1] || a[0]; };
+// «لِـ» + اسم: "ال…" menjadi "لل…".
+const li = (name) => (name.startsWith('ال') ? 'لل' + name.slice(2) : 'ل' + name);
+const PAIR = { daughter: 'son', sonDaughter: 'sonSon', fullSister: 'fullBrother', patSister: 'patBrother' };
+
+const taklil = (x, r, cnt) => {
+  const N = arName(x.id, x.count), L = li(N);
+  const anyDesc = ['son', 'daughter', 'sonSon', 'sonDaughter'].some(k => cnt[k]);
+  const maleDesc = cnt.son || cnt.sonSon;
+  const sibs = ['fullBrother', 'fullSister', 'patBrother', 'patSister', 'matBrother', 'matSister'].reduce((t, k) => t + (cnt[k] || 0), 0);
+  const rule = x.rules[0], F = AR_FRAC[x.shareLabel];
+  if (x.status === 'mahjub') return `لا شيء ${L} لوجود ${(x.blockedByAll || [x.blockedBy]).map(b => arName(b, cnt[b])).join(' و')} (حجب حرمان)`;
+  if (rule === 'KH-AKDARIYYAH') return 'الأكدرية: يُفرض للجد السدس وللأخت النصف، ثم يُجمع نصيباهما ويُقسم بينهما للذكر مثل حظ الأنثيين';
+  if (rule === 'KH-MUSYTARAKAH') return x.id.startsWith('mat') ? 'للإخوة لأم الثلث فرضًا، ويشاركهم فيه الأشقاء (المسألة المشتركة)' : 'المسألة المشتركة: يشارك الأشقاءُ الإخوةَ لأم في الثلث بالسوية';
+  if (rule === 'KH-UMARIYYATAIN') return 'للأم ثلث الباقي بعد فرض أحد الزوجين (إحدى الغرّاوين)';
+  if (rule === 'JADD-IKHWAH' || rule === 'JADD-MUADDAH') {
+    if (x.id === 'grandfather') return x.shareLabel === 'Muqasamah' ? 'للجد المقاسمة مع الإخوة لأنها الأحظ له' : x.shareLabel === '1/3 sisa' ? 'للجد ثلث الباقي لأنه الأحظ له'
+      : x.shareLabel === '1/3' ? 'للجد ثلث المال لأنه الأحظ له' : 'للجد السدس، ولا ينقص عنه';
+    if (rule === 'JADD-MUADDAH') return x.id.startsWith('full') ? 'المعادّة: يَعُدّ الأشقاءُ الإخوةَ لأب على الجد ثم يأخذون نصيبهم'
+      : x.total.n ? 'المعادّة: للإخوة لأب ما فضل بعد نصيب الشقيقة' : 'المعادّة: يُعَدّ الإخوة لأب على الجد ولا شيء لهم';
+    return x.total.n ? `${L} الباقي بعد نصيب الجد، للذكر مثل حظ الأنثيين` : `لا شيء ${L} لاستغراق الفروض ونصيب الجد التركة`;
+  }
+  if (rule === 'ASB-GHAIR') { const m = PAIR[x.id] || x.id, f = Object.keys(PAIR).find(k => PAIR[k] === m); return `الباقي ${li(arName(m, cnt[m]))} و${arName(f, cnt[f])} تعصيبًا، للذكر مثل حظ الأنثيين (عصبة بالغير)`; }
+  if (rule === 'ASB-MAAGHAIR') return `${L} الباقي تعصيبًا مع الغير لوجود الفرع الوارث المؤنث`;
+  if (x.status === 'habis') return `لا شيء ${L} لاستغراق الفروض التركة`;
+  if (x.status === 'fard+asabah') return `${L} السدس فرضًا والباقي تعصيبًا لوجود الفرع الوارث المؤنث`;
+  if (rule === 'ASB-NAFS') {
+    // Laki-laki dalam pasangan bil ghair (anak lk bersama anak pr, dst.)
+    const f = Object.keys(PAIR).find(k => PAIR[k] === x.id);
+    if (f && r.rows.some(y => y.id === f && /bil ghair/.test(y.shareLabel))) return `الباقي ${L} و${arName(f, cnt[f])} تعصيبًا، للذكر مثل حظ الأنثيين`;
+    return `${L} الباقي تعصيبًا (عصبة بالنفس)${x.id === 'father' || x.id === 'grandfather' ? ' لعدم الفرع الوارث' : ''}`;
+  }
+  // Bagian pasti
+  const why = {
+    husband: anyDesc ? 'لوجود الفرع الوارث' : 'لعدم الفرع الوارث', wife: anyDesc ? 'لوجود الفرع الوارث' : 'لعدم الفرع الوارث',
+    mother: anyDesc ? 'لوجود الفرع الوارث' : sibs >= 2 ? 'لوجود جمع من الإخوة' : 'لعدم الفرع الوارث وعدم الجمع من الإخوة',
+    father: 'لوجود الفرع الوارث المذكر', grandfather: 'لوجود الفرع الوارث المذكر',
+    daughter: x.count === 1 ? 'لانفرادها وعدم المعصِّب' : 'لعدم المعصِّب',
+    sonDaughter: x.shareLabel === '1/6' ? 'تكملةً للثلثين مع البنت الواحدة' : 'لعدم الولد وعدم المعصِّب',
+    fullSister: x.count === 1 ? 'لانفرادها وعدم المعصِّب' : 'لعدم المعصِّب',
+    patSister: x.shareLabel === '1/6' ? 'تكملةً للثلثين مع الأخت الشقيقة' : 'لعدم الشقيقة وعدم المعصِّب',
+  }[x.id];
+  if (x.id.startsWith('grandmother')) return cnt.grandmotherM && cnt.grandmotherP && r.rows.filter(y => y.id.startsWith('grandmother') && y.status !== 'mahjub').length === 2 ? 'للجدتين السدس فرضًا يُقسم بينهما بالسوية' : 'للجدة السدس فرضًا لعدم الأم';
+  if (x.id.startsWith('mat')) return (cnt.matBrother || 0) + (cnt.matSister || 0) >= 2 ? 'للإخوة لأم الثلث فرضًا يُقسم بينهم بالسوية، ذكرهم وأنثاهم سواء' : `${L} السدس فرضًا لعدم الفرع الوارث والأصل الوارث المذكر`;
+  return F ? `${L} ${F} فرضًا ${why || ''}`.trim() : null;
+};
+
 // Tempelkan ID aturan dan tautan dasar ke tiap baris, lalu daftar aturan yang dipakai pada kasus ini.
 const annotate = (r) => {
   if (!r.supported || !r.rows) return r;
@@ -514,7 +580,13 @@ const annotate = (r) => {
     x.rules = [main, ...(x.status === 'fard+asabah' ? ['ASB-NAFS'] : []), ...(x.nuqshan ? ['HJB-NUQSHAN'] : [])];
     x.dalilUrl = dalilUrl(x.dalil || '');
   }
+  const cnt = Object.fromEntries(r.rows.map(x => [x.id, x.count]));
+  for (const x of r.rows) x.arab = taklil(x, r, cnt);
   const before = r.aul ? r.aul.to : r.ashl;
+  // Ringkasan hisab dengan ungkapan kitab.
+  r.arab = r.radd ? `أصل المسألة من ${r.ashl}، وبالردّ تصير من ${r.base}`
+    : !r.aul && (r.ashl <= 1 || r.base % r.ashl !== 0) ? `المسألة من ${r.base}`
+    : [`أصل المسألة من ${r.aul ? r.aul.from : r.ashl}`, ...(r.aul ? [`وعالت إلى ${r.aul.to}`] : []), ...(r.base !== before ? [`وتصحّ من ${r.base}`] : [])].join('، ');
   r.rules = [...new Set([...r.rows.flatMap(x => x.rules), ...(r.aul ? ['AWL'] : []), ...(r.radd ? ['RADD'] : []), ...(r.base !== before ? ['TASHIH'] : []),
     ...(r.specialCase === 'musytarakah' ? ['KH-MUSYTARAKAH'] : [])])];
   return r;
