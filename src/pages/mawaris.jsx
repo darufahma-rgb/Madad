@@ -264,6 +264,10 @@ const MawarisPage = () => {
             </div>
           ))}
         </div>
+        <button onClick={() => navigate('/tutorial')} className="mt-2 w-full flex items-center gap-2.5 rounded-xl border border-gold-500/30 bg-gold-500/10 px-3 py-2.5 text-left hover:bg-gold-500/15" data-tutorial-link>
+          <span className="w-7 h-7 rounded-full bg-gold-500 text-black grid place-items-center text-xs flex-shrink-0" aria-hidden="true">▶</span>
+          <span className="text-xs text-ink"><b>Tonton tutorial 1 menit</b> <span className="text-ink-muted">· cara memakai Majelis Waris dari awal sampai akhir</span></span>
+        </button>
         <details className="mt-2 rounded-xl border border-white/10 px-3 py-2.5" data-glossary>
           <summary className="text-xs font-semibold text-ink cursor-pointer">Belum paham istilahnya? Buka kamus singkat</summary>
           <dl className="mt-2.5 grid md:grid-cols-2 gap-x-6 gap-y-2.5">
