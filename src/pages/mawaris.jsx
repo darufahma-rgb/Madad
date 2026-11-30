@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef, useLayoutEffect } from 'react';
 import { HEIRS, HEIR_BY_ID, hitungWaris, fracText } from '../mawaris-engine.js';
-import { HeirSprite, HeirSpriteStyles } from '../components/heir-sprites.jsx';
+import { HeirSprite, HeirSpriteStyles, heirColor } from '../components/heir-sprites.jsx';
 /* Talqeeh — Majelis Waris: belajar mawaris lewat karakter, bukan diagram.
    Susun keluarga yang ditinggalkan → terlihat siapa yang mahjub, siapa mendapat berapa, dan kenapa.
    Semua hitungan dari mesin rumus (src/mawaris-engine.js, mazhab Syafi'i), bukan AI.
@@ -14,7 +14,7 @@ const GROUP_COLORS = {
   'Kerabat':   { robe: '#94a3b8', dark: '#475569', chip: 'border-slate-400/40 bg-slate-400/10', bar: '#94a3b8' },
 };
 // Karakter digambar di components/heir-sprites.jsx; di sini cukup dipanggil dengan kelompoknya.
-const PixelHeir = ({ id, size = 64, dim = false, bob = false }) => <HeirSprite id={id} group={HEIR_BY_ID[id].group} size={size} dim={dim} bob={bob}/>;
+const PixelHeir = ({ id, size = 64, dim = false, bob = false }) => <HeirSprite id={id} size={size} dim={dim} bob={bob}/>;
 
 const PixelGrave = () => (
   <svg viewBox="0 0 16 14" width="64" height="56" shapeRendering="crispEdges" aria-hidden="true" style={{ imageRendering: 'pixelated' }}>
@@ -52,13 +52,19 @@ const GUESS_OPTIONS = ['Mahjub', '1/2', '1/4', '1/8', '2/3', '1/3', '1/6', '\'As
 // Jawaban benar untuk satu baris hasil, dalam pilihan di atas.
 const answerOf = (row) => row.status === 'mahjub' ? 'Mahjub' : /^'Ashabah/.test(row.shareLabel) ? '\'Ashabah' : row.shareLabel;
 
-const rupiah = (n) => 'Rp' + Math.round(n).toLocaleString('id-ID');
+const CURRENCIES = [['Rp', 'Rupiah'], ['LE ', 'Pound Mesir'], ['$', 'Dolar'], ['', 'Tanpa satuan']];
+const ribuan = (digits) => (digits ? Number(digits).toLocaleString('id-ID') : '');
+// Nama pendek untuk panggung; dua nenek tetap dibedakan.
+const shortName = (h) => h.id === 'grandmotherM' ? 'Nenek dari ibu' : h.id === 'grandmotherP' ? 'Nenek dari ayah' : h.label.replace(/ \(.*\)/, '');
 
 const MawarisPage = () => {
   const [deceased, setDeceased] = useState(PRESETS[0].deceased);
   const [heirs, setHeirs] = useState(PRESETS[0].heirs);
   const [mode, setMode] = useState('jelajah');
   const [money, setMoney] = useState({ tirkah: '', jenazah: '', utang: '', wasiat: '' });
+  const [cur, setCur] = useState('Rp');
+  // Nominal per orang bisa pecahan; tampil paling banyak dua angka di belakang koma.
+  const rupiah = (n) => cur + n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
   const [sisa, setSisa] = useState('radd');
   const [level, setLevel] = useState(1);
   const stageRef = useRef(null);
@@ -216,8 +222,8 @@ const MawarisPage = () => {
                             {heirs[h.id] > 1 && <span className="absolute -top-1 -right-3 px-1.5 rounded-full bg-white text-black text-[10px] font-bold">×{heirs[h.id]}</span>}
                             {checked && row && <span className={`absolute -bottom-1 -right-3 w-5 h-5 rounded-full grid place-items-center text-[11px] font-bold ${right ? 'bg-emerald-500 text-black' : 'bg-rose-600 text-white'}`}>{right ? '✓' : '✕'}</span>}
                           </div>
-                          <div className="mt-1 text-[11px] leading-tight text-[#e9e2d0]">{h.label.replace(/ \(.*\)/, '')}</div>
-                          {mahjub && <div className="text-[10px] leading-tight text-rose-300">oleh {HEIR_BY_ID[row.blockedBy].label.replace(/ \(.*\)/, '').toLowerCase()}</div>}
+                          <div className="mt-1 text-[11px] leading-tight text-[#e9e2d0]">{shortName(h)}</div>
+                          {mahjub && <div className="text-[10px] leading-tight text-rose-300">oleh {shortName(HEIR_BY_ID[row.blockedBy]).toLowerCase()}</div>}
                         </div>
                       );
                     })}
@@ -265,6 +271,41 @@ const MawarisPage = () => {
                 })}
               </div>
               {present.length > 0 && <button onClick={() => { setHeirs({}); resetGuess(); }} className="mt-3 text-xs text-ink-muted hover:text-ink underline underline-offset-2">Kosongkan semua</button>}
+            </div>
+
+            {/* ── Tirkah mayit: bisa diisi bebas ── */}
+            <div className="mt-4 card-glass-strong p-4 md:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-sm font-semibold text-ink">Harta peninggalan mayit (tirkah)</div>
+                <div className="flex gap-1">
+                  {CURRENCIES.map(([sym, label]) => (
+                    <button key={label} onClick={() => setCur(sym)} aria-pressed={cur === sym} title={label}
+                      className={`px-2.5 py-1 rounded-md border text-xs ${cur === sym ? 'border-gold-500/60 bg-gold-500/15 text-ink font-semibold' : 'border-white/10 text-ink-muted hover:text-ink'}`}>
+                      {sym.trim() || 'Angka'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p className="text-xs text-ink-muted mt-1.5 leading-relaxed">Isi sesukamu. Harta tidak langsung dibagi: biaya jenazah, utang, lalu wasiat dikeluarkan lebih dulu.</p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {[['tirkah', 'Seluruh harta peninggalan'], ['jenazah', 'Biaya pengurusan jenazah'], ['utang', 'Utang mayit'], ['wasiat', 'Wasiat (maks. 1/3)']].map(([k, label]) => (
+                  <label key={k} className={`block ${k === 'tirkah' ? 'col-span-2' : ''}`}>
+                    <span className="text-[11px] text-ink-muted">{label}</span>
+                    <input value={ribuan(money[k])} onChange={(e) => setMoney(m => ({ ...m, [k]: e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 15) }))} inputMode="numeric" placeholder="0" data-money={k}
+                      className={`mt-1 w-full rounded-lg border border-white/12 bg-black/20 px-2.5 py-2 text-ink placeholder:text-ink-soft ${k === 'tirkah' ? 'text-base font-semibold' : 'text-sm'}`}/>
+                  </label>
+                ))}
+              </div>
+              {tirkah > 0 ? (
+                <div className="mt-3 rounded-lg border border-white/10 px-3 py-2.5 text-xs text-ink leading-relaxed">
+                  <div className="flex justify-between gap-3"><span className="text-ink-muted">Seluruh harta</span><span>{rupiah(tirkah)}</span></div>
+                  <div className="flex justify-between gap-3"><span className="text-ink-muted">Biaya jenazah dan utang</span><span>− {rupiah(tirkah - afterDebts)}</span></div>
+                  <div className="flex justify-between gap-3"><span className="text-ink-muted">Wasiat</span><span>− {rupiah(wasiat)}</span></div>
+                  <div className="flex justify-between gap-3 mt-1.5 pt-1.5 border-t border-white/10 font-semibold"><span>Dibagi kepada ahli waris</span><span className="text-emerald-300" data-estate>{rupiah(estateNum)}</span></div>
+                  {wasiatCapped && <div className="text-amber-300 mt-2">Wasiat melebihi sepertiga dari sisa harta, jadi yang dihitung hanya {rupiah(wasiatMax)}. Kelebihannya butuh persetujuan ahli waris.</div>}
+                  {afterDebts === 0 && <div className="text-amber-300 mt-2">Harta habis untuk biaya jenazah dan utang, tidak ada yang diwariskan.</div>}
+                </div>
+              ) : <p className="mt-3 text-xs text-ink-soft">Kosongkan kalau hanya ingin melihat pecahan dan sahamnya.</p>}
             </div>
           </div>
 
@@ -323,7 +364,7 @@ const MawarisPage = () => {
                 <div className="mt-3 flex h-5 rounded-md overflow-hidden border border-white/10" role="img" aria-label="Perbandingan bagian tiap ahli waris">
                   {rows.filter(r => r.total.n > 0).map(r => (
                     <div key={r.id} title={`${HEIR_BY_ID[r.id].label}: ${fracText(r.total)}`}
-                      style={{ width: `${(r.total.n / r.total.d) * 100}%`, background: GROUP_COLORS[HEIR_BY_ID[r.id].group].bar, borderRight: '1px solid rgba(0,0,0,0.45)' }}/>
+                      style={{ width: `${(r.total.n / r.total.d) * 100}%`, background: heirColor(r.id), borderRight: '1px solid rgba(0,0,0,0.45)' }}/>
                   ))}
                   {result.baitulMal.n > 0 && <div style={{ width: `${(result.baitulMal.n / result.baitulMal.d) * 100}%`, background: 'repeating-linear-gradient(45deg,#3f3f46,#3f3f46 4px,#52525b 4px,#52525b 8px)' }}/>}
                 </div>
@@ -382,26 +423,6 @@ const MawarisPage = () => {
                   <p key={i} className="mt-3 text-xs text-ink-muted leading-relaxed border-l-2 border-gold-500/50 pl-3">{n}</p>
                 ))}
 
-                <details className="mt-5 rounded-xl border border-white/10 px-3 py-2.5" open={tirkah > 0}>
-                  <summary className="text-sm font-semibold text-ink cursor-pointer">Hitung nominalnya</summary>
-                  <p className="text-xs text-ink-muted mt-2 leading-relaxed">Harta peninggalan tidak langsung dibagi. Biaya jenazah, utang, lalu wasiat dikeluarkan lebih dulu.</p>
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    {[['tirkah', 'Harta peninggalan (tirkah)'], ['jenazah', 'Biaya pengurusan jenazah'], ['utang', 'Utang'], ['wasiat', 'Wasiat (maks. 1/3)']].map(([k, label]) => (
-                      <label key={k} className="block">
-                        <span className="text-[11px] text-ink-muted">{label}</span>
-                        <input value={money[k]} onChange={(e) => setMoney(m => ({ ...m, [k]: e.target.value.replace(/\D/g, '') }))} inputMode="numeric" placeholder="0" data-money={k}
-                          className="mt-1 w-full rounded-lg border border-white/12 bg-black/20 px-2.5 py-2 text-sm text-ink placeholder:text-ink-soft"/>
-                      </label>
-                    ))}
-                  </div>
-                  {tirkah > 0 && (
-                    <div className="mt-3 text-xs text-ink leading-relaxed">
-                      Harta yang dibagi kepada ahli waris: <span className="font-semibold text-emerald-300">{rupiah(estateNum)}</span>
-                      {wasiatCapped && <div className="text-amber-300 mt-1">Wasiat melebihi sepertiga, jadi yang dihitung hanya {rupiah(wasiatMax)}. Kelebihannya butuh persetujuan ahli waris.</div>}
-                      {tirkah > 0 && afterDebts === 0 && <div className="text-amber-300 mt-1">Harta habis untuk biaya jenazah dan utang, tidak ada yang diwariskan.</div>}
-                    </div>
-                  )}
-                </details>
               </div>
             )}
           </div>

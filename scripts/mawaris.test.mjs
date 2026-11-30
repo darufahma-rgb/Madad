@@ -85,6 +85,46 @@ test('hajb nuqshan dan dalil ikut dilaporkan', () => {
   assert.match(row('fullBrother').dalil, /6732/);
 });
 
+cek("'aul 12 ke 13: istri, ibu, 2 saudari kandung", 'm', { wife: 1, mother: 1, fullSister: 2 }, { wife: '3/13', mother: '2/13', fullSister: '8/13' }, r => assert.deepEqual(r.aul, { from: 12, to: 13 }));
+cek("'aul 12 ke 15: suami, 2 anak pr, ayah, ibu", 'f', { husband: 1, daughter: 2, father: 1, mother: 1 }, { husband: '1/5', daughter: '8/15', father: '2/15', mother: '2/15' }, r => assert.deepEqual(r.aul, { from: 12, to: 15 }));
+cek("Ummul Aramil ('aul 12 ke 17): tiap perempuan satu saham", 'm', { wife: 3, grandmotherM: 1, grandmotherP: 1, matSister: 4, fullSister: 8 },
+  { wife: '3/17', grandmotherM: '1/17', grandmotherP: '1/17', matSister: '4/17', fullSister: '8/17' }, r => {
+    assert.deepEqual(r.aul, { from: 12, to: 17 });
+    for (const x of r.rows) assert.equal(fracText(x.each), '1/17');
+  });
+cek("saudari kandung tanpa saudara: bukan Musytarakah, jadi 'aul 6 ke 9", 'f', { husband: 1, mother: 1, matBrother: 2, fullSister: 1 }, { husband: '1/3', mother: '1/9', matBrother: '2/9', fullSister: '1/3' });
+cek('Musytarakah bersama nenek dan saudari kandung', 'f', { husband: 1, grandmotherM: 1, matSister: 2, fullBrother: 1, fullSister: 1 }, { husband: '1/2', grandmotherM: '1/6', matSister: '1/6', fullBrother: '1/12', fullSister: '1/12' });
+cek('cucu pr bersama satu anak pr dan cucu lk: ikut cucu lk, bukan 1/6', 'm', { daughter: 1, sonDaughter: 1, sonSon: 1 }, { daughter: '1/2', sonSon: '1/3', sonDaughter: '1/6' }, r => assert.match(r.rows.find(x => x.id === 'sonDaughter').shareLabel, /bil ghair/));
+cek('ibu, ayah, satu saudara, istri: tetap Umariyyatain', 'm', { wife: 1, mother: 1, father: 1, fullBrother: 1 }, { wife: '1/4', mother: '1/4', father: '1/2', fullBrother: 'mahjub' });
+cek('ibu, ayah, dua saudara, suami: ibu 1/6 biasa', 'f', { husband: 1, mother: 1, father: 1, matBrother: 2 }, { husband: '1/2', mother: '1/6', father: '1/3', matBrother: 'mahjub' });
+cek('kakek tidak menghalangi nenek dari ayah', 'm', { grandfather: 1, grandmotherP: 1 }, { grandfather: '5/6', grandmotherP: '1/6' });
+cek('anak saudara seayah tidak menyelamatkan saudari seayah', 'm', { fullSister: 2, patSister: 1, patNephew: 1 }, { fullSister: '2/3', patSister: 'mahjub', patNephew: '1/3' });
+
+// Audit menyeluruh: susunan acak tidak boleh menghasilkan pembagian yang janggal.
+test('audit 30.000 susunan acak: harta habis terbagi, saham bulat, yang mahjub tidak dapat', () => {
+  let seed = 2026; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const ids = ['husband', 'wife', 'son', 'daughter', 'sonSon', 'sonDaughter', 'father', 'mother', 'grandfather', 'grandmotherM', 'grandmotherP', 'fullBrother', 'fullSister',
+    'patBrother', 'patSister', 'matBrother', 'matSister', 'fullNephew', 'patNephew', 'fullUncle', 'patUncle', 'fullCousin', 'patCousin'];
+  for (let i = 0; i < 30000; i++) {
+    const heirs = {}; for (const id of ids) if (rnd() < 0.22) heirs[id] = 1 + Math.floor(rnd() * 3);
+    const input = { deceased: rnd() < 0.5 ? 'm' : 'f', heirs, sisa: rnd() < 0.5 ? 'radd' : 'baitulmal' };
+    const r = hitungWaris(input);
+    if (!r.supported) continue;
+    const tag = JSON.stringify(input);
+    let sum = r.baitulMal.n / r.baitulMal.d;
+    for (const x of r.rows) {
+      const v = x.total.n / x.total.d; sum += v;
+      assert.ok(v >= 0, tag);
+      assert.ok(Number.isInteger(x.siham), tag);
+      if (x.status === 'mahjub') assert.equal(v, 0, tag);
+      if (x.status === 'fard' || x.status === 'fard+asabah' || x.status === 'asabah') assert.ok(v > 0, tag);
+      assert.ok(x.dalil && x.reason, tag);
+    }
+    assert.ok(Math.abs(sum - 1) < 1e-9, tag);
+    assert.ok(!(r.aul && r.radd), tag);
+  }
+});
+
 test('kakek bersama saudara belum didukung, tidak ditebak', () => {
   assert.equal(hitungWaris({ deceased: 'm', heirs: { grandfather: 1, fullBrother: 1 } }).supported, false);
   assert.equal(hitungWaris({ deceased: 'm', heirs: { grandfather: 1, patSister: 1, wife: 1 } }).supported, false);
