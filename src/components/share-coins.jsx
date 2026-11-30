@@ -44,8 +44,10 @@ export function ShareCoins({ stages, nameOf }) {
   const coins = size ? expand(stage) : [];
   const inside = coins.filter(c => !c.over), outside = coins.filter(c => c.over);
   const split = stage.key === 'tashih';
-  const Coin = ({ c, i }) => (
-    <span className={`coin ${split ? 'coin-split' : 'coin-in'}`}
+  // Fungsi biasa, bukan komponen: komponen yang dibuat di dalam render akan dipasang ulang (animasi terulang) tiap
+  // kali halaman induk dirender ulang.
+  const coinEl = (c, i) => (
+    <span key={i} className={`coin ${split ? 'coin-split' : 'coin-in'}`}
       style={{ width: size, height: size, background: c.color, marginLeft: c.gap ? Math.max(4, size / 3) : 0, animationDelay: `${Math.min(i * 22, 900)}ms`,
         boxShadow: c.over ? '0 0 0 2px #fb7185' : 'inset 0 -2px 0 rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.35)', opacity: c.sisa ? 0.6 : 1 }}/>
   );
@@ -78,7 +80,7 @@ export function ShareCoins({ stages, nameOf }) {
       {size ? (
         <div key={`${stage.key}-${step}`} className="mt-3">
           <div className="flex flex-wrap items-center gap-[3px] rounded-lg border border-dashed border-white/20 p-2" style={{ minHeight: size + 16 }} data-tray>
-            {inside.map((c, i) => <Coin key={i} c={c} i={i}/>)}
+            {inside.map((c, i) => coinEl(c, i))}
             {Array.from({ length: Math.max(0, stage.slots - inside.length) }).map((_, i) => (
               <span key={`e${i}`} className="coin" style={{ width: size, height: size, border: '1px dashed rgba(255,255,255,0.25)' }}/>
             ))}
@@ -86,7 +88,7 @@ export function ShareCoins({ stages, nameOf }) {
           {outside.length > 0 && (
             <div className="mt-2 flex flex-wrap items-center gap-[3px] coin-over" data-over>
               <span className="text-[11px] text-rose-300 mr-1">Tidak muat:</span>
-              {outside.map((c, i) => <Coin key={i} c={c} i={inside.length + i}/>)}
+              {outside.map((c, i) => coinEl(c, inside.length + i))}
             </div>
           )}
         </div>

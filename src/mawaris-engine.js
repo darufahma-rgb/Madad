@@ -34,6 +34,8 @@ export const HEIRS = [
   { id: 'patCousin',    label: 'Anak lk paman seayah',           ar: 'ابن العم لأب',     gender: 'm', max: 9, group: 'Kerabat' },
 ];
 export const HEIR_BY_ID = Object.fromEntries(HEIRS.map(h => [h.id, h]));
+// "a", "a dan b", "a, b, dan c"
+export const daftar = (xs) => (xs.length <= 2 ? xs.join(' dan ') : `${xs.slice(0, -1).join(', ')}, dan ${xs[xs.length - 1]}`);
 const name = (id) => (id === 'grandmotherM' ? 'nenek dari ibu' : id === 'grandmotherP' ? 'nenek dari ayah' : HEIR_BY_ID[id].label.toLowerCase().replace(/ \(.*\)/, ''));
 
 /* ── Pecahan eksak ── */
@@ -188,7 +190,7 @@ export function hitungWaris(input) {
   /* ── 3. 'Ashabah: kelompok terdekat yang ada mengambil sisa ── */
   let asabah = null; // { males, females, kind, reason }
   const pair = (m, f, reason) => ({ males: m, females: f && live(f) ? f : null, kind: f && live(f) ? 'bil ghair' : 'binafsih', reason });
-  if (c.son) asabah = pair('son', 'daughter', 'Anak laki-laki adalah \'ashabah terdekat.');
+  if (c.son) asabah = pair('son', 'daughter', 'Anak laki-laki adalah penerima sisa (\'ashabah) yang paling dekat.');
   else if (live('sonSon')) asabah = pair('sonSon', 'sonDaughter', 'Tidak ada anak laki-laki; cucu laki-laki mengambil sisa.');
   else if (live('father')) asabah = { males: 'father', females: null, kind: 'binafsih', reason: 'Tidak ada keturunan laki-laki; ayah mengambil sisa.' };
   else if (live('grandfather')) asabah = { males: 'grandfather', females: null, kind: 'binafsih', reason: 'Tidak ada ayah dan keturunan laki-laki; kakek mengambil sisa.' };
@@ -196,7 +198,7 @@ export function hitungWaris(input) {
   else if (fullSisterAmg) asabah = { males: null, females: 'fullSister', kind: 'ma\'al ghair', reason: 'Bersama anak/cucu perempuan, saudari kandung menjadi \'ashabah ma\'al ghair.' };
   else if (live('patBrother')) asabah = pair('patBrother', 'patSister', 'Saudara seayah mengambil sisa.');
   else if (patSisterAmg) asabah = { males: null, females: 'patSister', kind: 'ma\'al ghair', reason: 'Bersama anak/cucu perempuan, saudari seayah menjadi \'ashabah ma\'al ghair.' };
-  else { const id = chain.find(live); if (id) asabah = { males: id, females: null, kind: 'binafsih', reason: `Tidak ada 'ashabah yang lebih dekat; ${name(id)} mengambil sisa.` }; }
+  else { const id = chain.find(live); if (id) asabah = { males: id, females: null, kind: 'binafsih', reason: `Tidak ada penerima sisa yang lebih dekat; ${name(id)} mengambil sisa.` }; }
 
   /* ── 4. Jumlahkan: 'aul, sisa, radd ── */
   const groups = Object.values(fard);
@@ -260,7 +262,9 @@ export function hitungWaris(input) {
   const rows = present.map(id => {
     const g = fardOf(id);
     const row = { id, count: c[id], blockedBy: null, total: total[id] || ZERO, each: each[id] || ZERO, dalil: g?.dalil || DALIL_OF[id] || DALIL.asabah, nuqshan: g?.nuqshan || null };
-    if (blocked[id]) return { ...row, status: 'mahjub', blockedBy: blocked[id], blockedByAll: blockers[id], shareLabel: 'Mahjub', reason: `Terhalang oleh ${blockers[id].map(name).join(' dan ')} (hajb hirman).`, dalil: DALIL.hajb, nuqshan: null };
+    // Penghalang yang dirinya sendiri terhalang tidak disebut (mis. kakek yang terhalang ayah), supaya tidak membingungkan.
+    const by = blocked[id] ? (blockers[id].filter(b => !blocked[b]).length ? blockers[id].filter(b => !blocked[b]) : blockers[id]) : [];
+    if (blocked[id]) return { ...row, status: 'mahjub', blockedBy: by[0], blockedByAll: by, shareLabel: 'Mahjub', reason: `Terhalang oleh ${daftar(by.map(name))}, kerabat yang lebih dekat kepada mayit (hajb hirman).`, dalil: DALIL.hajb, nuqshan: null };
     const isAsabah = asabah && (asabah.males === id || asabah.females === id);
     if (musytarakah && isAsabah) return { ...row, status: 'fard', shareLabel: 'Berbagi 1/3', reason: 'Musytarakah: ikut berbagi sepertiga bersama saudara seibu.', dalil: DALIL.umar };
     if (g && isAsabah) return { ...row, status: 'fard+asabah', shareLabel: g.label, reason: g.reason };
@@ -290,10 +294,10 @@ export function hitungWaris(input) {
   if (specialCase === 'umariyyatain') steps.push('Umariyyatain: sepertiga untuk ibu dihitung dari sisa setelah bagian suami/istri, bukan dari seluruh harta.');
   if (aul) steps.push(`Jumlah saham ${aul.to} melebihi asal masalah ${aul.from}, maka terjadi 'aul: asal masalah dinaikkan menjadi ${aul.to} dan tiap saham dihitung dari ${aul.to}.`);
   else if (musytarakah) steps.push('Saham habis oleh bagian pasti. Menurut mazhab Syafi\'i, saudara kandung ikut berbagi sepertiga bersama saudara seibu, dibagi rata per orang.');
-  else if (asabah && groups.length && sihamFard < ashl) steps.push(`Sisa ${ashl - sihamFard} saham untuk 'ashabah: ${[asabah.males, asabah.females].filter(Boolean).map(name).join(' dan ')}${asabah.kind === 'bil ghair' ? ', laki-laki dua bagian dan perempuan satu bagian' : ''}.`);
-  else if (asabah && !groups.length) steps.push(`Tidak ada bagian pasti. Seluruh harta untuk 'ashabah: ${[asabah.males, asabah.females].filter(Boolean).map(name).join(' dan ')}${asabah.kind === 'bil ghair' ? ', laki-laki dua bagian dan perempuan satu bagian' : ''}.`);
-  else if (asabah && sihamFard >= ashl) steps.push('Saham habis oleh bagian pasti, jadi tidak ada sisa untuk \'ashabah.');
-  else if (radd) steps.push(`Sisa ${ashl - sihamFard} saham tanpa 'ashabah dikembalikan (radd) kepada ashabul furudh selain suami/istri.`);
+  else if (asabah && groups.length && sihamFard < ashl) steps.push(`Sisa ${ashl - sihamFard} saham untuk penerima sisa ('ashabah): ${[asabah.males, asabah.females].filter(Boolean).map(name).join(' dan ')}${asabah.kind === 'bil ghair' ? ', laki-laki dua bagian dan perempuan satu bagian' : ''}.`);
+  else if (asabah && !groups.length) steps.push(`Tidak ada bagian pasti. Seluruh harta untuk penerima sisa ('ashabah): ${[asabah.males, asabah.females].filter(Boolean).map(name).join(' dan ')}${asabah.kind === 'bil ghair' ? ', laki-laki dua bagian dan perempuan satu bagian' : ''}.`);
+  else if (asabah && sihamFard >= ashl) steps.push('Saham habis oleh bagian pasti, jadi tidak ada sisa untuk penerima sisa (\'ashabah).');
+  else if (radd) steps.push(`Sisa ${ashl - sihamFard} saham tidak punya penerima sisa, jadi dikembalikan (radd) kepada penerima bagian pasti selain suami/istri.`);
   else if (baitulMal.n) steps.push(`Sisa ${fracText(baitulMal)} harta tidak terbagi kepada ahli waris yang ada.`);
   const before = aul ? aul.to : (ashl || 1);
   if (!radd && !musytarakah && groups.length && base !== before && base % before === 0) steps.push(`Saham belum bisa dibagi bulat per orang, maka ditashih: ${before} × ${base / before} = ${base}.`);

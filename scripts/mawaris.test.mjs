@@ -265,7 +265,7 @@ test('langkah hitungan menjelaskan asal masalah, sisa, dan tashih', () => {
   const langkah = hitungWaris({ deceased: 'm', heirs: { wife: 1, father: 1, mother: 1, son: 1, daughter: 1 } }).steps.join(' ');
   assert.match(langkah, /Asal masalah 24, yaitu KPK dari penyebut 8, 6/);
   assert.match(langkah, /jumlahnya 11/);
-  assert.match(langkah, /Sisa 13 saham untuk 'ashabah/);
+  assert.match(langkah, /Sisa 13 saham untuk penerima sisa \('ashabah\)/);
   assert.match(langkah, /24 × 3 = 72/);
   const aul = hitungWaris({ deceased: 'f', heirs: { husband: 1, fullSister: 2 } }).steps.join(' ');
   assert.match(aul, /'aul: asal masalah dinaikkan menjadi 7/);
