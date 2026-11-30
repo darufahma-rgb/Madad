@@ -74,36 +74,37 @@ const shortName = (h) => h.id === 'grandmotherM' ? 'Nenek dari ibu' : h.id === '
 
 // Arti status tiap ahli waris dalam bahasa sehari-hari, tampil di atas alasan fikihnya.
 const STATUS_PLAIN = {
-  fard: 'Bagian pasti: besarnya sudah ditentukan syariat.',
-  asabah: 'Penerima sisa: mengambil apa yang tersisa setelah bagian pasti dibagikan.',
-  'fard+asabah': 'Bagian pasti, lalu ikut mengambil sisa.',
+  fard: 'Shahibul fardh: bagiannya sudah ditentukan nash.',
+  asabah: '\'Ashabah: mengambil sisa (al-baqi) setelah ashabul furudh.',
+  'fard+asabah': 'Fardhan lalu ta\'shiban: bagian pasti dulu, kemudian sisanya.',
   mahjub: '',
-  habis: 'Penerima sisa, tetapi tidak ada yang tersisa.',
+  habis: '\'Ashabah, tetapi furudh sudah menghabiskan tirkah (istighraq), jadi tidak ada sisa.',
 };
 
 // Label untuk orang awam: istilah Arabnya tetap ada, artinya ditaruh di depan.
 const plainLabel = (label) => (/^'Ashabah/.test(label) ? `Sisa (${label.replace(/^'A/, "'a")})` : label === 'Mahjub' ? 'Terhalang (mahjub)' : label === '-' ? 'Tidak dapat' : OPTION_LABEL[label] || label);
 const OPTION_LABEL = { Mahjub: 'Terhalang (mahjub)', "'Ashabah": "Sisa ('ashabah)", '1/6 + sisa': '1/6 + sisa', '1/3 sisa': '1/3 dari sisa', 'Berbagi 1/3': 'Ikut berbagi 1/3', Muqasamah: 'Muqasamah (berbagi dengan saudara)' };
-const statusPlain = (r) => /bil ghair/.test(r.shareLabel) ? 'Penerima sisa bersama saudara laki-lakinya: laki-laki dua bagian, perempuan satu bagian.'
-  : /ma'al ghair/.test(r.shareLabel) ? 'Jadi penerima sisa karena mayit punya anak atau cucu perempuan.'
+const statusPlain = (r) => /bil ghair/.test(r.shareLabel) ? '\'Ashabah bil ghair: di-ta\'shib oleh saudara laki-lakinya, lidz-dzakari mitslu hazhzhil untsayain (laki-laki dua bagian, perempuan satu).'
+  : /ma'al ghair/.test(r.shareLabel) ? '\'Ashabah ma\'al ghair: mengambil sisa karena ada far\' warits muannats (anak atau cucu perempuan).'
   : STATUS_PLAIN[r.status];
 const persen = (f) => ((f.n / f.d) * 100).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + '%';
 
 // Istilah yang muncul di hasil, dijelaskan sependek mungkin. Bisa dibaca sebelum menghitung.
 const GLOSSARY = [
-  ['Tirkah', 'Seluruh harta yang ditinggalkan mayit, sebelum dipotong biaya jenazah, utang, dan wasiat.'],
-  ['Ashabul furudh', 'Ahli waris dengan bagian pasti. Pecahannya hanya enam: 1/2, 1/4, 1/8, 2/3, 1/3, dan 1/6.'],
-  ['\'Ashabah', 'Penerima sisa. Kalau tidak ada bagian pasti, ia mengambil semuanya; kalau sisa habis, ia tidak mendapat apa-apa.'],
-  ['\'Ashabah bil ghair', 'Perempuan yang ikut menjadi penerima sisa karena ada saudara laki-lakinya yang sederajat. Laki-laki mendapat dua bagian, perempuan satu.'],
-  ['\'Ashabah ma\'al ghair', 'Saudari yang menjadi penerima sisa karena mayit punya anak atau cucu perempuan.'],
-  ['Hajb hirman (mahjub)', 'Terhalang total: tidak mendapat warisan karena ada kerabat yang lebih dekat. Contoh: saudara terhalang oleh anak laki-laki.'],
-  ['Hajb nuqshan', 'Bagiannya turun karena hadirnya ahli waris lain. Contoh: istri turun dari 1/4 ke 1/8 karena ada anak.'],
-  ['Asal masalah', 'Angka pembagi bersama. Harta dibayangkan sebagai sekian keping yang sama besar supaya semua pecahan bisa dihitung bulat.'],
-  ['Tashih', 'Memecah keping jadi lebih kecil supaya tiap orang mendapat jumlah keping yang bulat. Nilai harta tidak berubah.'],
-  ['\'Aul', 'Jumlah bagian pasti melebihi harta. Asal masalah dinaikkan, sehingga bagian semua orang berkurang sebanding.'],
-  ['Muqasamah', 'Kakek berbagi dengan saudara kandung atau seayah, dihitung seperti seorang saudara laki-laki. Dipakai selama itu lebih menguntungkan kakek.'],
-  ['Munasakhat', 'Seorang ahli waris wafat sebelum harta dibagi. Tiap kematian dihitung sendiri: bagiannya dari kasus pertama menjadi peninggalannya di kasus kedua.'],
-  ['Radd', 'Kebalikan \'aul: masih ada sisa tetapi tidak ada penerima sisa, jadi sisa dikembalikan kepada penerima bagian pasti selain suami/istri.'],
+  ['Tirkah', 'التَّرِكة', 'Seluruh harta yang ditinggalkan mayit, sebelum dipotong biaya jenazah, utang, dan wasiat.'],
+  ['Ashabul furudh', 'أصحاب الفروض', 'Ahli waris dengan bagian pasti. Pecahannya hanya enam: nishf (1/2), rubu\' (1/4), tsumun (1/8), tsulutsan (2/3), tsuluts (1/3), dan sudus (1/6).'],
+  ['Far\' warits', 'الفرع الوارث', 'Keturunan mayit yang mewarisi: anak laki-laki, anak perempuan, dan keturunan lewat anak laki-laki. Kehadirannya mengubah bagian suami, istri, ayah, dan ibu.'],
+  ['\'Ashabah binafsih', 'العصبة بالنفس', 'Laki-laki penerima sisa. Kalau tidak ada bagian pasti, ia mengambil semuanya; kalau sisa habis, ia tidak mendapat apa-apa.'],
+  ['\'Ashabah bil ghair', 'العصبة بالغير', 'Perempuan yang ikut menjadi penerima sisa karena ada saudara laki-lakinya yang sederajat (mu\'ashshib). Lidz-dzakari mitslu hazhzhil untsayain.'],
+  ['\'Ashabah ma\'al ghair', 'العصبة مع الغير', 'Saudari yang menjadi penerima sisa karena mayit punya anak atau cucu perempuan.'],
+  ['Hajb hirman', 'حجب الحرمان', 'Terhalang total (mahjub): tidak mendapat warisan karena ada kerabat yang lebih dekat. Contoh: saudara terhalang oleh anak laki-laki.'],
+  ['Hajb nuqshan', 'حجب النقصان', 'Bagiannya turun karena hadirnya ahli waris lain. Contoh: istri turun dari 1/4 ke 1/8 karena ada far\' warits.'],
+  ['Ashlul mas\'alah', 'أصل المسألة', 'Angka pembagi bersama. Harta dibayangkan sebagai sekian keping (saham) yang sama besar supaya semua pecahan bisa dihitung bulat.'],
+  ['Tashih', 'تصحيح المسألة', 'Memecah saham jadi lebih kecil supaya tiap orang mendapat jumlah saham yang bulat. Nilai harta tidak berubah.'],
+  ['\'Aul', 'العَول', 'Jumlah bagian pasti melebihi harta. Asal masalah dinaikkan, sehingga bagian semua orang berkurang sebanding.'],
+  ['Muqasamah', 'المقاسمة', 'Kakek berbagi dengan saudara kandung atau seayah, dihitung seperti seorang saudara laki-laki. Dipakai selama itu al-ahazhzh (paling menguntungkan) bagi kakek.'],
+  ['Munasakhat', 'المناسخات', 'Seorang ahli waris wafat sebelum harta dibagi. Tiap kematian dihitung sendiri: bagiannya dari kasus pertama menjadi peninggalannya di kasus kedua.'],
+  ['Radd', 'الرَّد', 'Kebalikan \'aul: masih ada sisa tetapi tidak ada penerima sisa, jadi sisa dikembalikan kepada penerima bagian pasti selain suami/istri.'],
 ];
 
 // Pesan saat hitungan ditolak: belum punya token, sesi habis, atau gangguan.
@@ -260,6 +261,7 @@ const MawarisPage = () => {
   return (
     <div className="min-h-screen pb-24">
       <HeirSpriteStyles/>
+      <style>{`@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap');`}</style>
       <div className="container-x pt-8 md:pt-12">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -304,8 +306,8 @@ const MawarisPage = () => {
         <details className="mt-2 rounded-xl border border-white/10 px-3 py-2.5" data-glossary>
           <summary className="text-xs font-semibold text-ink cursor-pointer">Belum paham istilahnya? Buka kamus singkat</summary>
           <dl className="mt-2.5 grid md:grid-cols-2 gap-x-6 gap-y-2.5">
-            {GLOSSARY.map(([term, text]) => (
-              <div key={term}><dt className="text-xs font-semibold text-gold-300">{term}</dt><dd className="text-[11px] text-ink-muted leading-relaxed mt-0.5">{text}</dd></div>
+            {GLOSSARY.map(([term, arab, text]) => (
+              <div key={term}><dt className="text-xs font-semibold text-gold-300">{term} <span dir="rtl" lang="ar" className="font-normal text-ink ml-1.5" style={{ fontFamily: '"Amiri", serif', fontSize: 15 }}>{arab}</span></dt><dd className="text-[11px] text-ink-muted leading-relaxed mt-0.5">{text}</dd></div>
             ))}
           </dl>
         </details>
@@ -591,6 +593,7 @@ const MawarisPage = () => {
                   {result.specialCase && <span className="px-2 py-0.5 rounded-md bg-gold-500/15 border border-gold-500/40 text-xs text-ink">{{ umariyyatain: 'Umariyyatain', musytarakah: 'Musytarakah', akdariyyah: 'Akdariyyah' }[result.specialCase]}</span>}
                 </div>
 
+                {result.arab && <div dir="rtl" lang="ar" className="mt-2 text-base text-gold-300" style={{ fontFamily: '"Amiri", "Noto Naskh Arabic", "Traditional Arabic", serif' }} data-arab-summary>{result.arab}</div>}
                 <p className="mt-3 text-sm text-ink leading-relaxed" data-summary>
                   <b>Ringkasnya:</b> {rows.filter(r => r.total.n > 0).length} ahli waris mendapat bagian{rows.some(r => r.status === 'mahjub') ? `, ${rows.filter(r => r.status === 'mahjub').length} terhalang (${rows.filter(r => r.status === 'mahjub').map(r => shortName(HEIR_BY_ID[r.id]).toLowerCase()).join(', ')})` : ''}{rows.some(r => r.status === 'habis') ? `, ${rows.filter(r => r.status === 'habis').length} tidak kebagian sisa` : ''}.
                   {result.aul ? ' Jumlah bagian melebihi harta, jadi semua bagian dikurangi sebanding (\'aul).' : result.radd ? ' Masih ada sisa tanpa penerima sisa, jadi sisanya dikembalikan (radd).' : ''}
@@ -618,6 +621,7 @@ const MawarisPage = () => {
                                 {estateNum > 0 && <span className="text-emerald-300 font-semibold"> · {rupiah((estateNum * r.each.n) / r.each.d)}{r.count > 1 ? ' per orang' : ''}</span>}
                               </div>
                             )}
+                            {r.arab && <div dir="rtl" lang="ar" className="mt-1.5 text-[15px] leading-relaxed text-ink" style={{ fontFamily: '"Amiri", "Noto Naskh Arabic", "Traditional Arabic", serif' }} data-arab>{r.arab}</div>}
                             <div className="text-xs text-ink-muted mt-1 leading-relaxed"><span className="text-gold-300/90">{statusPlain(r)}</span> {r.reason}</div>
                             {r.nuqshan && <div className="text-xs text-amber-300 mt-1">Bagiannya berkurang (hajb nuqshan): {r.nuqshan.charAt(0).toLowerCase() + r.nuqshan.slice(1)}</div>}
                             <div className="text-[11px] text-ink-soft mt-1 leading-relaxed">
