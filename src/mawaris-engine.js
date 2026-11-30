@@ -6,26 +6,26 @@
    Cakupan versi ini: 23 ahli waris, hajb, ashabul furudh, 'ashabah (binafsih, bil ghair, ma'al ghair), 'aul,
    radd (fatwa muta'akhkhirin Syafi'iyyah, tidak kepada suami/istri), Umariyyatain, dan Musytarakah.
    Termasuk kakek bersama saudara kandung/seayah (al-jadd wal ikhwah): muqasamah, mu'addah, dan Akdariyyah.
-   BELUM dicakup: munasakhat, khuntsa, mafqud, dzawil arham. */
+   Munasakhat (dua kematian) lewat hitungMunasakhat. BELUM dicakup: janin, khuntsa, mafqud, dzawil arham. */
 
 export const HEIRS = [
   { id: 'husband',      label: 'Suami',                          ar: 'الزوج',            gender: 'm', max: 1, group: 'Pasangan' },
   { id: 'wife',         label: 'Istri',                          ar: 'الزوجة',           gender: 'f', max: 4, group: 'Pasangan' },
-  { id: 'son',          label: 'Anak laki-laki',                 ar: 'الابن',            gender: 'm', max: 9, group: 'Keturunan' },
-  { id: 'daughter',     label: 'Anak perempuan',                 ar: 'البنت',            gender: 'f', max: 9, group: 'Keturunan' },
-  { id: 'sonSon',       label: 'Cucu laki-laki (dari anak lk)',  ar: 'ابن الابن',        gender: 'm', max: 9, group: 'Keturunan' },
-  { id: 'sonDaughter',  label: 'Cucu perempuan (dari anak lk)',  ar: 'بنت الابن',        gender: 'f', max: 9, group: 'Keturunan' },
+  { id: 'son',          label: 'Anak laki-laki',                 ar: 'الابن',            gender: 'm', max: 20, group: 'Keturunan' },
+  { id: 'daughter',     label: 'Anak perempuan',                 ar: 'البنت',            gender: 'f', max: 20, group: 'Keturunan' },
+  { id: 'sonSon',       label: 'Cucu laki-laki (dari anak lk)',  ar: 'ابن الابن',        gender: 'm', max: 20, group: 'Keturunan' },
+  { id: 'sonDaughter',  label: 'Cucu perempuan (dari anak lk)',  ar: 'بنت الابن',        gender: 'f', max: 20, group: 'Keturunan' },
   { id: 'father',       label: 'Ayah',                           ar: 'الأب',             gender: 'm', max: 1, group: 'Orang tua' },
   { id: 'mother',       label: 'Ibu',                            ar: 'الأم',             gender: 'f', max: 1, group: 'Orang tua' },
   { id: 'grandfather',  label: 'Kakek (ayah dari ayah)',         ar: 'الجد',             gender: 'm', max: 1, group: 'Orang tua' },
   { id: 'grandmotherM', label: 'Nenek (ibu dari ibu)',           ar: 'أم الأم',          gender: 'f', max: 1, group: 'Orang tua' },
   { id: 'grandmotherP', label: 'Nenek (ibu dari ayah)',          ar: 'أم الأب',          gender: 'f', max: 1, group: 'Orang tua' },
-  { id: 'fullBrother',  label: 'Saudara kandung',                ar: 'الأخ الشقيق',      gender: 'm', max: 9, group: 'Saudara' },
-  { id: 'fullSister',   label: 'Saudari kandung',                ar: 'الأخت الشقيقة',    gender: 'f', max: 9, group: 'Saudara' },
-  { id: 'patBrother',   label: 'Saudara seayah',                 ar: 'الأخ لأب',         gender: 'm', max: 9, group: 'Saudara' },
-  { id: 'patSister',    label: 'Saudari seayah',                 ar: 'الأخت لأب',        gender: 'f', max: 9, group: 'Saudara' },
-  { id: 'matBrother',   label: 'Saudara seibu',                  ar: 'الأخ لأم',         gender: 'm', max: 9, group: 'Saudara' },
-  { id: 'matSister',    label: 'Saudari seibu',                  ar: 'الأخت لأم',        gender: 'f', max: 9, group: 'Saudara' },
+  { id: 'fullBrother',  label: 'Saudara kandung',                ar: 'الأخ الشقيق',      gender: 'm', max: 20, group: 'Saudara' },
+  { id: 'fullSister',   label: 'Saudari kandung',                ar: 'الأخت الشقيقة',    gender: 'f', max: 20, group: 'Saudara' },
+  { id: 'patBrother',   label: 'Saudara seayah',                 ar: 'الأخ لأب',         gender: 'm', max: 20, group: 'Saudara' },
+  { id: 'patSister',    label: 'Saudari seayah',                 ar: 'الأخت لأب',        gender: 'f', max: 20, group: 'Saudara' },
+  { id: 'matBrother',   label: 'Saudara seibu',                  ar: 'الأخ لأم',         gender: 'm', max: 20, group: 'Saudara' },
+  { id: 'matSister',    label: 'Saudari seibu',                  ar: 'الأخت لأم',        gender: 'f', max: 20, group: 'Saudara' },
   { id: 'fullNephew',   label: 'Anak lk saudara kandung',        ar: 'ابن الأخ الشقيق',  gender: 'm', max: 9, group: 'Kerabat' },
   { id: 'patNephew',    label: 'Anak lk saudara seayah',         ar: 'ابن الأخ لأب',     gender: 'm', max: 9, group: 'Kerabat' },
   { id: 'fullUncle',    label: 'Paman kandung (dari ayah)',      ar: 'العم الشقيق',      gender: 'm', max: 9, group: 'Kerabat' },
@@ -81,7 +81,7 @@ const DALIL_OF = {
    rows: satu per jenis ahli waris yang hadir —
      { id, count, status: 'fard' | 'asabah' | 'fard+asabah' | 'mahjub' | 'habis', blockedBy, shareLabel, reason,
        total: pecahan seluruh kelompok, each: pecahan per orang, siham: saham per orang dari `base` } */
-export function hitungWaris(input) {
+function hitungInti(input) {
   const c = {};
   for (const h of HEIRS) c[h.id] = Math.max(0, Math.min(h.max, Math.floor(Number(input?.heirs?.[h.id]) || 0)));
   // Pasangan mengikuti jenis kelamin mayit.
@@ -461,4 +461,135 @@ export function hitungWaris(input) {
     supported: true, mazhab: 'syafii', rows, aul, radd, sisaApplies, baitulMal, base, specialCase, notes, steps, stages,
     ashl: ashl || (asabah ? (asabah.males ? c[asabah.males] * 2 : 0) + (asabah.females ? c[asabah.females] : 0) : 1),
   };
+}
+
+/* ── Katalog aturan ── tiap aturan punya ID, kondisi pemicu, pengecualian, dasar, mazhab, dan versi, supaya hasil bisa
+   diaudit: aturan mana yang dipakai pada satu kasus, dan kasus mana yang terdampak bila satu aturan dikoreksi.
+   `telaah` diisi nama penelaah setelah aturan diperiksa pengajar faraidh; null = belum ditelaah. */
+const R = (id, nama, pemicu, pengecualian, dasar) => ({ id, nama, pemicu, pengecualian, dasar, mazhab: 'syafii', versi: 1, telaah: null });
+export const RULES = Object.fromEntries([
+  R('FRD-ZAWJ', 'Bagian suami', '1/2 bila istri yang wafat tidak punya keturunan; 1/4 bila punya.', 'Tidak menerima radd.', DALIL.spouse),
+  R('FRD-ZAWJAH', 'Bagian istri', '1/4 bila suami yang wafat tidak punya keturunan; 1/8 bila punya. Dibagi rata antar istri.', 'Tidak menerima radd.', DALIL.spouse),
+  R('FRD-BINT', 'Bagian anak perempuan', 'Satu orang 1/2, dua atau lebih 2/3, tanpa anak laki-laki.', 'Bersama anak laki-laki menjadi \'ashabah bil ghair.', DALIL.child),
+  R('FRD-BINT-IBN', 'Bagian cucu perempuan dari anak laki-laki', 'Menempati kedudukan anak perempuan bila anak tidak ada; 1/6 bersama satu anak perempuan.', 'Terhalang anak laki-laki, dan dua anak perempuan kecuali ada cucu laki-laki.', DALIL.ibnMasud),
+  R('FRD-AB', 'Bagian ayah', '1/6 bila ada keturunan laki-laki; 1/6 lalu sisa bila hanya ada keturunan perempuan.', 'Tanpa keturunan menjadi \'ashabah.', DALIL.parent),
+  R('FRD-JADD', 'Bagian kakek', 'Seperti ayah bila ayah tidak ada.', 'Bersama saudara kandung/seayah berlaku JADD-IKHWAH.', DALIL.grandfather),
+  R('FRD-UMM', 'Bagian ibu', '1/6 bila ada keturunan atau dua saudara atau lebih; selain itu 1/3.', 'Umariyyatain: 1/3 dari sisa.', DALIL.parent),
+  R('FRD-JADDAH', 'Bagian nenek', '1/6, dibagi rata bila lebih dari satu.', 'Terhalang ibu; nenek dari ayah juga terhalang ayah.', DALIL.grandmother),
+  R('FRD-AKH-LIUMM', 'Bagian saudara seibu', 'Satu orang 1/6, dua atau lebih 1/3 dibagi rata tanpa beda laki-laki dan perempuan.', 'Terhalang keturunan, ayah, dan kakek.', DALIL.maternal),
+  R('FRD-UKHT', 'Bagian saudari kandung', 'Satu orang 1/2, dua atau lebih 2/3, tanpa saudara kandung laki-laki.', 'Menjadi \'ashabah bersama saudaranya atau bersama anak/cucu perempuan.', DALIL.sibling),
+  R('FRD-UKHT-LIAB', 'Bagian saudari seayah', 'Seperti saudari kandung bila ia tidak ada; 1/6 bersama satu saudari kandung.', 'Terhalang dua saudari kandung kecuali ada saudara seayah.', DALIL.sibling),
+  R('ASB-NAFS', '\'Ashabah binafsih', 'Laki-laki terdekat mengambil sisa setelah bagian pasti.', 'Tidak mendapat apa-apa bila sisa habis.', DALIL.asabah),
+  R('ASB-GHAIR', '\'Ashabah bil ghair', 'Perempuan bersama laki-laki sederajat: laki-laki dua bagian, perempuan satu.', 'Tidak berlaku untuk saudara seibu.', DALIL.child),
+  R('ASB-MAAGHAIR', '\'Ashabah ma\'al ghair', 'Saudari kandung/seayah bersama anak atau cucu perempuan mengambil sisa.', 'Tidak berlaku bila ada saudaranya yang laki-laki.', DALIL.ibnMasud),
+  R('HJB-HIRMAN', 'Hajb hirman', 'Kerabat yang lebih dekat menghalangi yang lebih jauh secara total.', 'Suami, istri, ayah, ibu, dan anak tidak pernah terhalang total.', DALIL.hajb),
+  R('HJB-NUQSHAN', 'Hajb nuqshan', 'Bagian turun karena hadirnya ahli waris lain.', '', DALIL.hajb),
+  R('AWL', '\'Aul', 'Jumlah bagian pasti melebihi harta: asal masalah dinaikkan, semua berkurang sebanding.', '', 'Ijma\' sahabat pada masa Umar bin al-Khaththab; dipegang empat mazhab'),
+  R('RADD', 'Radd', 'Ada sisa tanpa \'ashabah: dikembalikan kepada penerima bagian pasti selain suami/istri.', 'Pendapat asal mazhab: sisa ke baitul mal yang tertata.', 'Fatwa muta\'akhkhirin Syafi\'iyyah (Minhaj ath-Thalibin)'),
+  R('TASHIH', 'Tashih', 'Saham kelompok tidak habis dibagi jumlah orangnya: asal masalah dikalikan.', '', 'Kaidah hisab faraidh'),
+  R('KH-UMARIYYATAIN', 'Umariyyatain (Gharrawain)', 'Suami atau istri, ayah, dan ibu, tanpa keturunan dan tanpa dua saudara.', 'Bila kakek menggantikan ayah, ibu tetap 1/3 penuh.', DALIL.umar),
+  R('KH-MUSYTARAKAH', 'Musytarakah', 'Suami, ibu atau nenek, dua saudara seibu atau lebih, dan saudara kandung yang mencakup laki-laki, sehingga sisa habis.', 'Saudara seayah tidak ikut berbagi.', DALIL.umar),
+  R('KH-AKDARIYYAH', 'Akdariyyah', 'Suami, ibu, kakek, dan satu saudari kandung atau seayah, tanpa ahli waris lain.', 'Bila saudarinya dua, atau ada saudara laki-laki, berlaku JADD-IKHWAH biasa.', 'Mazhab Zaid bin Tsabit, dipegang mazhab Syafi\'i'),
+  R('JADD-IKHWAH', 'Kakek bersama saudara', 'Kakek mengambil yang terbesar dari muqasamah, 1/3 sisa (atau 1/3 harta), atau 1/6 harta.', 'Tidak kurang dari 1/6; bila sisa tidak cukup, saudara gugur.', 'Mazhab Zaid bin Tsabit, dipegang mazhab Syafi\'i'),
+  R('JADD-MUADDAH', 'Mu\'addah', 'Saudara kandung menghitung saudara seayah di hadapan kakek, lalu mengambil bagian mereka.', 'Saudari kandung hanya mengambil sampai 1/2 (satu) atau 2/3 (dua atau lebih).', 'Mazhab Zaid bin Tsabit, dipegang mazhab Syafi\'i'),
+].map(r => [r.id, r]));
+
+const FARD_RULE = { husband: 'FRD-ZAWJ', wife: 'FRD-ZAWJAH', daughter: 'FRD-BINT', sonDaughter: 'FRD-BINT-IBN', father: 'FRD-AB', grandfather: 'FRD-JADD', mother: 'FRD-UMM',
+  grandmotherM: 'FRD-JADDAH', grandmotherP: 'FRD-JADDAH', matBrother: 'FRD-AKH-LIUMM', matSister: 'FRD-AKH-LIUMM', fullSister: 'FRD-UKHT', patSister: 'FRD-UKHT-LIAB' };
+// Tautan untuk dasar yang punya halaman rujukan tetap.
+const dalilUrl = (d) => (/An-Nisa: 176/.test(d) ? 'https://quran.com/4/176' : /An-Nisa: 12/.test(d) ? 'https://quran.com/4/12' : /An-Nisa: 11/.test(d) ? 'https://quran.com/4/11'
+  : /no\. 6732/.test(d) ? 'https://sunnah.com/bukhari:6732' : /no\. 6736/.test(d) ? 'https://sunnah.com/bukhari:6736' : null);
+
+// Tempelkan ID aturan dan tautan dasar ke tiap baris, lalu daftar aturan yang dipakai pada kasus ini.
+const annotate = (r) => {
+  if (!r.supported || !r.rows) return r;
+  const jaddMode = r.rows.some(x => /Zaid bin Tsabit/.test(x.dalil || ''));
+  for (const x of r.rows) {
+    const main = x.status === 'mahjub' ? 'HJB-HIRMAN'
+      : jaddMode && /Zaid bin Tsabit/.test(x.dalil) ? (r.specialCase === 'akdariyyah' ? 'KH-AKDARIYYAH' : /Mu'addah/.test(x.reason) ? 'JADD-MUADDAH' : 'JADD-IKHWAH')
+      : x.shareLabel === 'Berbagi 1/3' ? 'KH-MUSYTARAKAH'
+      : x.shareLabel === '1/3 sisa' && x.id === 'mother' ? 'KH-UMARIYYATAIN'
+      : /bil ghair/.test(x.shareLabel) ? 'ASB-GHAIR' : /ma'al ghair/.test(x.shareLabel) ? 'ASB-MAAGHAIR' : /^'Ashabah/.test(x.shareLabel) ? 'ASB-NAFS'
+      : FARD_RULE[x.id] || 'ASB-NAFS';
+    x.rules = [main, ...(x.status === 'fard+asabah' ? ['ASB-NAFS'] : []), ...(x.nuqshan ? ['HJB-NUQSHAN'] : [])];
+    x.dalilUrl = dalilUrl(x.dalil || '');
+  }
+  const before = r.aul ? r.aul.to : r.ashl;
+  r.rules = [...new Set([...r.rows.flatMap(x => x.rules), ...(r.aul ? ['AWL'] : []), ...(r.radd ? ['RADD'] : []), ...(r.base !== before ? ['TASHIH'] : []),
+    ...(r.specialCase === 'musytarakah' ? ['KH-MUSYTARAKAH'] : [])])];
+  return r;
+};
+
+export function hitungWaris(input) { return annotate(hitungInti(input)); }
+
+/* Laporan terstruktur satu kasus (untuk audit dan tes regresi). estate = harta bersih (angka) atau 0.
+   Nominal dihitung dari pecahan eksak, baru diubah ke angka di sini. */
+export function laporanKasus(input, { caseId = null, estate = 0 } = {}) {
+  const r = hitungWaris(input);
+  const val = (f) => f.n / f.d;
+  const rows = r.rows || [];
+  const amounts = rows.map(x => ({ id: x.id, jumlah_orang: x.count, per_orang: (estate * x.each.n) / x.each.d, bersama: (estate * x.total.n) / x.total.d }));
+  const totalShare = rows.reduce((t, x) => t + val(x.total), 0) + (r.baitulMal ? val(r.baitulMal) : 0);
+  const totalAmount = amounts.reduce((t, a) => t + a.bersama, 0) + (r.baitulMal ? estate * val(r.baitulMal) : 0);
+  const checks = {
+    saham_penuh: Math.abs(totalShare - 1) < 1e-9,
+    nominal_sama_dengan_harta: Math.abs(totalAmount - estate) < 0.005,
+    mahjub_tanpa_saham: rows.every(x => x.status !== 'mahjub' || x.total.n === 0),
+    semua_aturan_berdasar: rows.every(x => (x.rules || []).length > 0 && x.rules.every(id => RULES[id]?.dasar)),
+  };
+  return {
+    case_id: caseId, madhhab: r.mazhab || 'syafii', estate_net: estate,
+    heirs: rows.map(x => ({ id: x.id, nama: HEIR_BY_ID[x.id].label, jumlah: x.count })),
+    relationships: rows.map(x => ({ id: x.id, arab: HEIR_BY_ID[x.id].ar, kelompok: HEIR_BY_ID[x.id].group })),
+    inheritance_impediments: 'Diandaikan tidak ada (pembunuhan, beda agama); tidak disimpulkan dari hubungan keluarga.',
+    hijab_status: Object.fromEntries(rows.map(x => [x.id, x.status === 'mahjub' ? 'mahjub' : x.nuqshan ? 'nuqshan' : 'tidak'])),
+    hijab_reason: Object.fromEntries(rows.filter(x => x.status === 'mahjub' || x.nuqshan).map(x => [x.id, x.status === 'mahjub' ? x.reason : x.nuqshan])),
+    fixed_shares: Object.fromEntries(rows.filter(x => x.status === 'fard' || x.status === 'fard+asabah').map(x => [x.id, x.shareLabel])),
+    residuary_classification: Object.fromEntries(rows.filter(x => /Ashabah|Muqasamah/.test(x.shareLabel) || x.status === 'fard+asabah').map(x => [x.id, x.shareLabel])),
+    special_case_detected: r.specialCase || null,
+    rule_ids_applied: r.rules || [],
+    original_asl_al_masalah: r.aul ? r.aul.from : r.ashl,
+    awl_denominator: r.aul ? r.aul.to : null,
+    tashih_denominator: r.base,
+    final_shares: Object.fromEntries(rows.map(x => [x.id, { bersama: fracText(x.total), per_orang: fracText(x.each), saham_per_orang: x.siham }])),
+    individual_amounts: amounts,
+    calculation_steps: r.steps || [],
+    fiqh_explanations: Object.fromEntries(rows.map(x => [x.id, x.reason])),
+    references: [...new Set(rows.map(x => x.dalil))],
+    validation_status: !r.supported ? 'memerlukan verifikasi' : Object.values(checks).every(Boolean) ? 'valid' : 'tidak valid',
+    validation_checks: checks,
+  };
+}
+
+/* Munasakhat: seorang ahli waris wafat sebelum harta pewaris pertama dibagi. Tiap kematian dihitung sebagai peristiwa
+   tersendiri; bagian orang yang wafat dari kasus pertama menjadi (bagian dari) peninggalannya di kasus kedua.
+   input: { pertama: { deceased, heirs }, harta, wafat: id ahli waris yang wafat (satu orang dari jenis itu),
+            kedua: { deceased, heirs }, hartaLain = 0,
+            sama: { [id di kasus kedua]: id di kasus pertama } untuk orang yang sama di dua kasus (mis. saudara yang juga anak) }
+   Kembalian: { ok, pertama, kedua, bagianWafat, penerima: [{ kunci, dariPertama, dariKedua, total, jumlahOrang }], total }. */
+export function hitungMunasakhat({ pertama, harta, wafat, kedua, hartaLain = 0, sama = {} }) {
+  const r1 = hitungWaris(pertama), r2 = hitungWaris(kedua);
+  const val = (f) => f.n / f.d;
+  const mati = (r1.rows || []).find(x => x.id === wafat);
+  if (!r1.supported || !r2.supported || !mati || mati.each.n === 0) return { ok: false, status: 'invalid', pertama: r1, kedua: r2 };
+  const kali = (uang, f) => (uang * f.n) / f.d; // kalikan dulu baru bagi, supaya nominal bulat tidak meleset
+  const bagianWafat = kali(harta, mati.each);
+  const harta2 = bagianWafat + hartaLain;
+  const penerima = [];
+  for (const x of r1.rows) {
+    const orang = x.id === wafat ? x.count - 1 : x.count; // yang wafat tidak lagi menerima langsung
+    if (orang > 0 && x.total.n) penerima.push({ kunci: `1:${x.id}`, id: x.id, jumlahOrang: orang, dariPertama: kali(harta, x.each), dariKedua: 0 });
+  }
+  for (const x of r2.rows) {
+    if (!x.total.n) continue;
+    const share = kali(harta2, x.each);
+    const same = sama[x.id] && penerima.find(p => p.id === sama[x.id] && p.kunci.startsWith('1:'));
+    // Orang yang sama hanya digabung bila jumlah orangnya satu di kedua sisi; selain itu dicatat terpisah supaya tidak salah hitung.
+    if (same && same.jumlahOrang === 1 && x.count === 1) same.dariKedua += share;
+    else penerima.push({ kunci: `2:${x.id}`, id: x.id, jumlahOrang: x.count, dariPertama: 0, dariKedua: share });
+  }
+  for (const p of penerima) p.total = p.dariPertama + p.dariKedua;
+  const sisa = harta * val(r1.baitulMal) + harta2 * val(r2.baitulMal);
+  const total = penerima.reduce((t, p) => t + p.total * p.jumlahOrang, 0) + sisa;
+  return { ok: Math.abs(total - (harta + hartaLain)) < 0.005, pertama: r1, kedua: r2, bagianWafat, hartaKedua: harta2, penerima, total };
 }

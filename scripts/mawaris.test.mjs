@@ -334,3 +334,70 @@ test('tahap keping saham: tashih, \'aul, dan jumlah keping selalu pas di tahap a
     for (const st of r.stages) for (const k of st.coins) assert.ok(Number.isInteger(k.n) && k.n > 0, JSON.stringify(heirs));
   }
 });
+
+/* ── Tes regresi MW-001 sampai MW-007 (dokumen implementasi kasus khusus, mazhab Syafi'i) ──
+   Tiap tes memeriksa nominal, asal masalah, alasan hijab, klasifikasi, aturan yang dipakai, dan status validasi. */
+import { laporanKasus, hitungMunasakhat, RULES } from '../src/mawaris-engine.js';
+const mw = (id, deceased, heirs, estate) => {
+  const L = laporanKasus({ deceased, heirs }, { caseId: id, estate });
+  assert.equal(L.validation_status, 'valid', id); assert.equal(L.madhhab, 'syafii', id);
+  return { L, uang: Object.fromEntries(L.individual_amounts.map(a => [a.id, a.per_orang])) };
+};
+test('MW-001 Musytarakah: tasyrik, asal 6 → 18', () => {
+  const { L, uang } = mw('MW-001', 'f', { husband: 1, mother: 1, matBrother: 2, fullBrother: 1 }, 180e6);
+  assert.deepEqual(uang, { husband: 90e6, mother: 30e6, fullBrother: 20e6, matBrother: 20e6 });
+  assert.equal(L.original_asl_al_masalah, 6); assert.equal(L.tashih_denominator, 18); assert.equal(L.awl_denominator, null);
+  assert.equal(L.special_case_detected, 'musytarakah'); assert.ok(L.rule_ids_applied.includes('KH-MUSYTARAKAH'));
+  // Saudara seayah tidak ikut tasyrik.
+  const seayah = mw('MW-001b', 'f', { husband: 1, mother: 1, matBrother: 2, patBrother: 1 }, 180e6);
+  assert.equal(seayah.uang.patBrother, 0); assert.equal(seayah.L.special_case_detected, null);
+});
+test("MW-002 Akdariyyah: 'aul 6 → 9, tashih 27", () => {
+  const { L, uang } = mw('MW-002', 'f', { husband: 1, mother: 1, grandfather: 1, fullSister: 1 }, 270e6);
+  assert.deepEqual(uang, { husband: 90e6, mother: 60e6, grandfather: 80e6, fullSister: 40e6 });
+  assert.equal(L.original_asl_al_masalah, 6); assert.equal(L.awl_denominator, 9); assert.equal(L.tashih_denominator, 27);
+  assert.ok(L.rule_ids_applied.includes('KH-AKDARIYYAH')); assert.equal(L.hijab_status.fullSister, 'tidak');
+});
+test("MW-003 Minbariyyah: 'aul 24 → 27, ayah tanpa sisa", () => {
+  const { L, uang } = mw('MW-003', 'm', { wife: 1, father: 1, mother: 1, daughter: 2 }, 270e6);
+  assert.deepEqual(uang, { wife: 30e6, daughter: 80e6, father: 40e6, mother: 40e6 });
+  assert.equal(L.original_asl_al_masalah, 24); assert.equal(L.awl_denominator, 27); assert.ok(L.rule_ids_applied.includes('AWL'));
+});
+test('MW-004 Dinariyyah Kubra: tashih 24 → 600, sisa 1/24 tidak dibulatkan jadi nol', () => {
+  const { L, uang } = mw('MW-004', 'm', { wife: 1, mother: 1, daughter: 2, fullBrother: 12, fullSister: 1 }, 600e6);
+  assert.deepEqual(uang, { wife: 75e6, daughter: 200e6, mother: 100e6, fullBrother: 2e6, fullSister: 1e6 });
+  assert.equal(L.original_asl_al_masalah, 24); assert.equal(L.tashih_denominator, 600);
+  assert.equal(L.residuary_classification.fullSister, "'Ashabah bil ghair"); assert.ok(L.rule_ids_applied.includes('TASHIH'));
+});
+test("MW-005 Kharqa': asal 3 → tashih 9, ibu tetap 1/3", () => {
+  const { L, uang } = mw('MW-005', 'm', { mother: 1, grandfather: 1, fullSister: 1 }, 90e6);
+  assert.deepEqual(uang, { mother: 30e6, grandfather: 40e6, fullSister: 20e6 });
+  assert.equal(L.original_asl_al_masalah, 3); assert.equal(L.tashih_denominator, 9); assert.equal(L.fixed_shares.mother, '1/3');
+});
+test('MW-006 Malikiyyah (konfigurasi Syafi\'i): kakek 1/6, saudara seayah 1/6, saudara seibu mahjub', () => {
+  const { L, uang } = mw('MW-006', 'f', { husband: 1, mother: 1, grandfather: 1, matBrother: 2, patBrother: 1 }, 120e6);
+  assert.deepEqual(uang, { husband: 60e6, mother: 20e6, grandfather: 20e6, patBrother: 20e6, matBrother: 0 });
+  assert.equal(L.hijab_status.matBrother, 'mahjub'); assert.match(L.hijab_reason.matBrother, /kakek/);
+  assert.match(L.hijab_reason.mother, /dua saudara/); // saudara seibu yang mahjub tetap menurunkan bagian ibu
+  assert.equal(L.tashih_denominator, 6); assert.ok(L.rule_ids_applied.includes('JADD-IKHWAH'));
+});
+test('MW-007 Munasakhat: dua kematian, total tetap sama', () => {
+  const m = hitungMunasakhat({
+    pertama: { deceased: 'm', heirs: { wife: 1, son: 2 } }, harta: 240e6, wafat: 'son',
+    kedua: { deceased: 'm', heirs: { wife: 1, daughter: 1, mother: 1, fullBrother: 1 } },
+    // Ibu Bilal adalah istri Ahmad; saudara kandung Bilal adalah Khalid, anak Ahmad yang masih hidup.
+    sama: { mother: 'wife', fullBrother: 'son' },
+  });
+  assert.equal(m.ok, true); assert.equal(m.bagianWafat, 105e6); assert.equal(m.total, 240e6);
+  const dapat = Object.fromEntries(m.penerima.map(p => [p.kunci, p.total]));
+  assert.deepEqual(dapat, { '1:wife': 47.5e6, '1:son': 126.875e6, '2:wife': 13.125e6, '2:daughter': 52.5e6 });
+  // Rincian kasus kedua
+  const k = Object.fromEntries(m.kedua.rows.map(x => [x.id, (105e6 * x.each.n) / x.each.d]));
+  assert.deepEqual(k, { wife: 13.125e6, daughter: 52.5e6, mother: 17.5e6, fullBrother: 21.875e6 });
+});
+test('katalog aturan: tiap aturan punya pemicu, dasar, mazhab, dan versi', () => {
+  for (const r of Object.values(RULES)) { assert.ok(r.pemicu && r.dasar && r.mazhab === 'syafii' && r.versi >= 1, r.id); }
+  const r = hitungWaris({ deceased: 'm', heirs: { wife: 1, son: 1, fullBrother: 1 } });
+  assert.deepEqual(r.rows.map(x => x.rules[0]), ['FRD-ZAWJAH', 'ASB-NAFS', 'HJB-HIRMAN']);
+  assert.equal(r.rows[0].dalilUrl, 'https://quran.com/4/12');
+});
