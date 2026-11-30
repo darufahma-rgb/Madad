@@ -333,7 +333,8 @@ export default function TutorialModal() {
     // Pengguna baru mendapat onboarding singkat + tawaran paket dulu; tutorial tidak ikut terbuka sendiri
     // (tetap bisa dibuka lewat tombol Tutorial).
     // Tidak membuka sendiri di halaman event: di sana pengunjung sedang mendaftar workshop.
-    const onEventPage = (window.location.pathname + window.location.hash).includes("/event");
+    const here = window.location.pathname + window.location.hash;
+    const onEventPage = here.includes("/event") || here.includes("/materi-imtihan");
     if (isLoggedIn && onboarded && !onEventPage) {
       const done = localStorage.getItem("talqeeh_tutorial_done");
       if (!done) {

@@ -109,7 +109,7 @@ test('audit 30.000 susunan acak: harta habis terbagi, saham bulat, yang mahjub t
     const heirs = {}; for (const id of ids) if (rnd() < 0.22) heirs[id] = 1 + Math.floor(rnd() * 3);
     const input = { deceased: rnd() < 0.5 ? 'm' : 'f', heirs, sisa: rnd() < 0.5 ? 'radd' : 'baitulmal' };
     const r = hitungWaris(input);
-    if (!r.supported) continue;
+    assert.equal(r.supported, true, JSON.stringify(input));
     const tag = JSON.stringify(input);
     let sum = r.baitulMal.n / r.baitulMal.d;
     for (const x of r.rows) {
@@ -125,10 +125,53 @@ test('audit 30.000 susunan acak: harta habis terbagi, saham bulat, yang mahjub t
   }
 });
 
-test('kakek bersama saudara belum didukung, tidak ditebak', () => {
-  assert.equal(hitungWaris({ deceased: 'm', heirs: { grandfather: 1, fullBrother: 1 } }).supported, false);
-  assert.equal(hitungWaris({ deceased: 'm', heirs: { grandfather: 1, patSister: 1, wife: 1 } }).supported, false);
-  // Saudara seibu terhalang kakek, jadi kasus ini tetap bisa dihitung.
+/* ── Kakek bersama saudara (al-jadd wal ikhwah), mazhab Zaid ── */
+const saham = (deceased, heirs) => { const r = hitungWaris({ deceased, heirs }); assert.equal(r.supported, true); return { r, s: Object.fromEntries(r.rows.map(x => [x.id, x.siham * x.count])), base: r.base }; };
+test('Akdariyyah: suami, ibu, kakek, saudari → 9, 6, 8, 4 dari 27', () => {
+  const { r, s, base } = saham('f', { husband: 1, mother: 1, grandfather: 1, fullSister: 1 });
+  assert.equal(base, 27); assert.deepEqual(s, { husband: 9, mother: 6, grandfather: 8, fullSister: 4 });
+  assert.deepEqual(r.aul, { from: 6, to: 9 }); assert.equal(r.specialCase, 'akdariyyah');
+  assert.deepEqual(r.stages.map(x => [x.key, x.slots]), [['ashl', 6], ['aul', 9], ['tashih', 27]]);
+  // Saudari seayah menggantikan saudari kandung: tetap Akdariyyah.
+  assert.equal(hitungWaris({ deceased: 'f', heirs: { husband: 1, mother: 1, grandfather: 1, patSister: 1 } }).specialCase, 'akdariyyah');
+});
+test('bukan Akdariyyah: saudara laki-laki gugur, dua saudari berbagi sisa', () => {
+  assert.deepEqual(saham('f', { husband: 1, mother: 1, grandfather: 1, fullBrother: 1 }).s, { husband: 3, mother: 2, grandfather: 1, fullBrother: 0 });
+  const dua = saham('f', { husband: 1, mother: 1, grandfather: 1, fullSister: 2 });
+  assert.equal(dua.base, 12); assert.deepEqual(dua.s, { husband: 6, mother: 2, grandfather: 2, fullSister: 2 });
+});
+test("Kharqa': ibu, kakek, saudari → 3, 4, 2 dari 9", () => {
+  const { s, base } = saham('m', { mother: 1, grandfather: 1, fullSister: 1 });
+  assert.equal(base, 9); assert.deepEqual(s, { mother: 3, grandfather: 4, fullSister: 2 });
+});
+test('kakek dan saudara: muqasamah selama menguntungkan, lalu sepertiga', () => {
+  assert.deepEqual(saham('m', { grandfather: 1, fullBrother: 1 }).s, { grandfather: 1, fullBrother: 1 });
+  const tiga = saham('m', { grandfather: 1, fullBrother: 3 });
+  assert.equal(tiga.base, 9); assert.deepEqual(tiga.s, { grandfather: 3, fullBrother: 6 });
+  assert.equal(tiga.r.rows.find(x => x.id === 'grandfather').shareLabel, '1/3');
+  assert.deepEqual(saham('m', { grandfather: 1, fullSister: 5 }).s, { grandfather: 5, fullSister: 10 });
+  assert.deepEqual(saham('m', { wife: 1, grandfather: 1, fullSister: 1 }).s, { wife: 1, grandfather: 2, fullSister: 1 });
+  assert.deepEqual(saham('m', { daughter: 1, grandfather: 1, fullSister: 1 }).s, { daughter: 3, grandfather: 2, fullSister: 1 });
+});
+test("mu'addah: 'Asyriyyah, 'Isyriniyyah, Mukhtasarah Zaid, Tis'iniyyah", () => {
+  const a = saham('m', { grandfather: 1, fullSister: 1, patBrother: 1 });
+  assert.equal(a.base, 10); assert.deepEqual(a.s, { grandfather: 4, fullSister: 5, patBrother: 1 });
+  const b = saham('m', { grandfather: 1, fullSister: 1, patSister: 2 });
+  assert.equal(b.base, 20); assert.deepEqual(b.s, { grandfather: 8, fullSister: 10, patSister: 2 });
+  const m = saham('m', { mother: 1, grandfather: 1, fullSister: 1, patBrother: 1, patSister: 1 });
+  assert.equal(m.base, 54); assert.deepEqual(m.s, { mother: 9, grandfather: 15, fullSister: 27, patBrother: 2, patSister: 1 });
+  const n = saham('m', { mother: 1, grandfather: 1, fullSister: 1, patBrother: 2, patSister: 1 });
+  assert.equal(n.base, 90); assert.deepEqual(n.s, { mother: 15, grandfather: 25, fullSister: 45, patBrother: 4, patSister: 1 });
+  // Ada saudara kandung laki-laki: saudara seayah dihitung, lalu tidak mendapat apa-apa.
+  assert.deepEqual(saham('m', { grandfather: 1, fullBrother: 1, patBrother: 1 }).s, { grandfather: 1, fullBrother: 2, patBrother: 0 });
+  assert.deepEqual(saham('m', { grandfather: 1, fullSister: 2, patBrother: 1 }).s, { grandfather: 1, fullSister: 2, patBrother: 0 });
+});
+test("kakek tidak kurang dari seperenam: 'aul 12 ke 15 dan saudara gugur", () => {
+  const { r, s } = saham('f', { husband: 1, daughter: 2, mother: 1, grandfather: 1, fullBrother: 1 });
+  assert.deepEqual(r.aul, { from: 12, to: 15 });
+  assert.deepEqual(s, { husband: 3, daughter: 8, mother: 2, grandfather: 2, fullBrother: 0 });
+});
+test('kakek menghalangi saudara seibu, tanpa aturan khusus', () => {
   assert.equal(hitungWaris({ deceased: 'm', heirs: { grandfather: 1, matBrother: 1 } }).supported, true);
 });
 
@@ -162,10 +205,8 @@ test('mawaris berbayar: tanpa akun aktif ditolak', async () => {
   assert.equal((await hitungBerbayar(null, { heirs: { son: 1 } }, fakeTokens(999))).status, 'no_member');
   assert.equal((await hitungBerbayar({ code: 'X', status: 'inactive' }, { heirs: { son: 1 } }, fakeTokens(999))).status, 'no_member');
 });
-test('mawaris berbayar: kasus yang belum didukung dan susunan kosong tidak dipotong', async () => {
+test('mawaris berbayar: susunan kosong tidak dipotong', async () => {
   const t = fakeTokens(500);
-  const r = await hitungBerbayar(anggota, { deceased: 'm', heirs: { grandfather: 1, fullBrother: 1 } }, t);
-  assert.equal(r.ok, true); assert.equal(r.result.supported, false); assert.equal(r.cost, 0);
   assert.equal((await hitungBerbayar(anggota, { heirs: {} }, t)).cost, 0);
   assert.equal(t.log.length, 0);
 });
@@ -200,7 +241,7 @@ test('mawaris: token gratis hanya untuk satu hitungan coba', async () => {
 });
 test('mawaris: kasus yang tidak dipotong tidak menghabiskan coba gratis', async () => {
   const t = fakeTokens(1000, { paid: false });
-  assert.equal((await hitungBerbayar(anggota, { heirs: { grandfather: 1, fullBrother: 1 } }, t)).cost, 0);
+  assert.equal((await hitungBerbayar(anggota, { heirs: {} }, t)).cost, 0);
   assert.equal((await hitungBerbayar(anggota, { heirs: { son: 1 } }, t)).trial, true);
 });
 test('mawaris: akun yang pernah membeli token tidak dibatasi coba gratis', async () => {

@@ -96,6 +96,7 @@ import './pages/upgrade-wall.jsx';
 import './pages/profil-belajar.jsx';
 import './pages/battle-page.jsx';
 import './pages/mawaris.jsx';
+import './pages/materi-imtihan.jsx';
 
 // App shell — terakhir
 import App from './app.jsx';

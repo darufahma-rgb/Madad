@@ -285,7 +285,7 @@ const TokenAnnouncement = () => {
   const [open, setOpen] = useState(false);
   // Halaman yang punya tujuan sendiri (admin, event, seminar) tidak ditimpa pengumuman ini.
   // Pengumuman tetap muncul begitu pengunjung pindah ke halaman lain.
-  const quiet = ['/admin', '/event', '/seminar'].some(q => String(path || '').startsWith(q));
+  const quiet = ['/admin', '/event', '/seminar', '/materi-imtihan'].some(q => String(path || '').startsWith(q));
   useEffect(() => {
     if (shop && !quiet && !tokenAnnounceSeen()) setOpen(true);
     else if (quiet) setOpen(false);

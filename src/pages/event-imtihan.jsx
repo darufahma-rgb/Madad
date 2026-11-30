@@ -797,7 +797,7 @@ const WorkshopBanner = () => {
 
 /* Pop-up ajakan: muncul sekali per perangkat, hanya selama pendaftaran masih buka dan kursi masih ada.
    Tidak muncul di halaman event, admin, seminar, dan pembayaran, dan menunggu pengumuman token ditutup dulu. */
-const EVENT_QUIET_PATHS = ['/event', '/admin', '/seminar', '/gabung'];
+const EVENT_QUIET_PATHS = ['/event', '/admin', '/seminar', '/gabung', '/materi-imtihan'];
 const WorkshopInvitePopup = () => {
   const path = useRoute();
   const [open, setOpen] = useState(false);

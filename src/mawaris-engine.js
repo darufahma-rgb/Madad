@@ -5,8 +5,8 @@
 
    Cakupan versi ini: 23 ahli waris, hajb, ashabul furudh, 'ashabah (binafsih, bil ghair, ma'al ghair), 'aul,
    radd (fatwa muta'akhkhirin Syafi'iyyah, tidak kepada suami/istri), Umariyyatain, dan Musytarakah.
-   BELUM dicakup: kakek bersama saudara kandung/seayah (al-jadd wal ikhwah), munasakhat, khuntsa, mafqud,
-   dzawil arham — kasus seperti itu dikembalikan sebagai supported: false, tidak ditebak. */
+   Termasuk kakek bersama saudara kandung/seayah (al-jadd wal ikhwah): muqasamah, mu'addah, dan Akdariyyah.
+   BELUM dicakup: munasakhat, khuntsa, mafqud, dzawil arham. */
 
 export const HEIRS = [
   { id: 'husband',      label: 'Suami',                          ar: 'الزوج',            gender: 'm', max: 1, group: 'Pasangan' },
@@ -95,12 +95,8 @@ export function hitungWaris(input) {
   const anyDesc = maleDesc || c.daughter > 0 || c.sonDaughter > 0;
   const fullSib = c.fullBrother + c.fullSister, patSib = c.patBrother + c.patSister, matSib = c.matBrother + c.matSister;
 
-  if (c.grandfather > 0 && !c.father && !maleDesc && fullSib + patSib > 0) {
-    return {
-      supported: false,
-      reason: 'Kakek bersama saudara kandung atau seayah (al-jadd wal ikhwah) punya cara hitung tersendiri yang belum tersedia di versi ini. Pelajari bab ini dari muqarrar dan gurumu.',
-    };
-  }
+  // Kakek bersama saudara kandung/seayah (al-jadd wal ikhwah): dihitung dengan aturan tersendiri di bagian 3b.
+  const jadd = c.grandfather > 0 && !c.father && !maleDesc && fullSib + patSib > 0;
 
   /* ── 1. Hajb hirman ── */
   const blocked = {};      // penghalang utama (yang pertama ditemukan)
@@ -122,11 +118,12 @@ export function hitungWaris(input) {
 
   const femaleDescForSisters = c.daughter > 0 || c.sonDaughter > 0;
   // Saudari kandung menjadi 'ashabah ma'al ghair bersama anak/cucu perempuan → menghalangi saudara seayah ke bawah.
-  const fullSisterAmg = live('fullSister') && !c.fullBrother && femaleDescForSisters;
-  if (live('fullBrother')) { block('patBrother', 'fullBrother'); block('patSister', 'fullBrother'); }
+  // Bersama kakek, saudara seayah tidak dihalangi di awal: mereka ikut dihitung (mu'addah), baru bagiannya ditentukan.
+  const fullSisterAmg = !jadd && live('fullSister') && !c.fullBrother && femaleDescForSisters;
+  if (!jadd && live('fullBrother')) { block('patBrother', 'fullBrother'); block('patSister', 'fullBrother'); }
   if (fullSisterAmg) { block('patBrother', 'fullSister'); block('patSister', 'fullSister'); }
-  if (live('fullSister') && c.fullSister >= 2 && !c.patBrother) block('patSister', 'fullSister');
-  const patSisterAmg = live('patSister') && !c.patBrother && femaleDescForSisters;
+  if (!jadd && live('fullSister') && c.fullSister >= 2 && !c.patBrother) block('patSister', 'fullSister');
+  const patSisterAmg = !jadd && live('patSister') && !c.patBrother && femaleDescForSisters;
 
   // Rantai 'ashabah yang lebih jauh: terhalang oleh 'ashabah terdekat yang ada.
   const upper = () => (
@@ -165,7 +162,7 @@ export function hitungWaris(input) {
   if (grandmothers.length) give('grandmother', grandmothers, frac(1, 6), '1/6', grandmothers.length > 1 ? 'Seperenam dibagi rata antar nenek.' : 'Tidak ada ibu.');
 
   for (const id of ['father', 'grandfather']) {
-    if (!live(id)) continue;
+    if (!live(id) || (jadd && id === 'grandfather')) continue;
     if (maleDesc) give(id, [id], frac(1, 6), '1/6', 'Ada keturunan laki-laki.');
     else if (anyDesc) { give(id, [id], frac(1, 6), '1/6 + sisa', 'Ada keturunan perempuan saja: seperenam, lalu sisa sebagai \'ashabah.'); asabahNote[id] = 'plus'; }
   }
@@ -180,9 +177,9 @@ export function hitungWaris(input) {
   const maternal = ['matBrother', 'matSister'].filter(live);
   if (maternal.length) give('maternal', maternal, matSib === 1 ? frac(1, 6) : frac(1, 3), matSib === 1 ? '1/6' : '1/3', matSib === 1 ? 'Sendirian.' : 'Dua orang atau lebih: dibagi rata, laki-laki sama dengan perempuan.');
 
-  if (live('fullSister') && !c.fullBrother && !fullSisterAmg) give('fullSister', ['fullSister'], c.fullSister === 1 ? frac(1, 2) : frac(2, 3), c.fullSister === 1 ? '1/2' : '2/3', c.fullSister === 1 ? 'Sendirian, tanpa saudara kandung laki-laki.' : 'Dua orang atau lebih, tanpa saudara kandung laki-laki.');
+  if (!jadd && live('fullSister') && !c.fullBrother && !fullSisterAmg) give('fullSister', ['fullSister'], c.fullSister === 1 ? frac(1, 2) : frac(2, 3), c.fullSister === 1 ? '1/2' : '2/3', c.fullSister === 1 ? 'Sendirian, tanpa saudara kandung laki-laki.' : 'Dua orang atau lebih, tanpa saudara kandung laki-laki.');
 
-  if (live('patSister') && !c.patBrother && !patSisterAmg) {
+  if (!jadd && live('patSister') && !c.patBrother && !patSisterAmg) {
     if (live('fullSister') && c.fullSister === 1) give('patSister', ['patSister'], frac(1, 6), '1/6', 'Bersama satu saudari kandung: penyempurna dua pertiga.', { dalil: DALIL.takmilah, nuqshan: 'Turun dari 1/2 karena ada satu saudari kandung.' });
     else give('patSister', ['patSister'], c.patSister === 1 ? frac(1, 2) : frac(2, 3), c.patSister === 1 ? '1/2' : '2/3', 'Tidak ada saudari kandung; menempati kedudukannya.');
   }
@@ -199,6 +196,124 @@ export function hitungWaris(input) {
   else if (live('patBrother')) asabah = pair('patBrother', 'patSister', 'Saudara seayah mengambil sisa.');
   else if (patSisterAmg) asabah = { males: null, females: 'patSister', kind: 'ma\'al ghair', reason: 'Bersama anak/cucu perempuan, saudari seayah menjadi \'ashabah ma\'al ghair.' };
   else { const id = chain.find(live); if (id) asabah = { males: id, females: null, kind: 'binafsih', reason: `Tidak ada penerima sisa yang lebih dekat; ${name(id)} mengambil sisa.` }; }
+
+  /* ── 3b. Kakek bersama saudara kandung/seayah (mazhab Zaid bin Tsabit, dipegang Syafi'iyyah) ──
+     - Tanpa bagian pasti lain: kakek mengambil yang terbesar dari muqasamah (dihitung seperti saudara laki-laki) atau 1/3 harta.
+     - Ada bagian pasti: yang terbesar dari muqasamah atas sisa, 1/3 sisa, atau 1/6 harta. Kalau sisa tidak lebih dari
+       1/6, kakek tetap 1/6 (dengan 'aul bila perlu) dan saudara gugur, kecuali pada Akdariyyah.
+     - Mu'addah: saudara kandung ikut menghitung saudara seayah di hadapan kakek, lalu mengambil bagian mereka: ada
+       saudara kandung laki-laki → seluruh sisa; hanya saudari kandung → sampai 1/2 (satu orang) atau 2/3 (dua atau lebih),
+       kelebihannya untuk saudara seayah.
+     - Akdariyyah (suami, ibu, kakek, satu saudari): saudari diberi 1/2, terjadi 'aul 6 ke 9, lalu bagian kakek dan
+       saudari digabung dan dibagi 2:1. */
+  if (jadd) {
+    const groups = Object.values(fard);
+    const sumF = groups.reduce((x, g) => add(x, g.f), ZERO);
+    const rem = sub(ONE, sumF);
+    const SIXTH = frac(1, 6);
+    const M = c.fullBrother + c.patBrother, F = c.fullSister + c.patSister;
+    const sibIds = ['fullBrother', 'fullSister', 'patBrother', 'patSister'].filter(id => c[id] > 0);
+    const total = {}, each = {}, info = {};
+    const set = (id, t) => { total[id] = t; each[id] = div(t, frac(c[id])); };
+    const splitFard = (scale) => { for (const g of groups) { const heads = g.ids.reduce((n, id) => n + c[id], 0); for (const id of g.ids) set(id, mul(div(mul(g.f, scale), frac(heads)), frac(c[id]))); } };
+    // Bagi `amount` kepada sekelompok saudara, laki-laki dua bagian dan perempuan satu.
+    const splitSib = (amount, male, female) => {
+      const unit = div(amount, frac(c[male] * 2 + c[female]));
+      if (c[male]) set(male, mul(unit, frac(2 * c[male])));
+      if (c[female]) set(female, mul(unit, frac(c[female])));
+    };
+    const dalilJadd = 'Mazhab Zaid bin Tsabit, dipegang mazhab Syafi\'i (bab al-jadd wal ikhwah dalam kitab-kitab faraidh)';
+    const notes = [], steps = [], stages = [];
+    let aul = null;
+    let ashl = groups.length ? groups.reduce((l, g) => lcm(l, g.f.d), 1) : 1;
+    if (groups.length) steps.push(`Bagian pasti: ${groups.map(g => `${g.ids.map(name).join(' dan ')} ${g.label}`).join(', ')}. Sisanya ${fracText(rem)} untuk kakek dan saudara.`);
+
+    const akdariyyah = c.husband && c.mother && !anyDesc && M === 0 && F === 1 && groups.length === 2 && cmp(fard.mother.f, frac(1, 3)) === 0;
+    if (akdariyyah) {
+      specialCase = 'akdariyyah';
+      const sister = sibIds[0];
+      splitFard(frac(6, 9));
+      set('grandfather', frac(8, 27)); set(sister, frac(4, 27));
+      aul = { from: 6, to: 9 }; ashl = 6;
+      info.grandfather = { status: 'asabah', shareLabel: 'Muqasamah', reason: 'Akdariyyah: seperenam kakek digabung dengan setengah milik saudari, lalu dibagi dua banding satu.' };
+      info[sister] = { status: 'fard', shareLabel: 'Muqasamah', reason: 'Akdariyyah: diberi setengah supaya tidak gugur, lalu digabung dengan bagian kakek dan dibagi dua banding satu.' };
+      notes.push('Mas\'alah Akdariyyah. Menurut kaidah biasa, sisa setelah suami (1/2) dan ibu (1/3) hanya 1/6 untuk kakek, dan saudari gugur. Zaid bin Tsabit memberi saudari setengah, sehingga terjadi \'aul dari 6 ke 9; lalu bagian kakek dan saudari (4 dari 9) digabung dan dibagi dua banding satu, dan masalahnya ditashih menjadi 27.');
+      steps.push('Akdariyyah: saudari diberi 1/2 dan kakek 1/6. Sahamnya: suami 3, ibu 2, kakek 1, saudari 3; jumlahnya 9, melebihi asal masalah 6, maka terjadi \'aul menjadi 9.');
+      steps.push('Bagian kakek dan saudari (1 + 3 = 4 saham) digabung lalu dibagi dua banding satu. Karena 4 tidak habis dibagi 3, ditashih: 9 × 3 = 27.');
+      const coins = [{ ids: ['husband'], n: 3 }, { ids: ['mother'], n: 2 }, { ids: ['grandfather'], n: 1 }, { ids: [sister], n: 3 }];
+      stages.push({ key: 'ashl', slots: 6, coins, title: 'Asal masalah 6', caption: 'Saudari diberi setengah supaya tidak gugur. Keping yang diminta jadi 9, padahal yang ada hanya 6: kurang 3.' });
+      stages.push({ key: 'aul', slots: 9, coins, title: '\'Aul: 6 menjadi 9', caption: 'Harta dibagi menjadi 9 keping. Jumlah keping tiap orang tetap, tetapi tiap keping jadi lebih kecil.' });
+    } else if (cmp(rem, SIXTH) <= 0) {
+      const claim = add(sumF, SIXTH);
+      ashl = lcm(ashl, 6);
+      if (cmp(claim, ONE) > 0) { aul = { from: ashl, to: (claim.n * ashl) / claim.d }; splitFard(div(ONE, claim)); set('grandfather', div(SIXTH, claim)); }
+      else { splitFard(ONE); set('grandfather', SIXTH); }
+      for (const id of sibIds) { set(id, ZERO); info[id] = { status: 'habis', shareLabel: '\'Ashabah', reason: 'Sisa setelah bagian pasti tidak lebih dari seperenam. Kakek mengambil seperenamnya, jadi tidak ada yang tersisa untuk saudara.' }; }
+      info.grandfather = { status: 'fard', shareLabel: '1/6', reason: 'Sisa setelah bagian pasti tidak lebih dari seperenam, sedangkan kakek tidak boleh kurang dari seperenam.' };
+      steps.push(`Sisa ${fracText(rem)} tidak lebih dari 1/6. Kakek tetap mendapat 1/6${aul ? `, sehingga terjadi 'aul: asal masalah ${aul.from} naik menjadi ${aul.to}` : ''}, dan saudara tidak mendapat bagian.`);
+      if (aul) {
+        const coins = [...groups.map(g => ({ ids: g.ids, n: (g.f.n * ashl) / g.f.d })), { ids: ['grandfather'], n: ashl / 6 }];
+        stages.push({ key: 'ashl', slots: ashl, coins, title: `Asal masalah ${ashl}`, caption: `Keping yang diminta ${aul.to} buah, padahal yang ada hanya ${ashl}: kurang ${aul.to - ashl}.` });
+        stages.push({ key: 'aul', slots: aul.to, coins, title: `'Aul: ${aul.from} menjadi ${aul.to}`, caption: `Harta dibagi menjadi ${aul.to} keping, sehingga bagian semua orang berkurang sebanding.` });
+      }
+    } else {
+      const options = [['muqasamah', mul(rem, frac(2, 2 + 2 * M + F))], ['third', div(rem, frac(3))], ...(groups.length ? [['sixth', SIXTH]] : [])];
+      const best = options.reduce((a, b) => (cmp(b[1], a[1]) > 0 ? b : a));
+      const gf = best[1], sibRem = sub(rem, gf);
+      set('grandfather', gf);
+      const thirdName = groups.length ? 'sepertiga sisa' : 'sepertiga harta';
+      const optText = options.map(([k, v]) => `${k === 'muqasamah' ? 'muqasamah' : k === 'third' ? thirdName : 'seperenam harta'} ${fracText(v)}`).join(', ');
+      info.grandfather = {
+        status: best[0] === 'muqasamah' ? 'asabah' : 'fard',
+        shareLabel: best[0] === 'muqasamah' ? 'Muqasamah' : best[0] === 'third' ? (groups.length ? '1/3 sisa' : '1/3') : '1/6',
+        reason: `Kakek mengambil yang terbesar dari: ${optText}.`,
+      };
+      steps.push(`Pilihan kakek: ${optText}. Yang terbesar ${fracText(gf)}${best[0] === 'muqasamah' ? ' (muqasamah: kakek dihitung seperti seorang saudara laki-laki)' : ''}. Sisa untuk saudara ${fracText(sibRem)}.`);
+      const sibReason = 'Bersama kakek, saudara menjadi penerima sisa: mengambil apa yang tersisa setelah bagian kakek, laki-laki dua bagian dan perempuan satu.';
+      if (fullSib > 0 && patSib > 0) {
+        // Mu'addah
+        let fullAmt = sibRem;
+        if (!c.fullBrother) { const cap = c.fullSister === 1 ? frac(1, 2) : frac(2, 3); if (cmp(sibRem, cap) > 0) fullAmt = cap; }
+        const patAmt = sub(sibRem, fullAmt);
+        splitSib(fullAmt, 'fullBrother', 'fullSister');
+        if (cmp(patAmt, ZERO) > 0) splitSib(patAmt, 'patBrother', 'patSister'); else for (const id of ['patBrother', 'patSister']) if (c[id]) set(id, ZERO);
+        const capText = c.fullBrother ? 'seluruh sisa' : `sampai ${c.fullSister === 1 ? 'setengah' : 'dua pertiga'} harta`;
+        for (const id of ['fullBrother', 'fullSister']) if (c[id]) info[id] = { status: 'asabah', shareLabel: '\'Ashabah', reason: `Mu'addah: saudara seayah ikut dihitung di hadapan kakek, lalu saudara kandung mengambil ${capText}.` };
+        for (const id of ['patBrother', 'patSister']) if (c[id]) info[id] = cmp(patAmt, ZERO) > 0
+          ? { status: 'asabah', shareLabel: '\'Ashabah', reason: 'Mu\'addah: ikut dihitung di hadapan kakek, lalu mendapat kelebihan setelah saudari kandung mengambil haknya.' }
+          : { status: 'habis', shareLabel: '\'Ashabah', reason: 'Mu\'addah: ikut dihitung di hadapan kakek untuk mengurangi bagiannya, tetapi bagiannya diambil saudara kandung.' };
+        notes.push('Mu\'addah: saudara kandung menghitung saudara seayah bersama mereka di hadapan kakek, supaya bagian muqasamah kakek mengecil. Setelah itu saudara kandung mengambil haknya dari bagian saudara seayah.');
+        steps.push(`Mu'addah: saudara kandung mengambil ${fracText(fullAmt)}${cmp(patAmt, ZERO) > 0 ? `, kelebihannya ${fracText(patAmt)} untuk saudara seayah` : ', dan tidak ada yang tersisa untuk saudara seayah'}.`);
+      } else {
+        if (fullSib > 0) splitSib(sibRem, 'fullBrother', 'fullSister'); else splitSib(sibRem, 'patBrother', 'patSister');
+        for (const id of sibIds) info[id] = { status: 'asabah', shareLabel: '\'Ashabah', reason: sibReason };
+      }
+      splitFard(ONE);
+    }
+    notes.push('Kakek bersama saudara kandung atau seayah dihitung menurut mazhab Zaid bin Tsabit yang dipegang mazhab Syafi\'i. Dalam mazhab Hanafi, kakek menghalangi saudara seperti ayah.');
+
+    const rows = present.map(id => {
+      const g = groups.find(x => x.ids.includes(id));
+      const row = { id, count: c[id], blockedBy: null, total: total[id] || ZERO, each: each[id] || ZERO, dalil: g?.dalil || DALIL_OF[id] || DALIL.asabah, nuqshan: g?.nuqshan || null };
+      if (blocked[id]) {
+        const by = blockers[id].filter(b => !blocked[b]).length ? blockers[id].filter(b => !blocked[b]) : blockers[id];
+        return { ...row, status: 'mahjub', blockedBy: by[0], blockedByAll: by, shareLabel: 'Mahjub', reason: `Terhalang oleh ${daftar(by.map(name))}, kerabat yang lebih dekat kepada mayit (hajb hirman).`, dalil: DALIL.hajb, nuqshan: null };
+      }
+      if (info[id]) return { ...row, ...info[id], dalil: dalilJadd, nuqshan: null };
+      return { ...row, status: 'fard', shareLabel: g.label, reason: g.reason };
+    });
+    const base = rows.reduce((l, r) => (r.each.n ? lcm(l, r.each.d) : l), 1);
+    for (const r of rows) r.siham = (r.each.n * base) / r.each.d;
+    steps.push(`Hasil: ${rows.filter(r => r.total.n).map(r => `${name(r.id)}${r.count > 1 ? ` (${r.count} orang)` : ''} ${r.siham * r.count}/${base}`).join(', ')}.`);
+    const lastStage = stages[stages.length - 1];
+    stages.push({
+      key: lastStage && base % lastStage.slots === 0 && base !== lastStage.slots ? 'tashih' : 'final', slots: base,
+      coins: rows.filter(r => r.total.n).map(r => ({ ids: [r.id], n: r.siham * r.count, per: r.siham, count: r.count })),
+      title: lastStage && base % lastStage.slots === 0 && base !== lastStage.slots ? `Tashih: ${lastStage.slots} × ${base / lastStage.slots} = ${base}` : `Pembagian akhir: ${base} keping`,
+      caption: akdariyyah ? 'Empat keping milik kakek dan saudari digabung, lalu dibagi dua banding satu. Supaya bulat, tiap keping dipecah menjadi 3: kakek 8, saudari 4.' : 'Keping dibagikan kepada tiap orang: bagian pasti dulu, lalu kakek, lalu saudara.',
+    });
+    return { supported: true, mazhab: 'syafii', rows, aul, radd: false, sisaApplies: false, baitulMal: ZERO, base, specialCase, notes, steps, stages, ashl: aul ? aul.from : ashl };
+  }
 
   /* ── 4. Jumlahkan: 'aul, sisa, radd ── */
   const groups = Object.values(fard);
