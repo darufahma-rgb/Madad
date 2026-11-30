@@ -60,11 +60,12 @@ const shortName = (h) => h.id === 'grandmotherM' ? 'Nenek dari ibu' : h.id === '
 // Pesan saat hitungan ditolak: belum punya token, sesi habis, atau gangguan.
 const TokenProblem = ({ problem, cost }) => {
   if (!problem) return null;
-  const noTokens = problem.status === 'no_tokens' || problem.status === 'no_member';
+  const noTokens = problem.status === 'no_tokens' || problem.status === 'no_member' || problem.status === 'trial_used';
   return (
     <div className="mt-3 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2.5" data-problem={problem.status}>
       <div className="text-xs text-ink leading-relaxed">
         {problem.status === 'no_tokens' ? `Tokenmu tidak cukup. Sisa ${(problem.balance || 0).toLocaleString('id-ID')} token, butuh ${problem.cost || cost}.`
+          : problem.status === 'trial_used' ? 'Coba gratismu sudah terpakai. Token gratis hanya berlaku untuk satu hitungan. Beli token untuk melanjutkan.'
           : problem.status === 'no_member' ? 'Akunmu belum aktif untuk memakai fitur ini.'
           : problem.status === 'unauthenticated' ? 'Sesi login-mu habis. Muat ulang halaman, lalu masuk lagi.'
           : problem.status === 'unavailable' ? 'Hitungan belum bisa dipakai sekarang. Tokenmu tidak dipotong. Coba lagi sebentar.'
@@ -102,6 +103,7 @@ const MawarisPage = () => {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null); // { status, cost, balance }
   const [cost, setCost] = useState(100);
+  const [trialNote, setTrialNote] = useState(false);
   const keyOf = (rule) => JSON.stringify([deceased, rule, HEIRS.map(h => heirs[h.id] || 0)]);
   const result = cache[keyOf(sisa)] || null;
   const reveal = !!result && (mode === 'jelajah' || checked);
@@ -121,6 +123,7 @@ const MawarisPage = () => {
       if (d?.ok && d.result) {
         setCache(c => ({ ...c, [keyOf(sisa)]: d.result, ...(d.alt ? { [keyOf(sisa === 'radd' ? 'baitulmal' : 'radd')]: d.alt } : {}) }));
         window.refreshAiStatus?.();
+        if (d.trial) setTrialNote(true);
         return true;
       }
       setProblem({ status: d?.status || (r.status === 401 ? 'unauthenticated' : 'error'), cost: d?.cost, balance: d?.balance });
@@ -442,6 +445,7 @@ const MawarisPage = () => {
                 </button>
                 <p className="text-[11px] text-ink-soft mt-2.5 leading-relaxed">
                   Majelis Waris dipakai dengan token Talqeeh: {cost} token per hitungan. Susunan yang sama tidak dipotong dua kali selama halaman ini terbuka.
+                  Token gratis akun baru hanya berlaku untuk satu hitungan coba.
                 </p>
                 <TokenProblem problem={problem} cost={cost}/>
               </div>
@@ -460,6 +464,12 @@ const MawarisPage = () => {
                       <button onClick={resetGuess} className="btn btn-ghost px-3.5 py-1.5 text-xs">Coba lagi</button>
                       <button onClick={randomCase} className="btn btn-primary px-3.5 py-1.5 text-xs">Kasus berikutnya</button>
                     </div>
+                  </div>
+                )}
+                {trialNote && (
+                  <div className="mb-4 rounded-xl border border-gold-500/35 bg-gold-500/10 px-4 py-3" data-trial-note>
+                    <div className="text-xs text-ink leading-relaxed">Ini hitungan coba gratismu. Untuk hitungan berikutnya, kamu perlu membeli token.</div>
+                    <button onClick={() => navigate('/gabung')} className="btn btn-primary px-3.5 py-1.5 text-xs mt-2">Lihat paket token</button>
                   </div>
                 )}
                 <div className="flex flex-wrap items-center gap-2">

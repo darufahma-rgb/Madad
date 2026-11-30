@@ -134,9 +134,10 @@ test('kakek bersama saudara belum didukung, tidak ditebak', () => {
 
 /* ── Hitungan berbayar token (api/_lib/mawaris.js) ── */
 import { hitungBerbayar, MAWARIS_TOKENS } from '../api/_lib/mawaris.js';
-const fakeTokens = (balance, { on = true, chargeFails = false } = {}) => {
+const fakeTokens = (balance, { on = true, chargeFails = false, paid = true, used = 0, historyFails = false } = {}) => {
   const log = [];
   return {
+    history: async () => (historyFails ? null : { paid, used: used + log.length }),
     log, get balance() { return balance; },
     tokensOn: async () => on, ensureGrants: async () => {},
     tokenState: async () => ({ balance, granted: balance }),
@@ -187,4 +188,28 @@ test('contoh di landing page sama dengan hasil mesin', async () => {
   const r = hitungWaris(MAWARIS_DEMO_INPUT);
   assert.equal(MAWARIS_DEMO.ashl, r.ashl);
   assert.deepEqual(MAWARIS_DEMO.rows, r.rows.map(x => ({ id: x.id, status: x.status, shareLabel: x.shareLabel, blockedBy: x.blockedBy })));
+});
+
+test('mawaris: token gratis hanya untuk satu hitungan coba', async () => {
+  const t = fakeTokens(1000, { paid: false });
+  const first = await hitungBerbayar(anggota, { deceased: 'f', heirs: { husband: 1, son: 1 } }, t);
+  assert.equal(first.ok, true); assert.equal(first.trial, true); assert.equal(first.balance, 900);
+  const second = await hitungBerbayar(anggota, { deceased: 'm', heirs: { son: 2 } }, t);
+  assert.equal(second.ok, false); assert.equal(second.status, 'trial_used'); assert.equal(second.result, undefined);
+  assert.equal(t.log.length, 1); assert.equal(t.balance, 900);
+});
+test('mawaris: kasus yang tidak dipotong tidak menghabiskan coba gratis', async () => {
+  const t = fakeTokens(1000, { paid: false });
+  assert.equal((await hitungBerbayar(anggota, { heirs: { grandfather: 1, fullBrother: 1 } }, t)).cost, 0);
+  assert.equal((await hitungBerbayar(anggota, { heirs: { son: 1 } }, t)).trial, true);
+});
+test('mawaris: akun yang pernah membeli token tidak dibatasi coba gratis', async () => {
+  const t = fakeTokens(1000, { paid: true, used: 7 });
+  const r = await hitungBerbayar(anggota, { heirs: { son: 1 } }, t);
+  assert.equal(r.ok, true); assert.equal(r.trial, undefined);
+});
+test('mawaris: riwayat token tidak terbaca → ditolak tanpa potongan', async () => {
+  const t = fakeTokens(1000, { historyFails: true });
+  const r = await hitungBerbayar(anggota, { heirs: { son: 1 } }, t);
+  assert.equal(r.status, 'unavailable'); assert.equal(t.log.length, 0);
 });
