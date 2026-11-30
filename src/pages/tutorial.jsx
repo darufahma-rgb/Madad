@@ -18,6 +18,7 @@ const VIDEOS = [
   { n: '08', group: 'Library & imtihan', title: 'Maddah & template prompt', desc: 'Kitab utama, AI terbaik, dan template prompt per maddah.', dur: '0:23' },
   { n: '09', group: 'Library & imtihan', title: 'Bank Soal & Siap Imtihan', desc: 'Soal tahun-tahun sebelumnya dan mode persiapan tahriri & syafawi.', dur: '0:25' },
   { n: '10', group: 'Library & imtihan', title: 'Kurasah', desc: 'Simpan catatan, beri tag, cari, dan export cadangannya.', dur: '0:21' },
+  { n: '13', group: 'Library & imtihan', title: 'Majelis Waris: belajar mawaris', desc: "Susun ahli waris, isi harta, lihat keping saham, siapa yang terhalang, 'aul, dan mode Tebak dulu. Tanpa suara, pakai teks.", dur: '1:07' },
   { n: '11', group: 'Akun', title: 'Kupon Paket Imtihan dari Instagram', desc: 'Follow @talqeeh, unggah screenshot, dapat kode kupon Rp149.000.', dur: '0:30' },
   { n: '12', group: 'Akun', title: 'Ganti ke tema terang', desc: 'Pindah tema gelap atau terang dari Menu.', dur: '0:21' },
 ];
