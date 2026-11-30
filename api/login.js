@@ -11,8 +11,8 @@ import {
   validateApplication, isSlugTaken, affiliateStats, AFFILIATE_FIELDS,
 } from './_lib/affiliates.js';
 import { getWelcomeOffer, getOfferState, claimInstagramCoupon, COUPON_PROMPT } from './_lib/offer.js';
-import { callAIJson } from './_lib/ai.js';
-import { resolveModels } from './_lib/models.js';
+import { callAIJson, aiErrorDetail } from './_lib/ai.js';
+import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
 import { workshopInfo, registerWorkshop, getMyRegistration, refreshRegistration, publicRegistration } from './_lib/workshop.js';
 
@@ -281,20 +281,40 @@ async function handleCheckout(req, user, res) {
 /* Kupon Paket Imtihan dari follow Instagram: screenshot profil @talqeeh diperiksa AI (model baca foto). */
 const verifyFollowScreenshot = async (base64, mime) => {
   const models = await resolveModels();
-  return callAIJson({
-    model: models.vision, maxTokens: 300, temperature: 0,
+  const ask = (model) => callAIJson({
+    model, maxTokens: 300, temperature: 0,
     messages: [{ role: 'user', content: [
       { type: 'image_url', image_url: { url: `data:${mime};base64,${base64}` } },
       { type: 'text', text: COUPON_PROMPT },
     ] }],
   });
+  try {
+    return await ask(models.vision);
+  } catch (err) {
+    // Model baca foto gagal (sibuk, salah setel, balasan bukan JSON): coba sekali lagi dengan model cadangan.
+    console.warn('[login:offer-coupon] model utama gagal:', aiErrorDetail(err));
+    return ask(models.vision === COUPON_BACKUP_MODEL ? TASK_DEFAULTS.vision : COUPON_BACKUP_MODEL);
+  }
 };
+const COUPON_BACKUP_MODEL = 'google/gemini-3.7-flash';
 
+/* Gagal di luar isi screenshot (AI atau database) dilaporkan dengan status sendiri + detail teknis singkat, supaya
+   pengguna tidak hanya melihat "gagal" dan penyebabnya terlihat tanpa membuka log server. */
 async function handleOfferCoupon(req, user, res) {
   const { image, mime } = await parseBody(req);
   const member = await resolveMember(user);
-  const result = await claimInstagramCoupon(member, { image, mime }, { verify: verifyFollowScreenshot });
-  return res.status(200).json(result);
+  let aiError = null;
+  const verify = async (...args) => {
+    try { return await verifyFollowScreenshot(...args); }
+    catch (err) { aiError = err; throw err; }
+  };
+  try {
+    const result = await claimInstagramCoupon(member, { image, mime }, { verify });
+    return res.status(200).json(result);
+  } catch (err) {
+    console.error('[login:offer-coupon]', aiError ? 'AI:' : 'server:', err.message);
+    return res.status(200).json({ ok: false, status: aiError ? 'ai_failed' : 'error', detail: aiErrorDetail(err) });
+  }
 }
 
 // Dipanggil berkala selama pembeli menunggu. Kalau Mayar sudah lunas, akses langsung diaktifkan.

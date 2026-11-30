@@ -737,7 +737,29 @@ const COUPON_ERRORS = {
   bad_image: "Gambarnya tidak bisa dibaca. Unggah screenshot berformat JPG atau PNG.",
   not_eligible: "Kupon ini khusus akun gratis yang belum berlangganan.",
   unavailable: "Kupon belum bisa diklaim sekarang. Coba lagi sebentar.",
+  ai_failed: "AI pemeriksa sedang bermasalah, bukan salah screenshot-mu. Coba lagi beberapa menit lagi, atau kabari admin.",
+  unauthenticated: "Sesi login-mu habis. Muat ulang halaman, masuk lagi, lalu unggah ulang.",
 };
+/* Screenshot selalu dikecilkan ke JPEG (sisi terpanjang 1600px) sebelum dikirim: screenshot tablet/HP baru bisa
+   beberapa MB, dan format yang tidak bisa dibuka browser ketahuan di sini, bukan menggantung. */
+const shrinkScreenshot = (file) => new Promise((resolve, reject) => {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  const done = (fn, v) => { URL.revokeObjectURL(url); fn(v); };
+  img.onload = () => {
+    try {
+      const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      const data = canvas.toDataURL("image/jpeg", 0.85);
+      done(resolve, data.split(",")[1] || "");
+    } catch (e) { done(reject, e); }
+  };
+  img.onerror = () => done(reject, new Error("bad_image"));
+  img.src = url;
+});
 /* Kode kupon yang sudah dimasukkan pengguna (per akun). Harga kupon baru tampil & ditagih setelah kode dimasukkan;
    createCheckout (supabase.jsx) mengirim kode ini, server mencocokkannya dengan kode akun. */
 const normalizeCoupon = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -756,10 +778,11 @@ const applyOfferCoupon = (entered) => {
 };
 // Kirim screenshot ke server. Berhasil → kode kupon acak 24 jam untuk akun ini.
 const claimOfferCoupon = async (file) => {
-  const small = await window.compressImage(file, 1);
-  const image = await window.fileToBase64(small);
+  let image = "";
+  try { image = await shrinkScreenshot(file); } catch {}
+  if (!image) return { ok: false, message: COUPON_ERRORS.bad_image };
   const r = await window.authFetch("/api/login?action=offer-coupon", {
-    method: "POST", body: JSON.stringify({ image, mime: small.type || file.type }),
+    method: "POST", body: JSON.stringify({ image, mime: "image/jpeg" }),
   });
   const d = await r.json().catch(() => ({}));
   if (d?.ok && d.offer) {
@@ -770,7 +793,9 @@ const claimOfferCoupon = async (file) => {
     return { ok: true, offer: d.offer };
   }
   if (d?.status === "coupon_used") { offerStore.coupon = false; notifyOffer(); }
-  return { ok: false, message: COUPON_ERRORS[d?.status] || "Gagal memeriksa screenshot. Coba lagi." };
+  if (d?.detail) console.warn("[kupon]", d.status, d.detail);
+  // Kode di ujung pesan membantu admin melacak penyebabnya dari screenshot keluhan pengguna.
+  return { ok: false, message: COUPON_ERRORS[d?.status] || `Gagal memeriksa screenshot. Coba lagi beberapa menit lagi. (kode ${d?.status || r.status})` };
 };
 // true kalau akun gratis ini masih bisa mengklaim kupon follow Instagram.
 const useOfferCoupon = () => {
