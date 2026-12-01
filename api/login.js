@@ -1,5 +1,6 @@
 import { sbConfig, sbHeaders, getAuthUser, resolveMember, newMemberCode, consumeQuota, getAiAccess } from './_lib/member.js';
 import { normalizeWa } from './_lib/whatsapp.js';
+import { recordFeature } from './_lib/features.js';
 import { normalizePin } from './_lib/pin.js';
 import { tokensOn, getTokenConfig } from './_lib/tokens.js';
 import { verifyUnsubToken, addOptout } from './_lib/email.js';
@@ -88,6 +89,16 @@ async function handleWhatsapp(req, user, res) {
     method: 'PATCH', headers: sbHeaders(key, { Prefer: 'return=minimal' }), body: JSON.stringify({ whatsapp: wa }),
   });
   return res.status(200).json(r.ok ? { ok: true, has: true } : { ok: false, status: 'error' });
+}
+
+// Pencatatan pemakaian fitur non-AI. Hanya anggota aktif; membaca saja (tanpa menautkan akun), diam bila gagal.
+async function handleTrackFeature(req, user, res) {
+  const feature = String((await parseBody(req)).feature || '');
+  const { url, key } = sbConfig();
+  const m = await fetch(`${url}/rest/v1/members?auth_user_id=eq.${encodeURIComponent(user.id)}&status=eq.active&select=code&limit=1`, { headers: sbHeaders(key) })
+    .then(r => (r.ok ? r.json() : [])).catch(() => []);
+  const ok = m?.[0]?.code ? await recordFeature(m[0].code, feature, 'view') : false;
+  return res.status(200).json({ ok });
 }
 
 async function handleRedeem(req, user, res) {
@@ -619,6 +630,7 @@ export default async function handler(req, res) {
     if (action === 'session') return await handleSession(user, res);
     if (action === 'redeem')  return await handleRedeem(req, user, res);
     if (action === 'whatsapp') return await handleWhatsapp(req, user, res);
+    if (action === 'track-feature') return await handleTrackFeature(req, user, res);
     if (action === 'start-free') return await handleStartFree(req, user, res);
     if (action === 'checkout') return await handleCheckout(req, user, res);
     if (action === 'class-trial') return await handleClassTrial(req, user, res);
@@ -635,7 +647,12 @@ export default async function handler(req, res) {
     if (action === 'checkout-status') return await handleCheckoutStatus(req, user, res);
     if (action === 'event-me') return await handleEventMe(user, res);
     if (action === 'event-register') return await handleEventRegister(req, user, res);
-    if (action === 'mawaris') return res.status(200).json(await hitungBerbayar(await resolveMember(user), await parseBody(req)));
+    if (action === 'mawaris') {
+      const member = await resolveMember(user);
+      const out = await hitungBerbayar(member, await parseBody(req));
+      if (out?.ok && member?.code) await recordFeature(member.code, 'mawaris_hitung', 'use');
+      return res.status(200).json(out);
+    }
     if (action === 'group-codes') return await handleGroupCodes(user, res);
     if (action === 'group-redeem') return await handleGroupRedeem(req, user, res);
     return res.status(400).json({ ok: false, error: 'Action tidak valid' });

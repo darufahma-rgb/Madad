@@ -68,6 +68,7 @@ const AdminAiUsage = () => {
   const [loading, setLoading] = useState(false);
   const [focus, setFocus] = useState(null);   // kode member yang aktivitasnya sedang dilihat
   const [showAll, setShowAll] = useState(false);
+  const [openPage, setOpenPage] = useState(null); // fitur non-AI yang daftar pemakainya dibuka
   const [openKind, setOpenKind] = useState(null); // fitur yang daftar pemakainya sedang dibuka
   const seen = useRef(new Set());
   const feedRef = useRef(null);
@@ -172,7 +173,38 @@ const AdminAiUsage = () => {
                 </div>
               ))}
             </div>
-            <p className="text-[11px] text-ink-soft mt-3">Hanya fitur yang memanggil AI. Majelis Waris, Bank Soal, dan halaman lain yang tidak memanggil AI tidak tercatat di sini.</p>
+            <p className="text-[11px] text-ink-soft mt-3">Hanya fitur yang memanggil AI. Fitur lain (Majelis Waris, Bank Soal, Library, dll.) ada di bagian "Fitur tanpa AI" di bawah.</p>
+          </section>
+
+          <section className="card-glass-strong p-4 md:p-5" data-by-page>
+            <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
+              <h3 className="font-display text-lg font-semibold text-ink">Fitur tanpa AI</h3>
+              <span className="text-[11px] text-ink-soft">Dihitung per hari: orang yang membuka atau memakai fiturnya</span>
+            </div>
+            {data.pages === null && <p className="text-sm text-amber-300">Pencatatan belum aktif. Jalankan migrations/feature_usage.sql di Supabase (SQL Editor), lalu angkanya mulai terkumpul.</p>}
+            {data.pages && !data.pages.length && <p className="text-sm text-ink-muted">Belum ada data di rentang ini.</p>}
+            <div className="space-y-1.5">
+              {(data.pages || []).map(f => (
+                <div key={f.feature} className="rounded-xl bg-white/3">
+                  <button onClick={() => setOpenPage(k => k === f.feature ? null : f.feature)} className="w-full text-left px-3 py-2.5 flex items-center gap-3 hover:bg-white/6 rounded-xl" data-page={f.feature}>
+                    <span className="text-sm text-ink flex-1 min-w-0 truncate">{f.label}</span>
+                    <span className="text-xs text-ink-muted num whitespace-nowrap">{f.users} orang · {f.days.toLocaleString('id-ID')} hari-pakai</span>
+                  </button>
+                  {openPage === f.feature && (
+                    <div className="px-3 pb-3 pt-1 divide-y divide-white/5">
+                      {f.top.map(u => (
+                        <div key={u.code} className="py-1.5 flex items-center gap-3 text-xs">
+                          <span className="text-ink truncate flex-1 min-w-0">{who(u)}<span className="text-ink-soft"> · {u.email || u.code}</span></span>
+                          <span className="text-ink-muted num whitespace-nowrap">{u.days} hari · terakhir {u.lastDay}</span>
+                        </div>
+                      ))}
+                      {f.users > f.top.length && <div className="pt-1.5 text-[11px] text-ink-soft">dan {f.users - f.top.length} orang lainnya</div>}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+            <p className="text-[11px] text-ink-soft mt-3">"Hari-pakai" = jumlah hari seseorang membuka fitur itu. Baris "Majelis Waris: hitungan" = yang benar-benar menghitung (memotong token), bukan sekadar membuka halaman.</p>
           </section>
 
           <section className="card-glass-strong p-4 md:p-5">

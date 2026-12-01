@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import TutorialModal, { openTutorial } from './components/tutorial-modal.jsx';
 import WhatsappPrompt from './components/whatsapp-prompt.jsx';
+import { trackFeature } from './feature-track.jsx';
 
 /* Talqih, App shell + routing */
 
@@ -90,6 +91,8 @@ const App = () => {
   const autoFreeStarted = useRef(false);
   // Corong konversi: satu "kunjungan" per pengunjung per hari (src/funnel.jsx).
   useEffect(() => { window.logFunnel?.('visit'); }, []);
+  // Pemakaian fitur non-AI per anggota (src/feature-track.jsx): sekali per fitur per hari.
+  useEffect(() => { if (session?.code) trackFeature(path); }, [session?.code, path]);
   // Akun yang datang lewat tautan kerja sama ditandai ke kekeluargaannya, di halaman mana pun ia kembali setelah login.
   useEffect(() => { if (session?.code) window.tagPartnerReferral?.(); }, [session?.code]);
   // Tautan ajakan mitra (?ref=<kode>): disimpan di browser, lalu akun ditandai ke mitranya setelah login.

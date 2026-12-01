@@ -2,6 +2,7 @@
 // Dihitung di server; browser admin hanya menerima ringkasan per member + aktivitas terbaru.
 import { sbConfig, sbHeaders } from './member.js';
 import { modelPrices, priceOf } from './analytics.js';
+import { FEATURES } from './features.js';
 
 const RANGES = { '1h': 3600e3, today: null, '24h': 86400e3, '7d': 7 * 86400e3, '30d': 30 * 86400e3 };
 const FEED_SIZE = 300;
@@ -101,6 +102,32 @@ export async function buildAiUsage(range, code) {
       .map(u => ({ code: u.code, name: info[u.code]?.name || '', email: info[u.code]?.email || '', calls: u.calls, cost: round(u.cost), lastAt: u.lastAt })),
   })).sort((a, b) => b.users - a.users || b.calls - a.calls);
 
+  // Fitur non-AI (feature_usage): hitungannya per hari, jadi rentang jam dibulatkan ke hari.
+  let pages = null;
+  const useRows = await fetchAll(`feature_usage?select=day,member_code,feature,kind&day=gte.${since.toISOString().slice(0, 10)}`);
+  if (useRows) {
+    const byFeat = new Map();
+    for (const x of useRows) {
+      if (x.member_code === 'ADMIN' || x.member_code === 'system') continue;
+      let f = byFeat.get(x.feature);
+      if (!f) byFeat.set(x.feature, f = { feature: x.feature, users: new Map() });
+      const u = f.users.get(x.member_code) || { code: x.member_code, days: 0, lastDay: x.day };
+      u.days++; if (x.day > u.lastDay) u.lastDay = x.day;
+      f.users.set(x.member_code, u);
+    }
+    const missing = [...byFeat.values()].flatMap(f => [...f.users.keys()]).filter(c => !info[c]);
+    for (let i = 0; i < missing.length; i += 80) {
+      const list = [...new Set(missing)].slice(i, i + 80).map(c => `"${String(c).replace(/"/g, '')}"`).join(',');
+      for (const m of (await get(`members?select=code,name,email&code=in.(${list})`)) || []) info[m.code] = { ...(info[m.code] || {}), name: m.name || '', email: m.email || '' };
+    }
+    pages = [...byFeat.values()].map(f => ({
+      feature: f.feature, label: FEATURES[f.feature] || f.feature, users: f.users.size,
+      days: [...f.users.values()].reduce((n, u) => n + u.days, 0),
+      top: [...f.users.values()].sort((a, b) => b.days - a.days || (a.lastDay < b.lastDay ? 1 : -1)).slice(0, 8)
+        .map(u => ({ code: u.code, name: info[u.code]?.name || '', email: info[u.code]?.email || '', days: u.days, lastDay: u.lastDay })),
+    })).sort((a, b) => b.users - a.users || b.days - a.days);
+  }
+
   const focus = code ? String(code) : '';
   const feed = (focus ? rows.filter(x => x.member_code === focus) : rows).slice(0, FEED_SIZE).map(x => ({
     id: x.id, at: x.at, code: x.member_code, name: info[x.member_code]?.name || '',
@@ -111,6 +138,6 @@ export async function buildAiUsage(range, code) {
   return {
     range: r, since: since.toISOString(), generatedAt: nowIso,
     total: round(total), calls: rows.length, users: top.filter(u => u.code !== 'ADMIN' && u.code !== 'system').length,
-    capped: rows.length >= MAX_ROWS, top, byFeature, feed,
+    capped: rows.length >= MAX_ROWS, top, byFeature, pages, feed,
   };
 }
