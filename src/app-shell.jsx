@@ -42,6 +42,8 @@ const navGroups = (profile) => [
     ...(Date.now() < Date.parse('2026-12-07T12:00:00Z') ? [{ to: '/event', label: 'Workshop Imtihan', icon: 'sparkles' }] : []),
     { to: '/ilmi-index',      label: 'Ilmi Index',     icon: 'list' },
     { to: '/battle',          label: 'Arena Imtihan', icon: 'gamepad' },
+    // Bank soal imtihan tahun-tahun lalu. Dulu hanya tersembunyi di dalam Siap Imtihan (terkunci untuk akun gratis).
+    { to: '/bank-soal',       label: 'Bank Soal',      icon: 'clipboard' },
     { to: '/mawaris',         label: 'Majelis Waris',  icon: 'users' },
     { to: '/siap-imtihan',    label: 'Siap Imtihan',   icon: 'target',  locked: true },
     { to: '/paths/muqaranah', label: 'Muqaranah',      icon: 'scale',   locked: true },

@@ -870,6 +870,9 @@ const DashboardHomePage = () => {
           </div>
 
           <div className="mt-6 flex flex-wrap gap-2">
+            <button onClick={() => navigate("/bank-soal")} className="btn btn-ghost text-xs inline-flex items-center gap-1.5" data-bank-soal>
+              <Icon name="clipboard" className="w-3.5 h-3.5"/> Bank Soal Imtihan
+            </button>
             <button onClick={() => navigate("/statistik")} className="btn btn-ghost text-xs inline-flex items-center gap-1.5">
               <Icon name="target" className="w-3.5 h-3.5"/> Statistik Belajarku
             </button>
@@ -1245,7 +1248,7 @@ const LibraryPage = () => {
               <QuickAction icon="target"   title="Siap Imtihan"  desc="6 mode persiapan ujian gaya Azhari"                        to="/siap-imtihan"    color="gold"/>
               <QuickAction icon="scale"    title="Muqaranah"     desc="Banding qoul ulama 4 madzhab"                              to="/paths/muqaranah" color="violet"/>
               <QuickAction icon="notebook" title="Kurasah"       desc="Catatan & ta'liq belajarmu"                               to="/kurasah"         color="gold"/>
-              <QuickAction icon="bookOpen" title="Bank Soal"     desc="Soal imtihan tahun-tahun sebelumnya"                      to="/siap-imtihan"    color="violet"/>
+              <QuickAction icon="bookOpen" title="Bank Soal"     desc="Soal imtihan tahun-tahun sebelumnya"                      to="/bank-soal"       color="violet"/>
               <QuickAction icon="pen"      title="Learning Path" desc="Modul bertahap dari pemula ke AI-ready"                   to="/paths"           color="violet"/>
               <QuickAction icon="bookOpen" title="Tutorial"      desc="Panduan lengkap 13 langkah"                               to="/tutorial"        color="gold"/>
               <StarterPackDashCard/>

@@ -83,6 +83,19 @@ const GlobalSearch = () => {
     if (!query.trim() || query.length < 2) return [];
     const q = query.toLowerCase();
     const out = [];
+    // Halaman penting dicari lewat nama dan kata lain yang dipakai orang, supaya "soal", "ujian", atau "waris" ketemu.
+    const PAGES = [
+      { title: "Bank Soal Imtihan", sub: "Soal imtihan tahun-tahun sebelumnya", to: "/bank-soal", keys: "bank soal soal imtihan ujian tahriri kertas ujian tahun lalu" },
+      { title: "Siap Imtihan", sub: "Mode persiapan tahriri dan syafawi", to: "/siap-imtihan", keys: "siap imtihan ujian persiapan syafawi tahriri" },
+      { title: "Arena Imtihan", sub: "Latihan ujian berbentuk game", to: "/battle", keys: "arena imtihan game kuis battle" },
+      { title: "Majelis Waris", sub: "Belajar mawaris lewat karakter", to: "/mawaris", keys: "majelis waris mawaris faraidh warisan" },
+      { title: "AI Partner", sub: "Ringkasan, kartu, kuis, dan tutor dari materimu", to: "/ai-partner", keys: "ai partner unggah materi ringkasan flashcard kuis tutor" },
+      { title: "Coba 1 Menit", sub: "Materi contoh gratis", to: "/mulai", keys: "coba mulai contoh 1 menit" },
+      { title: "Kurasah", sub: "Catatan belajarmu", to: "/kurasah", keys: "kurasah catatan" },
+      { title: "Statistik Belajarku", sub: "Ritme dan progres belajar", to: "/statistik", keys: "statistik progres" },
+      { title: "Tutorial", sub: "Video panduan per fitur", to: "/tutorial", keys: "tutorial video panduan cara pakai" },
+    ];
+    PAGES.forEach(pg => { if (pg.title.toLowerCase().includes(q) || pg.keys.includes(q)) out.push({ type: "halaman", id: pg.to, title: pg.title, sub: pg.sub, to: pg.to }); });
     if (typeof MADDAHS !== "undefined") {
       MADDAHS.forEach(m => {
         if (m.name.toLowerCase().includes(q) || m.nameArabic.includes(query) || m.description?.toLowerCase().includes(q)) {
@@ -145,8 +158,8 @@ const GlobalSearch = () => {
             <button key={i} onClick={() => { navigate(r.to); setOpen(false); }}
               className="w-full flex items-start gap-3 px-4 py-3 hover:bg-white/4 transition-colors text-left">
               <div className={`mt-0.5 w-6 h-6 rounded flex items-center justify-center flex-shrink-0 text-[10px] font-bold
-                ${r.type === "maddah" ? "bg-emerald-500/20 text-emerald-300" : r.type === "prompt" ? "bg-gold-500/15 text-gold-300" : "bg-white/8 text-ink-soft"}`}>
-                {r.type === "maddah" ? "M" : r.type === "prompt" ? "P" : "Q"}
+                ${r.type === "maddah" ? "bg-emerald-500/20 text-emerald-300" : r.type === "prompt" ? "bg-gold-500/15 text-gold-300" : r.type === "halaman" ? "bg-emerald-500/20 text-emerald-200" : "bg-white/8 text-ink-soft"}`}>
+                {r.type === "maddah" ? "M" : r.type === "prompt" ? "P" : r.type === "halaman" ? "→" : "Q"}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="text-sm text-ink font-medium truncate">{r.title}</div>
@@ -218,6 +231,7 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
   const memberLinksExtra = [
     ...(eventLive ? [{ to: "/event", label: "Workshop Menuju Imtihan" }] : []),
     { to: "/battle",           label: "🎮 Arena Imtihan" },
+    { to: "/bank-soal",        label: "Bank Soal Imtihan" },
     { to: "/mawaris",          label: "Majelis Waris (Mawaris)" },
     { to: "/ai-partner",       label: "AI Partner" },
     { to: "/paths",            label: "Learning Path" },
@@ -409,6 +423,7 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
             </div>
             {Date.now() < Date.parse('2026-12-07T12:00:00Z') && <SheetLink icon="sparkles" label="Workshop Menuju Imtihan" onClick={() => { navigate("/event"); setMobileSheetOpen(false); }}/>}
             <SheetLink icon="star" label="Statistik Belajarku" onClick={() => { navigate("/statistik"); setMobileSheetOpen(false); }}/>
+            <SheetLink icon="clipboard" label="Bank Soal Imtihan" onClick={() => { navigate("/bank-soal"); setMobileSheetOpen(false); }}/>
             <SheetLink icon="target" label="Siap Imtihan" onClick={() => { navigate("/siap-imtihan"); setMobileSheetOpen(false); }}/>
             <SheetLink icon="bookOpen" label="Learning Path" onClick={() => { navigate("/paths"); setMobileSheetOpen(false); }}/>
             <SheetLink icon="shield" label="Etika" onClick={() => { navigate("/ethics"); setMobileSheetOpen(false); }}/>
