@@ -3067,11 +3067,12 @@ const TOKEN_DEFAULTS = {
   ],
   addons: [{ id: 'a25', name: 'Tambahan Kecil', price: 25000, tokens: 7500 }, { id: 'a50', name: 'Tambahan Besar', price: 50000, tokens: 16000 }],
   freeName: 'Coba Gratis',
-  grants: { imtihan: 75000, imtihanMonths: 2, imtihanRefill: 35000, free: 1000, gift: 3000 },
+  grants: { imtihan: 75000, imtihanMonths: 2, imtihanRefill: 35000, free: 2000, gift: 6000 },
   limits: { freeDaily: 30 },
-  legacy: { imtihan: 30000, monthly: 30000 },
-  convert: { monthly: 35000, talkhis_1: 12000, talkhis_3: 30000 },
-  rates: { chat: 100, prompt: 100, analyze: 100, generate: 100, grade: 100, ocr: 100, live: 100, transcribe: 100, talkhis: 100, ilmi: 100, game: 100 },
+  legacy: { imtihan: 60000, monthly: 60000 },
+  convert: { monthly: 70000, talkhis_1: 24000, talkhis_3: 60000 },
+  rates: { chat: 200, prompt: 200, analyze: 200, generate: 200, grade: 200, ocr: 200, live: 200, transcribe: 200, talkhis: 200, ilmi: 200, game: 200 },
+  fixed: { mawaris: 300 },
 };
 const tokenInputClass = "w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-ink outline-none font-mono focus:border-emerald-500/45";
 
@@ -3212,6 +3213,10 @@ const TokenSettingsCard = ({ tokens, setTokens, eventPrice }) => {
             </div>
           ))}
         </div>
+        <div className="mt-4 max-w-xs">
+          <label className="text-[11px] text-ink-soft block mb-1">Majelis Waris: token per hitungan <span className="text-ink-soft">(tidak memanggil AI, harga tetap)</span></label>
+          <input inputMode="numeric" value={tokens.fixed?.mawaris ?? ""} onChange={e => setIn('fixed', 'mawaris', e.target.value)} className={tokenInputClass} data-mawaris-price/>
+        </div>
         <p className="text-[11px] text-ink-soft mt-2 leading-relaxed">
           Di bawah 100 = fitur itu lebih hemat token buat pengguna, tapi Talqeeh ikut menanggung sisa biayanya (tabel untung di bawah langsung
           memakai tarif terendah sebagai kasus terburuk). Di atas 100 = lebih boros token. Rentang 10–500. Perkiraan token per fitur di
@@ -3315,6 +3320,7 @@ const AdminSettings = () => {
             limits: { ...TOKEN_DEFAULTS.limits, ...(c.limits || {}) },
             legacy: { ...TOKEN_DEFAULTS.legacy, ...(c.legacy || {}) },
             rates: { ...TOKEN_DEFAULTS.rates, ...(c.rates || {}) },
+            fixed: { ...TOKEN_DEFAULTS.fixed, ...(c.fixed || {}) },
             convert: { ...TOKEN_DEFAULTS.convert, ...(c.convert || {}) },
           });
         } catch {}

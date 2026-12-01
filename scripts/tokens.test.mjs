@@ -21,7 +21,7 @@ test('setting kosong atau rusak memakai bawaan', () => {
   assert.equal(c.convert.monthly, 9000);
   assert.equal(c.convert.talkhis_1, DEFAULT_TOKENS.convert.talkhis_1); // negatif ditolak
   assert.equal(c.rates.live, 80);
-  assert.equal(c.rates.chat, 100); // di bawah 10% ditolak
+  assert.equal(c.rates.chat, DEFAULT_TOKENS.rates.chat); // di bawah 10% ditolak
 });
 
 test('tambahan token (add-on): bawaan, dimatikan, id tidak boleh sama dengan paket utama, tetap untung', () => {
@@ -50,14 +50,14 @@ test('token dipotong sebesar biaya asli, dibulatkan ke atas', () => {
 });
 
 test('tiap paket untung walau semua tokennya terpakai', () => {
-  assert.equal(tokenValueIdr(35000), 57750);
+  assert.equal(tokenValueIdr(35000), 28875);
   for (const p of DEFAULT_TOKENS.packs) {
     const m = saleMargin({ price: p.price, tokens: p.tokens });
     assert.ok(m.safe && m.percent >= 35, `paket ${p.id}: sisa ${m.percent}%`);
   }
   // Paket Imtihan harga kupon (termurah yang dijual) tetap untung.
-  assert.equal(saleMargin({ price: 149000, tokens: DEFAULT_TOKENS.grants.imtihan }).profit, 25250);
-  assert.equal(saleMargin({ price: 30000, tokens: 25000 }).safe, false);
+  assert.equal(saleMargin({ price: 149000, tokens: DEFAULT_TOKENS.grants.imtihan }).profit, 87125);
+  assert.equal(saleMargin({ price: 30000, tokens: 60000 }).safe, false);
 });
 
 test('tarif per fitur: dipotong sesuai persen biaya asli, kasus terburuk ikut tarif terendah', () => {
@@ -70,7 +70,7 @@ test('tarif per fitur: dipotong sesuai persen biaya asli, kasus terburuk ikut ta
   assert.equal(minRate(cfg), 0.8);
   assert.equal(tokenValueIdr(35000, cfg), 72188); // 35.000 token semuanya untuk Live Caption
   assert.equal(tokenGuide(cfg).livePerMinute, 60);
-  assert.equal(tokenGuide().talkhis, 15000);
+  assert.equal(tokenGuide().talkhis, 30000);
 });
 
 test('masa Paket Imtihan lama: 4 bulan sebelum 5 Nov 2026, 2 bulan sesudahnya', () => {
@@ -95,8 +95,8 @@ test('token dari pembelian: baru, member lama diisi ulang tiap bulan, hadiah Lib
   assert.deepEqual(at(55), [
     { ref: 'a', amount: 35000, reason: 'buy' },
     { ref: 'month:b:1', amount: 75000, reason: 'buy' },
-    { ref: 'reset:c:2', amount: 30000, reason: 'reset:2/4', topup: true },
-    { ref: 'e', amount: 30000, reason: 'convert' },
+    { ref: 'reset:c:2', amount: 60000, reason: 'reset:2/4', topup: true },
+    { ref: 'e', amount: 60000, reason: 'convert' },
   ]); // sudah membeli paket baru → tanpa hadiah Library
   const legacyOnly = rows.filter(r => !['a', 'b'].includes(r.ref));
   assert.deepEqual(grantsDue(legacyOnly, { start, now: Date.parse(old) + 55 * DAY, paidLibrary: true }).map(g => g.ref), ['reset:c:2', 'e', 'gift:library']);
@@ -106,9 +106,9 @@ test('token dari pembelian: baru, member lama diisi ulang tiap bulan, hadiah Lib
   const have = new Set(['a', 'month:b:1', 'reset:c:2', 'e']);
   assert.deepEqual(grantsDue(rows, { start, now: Date.parse(old) + 55 * DAY, paidLibrary: true, have }), []);
   // Akses lama dari admin tanpa tagihan: satu kali isi ulang.
-  assert.deepEqual(grantsDue([], { start, subActive: true }), [{ ref: 'legacy:sub', amount: 30000, reason: 'reset:1/1', topup: true }]);
+  assert.deepEqual(grantsDue([], { start, subActive: true }), [{ ref: 'legacy:sub', amount: 60000, reason: 'reset:1/1', topup: true }]);
   assert.deepEqual(grantsDue([], { start, subActive: false, paidLibrary: false }), []);
-  assert.deepEqual(grantsDue([], { start, paidLibrary: true }), [{ ref: 'gift:library', amount: 3000, reason: 'gift' }]);
+  assert.deepEqual(grantsDue([], { start, paidLibrary: true }), [{ ref: 'gift:library', amount: 6000, reason: 'gift' }]);
 });
 
 /* ── Supabase tiruan ── */
@@ -146,7 +146,7 @@ test('jadwal isi ulang member lama: bulan ke berapa, kapan isi ulang berikutnya'
   const rows = [{ plan: 'imtihan', paidAt: old, createdAt: old }, { plan: 'token', paidAt: old }];
   const at = (days) => legacySchedule(rows, { start, now: Date.parse(old) + days * DAY });
   assert.deepEqual(at(55), {
-    target: 30000, first: 30000, cycle: 2, cycles: 4, legacy: true, cycleStart: '2026-10-31T00:00:00.000Z',
+    target: 60000, first: 60000, cycle: 2, cycles: 4, legacy: true, cycleStart: '2026-10-31T00:00:00.000Z',
     nextResetAt: '2026-11-30T00:00:00.000Z', endsAt: '2027-01-29T00:00:00.000Z',
   });
   assert.equal(at(100).cycle, 4);
@@ -198,7 +198,7 @@ test('token gratis: sekali per akun, bisa dimatikan', () => {
   assert.equal(freeGrantDue(new Set(['free:welcome'])), false);
   assert.equal(freeGrantDue(new Set(), parseTokenConfig({ grants: { free: 0 } })), false);
   assert.equal(freeGrantDue(new Set(), parseTokenConfig({ limits: { freeDaily: 0 } })), false);
-  // 1.000 token gratis paling mahal ±Rp1.650 per akun.
+  // 2.000 token gratis (tarif 200%) paling mahal ±Rp1.650 per akun.
   assert.equal(tokenValueIdr(DEFAULT_TOKENS.grants.free), 1650);
 });
 
@@ -207,9 +207,9 @@ test('token gratis lewat ensureGrants: dibatasi per hari, tidak dobel', async ()
   globalThis.fetch = fake(state);
   clearTokenCache();
   assert.equal(await ensureGrants('F1', { welcome: true }), true);
-  assert.equal(state.balance, 1000);
+  assert.equal(state.balance, 2000);
   assert.equal(await ensureGrants('F1', { welcome: true }), false); // sudah pernah
-  assert.equal(state.balance, 1000);
+  assert.equal(state.balance, 2000);
   const other = { ...state, balance: 0, granted: 0, refs: new Set(), capLeft: 0 };
   globalThis.fetch = fake(other);
   assert.equal(await ensureGrants('F2', { welcome: true }), false); // batas hari ini penuh
@@ -228,10 +228,10 @@ test('isi ulang bulanan lewat ensureGrants: tidak menumpuk, hadiah Library sekal
   globalThis.fetch = fake(state);
   clearTokenCache();
   await ensureGrants('L1', { force: true });
-  assert.equal(state.balance, 33000); // isi ulang ke 30.000, lalu hadiah Library 3.000
+  assert.equal(state.balance, 66000); // isi ulang ke 60.000, lalu hadiah Library 6.000
   assert.ok(state.refs.has('reset:checkout:old:2') && state.refs.has('gift:library'));
   await ensureGrants('L1', { force: true });
-  assert.equal(state.balance, 33000);
+  assert.equal(state.balance, 66000);
 });
 
 test('migrasi belum dijalankan → model token mati', async () => {

@@ -5,10 +5,12 @@
    Token gratis (hadiah akun baru) hanya berlaku untuk SATU hitungan coba. Akun yang belum pernah mendapat token selain
    yang gratis itu harus membeli token untuk hitungan berikutnya, walaupun saldo gratisnya masih ada. */
 import { hitungWaris } from '../../src/mawaris-engine.js';
-import { tokensOn, tokenState, chargeTokens, ensureGrants } from './tokens.js';
+import { tokensOn, tokenState, chargeTokens, ensureGrants, getTokenConfig, DEFAULT_TOKENS } from './tokens.js';
 import { sbConfig, sbHeaders } from './member.js';
 
-export const MAWARIS_TOKENS = 100;
+// Harga bawaan satu hitungan; harga yang berlaku diatur admin (setting aiTokens → fixed.mawaris).
+export const MAWARIS_TOKENS = DEFAULT_TOKENS.fixed.mawaris;
+const mawarisPrice = async () => (await getTokenConfig().catch(() => null))?.fixed?.mawaris ?? MAWARIS_TOKENS;
 export const MAWARIS_FREE_TRIES = 1;
 
 /* Riwayat token akun untuk aturan coba gratis: { paid, used } atau null kalau tidak terbaca.
@@ -34,8 +36,8 @@ export const mawarisHistory = async (code) => {
    Kembalian: { ok: true, result, alt?, cost, balance, trial? } atau
    { ok: false, status: 'no_member' | 'no_tokens' | 'trial_used' | 'unavailable', cost, balance? }. trial = ini hitungan coba gratis.
    alt = hasil dengan aturan sisa yang satunya (radd/baitul mal), dikirim sekaligus supaya menggantinya tidak dipotong lagi. */
-export async function hitungBerbayar(member, body, deps = { tokensOn, tokenState, chargeTokens, ensureGrants, history: mawarisHistory }) {
-  const cost = MAWARIS_TOKENS;
+export async function hitungBerbayar(member, body, deps = { tokensOn, tokenState, chargeTokens, ensureGrants, history: mawarisHistory, price: mawarisPrice }) {
+  const cost = deps.price ? await deps.price() : MAWARIS_TOKENS;
   if (!member?.code || member.status !== 'active') return { ok: false, status: 'no_member', cost };
   const input = { deceased: body?.deceased === 'f' ? 'f' : 'm', heirs: body?.heirs && typeof body.heirs === 'object' ? body.heirs : {}, sisa: body?.sisa === 'baitulmal' ? 'baitulmal' : 'radd' };
   const result = hitungWaris(input);

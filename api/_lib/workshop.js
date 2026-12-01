@@ -18,8 +18,8 @@ export const WORKSHOP = {
   closesAt: '2026-12-07T12:00:00Z',
   // Grup WhatsApp peserta. Hanya dikirim ke pendaftar yang SUDAH LUNAS (lihat publicRow), tidak pernah ke halaman publik.
   groupUrl: 'https://chat.whatsapp.com/HIuG5NRzFIACV1VXofRI5s',
-  // Token latihan untuk tiap peserta lunas, diberikan sekali per akun (1 token = $0,0001, jadi 5.000 token = paling banyak $0,50).
-  practiceTokens: 5000,
+  // Token latihan untuk tiap peserta lunas, diberikan sekali per akun. Pada tarif fitur 200%, 10.000 token = paling banyak $0,50 biaya AI.
+  practiceTokens: 10000,
 };
 
 /* Beri token latihan kepada peserta yang sudah lunas. Aman dipanggil berulang: pemberian dicatat dengan ref unik per

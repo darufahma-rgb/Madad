@@ -1,4 +1,4 @@
-import React, { useState, useRef, useLayoutEffect } from 'react';
+import React, { useState, useRef, useLayoutEffect, useEffect } from 'react';
 import { HEIRS, HEIR_BY_ID, fracText, daftar } from '../mawaris-engine.js';
 import { HeirSprite, HeirSpriteStyles, heirColor } from '../components/heir-sprites.jsx';
 import { ShareCoins } from '../components/share-coins.jsx';
@@ -152,7 +152,9 @@ const MawarisPage = () => {
   const [cache, setCache] = useState({});
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null); // { status, cost, balance }
-  const [cost, setCost] = useState(100);
+  const tokenCfg = window.useTokens?.();
+  const [cost, setCost] = useState(300);
+  useEffect(() => { if (tokenCfg?.mawaris) setCost(tokenCfg.mawaris); }, [tokenCfg?.mawaris]);
   const [trialNote, setTrialNote] = useState(false);
   /* Munasakhat bertingkat: beberapa ahli waris wafat berurutan sebelum harta dibagi. `chain.ledger` adalah daftar
      pemegang hak sampai kasus sebelumnya; kasus yang sedang dibuka menambah atau menggabung ke daftar itu.

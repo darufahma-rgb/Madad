@@ -6,10 +6,11 @@ import { pickStarter, starterPlainText, readStarter, writeStarter } from '../sta
    kuisnya. Token gratis akun baru diberikan di langkah itu, dan materi contoh TIDAK dibuat kalau akun belum mendapat
    token, supaya jatah coba materi pertamanya tidak terpakai oleh materi contoh. */
 
-const GUESS_TOKENS = 600; // perkiraan satu kali membuat kuis (TOKEN_GUIDE.generate di server)
 
 const StarterPage = () => {
   const { profile } = useAuth();
+  const tokenCfg = window.useTokens?.();
+  const GUESS_TOKENS = tokenCfg?.guide?.generate || 1200; // perkiraan satu kali membuat kuis
   const sample = pickStarter(profile);
   const [answers, setAnswers] = useState({});
   const [busy, setBusy] = useState(false);

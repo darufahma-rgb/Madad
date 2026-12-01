@@ -311,7 +311,7 @@ const SLIDES = [
       <Cards items={[
         ['01', 'Masuk ke talqeeh.id', 'Pakai akun Google yang dipakai mendaftar workshop.'],
         ['02', 'Siapkan satu bab', 'PDF, foto halaman kitab, atau catatan. Pilih bab yang memang akan diujikan.'],
-        ['03', 'Token latihan sudah ada', 'Peserta workshop mendapat 5.000 token untuk praktik hari ini. Belum masuk? Buka talqeeh.id/event sekali.'],
+        ['03', 'Token latihan sudah ada', 'Peserta workshop mendapat 10.000 token untuk praktik hari ini. Belum masuk? Buka talqeeh.id/event sekali.'],
       ]}/>
       <Punch>Tersangkut login atau koneksi? <HL>Angkat tangan,</HL> panitia akan datang.</Punch>
     </>) },
@@ -449,7 +449,7 @@ const SLIDES = [
       <Answer points={[
         ['Akun gratis', 'Masuk dengan Google sudah bisa mencoba: sebagian Library dan token coba untuk AI Partner.'],
         ['Token, bukan langganan', 'Fitur AI memakai token yang dipotong sesuai pemakaian dan tidak hangus. Habis baru isi lagi.'],
-        ['Peserta hari ini', 'Sudah mendapat 5.000 token latihan. Harga paket terbaru ada di talqeeh.id, menu Paket.'],
+        ['Peserta hari ini', 'Sudah mendapat 10.000 token latihan. Harga paket terbaru ada di talqeeh.id, menu Paket.'],
       ]}/>
     </>) },
 ];
