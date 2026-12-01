@@ -188,7 +188,7 @@ Kamu menerima email ini karena terdaftar di Talqeeh. <a href="${esc(unsub)}" sty
   return { subject: fill(subject, name).slice(0, 200), html, text, unsub };
 };
 
-const toMessage = (campaign, r) => {
+export const toMessage = (campaign, r) => {
   const m = renderEmail(campaign, r);
   return {
     from: process.env.EMAIL_FROM,
@@ -202,7 +202,7 @@ const toMessage = (campaign, r) => {
 };
 
 // Kirim satu batch ke Resend. Kembalian: { ok, ids } atau { ok:false, quota, error }.
-const resendBatch = async (messages) => {
+export const resendBatch = async (messages) => {
   const r = await fetch('https://api.resend.com/emails/batch', {
     method: 'POST',
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },

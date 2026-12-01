@@ -351,6 +351,52 @@ const shrinkImage = (file) => new Promise((resolve, reject) => {
 
 const fieldClass = 'w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-ink outline-none focus:border-emerald-500/45';
 
+/* Pengingat untuk pembeli yang mulai bayar tapi belum selesai (api/_lib/checkout-reminder.js). Berjalan otomatis tiap
+   hari lewat Vercel Cron; kartu ini untuk melihat siapa yang akan diingatkan dan mengirim sekarang. */
+const CheckoutReminderCard = () => {
+  const toast = useToast();
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const load = () => { setErr(''); emailAdminCall('email-reminder-preview').then(setD).catch(e => setErr(e.message)); };
+  useEffect(load, []);
+  const send = async () => {
+    if (!window.confirm(`Kirim pengingat ke ${d.count} orang sekarang? Tiap orang hanya dapat satu pengingat.`)) return;
+    setBusy(true);
+    try {
+      const r = await emailAdminCall('email-reminder-send');
+      toast.push(`Terkirim ${r.sent}${r.failed ? `, gagal ${r.failed}` : ''}${r.stopped ? ' (berhenti: batas kirim Resend)' : ''}.`);
+      load();
+    } catch (e) { toast.push(e.message); }
+    setBusy(false);
+  };
+  return (
+    <section className="card-glass-strong p-5 space-y-3">
+      <div>
+        <h3 className="font-display text-lg font-semibold text-ink">Pengingat pembayaran</h3>
+        <p className="text-sm text-ink-muted mt-1">Email otomatis untuk yang menekan Bayar tapi belum menyelesaikan (3-36 jam setelahnya, satu kali per orang). Buka kartu ini sesekali (misalnya sehari sekali) lalu klik Kirim sekarang.</p>
+      </div>
+      {err ? <p className="text-sm text-rose-400" role="alert">{err}</p>
+        : !d ? <p className="text-sm text-ink-muted" role="status">Memeriksa…</p>
+        : (
+          <>
+            <p className="text-sm text-ink">
+              <b>{d.count}</b> orang menunggu pengingat{d.count ? <> · nilai tagihan {fmt(d.value)}</> : null}.
+              {d.sample?.length ? <span className="text-ink-soft"> Contoh: {d.sample.map(s => s.email).join(', ')}</span> : null}
+            </p>
+            {!d.configured && <p className="text-sm text-amber-300">Email belum disiapkan (RESEND_API_KEY dan EMAIL_FROM di Vercel).</p>}
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={send} disabled={busy || !d.count || !d.configured} className="btn btn-primary text-sm px-4 py-2 disabled:opacity-50">{busy ? 'Mengirim…' : 'Kirim sekarang'}</button>
+              {d.html && <button type="button" onClick={() => setOpen(o => !o)} className="rounded-full border border-white/15 px-3 py-2 text-xs text-ink-muted hover:text-ink">{open ? 'Tutup pratinjau' : 'Lihat isi email'}</button>}
+            </div>
+            {open && d.html && <iframe title="Pratinjau pengingat" srcDoc={d.html} className="w-full rounded-xl bg-white" style={{ height: 520, border: 0 }}/>}
+          </>
+        )}
+    </section>
+  );
+};
+
 const EmailSender = () => {
   const toast = useToast();
   const [status, setStatus] = useState(null);
@@ -618,6 +664,8 @@ const AdminEmail = () => {
           <div className="text-xs text-ink-soft mt-1">Banner + hitung mundur tampil otomatis untuk pengunjung & akun gratis selama event. Tanggal & harga diatur di Admin → Settings → Event penjualan.</div>
         </div>
       )}
+
+      <CheckoutReminderCard/>
 
       <EmailSender/>
 
