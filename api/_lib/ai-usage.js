@@ -48,6 +48,7 @@ export async function buildAiUsage(range, code) {
   };
 
   const users = new Map();
+  const features = new Map(); // kind → { calls, cost, users: Map(code → { calls, cost, lastAt }) }
   let total = 0;
   for (const x of rows) {
     const c = costOf(x);
@@ -59,6 +60,14 @@ export async function buildAiUsage(range, code) {
     u.calls++;
     u.tokens += (x.tokens_in || 0) + (x.tokens_out || 0);
     u.byKind[x.kind] = (u.byKind[x.kind] || 0) + c;
+    if (x.member_code !== 'ADMIN' && x.member_code !== 'system') {
+      let f = features.get(x.kind);
+      if (!f) features.set(x.kind, f = { kind: x.kind, calls: 0, cost: 0, users: new Map() });
+      f.calls++; f.cost += c;
+      const fu = f.users.get(x.member_code) || { code: x.member_code, calls: 0, cost: 0, lastAt: x.at };
+      fu.calls++; fu.cost += c; if (x.at > fu.lastAt) fu.lastAt = x.at;
+      f.users.set(x.member_code, fu);
+    }
     if (x.at > u.lastAt) u.lastAt = x.at;
     if (x.at < u.firstAt) u.firstAt = x.at;
   }
@@ -85,6 +94,13 @@ export async function buildAiUsage(range, code) {
     .map(u => ({ ...u, ...(info[u.code] || {}), cost: round(u.cost), byKind: Object.fromEntries(Object.entries(u.byKind).map(([k, v]) => [k, round(v)])) }))
     .sort((a, b) => b.cost - a.cost);
 
+  // Laporan per fitur: berapa orang dan siapa saja yang memakainya (8 teratas per fitur; sisanya dihitung di jumlah).
+  const byFeature = [...features.values()].map(f => ({
+    kind: f.kind, calls: f.calls, cost: round(f.cost), users: f.users.size,
+    top: [...f.users.values()].sort((a, b) => b.calls - a.calls || b.cost - a.cost).slice(0, 8)
+      .map(u => ({ code: u.code, name: info[u.code]?.name || '', email: info[u.code]?.email || '', calls: u.calls, cost: round(u.cost), lastAt: u.lastAt })),
+  })).sort((a, b) => b.users - a.users || b.calls - a.calls);
+
   const focus = code ? String(code) : '';
   const feed = (focus ? rows.filter(x => x.member_code === focus) : rows).slice(0, FEED_SIZE).map(x => ({
     id: x.id, at: x.at, code: x.member_code, name: info[x.member_code]?.name || '',
@@ -95,6 +111,6 @@ export async function buildAiUsage(range, code) {
   return {
     range: r, since: since.toISOString(), generatedAt: nowIso,
     total: round(total), calls: rows.length, users: top.filter(u => u.code !== 'ADMIN' && u.code !== 'system').length,
-    capped: rows.length >= MAX_ROWS, top, feed,
+    capped: rows.length >= MAX_ROWS, top, byFeature, feed,
   };
 }
