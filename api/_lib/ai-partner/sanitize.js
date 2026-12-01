@@ -5,11 +5,17 @@ const str = (v, max = 2000) => (typeof v === 'string' ? v.trim().slice(0, max) :
 const strList = (v, maxItems, maxLen = 500) =>
   (Array.isArray(v) ? v : []).filter(isStr).slice(0, maxItems).map(s => s.trim().slice(0, maxLen));
 
+// Kutipan dasar jawaban (disalin dari materi). Tanda kutip dibuang supaya tidak merusak penanda baris sumber di layar.
+const cleanSource = (v) => {
+  const s = typeof v === 'string' ? v.replace(/[“”"«»]/g, '').replace(/\s+/g, ' ').trim().slice(0, 300) : '';
+  return s.length >= 8 ? { source: s } : {};
+};
+
 export const cleanFlashcards = (raw) =>
   (Array.isArray(raw) ? raw : [])
     .filter(c => isStr(c?.q) && isStr(c?.a))
     .slice(0, 30)
-    .map(c => ({ q: str(c.q, 500), a: str(c.a, 1000), box: 1, due: null }));
+    .map(c => ({ q: str(c.q, 500), a: str(c.a, 1000), ...cleanSource(c.source), box: 1, due: null }));
 
 export const cleanQuiz = (raw) =>
   (Array.isArray(raw) ? raw : [])
@@ -24,6 +30,7 @@ export const cleanQuiz = (raw) =>
       options:     q.options.map(o => str(o, 400)),
       answer:      q.answer,
       explanation: str(q.explanation, 1500),
+      ...cleanSource(q.source),
     }));
 
 // Pilihan yang merujuk pilihan lain ("semua benar", "A dan B") harus tetap di tempatnya.

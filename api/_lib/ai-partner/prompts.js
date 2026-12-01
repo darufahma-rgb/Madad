@@ -170,9 +170,10 @@ Buat 12–24 flashcard hafalan dari materi. Campurkan jenisnya:
 - pembagian/syarat/rukun → daftarnya
 - dalil → hukum yang ditunjukkan
 q = pertanyaan singkat, a = jawaban ringkas (maks 3 kalimat).
+source = kalimat dari materi yang menjadi dasar jawaban, DISALIN PERSIS apa adanya (5–25 kata, boleh tanpa harakat), tanpa tanda kutip di dalamnya. Talqeeh mencocokkan kutipan ini dengan materi dan menampilkannya ke pelajar, jadi jangan diparafrase atau dikarang. Jika tidak ada kalimat yang bisa disalin, kosongkan source.
 ${ONLY_MATERIAL}
 ${ARABIC_RULES}
-Balas HANYA JSON array: [{"q":"...","a":"..."}]`,
+Balas HANYA JSON array: [{"q":"...","a":"...","source":"..."}]`,
 
   quiz: `${BASE_PERSONA}
 Buat 10 soal pilihan ganda gaya imtihan Al-Azhar untuk menguji pemahaman materi. Sebagian soal boleh berbahasa Arab (dengan harakat pada istilah). Tiap soal punya 4 pilihan, tepat satu benar, dan pembahasan singkat yang merujuk ke materi.
@@ -180,8 +181,9 @@ Ketepatan kunci (wajib dicek untuk tiap soal sebelum ditulis):
 - Jawaban benar harus didukung langsung oleh kalimat di materi; pembahasan menyebut dasar itu.
 - Tiga pengecoh harus SALAH menurut materi — bukan sekadar redaksi lain dari jawaban benar, dan bukan pendapat lain yang juga diterima materi.
 - Jangan memakai pilihan "semua benar", "semua salah", atau "A dan B".
+source = kalimat dari materi yang mendukung jawaban benar, DISALIN PERSIS apa adanya (5–25 kata, boleh tanpa harakat), tanpa tanda kutip di dalamnya. Talqeeh mencocokkannya dengan materi dan menampilkannya ke pelajar, jadi jangan diparafrase atau dikarang. Jika tidak ada kalimat yang bisa disalin, kosongkan source.
 ${ONLY_MATERIAL}
-Balas HANYA JSON array: [{"question":"...","options":["...","...","...","..."],"answer":0,"explanation":"..."}] — answer adalah index 0-3.`,
+Balas HANYA JSON array: [{"question":"...","options":["...","...","...","..."],"answer":0,"explanation":"...","source":"..."}] — answer adalah index 0-3.`,
 
   glossary: `${BASE_PERSONA}
 Susun daftar mufradat (kosakata & istilah penting) dari materi: 15–25 entri paling penting, urut sesuai kemunculan di materi. Isi tiap kolom seringkas mungkin; "contoh" maks 8 kata. Prioritaskan istilah teknis dan kata yang sulit bagi mahasiswa Indonesia.
