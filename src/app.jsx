@@ -153,7 +153,7 @@ const App = () => {
       "/dashboard", "/library", "/tools", "/paths", "/onboarding",
       "/kurasah", "/maddah", "/siap-imtihan",
       "/s2-maddah", "/mahad-maddah", "/prompt-library",
-      "/soal-detail", "/ai-partner", "/statistik", "/profil-belajar", "/ilmi-index",
+      "/soal-detail", "/ai-partner", "/statistik", "/profil-belajar", "/ilmi-index", "/mulai",
     ];
     const isMemberRoute = memberOnly.some(r => path === r || path.startsWith(r + "?") || path.startsWith(r + "/"));
 
@@ -295,6 +295,7 @@ const App = () => {
   else if (path === "/ilmi-index" || path.startsWith("/ilmi-index?")) { page = <IlmiIndexPage/>; routeLabel = "Ilmi Index"; }
   else if (path.startsWith("/ai-partner/")) { page = <AiPartnerDetailPage key={path} setId={path.split("/")[2].split("?")[0]}/>; routeLabel = "AI Partner"; }
   else if (path === "/materi-imtihan") { page = <MateriImtihanPage/>; routeLabel = "Materi Menuju Imtihan"; }
+  else if (path === "/mulai") { page = <StarterPage/>; routeLabel = "Coba 1 Menit"; }
   else if (path === "/mawaris") { page = <MawarisPage/>; routeLabel = "Majelis Waris"; }
   else if (path === "/battle" || path.startsWith("/battle") || path === "/game") { page = <BattlePage/>; routeLabel = "Arena Imtihan"; }
 
