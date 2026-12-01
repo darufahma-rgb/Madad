@@ -389,7 +389,7 @@ async function handleUnsubscribe(req, res) {
    Boleh tanpa login: kunjungan pertama belum punya akun. Hanya event & detail dari daftar tetap, ID pengunjung acak,
    dan satu baris per pengunjung/event/hari (unique + ignore-duplicates), jadi tabel tidak bisa dibanjiri isian bebas. */
 // arena: corong promosi Arena Imtihan (detail play | share | cta).
-const FUNNEL_EVENTS = ['visit', 'view_gabung', 'view_join', 'view_ai_partner', 'paywall', 'click_pay', 'arena'];
+const FUNNEL_EVENTS = ['visit', 'view_gabung', 'view_join', 'view_ai_partner', 'paywall', 'click_pay', 'arena', 'starter'];
 const trackAttempts = new Map();
 const checkTrackLimit = (key) => {
   const now = Date.now();

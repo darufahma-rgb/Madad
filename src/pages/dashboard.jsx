@@ -560,23 +560,69 @@ const PROFILE_INVITE_KEY = 'talqeeh_profil_invite_later';
 const methodName = (id) => (window.LEARNING_FRAMEWORKS || []).find(f => f.id === id)?.nameId || id;
 const ROTATING_METHODS = ['feynman-technique', 'elaborative-interrogation', 'dual-coding'];
 
-const TodaySessionCard = () => {
-  const { profile } = useAuth();
-  const status = window.useAiStatus();
-  const usage = window.useMethodUsage();
+/* Daftar materi AI Partner untuk Beranda. Satu permintaan dipakai bersama kartu "Langkah berikutnya", "Sesi hari ini", dan
+   penentu apa yang ditampilkan. null = belum siap; [] = belum punya materi (atau belum punya akses AI). */
+const dashSets = { at: 0, promise: null };
+const loadDashSets = () => {
+  if (dashSets.promise && Date.now() - dashSets.at < 8000) return dashSets.promise;
+  dashSets.at = Date.now();
+  dashSets.promise = window.aiCall('list').then(d => (d.ok ? d.data || [] : []));
+  return dashSets.promise;
+};
+const useDashSets = (ready, hasAi) => {
   const [sets, setSets] = useState(null);
+  useEffect(() => {
+    if (!ready) return;
+    if (!hasAi) { setSets([]); return; }
+    let alive = true;
+    loadDashSets().then(d => { if (alive) setSets(d); });
+    return () => { alive = false; };
+  }, [ready, hasAi]);
+  return ready ? sets : null;
+};
+
+/* Satu langkah berikutnya, dipilih dari keadaan pengguna, supaya Beranda tidak menuntut memilih dari banyak kartu.
+   Kembali null bila pengguna sudah punya kebiasaan belajar; kartu "Sesi hari ini" yang mengambil alih. */
+const NextStepCard = ({ sets }) => {
+  if (sets === null) return null;
+  const starter = window.readStarter ? window.readStarter() : {};
+  const sorted = [...sets].sort((a, b) => Date.parse(b.updated_at || b.created_at) - Date.parse(a.updated_at || a.created_at));
+  const latest = sorted[0];
+  const due = [...sorted].sort((a, b) => (b.cards_due || 0) - (a.cards_due || 0))[0];
+  const totalDue = sorted.reduce((n, x) => n + (x.cards_due || 0), 0);
+  let step = null;
+  if (!sets.length && !starter.seen) {
+    step = { kicker: 'Langkah berikutnya', title: 'Rasakan Talqeeh dalam 1 menit', sub: 'Tanpa mengunggah apa pun: baca matan contoh, lihat ringkasannya, lalu uji dirimu. Gratis.', cta: 'Coba sekarang', go: () => navigate('/mulai') };
+  } else if (!sets.length) {
+    step = { kicker: 'Langkah berikutnya', title: 'Unggah muqarrarmu sendiri', sub: 'Satu bab saja cukup. Foto halaman kitab, PDF, atau tempel teks, lalu jadi ringkasan, kartu, dan kuis.', cta: 'Unggah materi', go: () => navigate('/ai-partner'),
+      alt: { label: 'Ulangi contoh 1 menit', go: () => navigate('/mulai') } };
+  } else if (totalDue > 0) {
+    step = { kicker: 'Langkah berikutnya', title: `Ulang ${totalDue} kartu yang jatuh tempo`, sub: `dari «${due.title}»`, cta: 'Ulang sekarang', go: () => window.openSetTab(due.id, 'hafalkan', 'cards') };
+  } else if (sets.every(x => x.quiz_best_score == null)) {
+    step = { kicker: 'Langkah berikutnya', title: 'Uji dirimu dari materimu', sub: `Kerjakan kuis dari «${latest.title}». Soal yang salah jadi bahan belajarmu.`, cta: 'Mulai kuis', go: () => window.openSetTab(latest.id, 'uji', 'quiz') };
+  }
+  if (!step) return null;
+  return (
+    <div className="max-w-5xl mb-5 rounded-2xl p-5 md:p-6 border" style={{ background: 'linear-gradient(135deg, rgba(62,207,142,0.16), rgba(62,207,142,0.04))', borderColor: 'rgba(62,207,142,0.38)' }} data-next-step>
+      <div className="text-[11px] uppercase tracking-[0.2em] text-emerald-300 mb-1.5">{step.kicker}</div>
+      <div className="font-display text-xl md:text-2xl font-semibold text-ink leading-snug">{step.title}</div>
+      <p className="text-sm text-ink-muted mt-1.5 leading-relaxed max-w-2xl [unicode-bidi:plaintext] text-left">{step.sub}</p>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <button onClick={step.go} className="btn btn-primary px-6 py-3 text-sm" data-next-cta>{step.cta} <Icon name="arrowRight" className="w-4 h-4"/></button>
+        {step.alt && <button onClick={step.alt.go} className="text-xs text-ink-muted hover:text-ink underline underline-offset-2">{step.alt.label}</button>}
+      </div>
+    </div>
+  );
+};
+
+const TodaySessionCard = ({ sets }) => {
+  const { profile } = useAuth();
+  const usage = window.useMethodUsage();
+  const status = window.useAiStatus();
   const [busy, setBusy] = useState(null);
   const hasAi = status.tier === 'pro' || status.tier === 'trial';
 
-  useEffect(() => {
-    if (status.loading) return;
-    if (!hasAi) { setSets([]); return; }
-    let alive = true;
-    window.aiCall('list').then(d => { if (alive) setSets(d.ok ? d.data : []); });
-    return () => { alive = false; };
-  }, [status.loading, hasAi]);
-
-  if (status.loading || sets === null) return null;
+  if (sets === null) return null;
   const recent = [...sets].sort((a, b) => Date.parse(b.updated_at || b.created_at) - Date.parse(a.updated_at || a.created_at));
   const latest = recent[0];
   const dueSet = [...recent].sort((a, b) => (b.cards_due || 0) - (a.cards_due || 0))[0];
@@ -725,6 +771,10 @@ const DashboardOnboarding = ({ name }) => (
 
 const DashboardHomePage = () => {
   const { session, profile, isFree, canUpgrade } = useAuth();
+  const aiStatus = window.useAiStatus();
+  const dashList = useDashSets(!aiStatus.loading, aiStatus.tier === 'pro' || aiStatus.tier === 'trial');
+  // Pengguna baru (belum punya materi): satu langkah saja, bukan beberapa kartu sesi dan saran harian.
+  const isNewbie = dashList !== null && dashList.length === 0;
   const [aiAccess, setAiAccess] = useState("checking");
   const [showOffer, setShowOffer] = useState(() => !!window.readUpgradeOffer?.());
 
@@ -772,10 +822,11 @@ const DashboardHomePage = () => {
             <p className="text-base md:text-lg text-ink-muted">Mau belajar pakai apa hari ini?</p>
           </Reveal>
 
+          <NextStepCard sets={dashList}/>
           {canUpgrade && <div className="max-w-5xl mb-5"><FreeTierBanner/></div>}
           <PersonalizeCard/>
-          <TodaySessionCard/>
-          <DailyAdviceCard/>
+          {!isNewbie && <TodaySessionCard sets={dashList}/>}
+          {!isNewbie && <DailyAdviceCard/>}
 
           <div className="grid grid-cols-2 gap-3 md:gap-5 max-w-5xl">
             <Reveal>
