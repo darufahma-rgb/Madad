@@ -68,6 +68,7 @@ const AdminAiUsage = () => {
   const [loading, setLoading] = useState(false);
   const [focus, setFocus] = useState(null);   // kode member yang aktivitasnya sedang dilihat
   const [showAll, setShowAll] = useState(false);
+  const [openKind, setOpenKind] = useState(null); // fitur yang daftar pemakainya sedang dibuka
   const seen = useRef(new Set());
   const feedRef = useRef(null);
   const [fresh, setFresh] = useState(new Set());
@@ -140,6 +141,39 @@ const AdminAiUsage = () => {
           <p className="text-[11px] text-ink-soft -mt-2">
             Diperbarui {clock(data.generatedAt)}{live ? ', otomatis tiap 15 detik' : ''}. {data.capped ? 'Data dipotong di 50.000 panggilan terbaru.' : ''}
           </p>
+
+          <section className="card-glass-strong p-4 md:p-5" data-by-feature>
+            <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
+              <h3 className="font-display text-lg font-semibold text-ink">Pemakaian per fitur</h3>
+              <span className="text-[11px] text-ink-soft">Ketuk fitur untuk lihat siapa saja yang memakainya</span>
+            </div>
+            {!(data.byFeature || []).length && <p className="text-sm text-ink-muted">Belum ada pemakaian di rentang ini.</p>}
+            <div className="space-y-1.5">
+              {(data.byFeature || []).map(f => (
+                <div key={f.kind} className="rounded-xl bg-white/3">
+                  <button onClick={() => setOpenKind(k => k === f.kind ? null : f.kind)} className="w-full text-left px-3 py-2.5 flex items-center gap-3 hover:bg-white/6 rounded-xl" data-feature={f.kind}>
+                    <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: kindColor(f.kind) }}/>
+                    <span className="text-sm text-ink flex-1 min-w-0 truncate">{kindLabel(f.kind)}</span>
+                    <span className="text-xs text-ink-muted num whitespace-nowrap">{f.users} orang · {f.calls.toLocaleString('id-ID')}×</span>
+                    <span className="text-sm font-semibold text-ink num w-20 text-right">{usd(f.cost)}</span>
+                  </button>
+                  {openKind === f.kind && (
+                    <div className="px-3 pb-3 pt-1 divide-y divide-white/5" data-feature-users>
+                      {f.top.map(u => (
+                        <button key={u.code} onClick={() => pick(u.code)} className="w-full text-left py-1.5 flex items-center gap-3 text-xs hover:text-ink">
+                          <span className="text-ink truncate flex-1 min-w-0">{who(u)}<span className="text-ink-soft"> · {u.email || u.code}</span></span>
+                          <span className="text-ink-muted num whitespace-nowrap">{u.calls}× · aktif {ago(u.lastAt)}</span>
+                          <span className="text-ink num w-16 text-right">{usd(u.cost)}</span>
+                        </button>
+                      ))}
+                      {f.users > f.top.length && <div className="pt-1.5 text-[11px] text-ink-soft">dan {f.users - f.top.length} orang lainnya</div>}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+            <p className="text-[11px] text-ink-soft mt-3">Hanya fitur yang memanggil AI. Majelis Waris, Bank Soal, dan halaman lain yang tidak memanggil AI tidak tercatat di sini.</p>
+          </section>
 
           <section className="card-glass-strong p-4 md:p-5">
             <div className="flex items-center justify-between mb-3">

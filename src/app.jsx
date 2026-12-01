@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import TutorialModal, { openTutorial } from './components/tutorial-modal.jsx';
+import WhatsappPrompt from './components/whatsapp-prompt.jsx';
 
 /* Talqih, App shell + routing */
 
@@ -334,6 +335,7 @@ const App = () => {
       <TokenAnnouncement/>
       <WorkshopInvitePopup/>
       {session && <TokenNews/>}
+      {session && <WhatsappPrompt/>}
       {showQuickNote && <QuickNoteButton/>}
       {isMember && <SupportButton/>}
       {isMember && !useShell && <MobileTabBar/>}

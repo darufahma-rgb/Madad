@@ -1,4 +1,5 @@
 import { sbConfig, sbHeaders, getAuthUser, resolveMember, newMemberCode, consumeQuota, getAiAccess } from './_lib/member.js';
+import { normalizeWa } from './_lib/whatsapp.js';
 import { normalizePin } from './_lib/pin.js';
 import { tokensOn, getTokenConfig } from './_lib/tokens.js';
 import { verifyUnsubToken, addOptout } from './_lib/email.js';
@@ -68,6 +69,25 @@ async function handleSession(user, res) {
   if (member.status !== 'active') return res.status(200).json({ ok: false, status: member.status });
   touchLastLogin(member.code);
   return res.status(200).json({ ok: true, member: toPublicMember(member, user) });
+}
+
+/* Nomor WhatsApp akun. Tanpa isi → apakah nomor sudah tersimpan. Dengan isi → simpan.
+   Hanya pemilik akun yang bisa mengubah nomornya; nomor tidak pernah dikirim balik ke browser. */
+async function handleWhatsapp(req, user, res) {
+  const member = await resolveMember(user);
+  if (!member || member.status !== 'active') return res.status(200).json({ ok: false, status: 'not_member' });
+  const { url, key } = sbConfig();
+  const body = await parseBody(req);
+  if (body.whatsapp === undefined) {
+    const rows = await fetch(`${url}/rest/v1/members?code=eq.${encodeURIComponent(member.code)}&select=whatsapp&limit=1`, { headers: sbHeaders(key) }).then(r => r.json()).catch(() => []);
+    return res.status(200).json({ ok: true, has: !!String(rows?.[0]?.whatsapp || '').trim() });
+  }
+  const wa = normalizeWa(body.whatsapp);
+  if (!wa) return res.status(200).json({ ok: false, status: 'invalid' });
+  const r = await fetch(`${url}/rest/v1/members?code=eq.${encodeURIComponent(member.code)}`, {
+    method: 'PATCH', headers: sbHeaders(key, { Prefer: 'return=minimal' }), body: JSON.stringify({ whatsapp: wa }),
+  });
+  return res.status(200).json(r.ok ? { ok: true, has: true } : { ok: false, status: 'error' });
 }
 
 async function handleRedeem(req, user, res) {
@@ -598,6 +618,7 @@ export default async function handler(req, res) {
 
     if (action === 'session') return await handleSession(user, res);
     if (action === 'redeem')  return await handleRedeem(req, user, res);
+    if (action === 'whatsapp') return await handleWhatsapp(req, user, res);
     if (action === 'start-free') return await handleStartFree(req, user, res);
     if (action === 'checkout') return await handleCheckout(req, user, res);
     if (action === 'class-trial') return await handleClassTrial(req, user, res);
