@@ -1796,6 +1796,10 @@ export default async function handler(req, res) {
     /* Model token: pemakaian AI pelanggan dipotong dari saldonya setelah tiap panggilan (ai-cost.js). Saldo habis →
        pemakaian baru ditolak di sini. Langkah yang tidak memanggil AI (membuka, mengedit, menghapus) tetap bisa. */
     const metered = ctx.tier === 'pro' && (await tokenMode(ctx));
+    // Arena AI (kuis dari muqarrar, cerita, halaqah) memakai token: akun Library tanpa token tidak lagi dapat jatah harian gratis.
+    if (ctx.tier !== 'pro' && /^battle-(story|quiz|halaqah)$/.test(action) && (await tokensOn())) {
+      return upgradeRequired(res, 'battle_tokens', 'Fitur AI di Arena Imtihan memakai token. Isi token dulu di paket Talqeeh, lalu coba lagi.');
+    }
     const aiOps = { talkhis: ['map', 'write', 'exercise', 'translate', 'check'], ilmi: ['start', 'chunk', 'finalize', 'ask'] }[action];
     if (metered && COST_KIND[action] && (!aiOps || aiOps.includes(String(body.op || '')))) {
       ctx.tokens = access.tokens || await tokenState(ctx.code);

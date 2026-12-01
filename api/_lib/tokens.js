@@ -44,17 +44,23 @@ export const DEFAULT_TOKENS = {
   /* imtihan/imtihanMonths/imtihanRefill: Paket Imtihan lewat plan 'imtihan' (harga kupon/mitra/kekeluargaan/rombongan
      tetap berlaku) = Library + token bulan pertama, lalu isi ulang bulanan, sama dengan paket t199.
      free: token gratis sekali per akun. */
-  grants: { imtihan: 75000, imtihanMonths: 2, imtihanRefill: 35000, free: 1000, gift: 3000 },
+  grants: { imtihan: 75000, imtihanMonths: 2, imtihanRefill: 35000, free: 2000, gift: 6000 },
   // gift: hadiah token sekali untuk member Library yang sudah pernah membayar.
   // freeDaily: paling banyak sekian akun per hari yang mendapat token gratis (seluruh Talqeeh).
   limits: { freeDaily: 30 },
   // Jatah bulanan member lama (diisi ulang tiap 30 hari selama masa paket lamanya masih berjalan).
-  legacy: { imtihan: 30000, monthly: 30000 },
+  legacy: { imtihan: 60000, monthly: 60000 },
   // Konversi sekali: tambahan talkhis lama; monthly = paket AI 30 hari yang baru lunas setelah model token berlaku.
-  convert: { monthly: 35000, talkhis_1: 12000, talkhis_3: 30000 },
+  convert: { monthly: 70000, talkhis_1: 24000, talkhis_3: 60000 },
   // Tarif per fitur dalam persen biaya asli (100 = sesuai biaya asli). Kunci = jenis biaya di ai-cost.js.
-  rates: { chat: 100, prompt: 100, analyze: 100, generate: 100, grade: 100, ocr: 100, live: 100, transcribe: 100, talkhis: 100, ilmi: 100, game: 100 },
+  rates: { chat: 200, prompt: 200, analyze: 200, generate: 200, grade: 200, ocr: 200, live: 200, transcribe: 200, talkhis: 200, ilmi: 200, game: 200 },
+  // Harga tetap (token per pemakaian) untuk fitur yang tidak memanggil AI. mawaris = satu hitungan Majelis Waris.
+  fixed: { mawaris: 300 },
 };
+/* Catatan harga (Des 2026): tarif fitur dinaikkan dari 100% ke 200% karena pada 100% Paket Imtihan (110.000 token) yang
+   terjual di harga kupon Rp149.000 rugi sampai Rp32.500 per penjualan bila tokennya habis (biaya AI terburuk Rp181.500).
+   Pemberian gratis (token gratis, hadiah, jatah member lama, konversi) ikut digandakan supaya yang diterima pengguna
+   tetap setara dan biaya terburuknya bagi Talqeeh tidak berubah. Jumlah token yang DIJUAL di paket tidak diubah. */
 // Jenis biaya yang dihitung sebagai "game" (Arena Imtihan).
 const GAME_KINDS = ['battle_story', 'battle_quiz', 'battle_halaqah'];
 export const rateFor = (kind, cfg = DEFAULT_TOKENS) => {
@@ -67,7 +73,8 @@ export const minRate = (cfg = DEFAULT_TOKENS) => Math.min(...Object.values(cfg.r
 
 /* Perkiraan token per pemakaian, untuk ditampilkan ke pengguna (potongan sebenarnya mengikuti biaya asli tiap panggilan).
    Sumber: biaya terukur di kode (Live Caption $0,0064/menit, tutor ±$0,01, i'rab ±$0,02, talkhis ±$1–2,7 per muqarrar). */
-// Token gratis (1.000) kira-kira cukup untuk 1 ringkasan dan beberapa pesan tutor.
+// Angka di bawah = biaya asli (tarif 100%); yang ditampilkan ke pengguna sudah dikalikan tarif per fitur (tokenGuide).
+// Token gratis (2.000 pada tarif 200%) kira-kira cukup untuk 1 ringkasan dan beberapa pesan tutor.
 export const TOKEN_GUIDE = { chat: 100, analyze: 200, generate: 600, ocr: 60, livePerMinute: 70, transcribePerMinute: 40, talkhis: 15000, ilmi: 3000 };
 // Perkiraan setelah tarif per fitur (rates) diterapkan — angka inilah yang ditampilkan ke pengguna.
 const GUIDE_KIND = { chat: 'chat', analyze: 'analyze', generate: 'generate', ocr: 'ocr', livePerMinute: 'live', transcribePerMinute: 'transcribe', talkhis: 'talkhis', ilmi: 'ilmi' };
@@ -102,7 +109,7 @@ export const parseTokenConfig = (raw) => {
   return { usdRate: int(o?.usdRate, 1000, 100000) ?? d.usdRate, packs: packs.length ? packs : d.packs,
     addons: addons.filter(a => !packIds.has(a.id)),
     freeName: name(o?.freeName, d.freeName),
-    grants: pick('grants'), limits: pick('limits'), legacy: pick('legacy'), convert: pick('convert'), rates: pick('rates', 10, 500) };
+    grants: pick('grants'), limits: pick('limits'), legacy: pick('legacy'), convert: pick('convert'), rates: pick('rates', 10, 500), fixed: pick('fixed', 0, 1000000) };
 };
 
 // Token untuk satu pemanggilan AI. Biaya tak diketahui (respons terputus) → taksiran dari jumlah token model, harga Sonnet.

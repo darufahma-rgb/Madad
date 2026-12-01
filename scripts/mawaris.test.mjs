@@ -190,7 +190,7 @@ const fakeTokens = (balance, { on = true, chargeFails = false, paid = true, used
 const anggota = { code: 'TQ1', status: 'active', tier: 'free' };
 
 test('mawaris berbayar: memotong token dan mengembalikan hasil', async () => {
-  const t = fakeTokens(250);
+  const t = fakeTokens(MAWARIS_TOKENS + 150);
   const r = await hitungBerbayar(anggota, { deceased: 'f', heirs: { husband: 1, son: 1 } }, t);
   assert.equal(r.ok, true); assert.equal(r.cost, MAWARIS_TOKENS); assert.equal(r.balance, 150);
   assert.deepEqual(t.log, [['TQ1', MAWARIS_TOKENS, 'spend:mawaris']]);
@@ -234,10 +234,10 @@ test('contoh di landing page sama dengan hasil mesin', async () => {
 test('mawaris: token gratis hanya untuk satu hitungan coba', async () => {
   const t = fakeTokens(1000, { paid: false });
   const first = await hitungBerbayar(anggota, { deceased: 'f', heirs: { husband: 1, son: 1 } }, t);
-  assert.equal(first.ok, true); assert.equal(first.trial, true); assert.equal(first.balance, 900);
+  assert.equal(first.ok, true); assert.equal(first.trial, true); assert.equal(first.balance, 1000 - MAWARIS_TOKENS);
   const second = await hitungBerbayar(anggota, { deceased: 'm', heirs: { son: 2 } }, t);
   assert.equal(second.ok, false); assert.equal(second.status, 'trial_used'); assert.equal(second.result, undefined);
-  assert.equal(t.log.length, 1); assert.equal(t.balance, 900);
+  assert.equal(t.log.length, 1); assert.equal(t.balance, 1000 - MAWARIS_TOKENS);
 });
 test('mawaris: kasus yang tidak dipotong tidak menghabiskan coba gratis', async () => {
   const t = fakeTokens(1000, { paid: false });
