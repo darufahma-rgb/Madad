@@ -178,6 +178,19 @@ const CiteModal = ({ cite, set, onClose }) => {
   );
 };
 
+// Baris "Dari materimu" untuk kuis/flashcard: kutipan dicocokkan dengan materi (label ✓ / ≈ / ⚠) dan bisa diketuk.
+const SourceLine = ({ source, set }) => {
+  const cite = useCite(set);
+  const q = typeof source === 'string' ? source.replace(/[“”"«»]/g, '').trim() : '';
+  if (!q) return null;
+  return (
+    <div className="mt-3 text-sm text-ink-muted leading-relaxed" dir="auto">
+      <AiRichText content={`📍 **Dari materimu:** "${q}"`} size="sm" source={set.content} onCite={cite.onCite}/>
+      {cite.modal}
+    </div>
+  );
+};
+
 const useCite = (set) => {
   const [cite, setCite] = useState(null);
   const onCite = (text, verdict) => setCite({ text, verdict });
@@ -1280,6 +1293,7 @@ const FlashcardTab = ({ set, setSet, access, askTutor }) => {
               <button onClick={() => answer(true)} className="btn btn-primary py-3.5 text-sm">Hafal ✓</button>
             </div>
           )}
+          {flipped && <SourceLine source={current.source} set={set}/>}
           {flipped && askTutor && (
             <div className="flex justify-center mt-3">
               <AskTutorButton askTutor={askTutor} label="Belum paham? Tanya tutor"
@@ -1497,6 +1511,7 @@ const QuizTab = ({ set, setSet, access, askTutor }) => {
                       <div className="text-emerald-300">✓ Benar: <AiInline text={q.options[q.answer]}/></div>
                     </div>
                     {q.explanation && <p className="text-sm text-ink-muted leading-relaxed mb-3" dir="auto"><span className="text-gold-400 font-semibold">Pembahasan: </span><AiInline text={q.explanation}/></p>}
+                    <SourceLine source={q.source} set={set}/>
                     <AskTutorButton askTutor={askTutor} label="Masih bingung? Tanya tutor" text={quizAskText(q, w.picked)}/>
                   </div>
                 );
@@ -1543,6 +1558,7 @@ const QuizTab = ({ set, setSet, access, askTutor }) => {
               <span className="text-gold-400 font-semibold">Pembahasan: </span><AiInline text={q.explanation}/>
             </div>
           )}
+          <SourceLine source={q.source} set={set}/>
           {picked !== q.answer && (
             <div className="mt-3"><AskTutorButton askTutor={askTutor} label="Kenapa salah? Tanya tutor" text={quizAskText(q, picked)}/></div>
           )}
