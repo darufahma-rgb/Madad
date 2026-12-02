@@ -66,7 +66,12 @@ Untuk tiap dalil: satu baris keterangan (jenis & hukum yang ditunjukkan), lalu
 ## الْأَدِلَّةُ
 ## الْمُتَوَقَّعُ فِي الِامْتِحَانِ`,
 
-  'id+ar': `Tulis dwibahasa: tiap poin ditulis dulu dalam bahasa Arab fushah (satu baris, diawali "- "), lalu di baris berikutnya terjemah Indonesia diawali "↳ ". Tabel khilaf boleh berbahasa Indonesia dengan istilah Arab.
+  'id+ar': `Tulis dwibahasa. ATURAN WAJIB: setiap baris Arab (diawali "- ") HARUS langsung diikuti SATU baris terjemah Indonesia yang diawali "↳ " (tanda panah ↳, lalu spasi), tanpa baris kosong di antaranya. Hasil yang hanya berisi bahasa Arab dianggap SALAH. Pola yang harus diikuti:
+- الْكَلَامُ هُوَ اللَّفْظُ الْمُرَكَّبُ الْمُفِيدُ
+↳ Kalam ialah lafaz yang tersusun dan memberi faedah.
+- وَأَقْسَامُهُ ثَلَاثَةٌ: اسْمٌ وَفِعْلٌ وَحَرْفٌ
+↳ Bagiannya tiga: isim, fi'il, dan harf.
+Tabel khilaf boleh berbahasa Indonesia dengan istilah Arab.
 Gunakan judul:
 ## Poin Inti — النِّقَاطُ الرَّئِيسَةُ
 ## Penjelasan Materi — الشَّرْحُ
@@ -404,7 +409,12 @@ Tabel | Istilah | Arti | — istilah ilmu dari kuliah ini (Arab berharakat)
 ## الْمُصْطَلَحَاتُ
 ## أَسْئِلَةُ الْمُرَاجَعَةِ (3–5 soal + jawaban singkat)`,
 
-  'id+ar': `Tulis dwibahasa: tiap poin ditulis dulu dalam bahasa Arab fushah (satu baris, diawali "- "), lalu baris berikutnya terjemah/penjelasan Indonesia diawali "↳ ". Tabel boleh berbahasa Indonesia dengan istilah Arab.
+  'id+ar': `Tulis dwibahasa. ATURAN WAJIB: setiap baris Arab (diawali "- ") HARUS langsung diikuti SATU baris terjemah /penjelasan Indonesia yang diawali "↳ " (tanda panah ↳, lalu spasi), tanpa baris kosong di antaranya. Hasil yang hanya berisi bahasa Arab dianggap SALAH. Pola yang harus diikuti:
+- الْكَلَامُ هُوَ اللَّفْظُ الْمُرَكَّبُ الْمُفِيدُ
+↳ Kalam ialah lafaz yang tersusun dan memberi faedah.
+- وَأَقْسَامُهُ ثَلَاثَةٌ: اسْمٌ وَفِعْلٌ وَحَرْفٌ
+↳ Bagiannya tiga: isim, fi'il, dan harf.
+Tabel khilaf boleh berbahasa Indonesia dengan istilah Arab.
 Gunakan judul:
 ## Inti Kuliah — خُلَاصَةُ الْمُحَاضَرَةِ
 ## Ditekankan Duktur — الْمُتَوَقَّعُ فِي الِامْتِحَانِ

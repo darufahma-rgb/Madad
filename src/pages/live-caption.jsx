@@ -776,6 +776,7 @@ const LiveCaptionBody = ({ status }) => {
                 </button>
               </div>
               {talkhis.partial && <p className="text-xs text-gold-200 mb-3">Talkhisan ini belum lengkap (kuliah sangat panjang atau koneksi terputus). Tekan "Buat ulang" untuk mencoba lagi.</p>}
+              <window.MissingTranslationNote md={talkhis.md} lang={talkhis.lang} busy={writing} onRetry={() => makeTalkhis('id+ar')}/>
               <window.SummaryView markdown={talkhis.md} rtl={talkhis.lang === 'ar'}/>
               <p className="text-[11px] text-ink-soft mt-3">Disusun AI dari transkrip kuliah — cocokkan istilah & dalil penting dengan muqarrar sebelum dihafal. "Simpan jadi materi" menyimpan talkhisan ini sebagai Ringkasan.</p>
             </div>

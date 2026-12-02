@@ -206,6 +206,17 @@ const SUMMARY_LANG_OPTIONS = [
   { id: 'id+ar', label: 'Dwibahasa' },
 ];
 
+// Hasil dwibahasa yang tidak memuat baris terjemah "↳" sama sekali: AI melewatkannya. Beri tahu pengguna cara memperbaikinya.
+const MissingTranslationNote = ({ md, lang, onRetry, busy }) => {
+  if (lang !== 'id+ar' || !md || /^\s*(?:[-*]\s+)?↳/m.test(md)) return null;
+  return (
+    <div className="mb-3 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3.5 py-2.5 text-xs text-ink leading-relaxed" data-missing-translation>
+      Terjemah Indonesianya belum tertulis oleh AI, jadi yang tampil hanya bahasa Arab.
+      {onRetry && <> <button onClick={onRetry} disabled={busy} className="underline text-gold-300 disabled:opacity-50">Buat ulang dwibahasa</button></>}
+    </div>
+  );
+};
+
 const LangPicker = ({ value, onChange, disabled }) => (
   <div className="inline-flex rounded-xl border border-white/10 bg-white/4 p-1 gap-1">
     {SUMMARY_LANG_OPTIONS.map(o => (
@@ -551,6 +562,7 @@ const SummaryTab = ({ set, setSet, access, askTutor, goTo }) => {
           { icon: 'bookmark', label: 'Simpan ke Kurasah', onClick: () => saveKurasah(`Ringkasan — ${set.title}`, set.summary, ['ringkasan']) },
         ]}/>
       </div>
+      <MissingTranslationNote md={set.summary} lang={set.summary_lang} busy={busy} onRetry={access.tier === 'pro' ? () => start('id+ar') : null}/>
       {askTutor && <p className="hidden md:block text-[11px] text-ink-soft mb-2">Ada yang belum jelas? Blok kalimatnya untuk minta penjelasan tutor.</p>}
       <div ref={summaryRef}>
         <SummaryView rtl={isArabic} source={set.content} onCite={cite.onCite} hint={askTutor ? 'Blok kalimat yang belum jelas → tutor menjelaskan.' : null}
@@ -2320,5 +2332,5 @@ Object.assign(window, {
   MasteryCard, SummaryTab, MindmapTab, MaterialTab, FlashcardTab, GlossaryTab, QuizTab, EssayTab, TutorTab,
   BattleTab, BattleStudyBanner, launchBattleFromSet, SelfTestNudge,
   // Dipakai juga oleh talkhisan kuliah di halaman Live Caption.
-  SummaryView, LangPicker, LiveWritingNote,
+  SummaryView, LangPicker, LiveWritingNote, MissingTranslationNote,
 });
