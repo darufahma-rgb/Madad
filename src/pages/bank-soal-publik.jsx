@@ -400,7 +400,9 @@ export default function BankSoalPublikPage() {
   const EM = '#3ecf8e';
 
   // Yang dibuka gratis adalah kelompok soal (maddah + tahun + fashl), bukan butir soal.
-  const MAX_FREE = 2;
+  // Anggota berbayar (bukan akun gratis) membuka semua paket; selain itu hanya 2 paket pertama.
+  const paidMember = !!window.isPaidMember?.();
+  const MAX_FREE = paidMember ? Infinity : 2;
   const freePacks = Math.min(MAX_FREE, groups.length);
 
   /* Label fakultas */
@@ -442,7 +444,7 @@ export default function BankSoalPublikPage() {
           maxWidth: 480, lineHeight: 1.7,
         }}>
           Koleksi soal tahriri dari Masisir untuk Masisir.<br/>
-          {MAX_FREE} paket soal pertama bisa dilihat gratis — sisanya untuk member Talqeeh.
+          {paidMember ? 'Semua paket soal terbuka untukmu sebagai member Talqeeh.' : `${MAX_FREE} paket soal pertama bisa dilihat gratis — sisanya untuk member Talqeeh.`}
         </p>
 
         {/* Filter */}
@@ -504,7 +506,7 @@ export default function BankSoalPublikPage() {
               display: 'inline-block', width: 6, height: 6,
               borderRadius: '50%', background: EM,
             }}/>
-            {filtered.length} soal dalam {groups.length} paket · {freePacks} paket gratis · {groups.length - freePacks} paket untuk member
+            {paidMember ? `${filtered.length} soal dalam ${groups.length} paket · semua terbuka` : `${filtered.length} soal dalam ${groups.length} paket · ${freePacks} paket gratis · ${groups.length - freePacks} paket untuk member`}
           </div>
         )}
 
