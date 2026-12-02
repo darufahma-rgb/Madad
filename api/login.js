@@ -1,6 +1,7 @@
 import { sbConfig, sbHeaders, getAuthUser, resolveMember, newMemberCode, consumeQuota, getAiAccess } from './_lib/member.js';
 import { normalizeWa } from './_lib/whatsapp.js';
 import { recordFeature } from './_lib/features.js';
+import { communityStatus, claimCommunity } from './_lib/community.js';
 import { normalizePin } from './_lib/pin.js';
 import { tokensOn, getTokenConfig } from './_lib/tokens.js';
 import { verifyUnsubToken, addOptout } from './_lib/email.js';
@@ -99,6 +100,14 @@ async function handleTrackFeature(req, user, res) {
     .then(r => (r.ok ? r.json() : [])).catch(() => []);
   const ok = m?.[0]?.code ? await recordFeature(m[0].code, feature, 'view') : false;
   return res.status(200).json({ ok });
+}
+
+// Pop-up komunitas: tanpa isi → status; dengan { claim: true, whatsapp } → klaim token hadiah (lihat api/_lib/community.js).
+async function handleCommunity(req, user, res) {
+  const member = await resolveMember(user);
+  const body = await parseBody(req);
+  if (!checkRedeemLimit(`community:${user.id}`)) return res.status(429).json({ ok: false, status: 'rate_limited' });
+  return res.status(200).json(body.claim === true ? await claimCommunity(member, body.whatsapp) : await communityStatus(member));
 }
 
 async function handleRedeem(req, user, res) {
@@ -630,6 +639,7 @@ export default async function handler(req, res) {
     if (action === 'session') return await handleSession(user, res);
     if (action === 'redeem')  return await handleRedeem(req, user, res);
     if (action === 'whatsapp') return await handleWhatsapp(req, user, res);
+    if (action === 'community') return await handleCommunity(req, user, res);
     if (action === 'track-feature') return await handleTrackFeature(req, user, res);
     if (action === 'start-free') return await handleStartFree(req, user, res);
     if (action === 'checkout') return await handleCheckout(req, user, res);
