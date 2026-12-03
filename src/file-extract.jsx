@@ -1,4 +1,5 @@
 /* Talqeeh — ekstraksi teks PDF & kompres foto (dipakai Siap Imtihan & AI Partner) */
+import { hasSpacedLetters } from './arabic-scramble.js';
 
 const PDFJS_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174';
 let pdfJsPromise = null;
@@ -75,6 +76,7 @@ const fixReversedLamAlef = (t) => String(t || '')
    asli: huruf yang sama berderet 3+, kata sangat panjang (spasi ikut hilang), satu huruf selain alif mendominasi,
    dan hampir tidak ada kata berawalan "ال". Dua ciri sekaligus (atau deretan huruf kembar yang banyak) = rusak. */
 const looksScrambledArabic = (text) => {
+  if (hasSpacedLetters(text)) return true;
   const bare = text.replace(new RegExp(`[${AR_MARKS}ـ]`, 'g'), '');
   const words = bare.match(/[ء-ي]{2,}/g) || [];
   const letters = words.join('');
