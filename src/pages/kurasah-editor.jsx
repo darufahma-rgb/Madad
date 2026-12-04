@@ -31,6 +31,7 @@ const KurasahEditorPage = () => {
   const [tags, setTags] = React.useState([]);
   const [tagInput, setTagInput] = React.useState("");
   const [source, setSource] = React.useState(null);
+  const [makingSet, setMakingSet] = React.useState(false);
   const [saveStatus,  setSaveStatus]  = React.useState("saved"); // "saved" | "saving" | "unsaved"
   const [syncStatus,  setSyncStatus]  = React.useState("idle");  // "idle" | "syncing" | "synced" | "offline"
   const [tab, setTab] = React.useState("edit"); // "edit" | "preview"
@@ -349,6 +350,32 @@ const KurasahEditorPage = () => {
               </div>
             )}
           </div>
+        </div>
+
+        {/* Sambungan ke AI Partner: tulisan di sini bisa jadi materi, dan catatan dari AI bisa kembali ke materinya. */}
+        <div className="flex flex-wrap items-center gap-2 mb-3" data-kurasah-ai>
+          {source?.setId && (
+            <button type="button" onClick={() => { clearTimeout(saveTimer.current); persistSave(title, body, tags, source, note); navigate(`/ai-partner/${source.setId}`); }}
+              className="text-xs px-3 py-1.5 rounded-xl border border-white/10 bg-white/4 text-ink-muted hover:text-ink" data-open-source-set>
+              <Icon name="arrowRight" className="w-3.5 h-3.5 inline -mt-0.5 me-1"/>Buka materi asal
+            </button>
+          )}
+          <button type="button" disabled={body.trim().length < 80 || makingSet} data-make-set
+            title="Kirim isi catatan ini ke AI Partner sebagai materi: bisa diringkas, dibuat kuis, flashcard, dan ditanyakan ke tutor."
+            onClick={async () => {
+              setMakingSet(true);
+              try {
+                const d = await window.aiCall('create', { title: (title || 'Catatan Kurasah').slice(0, 120), maddah_id: null, source_type: 'teks', content: body.trim() });
+                if (!d.ok) { toast.push(d.error || 'Belum bisa dijadikan materi.'); if (d.upgrade) window.openAiUpgrade?.('materi'); return; }
+                clearTimeout(saveTimer.current); persistSave(title, body, tags, { ...(source || {}), type: source?.type || 'ai-partner', label: source?.label || 'AI Partner', setId: String(d.id) }, note);
+                toast.push('Catatan jadi materi AI Partner.');
+                navigate(`/ai-partner/${d.id}`);
+              } finally { setMakingSet(false); }
+            }}
+            className="text-xs px-3 py-1.5 rounded-xl border border-emerald-600/35 bg-emerald-500/12 text-emerald-200 disabled:opacity-40">
+            <Icon name="sparkles" className="w-3.5 h-3.5 inline -mt-0.5 me-1"/>{makingSet ? "Menyiapkan…" : "Jadikan materi AI Partner"}
+          </button>
+          {body.trim().length < 80 && <span className="text-[11px] text-ink-soft">Tulis minimal 80 huruf dulu.</span>}
         </div>
 
         {/* Mode Talkhisan */}

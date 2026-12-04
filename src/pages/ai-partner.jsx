@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { ImtihanTools } from '../components/feature-guide.jsx';
 /* Talqeeh — AI Partner Belajar Muqarrar: daftar materi & halaman belajar per materi.
    Helper di ai-partner-shared.jsx, wizard di ai-partner-create.jsx, tab di ai-partner-study.jsx. */
 
@@ -578,6 +579,7 @@ const AiPartnerPage = () => {
           : <>
               {status.tokens && <div className="container-x pt-4 flex justify-end"><TokenBadge tokens={status.tokens}/></div>}
               <Composer tier={status.tier} trial={status.trial} onUpload={startUpload}/>
+              <ImtihanTools onUpload={startUpload}/>
               <div ref={listRef} className="scroll-mt-20 pt-6 md:pt-10 border-t border-white/[0.06]">
                 <AiPartnerList status={status} creating={creating} setCreating={setCreating}/>
               </div>

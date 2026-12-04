@@ -681,13 +681,14 @@ const useTts = () => useSyncExternalStore(TTS.subscribe, TTS.get, TTS.get);
 // Kompatibilitas: pemanggil lama (bar seleksi Materi) — sekarang Arab & Indonesia dibaca suara masing-masing.
 const speakArabic = (text, onUnavailable) => { if (!TTS.speak(text)) onUnavailable?.(); };
 
-const saveToKurasah = (title, body, tags = []) => {
+// setId: materi asal (supaya catatan di Kurasah bisa kembali ke materinya).
+const saveToKurasah = (title, body, tags = [], setId = null) => {
   const now = new Date().toISOString();
   const note = {
     id: 'note_' + Date.now(),
     title, body,
     tags: ['ai-partner', ...tags],
-    source: { type: 'ai-partner', label: 'AI Partner' },
+    source: { type: 'ai-partner', label: 'AI Partner', ...(setId ? { setId: String(setId) } : {}) },
     createdAt: now, updatedAt: now,
   };
   window.saveNotes([note, ...window.loadNotes()], note.id);

@@ -23,7 +23,7 @@ const timeAgo = (iso) => {
   return d.toLocaleDateString("id-ID");
 };
 
-const SOURCE_LABELS = { muqaranah: "Muqaranah", tool: "AI Tool", module: "Learning Path", null: "Bebas" };
+const SOURCE_LABELS = { muqaranah: "Muqaranah", tool: "AI Tool", module: "Learning Path", "ai-partner": "AI Partner", null: "Bebas" };
 
 const NoteCard = ({ note, onClick }) => {
   const snippet = note.body ? note.body.slice(0, 160).replace(/[#*`>]/g, "").trim() : "";
