@@ -19,6 +19,8 @@ const sbToMember = (row) => {
     deviceId:    row.device_id   || null,
     lastLogin:   row.last_login  || null,
     notes:       row.notes       || "",
+    couponAt:    row.offer_coupon_at || null,   // kapan klaim kupon follow Instagram (screenshot) disetujui
+    couponCode:  row.offer_coupon_code || null,
     member_type: row.member_type || "berbayar",
     tier:        row.tier        || "library",
     email:       row.email       || "",
@@ -1109,6 +1111,7 @@ const sourceOf = (m, map) => {
 };
 const matchesMemberFilter = (m, value, ai) => {
   if (value === 'semua') return true;
+  if (value === 'trk_coupon') return !!m.couponAt;
   if (String(value).startsWith('trk_')) return !!ai?.__trk && sourceOf(m, ai.__trk) === value.slice(4);
   if (value === 'belum_email') return needsEmail(m);
   if (value === 'akun_gratis') return m.tier === 'free';
@@ -1495,14 +1498,15 @@ const AdminMembers = () => {
             <button onClick={() => setBulkPayOpen(o => !o)} className="text-xs text-emerald-300 hover:text-emerald-200 underline">Catat pembayaran massal</button>
           </div>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
           {[
             { value: 'trk_online', label: '💳 Bayar online', hint: 'tercatat di Mayar', color: '#3ecf8e' },
             { value: 'trk_manual', label: '🛒 Dicatat manual', hint: 'bayar WA/transfer, ada nominal', color: '#60a5fa' },
             { value: 'trk_admin',  label: '🎁 Diberi admin', hint: 'belum ada nominal', color: '#f59e0b' },
             { value: 'trk_legacy', label: '❓ Belum tercatat', hint: 'member lama / bayar di luar sistem', color: '#f97316' },
+            { value: 'trk_coupon', label: '🎟️ Kupon IG', hint: 'sudah follow & klaim kupon', color: '#c9a86a' },
           ].map(s => {
-            const count = trk ? members.filter(m => matchesMemberFilter(m, s.value, filterCtx)).length : "–";
+            const count = (trk || s.value === 'trk_coupon') ? members.filter(m => matchesMemberFilter(m, s.value, filterCtx)).length : "–";
             const on = filterType === s.value;
             return (
               <button key={s.value} onClick={() => setFilterType(on ? 'semua' : s.value)} data-trk={s.value}
@@ -1749,6 +1753,13 @@ const PlanBadges = ({ member, ai, tokenMode, schedule, trk }) => {
         : member.tier === 'free'
           ? pill('#60a5fa', 'Gratis')
           : pill('#888888', 'Library nonaktif')}
+      {member.couponAt && (() => {
+        const paid = !!trk?.map?.[member.code]?.couponPaid;
+        const day = new Date(member.couponAt).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+        return paid
+          ? pill('#c9a86a', '🎟️ kupon IG · dipakai bayar', `Klaim kupon follow Instagram ${day}, lalu membeli Paket Imtihan di harga kupon.`)
+          : pill('#c9a86a', '🎟️ kupon IG', `Klaim kupon follow Instagram ${day}${member.couponCode ? ` (kode ${member.couponCode})` : ""}. Belum terlihat membeli di harga kupon.`);
+      })()}
       {trk?.map && (() => {
         const src = sourceOf(member, trk.map), t = trk.map[member.code] || {};
         const rp = (n) => `Rp${Number(n || 0).toLocaleString("id-ID")}`;
