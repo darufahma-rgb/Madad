@@ -3399,7 +3399,7 @@ const TOKEN_DEFAULTS = {
     { id: 't100', name: "Paket Muraja'ah", price: 100000, tokens: 35000, months: 1, refill: 0 },
     { id: 't199', name: 'Paket Imtihan', price: 199000, tokens: 75000, months: 2, refill: 35000 },
   ],
-  addons: [{ id: 'a25', name: 'Tambahan Kecil', price: 25000, tokens: 7500 }, { id: 'a50', name: 'Tambahan Besar', price: 50000, tokens: 16000 }],
+  addons: [{ id: 'r60', name: 'Isi Ulang Ringan', price: 60000, tokens: 35000 }, { id: 'r115', name: 'Isi Ulang Sedang', price: 115000, tokens: 75000 }, { id: 'r199', name: 'Isi Ulang Besar', price: 199000, tokens: 140000 }],
   freeName: 'Coba Gratis',
   grants: { imtihan: 75000, imtihanMonths: 2, imtihanRefill: 35000, free: 2000, gift: 6000 },
   limits: { freeDaily: 30 },
@@ -3427,7 +3427,7 @@ const TokenSettingsCard = ({ tokens, setTokens, eventPrice }) => {
   const imtihanTotal = total(tokens.grants.imtihan, tokens.grants.imtihanMonths, tokens.grants.imtihanRefill);
   const sales = [
     ...tokens.packs.map(p => [`${p.name || 'Paket'} (${fmt(total(p.tokens, p.months, p.refill))} token maks.)`, Number(p.price) || 0, total(p.tokens, p.months, p.refill)]),
-    ...(tokens.addons || []).filter(a => a.price && a.tokens).map(a => [`${a.name || 'Tambahan'} (${fmt(a.tokens)} token)`, Number(a.price) || 0, a.tokens]),
+    ...(tokens.addons || []).filter(a => a.price && a.tokens).map(a => [`${a.name || 'Isi ulang'} (${fmt(a.tokens)} token)`, Number(a.price) || 0, a.tokens]),
     ['Paket Imtihan · harga normal', IMTIHAN_PRICE_IDR, imtihanTotal],
     ['Paket Imtihan · kupon Instagram', OFFER_COUPON_PRICE, imtihanTotal],
     eventPrice ? ['Paket Imtihan · harga event', eventPrice, imtihanTotal] : null,
@@ -3464,7 +3464,7 @@ const TokenSettingsCard = ({ tokens, setTokens, eventPrice }) => {
           ))}
           <p className="text-[11px] text-ink-soft">1 bulan = token sekali tanpa isi ulang. Lebih dari 1 bulan = token bulan pertama ditambahkan, lalu tiap 30 hari saldo dinaikkan sampai angka isi ulang (tidak menumpuk; token yang dibeli sendiri tidak terhapus).</p>
         </div>
-        <div className="text-[11px] text-ink-muted mt-4 mb-2">Tambahan token (add-on) <span className="text-ink-soft">· khusus member yang sudah punya Library, tanpa Library di dalamnya</span></div>
+        <div className="text-[11px] text-ink-muted mt-4 mb-2">Isi ulang token (add-on) <span className="text-ink-soft">· khusus member yang sudah punya Library, tanpa Library di dalamnya; maksimal 4 tingkat</span></div>
         <div className="space-y-2">
           {(tokens.addons || []).map((p, i) => (
             <div key={p.id || i} className="flex flex-wrap items-center gap-2">

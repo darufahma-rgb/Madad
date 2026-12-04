@@ -90,6 +90,12 @@ const AI_ITEMS = [
 /* Isi kartu paket token. Contoh pemakaian dihitung dari perkiraan token per fitur (TOKEN_GUIDE di server) — angka kira-kira,
    bukan janji: potongan sebenarnya mengikuti panjang materi dan jawaban AI. */
 // p = paket ({ tokens, months, refill }); paket bulanan menampilkan isi ulangnya.
+// "Cukup untuk apa?" dari jumlah token isi ulang: pesan tutor dan talkhis muqarrar (perkiraan, ikut tarif fitur).
+const refillMeaning = (tokens, guide = {}) => {
+  const chats = Math.floor(tokens / (guide.chat || 100));
+  const talkhis = guide.talkhis ? Math.floor(tokens / guide.talkhis) : 0;
+  return `≈ ${formatTokens(chats)} pesan tutor${talkhis >= 1 ? ` atau ${talkhis} talkhis` : ''}`;
+};
 const tokenItems = (p, guide, withLibrary) => {
   const ex = tokenExamples(p.tokens, guide);
   return [
@@ -830,13 +836,14 @@ const GabungPage = () => {
         {tokens && paidMember && tokens.addons.length > 0 && (
           <div className="max-w-6xl mx-auto mt-5 card-glass p-5 flex items-center gap-4 flex-wrap" style={{ border: `1px solid ${GOLD}44` }}>
             <div className="flex-1 min-w-[220px]">
-              <div className="text-ink font-medium">Cuma butuh tambahan token?</div>
-              <div className="text-sm text-ink-muted">Khusus member Library. Token langsung masuk ke saldomu dan tidak hangus.</div>
+              <div className="text-ink font-medium">Token hampir habis? Isi ulang di sini</div>
+              <div className="text-sm text-ink-muted">Khusus member Library, tanpa membayar Library lagi. Token langsung masuk ke saldomu dan tidak hangus.</div>
             </div>
             <div className="flex gap-2 flex-wrap">
               {tokens.addons.map(a => (
-                <button key={a.id} onClick={() => chooseToken(a.id)} disabled={checkout.status === 'creating'} className="btn btn-gold text-sm px-4 py-2.5">
-                  {a.name}: +{formatTokens(a.tokens)} token · {formatRupiah(a.price)}
+                <button key={a.id} onClick={() => chooseToken(a.id)} disabled={checkout.status === 'creating'} className="btn btn-gold text-sm px-4 py-2.5 flex-col items-start !gap-0.5 text-left" data-refill={a.id}>
+                  <span>{formatRupiah(a.price)} · +{formatTokens(a.tokens)} token</span>
+                  <span className="text-[11px] font-normal opacity-80">{refillMeaning(a.tokens, tokens.guide)}</span>
                 </button>
               ))}
             </div>
