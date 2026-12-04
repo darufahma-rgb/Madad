@@ -4,7 +4,7 @@ import { sbConfig, sbHeaders, normalizeCode, requireAiTier, requireMember, consu
 import { callAI, callAIJson, requestAI, streamAI, friendlyAiError, aiErrorDetail } from './_lib/ai.js';
 import { resolveModels, isValidModelId, clearModelCache, TASK_THINKING } from './_lib/models.js';
 import {
-  PROMPTS, SUMMARY_LANGS, summaryPrompt, weakPointsNote, GRADE_PROMPT, IRAB_PROMPT, TASYKIL_PROMPT,
+  PROMPTS, SUMMARY_LANGS, summaryPrompt, weakPointsNote, GRADE_PROMPT, IRAB_PROMPT, TASYKIL_PROMPT, TERJEMAH_PROMPT,
   OCR_PROMPT, transcribePrompt, transcribeAnswerPrompt, TRANSCRIBE_DIALECTS,
   lectureTalkhisPrompt, lectureTalkhisInput, LECTURE_TALKHIS_CONTINUE, tutorSystem, GURU_RULES, syafawiSystem, learnerContext,
   isHighStakesFiqh, FIQH_REMINDER,
@@ -114,7 +114,7 @@ const SUMMARY_PART_TOKENS = 3000;
 const MAX_SUMMARY_PARTS   = 5;
 const MINDMAP_TOKENS      = 6000;  // peta konsep + penjelasan tiap kotak
 const CHAT_MAX_STORED = 60;
-const MAX_ANALYSES    = 40;
+const MAX_ANALYSES    = 200; // i'rab + harakat + terjemah per paragraf; 40 terlalu sedikit untuk 'Harakatin/Terjemahkan semua'
 const MAX_ATTEMPTS    = 30;
 const MAX_CARDS       = 80;
 const MAX_AUDIO_B64   = 2_800_000; // ±60 detik WAV 16kHz mono
@@ -1170,9 +1170,9 @@ async function handleAddCards(ctx, body, res) {
 
 async function handleAnalyze(ctx, body, res) {
   const mode = body.mode;
-  if (!['irab', 'tasykil'].includes(mode)) return res.status(400).json({ ok: false, error: 'Mode tidak valid' });
+  if (!['irab', 'tasykil', 'terjemah'].includes(mode)) return res.status(400).json({ ok: false, error: 'Mode tidak valid' });
   const text = typeof body.text === 'string' ? body.text.trim() : '';
-  const maxLen = mode === 'irab' ? 400 : 6000;
+  const maxLen = mode === 'irab' ? 400 : mode === 'terjemah' ? 3000 : 6000;
   if (!text) return res.status(400).json({ ok: false, error: 'Pilih teks Arab dulu' });
   if (text.length > maxLen) return res.status(400).json({ ok: false, error: `Teks terlalu panjang (maks ${maxLen} karakter)` });
   if (!/[؀-ۿ]/.test(text)) return res.status(400).json({ ok: false, error: 'Teks yang dipilih bukan bahasa Arab' });
@@ -1187,7 +1187,7 @@ async function handleAnalyze(ctx, body, res) {
 
   let trialLeft = null;
   if (ctx.tier === 'trial') {
-    if (mode !== 'irab') return upgradeRequired(res, 'tasykil', 'Harakat otomatis khusus pelanggan AI Partner.');
+    if (mode !== 'irab') return upgradeRequired(res, mode, mode === 'terjemah' ? 'Terjemah paragraf khusus pelanggan AI Partner.' : 'Harakat otomatis khusus pelanggan AI Partner.');
     const taste = await takeTrialTaste(ctx, res, set.id, 'irab');
     if (taste.done) return;
     trialLeft = taste.left;
@@ -1201,6 +1201,9 @@ async function handleAnalyze(ctx, body, res) {
   if (mode === 'irab') {
     output = cleanIrab(await callAIJson({ system: IRAB_PROMPT, messages: [{ role: 'user', content: text }], maxTokens: 3000, temperature: 0.1, model, thinking: TASK_THINKING.arabic }));
     if (!output) throw new Error('AI gagal menganalisis teks');
+  } else if (mode === 'terjemah') {
+    output = (await callAI({ system: TERJEMAH_PROMPT, messages: [{ role: 'user', content: text }], maxTokens: 5000, temperature: 0.1, model })).trim();
+    if (!output) throw new Error('AI gagal menerjemahkan teks');
   } else {
     output = (await callAI({ system: TASYKIL_PROMPT, messages: [{ role: 'user', content: text }], maxTokens: 6000, temperature: 0, model })).trim();
   }

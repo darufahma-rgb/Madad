@@ -14,3 +14,10 @@ test('prompt Indonesia dan Arab tidak ikut memuat aturan dwibahasa', () => {
   assert.doesNotMatch(summaryPrompt('id'), /ATURAN WAJIB: setiap baris Arab/);
   assert.doesNotMatch(lectureTalkhisPrompt('ar'), /ATURAN WAJIB: setiap baris Arab/);
 });
+
+import { TERJEMAH_PROMPT } from '../api/_lib/ai-partner/prompts.js';
+test('prompt terjemah: setia pada teks, tanpa tambahan, istilah Arab dalam kurung', () => {
+  assert.match(TERJEMAH_PROMPT, /jangan menambah penjelasan/);
+  assert.match(TERJEMAH_PROMPT, /\[tidak jelas\]/);
+  assert.match(TERJEMAH_PROMPT, /Balas HANYA terjemahannya/);
+});
