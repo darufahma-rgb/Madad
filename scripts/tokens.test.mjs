@@ -261,3 +261,11 @@ test('alur saldo: paket masuk sekali, dipotong sesuai biaya, gangguan tidak meng
   assert.equal(await chargeTokens('M1', 10, 'spend:chat'), null);
   assert.equal(await tokenState('M1'), null);
 });
+
+test('panduan token menyertakan perkiraan harakat dan terjemah per 1.000 huruf, ikut tarif fitur', () => {
+  const g = tokenGuide();
+  assert.equal(g.harakatPer1000, 420);   // 210 × tarif 200%
+  assert.equal(g.terjemahPer1000, 160);  // 80 × tarif 200%
+  const half = tokenGuide(parseTokenConfig({ rates: { analyze: 100 } }));
+  assert.equal(half.harakatPer1000, 210);
+});

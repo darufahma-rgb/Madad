@@ -1059,6 +1059,7 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
   const [busyPara, setBusyPara] = useState(null);
   const [showHarakat, setShowHarakat] = useState(true);
   const [showTerjemah, setShowTerjemah] = useState(true);
+  const tokenCfg = window.useTokens?.();   // null selama model token belum berlaku
   const isPro = access.tier === 'pro';
   const taste = trialTaste(access, 'irab');   // coba gratis: beberapa kali i'rab di materi coba gratis
   const canIrab = isPro || taste.can;
@@ -1087,6 +1088,14 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
   const arabicParas = paragraphs.filter(p => isMostlyArabic(p));
   const pendingHarakat = arabicParas.filter(p => p.length <= 6000 && !harakatOf(p));
   const pendingTerjemah = arabicParas.filter(p => p.length <= 3000 && !terjemahOf(p));
+  // Perkiraan token untuk daftar paragraf (kasar: sebanding dengan jumlah huruf). null bila model token tidak berlaku.
+  const estimate = (list, key) => {
+    const per = tokenCfg?.guide?.[key];
+    if (!per) return null;
+    const chars = [...new Set(list)].reduce((n, p) => n + p.length, 0);
+    return Math.max(10, Math.round((chars / 1000) * per / 10) * 10);
+  };
+  const estLabel = (n) => (n ? ` · ±${n.toLocaleString('id-ID')} token` : '');
   const runAll = async (mode) => {
     if (!isPro) { openAiUpgrade(); return; }
     const todo = [...new Set(mode === 'terjemah' ? pendingTerjemah : pendingHarakat)];
@@ -1142,8 +1151,8 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
             <ToolbarButton icon="x" onClick={() => { stopBatch.current = true; }}>Hentikan {batch.mode === 'terjemah' ? 'terjemah' : 'harakat'} ({batch.done}/{batch.total})</ToolbarButton>
           ) : (
             <>
-              {pendingHarakat.length > 0 && <ToolbarButton icon="type" onClick={tasykilAll} data-harakat-all>Harakatin semua ({new Set(pendingHarakat).size})</ToolbarButton>}
-              {pendingTerjemah.length > 0 && <ToolbarButton icon="bookOpen" onClick={terjemahAll} data-terjemah-all>Terjemahkan semua ({new Set(pendingTerjemah).size})</ToolbarButton>}
+              {pendingHarakat.length > 0 && <ToolbarButton icon="type" onClick={tasykilAll} data-harakat-all>Harakatin semua ({new Set(pendingHarakat).size}){estLabel(estimate(pendingHarakat, 'harakatPer1000'))}</ToolbarButton>}
+              {pendingTerjemah.length > 0 && <ToolbarButton icon="bookOpen" onClick={terjemahAll} data-terjemah-all>Terjemahkan semua ({new Set(pendingTerjemah).size}){estLabel(estimate(pendingTerjemah, 'terjemahPer1000'))}</ToolbarButton>}
             </>
           )}
           {analyses.some(a => a.mode === 'terjemah') && (

@@ -39,6 +39,16 @@ const learnerSummary = (profile = window.getProfile?.()) => {
 
 const PERSONALIZED_ACTIONS = ['generate', 'chat', 'grade', 'prompt-chat'];
 
+/* Setelah panggilan AI berhasil, saldo token ikut berubah: muat ulang statusnya (ditunda & digabung) supaya angka di
+   header (TokenMeter) dan pil saldo selalu terbaru tanpa pengguna harus memuat ulang halaman. */
+const NO_SPEND_ACTIONS = new Set(['status', 'list', 'get', 'ocr-quota', 'ocr-cache', 'save-progress', 'feedback', 'stats', 'clear-chat', 'add-cards', 'delete', 'live-quota', 'reference-page', 'ilmi-view']);
+let refreshTimer = null;
+const scheduleTokenRefresh = (action, data) => {
+  if (!data?.ok || NO_SPEND_ACTIONS.has(action) || !aiStatusStore.value?.tokens) return;
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => loadAiStatus({ force: true }), 1500);
+};
+
 const aiCall = async (action, payload = {}) => {
   let data;
   try {
@@ -51,6 +61,7 @@ const aiCall = async (action, payload = {}) => {
   } catch {
     data = { ok: false, error: 'Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.' };
   }
+  scheduleTokenRefresh(action, data);
   return normalizeAiError(data);
 };
 
@@ -91,6 +102,7 @@ const aiStream = async (action, payload = {}, onDelta) => {
     }
     handle(buffer);
     // partial: teks yang sempat diterima, supaya pemanggil bisa menyimpannya alih-alih membuang.
+    scheduleTokenRefresh(action, result);
     return result || { ok: false, error: 'Koneksi terputus sebelum AI selesai. Coba lagi.', partial: text };
   } catch {
     return { ok: false, error: 'Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.' };
@@ -169,6 +181,45 @@ const accessProblem = (status) => status.tier === 'error' || (status.tier === 'n
 /* ── Token AI ──
    Satu saldo untuk semua fitur AI: tiap pemakaian memotong token sesuai biaya aslinya, token tidak hangus.
    tokens = status.tokens dari server ({ balance, packs, guide }); null = model token belum berlaku. */
+// "Cukup untuk apa?": saldo token diterjemahkan ke pemakaian yang gampang dibayangkan.
+const TokenMeaning = ({ balance, guide }) => {
+  const b = Math.max(0, balance || 0);
+  const chats = Math.floor(b / (guide.chat || 100));
+  const sets = Math.floor(b / (guide.generate || 600));
+  if (b <= 0) return <p className="text-sm text-rose-300 mb-3" data-token-meaning>Token kamu habis. Isi token supaya fitur AI bisa dipakai lagi. Materi dan hasil yang sudah dibuat tetap bisa dibuka.</p>;
+  return (
+    <p className="text-sm text-ink-muted mb-3" data-token-meaning>
+      Cukup untuk sekitar <b className="text-ink">{formatTokens(chats)}</b> pesan ke tutor, atau <b className="text-ink">{formatTokens(sets)}</b> kali membuat ringkasan/kuis/flashcard.
+    </p>
+  );
+};
+
+/* Saldo token di header semua halaman anggota (model token). Warna menjelaskan kondisinya: biasa, hampir habis, habis.
+   Diketuk → rincian saldo + beli token. Tidak tampil bila akun belum punya saldo token / model token tidak berlaku. */
+const TokenMeter = () => {
+  const status = useAiStatus();
+  const [open, setOpen] = useState(false);
+  const t = status.tokens;
+  if (!t || typeof t.balance !== 'number') return null;
+  const balance = Math.max(0, t.balance);
+  const level = balance <= 0 ? 'empty' : balance < 5000 ? 'low' : 'ok';
+  const tone = { ok: 'border-white/10 bg-white/[0.04] text-ink hover:border-emerald-500/40', low: 'border-amber-400/50 bg-amber-400/[0.10] text-amber-100', empty: 'border-rose-400/60 bg-rose-500/[0.12] text-rose-100' }[level];
+  const hint = { ok: '', low: 'Hampir habis', empty: 'Habis' }[level];
+  return (
+    <>
+      <button onClick={() => setOpen(true)} data-token-meter={level} aria-label={`Sisa token ${formatTokens(balance)}`}
+        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 md:px-3 py-1.5 text-xs transition-colors flex-shrink-0 ${tone}`}>
+        <Icon name="sparkles" className="w-3.5 h-3.5 flex-shrink-0"/>
+        <span className="hidden sm:inline text-ink-muted">Sisa token</span>
+        <span className="font-semibold tabular-nums">{formatTokens(balance)}</span>
+        <span className="sm:hidden text-ink-muted">token</span>
+        {hint && <span className="hidden md:inline font-medium">· {hint}</span>}
+      </button>
+      <TokenShopModal open={open} onClose={() => setOpen(false)} tokens={t}/>
+    </>
+  );
+};
+
 const TokenShopModal = ({ open, onClose, tokens }) => {
   const { session } = useAuth();
   const shop = useTokens();
@@ -194,6 +245,7 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
         {balance != null && (
           <div className="font-display text-3xl font-semibold text-ink mb-1">{formatTokens(Math.max(0, balance))} <span className="text-base text-ink-muted font-normal">token</span></div>
         )}
+        {balance != null && <TokenMeaning balance={balance} guide={g}/>}
         <p className="text-sm text-ink-muted mb-5">{TOKEN_RULES}</p>
 
         {payOnline ? (
@@ -929,7 +981,7 @@ const FeedbackBar = ({ setId, kind, refId, content, model, label = 'Hasil ini me
 };
 
 Object.assign(window, {
-  aiCall, aiStream, useAiStatus, loadAiStatus, AccessProblem, accessProblem, TokenBadge, TokenShopModal, TokenAnnouncement, TokenNews, FeedbackBar, openAiUpgrade, refreshAiStatus, trialTaste, learnerPayload, learnerSummary, maddahName, hasArabic, isMostlyArabic, speakArabic, saveToKurasah,
+  aiCall, aiStream, useAiStatus, loadAiStatus, AccessProblem, accessProblem, TokenBadge, TokenMeter, TokenShopModal, TokenAnnouncement, TokenNews, FeedbackBar, openAiUpgrade, refreshAiStatus, trialTaste, learnerPayload, learnerSummary, maddahName, hasArabic, isMostlyArabic, speakArabic, saveToKurasah,
   TTS, useTts, SpeechPlayer, segmentForSpeech,
   SOURCE_META, STUDY_STEPS, stepDone, studyPercent,
   ProgressRing, Skeleton, GeneratePanel, UpgradeCard, Pill, ArabicText, SpeakButton, aiInputClass,
