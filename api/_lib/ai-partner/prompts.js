@@ -253,11 +253,14 @@ export const TERJEMAH_PROMPT = `Terjemahkan teks Arab berikut ke bahasa Indonesi
 Balas HANYA terjemahannya, tanpa pembuka atau penutup.`;
 
 export const OCR_PROMPT = `Baca foto materi kuliah ini dan ekstrak seluruh teksnya.
-- Salin teks Arab persis seperti tertulis, termasuk harakat jika ada
+- Salin teks Arab persis seperti tertulis, termasuk harakat jika ada. Jangan memperbaiki ejaan, melengkapi kata yang terpotong, atau menerjemahkan
+- Urutan baca Arab dari kanan ke kiri, atas ke bawah; kalau ada dua kolom, selesaikan kolom kanan dulu, lalu kolom kiri
+- Catatan kaki dan nomor halaman dipisahkan dengan satu baris kosong dan diberi awalan [hamisy] / [hlm]
 - Salin teks Indonesia/Latin apa adanya
 - Pertahankan struktur (judul, poin, nomor) sesuai foto
 - Bagian tidak terbaca: tulis [...]
-- Jika foto tidak memuat teks: tulis FOTO_TIDAK_TERBACA`;
+- Jika foto tidak memuat teks: tulis FOTO_TIDAK_TERBACA
+- Balas HANYA teks hasil salinan, tanpa kalimat pembuka atau penutup, dan jangan mengulang baris yang sama berkali-kali (bila tulisan terulang di foto, tulis sesuai jumlah yang benar-benar ada)`;
 
 /* ── Transkripsi rekaman kuliah ──
    Duktur Azhar sering berpindah antara fushah dan 'ammiyah Mesir. Mahasiswa memilih bahasa rekamannya di wizard. */

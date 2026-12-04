@@ -1,0 +1,67 @@
+/* Pemeriksaan mutu keluaran AI yang bisa dihitung pasti oleh kode (tanpa AI penilai):
+   - harakat: huruf & kata harus sama dengan teks asli, hanya harakat yang bertambah;
+   - terjemah: harus benar-benar terjemah (bukan salinan Arab) dan panjangnya wajar;
+   - OCR: buang kalimat pembuka/pagar kode, dan kenali pengulangan tanpa ujung (model "macet" mengulang baris/kalimat).
+   Mutu isi (ketepatan i'rab, terjemah makna) tetap diuji lewat golden set di Admin → Kualitas. */
+import { normalizeText } from './chunks.js';
+
+const ARABIC = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/g;
+const arabicRatio = (t) => {
+  const letters = (String(t || '').match(/\p{L}/gu) || []).length;
+  return letters ? (String(t || '').match(ARABIC) || []).length / letters : 0;
+};
+const bigrams = (s) => { const m = new Map(); for (let i = 0; i < s.length - 1; i++) { const g = s.slice(i, i + 2); m.set(g, (m.get(g) || 0) + 1); } return m; };
+// Koefisien Dice atas pasangan huruf: 1 = identik, mendekati 0 = berbeda jauh. O(n).
+export const similarity = (a, b) => {
+  const x = normalizeText(a).replace(/\s+/g, ''), y = normalizeText(b).replace(/\s+/g, '');
+  if (!x && !y) return 1;
+  if (x.length < 2 || y.length < 2) return x === y ? 1 : 0;
+  const gx = bigrams(x), gy = bigrams(y);
+  let hit = 0;
+  for (const [g, n] of gx) hit += Math.min(n, gy.get(g) || 0);
+  return (2 * hit) / (x.length - 1 + y.length - 1);
+};
+const words = (t) => normalizeText(t).split(/\s+/).filter(Boolean);
+
+/* Harakat tidak boleh mengubah isi: kata hilang/bertambah, atau diterjemahkan, ditolak. */
+export const tasykilIntegrity = (input, output) => {
+  const out = String(output || '').trim();
+  if (!out) return { ok: false, why: 'kosong' };
+  const wi = words(input).length, wo = words(out).length;
+  if (wi >= 3 && (wo < wi * 0.95 || wo > wi * 1.05)) return { ok: false, why: `jumlah kata berubah (${wi} → ${wo})` };
+  const score = similarity(input, out);
+  if (score < 0.97) return { ok: false, why: `huruf berubah (kemiripan ${Math.round(score * 100)}%)`, score };
+  if (arabicRatio(out) < arabicRatio(input) * 0.85) return { ok: false, why: 'sebagian teks bukan Arab lagi' };
+  return { ok: true, score };
+};
+
+/* Terjemah harus Indonesia (boleh memuat istilah Arab dalam kurung), dan panjangnya wajar dibanding teks Arabnya. */
+export const terjemahCheck = (input, output) => {
+  const out = String(output || '').trim();
+  if (!out) return { ok: false, why: 'kosong' };
+  if (arabicRatio(out) > 0.5) return { ok: false, why: 'masih berbahasa Arab' };
+  const wi = words(input).length, wo = out.split(/\s+/).filter(Boolean).length;
+  if (wi >= 4 && wo < wi * 0.5) return { ok: false, why: `terlalu pendek (${wi} kata Arab → ${wo} kata)` };
+  if (wo > wi * 8 + 40) return { ok: false, why: 'terlalu panjang (kemungkinan menambah penjelasan)' };
+  return { ok: true };
+};
+
+/* Hasil OCR: buang pembuka basa-basi & pagar kode, potong pengulangan tanpa ujung. */
+export const cleanOcrText = (raw) => {
+  let text = String(raw || '').replace(/\r\n/g, '\n').trim();
+  text = text.replace(/^```[a-z]*\n?/i, '').replace(/\n?```\s*$/i, '').trim();
+  const lines = text.split('\n');
+  if (lines.length > 1 && /^(berikut|ini (adalah )?(teks|hasil)|here is|here's|teks (yang )?(terbaca|hasil))\b[^\n]{0,80}:\s*$/i.test(lines[0].trim())) lines.shift();
+  text = lines.join('\n').trim();
+  let looped = false;
+  // Satu kalimat/baris yang sama berulang berderet: model macet.
+  const run = text.match(/(^|\n)([^\n]{8,}?)(\n\2){4,}/);
+  if (run) { text = text.slice(0, run.index + run[1].length + run[2].length).trim(); looped = true; }
+  // Potongan kalimat yang sama berulang berderet (mis. ayat yang diulang terus). Titik-titik daftar isi dan garis pemisah tidak dihitung:
+  // yang diulang harus memuat huruf sungguhan.
+  for (const m of text.matchAll(/(.{12,120}?)\1{4,}/gs)) {
+    if ((m[1].match(/\p{L}/gu) || []).length < 8) continue;
+    text = text.slice(0, m.index + m[1].length).trim(); looped = true; break;
+  }
+  return { text, looped };
+};
