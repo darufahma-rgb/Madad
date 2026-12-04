@@ -754,7 +754,7 @@ const DailyAdviceCard = () => {
 // Pengguna baru langsung masuk dashboard; onboarding singkat muncul sebagai jendela di atasnya.
 const DashboardOnboarding = ({ name }) => (
   <div className="page-enter">
-    <section className="relative pt-10 md:pt-16 pb-16 overflow-hidden">
+    <section className="relative pt-10 md:pt-16 pb-16 overflow-x-clip">
       <GlowBlob color="rgba(62,207,142,0.20)" size={600} top={-200} right={-100}/>
       <div className="container-x relative">
         <div className="text-xs uppercase tracking-[0.2em] text-gold-400 mb-3">Beranda</div>
@@ -806,7 +806,7 @@ const DashboardHomePage = () => {
     <div className="page-enter">
       {showOffer && isFree && <UpgradeOfferModal onClose={() => setShowOffer(false)}/>}
       {window.WorkshopBanner && <window.WorkshopBanner/>}
-      <section className="relative pt-6 md:pt-16 pb-16 overflow-hidden">
+      <section className="relative pt-6 md:pt-16 pb-16 overflow-x-clip">
         <div className="hero-light-beam"/>
         <GlowBlob color="rgba(62,207,142,0.20)" size={600} top={-200} right={-100}/>
         <GlowBlob color="rgba(201,168,106,0.10)" size={400} top={120} left={-150}/>
@@ -944,7 +944,7 @@ const LibraryPage = () => {
     <div className="page-enter">
 
       {/* 1. GREETING (ringkas) */}
-      <section className="relative pt-4 md:pt-16 pb-6 md:pb-8 overflow-hidden">
+      <section className="relative pt-4 md:pt-16 pb-6 md:pb-8 overflow-x-clip">
         <div className="hero-light-beam"/>
         <GlowBlob color="rgba(62,207,142,0.22)" size={600} top={-200} right={-100}/>
         <GlowBlob color="rgba(201,168,106,0.10)" size={400} top={100} left={-150}/>
