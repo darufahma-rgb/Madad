@@ -716,3 +716,12 @@ html.app-shell { --app-header-h: calc(57px + var(--safe-top)); }
 .tk-body .tk-sec-fawaid > .tk-h4 { color: #c3a5f0; }
 .tk-body .tk-sec-exam > .tk-h4   { color: #e3c88d; }
 .tk-body .tk-sec-ex > .tk-h4     { color: #b3b3f0; }
+
+/* Keep dashboard lighting soft at the greeting section boundaries. */
+.dashboard-greeting-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 96px, #000 calc(100% - 96px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 96px, #000 calc(100% - 96px), transparent);
+}
