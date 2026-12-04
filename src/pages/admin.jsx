@@ -1935,13 +1935,16 @@ const GrantAccessModal = ({ open, onClose, members = [], initialTarget = "", onD
   const tokenMode = useTokenMode();
   const [tokens, setTokens] = useState(5000);
   const [note, setNote] = useState("");
+  const [kind, setKind] = useState("hadiah");   // hadiah (tidak bayar) | jual (penjualan manual, dicatat sebagai pembayaran)
+  const [plan, setPlan] = useState("imtihan");
+  const [paid, setPaid] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
 
   useEffect(() => {
     if (!open) return;
-    setTarget(initialTarget); setLibrary(true); setAi(true); setDays(30); setTokens(5000); setNote(""); setError(""); setResult(null);
+    setTarget(initialTarget); setLibrary(true); setAi(true); setDays(30); setTokens(5000); setNote(""); setKind("hadiah"); setPlan("imtihan"); setPaid(""); setError(""); setResult(null);
   }, [open, initialTarget]);
 
   const targets = useMemo(() => parseGrantTargets(target), [target]);
@@ -1956,9 +1959,12 @@ const GrantAccessModal = ({ open, onClose, members = [], initialTarget = "", onD
     if (!targets.length || busy) return;
     setBusy(true); setError("");
     try {
-      const payload = tokenMode
-        ? { library, tokens: ai && Number(tokens) > 0 ? Number(tokens) : null, note }
-        : { library, aiDays: ai ? days : null, note };
+      const payload = {
+        ...(tokenMode
+          ? { library, tokens: ai && Number(tokens) > 0 ? Number(tokens) : null, note }
+          : { library, aiDays: ai ? days : null, note }),
+        kind, ...(kind === "jual" ? { plan, paid: Number(paid) } : {}),
+      };
       const data = targets.length === 1
         ? await adminMembersAPI("grant-access", null, null, { ...payload, target: targets[0] })
         : await adminMembersAPI("grant-access-bulk", null, null, { ...payload, targets });
@@ -2114,6 +2120,34 @@ const GrantAccessModal = ({ open, onClose, members = [], initialTarget = "", onD
             </div>
             )}
 
+            <div className="card-glass p-3.5" data-grant-kind>
+              <div className="text-xs text-ink-muted mb-2">Ini pemberian apa?</div>
+              <div className="grid grid-cols-2 gap-2">
+                {[["hadiah", "🎁 Hadiah / kompensasi", "Tidak bayar: reward, ganti rugi, tim"], ["jual", "🛒 Penjualan manual", "Dibayar lewat WA / transfer"]].map(([id, label, hint]) => (
+                  <button type="button" key={id} onClick={() => setKind(id)} data-kind={id}
+                    className={`text-left rounded-xl border px-3 py-2.5 ${kind === id ? "border-emerald-500/50 bg-emerald-500/12" : "border-white/10 hover:border-white/25"}`}>
+                    <div className="text-sm text-ink">{label}</div><div className="text-[11px] text-ink-soft">{hint}</div>
+                  </button>
+                ))}
+              </div>
+              {kind === "jual" && (
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[11px] text-ink-soft block mb-1">Paket yang dibeli</label>
+                    <select value={plan} onChange={e => setPlan(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-ink outline-none">
+                      <option value="imtihan">Paket Imtihan</option><option value="token">Paket Token</option><option value="library">Library saja</option><option value="library_ai">Library + AI Partner</option><option value="ai">AI Partner</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-ink-soft block mb-1">Dibayar (Rp){targets.length > 1 ? " per orang" : ""}</label>
+                    <input inputMode="numeric" value={paid} onChange={e => setPaid(e.target.value.replace(/[^\d]/g, "").slice(0, 9))} placeholder="mis. 199000" data-paid
+                      className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-ink outline-none font-mono focus:border-emerald-500/45"/>
+                  </div>
+                  <p className="col-span-2 text-[11px] text-ink-soft">Dicatat sebagai pembayaran lunas (masuk ke riwayat anggota dan laporan pemasukan). Token dan Library tetap diatur di atas.</p>
+                </div>
+              )}
+            </div>
+
             <div>
               <label className="text-xs text-ink-muted block mb-1">Catatan (opsional)</label>
               <input value={note} onChange={e => setNote(e.target.value)} placeholder="mis. bayar via WA, reward, kolaborasi"
@@ -2121,10 +2155,80 @@ const GrantAccessModal = ({ open, onClose, members = [], initialTarget = "", onD
             </div>
 
             {error && <div className="text-xs text-rose-400">{error}</div>}
-            <button type="submit" disabled={busy || !targets.length || (!library && !ai) || (tokenMode && ai && !library && !(Number(tokens) > 0))} className="btn btn-primary w-full text-sm py-3">
+            <button type="submit" disabled={busy || !targets.length || (!library && !ai) || (tokenMode && ai && !library && !(Number(tokens) > 0)) || (kind === "jual" && !(Number(paid) >= 1000))} className="btn btn-primary w-full text-sm py-3">
               {busy ? "Memproses…" : targets.length > 1 ? `Beri akses ke ${targets.length} target` : "Beri akses"}
             </button>
           </form>
+        )}
+      </div>
+    </Modal>
+  );
+};
+
+/* Riwayat anggota: apa yang sudah dibayar dan dari mana tokennya (dibeli / hadiah admin / penjualan manual / gratis). */
+const HISTORY_GROUPS = [
+  ["buy", "🛒 Dibeli online", "text-emerald-300"], ["admin_sale", "🛒 Penjualan manual (admin)", "text-emerald-300"],
+  ["admin_gift", "🎁 Hadiah / kompensasi admin", "text-gold-300"], ["free", "🆓 Gratis & komunitas", "text-sky-300"],
+  ["gift", "🎁 Hadiah Library", "text-gold-300"], ["workshop", "🎓 Token workshop", "text-sky-300"],
+  ["refill", "🔄 Isi ulang bulanan", "text-ink"], ["convert", "♻️ Konversi paket lama", "text-ink"], ["spend", "➖ Sudah dipakai", "text-rose-300"],
+];
+const MemberHistoryModal = ({ member, onClose }) => {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  useEffect(() => { adminMembersAPI("member-history", member.code).then(setData).catch(e => setError(e.message)); }, [member.code]);
+  const fmtN = (n) => Number(n || 0).toLocaleString("id-ID");
+  const rp = (n) => `Rp${fmtN(n)}`;
+  const day = (iso) => iso ? new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "";
+  return (
+    <Modal open onClose={onClose} size="md">
+      <div className="p-6" data-member-history>
+        <div className="flex items-center justify-between mb-1">
+          <h2 className="font-display text-xl font-semibold text-ink">Riwayat {member.name || member.code}</h2>
+          <button onClick={onClose} className="w-8 h-8 rounded-lg text-ink-muted hover:bg-white/5 flex items-center justify-center"><Icon name="x" className="w-4 h-4"/></button>
+        </div>
+        <div className="text-xs text-ink-soft mb-4">{member.email || member.code} · saldo token {member.tokens == null ? "—" : fmtN(member.tokens)}</div>
+        {error && <div className="text-sm text-rose-300">{error}</div>}
+        {!data && !error && <div className="text-sm text-ink-muted">Memuat…</div>}
+        {data && (
+          <div className="space-y-5">
+            <section>
+              <div className="flex items-baseline justify-between mb-2">
+                <h3 className="text-sm font-semibold text-ink">Pembayaran</h3>
+                <span className="text-sm text-emerald-300 num" data-paid-total>Total {rp(data.paidTotal)}</span>
+              </div>
+              {data.paymentsMissing && <p className="text-xs text-amber-300">Tabel pembayaran belum bisa dibaca.</p>}
+              {!data.payments.length && !data.paymentsMissing && <p className="text-xs text-ink-muted">Belum ada pembayaran tercatat. Kalau dia sudah bayar lewat WA/transfer, catat lewat Beri akses → Penjualan manual.</p>}
+              <div className="divide-y divide-white/5">
+                {data.payments.map(p => (
+                  <div key={p.id} className="py-2 flex items-start justify-between gap-3 text-sm">
+                    <div><div className="text-ink">{p.label}</div><div className="text-[11px] text-ink-soft">{day(p.at)} · {p.via}</div></div>
+                    <div className="text-ink num flex-shrink-0">{rp(p.amount)}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+            <section>
+              <h3 className="text-sm font-semibold text-ink mb-2">Asal token</h3>
+              <div className="grid grid-cols-2 gap-2 mb-3">
+                {HISTORY_GROUPS.filter(([g]) => data.totals[g]).map(([g, label, tone]) => (
+                  <div key={g} className="rounded-xl bg-white/[0.04] border border-white/8 px-3 py-2">
+                    <div className="text-[11px] text-ink-soft">{label}</div>
+                    <div className={`text-sm font-semibold num ${tone}`}>{data.totals[g] > 0 ? "+" : ""}{fmtN(data.totals[g])}</div>
+                  </div>
+                ))}
+              </div>
+              {!data.tokens.length && <p className="text-xs text-ink-muted">Belum ada catatan token.</p>}
+              <div className="divide-y divide-white/5 max-h-72 overflow-y-auto">
+                {data.tokens.filter(t => t.group !== "spend").map(t => (
+                  <div key={t.id} className="py-2 flex items-start justify-between gap-3 text-sm">
+                    <div className="min-w-0"><div className="text-ink">{t.label}</div><div className="text-[11px] text-ink-soft">{day(t.at)}{t.note ? ` · ${t.note}` : ""}</div></div>
+                    <div className="text-emerald-300 num flex-shrink-0">+{fmtN(t.delta)}</div>
+                  </div>
+                ))}
+              </div>
+              <p className="text-[11px] text-ink-soft mt-2">Pemakaian harian tidak dirinci di sini; totalnya ada di kotak "Sudah dipakai". Detail per panggilan ada di Pemakaian AI.</p>
+            </section>
+          </div>
         )}
       </div>
     </Modal>
@@ -2137,6 +2241,7 @@ const MemberActions = ({ member, updateMember, onDelete, onReload, members }) =>
   const [showEdit, setShowEdit] = useState(false);
   const [showPin, setShowPin] = useState(false);
   const [showGrant, setShowGrant] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const toast = useToast();
   const btnRef = useRef(null);
   const [pos, setPos] = useState(null);
@@ -2190,6 +2295,9 @@ const MemberActions = ({ member, updateMember, onDelete, onReload, members }) =>
             <button onClick={() => { setShowGrant(true); close(); }} className={`${item} text-emerald-300`}>
               <Icon name="crown" className="w-3.5 h-3.5"/> Beri akses…
             </button>
+            <button onClick={() => { setShowHistory(true); close(); }} className={`${item} text-ink`} data-open-history>
+              <Icon name="list" className="w-3.5 h-3.5 text-ink-soft"/> Riwayat bayar & token
+            </button>
             <div className="my-1 h-px bg-line"/>
             {member.status !== "disabled" && (
               <button onClick={() => { updateMember(member.code, { status: "disabled" }); toast.push("Member disabled"); close(); }} className={`${item} text-ink`}>Disable</button>
@@ -2223,6 +2331,7 @@ const MemberActions = ({ member, updateMember, onDelete, onReload, members }) =>
           {showProfile && <MemberProfileModal member={member} onClose={() => setShowProfile(false)}/>}
           {showEdit && <EditMemberModal member={member} onClose={() => setShowEdit(false)} onSave={updateMember}/>}
           {showPin && <PinModal member={member} onClose={() => setShowPin(false)}/>}
+          {showHistory && <MemberHistoryModal member={member} onClose={() => setShowHistory(false)}/>}
           <GrantAccessModal open={showGrant} onClose={() => setShowGrant(false)} members={members || []}
             initialTarget={member.email || member.code} onDone={onReload}/>
         </>,
