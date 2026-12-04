@@ -14,6 +14,7 @@ import { newMemberCode } from './_lib/member.js';
 import { parseTokenConfig, clearTokenCache, tokensOn, grantTokens } from './_lib/tokens.js';
 import { QUOTA_KINDS, parseQuotaOverrides, MAX_LIVE_DAILY } from './_lib/ai-partner/limits.js';
 import { handleEmailAdmin } from './_lib/email.js';
+import { previewReminders, sendReminders } from './_lib/checkout-reminder.js';
 import { validateAffiliateProgram, readAffiliateProgram, slugAllowed, cleanSlug, summarizeSales, AFFILIATE_FIELDS } from './_lib/affiliates.js';
 
 const AFFILIATE_STATUSES = ['pending', 'approved', 'rejected', 'suspended'];
@@ -332,6 +333,10 @@ export default async function handler(req, res) {
       const results = [];
       for (const l of list) results.push(await linkLegacyEmail(supabaseUrl, serviceKey, l?.code, l?.email));
       result = { status: 200, data: results };
+    } else if (action === 'email-reminder-preview' || action === 'email-reminder-send') {
+      const out = action === 'email-reminder-preview' ? await previewReminders() : await sendReminders();
+      if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }
+      result = { status: 200, data: out.data };
     } else if (typeof action === 'string' && action.startsWith('email-')) {
       const out = await handleEmailAdmin(action, JSON.parse(body || '{}'));
       if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }
