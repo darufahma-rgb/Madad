@@ -75,9 +75,12 @@ export const minRate = (cfg = DEFAULT_TOKENS) => Math.min(...Object.values(cfg.r
    Sumber: biaya terukur di kode (Live Caption $0,0064/menit, tutor ±$0,01, i'rab ±$0,02, talkhis ±$1–2,7 per muqarrar). */
 // Angka di bawah = biaya asli (tarif 100%); yang ditampilkan ke pengguna sudah dikalikan tarif per fitur (tokenGuide).
 // Token gratis (2.000 pada tarif 200%) kira-kira cukup untuk 1 ringkasan dan beberapa pesan tutor.
-export const TOKEN_GUIDE = { chat: 100, analyze: 200, generate: 600, ocr: 60, livePerMinute: 70, transcribePerMinute: 40, talkhis: 15000, ilmi: 3000 };
+export const TOKEN_GUIDE = { chat: 100, analyze: 200, generate: 600, ocr: 60, livePerMinute: 70, transcribePerMinute: 40, talkhis: 15000, ilmi: 3000,
+  // Per 1.000 huruf Arab (Materi & I'rab → Harakatin semua / Terjemahkan semua). Perkiraan dari model teliti (Sonnet): harakat
+  // banyak token keluaran (±$0,02), terjemah lebih sedikit (±$0,008). Cocokkan dengan Admin → Pemakaian AI bila model diganti.
+  harakatPer1000: 210, terjemahPer1000: 80 };
 // Perkiraan setelah tarif per fitur (rates) diterapkan — angka inilah yang ditampilkan ke pengguna.
-const GUIDE_KIND = { chat: 'chat', analyze: 'analyze', generate: 'generate', ocr: 'ocr', livePerMinute: 'live', transcribePerMinute: 'transcribe', talkhis: 'talkhis', ilmi: 'ilmi' };
+const GUIDE_KIND = { harakatPer1000: 'analyze', terjemahPer1000: 'analyze', chat: 'chat', analyze: 'analyze', generate: 'generate', ocr: 'ocr', livePerMinute: 'live', transcribePerMinute: 'transcribe', talkhis: 'talkhis', ilmi: 'ilmi' };
 export const tokenGuide = (cfg = DEFAULT_TOKENS) => Object.fromEntries(Object.entries(TOKEN_GUIDE)
   .map(([k, v]) => [k, Math.max(1, Math.round((v * rateFor(GUIDE_KIND[k], cfg)) / (v >= 1000 ? 100 : 10)) * (v >= 1000 ? 100 : 10))]));
 
