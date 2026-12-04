@@ -55,8 +55,8 @@ const useGenerate = (set, setSet, kind, field) => {
   return { busy, generate, upgrade };
 };
 
-const ToolbarButton = ({ icon, children, onClick, disabled }) => (
-  <button onClick={onClick} disabled={disabled}
+const ToolbarButton = ({ icon, children, onClick, disabled, ...rest }) => (
+  <button onClick={onClick} disabled={disabled} {...rest}
     className="inline-flex items-center gap-1.5 text-xs px-3 py-2 md:py-1.5 rounded-lg border border-white/10 bg-white/4 text-ink-muted hover:text-ink hover:border-emerald-500/30 disabled:opacity-50">
     <Icon name={icon} className="w-3.5 h-3.5"/>{children}
   </button>
@@ -1079,6 +1079,27 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
     setShowHarakat(true);
   };
 
+  // Beri harakat ke semua paragraf Arab yang belum berharakat, satu per satu (tiap paragraf = satu panggilan AI).
+  const [batch, setBatch] = useState(null); // { done, total } selama berjalan
+  const stopBatch = useRef(false);
+  const pendingHarakat = paragraphs.filter(p => isMostlyArabic(p) && p.length <= 6000 && !harakatOf(p));
+  const tasykilAll = async () => {
+    if (!isPro) { openAiUpgrade(); return; }
+    const todo = [...new Set(pendingHarakat)];
+    if (!todo.length) return;
+    stopBatch.current = false;
+    let failed = '';
+    for (let k = 0; k < todo.length; k++) {
+      if (stopBatch.current) break;
+      setBatch({ done: k, total: todo.length });
+      const d = await aiCall('analyze', { set_id: set.id, mode: 'tasykil', text: todo[k] });
+      if (!d.ok) { failed = d.error || 'Gagal memberi harakat'; break; }
+      if (!d.cached) setSet(s => ({ ...s, analyses: [...(s.analyses || []), { mode: 'tasykil', input: todo[k], output: d.data, model: d.model }] }));
+    }
+    setBatch(null); setShowHarakat(true);
+    if (failed) toast.push(`${failed}. Paragraf yang sudah selesai tetap tersimpan.`);
+  };
+
   const irabParagraph = (p) => {
     if (!canIrab) { openAiUpgrade('irab'); return; }
     if (p.length > 400) { toast.push('Paragraf ini terlalu panjang. Blok satu kalimat saja (maks 400 huruf), lalu tekan "Terjemah & I\'rab".'); return; }
@@ -1093,16 +1114,23 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
       <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
         <p className="text-xs text-ink-muted">
           {isPro
-            ? 'Tekan tombol "I\'rab" di bawah paragraf Arab, atau blok/tekan-tahan satu kalimat untuk terjemah & i\'rab (maks 400 huruf) atau minta penjelasan tutor. Tombol "Harakat" memberi harakat per paragraf.'
+            ? 'Tekan tombol "I\'rab" di bawah paragraf Arab, atau blok/tekan-tahan satu kalimat untuk terjemah & i\'rab (maks 400 huruf) atau minta penjelasan tutor. Tombol "Harakat" memberi harakat per paragraf, atau pakai "Harakatin semua".'
             : taste.onTrialSet && taste.limit
               ? (taste.left > 0
                 ? `Coba gratis: ${taste.left} dari ${taste.limit} kali terjemah & i'rab tersisa. Tekan "I'rab" di bawah paragraf Arab, atau blok satu kalimat (maks 400 huruf).`
                 : `Jatah coba i'rab gratis (${taste.limit}x) sudah terpakai. Berlangganan untuk terjemah, i'rab, dan harakat tanpa batas di semua materimu.`)
               : 'Terjemah, i\'rab, dan harakat otomatis khusus pelanggan AI Partner.'}
         </p>
-        {analyses.some(a => a.mode === 'tasykil') && (
-          <ToolbarButton icon="type" onClick={() => setShowHarakat(v => !v)}>{showHarakat ? 'Teks asli' : 'Tampilkan harakat'}</ToolbarButton>
-        )}
+        <div className="flex items-center gap-2 flex-wrap">
+          {batch ? (
+            <ToolbarButton icon="x" onClick={() => { stopBatch.current = true; }}>Hentikan ({batch.done}/{batch.total})</ToolbarButton>
+          ) : pendingHarakat.length > 0 && (
+            <ToolbarButton icon="type" onClick={tasykilAll} data-harakat-all>Harakatin semua ({new Set(pendingHarakat).size} paragraf)</ToolbarButton>
+          )}
+          {analyses.some(a => a.mode === 'tasykil') && (
+            <ToolbarButton icon="type" onClick={() => setShowHarakat(v => !v)}>{showHarakat ? 'Teks asli' : 'Tampilkan harakat'}</ToolbarButton>
+          )}
+        </div>
       </div>
 
       <div ref={containerRef} className="card-glass p-4 md:p-7 space-y-4">
@@ -1126,7 +1154,7 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
                     I'rab
                   </button>
                   {!harakatOf(p) && p.length <= 6000 && (
-                    <button onClick={() => tasykil(p, i)} disabled={busyPara !== null}
+                    <button onClick={() => tasykil(p, i)} disabled={busyPara !== null || !!batch}
                       className="text-[11px] px-2.5 py-1 rounded-lg border border-white/10 text-ink-muted hover:text-emerald-300 hover:border-emerald-500/30 inline-flex items-center gap-1">
                       {!isPro && <Icon name="crown" className="w-3 h-3 text-gold-300"/>}
                       {busyPara === i ? 'Memberi harakat…' : 'Harakat'}
