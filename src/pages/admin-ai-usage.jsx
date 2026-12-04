@@ -83,6 +83,7 @@ const UserDetail = ({ u }) => {
           : <span className="text-ink-soft">belum ada pembayaran tercatat</span>}
         <span className="text-ink-soft">· biaya AI di rentang ini ≈ <b className="text-ink-muted">{rp(u.costIdr)}</b></span>
       </div>
+      {u.paid > 0 && u.costIdr > u.paid && <p className="text-amber-300">Perlu ditinjau: biaya AI pada rentang ini melebihi pembayaran yang tercatat. Ini belum menghitung seluruh pendapatan historis atau biaya operasional.</p>}
       {hasTokens && (
         <div className="text-ink-muted" data-token-detail>
           Token sejak awal <b className="text-ink">{fmtN(u.granted)}</b>
@@ -114,24 +115,27 @@ const AdminAiUsage = () => {
   const [showAll, setShowAll] = useState(false);
   const [openPage, setOpenPage] = useState(null); // fitur non-AI yang daftar pemakainya dibuka
   const [openKind, setOpenKind] = useState(null); // fitur yang daftar pemakainya sedang dibuka
+  const requestId = useRef(0);
   const seen = useRef(new Set());
   const feedRef = useRef(null);
   const [fresh, setFresh] = useState(new Set());
 
   const load = async (r = range, f = focus) => {
+    const request = ++requestId.current;
     setLoading(true);
     try {
       const d = await usageCall(r, f);
+      if (request !== requestId.current) return;
       // Tandai panggilan yang baru muncul sejak pembaruan sebelumnya.
       const ids = new Set(d.feed.map(x => x.id));
       setFresh(seen.current.size ? new Set(d.feed.filter(x => !seen.current.has(x.id)).map(x => x.id)) : new Set());
       seen.current = ids;
       setData(d); setError('');
-    } catch (e) { setError(e.message); }
-    setLoading(false);
+    } catch (e) { if (request === requestId.current) setError(e.message); }
+    if (request === requestId.current) setLoading(false);
   };
 
-  useEffect(() => { seen.current = new Set(); load(range, focus); }, [range, focus]);
+  useEffect(() => { seen.current = new Set(); setData(null); load(range, focus); }, [range, focus]);
   useEffect(() => {
     if (!live) return;
     const t = setInterval(() => { if (document.visibilityState === 'visible') load(); }, REFRESH_MS);
@@ -153,7 +157,7 @@ const AdminAiUsage = () => {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl font-semibold text-ink">Pemakaian AI</h2>
-          <p className="text-sm text-ink-muted mt-1">Siapa yang memakai AI dan berapa biayanya. Biaya asli per panggilan dari OpenRouter.</p>
+          <p className="text-sm text-ink-muted mt-1">Siapa yang memakai AI dan berapa biayanya. Biaya asli per panggilan dari OpenRouter. Rentang 7/30 hari mengikuti hari kalender UTC, sama dengan Analitik; biaya mencakup catatan pasti dan taksiran saat biaya provider tidak tersedia.</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <div className="flex rounded-xl border border-white/10 overflow-hidden">
