@@ -7,6 +7,7 @@ import { MODEL_SETTING_KEYS, isValidModelId } from './_lib/models.js';
 import { newActivationPin, PIN_TTL_DAYS } from './_lib/pin.js';
 import { buildAdminAnalytics } from './_lib/analytics.js';
 import { buildAiUsage } from './_lib/ai-usage.js';
+import { recentCouponAttempts, grantCouponManually } from './_lib/offer.js';
 import { buildMemberHistory, buildTracking, recordPayments, MANUAL_PLANS } from './_lib/member-history.js';
 import { parseAiPrice, extendAi, probeMayarQris } from './_lib/payments.js';
 import { newMemberCode } from './_lib/member.js';
@@ -335,6 +336,12 @@ export default async function handler(req, res) {
       const out = await handleEmailAdmin(action, JSON.parse(body || '{}'));
       if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }
       result = { status: 200, data: out.data };
+    } else if (action === 'coupon-attempts') {
+      result = { status: 200, data: await recentCouponAttempts() };
+    } else if (action === 'coupon-grant') {
+      const out = await grantCouponManually(code);
+      if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }
+      result = { status: 200, data: out };
     } else if (action === 'members-tracking') {
       result = { status: 200, data: await buildTracking() };
     } else if (action === 'record-payments') {

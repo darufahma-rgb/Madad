@@ -811,7 +811,7 @@ const claimOfferCoupon = async (file) => {
   if (d?.status === "coupon_used") { offerStore.coupon = false; notifyOffer(); }
   if (d?.detail) console.warn("[kupon]", d.status, d.detail);
   // Kode di ujung pesan membantu admin melacak penyebabnya dari screenshot keluhan pengguna.
-  return { ok: false, message: COUPON_ERRORS[d?.status] || `Gagal memeriksa screenshot. Coba lagi beberapa menit lagi. (kode ${d?.status || r.status})` };
+  return { ok: false, status: d?.status || r.status, message: COUPON_ERRORS[d?.status] || `Gagal memeriksa screenshot. Coba lagi beberapa menit lagi. (kode ${d?.status || r.status})` };
 };
 // true kalau akun gratis ini masih bisa mengklaim kupon follow Instagram.
 const useOfferCoupon = () => {
@@ -909,8 +909,12 @@ const ImtihanCouponPanel = () => {
 const InstagramCouponCard = ({ compact = false, onClaimed }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [failCode, setFailCode] = useState("");
   const inputRef = useRef(null);
   const toast = useToast();
+  const { session } = useAuth();
+  const settings = useAppSettings();
+  const adminWa = String(settings?.whatsapp || "").replace(/\D/g, "");
   const pick = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -920,8 +924,8 @@ const InstagramCouponCard = ({ compact = false, onClaimed }) => {
     try {
       const r = await claimOfferCoupon(file);
       if (r.ok) { toast.push(`Terverifikasi! Kode kuponmu ${r.offer.code}.`); onClaimed?.(r.offer); }
-      else setError(r.message);
-    } catch { setError("Gagal mengirim screenshot. Periksa koneksimu lalu coba lagi."); }
+      else { setError(r.message); setFailCode(String(r.status || "")); }
+    } catch { setError("Gagal mengirim screenshot. Periksa koneksimu lalu coba lagi."); setFailCode("jaringan"); }
     setBusy(false);
   };
   return (
@@ -952,6 +956,12 @@ const InstagramCouponCard = ({ compact = false, onClaimed }) => {
         </button>
       </div>
       {error && <p className="text-xs text-rose-300 mt-2.5" role="alert">{error}</p>}
+      {error && adminWa && failCode !== "rate_limited" && failCode !== "coupon_used" && (
+        <a href={`https://wa.me/${adminWa}?text=${encodeURIComponent(`Assalamu'alaikum admin, screenshot follow Instagram saya ditolak terus. Akun: ${session?.code || "-"} (${session?.email || "-"}). Kode galat: ${failCode || "-"}. Mohon dibantu ya.`)}`}
+          target="_blank" rel="noopener noreferrer" className="inline-block text-xs text-emerald-300 underline underline-offset-2 mt-1.5" data-coupon-help>
+          Sudah benar tapi tetap ditolak? Kirim ke admin lewat WhatsApp
+        </a>
+      )}
     </div>
   );
 };

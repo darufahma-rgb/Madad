@@ -1283,8 +1283,9 @@ const AdminMembers = () => {
   const [aiError,    setAiError]    = useState(null);
   const [trk,        setTrk]        = useState(null);   // pelacakan pembayaran & token per anggota (members-tracking)
   const [bulkPayOpen, setBulkPayOpen] = useState(false);
+  const [couponLogOpen, setCouponLogOpen] = useState(false);
   const toast = useToast();
-  const loadTracking = () => adminMembersAPI('members-tracking').then(setTrk).catch(() => setTrk(null));
+  const loadTracking = () => adminMembersAPI('members-tracking').then(d => setTrk(d?.map ? d : null)).catch(() => setTrk(null));
 
   // Model token: jadwal isi ulang bulanan member lama ({ [kode]: { target, cycle, cycles, nextResetAt, endsAt } }).
   const tokenMode = useTokenMode();
@@ -1489,7 +1490,10 @@ const AdminMembers = () => {
       <div className="mb-3" data-tracking>
         <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
           <div className="text-xs text-ink-soft">Pelacakan pembayaran{trk?.paymentsMissing ? " · tabel pembayaran belum terbaca" : ""}</div>
-          <button onClick={() => setBulkPayOpen(o => !o)} className="text-xs text-emerald-300 hover:text-emerald-200 underline">Catat pembayaran massal</button>
+          <div className="flex gap-4">
+            <button onClick={() => setCouponLogOpen(o => !o)} className="text-xs text-emerald-300 hover:text-emerald-200 underline" data-open-coupon-log>Percobaan kupon IG</button>
+            <button onClick={() => setBulkPayOpen(o => !o)} className="text-xs text-emerald-300 hover:text-emerald-200 underline">Catat pembayaran massal</button>
+          </div>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
@@ -1511,6 +1515,7 @@ const AdminMembers = () => {
             );
           })}
         </div>
+        {couponLogOpen && <div className="mt-3"><CouponAttemptsPanel onClose={() => setCouponLogOpen(false)}/></div>}
         {bulkPayOpen && <BulkPaymentPanel onClose={() => setBulkPayOpen(false)} onDone={() => { loadTracking(); }}/>}
       </div>
       {aiError && (
@@ -1744,8 +1749,8 @@ const PlanBadges = ({ member, ai, tokenMode, schedule, trk }) => {
         : member.tier === 'free'
           ? pill('#60a5fa', 'Gratis')
           : pill('#888888', 'Library nonaktif')}
-      {trk && (() => {
-        const src = sourceOf(member, trk.map), t = trk.map[member.code];
+      {trk?.map && (() => {
+        const src = sourceOf(member, trk.map), t = trk.map[member.code] || {};
         const rp = (n) => `Rp${Number(n || 0).toLocaleString("id-ID")}`;
         if (src === 'online') return pill('#3ecf8e', `💳 ${rp(t.online)} online`, `Pembayaran online (Mayar): ${(t.plans || []).join(', ')}`);
         if (src === 'manual') return pill('#3ecf8e', `🛒 ${rp(t.manual)} manual`, `Pembayaran dicatat admin: ${(t.plans || []).join(', ')}`);
@@ -2244,6 +2249,53 @@ const GrantAccessModal = ({ open, onClose, members = [], initialTarget = "", onD
   );
 };
 
+/* Percobaan klaim kupon follow Instagram dan alasan hasilnya: jawaban untuk keluhan "sudah follow tapi screenshot ditolak". */
+const COUPON_STATUS = {
+  ok: ['✅ berhasil', 'text-emerald-300'], not_profile: ['bukan halaman profil Instagram', 'text-amber-300'], wrong_account: ['akun yang difoto bukan @talqeeh', 'text-amber-300'],
+  not_following: ['tombol belum "Mengikuti"', 'text-amber-300'], screenshot_used: ['screenshot sudah dipakai akun lain', 'text-orange-300'],
+  rate_limited: ['kena batas percobaan', 'text-orange-300'], ai_failed: ['AI pemeriksa gagal (bukan salah pengguna)', 'text-rose-300'], error: ['galat server', 'text-rose-300'],
+};
+const CouponAttemptsPanel = ({ onClose }) => {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  useEffect(() => { adminMembersAPI("coupon-attempts").then(setData).catch(e => setError(e.message)); }, []);
+  const counts = {};
+  (data?.rows || []).forEach(r => { counts[r.status] = (counts[r.status] || 0) + 1; });
+  return (
+    <div className="card-glass p-4 mb-4" data-coupon-attempts>
+      <div className="flex items-center justify-between mb-2">
+        <div className="text-sm text-ink font-medium">Percobaan kupon Instagram (100 terbaru)</div>
+        <button onClick={onClose} className="text-xs text-ink-soft hover:text-ink">Tutup</button>
+      </div>
+      {error && <div className="text-xs text-rose-300">{error}</div>}
+      {data?.missing && <p className="text-xs text-amber-300">Pencatatan belum aktif. Jalankan <code>migrations/coupon_attempts.sql</code> di Supabase; percobaan berikutnya baru tercatat.</p>}
+      {data && !data.missing && !data.rows.length && <p className="text-xs text-ink-muted">Belum ada percobaan tercatat.</p>}
+      {data && data.rows.length > 0 && (
+        <>
+          <div className="flex flex-wrap gap-2 mb-3">
+            {Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([s, n]) => (
+              <span key={s} className={`text-[11px] px-2 py-1 rounded-lg border border-white/10 ${(COUPON_STATUS[s] || [s, "text-ink-muted"])[1]}`}>{(COUPON_STATUS[s] || [s])[0]}: {n}</span>
+            ))}
+          </div>
+          <div className="divide-y divide-white/5 max-h-80 overflow-y-auto">
+            {data.rows.map((r, i) => (
+              <div key={i} className="py-2 text-xs flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-ink truncate">{r.name || r.member_code} <span className="text-ink-soft">· {r.email || r.member_code}</span></div>
+                  <div className={(COUPON_STATUS[r.status] || [r.status, "text-ink-muted"])[1]}>{(COUPON_STATUS[r.status] || [r.status])[0]}</div>
+                  {r.seen && <div className="text-ink-soft">AI melihat: {r.seen}</div>}
+                  {r.detail && <div className="text-ink-soft break-words">{r.detail}</div>}
+                </div>
+                <span className="text-ink-soft whitespace-nowrap flex-shrink-0">{new Date(r.created_at).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
 /* Catat pembayaran yang sudah terjadi tanpa menambah token: satu baris per pembayaran, "email atau kode, paket, jumlah, tanggal".
    Bisa ditempel langsung dari spreadsheet (pemisah koma, titik koma, atau tab). Paket: imtihan, token, library, library_ai, ai. */
 const PLAN_ALIASES = { imtihan: 'imtihan', 'paket imtihan': 'imtihan', token: 'token', 'paket token': 'token', library: 'library', lib: 'library', library_ai: 'library_ai', 'library+ai': 'library_ai', 'library + ai': 'library_ai', ai: 'ai', 'ai partner': 'ai' };
@@ -2447,6 +2499,16 @@ const MemberActions = ({ member, updateMember, onDelete, onReload, members }) =>
             <button onClick={() => { setShowGrant(true); close(); }} className={`${item} text-emerald-300`}>
               <Icon name="crown" className="w-3.5 h-3.5"/> Beri akses…
             </button>
+            {member.tier === "free" && (
+              <button onClick={async () => {
+                close();
+                if (!confirm(`Beri kupon Instagram ke ${member.name || member.code}? Pastikan kamu sudah melihat buktinya. Kupon berlaku 24 jam sejak sekarang.`)) return;
+                try { const d = await adminMembersAPI("coupon-grant", member.code); onReload && onReload(); window.prompt("Kupon diberikan. Kirim kode ini ke pengguna lewat WA (berlaku 24 jam):", d.code); }
+                catch (e) { toast.push(e.message); }
+              }} className={`${item} text-gold-300`} data-grant-coupon>
+                <Icon name="crown" className="w-3.5 h-3.5"/> Beri kupon Instagram…
+              </button>
+            )}
             <button onClick={() => { setShowHistory(true); close(); }} className={`${item} text-ink`} data-open-history>
               <Icon name="list" className="w-3.5 h-3.5 text-ink-soft"/> Riwayat bayar & token
             </button>

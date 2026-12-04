@@ -13,7 +13,7 @@ import {
   readAffiliateProgram, resolveMemberAffiliate, getApprovedAffiliate, getAffiliateByMember, affiliatePrice, commissionPercent,
   validateApplication, isSlugTaken, affiliateStats, AFFILIATE_FIELDS,
 } from './_lib/affiliates.js';
-import { getWelcomeOffer, getOfferState, claimInstagramCoupon, COUPON_PROMPT } from './_lib/offer.js';
+import { getWelcomeOffer, getOfferState, claimInstagramCoupon, logCouponAttempt, COUPON_PROMPT } from './_lib/offer.js';
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
 import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
@@ -329,13 +329,15 @@ const verifyFollowScreenshot = async (base64, mime) => {
       { type: 'text', text: COUPON_PROMPT },
     ] }],
   });
-  try {
-    return await ask(models.vision);
-  } catch (err) {
-    // Model baca foto gagal (sibuk, salah setel, balasan bukan JSON): coba sekali lagi dengan model cadangan.
-    console.warn('[login:offer-coupon] model utama gagal:', aiErrorDetail(err));
-    return ask(models.vision === COUPON_BACKUP_MODEL ? TASK_DEFAULTS.vision : COUPON_BACKUP_MODEL);
+  // Urutan model: yang disetel admin, lalu bawaan Talqeeh yang pasti ada, lalu cadangan. Duplikat dibuang. Tiap kegagalan
+  // (sibuk, salah setel, balasan bukan JSON) lanjut ke model berikutnya; galat terakhir dilaporkan bila semuanya gagal.
+  const chain = [...new Set([models.vision, TASK_DEFAULTS.vision, COUPON_BACKUP_MODEL])];
+  let last;
+  for (const model of chain) {
+    try { return await ask(model); }
+    catch (err) { last = err; console.warn('[login:offer-coupon] model gagal:', model, aiErrorDetail(err)); }
   }
+  throw last;
 };
 const COUPON_BACKUP_MODEL = 'google/gemini-3.7-flash';
 
@@ -350,10 +352,12 @@ async function handleOfferCoupon(req, user, res) {
     catch (err) { aiError = err; throw err; }
   };
   try {
-    const result = await claimInstagramCoupon(member, { image, mime }, { verify });
+    const { seen, ...result } = await claimInstagramCoupon(member, { image, mime }, { verify });
+    if (member?.code && result.status !== 'bad_image') await logCouponAttempt(member.code, result.ok ? 'ok' : result.status, { seen });
     return res.status(200).json(result);
   } catch (err) {
     console.error('[login:offer-coupon]', aiError ? 'AI:' : 'server:', err.message);
+    if (member?.code) await logCouponAttempt(member.code, aiError ? 'ai_failed' : 'error', { detail: aiErrorDetail(err) });
     return res.status(200).json({ ok: false, status: aiError ? 'ai_failed' : 'error', detail: aiErrorDetail(err) });
   }
 }

@@ -108,3 +108,20 @@ test('klaim kupon ditolak: belum follow, screenshot sudah dipakai, akun bukan gr
   assert.equal((await claimInstagramCoupon({ ...free, tier: 'library' }, img, ok)).status, 'not_eligible');
   assert.equal((await claimInstagramCoupon(free, { image: 'x', mime: 'application/pdf' }, ok)).status, 'bad_image');
 });
+
+test('galat AI tidak menghabiskan jatah percobaan; jatah dihitung setelah AI menjawab', async t => {
+  process.env.SUPABASE_URL = 'https://db.invalid';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only';
+  const kinds = [];
+  t.mock.method(globalThis, 'fetch', async (url, init = {}) => {
+    if (String(url).includes('rpc/consume_ai_quota')) { kinds.push(JSON.parse(init.body).p_kind); return new Response(JSON.stringify(true)); }
+    if (String(url).includes('offer_coupon_hash=eq.')) return new Response(JSON.stringify([]));
+    return new Response(JSON.stringify([{ offer_started_at: null, offer_coupon_at: null }]));
+  });
+  await assert.rejects(claimInstagramCoupon(free, img, { verify: async () => { throw new Error('model down'); } }), /model down/);
+  assert.deepEqual(kinds, ['ig_coupon_guard']);          // hanya pagar kasar; jatah 'ig_coupon' belum disentuh
+  const r = await claimInstagramCoupon(free, img, { verify: async () => ({ instagram_profile: true, username: 'talqeeh', following: false }) });
+  assert.equal(r.status, 'not_following');
+  assert.deepEqual(r.seen, { instagram_profile: true, username: 'talqeeh', following: false });  // untuk dicatat di log, bukan dikirim ke browser
+  assert.ok(kinds.includes('ig_coupon'));
+});
