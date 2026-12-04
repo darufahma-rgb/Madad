@@ -11,7 +11,8 @@ export const WELCOME_OFFER = {
   price: 149000,
   hours: 24,
   instagram: 'talqeeh',
-  attemptsPerDay: 5,
+  attemptsPerDay: 6,   // percobaan yang benar-benar diperiksa AI per hari; galat AI tidak dihitung
+  guardPerDay: 25,     // batas kasar semua unggahan per hari (melindungi biaya AI dari pengunggahan beruntun)
 };
 
 export const offerEndsAt = (startedAt) => Date.parse(startedAt) + WELCOME_OFFER.hours * 3600e3;
@@ -100,10 +101,13 @@ export async function claimInstagramCoupon(member, { image, mime }, deps) {
   const { url, key } = sbConfig();
   const taken = await fetch(`${url}/rest/v1/members?offer_coupon_hash=eq.${hash}&select=code&limit=1`, { headers: sbHeaders(key) });
   if (taken.ok && (await taken.json())?.length) return { ok: false, status: 'screenshot_used' };
-  if (!(await consumeQuota(member.code, 'ig_coupon', WELCOME_OFFER.attemptsPerDay))) return { ok: false, status: 'rate_limited' };
+  if (!(await consumeQuota(member.code, 'ig_coupon_guard', WELCOME_OFFER.guardPerDay))) return { ok: false, status: 'rate_limited' };
 
-  const verdict = couponVerdict(await deps.verify(base64, mime));
-  if (verdict !== 'ok') return { ok: false, status: verdict };
+  const seen = await deps.verify(base64, mime);
+  // Jatah percobaan baru terpakai setelah AI benar-benar menjawab: galat AI/server bukan salah pengguna dan tidak menghabiskan jatahnya.
+  if (!(await consumeQuota(member.code, 'ig_coupon', WELCOME_OFFER.attemptsPerDay))) return { ok: false, status: 'rate_limited', seen };
+  const verdict = couponVerdict(seen);
+  if (verdict !== 'ok') return { ok: false, status: verdict, seen };
 
   const now = new Date().toISOString();
   // Hanya mengisi kalau belum pernah dapat kupon, supaya dua klaim bersamaan tidak saling menimpa.
@@ -117,4 +121,51 @@ export async function claimInstagramCoupon(member, { image, mime }, deps) {
   const saved = (await r.json())?.[0];
   if (!saved) return { ok: false, status: 'coupon_used' };
   return { ok: true, offer: { price: WELCOME_OFFER.price, endsAt: new Date(offerEndsAt(saved.offer_coupon_at)).toISOString(), code: saved.offer_coupon_code } };
+}
+
+/* Catat hasil tiap percobaan (tabel coupon_attempts, migrations/coupon_attempts.sql). Tidak pernah melempar error. */
+export async function logCouponAttempt(memberCode, status, { detail, seen } = {}) {
+  try {
+    const { url, key } = sbConfig();
+    const s = seen && typeof seen === 'object' ? `${seen.instagram_profile === true ? 'profil' : 'bukan profil'} · @${String(seen.username || '?').slice(0, 40)} · ${seen.following === true ? 'mengikuti' : 'belum mengikuti'}${seen.reason ? ` · ${String(seen.reason).slice(0, 160)}` : ''}` : null;
+    await fetch(`${url}/rest/v1/coupon_attempts`, {
+      method: 'POST', headers: sbHeaders(key, { Prefer: 'return=minimal' }),
+      body: JSON.stringify({ member_code: String(memberCode || '').slice(0, 40), status: String(status || '').slice(0, 30), detail: detail ? String(detail).slice(0, 300) : null, seen: s }),
+    });
+  } catch {}
+}
+
+// Admin: percobaan terbaru beserta nama pemakainya.
+export async function recentCouponAttempts(limit = 100) {
+  const { url, key } = sbConfig();
+  const r = await fetch(`${url}/rest/v1/coupon_attempts?select=member_code,status,detail,seen,created_at&order=created_at.desc&limit=${Math.min(300, limit)}`, { headers: sbHeaders(key) });
+  if (!r.ok) return { rows: [], missing: true };
+  const rows = await r.json();
+  const codes = [...new Set(rows.map(x => x.member_code))].slice(0, 80);
+  const names = {};
+  if (codes.length) {
+    const list = codes.map(c => `"${String(c).replace(/"/g, '')}"`).join(',');
+    const m = await fetch(`${url}/rest/v1/members?code=in.(${list})&select=code,name,email,whatsapp`, { headers: sbHeaders(key) });
+    for (const x of (m.ok ? await m.json() : [])) names[x.code] = x;
+  }
+  return { rows: rows.map(x => ({ ...x, name: names[x.member_code]?.name || '', email: names[x.member_code]?.email || '', wa: names[x.member_code]?.whatsapp || '' })), missing: false };
+}
+
+/* Admin: beri kupon langsung kepada akun gratis yang screenshot-nya terus ditolak (setelah admin melihat sendiri
+   buktinya). Memakai kolom yang sama dengan klaim biasa, jadi alur bayar tidak berubah. */
+export async function grantCouponManually(code) {
+  const { url, key } = sbConfig();
+  const c = encodeURIComponent(String(code || '').toUpperCase());
+  const found = (await (await fetch(`${url}/rest/v1/members?code=eq.${c}&select=code,tier,status,offer_coupon_at&limit=1`, { headers: sbHeaders(key) })).json())?.[0];
+  if (!found) return { ok: false, error: 'Anggota tidak ditemukan' };
+  if (found.tier !== 'free') return { ok: false, error: 'Kupon hanya untuk akun gratis' };
+  if (found.offer_coupon_at) return { ok: false, error: 'Akun ini sudah pernah mendapat kupon' };
+  const now = new Date().toISOString();
+  const r = await fetch(`${url}/rest/v1/members?code=eq.${c}&offer_coupon_at=is.null&select=offer_coupon_at,offer_coupon_code`, {
+    method: 'PATCH', headers: sbHeaders(key, { Prefer: 'return=representation' }),
+    body: JSON.stringify({ offer_coupon_at: now, offer_coupon_code: newCouponCode() }),
+  });
+  const saved = r.ok ? (await r.json())?.[0] : null;
+  if (!saved) return { ok: false, error: 'Gagal memberi kupon' };
+  return { ok: true, code: saved.offer_coupon_code, price: WELCOME_OFFER.price, endsAt: new Date(offerEndsAt(saved.offer_coupon_at)).toISOString() };
 }

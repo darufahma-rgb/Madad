@@ -7,6 +7,7 @@ import { MODEL_SETTING_KEYS, isValidModelId } from './_lib/models.js';
 import { newActivationPin, PIN_TTL_DAYS } from './_lib/pin.js';
 import { buildAdminAnalytics } from './_lib/analytics.js';
 import { buildAiUsage } from './_lib/ai-usage.js';
+import { recentCouponAttempts, grantCouponManually } from './_lib/offer.js';
 import { buildMemberHistory, buildTracking, recordPayments, MANUAL_PLANS } from './_lib/member-history.js';
 import { parseAiPrice, extendAi, probeMayarQris } from './_lib/payments.js';
 import { newMemberCode } from './_lib/member.js';
@@ -107,7 +108,10 @@ const normalizeGrantTargets = (input) => {
    target = email Google atau kode member. Email yang belum terdaftar dibuatkan akun — aktif saat pemiliknya
    login Google dengan email itu (resolveMember menautkan lewat email). aiDays: angka hari, 0 = tanpa batas,
    null = tidak memberi AI. Perpanjangan AI dihitung dari tanggal habis kalau masih aktif. */
-async function grantAccess(url, key, { target, library, aiDays, tokens, note, kind, paid, plan }) {
+async function grantAccess(url, key, { target, library: libraryRaw, aiDays, tokens, note, kind, paid, plan }) {
+  // Paket yang sudah termasuk Library (Imtihan, Library, Library + AI) selalu membuka Library, walau kotaknya lupa dicentang:
+  // pembeli yang sudah bayar tapi tetap berstatus gratis adalah sumber komplain "sudah bayar tapi tidak bisa".
+  const library = !!libraryRaw || (kind === 'jual' && ['imtihan', 'library', 'library_ai'].includes(plan));
   const raw = String(target || '').trim();
   const email = raw.toLowerCase();
   const byEmail = EMAIL_RE.test(email);
@@ -332,6 +336,12 @@ export default async function handler(req, res) {
       const out = await handleEmailAdmin(action, JSON.parse(body || '{}'));
       if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }
       result = { status: 200, data: out.data };
+    } else if (action === 'coupon-attempts') {
+      result = { status: 200, data: await recentCouponAttempts() };
+    } else if (action === 'coupon-grant') {
+      const out = await grantCouponManually(code);
+      if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }
+      result = { status: 200, data: out };
     } else if (action === 'members-tracking') {
       result = { status: 200, data: await buildTracking() };
     } else if (action === 'record-payments') {
