@@ -891,9 +891,12 @@ const LibraryPage = () => {
 
       {/* 1. GREETING (ringkas) */}
       <section className="relative pt-4 md:pt-16 pb-6 md:pb-8 overflow-hidden">
-        <div className="hero-light-beam"/>
-        <GlowBlob color="rgba(62,207,142,0.22)" size={600} top={-200} right={-100}/>
-        <GlowBlob color="rgba(201,168,106,0.10)" size={400} top={100} left={-150}/>
+        {/* Fade only the decorative layer, so the section edge never cuts the glow. */}
+        <div aria-hidden="true" className="dashboard-greeting-glow">
+          <div className="hero-light-beam"/>
+          <GlowBlob color="rgba(62,207,142,0.22)" size={600} top={-200} right={-100}/>
+          <GlowBlob color="rgba(201,168,106,0.10)" size={400} top={100} left={-150}/>
+        </div>
 
         <div className="container-x relative">
           <Reveal>
