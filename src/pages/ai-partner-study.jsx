@@ -1058,12 +1058,14 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
   const [irabText, setIrabText] = useState(null);
   const [busyPara, setBusyPara] = useState(null);
   const [showHarakat, setShowHarakat] = useState(true);
+  const [showTerjemah, setShowTerjemah] = useState(true);
   const isPro = access.tier === 'pro';
   const taste = trialTaste(access, 'irab');   // coba gratis: beberapa kali i'rab di materi coba gratis
   const canIrab = isPro || taste.can;
   const paragraphs = useMemo(() => splitParagraphs(set.content), [set.content]);
   const analyses = set.analyses || [];
   const harakatOf = (p) => analyses.find(a => a.mode === 'tasykil' && a.input === p)?.output;
+  const terjemahOf = (p) => analyses.find(a => a.mode === 'terjemah' && a.input === p)?.output;
   const harakatModel = (p) => analyses.find(a => a.mode === 'tasykil' && a.input === p)?.model;
   const irabHistory = analyses.filter(a => a.mode === 'irab').slice().reverse();
 
@@ -1079,25 +1081,39 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
     setShowHarakat(true);
   };
 
-  // Beri harakat ke semua paragraf Arab yang belum berharakat, satu per satu (tiap paragraf = satu panggilan AI).
-  const [batch, setBatch] = useState(null); // { done, total } selama berjalan
+  // "Harakatin semua" / "Terjemahkan semua": paragraf Arab yang belum diolah, satu per satu (tiap paragraf = satu panggilan AI).
+  const [batch, setBatch] = useState(null); // { mode, done, total } selama berjalan
   const stopBatch = useRef(false);
-  const pendingHarakat = paragraphs.filter(p => isMostlyArabic(p) && p.length <= 6000 && !harakatOf(p));
-  const tasykilAll = async () => {
+  const arabicParas = paragraphs.filter(p => isMostlyArabic(p));
+  const pendingHarakat = arabicParas.filter(p => p.length <= 6000 && !harakatOf(p));
+  const pendingTerjemah = arabicParas.filter(p => p.length <= 3000 && !terjemahOf(p));
+  const runAll = async (mode) => {
     if (!isPro) { openAiUpgrade(); return; }
-    const todo = [...new Set(pendingHarakat)];
+    const todo = [...new Set(mode === 'terjemah' ? pendingTerjemah : pendingHarakat)];
     if (!todo.length) return;
     stopBatch.current = false;
     let failed = '';
     for (let k = 0; k < todo.length; k++) {
       if (stopBatch.current) break;
-      setBatch({ done: k, total: todo.length });
-      const d = await aiCall('analyze', { set_id: set.id, mode: 'tasykil', text: todo[k] });
-      if (!d.ok) { failed = d.error || 'Gagal memberi harakat'; break; }
-      if (!d.cached) setSet(s => ({ ...s, analyses: [...(s.analyses || []), { mode: 'tasykil', input: todo[k], output: d.data, model: d.model }] }));
+      setBatch({ mode, done: k, total: todo.length });
+      const d = await aiCall('analyze', { set_id: set.id, mode, text: todo[k] });
+      if (!d.ok) { failed = d.error || (mode === 'terjemah' ? 'Gagal menerjemahkan' : 'Gagal memberi harakat'); break; }
+      if (!d.cached) setSet(s => ({ ...s, analyses: [...(s.analyses || []), { mode, input: todo[k], output: d.data, model: d.model }] }));
     }
-    setBatch(null); setShowHarakat(true);
+    setBatch(null);
+    if (mode === 'terjemah') setShowTerjemah(true); else setShowHarakat(true);
     if (failed) toast.push(`${failed}. Paragraf yang sudah selesai tetap tersimpan.`);
+  };
+  const tasykilAll = () => runAll('tasykil');
+  const terjemahAll = () => runAll('terjemah');
+  const terjemahOne = async (p, i) => {
+    if (!isPro) { openAiUpgrade(); return; }
+    setBusyPara(i);
+    const d = await aiCall('analyze', { set_id: set.id, mode: 'terjemah', text: p });
+    setBusyPara(null);
+    if (!d.ok) { toast.push(d.error || 'Gagal menerjemahkan'); return; }
+    if (!d.cached) setSet(s => ({ ...s, analyses: [...(s.analyses || []), { mode: 'terjemah', input: p, output: d.data, model: d.model }] }));
+    setShowTerjemah(true);
   };
 
   const irabParagraph = (p) => {
@@ -1114,7 +1130,7 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
       <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
         <p className="text-xs text-ink-muted">
           {isPro
-            ? 'Tekan tombol "I\'rab" di bawah paragraf Arab, atau blok/tekan-tahan satu kalimat untuk terjemah & i\'rab (maks 400 huruf) atau minta penjelasan tutor. Tombol "Harakat" memberi harakat per paragraf, atau pakai "Harakatin semua".'
+            ? 'Tekan tombol "I\'rab" di bawah paragraf Arab, atau blok/tekan-tahan satu kalimat untuk terjemah & i\'rab (maks 400 huruf) atau minta penjelasan tutor. Tombol "Harakat" memberi harakat per paragraf, atau pakai "Harakatin semua" dan "Terjemahkan semua".'
             : taste.onTrialSet && taste.limit
               ? (taste.left > 0
                 ? `Coba gratis: ${taste.left} dari ${taste.limit} kali terjemah & i'rab tersisa. Tekan "I'rab" di bawah paragraf Arab, atau blok satu kalimat (maks 400 huruf).`
@@ -1123,9 +1139,15 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
         </p>
         <div className="flex items-center gap-2 flex-wrap">
           {batch ? (
-            <ToolbarButton icon="x" onClick={() => { stopBatch.current = true; }}>Hentikan ({batch.done}/{batch.total})</ToolbarButton>
-          ) : pendingHarakat.length > 0 && (
-            <ToolbarButton icon="type" onClick={tasykilAll} data-harakat-all>Harakatin semua ({new Set(pendingHarakat).size} paragraf)</ToolbarButton>
+            <ToolbarButton icon="x" onClick={() => { stopBatch.current = true; }}>Hentikan {batch.mode === 'terjemah' ? 'terjemah' : 'harakat'} ({batch.done}/{batch.total})</ToolbarButton>
+          ) : (
+            <>
+              {pendingHarakat.length > 0 && <ToolbarButton icon="type" onClick={tasykilAll} data-harakat-all>Harakatin semua ({new Set(pendingHarakat).size})</ToolbarButton>}
+              {pendingTerjemah.length > 0 && <ToolbarButton icon="bookOpen" onClick={terjemahAll} data-terjemah-all>Terjemahkan semua ({new Set(pendingTerjemah).size})</ToolbarButton>}
+            </>
+          )}
+          {analyses.some(a => a.mode === 'terjemah') && (
+            <ToolbarButton icon="book" onClick={() => setShowTerjemah(v => !v)}>{showTerjemah ? 'Sembunyikan terjemah' : 'Tampilkan terjemah'}</ToolbarButton>
           )}
           {analyses.some(a => a.mode === 'tasykil') && (
             <ToolbarButton icon="type" onClick={() => setShowHarakat(v => !v)}>{showHarakat ? 'Teks asli' : 'Tampilkan harakat'}</ToolbarButton>
@@ -1140,7 +1162,10 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
           return (
             <div key={i} className="group relative">
               {arabic ? (
-                <ArabicText size={21}>{vowelled || p}</ArabicText>
+                <>
+                  <ArabicText size={21}>{vowelled || p}</ArabicText>
+                  {showTerjemah && terjemahOf(p) && <p dir="ltr" data-terjemah className="mt-2 text-sm text-ink-muted leading-relaxed whitespace-pre-wrap border-l-2 border-emerald-400/40 pl-3">{terjemahOf(p)}</p>}
+                </>
               ) : (
                 <p dir="auto" className="text-[15px] text-ink leading-relaxed whitespace-pre-wrap">{p}</p>
               )}
@@ -1153,6 +1178,13 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
                     {!canIrab && <Icon name="crown" className="w-3 h-3 text-gold-300"/>}
                     I'rab
                   </button>
+                  {!terjemahOf(p) && p.length <= 3000 && (
+                    <button onClick={() => terjemahOne(p, i)} disabled={busyPara !== null || !!batch}
+                      className="text-[11px] px-2.5 py-1 rounded-lg border border-white/10 text-ink-muted hover:text-emerald-300 hover:border-emerald-500/30 inline-flex items-center gap-1">
+                      {!isPro && <Icon name="crown" className="w-3 h-3 text-gold-300"/>}
+                      {busyPara === i ? 'Menerjemahkan…' : 'Terjemah'}
+                    </button>
+                  )}
                   {!harakatOf(p) && p.length <= 6000 && (
                     <button onClick={() => tasykil(p, i)} disabled={busyPara !== null || !!batch}
                       className="text-[11px] px-2.5 py-1 rounded-lg border border-white/10 text-ink-muted hover:text-emerald-300 hover:border-emerald-500/30 inline-flex items-center gap-1">

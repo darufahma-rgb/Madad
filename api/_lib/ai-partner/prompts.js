@@ -242,6 +242,16 @@ Balas HANYA JSON: {"teks":"...","terjemah_harfiyah":"...","terjemah_bebas":"..."
 export const TASYKIL_PROMPT = `Beri harakat lengkap (tasykil) pada teks Arab berikut sesuai kaidah nahwu dan sharaf.
 Kembalikan HANYA teks yang sama persis dengan harakat — jangan menambah, menghapus, atau menerjemahkan kata apa pun. Bagian yang bukan bahasa Arab biarkan apa adanya. Pertahankan baris dan tanda baca.`;
 
+/* Terjemah satu paragraf Arab ke Indonesia (tab Materi & I'rab → Terjemah / Terjemahkan semua).
+   Ringan dan setia: hanya terjemah, tanpa i'rab, penjelasan, atau tambahan dari luar teks. */
+export const TERJEMAH_PROMPT = `Terjemahkan teks Arab berikut ke bahasa Indonesia yang baku dan mudah dipahami mahasiswa.
+- Setia pada isi teks: jangan menambah penjelasan, hukum, dalil, atau pendapat yang tidak ada di teks, dan jangan meringkas.
+- Istilah ilmu yang penting (fikih, ushul, nahwu, balaghah, hadits, dll.): tulis terjemahannya lalu istilah Arabnya dalam kurung pada kemunculan pertama, misalnya "analogi (القياس)".
+- Ayat Al-Qur'an dan hadits: terjemahkan maknanya dengan bahasa yang santun.
+- Pertahankan pembagian baris dan nomor. Bagian yang bukan bahasa Arab biarkan apa adanya.
+- Teks bisa berasal dari PDF dan memuat salah baca atau bagian yang terpotong: terjemahkan yang jelas, dan tulis [tidak jelas] untuk bagian yang tidak bisa dipahami, jangan ditebak.
+Balas HANYA terjemahannya, tanpa pembuka atau penutup.`;
+
 export const OCR_PROMPT = `Baca foto materi kuliah ini dan ekstrak seluruh teksnya.
 - Salin teks Arab persis seperti tertulis, termasuk harakat jika ada
 - Salin teks Indonesia/Latin apa adanya
