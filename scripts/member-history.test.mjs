@@ -24,3 +24,62 @@ test('token dari admin dibedakan: hadiah/kompensasi vs penjualan manual, dengan 
 test('paket penjualan manual hanya paket yang punya nama', () => {
   for (const p of MANUAL_PLANS) assert.ok(PLAN_LABELS[p], p);
 });
+
+import { buildTracking, recordPayments } from '../api/_lib/member-history.js';
+
+const withFetch = async (handler, fn) => {
+  process.env.SUPABASE_URL = 'http://sb.test'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'k';
+  const real = globalThis.fetch; const posts = [];
+  globalThis.fetch = async (u, o = {}) => {
+    const url = String(u);
+    if (o.method === 'POST') { posts.push(JSON.parse(o.body)); return { ok: true, status: 201, json: async () => [] }; }
+    const body = handler(url);
+    return { ok: body !== null, status: body === null ? 404 : 200, json: async () => body };
+  };
+  try { await fn(posts); } finally { globalThis.fetch = real; }
+};
+
+test('pelacakan: pembayaran online vs manual dan token per sumber, per anggota', async () => {
+  await withFetch((url) => {
+    if (url.includes('payment_checkouts')) return url.includes('offset=0') ? [
+      { member_code: 'A', plan: 'imtihan', amount: 149000, paid_via: 'webhook', paid_at: '2026-11-20T00:00:00Z' },
+      { member_code: 'A', plan: 'token', amount: 100000, paid_via: 'admin', paid_at: '2026-12-01T00:00:00Z' },
+    ] : [];
+    if (url.includes('ai_token_ledger')) return url.includes('offset=0') ? [
+      { member_code: 'A', delta: 75000, reason: 'buy', ref: 'x' }, { member_code: 'B', delta: 5000, reason: 'admin:hadiah:ganti rugi', ref: null },
+      { member_code: 'B', delta: 2000, reason: 'free', ref: 'free:welcome' },
+    ] : [];
+    return [];
+  }, async () => {
+    const { map } = await buildTracking();
+    assert.deepEqual([map.A.paid, map.A.online, map.A.manual], [249000, 149000, 100000]);
+    assert.deepEqual(map.A.plans, ['Paket Imtihan', 'Paket Token']);
+    assert.equal(map.A.tok.buy, 75000);
+    assert.equal(map.B.paid, 0);
+    assert.deepEqual([map.B.tok.admin_gift, map.B.tok.free], [5000, 2000]);
+  });
+});
+
+test('catat pembayaran: menolak input tidak valid, mencatat tanpa token, melewati duplikat', async () => {
+  await withFetch((url) => {
+    if (url.includes('members?')) return url.includes('nama%40x.id') || url.includes('TQ-1') ? [{ code: 'TQ-1', name: 'Nama', email: 'nama@x.id' }] : [];
+    if (url.includes('payment_checkouts')) return url.includes('amount=eq.100000') ? [{ id: 1 }] : [];
+    return [];
+  }, async (posts) => {
+    const r = await recordPayments([
+      { target: 'nama@x.id', plan: 'imtihan', amount: 199000, date: '2026-11-25' },   // baru
+      { target: 'TQ-1', plan: 'token', amount: 100000, date: '2026-11-25' },          // duplikat
+      { target: 'tidak@ada.id', plan: 'imtihan', amount: 199000, date: '2026-11-25' }, // anggota tidak ada
+      { target: 'TQ-1', plan: 'entah', amount: 199000 },                                // paket salah
+      { target: 'TQ-1', plan: 'imtihan', amount: 50 },                                  // jumlah salah
+      { target: 'TQ-1', plan: 'imtihan', amount: 199000, date: '2999-01-01' },          // tanggal salah
+    ]);
+    assert.deepEqual(r.results.map(x => x.ok), [true, true, false, false, false, false]);
+    assert.equal(r.results[1].skipped, true);
+    assert.equal(r.success, 2); assert.equal(r.skipped, 1);
+    assert.equal(posts.length, 1);
+    assert.deepEqual([posts[0].plan, posts[0].amount, posts[0].paid_via, posts[0].member_code, posts[0].status], ['imtihan', 199000, 'admin', 'TQ-1', 'paid']);
+    assert.equal(posts[0].paid_at, '2026-11-25T12:00:00Z');
+    assert.ok(!('tokens' in posts[0]));
+  });
+});
