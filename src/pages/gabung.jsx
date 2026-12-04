@@ -96,13 +96,25 @@ const refillMeaning = (tokens, guide = {}) => {
   const talkhis = guide.talkhis ? Math.floor(tokens / guide.talkhis) : 0;
   return `≈ ${formatTokens(chats)} pesan tutor${talkhis >= 1 ? ` atau ${talkhis} talkhis` : ''}`;
 };
+/* Total token paket termasuk isi ulang bulan berikutnya (paling banyak), dan gambaran pemakaiannya dalam kegiatan nyata.
+   Angka kira-kira dari panduan token (ikut tarif fitur): potongan sebenarnya mengikuti panjang materi dan jawaban AI. */
+const packTotalTokens = (p) => (Number(p.tokens) || 0) + Math.max(0, (Number(p.months) || 1) - 1) * (Number(p.refill) || 0);
+const usageExamples = (p, guide = {}) => {
+  const total = packTotalTokens(p);
+  const chat = guide.chat || 200, gen = guide.generate || 1200, ocr = guide.ocr || 120, talkhis = guide.talkhis || 30000;
+  // "Pemakai sedang" menjelang imtihan: 4 muqarrar (baca 30 halaman scan + ringkasan + kuis + flashcard), 100 tanya tutor, 1 talkhis.
+  const medium = 4 * (30 * ocr + 3 * gen) + 100 * chat + talkhis;
+  return { total, chats: Math.floor(total / chat), makes: Math.floor(total / gen), talkhis: Math.floor(total / talkhis), medium, fitsMedium: total >= medium };
+};
 const tokenItems = (p, guide, withLibrary) => {
   const ex = tokenExamples(p.tokens, guide);
+  const use = usageExamples(p, guide);
   return [
     ...(withLibrary ? [['Semua isi paket Library — selamanya', true]] : []),
     [packMonthly(p) ? `${formatTokens(p.tokens)} token sekarang, lalu ${Number(p.months) - 1 === 1 ? 'bulan depan' : `${Number(p.months) - 1} bulan berikutnya`} diisi ulang jadi ${formatTokens(p.refill)}` : `${formatTokens(p.tokens)} token sekali, tanpa isi ulang bulanan`, true],
     ['Semua fitur AI Partner terbuka, tanpa batas harian', true],
-    [`Kira-kira ${formatTokens(ex.chat)} pesan tutor, atau ±${ex.liveHours} jam Live Caption`, true],
+    [`Cukup untuk ±${formatTokens(use.chats)} pesan tutor, atau ±${formatTokens(use.makes)} ringkasan/kuis/flashcard, atau ±${use.talkhis} talkhis muqarrar${packMonthly(p) ? ' (paling banyak, termasuk isi ulang bulan depan)' : ''}`, true],
+    ...(use.fitsMedium ? [[`Contoh pemakai sedang menjelang imtihan: 4 muqarrar (baca scan + ringkasan + kuis + flashcard) + 100 tanya tutor + 1 talkhis ≈ ${formatTokens(use.medium)} token`, true]] : []),
     ['Token tidak hangus — habis baru beli lagi', true],
     ['Sisa token selalu terlihat di AI Partner', true],
   ];
