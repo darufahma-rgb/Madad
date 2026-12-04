@@ -1,3 +1,4 @@
+import { fetchAnalyticsRows } from './analytics-rows.js';
 // Admin → Pemakaian AI: siapa yang memakai AI dan menghabiskan biaya, dari tabel ai_cost_log (satu baris per panggilan model).
 // Dihitung di server; browser admin hanya menerima ringkasan per member + aktivitas terbaru.
 import { sbConfig, sbHeaders } from './member.js';
@@ -8,7 +9,6 @@ import { getTokenConfig } from './tokens.js';
 
 const RANGES = { '1h': 3600e3, today: null, '24h': 86400e3, '7d': 7 * 86400e3, '30d': 30 * 86400e3 };
 const FEED_SIZE = 300;
-const MAX_ROWS = 50000;
 
 const get = async (path) => {
   const { url, key } = sbConfig();
@@ -18,14 +18,9 @@ const get = async (path) => {
 };
 
 const fetchAll = async (path) => {
-  const rows = [];
-  for (let offset = 0; offset < MAX_ROWS; offset += 1000) {
-    const page = await get(`${path}&limit=1000&offset=${offset}`);
-    if (!page) return offset ? rows : null;
-    rows.push(...page);
-    if (page.length < 1000) break;
-  }
-  return rows;
+  const result = await fetchAnalyticsRows(path, get);
+  if (result.incomplete) throw new Error('Data pemakaian AI terputus; muat ulang untuk angka lengkap.');
+  return result.missing ? null : result.rows;
 };
 
 // Awal hari ini menurut waktu Kairo (dianggap UTC+3; selisih satu jam saat musim dingin tidak masalah untuk tampilan admin).
@@ -37,9 +32,13 @@ const startOfTodayCairo = () => {
 // code: bila diisi, daftar aktivitas hanya berisi panggilan member itu (ringkasan tetap untuk semua orang).
 export async function buildAiUsage(range, code) {
   const r = Object.prototype.hasOwnProperty.call(RANGES, range) ? range : 'today';
-  const since = r === 'today' ? startOfTodayCairo() : new Date(Date.now() - RANGES[r]);
+  const now = new Date();
+  const calendarDays = r === '7d' ? 7 : r === '30d' ? 30 : null;
+  const since = calendarDays
+    ? new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - calendarDays + 1))
+    : r === 'today' ? startOfTodayCairo() : new Date(Date.now() - RANGES[r]);
   const rows = await fetchAll(
-    `ai_cost_log?select=id,at,member_code,kind,detail,model,cost_usd,tokens_in,tokens_out,estimated&at=gte.${since.toISOString()}&order=at.desc`);
+    `ai_cost_log?select=id,at,member_code,kind,detail,model,cost_usd,tokens_in,tokens_out,estimated&at=gte.${since.toISOString()}&order=at.desc,id.desc`);
   if (rows === null) return { error: 'Tabel ai_cost_log belum ada. Jalankan migrations/ai_cost_log.sql di Supabase.' };
 
   // Panggilan yang terputus tidak punya biaya pasti dari OpenRouter → hitung dari token × harga model.
@@ -154,6 +153,6 @@ export async function buildAiUsage(range, code) {
   return {
     range: r, since: since.toISOString(), generatedAt: nowIso,
     usdRate, total: round(total), calls: rows.length, users: top.filter(u => u.code !== 'ADMIN' && u.code !== 'system').length,
-    capped: rows.length >= MAX_ROWS, top, byFeature, pages, feed,
+    capped: false, top, byFeature, pages, feed,
   };
 }

@@ -1,3 +1,5 @@
+import { businessHealth } from './business-health.js';
+import { fetchAnalyticsRows } from './analytics-rows.js';
 import { tokensOn } from './tokens.js';
 import { computeActivation } from './activation.js';
 // Agregasi analitik admin: dihitung di server supaya browser admin tidak menerima baris mentah.
@@ -72,16 +74,12 @@ export const aiCostTable = async () => {
 
 const fetchAll = async (path) => {
   const { url, key } = sbConfig();
-  const rows = [];
-  for (let offset = 0; offset < 20000; offset += 1000) {
-    const sep = path.includes('?') ? '&' : '?';
-    const r = await fetch(`${url}/rest/v1/${path}${sep}limit=1000&offset=${offset}`, { headers: sbHeaders(key) });
-    if (!r.ok) return { rows, missing: true }; // tabel/kolom belum ada → dianggap kosong
-    const page = await r.json();
-    rows.push(...page);
-    if (page.length < 1000) break;
-  }
-  return { rows, missing: false };
+  const result = await fetchAnalyticsRows(path, async pagePath => {
+    const r = await fetch(`${url}/rest/v1/${pagePath}`, { headers: sbHeaders(key) });
+    return r.ok ? r.json() : null;
+  });
+  if (result.incomplete) throw new Error('Pengambilan data analitik terputus. Muat ulang; angka sebagian tidak ditampilkan.');
+  return result;
 };
 
 // Hari pertama biaya AI real tercatat (tabel ai_cost_log). null = belum ada / tabel belum dibuat.
@@ -150,7 +148,7 @@ export async function buildAdminAnalytics(days) {
     fetchAll(`ai_feedback?select=member_code,kind,rating,category,note,snippet,model,updated_at&updated_at=gte.${since}&order=updated_at.desc`),
     fetchAll(`payment_checkouts?select=paid_at,library_amount,ai_amount&status=eq.paid&paid_at=gte.${since}&order=paid_at.asc`),
     aiCostTable(),
-    fetchAll(`ai_cost_log?select=member_code,day,kind,model,cost_usd,tokens_in,tokens_out&day=gte.${prevFrom}`),
+    fetchAll(`ai_cost_log?select=member_code,day,kind,model,cost_usd,tokens_in,tokens_out&day=gte.${prevFrom}&day=lte.${to}&order=at.asc,id.asc`),
     firstCostDay(),
     tokensOn().catch(() => false),
     // Pembeli AI sepanjang masa (model token: paket token, Paket Imtihan/Rombongan, dan paket AI lama).
@@ -392,10 +390,11 @@ export async function buildAdminAnalytics(days) {
      (ID pengunjung acak); daftar, profil, coba AI dari members & user_profiles (pendaftar periode ini); mulai bayar &
      bayar dari payment_checkouts. Tiap tahap bisa berasal dari sumber berbeda, jadi ini corong per periode, bukan
      kohort yang dilacak orang per orang. */
-  const [fev, chk, prof] = await Promise.all([
+  const [fev, chk, prof, paidHistory] = await Promise.all([
     fetchAll(`funnel_events?select=event,detail,visitor&day=gte.${from}&day=lte.${to}`),
     fetchAll(`payment_checkouts?select=created_at,email,member_code,status&created_at=gte.${from}T00:00:00Z`),
     fetchAll('user_profiles?select=member_code,profile'),
+    fetchAll('payment_checkouts?select=id,member_code,amount,paid_at&status=eq.paid&order=paid_at.asc,id.asc'),
   ]);
   const uniqVisitors = (events) => new Set(fev.rows.filter(r => events.includes(r.event)).map(r => r.visitor)).size;
   const signups = m.filter(x => x.created_at && inRange(x.created_at, from, to));
@@ -410,6 +409,8 @@ export async function buildAdminAnalytics(days) {
   /* Aktivasi: dari akun baru di periode ini, siapa yang benar-benar sampai ke hasil pertama? Daftar yang macet dilengkapi
      kontak supaya bisa disapa langsung (dengan WA yang sudah dikumpulkan lewat pop-up komunitas). */
   const act = computeActivation(signups, sets.rows, costLog.rows);
+  const health = businessHealth({signups, costs: costLog.rows, payments: paidHistory.rows, from, to});
+  health.available = !costLog.missing && !paidHistory.missing;
   const funnel = {
     ready: !fev.missing,
     steps: [
@@ -433,5 +434,5 @@ export async function buildAdminAnalytics(days) {
     paywallBy: Object.fromEntries(Object.entries(paywallBy).map(([k, v]) => [k, v.size])),
   };
 
-  return { range: { days: span, from, to }, revenue, members: membersOut, ai: aiOut, library: libraryOut, quality: qualityOut, costTable: AI_COST_USD, funnel };
+  return { range: { days: span, from, to }, revenue, members: membersOut, ai: aiOut, library: libraryOut, quality: qualityOut, costTable: AI_COST_USD, funnel, health };
 }
