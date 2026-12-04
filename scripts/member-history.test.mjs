@@ -83,3 +83,25 @@ test('catat pembayaran: menolak input tidak valid, mencatat tanpa token, melewat
     assert.ok(!('tokens' in posts[0]));
   });
 });
+
+import { sourceOfMember, trackingFor } from '../api/_lib/member-history.js';
+test('sumber akses anggota: online > manual > trial > admin > belum tercatat; akun gratis tersendiri', () => {
+  assert.equal(sourceOfMember({ tier: 'free' }, { online: 1 }), 'free');
+  assert.equal(sourceOfMember({ tier: 'library' }, { online: 100, manual: 50 }), 'online');
+  assert.equal(sourceOfMember({ tier: 'library' }, { manual: 50 }), 'manual');
+  assert.equal(sourceOfMember({ tier: 'library', member_type: 'trial' }, {}), 'trial');
+  assert.equal(sourceOfMember({ tier: 'library' }, { tok: { admin_gift: 5 } }), 'admin');
+  assert.equal(sourceOfMember({ tier: 'library', notes: 'Library diberi admin · reward' }, undefined), 'admin');
+  assert.equal(sourceOfMember({ tier: 'library' }, undefined), 'legacy');
+});
+
+test('trackingFor: hanya anggota yang diminta, hasil disimpan sebentar', async () => {
+  let calls = 0;
+  await withFetch((url) => { calls++; if (url.includes('payment_checkouts')) return url.includes('offset=0') ? [{ member_code: 'A', plan: 'imtihan', amount: 199000, paid_via: 'webhook', paid_at: 'x' }] : []; return []; }, async () => {
+    const m1 = await trackingFor(['A', 'B', 'A']);
+    assert.equal(m1.A.paid, 199000);
+    const before = calls;
+    await trackingFor(['B', 'A']);          // daftar sama (urutan beda) → dari cache
+    assert.equal(calls, before);
+  });
+});

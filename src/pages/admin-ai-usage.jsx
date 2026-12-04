@@ -52,6 +52,50 @@ const Badge = ({ u }) => {
   );
 };
 
+const fmtN = (n) => Number(n || 0).toLocaleString('id-ID');
+const rp = (n) => `Rp${fmtN(n)}`;
+const SRC = {
+  online: ['💳 bayar online', 'bg-emerald-500/15 text-emerald-200 border-emerald-400/30'],
+  manual: ['🛒 bayar manual', 'bg-sky-500/15 text-sky-200 border-sky-400/30'],
+  admin: ['🎁 diberi admin · tanpa nominal', 'bg-amber-500/15 text-amber-200 border-amber-400/30'],
+  legacy: ['❓ pembayaran belum tercatat', 'bg-orange-500/15 text-orange-200 border-orange-400/30'],
+  trial: ['trial', 'bg-white/5 text-ink-muted border-white/10'],
+  free: ['akun gratis', 'bg-white/5 text-ink-muted border-white/10'],
+};
+const TOK_LABELS = { buy: 'dibeli', admin_sale: 'penjualan manual', admin_gift: 'hadiah admin', free: 'gratis', gift: 'hadiah Library', workshop: 'workshop', refill: 'isi ulang', convert: 'konversi' };
+
+// Siapa pemakai ini, apa yang dia bayar, dan token yang pernah dia dapat sejak awal sampai sisa sekarang.
+const UserDetail = ({ u }) => {
+  if (u.code === 'ADMIN' || u.code === 'system') return null;
+  const [srcLabel, srcCls] = SRC[u.src] || SRC.legacy;
+  const hasTokens = u.granted != null && u.tokens != null;
+  const used = hasTokens ? u.granted - u.tokens : null;
+  const parts = Object.entries(u.tokSrc || {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  return (
+    <div className="mt-1.5 space-y-1 text-[11px] leading-relaxed" data-user-detail>
+      <div className="text-ink-soft break-all">
+        {u.email || '—'} · {u.code}{u.wa ? ` · WA ${u.wa}` : ''}{u.since ? ` · gabung ${new Date(u.since).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className={`px-1.5 py-0.5 rounded-md border whitespace-nowrap ${srcCls}`}>{srcLabel}</span>
+        {u.paid > 0
+          ? <span className="text-ink-muted">Sudah bayar <b className="text-ink">{rp(u.paid)}</b>{u.plans?.length ? ` (${u.plans.join(', ')})` : ''}</span>
+          : <span className="text-ink-soft">belum ada pembayaran tercatat</span>}
+        <span className="text-ink-soft">· biaya AI di rentang ini ≈ <b className="text-ink-muted">{rp(u.costIdr)}</b></span>
+      </div>
+      {hasTokens && (
+        <div className="text-ink-muted" data-token-detail>
+          Token sejak awal <b className="text-ink">{fmtN(u.granted)}</b>
+          {parts.length > 0 && <span className="text-ink-soft"> ({parts.map(([k, v]) => `${TOK_LABELS[k] || k} ${fmtN(v)}`).join(' · ')})</span>}
+          {' → '}terpakai <b className="text-ink">{fmtN(used)}</b>{' → '}
+          sisa <b className={u.tokens < 0 ? 'text-rose-300' : u.tokens === 0 ? 'text-orange-300' : 'text-emerald-300'}>{fmtN(u.tokens)}</b>
+          {u.tokens < 0 && <span className="text-rose-300"> (minus: satu panggilan terakhir melebihi saldo)</span>}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const KindBar = ({ byKind, total }) => (
   <div className="flex h-1.5 rounded-full overflow-hidden bg-white/5 mt-1.5">
     {Object.entries(byKind).sort((a, b) => b[1] - a[1]).map(([k, v]) => (
@@ -224,9 +268,8 @@ const AdminAiUsage = () => {
                         <span className="text-sm text-ink truncate">{who(u)}</span>
                         <Badge u={u}/>
                       </div>
-                      <div className="text-[11px] text-ink-soft truncate">
-                        {u.email && u.name ? `${u.email} · ` : ''}{u.code} · {u.calls} panggilan · aktif {ago(u.lastAt)}
-                      </div>
+                      <div className="text-[11px] text-ink-soft">{u.calls} panggilan · aktif {ago(u.lastAt)}</div>
+                      <UserDetail u={u}/>
                     </div>
                     <div className="text-right">
                       <div className="text-sm font-semibold text-ink num">{usd(u.cost)}</div>
