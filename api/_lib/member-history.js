@@ -1,0 +1,133 @@
+/* Riwayat anggota untuk admin: dari mana tokennya, dan apa yang sudah dibayar (Admin → anggota → Riwayat).
+   Dua sumber: buku token (ai_token_ledger) dan tagihan lunas (payment_checkouts, termasuk penjualan manual lewat
+   "Beri akses" dengan paid_via = 'admin'). Tujuannya supaya admin tidak bingung: token ini dibeli, hadiah, atau gratis,
+   dan paketnya dibayar berapa. */
+import { sbConfig, sbHeaders } from './member.js';
+
+export const PLAN_LABELS = {
+  library: 'Library', library_ai: 'Library + AI Partner', ai: 'AI Partner', imtihan: 'Paket Imtihan', rombongan: 'Paket Rombongan',
+  talkhis_1: 'Talkhis 1 muqarrar', talkhis_3: 'Talkhis 3 muqarrar', token: 'Paket Token',
+};
+// Paket yang boleh dicatat sebagai penjualan manual (harus ada di daftar plan tabel payment_checkouts).
+export const MANUAL_PLANS = ['imtihan', 'library', 'library_ai', 'ai', 'token'];
+
+/* Alasan di buku token → kelompok yang mudah dipahami. Alasan admin ditulis 'admin', 'admin:hadiah:catatan' atau 'admin:jual:catatan'. */
+export const classifyLedger = (reason, delta = 0, ref = '') => {
+  const r = String(reason || '');
+  const note = (r.split(':').slice(2).join(':') || '').trim();
+  if (delta < 0 || r.startsWith('spend')) return { group: 'spend', label: 'Dipakai' + (r.includes(':') ? ` · ${r.split(':')[1]}` : '') };
+  if (r.startsWith('admin')) {
+    const kind = r.split(':')[1];
+    return kind === 'jual'
+      ? { group: 'admin_sale', label: 'Diberikan admin · penjualan manual', note }
+      : { group: 'admin_gift', label: 'Diberikan admin · hadiah/kompensasi', note };
+  }
+  if (r === 'buy') return { group: 'buy', label: 'Dibeli (online)' };
+  if (r === 'convert') return { group: 'convert', label: 'Konversi paket lama' };
+  if (r.startsWith('reset') || r.startsWith('month')) return { group: 'refill', label: 'Isi ulang bulanan' };
+  if (r === 'gift') return { group: 'gift', label: 'Hadiah Library' };
+  if (r === 'workshop') return { group: 'workshop', label: 'Token latihan workshop' };
+  if (r === 'free') return { group: 'free', label: ref === 'community:join' ? 'Gratis · gabung komunitas' : 'Gratis · token pendaftaran' };
+  return { group: 'other', label: r || 'Lainnya' };
+};
+
+const get = async (path) => {
+  const { url, key } = sbConfig();
+  const r = await fetch(`${url}/rest/v1/${path}`, { headers: sbHeaders(key) });
+  return r.ok ? r.json() : null;
+};
+
+export async function buildMemberHistory(code) {
+  const c = encodeURIComponent(String(code || '').slice(0, 40));
+  const [ledger, pays] = await Promise.all([
+    get(`ai_token_ledger?member_code=eq.${c}&select=id,delta,reason,ref,created_at&order=created_at.desc&limit=300`),
+    get(`payment_checkouts?member_code=eq.${c}&status=eq.paid&select=id,plan,amount,paid_at,paid_via,created_at&order=paid_at.desc&limit=100`),
+  ]);
+  const payments = (pays || []).map(p => ({
+    id: p.id, plan: p.plan, label: PLAN_LABELS[p.plan] || p.plan, amount: p.amount, at: p.paid_at || p.created_at,
+    via: p.paid_via === 'admin' ? 'Manual (dicatat admin)' : 'Online (Mayar)',
+  }));
+  const totals = {};
+  const rows = (ledger || []).map(x => {
+    const k = classifyLedger(x.reason, x.delta, x.ref);
+    totals[k.group] = (totals[k.group] || 0) + x.delta;
+    return { id: x.id, at: x.created_at, delta: x.delta, ...k };
+  });
+  return {
+    code, payments, paidTotal: payments.reduce((n, p) => n + (p.amount || 0), 0),
+    totals, tokens: rows.slice(0, 120), ledgerMissing: ledger === null, paymentsMissing: pays === null,
+  };
+}
+
+const fetchAll = async (path) => {
+  const rows = [];
+  for (let offset = 0; offset < 100000; offset += 1000) {
+    const page = await get(`${path}&limit=1000&offset=${offset}`);
+    if (page === null) return offset ? rows : null;
+    rows.push(...page);
+    if (page.length < 1000) break;
+  }
+  return rows;
+};
+
+/* Ringkasan pelacakan untuk SEMUA anggota (tabel admin): pembayaran lunas dan token yang masuk, per anggota.
+   { [kode]: { paid, online, manual, plans: [paket...], last, tok: { buy, admin_gift, admin_sale, free, ... } } } */
+export async function buildTracking() {
+  const [pays, grants] = await Promise.all([
+    fetchAll('payment_checkouts?status=eq.paid&member_code=not.is.null&select=member_code,plan,amount,paid_via,paid_at&order=paid_at.asc'),
+    fetchAll('ai_token_ledger?delta=gt.0&select=member_code,delta,reason,ref'),
+  ]);
+  const map = {};
+  const of = (code) => (map[code] ||= { paid: 0, online: 0, manual: 0, plans: [], last: null, tok: {} });
+  for (const p of pays || []) {
+    const m = of(p.member_code);
+    m.paid += p.amount || 0;
+    if (p.paid_via === 'admin') m.manual += p.amount || 0; else m.online += p.amount || 0;
+    const label = PLAN_LABELS[p.plan] || p.plan;
+    if (!m.plans.includes(label)) m.plans.push(label);
+    if (!m.last || (p.paid_at || '') > m.last) m.last = p.paid_at;
+  }
+  for (const g of grants || []) {
+    const k = classifyLedger(g.reason, g.delta, g.ref).group;
+    const m = of(g.member_code);
+    m.tok[k] = (m.tok[k] || 0) + g.delta;
+  }
+  return { map, paymentsMissing: pays === null, ledgerMissing: grants === null };
+}
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const sbPost = async (path, body) => {
+  const { url, key } = sbConfig();
+  return fetch(`${url}/rest/v1/${path}`, { method: 'POST', headers: sbHeaders(key, { Prefer: 'return=minimal' }), body: JSON.stringify(body) });
+};
+
+/* Catat pembayaran yang sudah terjadi (lewat WA/transfer, atau member lama) TANPA menambah token.
+   entries: [{ target (email atau kode), plan, amount, date? (YYYY-MM-DD), note? }]. Mengembalikan hasil per baris.
+   Aman diulang: pembayaran yang sama (anggota + paket + jumlah + tanggal) dilewati. */
+export async function recordPayments(entries) {
+  const results = [];
+  for (const raw of (Array.isArray(entries) ? entries : []).slice(0, 300)) {
+    const target = String(raw?.target || '').trim();
+    const plan = String(raw?.plan || '');
+    const amount = Number(raw?.amount);
+    const date = raw?.date ? String(raw.date) : new Date().toISOString().slice(0, 10);
+    const out = { target, plan, amount };
+    if (!target) { results.push({ ...out, ok: false, error: 'Email/kode kosong' }); continue; }
+    if (!MANUAL_PLANS.includes(plan)) { results.push({ ...out, ok: false, error: 'Paket tidak dikenal' }); continue; }
+    if (!(Number.isInteger(amount) && amount >= 1000 && amount <= 100000000)) { results.push({ ...out, ok: false, error: 'Jumlah tidak valid (minimal Rp1.000)' }); continue; }
+    if (!DATE_RE.test(date) || Date.parse(date) > Date.now() + 86400000 || Date.parse(date) < Date.parse('2019-01-01')) { results.push({ ...out, ok: false, error: 'Tanggal tidak valid (YYYY-MM-DD)' }); continue; }
+    const isEmail = target.includes('@');
+    const filter = isEmail ? `email=eq.${encodeURIComponent(target.toLowerCase())}` : `code=eq.${encodeURIComponent(target.toUpperCase())}`;
+    const member = (await get(`members?${filter}&select=code,name,email&limit=1`))?.[0];
+    if (!member) { results.push({ ...out, ok: false, error: 'Anggota tidak ditemukan' }); continue; }
+    const paidAt = `${date}T12:00:00Z`;
+    const dup = await get(`payment_checkouts?member_code=eq.${encodeURIComponent(member.code)}&plan=eq.${plan}&amount=eq.${amount}&paid_via=eq.admin&paid_at=eq.${encodeURIComponent(paidAt)}&select=id&limit=1`);
+    if (dup?.length) { results.push({ ...out, ok: true, code: member.code, name: member.name, skipped: true }); continue; }
+    const r = await sbPost('payment_checkouts', {
+      plan, amount, library_amount: plan === 'library' ? amount : 0, ai_amount: plan === 'library' ? 0 : amount,
+      email: member.email || '', name: member.name || null, member_code: member.code, status: 'paid', paid_via: 'admin', paid_at: paidAt,
+    });
+    results.push(r.ok ? { ...out, ok: true, code: member.code, name: member.name } : { ...out, ok: false, error: `Gagal menyimpan (${r.status})` });
+  }
+  return { results, total: results.length, success: results.filter(r => r.ok).length, skipped: results.filter(r => r.skipped).length };
+}

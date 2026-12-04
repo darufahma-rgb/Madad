@@ -7,6 +7,7 @@ import { MODEL_SETTING_KEYS, isValidModelId } from './_lib/models.js';
 import { newActivationPin, PIN_TTL_DAYS } from './_lib/pin.js';
 import { buildAdminAnalytics } from './_lib/analytics.js';
 import { buildAiUsage } from './_lib/ai-usage.js';
+import { buildMemberHistory, buildTracking, recordPayments, MANUAL_PLANS } from './_lib/member-history.js';
 import { parseAiPrice, extendAi, probeMayarQris } from './_lib/payments.js';
 import { newMemberCode } from './_lib/member.js';
 import { parseTokenConfig, clearTokenCache, tokensOn, grantTokens } from './_lib/tokens.js';
@@ -106,7 +107,7 @@ const normalizeGrantTargets = (input) => {
    target = email Google atau kode member. Email yang belum terdaftar dibuatkan akun — aktif saat pemiliknya
    login Google dengan email itu (resolveMember menautkan lewat email). aiDays: angka hari, 0 = tanpa batas,
    null = tidak memberi AI. Perpanjangan AI dihitung dari tanggal habis kalau masih aktif. */
-async function grantAccess(url, key, { target, library, aiDays, tokens, note }) {
+async function grantAccess(url, key, { target, library, aiDays, tokens, note, kind, paid, plan }) {
   const raw = String(target || '').trim();
   const email = raw.toLowerCase();
   const byEmail = EMAIL_RE.test(email);
@@ -122,6 +123,12 @@ async function grantAccess(url, key, { target, library, aiDays, tokens, note }) 
   if (giveAi && !(Number.isInteger(days) && days >= 0 && days <= 3650)) return { ok: false, error: 'Durasi AI tidak valid' };
   if (!library && !giveAi && !giveTokens) return { ok: false, error: tokenModel ? 'Pilih minimal satu: Library atau token AI' : 'Pilih minimal satu akses: Library atau AI Study Partner' };
   const why = String(note || '').trim().slice(0, 120);
+  /* Jenis pemberian: 'jual' = penjualan manual (dibayar di luar sistem, dicatat sebagai tagihan lunas), selain itu hadiah/kompensasi.
+     Keduanya ditandai di buku token supaya jelas mana token yang dibeli dan mana yang diberi. */
+  const sale = kind === 'jual';
+  const paidAmount = sale ? Number(paid) : 0;
+  if (sale && !(Number.isInteger(paidAmount) && paidAmount >= 1000 && paidAmount <= 100000000)) return { ok: false, error: 'Isi jumlah yang dibayar (minimal Rp1.000) untuk penjualan manual' };
+  if (sale && !MANUAL_PLANS.includes(plan)) return { ok: false, error: 'Pilih paket yang dibeli' };
 
   const fields = 'code,name,email,status,tier,auth_user_id';
   const found = await sbRequest(url, key, 'GET', `members?${byEmail ? `email=eq.${encodeURIComponent(email)}` : `code=eq.${encodeURIComponent(code)}`}&select=${fields}&limit=1`, null);
@@ -169,12 +176,22 @@ async function grantAccess(url, key, { target, library, aiDays, tokens, note }) 
   }
   let tokenBalance = null;
   if (giveTokens) {
-    const st = await grantTokens(member.code, amount, 'admin', null);
+    const st = await grantTokens(member.code, amount, `admin:${sale ? 'jual' : 'hadiah'}${why ? `:${why}` : ''}`.slice(0, 60), null);
     if (!st || st.missing) return { ok: false, error: 'Library tersimpan, tapi token gagal ditambahkan', code: member.code };
     tokenBalance = st.balance;
   }
+  let recorded = false;
+  if (sale) {
+    // Catat sebagai tagihan lunas supaya muncul di riwayat anggota dan pemasukan (paid_via 'admin' = dicatat manual).
+    const r = await sbRequest(url, key, 'POST', 'payment_checkouts', {
+      plan, amount: paidAmount, library_amount: plan === 'library' ? paidAmount : 0, ai_amount: plan === 'library' ? 0 : paidAmount,
+      email: member.email || email || '', name: member.name || null, member_code: member.code, status: 'paid', paid_via: 'admin',
+      paid_at: new Date().toISOString(),
+    }, 'return=minimal');
+    recorded = r.status < 400;
+  }
   return {
-    ok: true, code: member.code, name: member.name, email: member.email || email || null,
+    ok: true, code: member.code, name: member.name, email: member.email || email || null, kind: sale ? 'jual' : 'hadiah', paid: sale ? paidAmount : null, paymentRecorded: sale ? recorded : null,
     created, linked: !!member.auth_user_id, library: library || member.tier !== 'free', aiUntil,
     tokens: giveTokens ? amount : null, tokenBalance,
   };
@@ -293,7 +310,7 @@ export default async function handler(req, res) {
       }
     } else if (action === 'grant-access') {
       const g = JSON.parse(body || '{}');
-      const out = await grantAccess(supabaseUrl, serviceKey, { target: g.target, library: !!g.library, aiDays: g.aiDays, tokens: g.tokens, note: g.note });
+      const out = await grantAccess(supabaseUrl, serviceKey, { target: g.target, library: !!g.library, aiDays: g.aiDays, tokens: g.tokens, note: g.note, kind: g.kind, paid: g.paid, plan: g.plan });
       if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }
       result = { status: 200, data: out };
     } else if (action === 'grant-access-bulk') {
@@ -302,7 +319,7 @@ export default async function handler(req, res) {
       if (!targets.length) { res.status(400).json({ ok: false, error: 'Isi minimal satu email atau kode member' }); return; }
       const results = [];
       for (const target of targets) {
-        const out = await grantAccess(supabaseUrl, serviceKey, { target, library: !!g.library, aiDays: g.aiDays, tokens: g.tokens, note: g.note });
+        const out = await grantAccess(supabaseUrl, serviceKey, { target, library: !!g.library, aiDays: g.aiDays, tokens: g.tokens, note: g.note, kind: g.kind, paid: g.paid, plan: g.plan });
         results.push(out.ok ? { target, ok: true, ...out } : { target, ok: false, error: out.error });
       }
       result = { status: 200, data: { results, total: results.length, success: results.filter(r => r.ok).length } };
@@ -315,6 +332,15 @@ export default async function handler(req, res) {
       const out = await handleEmailAdmin(action, JSON.parse(body || '{}'));
       if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }
       result = { status: 200, data: out.data };
+    } else if (action === 'members-tracking') {
+      result = { status: 200, data: await buildTracking() };
+    } else if (action === 'record-payments') {
+      const p = JSON.parse(body || '{}');
+      result = { status: 200, data: await recordPayments(p.entries) };
+    } else if (action === 'member-history') {
+      const p = JSON.parse(body || '{}');
+      if (!/^[A-Za-z0-9-]{3,40}$/.test(String(p.code || ''))) { res.status(400).json({ ok: false, error: 'Kode member tidak valid' }); return; }
+      result = { status: 200, data: await buildMemberHistory(p.code) };
     } else if (action === 'ai-usage') {
       const p = JSON.parse(body || '{}');
       const out = await buildAiUsage(p.range, p.code);

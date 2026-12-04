@@ -1071,8 +1071,21 @@ const TOKEN_FILTERS = [
   { value: 'token_habis',  label: 'Token habis',         color: 'var(--a-amber, #f97316)', test: (m) => m.tokens !== null && m.tokens <= 0 && m.tier !== 'free' },
   { value: 'isi_ulang',    label: 'Member lama (isi ulang bulanan)', color: 'var(--a-violet, #a78bfa)', test: (m, ai) => !!ai?.__sch?.[m.code] },
 ];
+/* Dari mana akses anggota ini? Dihitung dari tagihan lunas dan buku token (members-tracking) + catatan akun.
+   online = ada pembayaran Mayar; manual = pembayaran dicatat admin; admin = diberi admin tanpa nominal; legacy = member lama
+   yang pembayarannya belum tercatat sama sekali; trial = akses trial; free = akun gratis. */
+const sourceOf = (m, map) => {
+  if (m.tier === 'free') return 'free';
+  const t = map?.[m.code];
+  if (t?.online > 0) return 'online';
+  if (t?.manual > 0) return 'manual';
+  if (m.member_type === 'trial') return 'trial';
+  if (t?.tok?.admin_gift || t?.tok?.admin_sale || /admin/i.test(m.notes || '')) return 'admin';
+  return 'legacy';
+};
 const matchesMemberFilter = (m, value, ai) => {
   if (value === 'semua') return true;
+  if (String(value).startsWith('trk_')) return !!ai?.__trk && sourceOf(m, ai.__trk) === value.slice(4);
   if (value === 'belum_email') return needsEmail(m);
   if (value === 'akun_gratis') return m.tier === 'free';
   const plan = (ai?.__sch ? TOKEN_FILTERS : PLAN_FILTERS).find(p => p.value === value);
@@ -1244,7 +1257,10 @@ const AdminMembers = () => {
   const [deleting,   setDeleting]   = useState(false);
   const [aiIndex,    setAiIndex]    = useState({});
   const [aiError,    setAiError]    = useState(null);
+  const [trk,        setTrk]        = useState(null);   // pelacakan pembayaran & token per anggota (members-tracking)
+  const [bulkPayOpen, setBulkPayOpen] = useState(false);
   const toast = useToast();
+  const loadTracking = () => adminMembersAPI('members-tracking').then(setTrk).catch(() => setTrk(null));
 
   // Model token: jadwal isi ulang bulanan member lama ({ [kode]: { target, cycle, cycles, nextResetAt, endsAt } }).
   const tokenMode = useTokenMode();
@@ -1284,6 +1300,7 @@ const AdminMembers = () => {
     setLoading(true);
     setError(null);
     loadAiSubs();
+    loadTracking();
     try {
       const data = await adminGetAllMembers();
       setMembers(data);
@@ -1357,7 +1374,7 @@ const AdminMembers = () => {
   };
 
   // Model token: filter memakai saldo token & jadwal isi ulang, bukan langganan AI per hari.
-  const filterCtx = tokenMode ? { ...aiIndex, __sch: schedules } : aiIndex;
+  const filterCtx = { ...(tokenMode ? { ...aiIndex, __sch: schedules } : aiIndex), __trk: trk?.map || null };
   const filtered = members.filter(m => {
     const q = search.toLowerCase();
     const matchSearch = !search ||
@@ -1443,6 +1460,34 @@ const AdminMembers = () => {
             </button>
           );
         })}
+      </div>
+      {/* Pelacakan: dari mana akses & pembayaran tiap anggota */}
+      <div className="mb-3" data-tracking>
+        <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+          <div className="text-xs text-ink-soft">Pelacakan pembayaran{trk?.paymentsMissing ? " · tabel pembayaran belum terbaca" : ""}</div>
+          <button onClick={() => setBulkPayOpen(o => !o)} className="text-xs text-emerald-300 hover:text-emerald-200 underline">Catat pembayaran massal</button>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {[
+            { value: 'trk_online', label: '💳 Bayar online', hint: 'tercatat di Mayar', color: '#3ecf8e' },
+            { value: 'trk_manual', label: '🛒 Dicatat manual', hint: 'bayar WA/transfer, ada nominal', color: '#60a5fa' },
+            { value: 'trk_admin',  label: '🎁 Diberi admin', hint: 'belum ada nominal', color: '#f59e0b' },
+            { value: 'trk_legacy', label: '❓ Belum tercatat', hint: 'member lama / bayar di luar sistem', color: '#f97316' },
+          ].map(s => {
+            const count = trk ? members.filter(m => matchesMemberFilter(m, s.value, filterCtx)).length : "–";
+            const on = filterType === s.value;
+            return (
+              <button key={s.value} onClick={() => setFilterType(on ? 'semua' : s.value)} data-trk={s.value}
+                className="text-left rounded-xl px-4 py-3 transition-colors"
+                style={{ background: on ? `${s.color}18` : 'rgba(var(--fg, 255,255,255),0.03)', border: `1px solid ${on ? s.color : s.color + '33'}` }}>
+                <div style={{ fontSize: 22, fontWeight: 800, color: s.color, lineHeight: 1 }}>{count}</div>
+                <div className="text-xs text-ink mt-1 font-medium">{s.label}</div>
+                <div className="text-[10px] text-ink-soft">{s.hint}</div>
+              </button>
+            );
+          })}
+        </div>
+        {bulkPayOpen && <BulkPaymentPanel onClose={() => setBulkPayOpen(false)} onDone={() => { loadTracking(); }}/>}
       </div>
       {aiError && (
         <div className="text-xs text-rose-400 mb-3">Data AI Partner gagal dimuat ({aiError}). Kolom AI Partner mungkin tidak lengkap — coba Refresh.</div>
@@ -1608,7 +1653,7 @@ const AdminMembers = () => {
                         : <span className="text-[11px] text-ink-soft italic">belum aktivasi</span>}
                   </td>
                   <td className="px-4 py-3.5">
-                    <PlanBadges member={m} ai={aiIndex[m.code]} tokenMode={tokenMode} schedule={schedules[m.code]}/>
+                    <PlanBadges member={m} ai={aiIndex[m.code]} tokenMode={tokenMode} schedule={schedules[m.code]} trk={trk}/>
                   </td>
                   <td className="px-4 py-3.5">
                     <StatusPill status={m.status}/>
@@ -1664,7 +1709,7 @@ const TokenBadges = ({ member, schedule, pill }) => {
   );
 };
 
-const PlanBadges = ({ member, ai, tokenMode, schedule }) => {
+const PlanBadges = ({ member, ai, tokenMode, schedule, trk }) => {
   const pill = (color, text, title) => (
     <span title={title} style={{ fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 99, background: `${color}1f`, color, border: `1px solid ${color}44`, whiteSpace: 'nowrap' }}>{text}</span>
   );
@@ -1675,6 +1720,16 @@ const PlanBadges = ({ member, ai, tokenMode, schedule }) => {
         : member.tier === 'free'
           ? pill('#60a5fa', 'Gratis')
           : pill('#888888', 'Library nonaktif')}
+      {trk && (() => {
+        const src = sourceOf(member, trk.map), t = trk.map[member.code];
+        const rp = (n) => `Rp${Number(n || 0).toLocaleString("id-ID")}`;
+        if (src === 'online') return pill('#3ecf8e', `💳 ${rp(t.online)} online`, `Pembayaran online (Mayar): ${(t.plans || []).join(', ')}`);
+        if (src === 'manual') return pill('#3ecf8e', `🛒 ${rp(t.manual)} manual`, `Pembayaran dicatat admin: ${(t.plans || []).join(', ')}`);
+        if (src === 'admin') return pill('#f59e0b', '🎁 diberi admin · tanpa nominal', 'Akses/token diberi admin dan belum ada nominal pembayaran. Buka menu ⋮ → Riwayat bayar & token untuk mencatatnya.');
+        if (src === 'trial') return pill('#9497a9', 'trial', 'Akses trial');
+        if (src === 'legacy') return pill('#f59e0b', '❓ pembayaran belum tercatat', 'Member berbayar tanpa catatan pembayaran (kemungkinan member lama / dibayar di luar sistem). Catat lewat menu ⋮ → Riwayat bayar & token.');
+        return null;
+      })()}
       {tokenMode ? <TokenBadges member={member} schedule={schedule} pill={pill}/> : ai?.active
         ? pill('#3ecf8e', `✨ AI ${ai.unlimited ? 'tanpa batas' : `s/d ${formatShortDate(ai.expiresAt)}`}`)
         : ai?.lastExpired
@@ -1935,13 +1990,16 @@ const GrantAccessModal = ({ open, onClose, members = [], initialTarget = "", onD
   const tokenMode = useTokenMode();
   const [tokens, setTokens] = useState(5000);
   const [note, setNote] = useState("");
+  const [kind, setKind] = useState("hadiah");   // hadiah (tidak bayar) | jual (penjualan manual, dicatat sebagai pembayaran)
+  const [plan, setPlan] = useState("imtihan");
+  const [paid, setPaid] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
 
   useEffect(() => {
     if (!open) return;
-    setTarget(initialTarget); setLibrary(true); setAi(true); setDays(30); setTokens(5000); setNote(""); setError(""); setResult(null);
+    setTarget(initialTarget); setLibrary(true); setAi(true); setDays(30); setTokens(5000); setNote(""); setKind("hadiah"); setPlan("imtihan"); setPaid(""); setError(""); setResult(null);
   }, [open, initialTarget]);
 
   const targets = useMemo(() => parseGrantTargets(target), [target]);
@@ -1956,9 +2014,12 @@ const GrantAccessModal = ({ open, onClose, members = [], initialTarget = "", onD
     if (!targets.length || busy) return;
     setBusy(true); setError("");
     try {
-      const payload = tokenMode
-        ? { library, tokens: ai && Number(tokens) > 0 ? Number(tokens) : null, note }
-        : { library, aiDays: ai ? days : null, note };
+      const payload = {
+        ...(tokenMode
+          ? { library, tokens: ai && Number(tokens) > 0 ? Number(tokens) : null, note }
+          : { library, aiDays: ai ? days : null, note }),
+        kind, ...(kind === "jual" ? { plan, paid: Number(paid) } : {}),
+      };
       const data = targets.length === 1
         ? await adminMembersAPI("grant-access", null, null, { ...payload, target: targets[0] })
         : await adminMembersAPI("grant-access-bulk", null, null, { ...payload, targets });
@@ -2114,6 +2175,34 @@ const GrantAccessModal = ({ open, onClose, members = [], initialTarget = "", onD
             </div>
             )}
 
+            <div className="card-glass p-3.5" data-grant-kind>
+              <div className="text-xs text-ink-muted mb-2">Ini pemberian apa?</div>
+              <div className="grid grid-cols-2 gap-2">
+                {[["hadiah", "🎁 Hadiah / kompensasi", "Tidak bayar: reward, ganti rugi, tim"], ["jual", "🛒 Penjualan manual", "Dibayar lewat WA / transfer"]].map(([id, label, hint]) => (
+                  <button type="button" key={id} onClick={() => setKind(id)} data-kind={id}
+                    className={`text-left rounded-xl border px-3 py-2.5 ${kind === id ? "border-emerald-500/50 bg-emerald-500/12" : "border-white/10 hover:border-white/25"}`}>
+                    <div className="text-sm text-ink">{label}</div><div className="text-[11px] text-ink-soft">{hint}</div>
+                  </button>
+                ))}
+              </div>
+              {kind === "jual" && (
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[11px] text-ink-soft block mb-1">Paket yang dibeli</label>
+                    <select value={plan} onChange={e => setPlan(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-ink outline-none">
+                      <option value="imtihan">Paket Imtihan</option><option value="token">Paket Token</option><option value="library">Library saja</option><option value="library_ai">Library + AI Partner</option><option value="ai">AI Partner</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-ink-soft block mb-1">Dibayar (Rp){targets.length > 1 ? " per orang" : ""}</label>
+                    <input inputMode="numeric" value={paid} onChange={e => setPaid(e.target.value.replace(/[^\d]/g, "").slice(0, 9))} placeholder="mis. 199000" data-paid
+                      className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-ink outline-none font-mono focus:border-emerald-500/45"/>
+                  </div>
+                  <p className="col-span-2 text-[11px] text-ink-soft">Dicatat sebagai pembayaran lunas (masuk ke riwayat anggota dan laporan pemasukan). Token dan Library tetap diatur di atas.</p>
+                </div>
+              )}
+            </div>
+
             <div>
               <label className="text-xs text-ink-muted block mb-1">Catatan (opsional)</label>
               <input value={note} onChange={e => setNote(e.target.value)} placeholder="mis. bayar via WA, reward, kolaborasi"
@@ -2121,10 +2210,153 @@ const GrantAccessModal = ({ open, onClose, members = [], initialTarget = "", onD
             </div>
 
             {error && <div className="text-xs text-rose-400">{error}</div>}
-            <button type="submit" disabled={busy || !targets.length || (!library && !ai) || (tokenMode && ai && !library && !(Number(tokens) > 0))} className="btn btn-primary w-full text-sm py-3">
+            <button type="submit" disabled={busy || !targets.length || (!library && !ai) || (tokenMode && ai && !library && !(Number(tokens) > 0)) || (kind === "jual" && !(Number(paid) >= 1000))} className="btn btn-primary w-full text-sm py-3">
               {busy ? "Memproses…" : targets.length > 1 ? `Beri akses ke ${targets.length} target` : "Beri akses"}
             </button>
           </form>
+        )}
+      </div>
+    </Modal>
+  );
+};
+
+/* Catat pembayaran yang sudah terjadi tanpa menambah token: satu baris per pembayaran, "email atau kode, paket, jumlah, tanggal".
+   Bisa ditempel langsung dari spreadsheet (pemisah koma, titik koma, atau tab). Paket: imtihan, token, library, library_ai, ai. */
+const PLAN_ALIASES = { imtihan: 'imtihan', 'paket imtihan': 'imtihan', token: 'token', 'paket token': 'token', library: 'library', lib: 'library', library_ai: 'library_ai', 'library+ai': 'library_ai', 'library + ai': 'library_ai', ai: 'ai', 'ai partner': 'ai' };
+const parsePaymentLines = (text) => String(text || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(line => {
+  const [target, planRaw, amountRaw, date] = line.split(/[\t;,]/).map(s => s.trim());
+  return { target, plan: PLAN_ALIASES[String(planRaw || "").toLowerCase()] || planRaw, amount: Number(String(amountRaw || "").replace(/[^\d]/g, "")), ...(date ? { date } : {}) };
+});
+const BulkPaymentPanel = ({ onClose, onDone }) => {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [out, setOut] = useState(null);
+  const [error, setError] = useState("");
+  const entries = useMemo(() => parsePaymentLines(text), [text]);
+  const submit = async () => {
+    if (!entries.length || busy) return;
+    setBusy(true); setError("");
+    try { const d = await adminMembersAPI("record-payments", null, null, { entries }); setOut(d); onDone && onDone(); }
+    catch (e) { setError(e.message); }
+    setBusy(false);
+  };
+  return (
+    <div className="card-glass p-4 mt-3" data-bulk-pay>
+      <div className="flex items-center justify-between mb-1">
+        <div className="text-sm text-ink font-medium">Catat pembayaran massal</div>
+        <button onClick={onClose} className="text-xs text-ink-soft hover:text-ink">Tutup</button>
+      </div>
+      <p className="text-[11px] text-ink-soft mb-2">Satu baris per pembayaran: <span className="font-mono text-ink-muted">email atau kode, paket, jumlah, tanggal</span>. Tanggal boleh dikosongkan (hari ini), format 2026-11-25. Paket: imtihan, token, library, library_ai, ai. Ini hanya mencatat pembayaran, <b>token tidak ditambah</b>. Baris yang sama tidak tercatat dua kali.</p>
+      <textarea value={text} onChange={e => { setText(e.target.value); setOut(null); }} rows={5} data-bulk-text
+        placeholder={"abghy013@gmail.com, imtihan, 199000, 2026-12-02\nMSR-AB12-CD34, library, 100000"}
+        className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-ink outline-none font-mono resize-y focus:border-emerald-500/45"/>
+      <div className="flex items-center gap-3 mt-2">
+        <button onClick={submit} disabled={busy || !entries.length} className="btn btn-primary text-xs px-4 py-2 disabled:opacity-50" data-bulk-submit>{busy ? "Mencatat…" : `Catat ${entries.length} pembayaran`}</button>
+        {error && <span className="text-xs text-rose-400">{error}</span>}
+      </div>
+      {out && (
+        <div className="mt-3 text-xs" data-bulk-result>
+          <div className="text-emerald-300 mb-1">{out.success} dari {out.total} tercatat{out.skipped ? ` (${out.skipped} sudah ada sebelumnya)` : ""}.</div>
+          {out.results.filter(r => !r.ok).map((r, i) => <div key={i} className="text-rose-300">{r.target || "(kosong)"}: {r.error}</div>)}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* Riwayat anggota: apa yang sudah dibayar dan dari mana tokennya (dibeli / hadiah admin / penjualan manual / gratis). */
+const HISTORY_GROUPS = [
+  ["buy", "🛒 Dibeli online", "text-emerald-300"], ["admin_sale", "🛒 Penjualan manual (admin)", "text-emerald-300"],
+  ["admin_gift", "🎁 Hadiah / kompensasi admin", "text-gold-300"], ["free", "🆓 Gratis & komunitas", "text-sky-300"],
+  ["gift", "🎁 Hadiah Library", "text-gold-300"], ["workshop", "🎓 Token workshop", "text-sky-300"],
+  ["refill", "🔄 Isi ulang bulanan", "text-ink"], ["convert", "♻️ Konversi paket lama", "text-ink"], ["spend", "➖ Sudah dipakai", "text-rose-300"],
+];
+const MemberHistoryModal = ({ member, onClose, onReload }) => {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [form, setForm] = useState({ plan: "imtihan", amount: "", date: new Date().toISOString().slice(0, 10) });
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState("");
+  const load = () => adminMembersAPI("member-history", member.code).then(setData).catch(e => setError(e.message));
+  useEffect(() => { load(); }, [member.code]);
+  const record = async () => {
+    if (saving) return;
+    setSaving(true); setSaved(""); setError("");
+    try {
+      const d = await adminMembersAPI("record-payments", null, null, { entries: [{ target: member.code, plan: form.plan, amount: Number(form.amount), date: form.date }] });
+      const r = d.results[0];
+      if (!r.ok) setError(r.error); else { setSaved(r.skipped ? "Pembayaran ini sudah tercatat sebelumnya." : "Pembayaran tercatat."); setForm(f => ({ ...f, amount: "" })); await load(); onReload && onReload(); }
+    } catch (e) { setError(e.message); }
+    setSaving(false);
+  };
+  const fmtN = (n) => Number(n || 0).toLocaleString("id-ID");
+  const rp = (n) => `Rp${fmtN(n)}`;
+  const day = (iso) => iso ? new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "";
+  return (
+    <Modal open onClose={onClose} size="md">
+      <div className="p-6" data-member-history>
+        <div className="flex items-center justify-between mb-1">
+          <h2 className="font-display text-xl font-semibold text-ink">Riwayat {member.name || member.code}</h2>
+          <button onClick={onClose} className="w-8 h-8 rounded-lg text-ink-muted hover:bg-white/5 flex items-center justify-center"><Icon name="x" className="w-4 h-4"/></button>
+        </div>
+        <div className="text-xs text-ink-soft mb-4">{member.email || member.code} · saldo token {member.tokens == null ? "—" : fmtN(member.tokens)}</div>
+        {error && <div className="text-sm text-rose-300">{error}</div>}
+        {!data && !error && <div className="text-sm text-ink-muted">Memuat…</div>}
+        {data && (
+          <div className="space-y-5">
+            <section>
+              <div className="flex items-baseline justify-between mb-2">
+                <h3 className="text-sm font-semibold text-ink">Pembayaran</h3>
+                <span className="text-sm text-emerald-300 num" data-paid-total>Total {rp(data.paidTotal)}</span>
+              </div>
+              {data.paymentsMissing && <p className="text-xs text-amber-300">Tabel pembayaran belum bisa dibaca.</p>}
+              {!data.payments.length && !data.paymentsMissing && <p className="text-xs text-ink-muted">Belum ada pembayaran tercatat. Kalau dia sudah bayar lewat WA/transfer, catat lewat Beri akses → Penjualan manual.</p>}
+              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 mb-3" data-record-payment>
+                <div className="text-[11px] text-ink-soft mb-2">Catat pembayaran (tanpa menambah token)</div>
+                <div className="grid grid-cols-3 gap-2">
+                  <select value={form.plan} onChange={e => setForm(f => ({ ...f, plan: e.target.value }))} className="bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-ink outline-none">
+                    <option value="imtihan">Paket Imtihan</option><option value="token">Paket Token</option><option value="library">Library</option><option value="library_ai">Library + AI</option><option value="ai">AI Partner</option>
+                  </select>
+                  <input inputMode="numeric" value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value.replace(/[^\d]/g, "").slice(0, 9) }))} placeholder="Rp dibayar" data-record-amount
+                    className="bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-ink outline-none font-mono"/>
+                  <input type="date" value={form.date} max={new Date().toISOString().slice(0, 10)} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} className="bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-ink outline-none"/>
+                </div>
+                <div className="flex items-center gap-3 mt-2">
+                  <button onClick={record} disabled={saving || !(Number(form.amount) >= 1000)} className="btn btn-primary text-xs px-3 py-1.5 disabled:opacity-50" data-record-submit>{saving ? "Mencatat…" : "Catat"}</button>
+                  {saved && <span className="text-xs text-emerald-300">{saved}</span>}
+                </div>
+              </div>
+              <div className="divide-y divide-white/5">
+                {data.payments.map(p => (
+                  <div key={p.id} className="py-2 flex items-start justify-between gap-3 text-sm">
+                    <div><div className="text-ink">{p.label}</div><div className="text-[11px] text-ink-soft">{day(p.at)} · {p.via}</div></div>
+                    <div className="text-ink num flex-shrink-0">{rp(p.amount)}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+            <section>
+              <h3 className="text-sm font-semibold text-ink mb-2">Asal token</h3>
+              <div className="grid grid-cols-2 gap-2 mb-3">
+                {HISTORY_GROUPS.filter(([g]) => data.totals[g]).map(([g, label, tone]) => (
+                  <div key={g} className="rounded-xl bg-white/[0.04] border border-white/8 px-3 py-2">
+                    <div className="text-[11px] text-ink-soft">{label}</div>
+                    <div className={`text-sm font-semibold num ${tone}`}>{data.totals[g] > 0 ? "+" : ""}{fmtN(data.totals[g])}</div>
+                  </div>
+                ))}
+              </div>
+              {!data.tokens.length && <p className="text-xs text-ink-muted">Belum ada catatan token.</p>}
+              <div className="divide-y divide-white/5 max-h-72 overflow-y-auto">
+                {data.tokens.filter(t => t.group !== "spend").map(t => (
+                  <div key={t.id} className="py-2 flex items-start justify-between gap-3 text-sm">
+                    <div className="min-w-0"><div className="text-ink">{t.label}</div><div className="text-[11px] text-ink-soft">{day(t.at)}{t.note ? ` · ${t.note}` : ""}</div></div>
+                    <div className="text-emerald-300 num flex-shrink-0">+{fmtN(t.delta)}</div>
+                  </div>
+                ))}
+              </div>
+              <p className="text-[11px] text-ink-soft mt-2">Pemakaian harian tidak dirinci di sini; totalnya ada di kotak "Sudah dipakai". Detail per panggilan ada di Pemakaian AI.</p>
+            </section>
+          </div>
         )}
       </div>
     </Modal>
@@ -2137,6 +2369,7 @@ const MemberActions = ({ member, updateMember, onDelete, onReload, members }) =>
   const [showEdit, setShowEdit] = useState(false);
   const [showPin, setShowPin] = useState(false);
   const [showGrant, setShowGrant] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const toast = useToast();
   const btnRef = useRef(null);
   const [pos, setPos] = useState(null);
@@ -2190,6 +2423,9 @@ const MemberActions = ({ member, updateMember, onDelete, onReload, members }) =>
             <button onClick={() => { setShowGrant(true); close(); }} className={`${item} text-emerald-300`}>
               <Icon name="crown" className="w-3.5 h-3.5"/> Beri akses…
             </button>
+            <button onClick={() => { setShowHistory(true); close(); }} className={`${item} text-ink`} data-open-history>
+              <Icon name="list" className="w-3.5 h-3.5 text-ink-soft"/> Riwayat bayar & token
+            </button>
             <div className="my-1 h-px bg-line"/>
             {member.status !== "disabled" && (
               <button onClick={() => { updateMember(member.code, { status: "disabled" }); toast.push("Member disabled"); close(); }} className={`${item} text-ink`}>Disable</button>
@@ -2223,6 +2459,7 @@ const MemberActions = ({ member, updateMember, onDelete, onReload, members }) =>
           {showProfile && <MemberProfileModal member={member} onClose={() => setShowProfile(false)}/>}
           {showEdit && <EditMemberModal member={member} onClose={() => setShowEdit(false)} onSave={updateMember}/>}
           {showPin && <PinModal member={member} onClose={() => setShowPin(false)}/>}
+          {showHistory && <MemberHistoryModal member={member} onClose={() => setShowHistory(false)} onReload={onReload}/>}
           <GrantAccessModal open={showGrant} onClose={() => setShowGrant(false)} members={members || []}
             initialTarget={member.email || member.code} onDone={onReload}/>
         </>,

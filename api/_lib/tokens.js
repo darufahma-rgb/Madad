@@ -406,7 +406,7 @@ export const tokenNews = async (code) => {
     const r = await fetch(`${url}/rest/v1/ai_token_ledger?member_code=eq.${encodeURIComponent(code)}&delta=gt.0&created_at=gte.${since}&select=id,ref,reason,delta,created_at&order=created_at.desc&limit=10`, { headers: sbHeaders(key) });
     const rows = r.ok ? await r.json() : [];
     return (Array.isArray(rows) ? rows : [])
-      .filter(x => NEWS_REASONS.includes(x.reason) || String(x.reason).startsWith('reset:') || String(x.reason).startsWith('month:'))
+      .filter(x => NEWS_REASONS.includes(x.reason) || String(x.reason).startsWith('admin') || String(x.reason).startsWith('reset:') || String(x.reason).startsWith('month:'))
       .map(x => ({ id: x.ref || `ledger:${x.id}`, reason: x.reason, amount: x.delta, at: x.created_at }));
   } catch { return []; }
 };
