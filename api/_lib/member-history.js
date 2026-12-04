@@ -72,11 +72,7 @@ const fetchAll = async (path) => {
 
 /* Ringkasan pelacakan untuk SEMUA anggota (tabel admin): pembayaran lunas dan token yang masuk, per anggota.
    { [kode]: { paid, online, manual, plans: [paket...], last, tok: { buy, admin_gift, admin_sale, free, ... } } } */
-export async function buildTracking() {
-  const [pays, grants] = await Promise.all([
-    fetchAll('payment_checkouts?status=eq.paid&member_code=not.is.null&select=member_code,plan,amount,paid_via,paid_at&order=paid_at.asc'),
-    fetchAll('ai_token_ledger?delta=gt.0&select=member_code,delta,reason,ref'),
-  ]);
+const aggregate = (pays, grants) => {
   const map = {};
   const of = (code) => (map[code] ||= { paid: 0, online: 0, manual: 0, plans: [], last: null, tok: {} });
   for (const p of pays || []) {
@@ -92,8 +88,47 @@ export async function buildTracking() {
     const m = of(g.member_code);
     m.tok[k] = (m.tok[k] || 0) + g.delta;
   }
-  return { map, paymentsMissing: pays === null, ledgerMissing: grants === null };
+  return map;
+};
+
+export async function buildTracking() {
+  const [pays, grants] = await Promise.all([
+    fetchAll('payment_checkouts?status=eq.paid&member_code=not.is.null&select=member_code,plan,amount,paid_via,paid_at&order=paid_at.asc'),
+    fetchAll('ai_token_ledger?delta=gt.0&select=member_code,delta,reason,ref'),
+  ]);
+  return { map: aggregate(pays, grants), paymentsMissing: pays === null, ledgerMissing: grants === null };
 }
+
+// Sama seperti buildTracking tapi hanya untuk sebagian anggota (laporan Pemakaian AI). Hasil disimpan sebentar supaya
+// penyegaran otomatis tiap 15 detik tidak mengulang kueri yang sama.
+let trackCache = { at: 0, key: '', map: {} };
+export async function trackingFor(codes) {
+  const list = [...new Set((codes || []).filter(Boolean))].sort();
+  const key = list.join(',');
+  if (key && trackCache.key === key && Date.now() - trackCache.at < 60000) return trackCache.map;
+  const pays = [], grants = [];
+  for (let i = 0; i < list.length; i += 60) {
+    const inList = list.slice(i, i + 60).map(c => `"${String(c).replace(/"/g, '')}"`).join(',');
+    const [p, g] = await Promise.all([
+      fetchAll(`payment_checkouts?status=eq.paid&member_code=in.(${inList})&select=member_code,plan,amount,paid_via,paid_at`),
+      fetchAll(`ai_token_ledger?delta=gt.0&member_code=in.(${inList})&select=member_code,delta,reason,ref`),
+    ]);
+    pays.push(...(p || [])); grants.push(...(g || []));
+  }
+  const map = aggregate(pays, grants);
+  trackCache = { at: Date.now(), key, map };
+  return map;
+}
+
+/* Dari mana akses anggota ini? (sama dengan lencana di tabel Member Access.) m: { tier, member_type, notes }, t: hasil aggregate. */
+export const sourceOfMember = (m, t) => {
+  if (m?.tier === 'free') return 'free';
+  if (t?.online > 0) return 'online';
+  if (t?.manual > 0) return 'manual';
+  if (m?.member_type === 'trial') return 'trial';
+  if (t?.tok?.admin_gift || t?.tok?.admin_sale || /admin/i.test(m?.notes || '')) return 'admin';
+  return 'legacy';
+};
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const sbPost = async (path, body) => {

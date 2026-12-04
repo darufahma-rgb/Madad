@@ -3,6 +3,8 @@
 import { sbConfig, sbHeaders } from './member.js';
 import { modelPrices, priceOf } from './analytics.js';
 import { FEATURES } from './features.js';
+import { trackingFor, sourceOfMember } from './member-history.js';
+import { getTokenConfig } from './tokens.js';
 
 const RANGES = { '1h': 3600e3, today: null, '24h': 86400e3, '7d': 7 * 86400e3, '30d': 30 * 86400e3 };
 const FEED_SIZE = 300;
@@ -81,18 +83,32 @@ export async function buildAiUsage(range, code) {
     const list = codes.slice(i, i + 80).map(c => `"${String(c).replace(/"/g, '')}"`).join(',');
     const [members, subs, imtihan] = await Promise.all([
       // ai_tokens: saldo token (model token); kalau kolomnya belum ada, ambil tanpa saldo.
-      get(`members?select=code,name,email,tier,member_type,ai_tokens&code=in.(${list})`).then(r => r ?? get(`members?select=code,name,email,tier,member_type&code=in.(${list})`)),
+      get(`members?select=code,name,email,whatsapp,created_at,notes,tier,member_type,ai_tokens,ai_tokens_granted&code=in.(${list})`)
+        .then(r => r ?? get(`members?select=code,name,email,whatsapp,created_at,notes,tier,member_type,ai_tokens&code=in.(${list})`))
+        .then(r => r ?? get(`members?select=code,name,email,tier,member_type&code=in.(${list})`)),
       get(`ai_subscriptions?select=member_code,expires_at,status&member_code=in.(${list})&status=eq.active`),
       get(`payment_checkouts?select=member_code&plan=eq.imtihan&status=eq.paid&member_code=in.(${list})&paid_at=gte.${new Date(Date.now() - 120 * 86400e3).toISOString()}`),
     ]);
-    for (const m of members || []) info[m.code] = { name: m.name || '', email: m.email || '', tier: m.tier || 'library', trial: m.member_type === 'trial', tokens: m.ai_tokens ?? null };
+    for (const m of members || []) info[m.code] = { name: m.name || '', email: m.email || '', wa: m.whatsapp || '', since: m.created_at || null, notes: m.notes || '', memberType: m.member_type || '', tier: m.tier || 'library', trial: m.member_type === 'trial', tokens: m.ai_tokens ?? null, granted: m.ai_tokens_granted ?? null };
     for (const s of subs || []) if (!s.expires_at || s.expires_at > nowIso) (info[s.member_code] ||= {}).ai = true;
     for (const p of imtihan || []) (info[p.member_code] ||= {}).imtihan = true;
   }
 
+  // Siapa mereka sebenarnya: pembayaran & asal token tiap pemakai (dari tagihan lunas dan buku token), serta kurs untuk biaya dalam rupiah.
+  const trk = await trackingFor(codes).catch(() => ({}));
+  const usdRate = (await getTokenConfig().catch(() => null))?.usdRate || 16500;
+  const profile = (u) => {
+    const i = info[u.code] || {}, t = trk[u.code] || {};
+    return {
+      src: sourceOfMember({ tier: i.tier, member_type: i.memberType, notes: i.notes }, t),
+      paid: t.paid || 0, paidOnline: t.online || 0, paidManual: t.manual || 0, plans: t.plans || [], tokSrc: t.tok || {},
+      costIdr: Math.round(u.cost * usdRate),
+    };
+  };
+
   const round = (n) => +n.toFixed(5);
   const top = [...users.values()]
-    .map(u => ({ ...u, ...(info[u.code] || {}), cost: round(u.cost), byKind: Object.fromEntries(Object.entries(u.byKind).map(([k, v]) => [k, round(v)])) }))
+    .map(u => ({ ...u, ...(info[u.code] || {}), ...profile(u), cost: round(u.cost), byKind: Object.fromEntries(Object.entries(u.byKind).map(([k, v]) => [k, round(v)])) }))
     .sort((a, b) => b.cost - a.cost);
 
   // Laporan per fitur: berapa orang dan siapa saja yang memakainya (8 teratas per fitur; sisanya dihitung di jumlah).
@@ -137,7 +153,7 @@ export async function buildAiUsage(range, code) {
 
   return {
     range: r, since: since.toISOString(), generatedAt: nowIso,
-    total: round(total), calls: rows.length, users: top.filter(u => u.code !== 'ADMIN' && u.code !== 'system').length,
+    usdRate, total: round(total), calls: rows.length, users: top.filter(u => u.code !== 'ADMIN' && u.code !== 'system').length,
     capped: rows.length >= MAX_ROWS, top, byFeature, pages, feed,
   };
 }
