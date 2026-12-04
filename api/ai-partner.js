@@ -18,6 +18,7 @@ import { handleTalkhis } from './_lib/ai-partner/talkhis.js';
 import { runLiveCaption, liveHear, liveTranslate } from './_lib/ai-partner/live-caption.js';
 import { handleBattleStory, handleBattleHalaqah } from './_lib/ai-partner/battle-story.js';
 import { handleBattleQuiz } from './_lib/ai-partner/battle-quiz.js';
+import { tasykilIntegrity, terjemahCheck, cleanOcrText } from './_lib/ai-partner/quality.js';
 import { ocrCacheKey, lookupOcrPages, storeOcrPage, handleOcrCache } from './_lib/ai-partner/ocr-cache.js';
 import { withAiContext } from './_lib/ai-cost.js';
 import { tokensOn, getTokenConfig, tokenState, grantTokens, ensureGrants, tokenNews, tokenGuide, legacySchedules } from './_lib/tokens.js';
@@ -517,7 +518,7 @@ async function handleOcr(ctx, body, res) {
   }
 
   // Halaman kitab yang padat bisa >3000 karakter Arab (±1 token/karakter) → beri ruang, dan laporkan bila tetap terpotong.
-  const { text: teks, truncated } = await requestAI({
+  const { text: rawText, truncated } = await requestAI({
     model: (await resolveModels()).vision,
     maxTokens: 6000,
     temperature: 0,
@@ -529,11 +530,15 @@ async function handleOcr(ctx, body, res) {
       ],
     }],
   });
-  if (teks.includes('FOTO_TIDAK_TERBACA')) {
+  if (rawText.includes('FOTO_TIDAK_TERBACA')) {
     return res.status(200).json({ ok: false, error: 'Foto tidak memuat teks yang terbaca. Coba foto lebih jelas.' });
   }
-  if (cacheKey && !truncated) await storeOcrPage(ctx.code, cacheKey, teks);
-  return res.status(200).json({ ok: true, teks, truncated: !!truncated });
+  // Buang kalimat pembuka/pagar kode dan potong pengulangan tanpa ujung (model macet); halaman yang macet ditandai "mungkin terpotong".
+  const { text: teks, looped } = cleanOcrText(rawText);
+  if (!teks) return res.status(200).json({ ok: false, error: 'Foto tidak memuat teks yang terbaca. Coba foto lebih jelas.' });
+  const incomplete = !!truncated || looped;
+  if (cacheKey && !incomplete) await storeOcrPage(ctx.code, cacheKey, teks);
+  return res.status(200).json({ ok: true, teks, truncated: incomplete });
 }
 
 // Sisa jatah baca foto/halaman scan, supaya wizard membaca PDF scan sebanyak jatahnya saja
@@ -1201,11 +1206,27 @@ async function handleAnalyze(ctx, body, res) {
   if (mode === 'irab') {
     output = cleanIrab(await callAIJson({ system: IRAB_PROMPT, messages: [{ role: 'user', content: text }], maxTokens: 3000, temperature: 0.1, model, thinking: TASK_THINKING.arabic }));
     if (!output) throw new Error('AI gagal menganalisis teks');
+    // Teks bertanda harakat di hasil harus teks yang sama dengan yang dipilih pengguna; bila berbeda, jangan diam-diam disajikan.
+    const same = tasykilIntegrity(text, output.teks);
+    if (!same.ok) output.catatan = `⚠ Teks pada hasil berbeda dari teks yang kamu pilih (${same.why}). Periksa dulu sebelum dipakai, atau tekan "Analisis ulang".${output.catatan ? `\n${output.catatan}` : ''}`;
   } else if (mode === 'terjemah') {
-    output = (await callAI({ system: TERJEMAH_PROMPT, messages: [{ role: 'user', content: text }], maxTokens: 5000, temperature: 0.1, model })).trim();
-    if (!output) throw new Error('AI gagal menerjemahkan teks');
+    const ask = (extra = '') => callAI({ system: TERJEMAH_PROMPT + extra, messages: [{ role: 'user', content: text }], maxTokens: 5000, temperature: 0.1, model }).then(s => s.trim());
+    output = await ask();
+    let check = terjemahCheck(text, output);
+    if (!check.ok) { // sekali ulang dengan teguran; hasil yang tetap tidak wajar tidak disimpan
+      output = await ask(`\nPERHATIAN: jawaban sebelumnya ditolak (${check.why}). Tulis terjemah Indonesia lengkap dari SELURUH teks, tanpa menyalin teks Arab dan tanpa menambah penjelasan.`);
+      check = terjemahCheck(text, output);
+    }
+    if (!check.ok) return res.status(200).json({ ok: false, error: 'Terjemah otomatis belum memuaskan untuk teks ini, jadi tidak ditampilkan. Coba lagi, atau pecah paragraf jadi lebih pendek.' });
   } else {
-    output = (await callAI({ system: TASYKIL_PROMPT, messages: [{ role: 'user', content: text }], maxTokens: 6000, temperature: 0, model })).trim();
+    const ask = (extra = '') => callAI({ system: TASYKIL_PROMPT + extra, messages: [{ role: 'user', content: text }], maxTokens: 6000, temperature: 0, model }).then(s => s.trim());
+    output = await ask();
+    let check = tasykilIntegrity(text, output);
+    if (!check.ok) { // harakat tidak boleh mengubah isi: ulangi sekali, lalu tolak daripada menampilkan teks yang berubah
+      output = await ask(`\nPERHATIAN: jawaban sebelumnya ditolak (${check.why}). Salin SELURUH teks huruf demi huruf, tanpa menghilangkan, mengganti, atau menerjemahkan apa pun; yang boleh ditambahkan hanya harakat.`);
+      check = tasykilIntegrity(text, output);
+    }
+    if (!check.ok) return res.status(200).json({ ok: false, error: 'Harakat otomatis mengubah isi teks (kata hilang atau berganti), jadi hasilnya tidak ditampilkan. Coba paragraf yang lebih pendek.' });
   }
 
   const kept = refresh ? analyses.filter(a => !(a.mode === mode && a.input === text)) : analyses;
