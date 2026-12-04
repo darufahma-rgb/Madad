@@ -1,4 +1,5 @@
 import { tokensOn } from './tokens.js';
+import { computeActivation } from './activation.js';
 // Agregasi analitik admin: dihitung di server supaya browser admin tidak menerima baris mentah.
 import { sbConfig, sbHeaders } from './member.js';
 import { readSettings } from './settings.js';
@@ -103,7 +104,7 @@ const countRows = async (path) => {
 
 // Kolom tambahan datang dari migrasi terpisah (ai_partner_v2, free_tier); pakai yang tersedia saja.
 const fetchMembers = async () => {
-  const base = 'members?select=code,name,email,status,created_at,last_login,auth_user_id';
+  const base = 'members?select=code,name,email,whatsapp,status,created_at,last_login,auth_user_id';
   for (const extra of [',ai_trial_set_id,tier,free_started_at,ai_tokens,ai_tokens_granted', ',ai_trial_set_id,tier,free_started_at', ',ai_trial_set_id', '']) {
     const result = await fetchAll(base + extra);
     if (!result.missing) return result;
@@ -406,6 +407,9 @@ export async function buildAdminAnalytics(days) {
     if (r.event !== 'paywall') continue;
     (paywallBy[r.detail || 'lainnya'] ||= new Set()).add(r.visitor);
   }
+  /* Aktivasi: dari akun baru di periode ini, siapa yang benar-benar sampai ke hasil pertama? Daftar yang macet dilengkapi
+     kontak supaya bisa disapa langsung (dengan WA yang sudah dikumpulkan lewat pop-up komunitas). */
+  const act = computeActivation(signups, sets.rows, costLog.rows);
   const funnel = {
     ready: !fev.missing,
     steps: [
@@ -413,11 +417,14 @@ export async function buildAdminAnalytics(days) {
       { id: 'signup',    label: 'Daftar akun',           n: signups.length,                                 src: 'members' },
       { id: 'onboarded', label: 'Isi profil belajar',    n: signups.filter(x => onboardedCodes.has(x.code)).length, src: 'members' },
       { id: 'tried_ai',  label: 'Coba AI Partner',       n: signups.filter(x => x.ai_trial_set_id).length,  src: 'members' },
+      { id: 'made_set',  label: 'Mengunggah materi',     n: act.madeSet, src: 'members' },
+      { id: 'ai_result', label: 'Mendapat hasil AI',     n: act.gotResult, src: 'members' },
       { id: 'paywall',   label: 'Kena batas gratis',     n: uniqVisitors(['paywall']),                       src: 'events' },
       { id: 'view_join', label: 'Lihat paket',           n: uniqVisitors(['view_gabung', 'view_join']),      src: 'events' },
       { id: 'checkout',  label: 'Mulai bayar',           n: new Set(chkRows.map(buyerKey)).size,             src: 'checkouts' },
       { id: 'paid',      label: 'Bayar',                 n: new Set(chkRows.filter(c => c.status === 'paid').map(buyerKey)).size, src: 'checkouts' },
     ],
+    stuck: act.stuck, stuckTotal: act.stuckTotal,
     clickPay: uniqVisitors(['click_pay']),
     // Arena Imtihan sebagai corong: pemain, yang membagikan ke WA, dan yang membuka paket dari layar lulus.
     arena: Object.fromEntries(['play', 'share', 'cta', 'ai_partner'].map(d => [d, new Set(fev.rows.filter(r => r.event === 'arena' && r.detail === d).map(r => r.visitor)).size])),

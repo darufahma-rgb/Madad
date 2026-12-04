@@ -107,7 +107,10 @@ const normalizeGrantTargets = (input) => {
    target = email Google atau kode member. Email yang belum terdaftar dibuatkan akun — aktif saat pemiliknya
    login Google dengan email itu (resolveMember menautkan lewat email). aiDays: angka hari, 0 = tanpa batas,
    null = tidak memberi AI. Perpanjangan AI dihitung dari tanggal habis kalau masih aktif. */
-async function grantAccess(url, key, { target, library, aiDays, tokens, note, kind, paid, plan }) {
+async function grantAccess(url, key, { target, library: libraryRaw, aiDays, tokens, note, kind, paid, plan }) {
+  // Paket yang sudah termasuk Library (Imtihan, Library, Library + AI) selalu membuka Library, walau kotaknya lupa dicentang:
+  // pembeli yang sudah bayar tapi tetap berstatus gratis adalah sumber komplain "sudah bayar tapi tidak bisa".
+  const library = !!libraryRaw || (kind === 'jual' && ['imtihan', 'library', 'library_ai'].includes(plan));
   const raw = String(target || '').trim();
   const email = raw.toLowerCase();
   const byEmail = EMAIL_RE.test(email);

@@ -785,6 +785,30 @@ const FunnelSection = ({ funnel }) => {
           </div>
         </Panel>
       </div>
+      <div className="mt-4">
+        {(funnel.stuck || []).length > 0 && (
+          <Panel title={`Akun baru yang belum sampai hasil pertama (${funnel.stuckTotal})`} >
+            <p className="text-[11px] text-ink-soft mb-2">Daftar di periode ini tapi belum ada panggilan AI sama sekali. Sapa mereka lewat WhatsApp: tanya apa yang bikin bingung, lalu tawarkan bantuan.</p>
+            <div className="divide-y divide-white/5 max-h-80 overflow-y-auto">
+              {funnel.stuck.map(u => {
+                const wa = String(u.wa || "").replace(/\D/g, "");
+                const msg = `Assalamu'alaikum ${String(u.name || "").split(" ")[0]}, saya dari Talqeeh. Lihat kamu sudah daftar tapi belum sempat coba. Ada yang bikin bingung atau kendala waktu unggah materi? Kalau mau, saya bantu langsung ya.`;
+                return (
+                  <div key={u.code} className="py-2 flex items-center justify-between gap-3 text-xs">
+                    <div className="min-w-0">
+                      <div className="text-ink truncate">{u.name || u.email || u.code}</div>
+                      <div className="text-ink-soft truncate">{u.stage} · daftar {new Date(u.at).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}{u.email ? ` · ${u.email}` : ""}</div>
+                    </div>
+                    {wa
+                      ? <a href={`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost text-xs px-3 py-1.5 flex-shrink-0">Sapa via WA</a>
+                      : <span className="text-ink-soft flex-shrink-0">belum ada WA</span>}
+                  </div>
+                );
+              })}
+            </div>
+          </Panel>
+        )}
+      </div>
     </Section>
   );
 };
