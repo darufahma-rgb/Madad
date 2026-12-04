@@ -33,11 +33,13 @@ export const DEFAULT_TOKENS = {
     { id: 't100', name: "Paket Muraja'ah", price: 100000, tokens: 35000, months: 1, refill: 0 },
     { id: 't199', name: 'Paket Imtihan', price: 199000, tokens: 75000, months: 2, refill: 35000 },
   ],
-  // Tambahan token (add-on): paket kecil untuk member yang SUDAH punya Library, tanpa Library di dalamnya.
-  // Per token sengaja sedikit lebih mahal daripada paket besar supaya paket besar tetap paling hemat.
+  /* Isi ulang token untuk member yang SUDAH punya Library, tanpa Library di dalamnya. Dimulai dari Rp60.000.
+     Per token lebih murah makin besar; ukuran terbesar cukup untuk dua talkhis (±30.000 token masing-masing). Tetap dijaga
+     lebih mahal per token daripada pembeli paket baru setelah dikurangi nilai Library (Rp63.000), dan margin kasus terburuk ≥ 40%. */
   addons: [
-    { id: 'a25', name: 'Tambahan Kecil', price: 25000, tokens: 7500 },
-    { id: 'a50', name: 'Tambahan Besar', price: 50000, tokens: 16000 },
+    { id: 'r60',  name: 'Isi Ulang Ringan', price: 60000,  tokens: 35000 },
+    { id: 'r115', name: 'Isi Ulang Sedang', price: 115000, tokens: 75000 },
+    { id: 'r199', name: 'Isi Ulang Besar',  price: 199000, tokens: 140000 },
   ],
   // Nama penawaran "gratis" di halaman Paket.
   freeName: 'Coba Gratis',
@@ -95,7 +97,7 @@ export const parseTokenConfig = (raw) => {
   const pick = (group, min = 0, max = 10000000) => Object.fromEntries(Object.keys(d[group]).map(k => [k, int(o?.[group]?.[k], min, max) ?? d[group][k]]));
   const name = (v, fallback) => String(v ?? '').replace(/[<>]/g, '').trim().slice(0, 40) || fallback;
   const list = (raw, max, withMonths) => (Array.isArray(raw) ? raw : []).map((p, i) => {
-    const label = withMonths ? 'Paket' : 'Tambahan';
+    const label = withMonths ? 'Paket' : 'Isi ulang';
     const tokens = int(p?.tokens, 1, 10000000), price = int(p?.price, 5000, 5000000);
     const id = String(p?.id || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12);
     if (!(tokens && price && id)) return null;

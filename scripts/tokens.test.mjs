@@ -28,13 +28,18 @@ test('tambahan token (add-on): bawaan, dimatikan, id tidak boleh sama dengan pak
   assert.deepEqual(parseTokenConfig({}).addons, DEFAULT_TOKENS.addons);
   assert.deepEqual(parseTokenConfig({ addons: [] }).addons, []);
   assert.deepEqual(parseTokenConfig({ addons: [{ id: 't100', price: 20000, tokens: 5000 }, { id: 'a10', price: 10000, tokens: 2500 }, { id: 'x', price: '', tokens: 1 }] }).addons,
-    [{ id: 'a10', name: 'Tambahan 2', price: 10000, tokens: 2500 }]);
+    [{ id: 'a10', name: 'Isi ulang 2', price: 10000, tokens: 2500 }]);
   for (const a of DEFAULT_TOKENS.addons) {
     assert.ok(saleMargin({ price: a.price, tokens: a.tokens }).percent >= 40, `add-on ${a.id} terlalu tipis`);
-    // Per token tidak lebih murah daripada paket besar.
-    const best = Math.max(...DEFAULT_TOKENS.packs.map(p => p.tokens / p.price));
-    assert.ok(a.tokens / a.price <= best, `add-on ${a.id} lebih murah per token daripada paket besar`);
+    // Per token tidak lebih murah daripada pembeli paket baru setelah dikurangi nilai Library (Rp63.000) yang sudah dimiliki penambah.
+    const best = Math.max(...DEFAULT_TOKENS.packs.map(p => p.tokens / (p.price - 63000)));
+    assert.ok(a.tokens / a.price <= best, `isi ulang ${a.id} lebih murah per token daripada paket baru`);
   }
+  // Mulai dari Rp60.000, makin besar makin hemat per token, dan yang terbesar cukup untuk dua talkhis (±30.000 token).
+  const ladder = [...DEFAULT_TOKENS.addons].sort((a, b) => a.price - b.price);
+  assert.equal(ladder[0].price, 60000);
+  for (let i = 1; i < ladder.length; i++) assert.ok(ladder[i].price / ladder[i].tokens < ladder[i - 1].price / ladder[i - 1].tokens, 'harga per token harus turun');
+  assert.ok(ladder[ladder.length - 1].tokens >= 2 * 30000);
 });
 
 test('token dipotong sebesar biaya asli, dibulatkan ke atas', () => {

@@ -97,9 +97,9 @@ const ToolbarActions = ({ actions }) => {
 
 const useKurasahSave = () => {
   const toast = useToast();
-  return (title, body, tags) => {
+  return (title, body, tags, setId) => {
     try {
-      saveToKurasah(title, body, tags);
+      saveToKurasah(title, body, tags, setId);
       toast.push('Tersimpan di Kurasah');
     } catch {
       toast.push('Gagal menyimpan ke Kurasah');
@@ -559,7 +559,7 @@ const SummaryTab = ({ set, setSet, access, askTutor, goTo }) => {
           : <Pill>{SUMMARY_LANG_OPTIONS.find(o => o.id === (set.summary_lang || 'id'))?.label}</Pill>}
         <ToolbarActions actions={[
           { icon: 'copy', label: 'Salin', onClick: () => navigator.clipboard?.writeText(set.summary) },
-          { icon: 'bookmark', label: 'Simpan ke Kurasah', onClick: () => saveKurasah(`Ringkasan — ${set.title}`, set.summary, ['ringkasan']) },
+          { icon: 'bookmark', label: 'Simpan ke Kurasah', onClick: () => saveKurasah(`Ringkasan — ${set.title}`, set.summary, ['ringkasan'], set.id) },
         ]}/>
       </div>
       <MissingTranslationNote md={set.summary} lang={set.summary_lang} busy={busy} onRetry={access.tier === 'pro' ? () => start('id+ar') : null}/>
@@ -819,7 +819,7 @@ const MindmapTab = ({ set, setSet, access, askTutor }) => {
           <ToolbarActions actions={[
             view === 'map' && { icon: 'chevronDown', label: 'Buka semua', onClick: expandAll },
             view === 'map' && { icon: 'chevronUp', label: 'Tutup semua', onClick: collapseAll },
-            { icon: 'bookmark', label: 'Simpan ke Kurasah', onClick: () => saveKurasah(`Peta konsep — ${set.title}`, mindmapToMarkdown(root), ['peta-konsep']) },
+            { icon: 'bookmark', label: 'Simpan ke Kurasah', onClick: () => saveKurasah(`Peta konsep — ${set.title}`, mindmapToMarkdown(root), ['peta-konsep'], set.id) },
             { icon: 'refresh', label: 'Buat ulang', onClick: () => generate(), disabled: busy },
           ]}/>
         </div>
@@ -1040,7 +1040,7 @@ const IrabModal = ({ set, setSet, text, onClose }) => {
               </div>
             )}
             <IrabResult result={result} onAddCard={addCard} setId={set.id} model={model}
-              onSaveKurasah={() => saveKurasah(`I'rab — ${result.teks.slice(0, 40)}`, irabToMarkdown(result), ['irab'])}/>
+              onSaveKurasah={() => saveKurasah(`I'rab — ${result.teks.slice(0, 40)}`, irabToMarkdown(result), ['irab'], set.id)}/>
           </>
         )}
       </div>
@@ -1059,6 +1059,7 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
   const [busyPara, setBusyPara] = useState(null);
   const [showHarakat, setShowHarakat] = useState(true);
   const [showTerjemah, setShowTerjemah] = useState(true);
+  const saveKurasahMateri = useKurasahSave();
   const tokenCfg = window.useTokens?.();   // null selama model token belum berlaku
   const isPro = access.tier === 'pro';
   const taste = trialTaste(access, 'irab');   // coba gratis: beberapa kali i'rab di materi coba gratis
@@ -1154,6 +1155,16 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
               {pendingHarakat.length > 0 && <ToolbarButton icon="type" onClick={tasykilAll} data-harakat-all>Harakatin semua ({new Set(pendingHarakat).size}){estLabel(estimate(pendingHarakat, 'harakatPer1000'))}</ToolbarButton>}
               {pendingTerjemah.length > 0 && <ToolbarButton icon="bookOpen" onClick={terjemahAll} data-terjemah-all>Terjemahkan semua ({new Set(pendingTerjemah).size}){estLabel(estimate(pendingTerjemah, 'terjemahPer1000'))}</ToolbarButton>}
             </>
+          )}
+          {(analyses.some(a => a.mode === 'tasykil') || analyses.some(a => a.mode === 'terjemah')) && (
+            <ToolbarButton icon="bookmark" data-save-materi onClick={() => {
+              const parts = paragraphs.map(p => {
+                const v = harakatOf(p), t = terjemahOf(p);
+                if (!v && !t) return null;
+                return `${v || p}${t ? `\n↳ ${t.replace(/\n+/g, ' ')}` : ''}`;
+              }).filter(Boolean);
+              if (parts.length) saveKurasahMateri(`Materi — ${set.title} (harakat & terjemah)`, parts.join('\n\n'), ['materi', 'terjemah'], set.id);
+            }}>Simpan ke Kurasah</ToolbarButton>
           )}
           {analyses.some(a => a.mode === 'terjemah') && (
             <ToolbarButton icon="book" onClick={() => setShowTerjemah(v => !v)}>{showTerjemah ? 'Sembunyikan terjemah' : 'Tampilkan terjemah'}</ToolbarButton>
@@ -1939,6 +1950,7 @@ const WEAK_SUGGESTION = 'Bantu aku memahami bagian yang masih sering kusalahkan 
 const hasWeakPoints = (set) => weakList(set).length > 0;
 
 const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
+  const saveKurasahTutor = useKurasahSave();
   const toast = useToast();
   const [mode, setMode]       = useState('tutor');
   const [input, setInput]     = useState('');
@@ -2136,6 +2148,12 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
                       )}
                       <FeedbackBar compact setId={set.id} kind={mode} content={m.content} model={m.model}
                         className="mt-2.5 pt-2 border-t border-white/[0.06] flex flex-col items-start"/>
+                      {mode === 'tutor' && (
+                        <button onClick={() => saveKurasahTutor(`Tutor — ${String(chat[i - 1]?.content || set.title).slice(0, 60)}`, `**Pertanyaan:** ${chat[i - 1]?.content || ''}\n\n${m.content}`, ['tutor'], set.id)}
+                          className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-ink-soft hover:text-emerald-300" data-save-tutor>
+                          <Icon name="bookmark" className="w-3.5 h-3.5"/> Simpan ke Kurasah
+                        </button>
+                      )}
                     </>}
               </div>
             </div>

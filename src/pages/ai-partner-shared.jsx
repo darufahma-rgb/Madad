@@ -252,7 +252,7 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
           <>
             {addons.length > 0 && (
               <>
-                <div className="text-xs text-ink-soft mb-2">Tambah token</div>
+                <div className="text-xs text-ink-soft mb-2">Isi ulang token <span className="text-ink-soft">(tanpa membayar Library lagi)</span></div>
                 <div className="grid grid-cols-2 gap-3 mb-4">
                   {addons.map(p => (
                     <button key={p.id} onClick={() => checkout.start('token', { pack: p.id })} disabled={checkout.status === 'creating'}
@@ -260,6 +260,7 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
                       <div className="text-[11px] text-gold-300 mb-0.5">{p.name}</div>
                       <div className="font-display text-xl font-semibold text-ink">+{formatTokens(p.tokens)} <span className="text-xs text-ink-muted font-normal">token</span></div>
                       <div className="text-sm text-gold-200">{formatRupiah(p.price)}</div>
+                      <div className="text-[11px] text-ink-muted mt-0.5">≈ {formatTokens(Math.floor(p.tokens / (g.chat || 100)))} pesan tutor{g.talkhis && p.tokens >= g.talkhis ? ` atau ${Math.floor(p.tokens / g.talkhis)} talkhis` : ''}</div>
                     </button>
                   ))}
                 </div>
@@ -681,13 +682,14 @@ const useTts = () => useSyncExternalStore(TTS.subscribe, TTS.get, TTS.get);
 // Kompatibilitas: pemanggil lama (bar seleksi Materi) — sekarang Arab & Indonesia dibaca suara masing-masing.
 const speakArabic = (text, onUnavailable) => { if (!TTS.speak(text)) onUnavailable?.(); };
 
-const saveToKurasah = (title, body, tags = []) => {
+// setId: materi asal (supaya catatan di Kurasah bisa kembali ke materinya).
+const saveToKurasah = (title, body, tags = [], setId = null) => {
   const now = new Date().toISOString();
   const note = {
     id: 'note_' + Date.now(),
     title, body,
     tags: ['ai-partner', ...tags],
-    source: { type: 'ai-partner', label: 'AI Partner' },
+    source: { type: 'ai-partner', label: 'AI Partner', ...(setId ? { setId: String(setId) } : {}) },
     createdAt: now, updatedAt: now,
   };
   window.saveNotes([note, ...window.loadNotes()], note.id);
