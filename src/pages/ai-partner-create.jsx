@@ -256,6 +256,7 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
   const [dragOver, setDragOver] = useState(false);
   const [sourceKinds, setSourceKinds] = useState([]);
   const [rangeAsk, setRangeAsk] = useState(null);   // PDF tebal yang menunggu pilihan halaman
+  const [forceOcr, setForceOcr] = useState(false);  // PDF dibaca AI dari gambar halamannya, bukan dari lapisan teks (untuk PDF yang teksnya berantakan)
   const [chapters, setChapters] = useState(null);   // hasil "pecah per bab": [{ title, from, to, text, keep }]
   const cancelRef = useRef(false);
   // Jeda pemrosesan sampai pengguna memilih halaman; null = file dilewati.
@@ -368,14 +369,14 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
 
   /* Apakah PDF ini hasil scan? Dicek dari beberapa halaman yang tersebar (halaman awal sering sampul berteks).
      Kalau ya, kembalikan berapa halaman yang bisa dibaca AI sekarang: { cap, scope } dari sisa jatah baca. */
-  const detectScan = async (pdf, numPages) => {
+  const detectScan = async (pdf, numPages, force = false) => {
     const sample = [...new Set([0.15, 0.4, 0.65, 0.9].map(f => Math.min(numPages, Math.max(1, Math.round(f * numPages)))))];
     let noText = 0;
-    for (const n of sample) {
+    if (!force) for (const n of sample) {
       const [p] = await window.readPdfRange(pdf, n, n);
       if (p.status === 'empty' || p.status === 'garbled') noText++;
     }
-    if (noText * 2 < sample.length) return null;
+    if (!force && noText * 2 < sample.length) return null;
     const maxScan = scanPerRead;
     const [quota, cache] = await Promise.all([
       aiCall('ocr-quota', {}),
@@ -426,7 +427,7 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
       let from = 1, to = numPages, label = '';
       // PDF scan dibaca AI per halaman dan memakai jatah baca, jadi PDF scan yang lebih tebal dari sisa jatah
       // juga diminta memilih bagian (satu bab) — bukan dibaca dari halaman 1 sampai jatahnya habis di tengah.
-      const scan = await detectScan(pdf, numPages);
+      const scan = await detectScan(pdf, numPages, forceOcr);
       if (numPages > PDF_ASK_PAGES || (scan && numPages - scan.cached.length > scan.cap)) {
         patchItem(i, { note: `${numPages} halaman — pilih bagian yang mau dipelajari` });
         const outline = await window.readPdfOutline(pdf);
@@ -439,8 +440,11 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
         ({ from, to, label } = choice);
       }
       const ranged = from > 1 || to < numPages;
-      const pages = await window.readPdfRange(pdf, from, to,
-        (k, total) => { if (k % 10 === 0 || k === total) patchItem(i, { note: `Membaca teks PDF… ${k}/${total} halaman`, progress: k / total }); });
+      // forceOcr: lapisan teks PDF dilewati; semua halaman dibaca AI dari gambarnya.
+      const pages = forceOcr
+        ? Array.from({ length: to - from + 1 }, (_, k) => ({ n: from + k, status: 'garbled', text: '' }))
+        : await window.readPdfRange(pdf, from, to,
+          (k, total) => { if (k % 10 === 0 || k === total) patchItem(i, { note: `Membaca teks PDF… ${k}/${total} halaman`, progress: k / total }); });
       patchItem(i, { progress: null });
       const texts = {};
       pages.forEach(p => { if (p.status === 'ok' || p.status === 'fixed') texts[p.n] = p.text; });
@@ -658,6 +662,12 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
               Atau tempel teks langsung
             </button>
           </div>
+          <label className="mt-5 mx-auto max-w-md flex items-start gap-2.5 text-left cursor-pointer rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3" data-force-ocr>
+            <input type="checkbox" checked={forceOcr} onChange={e => setForceOcr(e.target.checked)} className="mt-0.5 accent-emerald-500"/>
+            <span className="text-xs text-ink-muted leading-relaxed">
+              <b className="text-ink">Teks Arab dari PDF-mu sering berantakan?</b> Centang ini supaya PDF dibaca AI dari gambar halamannya. Lebih akurat untuk PDF yang hurufnya acak, tapi lebih lambat dan memakai jatah baca halaman scan serta token.
+            </span>
+          </label>
           {!isTrial && (
             <div className="mt-5 flex items-center justify-center gap-2 flex-wrap">
               <span className="text-xs text-ink-muted">Bahasa rekaman kuliah:</span>
