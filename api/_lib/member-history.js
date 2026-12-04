@@ -3,6 +3,7 @@
    "Beri akses" dengan paid_via = 'admin'). Tujuannya supaya admin tidak bingung: token ini dibeli, hadiah, atau gratis,
    dan paketnya dibayar berapa. */
 import { sbConfig, sbHeaders } from './member.js';
+import { WELCOME_OFFER } from './offer.js';
 
 export const PLAN_LABELS = {
   library: 'Library', library_ai: 'Library + AI Partner', ai: 'AI Partner', imtihan: 'Paket Imtihan', rombongan: 'Paket Rombongan',
@@ -82,6 +83,8 @@ const aggregate = (pays, grants) => {
     const label = PLAN_LABELS[p.plan] || p.plan;
     if (!m.plans.includes(label)) m.plans.push(label);
     if (!m.last || (p.paid_at || '') > m.last) m.last = p.paid_at;
+    // Paket Imtihan yang dibayar tepat di harga kupon Instagram: tanda bahwa kuponnya benar-benar dipakai saat membeli.
+    if (p.plan === 'imtihan' && p.amount === WELCOME_OFFER.price) m.couponPaid = true;
   }
   for (const g of grants || []) {
     const k = classifyLedger(g.reason, g.delta, g.ref).group;

@@ -105,3 +105,20 @@ test('trackingFor: hanya anggota yang diminta, hasil disimpan sebentar', async (
     assert.equal(calls, before);
   });
 });
+
+test('pelacakan menandai pembayaran Paket Imtihan di harga kupon Instagram', async () => {
+  const { WELCOME_OFFER } = await import('../api/_lib/offer.js');
+  await withFetch((url) => {
+    if (url.includes('payment_checkouts')) return url.includes('offset=0') ? [
+      { member_code: 'K', plan: 'imtihan', amount: WELCOME_OFFER.price, paid_via: 'webhook', paid_at: 'x' },
+      { member_code: 'N', plan: 'imtihan', amount: 199000, paid_via: 'webhook', paid_at: 'x' },
+      { member_code: 'T', plan: 'token', amount: WELCOME_OFFER.price, paid_via: 'webhook', paid_at: 'x' },
+    ] : [];
+    return [];
+  }, async () => {
+    const { map } = await buildTracking();
+    assert.equal(map.K.couponPaid, true);
+    assert.equal(map.N.couponPaid, undefined);
+    assert.equal(map.T.couponPaid, undefined);   // harga sama tapi bukan Paket Imtihan
+  });
+});
