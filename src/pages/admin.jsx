@@ -568,11 +568,11 @@ const AI_KIND_LABELS = {
 window.AI_KIND_LABELS = AI_KIND_LABELS; // dipakai juga oleh tab Pemakaian AI (admin-ai-usage.jsx)
 // Keterangan asal angka biaya AI (lihat costSource di api/_lib/analytics.js).
 const costNote = (ai) => ai.costSource === 'real'
-  ? 'Biaya real per panggilan dari OpenRouter.'
+  ? 'Biaya per panggilan: biaya OpenRouter bila tersedia, atau taksiran token bila belum tersedia. Rentang kalender UTC.'
   : ai.costSource === 'partial'
     ? `Biaya real dari OpenRouter sejak ${new Date(ai.costRealFrom).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}; hari sebelumnya masih perkiraan.`
     : 'Biaya masih perkiraan kasar (rata-rata ukuran permintaan × harga model). Biaya real mulai tercatat setelah tabel ai_cost_log dibuat.';
-const costLabel = (ai) => (ai.costSource === 'real' ? 'Biaya AI (real)' : ai.costSource === 'partial' ? 'Biaya AI (sebagian real)' : 'Biaya AI (perkiraan)');
+const costLabel = (ai) => (ai.costSource === 'real' ? 'Biaya AI (log panggilan)' : ai.costSource === 'partial' ? 'Biaya AI (sebagian real)' : 'Biaya AI (perkiraan)');
 const SOURCE_LABELS = { pdf: 'PDF', foto: 'Foto', teks: 'Teks', docx: 'Word', pptx: 'PowerPoint', xlsx: 'Excel', txt: 'TXT', audio: 'Audio', video: 'Video', campuran: 'Campuran' };
 
 const KpiCard = ({ label, value, sub, delta }) => (
@@ -718,21 +718,18 @@ const FunnelSection = ({ funnel }) => {
   if (!funnel) return null;
   const steps = funnel.steps;
   const max = Math.max(1, ...steps.map(s => s.n));
-  const rates = steps.map((s, i) => {
-    const prev = steps.slice(0, i).reverse().find(p => p.n > 0);
-    return i === 0 || !prev ? null : s.n / prev.n;
-  });
-  let worst = -1;
-  rates.forEach((r, i) => { if (r != null && i > 1 && (worst < 0 || r < rates[worst])) worst = i; });
+  // Different identities/cohorts: these counts are not sequential conversion rates.
+  const rates = steps.map(() => null);
+  const worst = -1;
   return (
-    <Section title="Corong konversi">
+    <Section title="Aktivitas akuisisi & aktivasi">
       {!funnel.ready && (
         <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/8 px-4 py-3 text-xs text-amber-200 leading-relaxed">
           Tahap pengunjung, kena batas gratis, dan lihat paket belum tercatat. Jalankan <code>migrations/funnel_events.sql</code> di Supabase; angkanya mulai terisi sejak itu.
         </div>
       )}
       <div className="grid lg:grid-cols-3 gap-4">
-        <Panel title="Dari pengunjung sampai bayar" className="lg:col-span-2">
+        <Panel title="Jumlah per tahap (kelompok berbeda)" className="lg:col-span-2">
           <div className="space-y-2.5">
             {steps.map((s, i) => (
               <div key={s.id} className="grid grid-cols-[minmax(110px,9rem)_1fr_auto] items-center gap-3">
@@ -748,7 +745,7 @@ const FunnelSection = ({ funnel }) => {
             ))}
           </div>
           <p className="text-[10px] text-ink-soft mt-3 leading-relaxed">
-            Orang unik per tahap dalam periode ini; persentase = dibanding tahap sebelumnya. Daftar, profil, dan coba AI dihitung dari akun yang dibuat di periode ini.
+            Angka tahap berasal dari kelompok berbeda dan tidak menunjukkan perjalanan orang yang sama. Persentase antartahap sengaja tidak dihitung. Daftar, profil, unggah, dan hasil AI memakai akun baru pada periode ini.
           </p>
         </Panel>
         <Panel title="Bacaan">
@@ -758,7 +755,7 @@ const FunnelSection = ({ funnel }) => {
                 <span className="text-amber-300 font-medium">Kebocoran terbesar: </span>
                 {steps[worst - 1]?.label} → {steps[worst].label} ({Math.round(rates[worst] * 100)}% lanjut).
               </div>
-            ) : <div className="text-xs text-ink-muted">Belum cukup data.</div>}
+            ) : <div className="text-xs text-ink-muted">Belum ada corong satu kelompok pengguna yang terlacak berurutan. Jangan menyimpulkan titik kebocoran dari perbandingan jumlah tahap ini.</div>}
             <div className="flex justify-between text-xs"><span className="text-ink-muted">Klik tombol bayar</span><span className="text-ink">{funnel.clickPay}</span></div>
             {funnel.arena && (
               <div className="pt-3 border-t border-white/8">
@@ -790,7 +787,7 @@ const FunnelSection = ({ funnel }) => {
       <div className="mt-4">
         {(funnel.stuck || []).length > 0 && (
           <Panel title={`Akun baru yang belum sampai hasil pertama (${funnel.stuckTotal})`} >
-            <p className="text-[11px] text-ink-soft mb-2">Daftar di periode ini tapi belum ada panggilan AI sama sekali. Sapa mereka lewat WhatsApp: tanya apa yang bikin bingung, lalu tawarkan bantuan.</p>
+            <p className="text-[11px] text-ink-soft mb-2">Daftar di periode ini tetapi belum ada panggilan AI yang tercatat pada data analitik. Verifikasi aktivitas member sebelum menghubungi. Sapa mereka lewat WhatsApp: tanya apa yang bikin bingung, lalu tawarkan bantuan.</p>
             <div className="divide-y divide-white/5 max-h-80 overflow-y-auto">
               {funnel.stuck.map(u => {
                 const wa = String(u.wa || "").replace(/\D/g, "");
@@ -872,6 +869,12 @@ const AdminAnalytics = () => {
         <KpiCard label={costLabel(ai)} value={usd(ai.estCostUsd)} delta={<Delta now={ai.estCostUsd} prev={ai.estCostPrevUsd} invert/>}/>
       </div>
 
+      <Section title="Pengguna kembali & pembelian ulang">
+        {data.health?.available ? <div className="grid md:grid-cols-2 gap-4">
+          <KpiCard label="Kembali memakai AI dalam 7 hari" value={`${data.health.returned} / ${data.health.eligible}`} sub="Akun baru yang sudah berumur 7 hari; ada panggilan AI pada hari ke-1 sampai ke-7 setelah daftar. Bukan sekadar login, belum membuktikan hasil belajar."/>
+          <KpiCard label="Pembeli ulang di periode ini" value={`${data.health.repeat} / ${data.health.buyers}`} sub="Pembeli dengan transaksi lunas bernominal positif sebelumnya, termasuk sebelum periode ini. Hanya checkout yang tercatat dan terhubung ke kode member; pembayaran lama di luar sistem belum tercakup."/>
+        </div> : <p className="text-sm text-ink-muted">Data belum lengkap; ukuran kembali dan pembelian ulang belum tersedia.</p>}
+      </Section>
       <FunnelSection funnel={data.funnel}/>
 
       {/* Pemasukan */}
@@ -1538,7 +1541,7 @@ const AdminMembers = () => {
             <span style={{ fontSize: 14 }}>{t.icon}</span>
             <div>
               <div style={{ fontSize: 18, fontWeight: 800, color: t.color, lineHeight: 1 }}>
-                {members.filter(m => m.member_type === value).length}
+                {members.filter(m => m.tier !== 'free' && m.member_type === value).length}
               </div>
               <div style={{ fontSize: 10, color: 'var(--t-4, #666)', marginTop: 1 }}>{t.label}</div>
             </div>
