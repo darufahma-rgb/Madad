@@ -13,7 +13,7 @@ import {
   readAffiliateProgram, resolveMemberAffiliate, getApprovedAffiliate, getAffiliateByMember, affiliatePrice, commissionPercent,
   validateApplication, isSlugTaken, affiliateStats, AFFILIATE_FIELDS,
 } from './_lib/affiliates.js';
-import { getWelcomeOffer, getOfferState, claimInstagramCoupon, logCouponAttempt, COUPON_PROMPT } from './_lib/offer.js';
+import { getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink, logCouponAttempt, COUPON_PROMPT } from './_lib/offer.js';
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
 import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
@@ -344,8 +344,18 @@ const COUPON_BACKUP_MODEL = 'google/gemini-3.7-flash';
 /* Gagal di luar isi screenshot (AI atau database) dilaporkan dengan status sendiri + detail teknis singkat, supaya
    pengguna tidak hanya melihat "gagal" dan penyebabnya terlihat tanpa membuka log server. */
 async function handleOfferCoupon(req, user, res) {
-  const { image, mime } = await parseBody(req);
+  const { image, mime, link } = await parseBody(req);
   const member = await resolveMember(user);
+  if (link) {
+    try {
+      const out = await claimCouponByLink(member, link);
+      if (member?.code) await logCouponAttempt(member.code, out.ok ? 'link_ok' : `link_${out.status}`);
+      return res.status(200).json(out);
+    } catch (err) {
+      console.error('[login:offer-coupon-link]', err.message);
+      return res.status(200).json({ ok: false, status: 'error' });
+    }
+  }
   let aiError = null;
   const verify = async (...args) => {
     try { return await verifyFollowScreenshot(...args); }
