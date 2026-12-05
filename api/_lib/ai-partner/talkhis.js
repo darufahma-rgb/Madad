@@ -16,6 +16,7 @@
    tulis/cek per judul. Data disimpan di kolom study_sets.talkhis (jsonb). */
 import crypto from 'crypto';
 import { splitChunks } from './chunks.js';
+import { planReservation } from './talkhis-fee.js';
 
 export const TALKHIS_MAP_CHUNK = 30000;    // karakter per langkah pemetaan
 export const TALKHIS_MAX_TOPICS = 40;
@@ -263,7 +264,7 @@ export const topicSource = (content, topic) => content.slice(topic.start, topic.
 /* deps: fungsi dari api/ai-partner.js (supaya kuota, tier, dan penyimpanan memakai aturan yang sama). */
 export async function handleTalkhis(ctx, body, res, deps) {
   const { getOwnedSet, saveTalkhis, takeQuota, quotaExceeded, upgradeRequired, getTrialSetId, trialGateOpen, trialGateClosed,
-    consumeQuota, resolveModels, requestAI, callAIJson, runAI, sendResult, findSharedTalkhis } = deps;
+    consumeQuota, resolveModels, requestAI, callAIJson, runAI, sendResult, findSharedTalkhis, talkhisFee } = deps;
   const op = String(body.op || '');
   const set = await getOwnedSet(ctx.code, body.set_id, 'id,title,content,talkhis');
   if (!set) {
@@ -333,6 +334,28 @@ export async function handleTalkhis(ctx, body, res, deps) {
   }
 
   if (!t || t.stage === 'map') return res.status(400).json({ ok: false, error: 'Petakan mabahits dulu.' });
+
+  /* Pesan (bayar di muka) harga tetap judul-judul yang akan ditulis. Tanpa AI. Judul yang sudah dibayar tidak dipotong lagi
+     saat ditulis/dicek/dilengkapi, jadi "Tulis semua" pasti bisa selesai. partial: pesan sebanyak saldo mampu (dari judul pertama). */
+  if (op === 'reserve') {
+    const per = trial || !talkhisFee ? 0 : await talkhisFee.per();
+    if (!(per > 0)) return done({ reserved: 0, fee: 0, metered: false });
+    const balance = await talkhisFee.balance();
+    if (balance == null) return res.status(503).json({ ok: false, error: 'Tidak bisa memeriksa saldo token sekarang. Coba lagi sebentar.' });
+    const plan = planReservation(t, { per, balance, partial: body.partial === true });
+    if (!plan.ok) {
+      return res.status(429).json({ ok: false, error: 'quota', scope: 'tokens', tokens: { balance: plan.balance }, need: plan.need, per, count: plan.count, affordable: plan.affordable,
+        message: `Talkhis ${plan.count} judul butuh ${plan.need.toLocaleString('id-ID')} token (${per.toLocaleString('id-ID')} per judul), saldomu ${plan.balance.toLocaleString('id-ID')}. Isi token dulu, atau tulis sebagian judul saja.` });
+    }
+    if (!plan.count) return done({ reserved: 0, fee: 0, metered: true });
+    const after = await talkhisFee.charge(plan.fee);
+    // Potongan gagal dicatat → jangan menandai lunas, supaya judul tidak ditulis gratis saat database bermasalah.
+    if (!after) return res.status(503).json({ ok: false, error: 'Pembayaran token belum tercatat. Coba lagi sebentar.' });
+    const ids = new Set(plan.ids);
+    t.topics.forEach(x => { if (ids.has(x.id)) x.paid = true; });
+    await saveTalkhis(ctx.code, set.id, t);
+    return done({ reserved: plan.count, fee: plan.fee, per, balance: Math.max(0, after.balance), metered: true });
+  }
 
   /* Merapikan daftar judul (tanpa AI). */
   if (op === 'edit') {
@@ -404,6 +427,22 @@ export async function handleTalkhis(ctx, body, res, deps) {
         }
       } else if (!(await consumeQuota(ctx.code, 'talkhis_write', 120))) {
         return res.status(429).json({ ok: false, error: 'Batas wajar talkhis hari ini tercapai. Lanjutkan besok, ya.' });
+      }
+    }
+    // Judul yang ditulis satu per satu (tanpa "Tulis semua"): harga tetapnya dipotong saat pertama kali ditulis, lalu langkah lain gratis.
+    if (!trial && mode === 'new' && !topic.text && !topic.paid && talkhisFee) {
+      const per = await talkhisFee.per();
+      if (per > 0) {
+        const balance = await talkhisFee.balance();
+        if (balance == null) return res.status(503).json({ ok: false, error: 'Tidak bisa memeriksa saldo token sekarang. Coba lagi sebentar.' });
+        if (balance < per) {
+          return res.status(429).json({ ok: false, error: 'quota', scope: 'tokens', tokens: { balance: Math.max(0, balance) }, need: per, per, count: 1,
+            message: `Judul ini butuh ${per.toLocaleString('id-ID')} token, saldomu ${Math.max(0, balance).toLocaleString('id-ID')}. Isi token dulu.` });
+        }
+        const after = await talkhisFee.charge(per);
+        if (!after) return res.status(503).json({ ok: false, error: 'Pembayaran token belum tercatat. Coba lagi sebentar.' });
+        topic.paid = true;
+        await saveTalkhis(ctx.code, set.id, t);   // disimpan sekarang: kalau AI gagal, percobaan berikutnya tidak membayar lagi
       }
     }
     const base = [{ role: 'user', content: sourceMessage(set, topic, src) }];

@@ -1234,7 +1234,7 @@ const useTokens = () => {
   const big = packs[packs.length - 1];
   // Paket Imtihan (plan 'imtihan') = paket besar: token bulan pertama + isi ulang bulanan.
   const imtihanPack = { name: big.name || 'Paket Imtihan', tokens: t.imtihan || big.tokens, months: t.imtihanMonths || big.months || 1, refill: t.imtihanRefill ?? big.refill ?? 0 };
-  return { packs, addons, small: packs[0], big, imtihan: imtihanPack.tokens, imtihanPack, freeName: t.freeName || 'Coba Gratis', free: t.free || 0, guide: t.guide || {} };
+  return { packs, addons, small: packs[0], big, imtihan: imtihanPack.tokens, imtihanPack, freeName: t.freeName || 'Coba Gratis', free: t.free || 0, guide: t.guide || {}, mawaris: t.mawaris || 300, talkhisTopic: t.talkhisTopic || 0 };
 };
 const formatTokens = (n) => Number(n || 0).toLocaleString("id-ID");
 /* Isi paket token dalam kalimat: "35.000 token" atau "75.000 token + bulan depan diisi ulang jadi 35.000".

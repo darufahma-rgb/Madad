@@ -3409,7 +3409,7 @@ const TOKEN_DEFAULTS = {
   legacy: { imtihan: 60000, monthly: 60000 },
   convert: { monthly: 70000, talkhis_1: 24000, talkhis_3: 60000 },
   rates: { chat: 200, prompt: 200, analyze: 200, generate: 200, grade: 200, ocr: 200, live: 200, transcribe: 200, talkhis: 200, ilmi: 200, game: 200 },
-  fixed: { mawaris: 300 },
+  fixed: { mawaris: 300, talkhisTopic: 1500 },
 };
 const tokenInputClass = "w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-ink outline-none font-mono focus:border-emerald-500/45";
 
@@ -3553,6 +3553,10 @@ const TokenSettingsCard = ({ tokens, setTokens, eventPrice }) => {
         <div className="mt-4 max-w-xs">
           <label className="text-[11px] text-ink-soft block mb-1">Majelis Waris: token per hitungan <span className="text-ink-soft">(tidak memanggil AI, harga tetap)</span></label>
           <input inputMode="numeric" value={tokens.fixed?.mawaris ?? ""} onChange={e => setIn('fixed', 'mawaris', e.target.value)} className={tokenInputClass} data-mawaris-price/>
+        </div>
+        <div className="mt-3 max-w-xs">
+          <label className="text-[11px] text-ink-soft block mb-1">Talkhis: token per judul <span className="text-ink-soft">(harga tetap, dibayar di muka; sudah termasuk tulis, cek, dan lengkapi otomatis)</span></label>
+          <input inputMode="numeric" value={tokens.fixed?.talkhisTopic ?? ""} onChange={e => setIn('fixed', 'talkhisTopic', e.target.value)} className={tokenInputClass} data-talkhis-price/>
         </div>
         <p className="text-[11px] text-ink-soft mt-2 leading-relaxed">
           Di bawah 100 = fitur itu lebih hemat token buat pengguna, tapi Talqeeh ikut menanggung sisa biayanya (tabel untung di bawah langsung
