@@ -9,9 +9,10 @@ import { buildAdminAnalytics } from './_lib/analytics.js';
 import { buildAiUsage } from './_lib/ai-usage.js';
 import { recentCouponAttempts, grantCouponManually } from './_lib/offer.js';
 import { buildMemberHistory, buildTracking, recordPayments, MANUAL_PLANS } from './_lib/member-history.js';
+import { buildTalkhisCost } from './_lib/talkhis-cost.js';
 import { parseAiPrice, extendAi, probeMayarQris } from './_lib/payments.js';
 import { newMemberCode } from './_lib/member.js';
-import { parseTokenConfig, clearTokenCache, tokensOn, grantTokens } from './_lib/tokens.js';
+import { parseTokenConfig, clearTokenCache, tokensOn, grantTokens, getTokenConfig, rateFor } from './_lib/tokens.js';
 import { QUOTA_KINDS, parseQuotaOverrides, MAX_LIVE_DAILY } from './_lib/ai-partner/limits.js';
 import { handleEmailAdmin } from './_lib/email.js';
 import { previewReminders, sendReminders } from './_lib/checkout-reminder.js';
@@ -341,6 +342,9 @@ export default async function handler(req, res) {
       const out = await handleEmailAdmin(action, JSON.parse(body || '{}'));
       if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }
       result = { status: 200, data: out.data };
+    } else if (action === 'talkhis-cost') {
+      const cfg = await getTokenConfig();
+      result = { status: 200, data: await buildTalkhisCost({ days: 60, rate: rateFor('talkhis', cfg), price: cfg.fixed?.talkhisTopic || 0 }) };
     } else if (action === 'coupon-attempts') {
       result = { status: 200, data: await recentCouponAttempts() };
     } else if (action === 'coupon-grant') {

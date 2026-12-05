@@ -105,6 +105,57 @@ const KindBar = ({ byKind, total }) => (
   </div>
 );
 
+/* Biaya talkhis per judul dari catatan biaya nyata, sebagai dasar menetapkan harga tetap per judul (Settings → token). */
+const TalkhisCostPanel = () => {
+  const [data, setData] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const load = async () => {
+    setBusy(true); setError('');
+    try {
+      const r = await fetch('/api/admin-members', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-token': sessionStorage.getItem('talqee_admin_token') || '' }, body: JSON.stringify({ action: 'talkhis-cost' }) });
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.error || `Gagal (status ${r.status})`);
+      setData(j.data);
+    } catch (e) { setError(e.message); }
+    setBusy(false);
+  };
+  const n = (v) => Number(v || 0).toLocaleString('id-ID');
+  return (
+    <section className="card-glass-strong p-4 md:p-5" data-talkhis-cost>
+      <div className="flex items-center justify-between gap-3 flex-wrap mb-1">
+        <h3 className="font-display text-lg font-semibold text-ink">Biaya talkhis per judul</h3>
+        <button onClick={load} disabled={busy} className="btn btn-ghost text-xs px-3 py-1.5 disabled:opacity-50">{busy ? 'Menghitung…' : data ? 'Hitung ulang' : 'Hitung (60 hari)'}</button>
+      </div>
+      <p className="text-[11px] text-ink-soft mb-3">Dari catatan biaya nyata per panggilan (tulis, lengkapi, lanjutan, cek). Pemetaan, latihan, dan terjemah tidak ikut dihitung karena tidak termasuk harga per judul. Satuan token memakai tarif talkhis saat ini.</p>
+      {error && <div className="text-sm text-rose-300">{error}</div>}
+      {data?.missing && <p className="text-sm text-amber-300">Catatan biaya (ai_cost_log) belum ada.</p>}
+      {data && !data.missing && (
+        <>
+          {!data.sample && <p className="text-sm text-ink-muted">Belum ada anggota dengan minimal 3 judul ditulis, jadi belum bisa dijadikan dasar harga. {data.topicsTotal ? `Ada ${n(data.topicsTotal)} judul dari anggota lain.` : ''}</p>}
+          {data.sample > 0 && (
+            <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5 mb-3 text-sm space-y-1" data-talkhis-cost-summary>
+              <div className="text-ink-muted">Biaya inti per judul ({data.sample} anggota, {n(data.topicsTotal)} judul): median <b className="text-ink">{n(data.perTopicTokens.p50)}</b> · persentil 90 <b className="text-ink">{n(data.perTopicTokens.p90)}</b> · tertinggi <b className="text-ink">{n(data.perTopicTokens.max)}</b> token</div>
+              <div className="text-ink-muted">Harga tetap sekarang <b className="text-ink">{n(data.currentPrice)}</b> token per judul menutup <b className={data.coveredPct >= 90 ? 'text-emerald-300' : 'text-amber-300'}>{data.coveredPct}%</b> anggota.</div>
+              <div className="text-ink-muted">Usulan (1,3× persentil 90): <b className="text-gold-300">{n(data.suggestedPrice)}</b> token per judul.</div>
+            </div>
+          )}
+          <div className="divide-y divide-white/5 max-h-72 overflow-y-auto">
+            {data.members.slice(0, 20).map(m => (
+              <div key={m.code} className="py-2 flex items-center gap-3 text-xs">
+                <span className="font-mono text-ink-muted w-28 truncate">{m.code}</span>
+                <span className="text-ink-muted flex-1">{m.topics} judul · {m.completes}× lengkapi · {m.checks}× cek{m.estimated ? ` · ${m.estimated} ditaksir` : ''}</span>
+                <span className={`num ${m.perTopicTokens > data.currentPrice ? 'text-rose-300' : 'text-ink'}`}>{n(m.perTopicTokens)} token/judul</span>
+                <span className="text-ink-soft num w-16 text-right">${m.coreUsd.toFixed(2)}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+};
+
 const AdminAiUsage = () => {
   const [range, setRange] = useState('today');
   const [live, setLive] = useState(true);
@@ -297,6 +348,8 @@ const AdminAiUsage = () => {
               <button onClick={() => setShowAll(v => !v)} className="text-xs text-emerald-300 mt-3">{showAll ? 'Tampilkan 15 teratas' : `Tampilkan semua (${top.length})`}</button>
             )}
           </section>
+
+          <TalkhisCostPanel/>
 
           <section ref={feedRef} className="card-glass-strong p-4 md:p-5 scroll-mt-24">
             <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">

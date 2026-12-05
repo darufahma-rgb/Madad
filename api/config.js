@@ -69,7 +69,7 @@ export default async function handler(req, res) {
     tokens: tokens ? {
       packs: tokens.packs, addons: tokens.addons, freeName: tokens.freeName,
       imtihan: tokens.grants.imtihan, imtihanMonths: tokens.grants.imtihanMonths, imtihanRefill: tokens.grants.imtihanRefill,
-      free: tokens.grants.free, gift: tokens.grants.gift, legacy: tokens.legacy, guide: tokenGuide(tokens), mawaris: tokens.fixed.mawaris,
+      free: tokens.grants.free, gift: tokens.grants.gift, legacy: tokens.legacy, guide: tokenGuide(tokens), mawaris: tokens.fixed.mawaris, talkhisTopic: tokens.fixed.talkhisTopic,
     } : null,
   };
 

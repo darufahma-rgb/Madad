@@ -57,7 +57,9 @@ export const DEFAULT_TOKENS = {
   // Tarif per fitur dalam persen biaya asli (100 = sesuai biaya asli). Kunci = jenis biaya di ai-cost.js.
   rates: { chat: 200, prompt: 200, analyze: 200, generate: 200, grade: 200, ocr: 200, live: 200, transcribe: 200, talkhis: 200, ilmi: 200, game: 200 },
   // Harga tetap (token per pemakaian) untuk fitur yang tidak memanggil AI. mawaris = satu hitungan Majelis Waris.
-  fixed: { mawaris: 300 },
+  /* mawaris = satu hitungan Majelis Waris. talkhisTopic = harga tetap SATU judul talkhis (tulis + cek + lengkapi otomatis sampai selesai),
+     dibayar di muka saat 'Tulis semua' dimulai supaya pasti selesai. Kasus terburuk AI ±$0,0675 per judul (±Rp1.100); rata-rata lebih rendah. */
+  fixed: { mawaris: 300, talkhisTopic: 1500 },
 };
 /* Catatan harga (Des 2026): tarif fitur dinaikkan dari 100% ke 200% karena pada 100% Paket Imtihan (110.000 token) yang
    terjual di harga kupon Rp149.000 rugi sampai Rp32.500 per penjualan bila tokennya habis (biaya AI terburuk Rp181.500).

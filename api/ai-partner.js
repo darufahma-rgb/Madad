@@ -21,7 +21,7 @@ import { handleBattleQuiz } from './_lib/ai-partner/battle-quiz.js';
 import { tasykilIntegrity, terjemahCheck, cleanOcrText } from './_lib/ai-partner/quality.js';
 import { ocrCacheKey, lookupOcrPages, storeOcrPage, handleOcrCache } from './_lib/ai-partner/ocr-cache.js';
 import { withAiContext } from './_lib/ai-cost.js';
-import { tokensOn, getTokenConfig, tokenState, grantTokens, ensureGrants, tokenNews, tokenGuide, legacySchedules } from './_lib/tokens.js';
+import { tokensOn, getTokenConfig, tokenState, chargeTokens, grantTokens, ensureGrants, tokenNews, tokenGuide, legacySchedules } from './_lib/tokens.js';
 import { handleIlmi, handleIlmiView } from './_lib/ai-partner/ilmi-index.js';
 import { answerFromLibrary, manageReferenceBook, readReferencePage, LIBRARY_OWNER } from './_lib/ai-partner/reference-library.js';
 import { handleReferenceDonation, manageSubmissions } from './_lib/ai-partner/reference-donation.js';
@@ -1819,7 +1819,11 @@ export default async function handler(req, res) {
 
     /* Model token: pemakaian AI pelanggan dipotong dari saldonya setelah tiap panggilan (ai-cost.js). Saldo habis →
        pemakaian baru ditolak di sini. Langkah yang tidak memanggil AI (membuka, mengedit, menghapus) tetap bisa. */
-    const metered = ctx.tier === 'pro' && (await tokenMode(ctx));
+    /* Talkhis (model token): langkah tulis & cek tidak memotong token per panggilan; yang dipotong adalah harga tetap per judul,
+       dibayar di muka (op 'reserve' atau saat satu judul pertama kali ditulis), lihat talkhis-fee.js. Pemetaan, latihan, dan terjemah
+       tetap dipotong per panggilan seperti biasa. Biaya tiap panggilan tetap tercatat di ai_cost_log untuk dipantau. */
+    const talkhisPrepaid = action === 'talkhis' && ['write', 'check', 'reserve'].includes(String(body.op || ''));
+    const metered = ctx.tier === 'pro' && !talkhisPrepaid && (await tokenMode(ctx));
     // Arena AI (kuis dari muqarrar, cerita, halaqah) memakai token: akun Library tanpa token tidak lagi dapat jatah harian gratis.
     if (ctx.tier !== 'pro' && /^battle-(story|quiz|halaqah)$/.test(action) && (await tokensOn())) {
       return upgradeRequired(res, 'battle_tokens', 'Fitur AI di Arena Imtihan memakai token. Isi token dulu di paket Talqeeh, lalu coba lagi.');
@@ -1867,6 +1871,12 @@ export default async function handler(req, res) {
         getOwnedSet, saveTalkhis, takeQuota, quotaExceeded, upgradeRequired, getTrialSetId, trialGateOpen, trialGateClosed,
         consumeQuota, resolveModels, requestAI, callAIJson, runAI, sendResult,
         findSharedTalkhis: (content) => findSharedTalkhis(content, { sbConfig, sbHeaders }),
+        talkhisFee: {
+          // Harga per judul bila akun ini memakai token; 0 = tidak dipotong (coba gratis, akun tim, model lama).
+          per: async () => (ctx.tier === 'pro' && (await tokenMode(ctx)) ? ((await getTokenConfig()).fixed?.talkhisTopic || 0) : 0),
+          balance: async () => (await tokenState(ctx.code))?.balance ?? null,
+          charge: async (amount) => (await chargeTokens(ctx.code, amount, 'spend:talkhis_topic')),
+        },
       });
       case 'ilmi':          return await handleIlmi(ctx, body, res, {
         sbConfig, sbHeaders, takeQuota, quotaExceeded, consumeQuota, resolveModels, streamAI, requestAI,
