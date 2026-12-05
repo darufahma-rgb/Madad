@@ -2577,13 +2577,14 @@ const GenerateModal = ({ open, onClose, members, onAdd }) => {
   const [name, setName] = useState("");
   const [whatsapp, setWhatsapp] = useState("+20");
   const [email, setEmail] = useState("");
-  const [duration, setDuration] = useState(30);
+  const [tokens, setTokens] = useState(35000);
+  const [library, setLibrary] = useState(true);
   const [created, setCreated] = useState(null); // { code, pin?, pinExpiresAt? }
   const [submitting, setSubmitting] = useState(false);
   const toast = useToast();
 
   useEffect(() => {
-    if (open) { setName(""); setWhatsapp("+20"); setEmail(""); setDuration(30); setCreated(null); setSubmitting(false); }
+    if (open) { setName(""); setWhatsapp("+20"); setEmail(""); setTokens(35000); setLibrary(true); setCreated(null); setSubmitting(false); }
   }, [open]);
 
   const submit = async (e) => {
@@ -2593,15 +2594,18 @@ const GenerateModal = ({ open, onClose, members, onAdd }) => {
     try {
       const existing = (members || []).map(m => m.code);
       const code = generateCode(existing);
-      const now = new Date();
-      const expires = new Date(now); expires.setDate(now.getDate() + Number(duration));
       const newMember = {
-        code, name: name.trim(), whatsapp, duration: Number(duration),
+        code, name: name.trim(), whatsapp, duration: 36500,
         status: "active",
-        expiresAt: expires.toISOString().split("T")[0],
+        expiresAt: "2099-12-31",
         email: email.trim(),
       };
       const added = await adminAddMember(newMember);
+      // Tidak ada masa berlaku lagi: akses = Library (selamanya) dan/atau saldo token yang diberikan di sini.
+      if (library || tokens > 0) {
+        try { await adminMembersAPI('grant-access', null, null, { target: added.code, library, tokens: tokens > 0 ? tokens : null, kind: 'hadiah', note: 'member baru dari admin' }); }
+        catch (err) { toast.push("Member dibuat, tapi pemberian akses gagal: " + err.message); }
+      }
       // Tanpa email Google, member perlu PIN aktivasi untuk menghubungkan akunnya.
       const pinResult = email.trim() ? null : await adminGeneratePin(added.code);
       setCreated({ code: added.code, pin: pinResult?.pin, pinExpiresAt: pinResult?.expiresAt });
@@ -2656,16 +2660,18 @@ const GenerateModal = ({ open, onClose, members, onAdd }) => {
               <div className="text-[11px] text-ink-soft mt-1">Kalau diisi, member cukup login Google dengan email ini. Kalau kosong, sistem membuat PIN aktivasi untuk dikirim via WA.</div>
             </div>
             <div>
-              <label className="text-xs uppercase tracking-wider text-ink-muted mb-1.5 block">Durasi</label>
+              <label className="text-xs uppercase tracking-wider text-ink-muted mb-1.5 block">Token awal</label>
               <div className="flex gap-2">
-                {[30, 60, 90, 180].map(d => (
-                  <button key={d} type="button" onClick={() => setDuration(d)}
-                    className={`flex-1 py-2 rounded-xl text-sm font-medium border transition-colors ${duration === d ? "text-white border-transparent" : "bg-white/5 text-ink-muted border-white/8 hover:bg-white/10"}`}
-                    style={duration === d ? {background:"rgba(62,207,142,0.85)"} : {}}>
-                    {d} hari
+                {[0, 35000, 75000, 110000].map(d => (
+                  <button key={d} type="button" onClick={() => setTokens(d)}
+                    className={`flex-1 py-2 rounded-xl text-sm font-medium border transition-colors ${tokens === d ? "text-white border-transparent" : "bg-white/5 text-ink-muted border-white/8 hover:bg-white/10"}`}
+                    style={tokens === d ? {background:"rgba(62,207,142,0.85)"} : {}}>
+                    {d ? d.toLocaleString("id-ID") : "Tanpa"}
                   </button>
                 ))}
               </div>
+              <label className="flex items-center gap-2 text-sm text-ink-muted mt-3"><input type="checkbox" checked={library} onChange={e => setLibrary(e.target.checked)} className="accent-emerald-500"/> Buka Library (selamanya)</label>
+              <div className="text-[11px] text-ink-soft mt-1">Tidak ada masa berlaku; token tidak hangus.</div>
             </div>
             <button type="submit" disabled={!name.trim() || submitting} className={`btn btn-primary w-full ${!name.trim() || submitting ? "opacity-50 cursor-not-allowed" : ""}`}>
               {submitting ? (
