@@ -882,7 +882,7 @@ const GabungPage = () => {
       <Section sectionRef={panelRef} className="pb-10 scroll-mt-24">
         {step === 'pay' && !waiting && (
           <div className="card-glass-strong p-6 md:p-8 max-w-2xl mx-auto">
-            <h2 className="font-display text-2xl font-semibold text-ink mb-1">Bayar {payPlan === 'rombongan' ? `Paket Rombongan ${rombonganSize.seats} orang` : `paket ${PLAN_LABELS[payPlan]}`}</h2>
+            <h2 className="font-display text-2xl font-semibold text-ink mb-1">Bayar {payPlan === 'rombongan' ? `Paket Rombongan ${rombonganSize.seats} orang` : (/^paket/i.test(PLAN_LABELS[payPlan] || '') ? PLAN_LABELS[payPlan] : `paket ${PLAN_LABELS[payPlan]}`)}</h2>
             <p className="text-sm text-ink-muted mb-5">Tagihan dibuat langsung untuk akun <span className="text-ink">{email}</span> — tidak perlu isi data lagi.</p>
             {payPlan === 'imtihan' && isFree && !usePartner && (
               <div className="mb-5 empty:hidden"><ImtihanCouponPanel/></div>
@@ -900,16 +900,19 @@ const GabungPage = () => {
                 <div className="flex justify-between gap-3"><span className="text-ink-muted">AI Partner · 30 hari pertama</span><span className="text-ink">{formatRupiah(aiPrice)}</span></div>
               )}
               {payPlan === 'imtihan' && (
-                <div className="flex justify-between gap-3"><span className="text-ink-muted">AI Partner · {IMTIHAN_AI_DAYS} hari</span><span className="text-ink">{formatRupiah(imtihan.aiPart)}</span></div>
+                <div className="flex justify-between gap-3">
+                  <span className="text-ink-muted">{tokens ? <>Token AI · {packText(tokens.imtihanPack, { short: true })}{packMonthly(tokens.imtihanPack) ? ' bulan depan' : ''}</> : <>AI Partner · {IMTIHAN_AI_DAYS} hari</>}</span>
+                  <span className="text-ink">{formatRupiah(imtihan.aiPart)}</span>
+                </div>
               )}
               <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-semibold"><span className="text-ink">Total</span><span className="text-ink">{formatRupiah(payTotal)}</span></div>
               {plan === 'library_ai' && !aiPrice && (
                 <p className="text-[11px] text-amber-300/90 pt-1">Harga AI Partner belum dibuka. Bayar Library dulu — AI Partner bisa ditambahkan nanti dari akunmu.</p>
               )}
               {(payPlan === 'library_ai' || payPlan === 'imtihan' || payPlan === 'rombongan') && (
-                <p className="text-[11px] text-ink-soft pt-1">AI Partner tidak diperpanjang otomatis. Perpanjang kapan saja dari akunmu.</p>
+                <p className="text-[11px] text-ink-soft pt-1">{tokens ? 'Token tidak hangus dan tidak ada potongan otomatis. Kalau habis, tinggal isi ulang kapan saja.' : 'AI Partner tidak diperpanjang otomatis. Perpanjang kapan saja dari akunmu.'}</p>
               )}
-              {payPlan === 'imtihan' && imtihan.saving && (
+              {payPlan === 'imtihan' && imtihan.saving && !tokens && (
                 <p className="text-[11px] pt-1" style={{ color: EMERALD }}>Hemat {formatRupiah(imtihan.saving)} dibanding beli terpisah.</p>
               )}
             </div>
