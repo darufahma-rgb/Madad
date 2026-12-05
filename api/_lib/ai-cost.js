@@ -6,9 +6,17 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { sbConfig, sbHeaders } from './member.js';
 import { tokensFor, chargeTokens, getTokenConfig, rateFor } from './tokens.js';
+import { recordFailure, classifyFailure } from './ai-failures.js';
 
 const store = new AsyncLocalStorage();
 export const withAiContext = (ctx, fn) => store.run(ctx, fn);
+
+/* Catat kegagalan AI untuk pengguna/fitur yang sedang berjalan (konteks yang sama dengan recordAiCost). reason boleh diisi
+   langsung (mutu_ditolak, ocr_kosong, ...); kalau tidak, ditebak dari pesan galatnya. Tidak pernah melempar error. */
+export const recordAiFailure = (err, reason) => {
+  const ctx = store.getStore() || {};
+  return recordFailure({ code: ctx.code, kind: ctx.kind, detail: ctx.detail, reason: reason || classifyFailure(err), message: err });
+};
 
 let tableMissing = false; // migrasi ai_cost_log belum dijalankan → berhenti mencoba di instance ini
 

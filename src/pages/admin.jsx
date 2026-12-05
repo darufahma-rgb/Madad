@@ -222,6 +222,8 @@ const ADMIN_TABS = [
   { id: "dashboard",  label: "Overview",          icon: "grid" },
   { id: "analytics",  label: "Analitik",          icon: "target" },
   { id: "ai-usage",   label: "Pemakaian AI",      icon: "brain" },
+  { id: "finance",    label: "Keuangan & Pembeli", icon: "target" },
+  { id: "issues",     label: "Kendala & Keluhan", icon: "alert" },
   { id: "members",    label: "Members",           icon: "users" },
   { id: "ai-subs",    label: "Langganan & Bayar", icon: "sparkles" },
   { id: "mitra",      label: "Mitra",             icon: "users" },
@@ -343,6 +345,8 @@ const AdminPage = () => {
         {tab === "dashboard"  && <AdminDashboard/>}
         {tab === "analytics"  && <AdminAnalytics/>}
         {tab === "ai-usage"   && <AdminAiUsage/>}
+        {tab === "finance"    && <AdminFinance/>}
+        {tab === "issues"     && <AdminIssues/>}
         {tab === "members"    && <AdminMembers/>}
         {tab === "maddah"     && <AdminMaddahAnalytics/>}
         {tab === "muqaranah"  && <AdminMuqaranahPanel/>}

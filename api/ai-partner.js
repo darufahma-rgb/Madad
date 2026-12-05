@@ -20,7 +20,8 @@ import { handleBattleStory, handleBattleHalaqah } from './_lib/ai-partner/battle
 import { handleBattleQuiz } from './_lib/ai-partner/battle-quiz.js';
 import { tasykilIntegrity, terjemahCheck, cleanOcrText } from './_lib/ai-partner/quality.js';
 import { ocrCacheKey, lookupOcrPages, storeOcrPage, handleOcrCache } from './_lib/ai-partner/ocr-cache.js';
-import { withAiContext } from './_lib/ai-cost.js';
+import { withAiContext, recordAiFailure } from './_lib/ai-cost.js';
+import { recordFailure, classifyFailure } from './_lib/ai-failures.js';
 import { tokensOn, getTokenConfig, tokenState, chargeTokens, grantTokens, ensureGrants, tokenNews, tokenGuide, legacySchedules } from './_lib/tokens.js';
 import { handleIlmi, handleIlmiView } from './_lib/ai-partner/ilmi-index.js';
 import { answerFromLibrary, manageReferenceBook, readReferencePage, LIBRARY_OWNER } from './_lib/ai-partner/reference-library.js';
@@ -473,6 +474,7 @@ const runAI = async (body, res, opts) => {
     return { out: await streamAI(opts, stream.delta), stream };
   } catch (err) {
     console.error('[ai-partner:stream]', err.message);
+    recordAiFailure(err);
     stream.fail(friendlyAiError(err), aiErrorDetail(err));
     return { failed: true };
   }
@@ -531,10 +533,12 @@ async function handleOcr(ctx, body, res) {
     }],
   });
   if (rawText.includes('FOTO_TIDAK_TERBACA')) {
+    recordAiFailure('foto tidak terbaca', 'ocr_kosong');
     return res.status(200).json({ ok: false, error: 'Foto tidak memuat teks yang terbaca. Coba foto lebih jelas.' });
   }
   // Buang kalimat pembuka/pagar kode dan potong pengulangan tanpa ujung (model macet); halaman yang macet ditandai "mungkin terpotong".
   const { text: teks, looped } = cleanOcrText(rawText);
+  if (looped) recordAiFailure('OCR berulang tanpa ujung (dipotong)', 'ocr_berulang');
   if (!teks) return res.status(200).json({ ok: false, error: 'Foto tidak memuat teks yang terbaca. Coba foto lebih jelas.' });
   const incomplete = !!truncated || looped;
   if (cacheKey && !incomplete) await storeOcrPage(ctx.code, cacheKey, teks);
@@ -1217,6 +1221,7 @@ async function handleAnalyze(ctx, body, res) {
       output = await ask(`\nPERHATIAN: jawaban sebelumnya ditolak (${check.why}). Tulis terjemah Indonesia lengkap dari SELURUH teks, tanpa menyalin teks Arab dan tanpa menambah penjelasan.`);
       check = terjemahCheck(text, output);
     }
+    if (!check.ok) { recordAiFailure(`terjemah ditolak: ${check.why}`, 'mutu_ditolak'); }
     if (!check.ok) return res.status(200).json({ ok: false, error: 'Terjemah otomatis belum memuaskan untuk teks ini, jadi tidak ditampilkan. Coba lagi, atau pecah paragraf jadi lebih pendek.' });
   } else {
     const ask = (extra = '') => callAI({ system: TASYKIL_PROMPT + extra, messages: [{ role: 'user', content: text }], maxTokens: 6000, temperature: 0, model }).then(s => s.trim());
@@ -1226,6 +1231,7 @@ async function handleAnalyze(ctx, body, res) {
       output = await ask(`\nPERHATIAN: jawaban sebelumnya ditolak (${check.why}). Salin SELURUH teks huruf demi huruf, tanpa menghilangkan, mengganti, atau menerjemahkan apa pun; yang boleh ditambahkan hanya harakat.`);
       check = tasykilIntegrity(text, output);
     }
+    if (!check.ok) { recordAiFailure(`harakat ditolak: ${check.why}`, 'mutu_ditolak'); }
     if (!check.ok) return res.status(200).json({ ok: false, error: 'Harakat otomatis mengubah isi teks (kata hilang atau berganti), jadi hasilnya tidak ditampilkan. Coba paragraf yang lebih pendek.' });
   }
 
@@ -1755,6 +1761,7 @@ export default async function handler(req, res) {
   const body = await parseBody(req);
   if (!body) { res.status(400).json({ ok: false, error: 'Invalid JSON' }); return; }
 
+  let whoCode = null; // diisi setelah akun dikenali; dipakai pencatatan kegagalan di catch
   try {
     if (action.startsWith('admin-')) return await withAiContext({ code: 'ADMIN', kind: 'admin', detail: action }, () => handleAdmin(action, req, res, body));
 
@@ -1811,6 +1818,7 @@ export default async function handler(req, res) {
       code: access.code, tier: access.tier, aiExpiresAt: access.aiExpiresAt || null, memberTier: access.member?.tier || 'library',
       emails: [access.member?.email, access.user?.email],
     };
+    whoCode = ctx.code;
     if (ctx.code === LIBRARY_OWNER) return res.status(403).json({ ok: false, error: 'Pemilik pustaka hanya dapat digunakan melalui panel admin.' });
 
     if (ctx.tier === 'trial' && PRO_ONLY_ACTIONS.includes(action)) {
@@ -1886,6 +1894,7 @@ export default async function handler(req, res) {
     } });
   } catch (err) {
     console.error(`[ai-partner:${action}]`, err.message);
+    if (!action.startsWith('admin-')) recordFailure({ code: whoCode, kind: COST_KIND[action] || action, detail: body.op || body.mode || body.kind || null, reason: classifyFailure(err), message: err.message });
     const message = /openrouter|credit|limit|auth|AI /i.test(err.message) ? friendlyAiError(err) : 'Terjadi kesalahan. Coba lagi sebentar.';
     // Kalau balasan bertahap sudah dimulai, header tidak bisa diganti — laporkan lewat stream.
     if (res.headersSent) {
