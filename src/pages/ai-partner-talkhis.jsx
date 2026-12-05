@@ -736,6 +736,7 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
   tRef.current = t;
   const [busy, setBusy] = useState('');          // 'map' | 'write' | 'check' | 'edit' | 'reset'
   const [running, setRunning] = useState(false); // "Tulis semua" sedang berjalan
+  const [runInfo, setRunInfo] = useState(null);   // { done, total, spent, avg, balance, note } selama/ sesudah "Tulis semua"
   const stopRef = useRef(false);
   const [openId, setOpenId] = useState(null);
   const [upgrade, setUpgrade] = useState('');
@@ -790,11 +791,12 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
   /* Tulis (atau lengkapi) satu judul, lanjutkan otomatis bila terpotong, lalu cek kelengkapannya. Lengkapi bertingkat:
      draf & lengkapi pertama ditulis model hemat; kalau setelah dicek ulang masih lemah, server memakai model kuat
      untuk lengkapi kedua. */
-  const write = async (x, mode) => {
+  // conserve: hemat token (saldo menipis): tulis + cek saja, tanpa "lengkapi" otomatis. Judul yang masih kurang bisa dilengkapi sendiri nanti.
+  const write = async (x, mode, { conserve = false } = {}) => {
     let latest = await writeOnce(x, mode);
     if (!latest) return false;
     let now = latest.topics?.find(y => y.id === x.id);
-    if (mode === 'new' && now && stateOf(now) === 'incomplete' && (now.writes || 0) < MAX_WRITES && !isTrial) {
+    if (mode === 'new' && !conserve && now && stateOf(now) === 'incomplete' && (now.writes || 0) < MAX_WRITES && !isTrial) {
       latest = await writeOnce(x, 'complete');
       if (!latest) return false;
       now = latest.topics?.find(y => y.id === x.id);
@@ -822,15 +824,40 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
     return check(x);
   };
 
+  /* "Tulis semua": judul demi judul. Saldo token dibaca sebelum dan sesudah tiap judul, sehingga terlihat berapa token yang
+     terpakai per judul dan proses berhenti RAPI sebelum saldo habis di tengah judul (bukan berhenti mendadak dengan token
+     sudah terkuras). Saat saldo menipis, "lengkapi" otomatis dilewati supaya semua judul sempat ditulis dulu. */
+  const balanceNow = async () => { try { const st = await window.loadAiStatus?.({ force: true }); return typeof st?.tokens?.balance === 'number' ? st.tokens.balance : null; } catch { return null; } };
   const writeAll = async () => {
     stopRef.current = false;
-    setRunning(true);
+    setRunning(true); setRunInfo(null);
     const todo = (tRef.current?.topics || []).filter(x => !x.skip && !x.text);
+    const metered = !isTrial && (await balanceNow()) != null;
+    let last = metered ? await balanceNow() : null;
+    const costs = [];
+    let done = 0, note = '';
     for (const x of todo) {
-      if (stopRef.current) break;
-      if (!(await write(x, 'new'))) break;
+      if (stopRef.current) { note = 'Dihentikan olehmu.'; break; }
+      const avg = costs.length ? costs.reduce((a, b) => a + b, 0) / costs.length : 0;
+      // Belum ada data: anggap lega bila saldo ≥ 15.000. Sudah ada data: lega bila saldo ≥ 5× rata-rata per judul.
+      const ample = last == null ? true : costs.length ? last >= avg * 5 : last >= 15000;
+      if (!(await write(x, 'new', { conserve: !ample }))) { note = 'Berhenti karena ada kendala (lihat pesan di atas).'; break; }
+      done++;
+      if (metered) {
+        const now = await balanceNow();
+        if (now != null && last != null) costs.push(Math.max(0, last - now));
+        last = now;
+        const spent = costs.reduce((a, b) => a + b, 0), avg2 = costs.length ? Math.round(spent / costs.length) : 0;
+        setRunInfo({ done, total: todo.length, spent, avg: avg2, balance: now, note: '' });
+        if (now != null && avg2 > 0 && done < todo.length && now < avg2 * 1.5) {
+          note = `Berhenti sebelum token habis: saldo ${now.toLocaleString('id-ID')} tidak cukup untuk judul berikutnya (±${avg2.toLocaleString('id-ID')} per judul).`;
+          break;
+        }
+      }
     }
     setRunning(false);
+    if (metered) setRunInfo(i => ({ ...(i || { done, total: todo.length, spent: 0, avg: 0, balance: last }), done, total: todo.length, note }));
+    else if (note) toast.push(note);
   };
 
   const edit = async (x, kind, title) => {
@@ -1014,6 +1041,17 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
           <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-400"/>lengkap (sudah dicek)</span>
           <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-400/70"/>sudah ditulis, ada yang kurang/belum dicek</span>
         </div>
+        {(running || runInfo) && runInfo && (
+          <div className={`mt-3 rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed ${runInfo.note && /Berhenti sebelum/.test(runInfo.note) ? 'border-amber-400/40 bg-amber-400/10 text-ink' : 'border-white/10 bg-white/[0.03] text-ink-muted'}`} data-talkhis-run>
+            {runInfo.done} dari {runInfo.total} judul selesai · terpakai ±{runInfo.spent.toLocaleString('id-ID')} token{runInfo.avg ? ` (±${runInfo.avg.toLocaleString('id-ID')} per judul)` : ''}
+            {runInfo.balance != null && <> · saldo {runInfo.balance.toLocaleString('id-ID')}</>}
+            {runInfo.avg > 0 && runInfo.done < runInfo.total && runInfo.balance != null && runInfo.balance < runInfo.avg * (runInfo.total - runInfo.done) && !runInfo.note && (
+              <div className="text-amber-300 mt-1">Perkiraan sisa ±{(runInfo.avg * (runInfo.total - runInfo.done)).toLocaleString('id-ID')} token, lebih besar dari saldo. Prosesnya akan berhenti rapi sebelum token habis; judul sisanya bisa dilanjutkan setelah isi ulang.</div>
+            )}
+            {runInfo.note && <div className="mt-1 text-ink">{runInfo.note}{/Berhenti sebelum/.test(runInfo.note) ? ' Isi token lalu tekan "Tulis semua" lagi untuk melanjutkan; yang sudah selesai tidak diulang.' : ''}</div>}
+          </div>
+        )}
+        {running && <p className="text-[11px] text-ink-soft mt-2">Biarkan layar menyala dan jangan tutup halaman ini sampai selesai. Kalau terputus, tekan "Tulis semua" lagi: judul yang sudah selesai tidak diulang.</p>}
         <div className="flex flex-wrap gap-2 mt-4">
           {running ? (
             <button onClick={() => { stopRef.current = true; }} className="btn btn-ghost text-xs px-4 py-2.5">Berhenti setelah judul ini</button>
