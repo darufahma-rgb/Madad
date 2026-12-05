@@ -97,6 +97,16 @@ const App = () => {
   useEffect(() => { if (session?.code) window.tagPartnerReferral?.(); }, [session?.code]);
   // Tautan ajakan mitra (?ref=<kode>): disimpan di browser, lalu akun ditandai ke mitranya setelah login.
   useEffect(() => { window.captureAffiliateRef?.(); }, [path]);
+  // Tautan kupon dari admin: diklaim sekali akun gratisnya sudah login, lalu pengguna dibawa ke halaman bayar.
+  useEffect(() => { window.captureCouponLink?.(); }, [path]);
+  useEffect(() => {
+    if (!session?.code || !isFree) return;
+    window.claimCouponLink?.(session.code).then(r => {
+      if (!r) return;
+      window.alert(r.ok ? "Kupon aktif! Harga Paket Imtihan Rp149.000 berlaku 24 jam. Kodenya sudah terpasang otomatis." : r.message);
+      if (r.ok) navigate("/gabung?plan=imtihan");
+    }).catch(() => {});
+  }, [session?.code, isFree]);
   useEffect(() => { if (session?.code && window.readAffiliateRef?.()) window.tagAffiliateRef?.(); }, [session?.code]);
   const [joinPlan, setJoinPlan] = useState(null);
   const [aiPaymentOpen, setAiPaymentOpen] = useState(false);

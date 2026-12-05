@@ -123,6 +123,29 @@ export async function claimInstagramCoupon(member, { image, mime }, deps) {
   return { ok: true, offer: { price: WELCOME_OFFER.price, endsAt: new Date(offerEndsAt(saved.offer_coupon_at)).toISOString(), code: saved.offer_coupon_code } };
 }
 
+/* Tautan kupon dari admin untuk yang sudah follow tapi screenshot-nya tidak terbaca. Tautan terikat ke satu akun
+   (HMAC dari kode member), jadi tidak bisa dipakai akun lain. Jam 24 jam baru mulai saat tautannya dibuka. */
+export const couponLinkToken = (code) => {
+  const { key } = sbConfig();
+  return crypto.createHmac('sha256', key).update(`kupon-link:${String(code || '').toUpperCase()}`).digest('hex').slice(0, 24);
+};
+export const couponLinkValid = (code, token) => {
+  const want = Buffer.from(couponLinkToken(code)), got = Buffer.from(String(token || ''));
+  return want.length === got.length && crypto.timingSafeEqual(want, got);
+};
+export async function claimCouponByLink(member, token) {
+  if (!isFreeMember(member)) return { ok: false, status: 'not_eligible' };
+  if (!couponLinkValid(member.code, token)) return { ok: false, status: 'wrong_link' };
+  const row = await fetchOfferRow(member.code);
+  if (!row) return { ok: false, status: 'unavailable' };
+  const state = offerFromRow(row);
+  if (state.offer) return { ok: true, offer: state.offer };
+  if (!state.couponEligible) return { ok: false, status: 'coupon_used' };
+  const out = await grantCouponManually(member.code);
+  if (!out.ok) return { ok: false, status: 'error' };
+  return { ok: true, offer: { price: out.price, endsAt: out.endsAt, code: out.code } };
+}
+
 /* Catat hasil tiap percobaan (tabel coupon_attempts, migrations/coupon_attempts.sql). Tidak pernah melempar error. */
 export async function logCouponAttempt(memberCode, status, { detail, seen } = {}) {
   try {

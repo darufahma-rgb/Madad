@@ -813,6 +813,41 @@ const claimOfferCoupon = async (file) => {
   // Kode di ujung pesan membantu admin melacak penyebabnya dari screenshot keluhan pengguna.
   return { ok: false, status: d?.status || r.status, message: COUPON_ERRORS[d?.status] || `Gagal memeriksa screenshot. Coba lagi beberapa menit lagi. (kode ${d?.status || r.status})` };
 };
+// Tautan kupon dari admin (?kupon=<kode>.<token>): disimpan dulu karena pemilik akun mungkin belum login, lalu diklaim setelah login.
+const LINK_KEY = "talqeeh_coupon_link";
+const captureCouponLink = () => {
+  try {
+    const url = new URL(window.location.href);
+    const v = url.searchParams.get("kupon");
+    if (!v) return;
+    url.searchParams.delete("kupon");
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    if (/^[A-Za-z0-9-]{3,40}\.[0-9a-f]{24}$/.test(v)) localStorage.setItem(LINK_KEY, v);
+  } catch {}
+};
+// Mengembalikan { ok, offer } | { ok:false, message } | null (tidak ada tautan tersimpan).
+const claimCouponLink = async (memberCode) => {
+  let v = "";
+  try { v = localStorage.getItem(LINK_KEY) || ""; } catch {}
+  if (!v) return null;
+  const [code, token] = v.split(".");
+  if (String(code).toUpperCase() !== String(memberCode || "").toUpperCase()) {
+    try { localStorage.removeItem(LINK_KEY); } catch {}
+    return { ok: false, message: "Tautan kupon ini untuk akun lain. Masuk dengan akun Google yang didaftarkan ke Talqeeh, atau minta tautan baru ke admin." };
+  }
+  const r = await window.authFetch("/api/login?action=offer-coupon", { method: "POST", body: JSON.stringify({ link: token }) });
+  const d = await r.json().catch(() => ({}));
+  if (d?.status === "error") return { ok: false, message: "Gagal mengaktifkan kupon. Coba buka tautannya lagi sebentar lagi." };
+  try { localStorage.removeItem(LINK_KEY); } catch {}
+  if (d?.ok && d.offer) {
+    offerStore.offer = d.offer; offerStore.coupon = false;
+    applyOfferCoupon(d.offer.code);
+    window.logFunnel?.("coupon_claimed", "link");
+    return { ok: true, offer: d.offer };
+  }
+  if (d?.status === "coupon_used") return { ok: false, message: "Kupon untuk akun ini sudah pernah dipakai." };
+  return { ok: false, message: "Tautan kupon tidak berlaku untuk akun ini. Minta tautan baru ke admin." };
+};
 // true kalau akun gratis ini masih bisa mengklaim kupon follow Instagram.
 const useOfferCoupon = () => {
   const { session, isFree } = useAuth();
@@ -1987,6 +2022,7 @@ const SupportButton = () => {
 };
 
 Object.assign(window, {
+  captureCouponLink, claimCouponLink,
   useRoute, navigate, NavLink, Brand, GlobalSearch,
   Navbar, Footer, LoginModal, AiSubscriptionModal, PageHeader, FreeUpgradeWall,
   FreeMaddahGate, isMaddahLocked, canOpenMaddahFree, FREE_SAMPLE_MADDAH,

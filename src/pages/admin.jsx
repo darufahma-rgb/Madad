@@ -2527,6 +2527,15 @@ const MemberActions = ({ member, updateMember, onDelete, onReload, members }) =>
                 <Icon name="crown" className="w-3.5 h-3.5"/> Beri kupon Instagram…
               </button>
             )}
+            {member.tier === "free" && (
+              <button onClick={async () => {
+                close();
+                try { const d = await adminMembersAPI("coupon-link", member.code); try { await navigator.clipboard.writeText(d.link); toast.push("Tautan kupon disalin"); } catch { window.prompt("Kirim tautan ini ke pengguna (kupon 24 jam mulai saat tautan dibuka):", d.link); } }
+                catch (e) { toast.push(e.message); }
+              }} className={`${item} text-gold-300`} data-coupon-link>
+                <Icon name="copy" className="w-3.5 h-3.5"/> Salin tautan kupon
+              </button>
+            )}
             <button onClick={() => { setShowHistory(true); close(); }} className={`${item} text-ink`} data-open-history>
               <Icon name="list" className="w-3.5 h-3.5 text-ink-soft"/> Riwayat bayar & token
             </button>
