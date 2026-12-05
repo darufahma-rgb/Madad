@@ -1,0 +1,105 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { computeFinance, summarizeBuyers, computeCohorts, computeChannels, classifyChannel, mondayOf } from '../api/_lib/admin-reports.js';
+import { classifyFailure, summarizeFailures } from '../api/_lib/ai-failures.js';
+import { summarizeIssues } from '../api/_lib/issues.js';
+
+test('keuangan: pemasukan, biaya AI, laba kotor, dan per paket (rentang yang sama)', () => {
+  const r = computeFinance({
+    from: '2026-12-01', to: '2026-12-07', usdRate: 16000, minRateValue: 2,
+    payments: [
+      { member_code: 'A', plan: 'imtihan', amount: 199000, paid_at: '2026-12-02T10:00:00Z' },
+      { member_code: 'B', plan: 'token', amount: 100000, paid_at: '2026-12-03T10:00:00Z' },
+      { member_code: 'C', plan: 'imtihan', amount: 149000, paid_at: '2026-11-20T10:00:00Z' },   // di luar rentang
+      { member_code: 'D', plan: 'imtihan', amount: 0, paid_at: '2026-12-02T10:00:00Z' },        // nol tidak dihitung
+    ],
+    costs: [{ member_code: 'A', day: '2026-12-02', cost_usd: 1 }, { member_code: 'B', day: '2026-12-05', cost_usd: 0.5 }, { member_code: 'A', day: '2026-11-01', cost_usd: 9 }],
+    members: [{ code: 'A', tier: 'library', ai_tokens: 50000, ai_tokens_granted: 75000 }, { code: 'B', tier: 'library', ai_tokens: 10000, ai_tokens_granted: 35000 }, { code: 'F', tier: 'free', ai_tokens: 1500, ai_tokens_granted: 2000 }, { code: 'G', tier: 'library', ai_tokens: -300, ai_tokens_granted: 1000 }],
+  });
+  assert.deepEqual([r.revenue, r.transactions, r.aiIdr, r.gross], [299000, 2, 24000, 275000]);        // biaya $1,5 × 16.000
+  assert.equal(r.byPlan.find(p => p.plan === 'imtihan').aiIdr, 16000);                                  // hanya biaya A di rentang
+  assert.equal(r.byPlan.find(p => p.plan === 'token').revenue, 100000);
+  assert.equal(r.liability.tokens, 61500);                                                              // saldo minus tidak ikut
+  assert.equal(r.liability.worstIdr, Math.round((61500 * 0.0001 * 16000) / 2));
+  assert.deepEqual([r.liability.paid.holders, r.liability.free.holders], [2, 1]);
+  assert.ok(r.liability.utilization > 0 && r.liability.utilization < 1);
+});
+
+test('pembeli imtihan: penanda belum dipakai, hampir habis, minus, diam, tidak puas', () => {
+  const now = Date.parse('2026-12-10T00:00:00Z');
+  const members = { A: { name: 'A', ai_tokens: 70000, ai_tokens_granted: 75000 }, B: { name: 'B', ai_tokens: 5000, ai_tokens_granted: 75000 }, C: { name: 'C', ai_tokens: -100, ai_tokens_granted: 75000 }, D: { name: 'D', ai_tokens: 40000, ai_tokens_granted: 75000 } };
+  const rows = summarizeBuyers({
+    now, members,
+    buyers: ['A', 'B', 'C', 'D'].map(code => ({ code, plan: 'imtihan', amount: 199000, paid_at: '2026-12-01T00:00:00Z' })),
+    costs: [{ member_code: 'B', day: '2026-12-09', kind: 'talkhis', cost_usd: 1 }, { member_code: 'C', day: '2026-12-09', kind: 'chat', cost_usd: 1 }, { member_code: 'D', day: '2026-12-01', kind: 'chat', cost_usd: 0.1 }],
+    feedback: [{ member_code: 'D', rating: -1 }, { member_code: 'D', rating: -1 }, { member_code: 'D', rating: 1 }],
+  });
+  const by = Object.fromEntries(rows.map(r => [r.code, r]));
+  assert.deepEqual(by.A.flags, ['belum_dipakai']);
+  assert.deepEqual(by.B.flags, ['hampir_habis']);
+  assert.deepEqual(by.C.flags, ['minus']);
+  assert.deepEqual(by.D.flags, ['diam', 'tidak_puas']);
+  assert.equal(by.B.usedPct > 0.9, true);
+  assert.equal(by.B.topKinds[0], 'talkhis');
+});
+
+test('kohort: aktif/kembali/beli dihitung per orang yang sama; kelompok muda ditandai null', () => {
+  const now = Date.parse('2026-12-16T12:00:00Z');                       // Rabu
+  assert.equal(mondayOf('2026-12-16'), '2026-12-14');
+  const members = [
+    { code: 'A', created_at: '2026-11-17T08:00:00Z' }, { code: 'B', created_at: '2026-11-18T08:00:00Z' }, { code: 'C', created_at: '2026-11-19T08:00:00Z' },   // minggu 16 Nov
+    { code: 'N', created_at: '2026-12-15T08:00:00Z' },                                                                                                      // minggu ini
+  ];
+  const costs = [{ member_code: 'A', day: '2026-11-17' }, { member_code: 'A', day: '2026-11-20' }, { member_code: 'B', day: '2026-11-18' }];
+  const payments = [{ member_code: 'A', amount: 199000, paid_at: '2026-11-25T00:00:00Z' }, { member_code: 'C', amount: 0, paid_at: '2026-11-25T00:00:00Z' }];
+  const cohorts = computeCohorts({ members, costs, payments, now, weeks: 5 });
+  const w = cohorts.find(c => c.start === '2026-11-16');
+  assert.deepEqual([w.size, w.active7, w.back7, w.buy30, w.matured30], [3, 2, 1, 1, false]);   // A,B aktif; hanya A kembali; hanya A beli (belum final)
+  const cur = cohorts.find(c => c.start === '2026-12-14');
+  assert.deepEqual([cur.size, cur.active7, cur.buy30], [1, null, null]);
+});
+
+test('kanal: workshop > mitra > kerja sama > kupon IG > admin > organik; slug dirinci', () => {
+  const ws = new Set(['W']);
+  assert.equal(classifyChannel({ code: 'W', affiliate_slug: 'x' }, { workshopCodes: ws }).channel, 'workshop');
+  assert.equal(classifyChannel({ code: 'M', affiliate_slug: 'budi' }).channel, 'mitra');
+  assert.equal(classifyChannel({ code: 'K', partner_slug: 'kmm' }).channel, 'kerja_sama');
+  assert.equal(classifyChannel({ code: 'I', offer_coupon_at: 'x' }).channel, 'kupon_ig');
+  assert.equal(classifyChannel({ code: 'D', notes: 'Diberi admin' }).channel, 'admin');
+  assert.equal(classifyChannel({ code: 'O' }).channel, 'organik');
+  const r = computeChannels({ from: '2026-12-01', to: '2026-12-31', workshopCodes: ws,
+    members: [{ code: 'M1', created_at: '2026-12-02', affiliate_slug: 'budi' }, { code: 'M2', created_at: '2026-12-03', affiliate_slug: 'budi' }, { code: 'O1', created_at: '2026-12-04' }, { code: 'OLD', created_at: '2026-10-01' }],
+    payments: [{ member_code: 'M1', amount: 199000 }, { member_code: 'O1', amount: 100000 }] });
+  assert.equal(r.total, 3);
+  const m = r.channels.find(c => c.channel === 'mitra');
+  assert.deepEqual([m.signups, m.buyers, m.revenue, m.buyRate], [2, 1, 199000, 0.5]);
+  assert.deepEqual(r.slugs[0], { channel: 'mitra', slug: 'budi', signups: 2, buyers: 1, revenue: 199000 });
+});
+
+test('kegagalan AI: penggolongan alasan dan laju gagal per fitur', () => {
+  assert.equal(classifyFailure('Request timed out'), 'timeout');
+  assert.equal(classifyFailure(new Error('OpenRouter 402 insufficient credits')), 'kuota');
+  assert.equal(classifyFailure('upstream 503 overloaded'), 'model');
+  assert.equal(classifyFailure('sesuatu yang lain'), 'lainnya');
+  const s = summarizeFailures(
+    [{ at: '1', kind: 'ocr', reason: 'timeout' }, { at: '2', kind: 'ocr', reason: 'ocr_kosong' }, { at: '3', kind: 'talkhis', reason: 'model' }],
+    [{ kind: 'ocr', n: 8 }, { kind: 'talkhis', n: 97 }, { kind: 'chat', n: 50 }]);
+  assert.equal(s.total, 3);
+  const ocr = s.kinds.find(k => k.kind === 'ocr');
+  assert.deepEqual([ocr.failures, ocr.success, Math.round(ocr.rate * 100)], [2, 8, 20]);
+  assert.equal(s.kinds[0].kind, 'ocr');                                  // gagal terbanyak di atas
+  assert.equal(s.recent[0].kind, 'talkhis');                             // terbaru dulu
+});
+
+test('keluhan: ringkasan terbuka, per kategori 30 hari, dan nama anggota', () => {
+  const now = Date.parse('2026-12-10T00:00:00Z');
+  const s = summarizeIssues([
+    { id: 3, created_at: '2026-12-09T00:00:00Z', category: 'talkhis', note: 'x', status: 'open', member_code: 'A' },
+    { id: 2, created_at: '2026-12-01T00:00:00Z', category: 'talkhis', note: 'y', status: 'resolved', member_code: null, contact: '0812' },
+    { id: 1, created_at: '2026-09-01T00:00:00Z', category: 'pdf_ocr', note: 'z', status: 'open' },
+  ], { A: { name: 'Ani' } }, now);
+  assert.equal(s.open, 2);
+  assert.deepEqual(s.byCategory, [{ category: 'talkhis', label: 'Talkhis', n: 2 }]);   // yang sebelum 30 hari tidak ikut
+  assert.equal(s.list[0].name, 'Ani');
+  assert.equal(s.list[1].contact, '0812');
+});

@@ -10,6 +10,9 @@ import { buildAiUsage } from './_lib/ai-usage.js';
 import { recentCouponAttempts, grantCouponManually } from './_lib/offer.js';
 import { buildMemberHistory, buildTracking, recordPayments, MANUAL_PLANS } from './_lib/member-history.js';
 import { buildTalkhisCost } from './_lib/talkhis-cost.js';
+import { buildFinance, buildBuyers, buildCohorts, buildChannels } from './_lib/admin-reports.js';
+import { buildFailureReport } from './_lib/ai-failures.js';
+import { buildIssues, addIssue, updateIssue } from './_lib/issues.js';
 import { parseAiPrice, extendAi, probeMayarQris } from './_lib/payments.js';
 import { newMemberCode } from './_lib/member.js';
 import { parseTokenConfig, clearTokenCache, tokensOn, grantTokens, getTokenConfig, rateFor } from './_lib/tokens.js';
@@ -342,6 +345,27 @@ export default async function handler(req, res) {
       const out = await handleEmailAdmin(action, JSON.parse(body || '{}'));
       if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }
       result = { status: 200, data: out.data };
+    } else if (action === 'report-finance') {
+      result = { status: 200, data: await buildFinance({ days: [7, 30, 90].includes(Number(JSON.parse(body || '{}').days)) ? Number(JSON.parse(body || '{}').days) : 30 }) };
+    } else if (action === 'report-buyers') {
+      result = { status: 200, data: await buildBuyers() };
+    } else if (action === 'report-cohorts') {
+      result = { status: 200, data: await buildCohorts() };
+    } else if (action === 'report-channels') {
+      result = { status: 200, data: await buildChannels() };
+    } else if (action === 'report-failures') {
+      const d = Number(JSON.parse(body || '{}').days);
+      result = { status: 200, data: await buildFailureReport({ days: [7, 14, 30].includes(d) ? d : 14 }) };
+    } else if (action === 'issue-list') {
+      result = { status: 200, data: await buildIssues() };
+    } else if (action === 'issue-add') {
+      const out = await addIssue(JSON.parse(body || '{}'));
+      if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }
+      result = { status: 200, data: out };
+    } else if (action === 'issue-update') {
+      const out = await updateIssue(JSON.parse(body || '{}'));
+      if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }
+      result = { status: 200, data: out };
     } else if (action === 'talkhis-cost') {
       const cfg = await getTokenConfig();
       result = { status: 200, data: await buildTalkhisCost({ days: 60, rate: rateFor('talkhis', cfg), price: cfg.fixed?.talkhisTopic || 0 }) };

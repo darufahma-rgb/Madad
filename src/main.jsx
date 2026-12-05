@@ -64,6 +64,7 @@ import './pages/admin-seminar.jsx';
 import './pages/admin-workshop.jsx';
 import './pages/admin-email.jsx';
 import './pages/admin-ai-usage.jsx';
+import './pages/admin-reports.jsx';
 import './pages/admin-prompt-quality.jsx';
 import './pages/muqaranah.jsx';
 import './pages/muqaranah-detail.jsx';
