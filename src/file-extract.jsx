@@ -1,5 +1,6 @@
 /* Talqeeh — ekstraksi teks PDF & kompres foto (dipakai Siap Imtihan & AI Partner) */
 import { hasSpacedLetters } from './arabic-scramble.js';
+import { looksSymbolGarbage } from './garbled-symbols.js';
 
 const PDFJS_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174';
 let pdfJsPromise = null;
@@ -116,7 +117,7 @@ const cleanPdfTextRaw = (raw) => {
   const latin1 = (text.match(/[À-ÿ]/g) || []).length;
   // Font tanpa peta Unicode: huruf Arab keluar sebagai karakter privat/acak atau huruf Latin beraksen (mis. "ÇáÍãÏ").
   if (junk / letters > 0.05 || (arabic / letters < 0.1 && latin1 / letters > 0.3)) return { text, status: 'garbled' };
-  if (looksScrambledArabic(text)) return { text, status: 'garbled' };
+  if (looksScrambledArabic(text) || looksSymbolGarbage(text)) return { text, status: 'garbled' };
   const score = arabicOrderScore(text);
   if (looksReversed(score)) {
     const flipped = text.split('\n').map(l => (/[؀-ۿ]/.test(l) ? reverseLine(l) : l)).join('\n');
