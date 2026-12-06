@@ -834,6 +834,10 @@ const EventImtihanIndex = () => (
       <div style={{ color: C.goldSoft }} className="text-xs uppercase tracking-[0.22em] mb-2">Workshop · 7 Desember 2026</div>
       <h1 className="font-display font-extrabold text-3xl md:text-5xl mb-2" style={{ letterSpacing: '-0.02em', lineHeight: 1.1 }}>Menuju Imtihan: <HL>Belajar Efektif dengan AI</HL></h1>
       <p className="mb-8" style={{ color: C.muted }}>Pilih sesinya. Tiap sesi punya alamat sendiri, bisa dibuka terpisah di layar atau di HP.</p>
+      <button onClick={() => navigate('/event-imtihan/jadwal')} className="w-full text-left rounded-2xl p-4 md:p-5 mb-3 hover:-translate-y-0.5 transition-all" style={{ background: C.glass, border: `1px solid ${C.line}` }} data-jadwal-link>
+        <div className="flex items-baseline justify-between gap-3 flex-wrap"><h2 className="font-display font-bold text-lg md:text-xl">Jadwal jam demi jam</h2><span className="text-xs font-semibold" style={{ color: C.emerald }}>13.30–17.00</span></div>
+        <p className="text-sm mt-1" style={{ color: C.muted }}>Rincian tiap blok waktu: apa yang dikerjakan dan berapa menit.</p>
+      </button>
       <button onClick={() => navigate('/event-imtihan/naskah')} className="w-full text-left rounded-2xl p-4 md:p-5 mb-3 hover:-translate-y-0.5 transition-all" style={{ background: 'linear-gradient(135deg, rgba(201,168,106,0.16), rgba(201,168,106,0.04))', border: '1px solid rgba(201,168,106,0.4)' }} data-naskah-link>
         <div className="flex items-baseline justify-between gap-3 flex-wrap"><h2 className="font-display font-bold text-lg md:text-xl">Naskah pemateri</h2><span className="text-xs font-semibold" style={{ color: C.goldSoft }}>untuk dibaca · {Object.keys(NASKAH).length} slide</span></div>
         <p className="text-sm mt-1" style={{ color: C.muted }}>Kalimat yang bisa dibaca apa adanya untuk tiap slide, urut per sesi, bisa disalin seluruhnya.</p>
@@ -936,11 +940,52 @@ const NaskahPage = () => {
   );
 };
 
+
+// Jadwal rinci per jam (Senin, 7 Desember 2026, waktu Kairo). Rincian menit dihitung dari slide tiap sesi.
+const ITINERARY = [
+  { t: '13.30–14.00', title: 'Registrasi peserta', who: 'Panitia', items: ['Check-in di talqeeh.id/panitia, tandai hadir dan yang sudah masuk grup', 'Peserta Pound yang belum lunas: tagih di tempat', 'Peserta login Google di talqeeh.id, pastikan token latihan 10.000 muncul', 'Konsumsi (air mineral dan roti), cek Wi-Fi, uji proyektor dan suara'] },
+  { t: '14.00–14.10', title: 'Pembukaan', who: 'Pemateri · 4 slide', items: ['Salam dan perkenalan singkat, 2 menit', 'Keresahan bersama, 1 menit', 'Mana yang paling kamu rasakan? Enam masalah, angkat tangan, 3 menit', 'Susunan acara, 2 menit'] },
+  { t: '14.10–14.40', title: 'Sesi 1 · AI untuk persiapan imtihan', who: 'Pemateri · 11 slide, sekitar 23 menit', items: ['Bukan paham, tapi kenal, 1 menit', 'Coba 60 detik (delapan kata, tes ingatan), 3 menit', 'Kata riset, 3 menit · lupa itu wajar, 2 menit · tradisi kita, 2 menit', 'Tiga peran AI dan tiga cara pakai yang merusak, 4 menit', 'Temuan AI biasa vs AI tutor, 3 menit', 'Kapan AI dipakai, 2 menit · tiga cek jawaban AI, 2 menit · AI itu khadim, 1 menit'] },
+  { t: '14.40–15.10', title: 'Sesi 2 · Strategi belajar efektif dengan AI', who: 'Pemateri · 9 slide, sekitar 28 menit', items: ['Alur lima langkah dan alatnya di Talqeeh, 7 menit', 'Contoh satu bab (mubtada’ dan khabar), 4 menit', 'Cara bertanya, empat bagian prompt, dan sebelum-sesudah, 8 menit', 'Giliranmu: tulis satu prompt dengan timer 2 menit, 4 menit', 'Lima prompt siap salin dan jadwal menuju hari-H, 5 menit'] },
+  { t: '15.10–16.20', title: 'Sesi 3 · Praktik langsung Talqeeh', who: 'Peserta praktik, panitia berkeliling · 70 menit', items: ['Enam masalah tadi, jawabannya, 3 menit', 'Siapkan dulu (login, satu bab, token), 2 menit', 'Putaran 1 · unggah materi, 10 menit', 'Putaran 2 · pahami (Ringkasan, Peta Konsep, Materi & I’rab), 15 menit', 'Putaran 3 · tutor mode guru, 15 menit', 'Putaran 4 · hafalkan dan uji diri (Flashcard, Kuis, Tahriri, Arena), 25 menit', 'Bonus Majelis Waris berjalan paralel untuk yang belajar faraidh'] },
+  { t: '16.20–16.45', title: 'Sesi 4 · Simulasi dan evaluasi', who: 'Pemateri dan peserta · 25 menit', items: ['Simulasi: kuis dari bab yang tadi diunggah, tanpa catatan, 12 menit', 'Evaluasi: lihat yang salah, 8 menit', 'Komitmen: tulis tiga hal (bab pekan ini, jam belajar, kapan mengulang), 5 menit'] },
+  { t: '16.45–17.00', title: 'Tanya jawab dan penutupan', who: 'Pemateri', items: ['Delapan nasihat dan bawa pulang (alur, lima prompt, daftar soal salah)', 'Tanya jawab, slide cadangan: soal berkah, kalau AI salah, soal biaya', 'Penutup, doa, terima kasih kepada HPIM Mesir dan panitia', 'Arahkan ke talqeeh.id/event-imtihan dan talqeeh.id/program-30-hari'] },
+];
+
+const JadwalPage = () => (
+  <div className="min-h-screen px-5 md:px-10 py-8 md:py-14" style={{ background: C.bg, fontFamily: '"DM Sans", system-ui, sans-serif', color: C.ink }} data-jadwal>
+    <div className="max-w-3xl mx-auto">
+      <button onClick={() => navigate('/event-imtihan')} className="px-3 h-8 rounded-full text-xs font-semibold border border-white/15 bg-white/[0.04] hover:bg-white/10 text-[#d4d4d4] mb-6">← Semua sesi</button>
+      <div style={{ color: C.goldSoft }} className="text-xs uppercase tracking-[0.22em] mb-2">Senin, 7 Desember 2026 · waktu Kairo · 302Labs</div>
+      <h1 className="font-display font-extrabold text-3xl md:text-5xl mb-6" style={{ letterSpacing: '-0.02em', lineHeight: 1.1 }}>Jadwal <HL>jam demi jam</HL></h1>
+      <div className="relative pl-7">
+        <div className="absolute left-[9px] top-2 bottom-2 w-px" style={{ background: 'linear-gradient(180deg, rgba(62,207,142,0.7), rgba(201,168,106,0.5))' }}/>
+        {ITINERARY.map(b => (
+          <div key={b.t} className="relative pb-5 last:pb-0" data-jadwal-block>
+            <span className="absolute -left-7 top-1.5 w-[19px] h-[19px] rounded-full border-2 border-emerald-500/70" style={{ background: C.bg }}/>
+            <div className="rounded-2xl p-4 md:p-5" style={{ background: C.glass, border: `1px solid ${C.line}` }}>
+              <div className="flex items-baseline justify-between gap-3 flex-wrap">
+                <span className="font-display font-bold text-lg" style={{ color: C.emerald }}>{b.t}</span>
+                <span className="text-xs" style={{ color: C.muted }}>{b.who}</span>
+              </div>
+              <h2 className="font-display font-bold text-xl md:text-2xl mt-0.5">{b.title}</h2>
+              <ul className="mt-2 space-y-1">
+                {b.items.map(x => <li key={x} className="flex gap-2 text-sm md:text-[15px]" style={{ color: C.muted, lineHeight: 1.5 }}><span style={{ color: C.gold }}>•</span><span style={{ color: C.ink }}>{x}</span></li>)}
+              </ul>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+);
+
 // Router kecil untuk /event-imtihan dan /event-imtihan/<sesi>.
 const EventImtihanRoute = () => {
   const path = window.useRoute ? window.useRoute() : window.location.pathname;
   const seg = String(path).split('?')[0].replace(/\/+$/, '').split('/')[2];
   if (seg === 'naskah') return <NaskahPage/>;
+  if (seg === 'jadwal') return <JadwalPage/>;
   if (seg && MI_GROUPS[seg]) return <MateriImtihanPage key={seg} group={seg}/>;
   return <EventImtihanIndex/>;
 };
