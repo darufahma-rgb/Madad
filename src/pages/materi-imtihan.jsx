@@ -588,32 +588,69 @@ const MateriImtihanPage = ({ group }) => {
 
 /* Pembagian per sesi untuk /event-imtihan: tiap sesi punya alamat sendiri supaya pemateri membuka sesinya saja. */
 const MI_GROUPS = {
-  pembuka: { title: 'Pembuka', time: '14.00–14.10', note: 'Salam, keresahan bersama, dan susunan acara tiga jam.', ids: ['cover', 'resah', 'agenda'] },
-  'sesi-1': { title: 'Sesi 1 · AI untuk Persiapan Imtihan', time: '14.10–14.40', note: 'Manfaat, peluang, dan batasan AI untuk belajar; apa kata penelitian soal ingatan.', ids: ['kenal', 'riset', 'lupa', 'turats', 'peran', 'rusak', 'tutor', 'batas'] },
-  'sesi-2': { title: 'Sesi 2 · Strategi Belajar Efektif dengan AI', time: '14.40–15.10', note: 'Alur lima langkah, contoh satu bab, cara bertanya, dan lima prompt siap salin.', ids: ['alur', 'contoh', 'tanya', 'prompt', 'jadwal'] },
-  'sesi-3': { title: 'Sesi 3 · Praktik Langsung Talqeeh.id', time: '15.10–16.20', note: 'Lima putaran praktik: unggah materi, pahami, tutor, uji diri, dan bonus Majelis Waris.', ids: ['siap', 'praktik', 'p1', 'p2', 'p3', 'p4', 'p5'] },
-  'sesi-4': { title: 'Sesi 4 · Simulasi Imtihan dan Evaluasi', time: '16.20–16.45', note: 'Simulasi tanpa catatan, lalu evaluasi kelemahan masing-masing.', ids: ['simulasi'] },
-  penutup: { title: 'Penutup', time: '16.45–17.00', note: 'Delapan nasihat, bekal dibawa pulang, dan penutup.', ids: ['nasehat', 'pulang', 'penutup'] },
-  'tanya-jawab': { title: 'Tanya jawab (cadangan)', time: 'bila ditanya', note: 'Slide cadangan: soal berkah, kalau AI salah, dan soal biaya.', ids: ['faq-berkah', 'faq-salah', 'faq-biaya'] },
+  pembuka: { icon: 'users', title: 'Pembuka', time: '14.00–14.10', note: 'Salam, keresahan bersama, dan susunan acara tiga jam.', ids: ['cover', 'resah', 'agenda'] },
+  'sesi-1': { icon: 'brain', title: 'Sesi 1 · AI untuk Persiapan Imtihan', time: '14.10–14.40', note: 'Manfaat, peluang, dan batasan AI untuk belajar; apa kata penelitian soal ingatan.', ids: ['kenal', 'riset', 'lupa', 'turats', 'peran', 'rusak', 'tutor', 'batas'] },
+  'sesi-2': { icon: 'compass', title: 'Sesi 2 · Strategi Belajar Efektif dengan AI', time: '14.40–15.10', note: 'Alur lima langkah, contoh satu bab, cara bertanya, dan lima prompt siap salin.', ids: ['alur', 'contoh', 'tanya', 'prompt', 'jadwal'] },
+  'sesi-3': { icon: 'layers', title: 'Sesi 3 · Praktik Langsung Talqeeh.id', time: '15.10–16.20', note: 'Lima putaran praktik: unggah materi, pahami, tutor, uji diri, dan bonus Majelis Waris.', ids: ['siap', 'praktik', 'p1', 'p2', 'p3', 'p4', 'p5'] },
+  'sesi-4': { icon: 'target', title: 'Sesi 4 · Simulasi Imtihan dan Evaluasi', time: '16.20–16.45', note: 'Simulasi tanpa catatan, lalu evaluasi kelemahan masing-masing.', ids: ['simulasi'] },
+  penutup: { icon: 'check', title: 'Penutup', time: '16.45–17.00', note: 'Delapan nasihat, bekal dibawa pulang, dan penutup.', ids: ['nasehat', 'pulang', 'penutup'] },
+  'tanya-jawab': { icon: 'book', title: 'Tanya jawab (cadangan)', time: 'bila ditanya', note: 'Slide cadangan: soal berkah, kalau AI salah, dan soal biaya.', ids: ['faq-berkah', 'faq-salah', 'faq-biaya'] },
 };
 
 // Daftar sesi (/event-imtihan): satu kartu per sesi, masing-masing membuka slide sesinya.
+const StarMark = ({ size = 220, className = '', style }) => (
+  <svg viewBox="0 0 80 80" width={size} height={size} className={className} style={style} aria-hidden="true">
+    <polygon points="40,4 48,25 68,12 56,32 78,40 56,48 68,68 48,55 40,76 32,55 12,68 24,48 2,40 24,32 12,12 32,25" fill="rgba(62,207,142,0.07)" stroke="#3ecf8e" strokeWidth="0.8"/>
+    <polygon points="40,16 45,31 60,24 51,37 64,40 51,43 60,56 45,49 40,64 35,49 20,56 29,43 16,40 29,37 20,24 35,31" fill="none" stroke="#C9A86A" strokeWidth="0.6"/>
+    <polygon points="40,28 44,40 40,52 36,40" fill="rgba(201,168,106,0.35)" stroke="#E8D0A0" strokeWidth="0.5"/>
+  </svg>
+);
+
 const EventImtihanIndex = () => (
-  <div className="min-h-screen px-5 md:px-10 py-8 md:py-14" style={{ background: C.bg, fontFamily: '"DM Sans", system-ui, sans-serif', color: C.ink }} data-event-imtihan-index>
-    <div className="max-w-3xl mx-auto">
+  <div className="relative min-h-screen overflow-hidden px-5 md:px-10 py-8 md:py-14" style={{ background: C.bg, fontFamily: '"DM Sans", system-ui, sans-serif', color: C.ink }} data-event-imtihan-index>
+    <style>{`
+      @keyframes eiFloat { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-14px) rotate(6deg); } }
+      @keyframes eiSpin { to { transform: rotate(360deg); } }
+      .ei-float { animation: eiFloat 9s ease-in-out infinite; }
+      .ei-spin { animation: eiSpin 90s linear infinite; }
+      @media (prefers-reduced-motion: reduce) { .ei-float, .ei-spin { animation: none; } }
+    `}</style>
+    <div className="absolute inset-0 pointer-events-none" aria-hidden="true" style={{ WebkitMaskImage: 'linear-gradient(180deg, #000 70%, transparent 100%)', maskImage: 'linear-gradient(180deg, #000 70%, transparent 100%)' }}>
+      <svg className="absolute" style={{ width: '200%', height: '200%', top: '-50%', left: '-50%' }} xmlns="http://www.w3.org/2000/svg">
+        <defs><pattern id="ei-star" patternUnits="userSpaceOnUse" width="80" height="80">
+          <polygon points="40,6 47.5,25.5 64,14 53.5,31 73,34.5 54.5,41 66,57.5 46,49 40,68 34,49 14,57.5 25.5,41 7,34.5 26.5,31 16,14 32.5,25.5" fill="none" stroke="#3ecf8e" strokeWidth="0.7"/>
+        </pattern></defs>
+        <rect width="100%" height="100%" fill="url(#ei-star)" opacity="0.06"/>
+      </svg>
+      <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse 60% 45% at 100% 0%, rgba(62,207,142,0.16), transparent 62%), radial-gradient(ellipse 50% 40% at 0% 100%, rgba(201,168,106,0.10), transparent 60%)' }}/>
+      <div className="ei-float absolute hidden md:block" style={{ top: 90, right: '6%' }}><StarMark size={260} className="ei-spin"/></div>
+      <div className="ei-float absolute hidden md:block" style={{ top: 520, left: '4%', animationDelay: '-4s', opacity: 0.7 }}><StarMark size={110}/></div>
+    </div>
+    <div className="relative max-w-3xl mx-auto">
       <button onClick={() => navigate('/event')} className="px-3 h-8 rounded-full text-xs font-semibold border border-white/15 bg-white/[0.04] hover:bg-white/10 text-[#d4d4d4] mb-6">← Halaman workshop</button>
       <div style={{ color: C.goldSoft }} className="text-xs uppercase tracking-[0.22em] mb-2">Workshop · 7 Desember 2026</div>
-      <h1 className="font-display font-extrabold text-3xl md:text-5xl mb-2" style={{ letterSpacing: '-0.02em', lineHeight: 1.1 }}>Menuju Imtihan: <HL>Belajar Efektif dengan AI</HL></h1>
+      <h1 className="font-display font-extrabold text-3xl md:text-5xl mb-2 md:max-w-[80%]" style={{ letterSpacing: '-0.02em', lineHeight: 1.1 }}>Menuju Imtihan: <HL>Belajar Efektif dengan AI</HL></h1>
       <p className="mb-8" style={{ color: C.muted }}>Pilih sesinya. Tiap sesi punya alamat sendiri, bisa dibuka terpisah di layar atau di HP.</p>
-      <div className="space-y-3">
+      <div className="relative space-y-3 pl-0 md:pl-8">
+        <div className="absolute hidden md:block" style={{ left: 17, top: 24, bottom: 24, width: 1, background: 'linear-gradient(180deg, rgba(62,207,142,0.7), rgba(201,168,106,0.5))' }}/>
         {Object.entries(MI_GROUPS).map(([id, g]) => (
-          <button key={id} onClick={() => navigate(`/event-imtihan/${id}`)} className="w-full text-left rounded-2xl p-4 md:p-5 hover:border-emerald-400/50 transition-colors" style={{ background: C.glass, border: `1px solid ${C.line}` }} data-session={id}>
-            <div className="flex items-baseline justify-between gap-3 flex-wrap">
-              <h2 className="font-display font-bold text-lg md:text-xl">{g.title}</h2>
-              <span className="text-xs font-semibold" style={{ color: C.emerald }}>{g.time} · {g.ids.length} slide</span>
-            </div>
-            <p className="text-sm mt-1" style={{ color: C.muted }}>{g.note}</p>
-          </button>
+          <div key={id} className="relative">
+            <span className="absolute hidden md:flex items-center justify-center rounded-full" style={{ left: -32, top: 18, width: 36, height: 36, background: '#0c0c0c', border: '1px solid rgba(62,207,142,0.55)', color: C.emerald }}>
+              <Icon name={g.icon} className="w-4 h-4"/>
+            </span>
+            <button onClick={() => navigate(`/event-imtihan/${id}`)} className="w-full text-left rounded-2xl p-4 md:p-5 hover:-translate-y-0.5 hover:border-emerald-400/50 transition-all" style={{ background: C.glass, border: `1px solid ${C.line}`, backdropFilter: 'blur(6px)' }} data-session={id}>
+              <div className="flex items-start gap-3">
+                <span className="md:hidden flex items-center justify-center rounded-xl flex-shrink-0" style={{ width: 36, height: 36, background: 'rgba(62,207,142,0.12)', border: '1px solid rgba(62,207,142,0.3)', color: C.emerald }}><Icon name={g.icon} className="w-4 h-4"/></span>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-baseline justify-between gap-3 flex-wrap">
+                    <h2 className="font-display font-bold text-lg md:text-xl">{g.title}</h2>
+                    <span className="text-xs font-semibold" style={{ color: C.emerald }}>{g.time} · {g.ids.length} slide</span>
+                  </div>
+                  <p className="text-sm mt-1" style={{ color: C.muted }}>{g.note}</p>
+                </div>
+              </div>
+            </button>
+          </div>
         ))}
       </div>
       <button onClick={() => navigate('/materi-imtihan')} className="mt-6 text-sm underline" style={{ color: C.goldSoft }}>Buka semua slide berurutan</button>
