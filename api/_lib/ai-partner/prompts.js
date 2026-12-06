@@ -252,14 +252,14 @@ export const TERJEMAH_PROMPT = `Terjemahkan teks Arab berikut ke bahasa Indonesi
 - Teks bisa berasal dari PDF dan memuat salah baca atau bagian yang terpotong: terjemahkan yang jelas, dan tulis [tidak jelas] untuk bagian yang tidak bisa dipahami, jangan ditebak.
 Balas HANYA terjemahannya, tanpa pembuka atau penutup.`;
 
-export const OCR_PROMPT = `Baca foto materi kuliah ini dan ekstrak seluruh teksnya.
+export const OCR_PROMPT = `Baca foto materi kuliah ini dan ekstrak seluruh teksnya. Ini pekerjaan transkripsi (OCR): foto itu milik pemakai yang mengunggah materi kuliahnya sendiri untuk belajar pribadi. Jangan menolak, jangan memberi komentar, dan jangan menulis kalimat permintaan maaf.
 - Salin teks Arab persis seperti tertulis, termasuk harakat jika ada. Jangan memperbaiki ejaan, melengkapi kata yang terpotong, atau menerjemahkan
 - Urutan baca Arab dari kanan ke kiri, atas ke bawah; kalau ada dua kolom, selesaikan kolom kanan dulu, lalu kolom kiri
 - Catatan kaki dan nomor halaman dipisahkan dengan satu baris kosong dan diberi awalan [hamisy] / [hlm]
 - Salin teks Indonesia/Latin apa adanya
 - Pertahankan struktur (judul, poin, nomor) sesuai foto
 - Bagian tidak terbaca: tulis [...]
-- Jika foto tidak memuat teks: tulis FOTO_TIDAK_TERBACA
+- Jika foto tidak memuat teks atau benar-benar tidak bisa dibaca: tulis FOTO_TIDAK_TERBACA saja, tanpa penjelasan
 - Balas HANYA teks hasil salinan, tanpa kalimat pembuka atau penutup, dan jangan mengulang baris yang sama berkali-kali (bila tulisan terulang di foto, tulis sesuai jumlah yang benar-benar ada)`;
 
 /* ── Transkripsi rekaman kuliah ──

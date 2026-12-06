@@ -65,3 +65,16 @@ export const cleanOcrText = (raw) => {
   }
   return { text, looped };
 };
+
+/* Model pembaca foto kadang MENOLAK menyalin halaman kitab ("I need to respectfully decline… copyrighted material") dan
+   penolakannya ikut tersimpan sebagai isi halaman. Dikenali dari frasa penolakan pada hasil yang hampir tanpa huruf Arab;
+   halaman asli yang memang berisi kalimat serupa (jarang) tetap lolos karena isinya didominasi huruf Arab. */
+const REFUSAL_RE = /(i appreciate your request|i (need to|must|have to) (respectfully )?(decline|refuse)|i('m| am) (sorry|unable|not able)|i (can ?not|can't|won't|will not) (help|assist|transcribe|reproduce|copy|provide|do)|copyright(ed)? (material|content|text)|verbatim|as an ai\b|maaf, saya (tidak|belum) (dapat|bisa)|saya tidak (dapat|bisa) (menyalin|mentranskripsi|membantu)|hak cipta)/i;
+export const isOcrRefusal = (raw) => {
+  const text = String(raw || '').trim();
+  if (!text || !REFUSAL_RE.test(text)) return false;
+  const arabic = (text.match(/[\u0600-\u06FF]/g) || []).length;
+  const letters = (text.match(/\p{L}/gu) || []).length || 1;
+  return arabic / letters < 0.5 || text.length < 400;
+};
+

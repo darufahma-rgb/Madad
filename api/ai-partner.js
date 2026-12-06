@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { verifyToken } from './admin-auth.js';
 import { sbConfig, sbHeaders, normalizeCode, requireAiTier, requireMember, consumeQuota, isActiveMember } from './_lib/member.js';
 import { callAI, callAIJson, requestAI, streamAI, friendlyAiError, aiErrorDetail } from './_lib/ai.js';
-import { resolveModels, isValidModelId, clearModelCache, TASK_THINKING } from './_lib/models.js';
+import { resolveModels, isValidModelId, clearModelCache, TASK_THINKING, TASK_DEFAULTS } from './_lib/models.js';
 import {
   PROMPTS, SUMMARY_LANGS, summaryPrompt, weakPointsNote, GRADE_PROMPT, IRAB_PROMPT, TASYKIL_PROMPT, TERJEMAH_PROMPT,
   OCR_PROMPT, transcribePrompt, transcribeAnswerPrompt, TRANSCRIBE_DIALECTS,
@@ -18,7 +18,7 @@ import { handleTalkhis } from './_lib/ai-partner/talkhis.js';
 import { runLiveCaption, liveHear, liveTranslate } from './_lib/ai-partner/live-caption.js';
 import { handleBattleStory, handleBattleHalaqah } from './_lib/ai-partner/battle-story.js';
 import { handleBattleQuiz } from './_lib/ai-partner/battle-quiz.js';
-import { tasykilIntegrity, terjemahCheck, cleanOcrText } from './_lib/ai-partner/quality.js';
+import { tasykilIntegrity, terjemahCheck, cleanOcrText, isOcrRefusal } from './_lib/ai-partner/quality.js';
 import { ocrCacheKey, lookupOcrPages, storeOcrPage, handleOcrCache } from './_lib/ai-partner/ocr-cache.js';
 import { withAiContext, recordAiFailure } from './_lib/ai-cost.js';
 import { recordFailure, classifyFailure } from './_lib/ai-failures.js';
@@ -520,18 +520,28 @@ async function handleOcr(ctx, body, res) {
   }
 
   // Halaman kitab yang padat bisa >3000 karakter Arab (±1 token/karakter) → beri ruang, dan laporkan bila tetap terpotong.
-  const { text: rawText, truncated } = await requestAI({
-    model: (await resolveModels()).vision,
-    maxTokens: 6000,
-    temperature: 0,
-    messages: [{
-      role: 'user',
-      content: [
-        { type: 'image_url', image_url: { url: `data:${mime_type};base64,${foto_base64}` } },
-        { type: 'text', text: OCR_PROMPT },
-      ],
-    }],
-  });
+  // Model yang menolak menyalin halaman ("saya menolak, hak cipta") tidak boleh menghasilkan isi halaman: coba model berikutnya,
+  // dan kalau semuanya menolak, laporkan sebagai gagal baca, bukan menyimpan teks penolakan.
+  const visionModels = [...new Set([(await resolveModels()).vision, TASK_DEFAULTS.vision, 'google/gemini-3.7-flash'])];
+  let rawText = '', truncated = false, refused = true;
+  for (const model of visionModels) {
+    const out = await requestAI({
+      model,
+      maxTokens: 6000,
+      temperature: 0,
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'image_url', image_url: { url: `data:${mime_type};base64,${foto_base64}` } },
+          { type: 'text', text: OCR_PROMPT },
+        ],
+      }],
+    });
+    rawText = out.text; truncated = out.truncated;
+    if (!isOcrRefusal(rawText)) { refused = false; break; }
+    recordAiFailure(`OCR ditolak model ${model}`, 'ocr_ditolak');
+  }
+  if (refused) return res.status(200).json({ ok: false, error: 'Halaman ini tidak berhasil dibaca (model AI menolaknya). Coba foto yang lebih jelas atau ketik teksnya langsung.' });
   if (rawText.includes('FOTO_TIDAK_TERBACA')) {
     recordAiFailure('foto tidak terbaca', 'ocr_kosong');
     return res.status(200).json({ ok: false, error: 'Foto tidak memuat teks yang terbaca. Coba foto lebih jelas.' });
