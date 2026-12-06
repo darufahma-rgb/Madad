@@ -39,8 +39,9 @@ const PANITIA_GROUPS = [
     ['14.50 · Sesi 2, Strategi Belajar Efektif dengan AI', '25 menit. /event-imtihan/sesi-2. Lima prompt siap salin ada di sesi ini.'],
     ['15.15 · Sesi 3, Praktik Langsung Talqeeh.id', '65 menit, bagian terpanjang. /event-imtihan/sesi-3. Peragakan dulu di layar, baru peserta mengikuti.'],
     ['Panitia pendamping berkeliling selama praktik', 'Bantu peserta yang gagal login, kehabisan token, atau PDF-nya tidak terbaca. Catat setiap kendala.'],
-    ['16.20 · Sesi 4, Simulasi dan Evaluasi', '20 menit. /event-imtihan/sesi-4.'],
-    ['16.40 · Tanya jawab dan penutupan', '10 menit, selesai 16.50. /event-imtihan/penutup. Maghrib sekitar 16.55, siapkan jamaah.'],
+    ['16.20 · Sesi 4, Simulasi dan Evaluasi', '18 menit. /event-imtihan/sesi-4, lalu juara Liga Imtihan.'],
+    ['16.38 · Ranking 1 Imtihan', '6 menit. /event-imtihan/ranking1. Semua berdiri; bantu menghitung yang masih berdiri setelah tiap soal dan sampaikan angkanya ke pemateri.'],
+    ['16.44 · Tanya jawab dan penutupan', '6 menit, selesai 16.50. /event-imtihan/penutup. Maghrib sekitar 16.55, siapkan jamaah.'],
   ]},
   { id: 'setelah', title: 'Setelah acara', when: 'Malam itu dan besoknya', items: [
     ['Kirim terima kasih dan alamat slide ke grup peserta', 'talqeeh.id/event-imtihan.'],
