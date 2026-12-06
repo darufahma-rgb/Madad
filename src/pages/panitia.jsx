@@ -18,6 +18,7 @@ const PANITIA_GROUPS = [
     ['Minta peserta login Google di talqeeh.id sebelum datang', 'Dengan akun yang dipakai mendaftar, supaya token latihan langsung terlihat.'],
     ['Siapkan konsumsi', 'Air mineral dan roti untuk 50 orang.'],
     ['Cek jadwal sholat resmi dan siapkan tempat sholat', 'Keputusan: jeda Ashar 14.40–14.50 dan acara selesai 16.50 sebelum Maghrib (≈16.55). Waktu adzan di jadwal ini perkiraan; cek di aplikasi sholat, dan pastikan ada tempat sholat serta arahnya.', true],
+    ['Coba papan skor Liga Imtihan', 'Buka slide, tekan S untuk papan skor dan angka 1 sampai 4 untuk menambah poin. Atur ulang skor sebelum acara dimulai.'],
     ['Siapkan hotspot cadangan', 'Banyak peserta mengunggah PDF bersamaan; Wi-Fi tempat bisa lambat.'],
     ['Pastikan semua panitia bisa membuka check-in', 'Buka talqeeh.id/panitia dari HP masing-masing, masukkan PIN (tanya Bang Daru), dan pastikan daftar peserta muncul di kartu Check-in peserta.', true],
   ]},
@@ -27,6 +28,7 @@ const PANITIA_GROUPS = [
     ['Peserta yang namanya tidak ada di daftar', 'Arahkan mendaftar dulu di talqeeh.id/event, atau catat di kertas dan kabari Bang Daru. Jangan dibiarkan tanpa dicatat.'],
     ['Pastikan setiap peserta bisa login Google', 'Peserta yang belum punya akun diarahkan membuat akun gratis dulu.'],
     ['Bagikan alamat slide dan Wi-Fi', 'Tampilkan di layar: talqeeh.id/event-imtihan.'],
+    ['Bagi peserta jadi empat tim untuk Liga Imtihan', 'Per barisan tempat duduk. Minta tiap tim menyebut nama timnya; pemateri mengganti nama di papan skor (tombol S).'],
     ['Pasang layar dan suara', 'Uji proyektor, suara, dan mikrofon sebelum 14.00.'],
   ]},
   { id: 'acara', title: 'Selama acara', when: '14.00–16.50', items: [
