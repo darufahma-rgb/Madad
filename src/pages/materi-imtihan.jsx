@@ -554,7 +554,7 @@ const SLIDES = [
       ]}/>
       <div className="mt-4 md:mt-8 flex flex-wrap items-center gap-3">
         <span className="rounded-full font-bold" style={{ ...fs(14, 1.5, 26), background: 'linear-gradient(135deg, #D4A017, #F0C040)', color: '#1a1a1a', padding: 'clamp(10px,1.1vw,18px) clamp(20px,2.2vw,36px)' }}>talqeeh.id/event-imtihan</span>
-        <span style={{ ...fs(13, 1.3, 22), color: C.muted }}>Semua slide ini bisa dibuka lagi kapan saja.</span>
+        <span style={{ ...fs(13, 1.3, 22), color: C.muted }}>Semua slide ini bisa dibuka lagi kapan saja. Lanjutkan dengan <b style={{ color: C.goldSoft }}>talqeeh.id/program-30-hari</b>.</span>
       </div>
     </>) },
   { id: 'penutup', label: 'Penutup', tone: 'emerald', notes: 'Tutup dengan doa dan ucapan terima kasih kepada HPIM dan panitia. Arahkan ke grup WhatsApp peserta untuk bahan dan pertanyaan lanjutan.',
