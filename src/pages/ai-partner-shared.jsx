@@ -58,8 +58,9 @@ const aiCall = async (action, payload = {}) => {
       body: JSON.stringify(body),
     });
     data = await res.json();
+    if (data && !data.ok) data.httpStatus = res.status;
   } catch {
-    data = { ok: false, error: 'Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.' };
+    data = { ok: false, error: 'Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.', httpStatus: 'jaringan' };
   }
   scheduleTokenRefresh(action, data);
   return normalizeAiError(data);
@@ -118,12 +119,15 @@ const aiStream = async (action, payload = {}, onDelta) => {
 const AI_STATUS_TTL = 20 * 1000;
 const aiStatusStore = { value: null, at: 0, inflight: null, welcomed: false, subs: new Set() };
 const fetchAiStatus = async (welcome) => {
+  let last = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt) await new Promise(r => setTimeout(r, attempt * 2000));
     const d = await aiCall('status', welcome ? { welcome: true } : {});
     if (d.ok) return { loading: false, tier: d.tier || (d.active ? 'pro' : 'none'), reason: d.reason || null, trial: d.trial || null, tokens: d.tokens || null };
+    last = d;
   }
-  return { loading: false, tier: 'error', reason: null, trial: null, tokens: null };
+  // code: kode singkat untuk admin (status HTTP atau 'jaringan'), supaya penyebab terlihat dari screenshot keluhan.
+  return { loading: false, tier: 'error', reason: null, trial: null, tokens: null, code: last?.httpStatus || last?.status || 'tak-dikenal' };
 };
 const loadAiStatus = ({ force = false, welcome = false } = {}) => {
   const st = aiStatusStore;
@@ -162,6 +166,7 @@ const AccessProblem = ({ status }) => {
         <h3 className="font-display text-lg font-semibold text-ink mb-2">Status langgananmu belum termuat</h3>
         <p className="text-sm text-ink-muted mb-5 leading-relaxed">Koneksi atau server sedang tersendat. Langgananmu aman, coba muat lagi sebentar.</p>
         <button onClick={() => window.location.reload()} className="btn btn-primary text-sm px-6 py-3">Muat ulang</button>
+        {status.code && <div className="text-[11px] text-ink-soft mt-4" data-status-code>kode {String(status.code)}</div>}
       </div>
     );
   }
