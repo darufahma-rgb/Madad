@@ -151,7 +151,7 @@ const SLIDES = [
       <Rows items={[
         ['14.10–14.40', 'AI untuk persiapan imtihan', 'Kenapa cara lama kurang ampuh, dan peran AI yang sehat.'],
         ['14.40–15.10', 'Strategi belajar efektif', 'Alur lima langkah, cara bertanya, dan jadwal menuju hari-H.'],
-        ['15.10–16.20', 'Praktik langsung Talqeeh', 'Empat putaran dengan bab muqarrar kalian sendiri.'],
+        ['15.10–16.20', 'Praktik langsung Talqeeh', 'Lima putaran (satu bonus) dengan bab muqarrar kalian sendiri.'],
         ['16.20–16.45', 'Simulasi dan evaluasi', 'Uji diri tanpa catatan, lalu susun komitmen.'],
         ['16.45–17.00', 'Tanya jawab dan penutup', ''],
       ]}/>
@@ -169,7 +169,7 @@ const SLIDES = [
       <Cards items={[
         ['', 'Stabilo dan baca ulang', 'Dari sepuluh teknik belajar yang ditinjau, keduanya masuk kelompok manfaat rendah.', 'Dunlosky dkk., 2013'],
         ['', 'Menguji diri', 'Kelompok yang menguji diri mengingat lebih baik sepekan kemudian daripada yang membaca ulang, padahal yang membaca ulang merasa lebih yakin.', 'Roediger & Karpicke, 2006'],
-        ['', 'Dicicil berjarak', 'Tanpa diulang, ingatan turun cepat di hari-hari pertama. Mengulang saat hampir lupa membuatnya lebih awet.', 'Ebbinghaus, 1885'],
+        ['', 'Dicicil berjarak', 'Tanpa diulang, ingatan turun cepat di hari-hari pertama. Mengulang saat hampir lupa membuatnya lebih awet.', 'Ebbinghaus, 1885; Cepeda dkk., 2006'],
       ]}/>
     </>) },
   { id: 'lupa', label: 'Lupa itu wajar', tone: 'gold', notes: 'Kaitkan dengan pengalaman menghafal Al-Qur’an: ayat yang sempat lupa lalu diulang biasanya paling kuat. Sebut istilah “kesulitan yang diinginkan” dari Robert Bjork kalau perlu.',
@@ -221,7 +221,7 @@ const SLIDES = [
         </div>
         <div className="mi-rise rounded-2xl p-4 md:p-9" style={{ background: 'linear-gradient(135deg, rgba(62,207,142,0.16), rgba(62,207,142,0.04))', border: '1px solid rgba(62,207,142,0.35)', animationDelay: '120ms' }}>
           <h3 style={{ ...fs(19, 2.2, 38), color: C.emerald, letterSpacing: '-0.01em' }} className="font-display font-bold">AI yang memberi petunjuk</h3>
-          <p style={{ ...fs(14, 1.55, 27), color: C.ink, lineHeight: 1.5 }} className="mt-2 md:mt-4">Model tutor: memberi petunjuk, bukan jawaban. Efek buruk itu tidak muncul.</p>
+          <p style={{ ...fs(14, 1.55, 27), color: C.ink, lineHeight: 1.5 }} className="mt-2 md:mt-4">Model tutor: memberi petunjuk, bukan jawaban. Efek buruknya sebagian besar hilang.</p>
         </div>
       </div>
       <p style={{ ...fs(12, 1.25, 22), color: C.muted }} className="mt-3 md:mt-6">Bastani dkk., 2024, pada siswa yang belajar matematika.</p>
@@ -281,7 +281,7 @@ const SLIDES = [
         <p style={{ ...fs(13, 1.45, 26), color: C.ink, lineHeight: 1.5 }}>“Aku mahasiswa tingkat dua Ushuluddin, sedang belajar bab hal dalam nahwu. Jelaskan syarat-syaratnya satu per satu, lalu uji aku dengan tiga soal sebelum lanjut.”</p>
       </div>
     </>) },
-  { id: 'prompt', label: 'Lima prompt siap salin', tone: 'plain', notes: 'Minta peserta membuka talqeeh.id/materi-imtihan di HP dan menekan Salin. Ganti bagian dalam kurung siku dengan maddah dan bab masing-masing.',
+  { id: 'prompt', label: 'Lima prompt siap salin', tone: 'plain', notes: 'Minta peserta membuka talqeeh.id/event-imtihan di HP, memilih Sesi 2, dan menekan Salin. Ganti bagian dalam kurung siku dengan maddah dan bab masing-masing.',
     body: () => (<>
       <Eyebrow>Sesi 2 · Siap salin</Eyebrow>
       <Title>Lima prompt <HL>untuk lima keperluan</HL></Title>
@@ -333,13 +333,13 @@ const SLIDES = [
         ))}
       </div>
     </>) },
-  { id: 'p1', label: 'Putaran 1 · Unggah materi', tone: 'plain', notes: 'Peragakan di layar lebih dulu, baru peserta mengikuti. Foto kitab yang miring atau gelap membuat hasilnya buruk; minta mereka memotret tegak dan terang.',
+  { id: 'p1', label: 'Putaran 1 · Unggah materi', tone: 'plain', notes: 'Peragakan di layar lebih dulu, baru peserta mengikuti. Foto kitab yang miring atau gelap membuat hasilnya buruk; minta mereka memotret tegak dan terang. Kalau PDF kitab hasilnya simbol acak (font tidak terbaca), minta mencentang “Teks Arab dari PDF-mu sering berantakan?” sebelum menyimpan, atau pakai foto halaman sebagai gantinya.',
     body: () => (<>
       <Eyebrow>Sesi 3 · Putaran 1 dari 5</Eyebrow>
       <Title>Unggah <HL>materimu</HL></Title>
       <Practice minutes="10" goal="Bab muqarrar-mu sudah ada di AI Partner dan siap dipelajari."
         steps={['Buka menu AI Partner, lalu buat materi baru.', 'Unggah PDF, foto halaman kitab, atau tempel teksnya.', 'Beri judul sesuai nama bab, lalu simpan.']}
-        tip="Cukup satu bab. Materi yang terlalu panjang justru membuat latihanmu tidak fokus."/>
+        tip="Cukup satu bab. Materi yang terlalu panjang justru membuat latihanmu tidak fokus. PDF yang hurufnya jadi simbol acak? Centang “Teks Arab dari PDF-mu sering berantakan?” supaya dibaca dari gambar halamannya."/>
     </>) },
   { id: 'p2', label: 'Putaran 2 · Pahami', tone: 'emerald', notes: 'Tekankan mode latihan i’rab: tebak dulu tiap kata, baru dibuka. Itu penerapan langsung dari “coba dulu, baru tanya”.',
     body: () => (<>
@@ -408,7 +408,7 @@ const SLIDES = [
         ['03', 'Daftar soal yang salah', 'Dari simulasi tadi. Ulang besok pagi, lalu tiga hari lagi.'],
       ]}/>
       <div className="mt-4 md:mt-8 flex flex-wrap items-center gap-3">
-        <span className="rounded-full font-bold" style={{ ...fs(14, 1.5, 26), background: 'linear-gradient(135deg, #D4A017, #F0C040)', color: '#1a1a1a', padding: 'clamp(10px,1.1vw,18px) clamp(20px,2.2vw,36px)' }}>talqeeh.id/materi-imtihan</span>
+        <span className="rounded-full font-bold" style={{ ...fs(14, 1.5, 26), background: 'linear-gradient(135deg, #D4A017, #F0C040)', color: '#1a1a1a', padding: 'clamp(10px,1.1vw,18px) clamp(20px,2.2vw,36px)' }}>talqeeh.id/event-imtihan</span>
         <span style={{ ...fs(13, 1.3, 22), color: C.muted }}>Semua slide ini bisa dibuka lagi kapan saja.</span>
       </div>
     </>) },
