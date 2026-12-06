@@ -3180,6 +3180,12 @@ export default function BattlePage() {
           const text = imported.text || '';
           const quiz = Array.isArray(imported.quiz) ? imported.quiz : [];
           if (!requireLibraryMember()) return;
+          // Materi lama yang tersimpan dari PDF berfont rusak: jangan dijadikan soal (hasilnya simbol acak).
+          if (window.looksSymbolGarbage?.(text.slice(0, 30000))) {
+            setImportToast(`Materi "${title}" tersimpan dengan teks rusak (huruf Arabnya tidak terbaca dari PDF). Buat ulang materinya dengan mengunggah PDF-nya lagi.`);
+            setTimeout(() => setImportToast(''), 12000);
+            return;
+          }
           setCustomTitle(title);
           setCustomText(text);
           // Soal imtihan berbahasa Arab disusun AI dari materi ini; disimpan per materi di browser supaya membuka
@@ -3540,6 +3546,9 @@ export default function BattlePage() {
         throw new Error('Format file belum didukung. Gunakan PDF, Word (.docx), PowerPoint (.pptx), atau teks (.txt).');
       }
 
+      if (extracted && window.looksSymbolGarbage?.(extracted.slice(0, 30000))) {
+        throw new Error('Teks PDF ini tidak terbaca (hurufnya rusak) dan pembacaan ulang lewat gambar juga gagal. Coba PDF lain atau foto halamannya.');
+      }
       if (!extracted || extracted.trim().length < 40) {
         throw new Error('Isi dokumen terlalu sedikit untuk dijadikan arena (minimal beberapa paragraf).');
       }
@@ -3567,6 +3576,7 @@ export default function BattlePage() {
   /* Soal imtihan & intisari dari isi muqarrar, disusun AI (aksi 'battle-quiz'). Gagal → { data: null, error }
      dan game memakai soal sederhana dari teks. */
   const generateAiQuiz = async (title, text) => {
+    if (window.looksSymbolGarbage?.(String(text || '').slice(0, 30000))) return { data: null, error: 'teks materinya rusak (huruf Arab tidak terbaca dari PDF), unggah ulang PDF-nya.' };
     try {
       const res = await window.aiCall('battle-quiz', { title, text: text.slice(0, 200000) });
       if (res?.ok && res.data?.quiz?.length) return { data: res.data };

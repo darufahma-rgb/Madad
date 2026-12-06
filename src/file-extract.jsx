@@ -642,6 +642,7 @@ const detectFileKind = (file) => {
 const ACCEPTED_FILE_TYPES = Object.values(FILE_KINDS).flatMap(v => v.exts.map(e => '.' + e)).join(',') + ',image/*,audio/*,video/*';
 
 Object.assign(window, {
+  looksSymbolGarbage,
   extractPdfPages, renderPdfPagesAsImages, readPdfPages, readPdfRange, readPdfOutline, openPdf, pdfFileHash, renderPdfPage, cleanPdfText, compressImage, fileToBase64,
   extractDocx, extractPptx, extractXlsx, prepareMediaChunks, recordingToWavBase64, pcmToWavBase64,
   detectFileKind, FILE_KINDS, ACCEPTED_FILE_TYPES, MAX_MEDIA_MINUTES,
