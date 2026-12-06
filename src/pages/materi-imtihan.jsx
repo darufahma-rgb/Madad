@@ -131,20 +131,57 @@ const DoDont = ({ yesTitle, yes, noTitle, no }) => (
     ))}
   </div>
 );
-// Perbandingan permintaan yang kurang baik dan yang baik, per keperluan.
-const BeforeAfter = ({ items }) => (
+
+// Mitos atau fakta: peserta menjawab dengan angkat tangan (tangan kiri = mitos, kanan = fakta), lalu pemateri mengetuk kartu untuk membuka jawabannya.
+const MythFact = ({ items }) => {
+  const [open, setOpen] = useState({});
+  const toggle = (i) => setOpen(o => ({ ...o, [i]: !o[i] }));
+  return (
+    <div>
+      <div className="flex items-center gap-3 flex-wrap -mt-2 md:-mt-4 mb-2 md:mb-3">
+        <button onClick={() => setOpen(items.reduce((o, _, i) => ({ ...o, [i]: true }), {}))} className="rounded-full px-4 py-1 font-semibold" style={{ ...fs(12, 1.2, 20), background: C.glassStrong, border: `1px solid ${C.line}`, color: '#d4d4d4' }} data-mf-all>Buka semua</button>
+        <span style={{ ...fs(12, 1.2, 20), color: C.muted }}>Tangan kiri untuk mitos, tangan kanan untuk fakta.</span>
+      </div>
+      <div className="grid md:grid-cols-2 gap-2 md:gap-3">
+        {items.map(([text, fact, why], i) => {
+          const on = !!open[i];
+          return (
+            <button key={text} onClick={() => toggle(i)} aria-expanded={on} data-mf-card className="mi-rise text-left rounded-2xl p-3 md:p-3.5"
+              style={{ animationDelay: `${i * 90}ms`, background: on ? (fact ? 'linear-gradient(135deg, rgba(62,207,142,0.16), rgba(62,207,142,0.04))' : 'linear-gradient(135deg, rgba(248,113,113,0.14), rgba(248,113,113,0.03))') : C.glass, border: on ? `1px solid ${fact ? 'rgba(62,207,142,0.4)' : 'rgba(248,113,113,0.4)'}` : `1px solid ${C.line}`, color: C.ink }}>
+              <div style={{ ...fs(14, 1.45, 24), lineHeight: 1.3 }} className="font-semibold">{text}</div>
+              {on ? (
+                <div className="mt-1.5 flex items-start gap-2">
+                  <span className="rounded-full px-2.5 py-0.5 font-bold flex-shrink-0" style={{ ...fs(11, 1.1, 18), background: fact ? C.emerald : '#f87171', color: '#0c0c0c' }}>{fact ? 'FAKTA' : 'MITOS'}</span>
+                  <p style={{ ...fs(12, 1.25, 20), color: C.muted, lineHeight: 1.35 }}>{why}</p>
+                </div>
+              ) : (
+                <div style={{ ...fs(11, 1.1, 18), color: C.goldSoft }} className="mt-2 font-semibold">Mitos atau fakta? Ketuk untuk membuka</div>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+// Perbandingan permintaan yang kurang baik dan yang baik, per keperluan. hideGood: kolom ✓ dikaburkan sampai diketuk, supaya peserta menebak bedanya dulu.
+const BeforeAfter = ({ items, hideGood }) => {
+  const [shown, setShown] = useState({});
+  return (
   <div>
+    {hideGood && <p style={{ ...fs(12, 1.25, 21), color: C.goldSoft }} className="mb-1 font-semibold">Tebak dulu bedanya, lalu ketuk barisnya untuk membuka versi yang baik.</p>}
     {items.map(([use, bad, good], i) => (
-      <div key={use} className="mi-rise py-2 md:py-4" style={{ borderTop: `1px solid ${C.line}`, animationDelay: `${i * 130}ms` }}>
+      <div key={use} onClick={() => hideGood && setShown(x => ({ ...x, [i]: true }))} data-ba-row className={`mi-rise py-2 md:py-4 ${hideGood && !shown[i] ? 'cursor-pointer' : ''}`} style={{ borderTop: `1px solid ${C.line}`, animationDelay: `${i * 130}ms` }}>
         <div style={{ ...fs(11, 1.15, 19), color: C.emerald }} className="font-semibold uppercase tracking-widest mb-1.5 md:mb-2">{use}</div>
         <div className="grid md:grid-cols-[0.8fr_1.6fr] gap-2 md:gap-6">
           <p style={{ ...fs(13, 1.45, 25), color: C.muted, lineHeight: 1.4 }}><b style={{ color: '#fca5a5' }}>✕ </b>{bad}</p>
-          <p style={{ ...fs(13, 1.45, 25), color: C.ink, lineHeight: 1.4 }}><b style={{ color: C.emerald }}>✓ </b>{good}</p>
+          <p style={{ ...fs(13, 1.45, 25), color: C.ink, lineHeight: 1.4, filter: hideGood && !shown[i] ? 'blur(7px)' : 'none', transition: 'filter .3s', userSelect: hideGood && !shown[i] ? 'none' : 'auto' }}><b style={{ color: C.emerald }}>✓ </b>{good}</p>
         </div>
       </div>
     ))}
   </div>
-);
+  );
+};
 // Penghitung mundur sederhana untuk kegiatan singkat di kelas. Tombol dipakai dengan mouse atau ketuk.
 const TimerBtn = ({ seconds, label }) => {
   const [left, setLeft] = useState(null);
@@ -224,6 +261,7 @@ const NASKAH = {
   'peran': "Lalu AI itu cocoknya untuk apa? Ada tiga peran yang sehat. Pertama pembuka jalan: menerjemahkan, menjelaskan kalimat yang ruwet, mengi'rab, jadi hambatan teknis hilang. Kedua penguji: membuat soal dari materi kalian dan menilai jawaban tahriri. Ketiga lawan diskusi: bertanya balik dan menunjukkan bagian yang belum kalian pahami. Perhatikan, ketiganya membuat kalian lebih banyak berpikir, bukan lebih sedikit.",
   'rusak': "Sekarang yang perlu dihindari. Saya sampaikan tanpa menghakimi karena hampir semua orang pernah melakukan ketiganya. Satu, minta jawaban jadi lalu dihafal: otak tidak bekerja, jadi tidak ada yang menempel. Dua, percaya tanpa mengecek: AI bisa salah dan bisa mengarang rujukan, dan kalau tidak dicek, salahnya ikut terhafal. Tiga, tidak pernah mencoba dulu: lima menit berpikir sendiri sebelum bertanya lebih berharga daripada satu jam dijelaskan.",
   'tutor': "Ini temuan terpenting hari ini. Ada penelitian pada siswa yang belajar matematika di Turki oleh Bastani dan kawan-kawan. Kelompok yang memakai AI yang memberi jawaban mengerjakan latihan dengan lebih bagus, tetapi saat ujian tanpa AI hasilnya lebih buruk daripada yang tidak memakai AI. Pada kelompok yang memakai AI model tutor, yang memberi petunjuk bukan jawaban, efek buruknya sebagian besar hilang. Jadi jangan minta jawaban, minta diuji. Nanti di sesi praktik kalian akan merasakan mode guru di Talqeeh yang bekerja seperti itu.",
+  'mitos': "Kita main sebentar. Saya bacakan satu pernyataan, kalian jawab dengan angkat tangan: tangan kiri untuk mitos, tangan kanan untuk fakta. Pertama: makin sering dibaca ulang, makin hafal. (angkat tangan, lalu ketuk kartu) Mitos: membaca ulang membuat materi terasa akrab, bukan hafal. Kedua: lupa berarti belajarmu gagal. Mitos juga, lupa itu bagian dari proses. Ketiga: AI yang terdengar yakin pasti benar. Mitos, ia menyusun jawaban yang masuk akal, bukan yang diverifikasi. Keempat: menguji diri lebih berguna daripada menambah bacaan. Fakta. Kelima: AI yang memberi petunjuk lebih baik untuk belajar daripada yang langsung memberi jawaban. Fakta. Keenam: begadang semalam lebih efektif daripada satu jam sehari selama sepuluh hari. Mitos. Kalau waktu mepet, cukup empat atau lima kartu, atau tekan Buka semua.",
   'kapan': "Aturan praktisnya mudah diingat: AI dipakai setelah kalian berusaha sendiri, bukan sebelum. Pakai AI saat ada kalimat yang ruwet dan sudah dicoba sendiri, saat butuh diuji, saat butuh penilaian jawaban tahriri, saat ingin tahu bagian mana yang lemah, dan menjelang imtihan saat butuh bacaan inti untuk dihafal, yaitu Talkhis muqarrar di Talqeeh. Tutup AI saat pertama kali membaca bab, saat menghafal matan atau ta'rif, dan tentu saat ujian. Untuk talkhis: tulis dulu dari ingatan kalian sendiri, itu latihan mengingatnya. Setelah itu bandingkan dengan Talkhis Talqeeh, dan pakai hasilnya sebagai bacaan inti untuk dihafal.",
   'cek': "Karena AI bisa salah, kita perlu kebiasaan mengecek, dan caranya cepat. Pertama, minta AI menunjuk bagian materi yang jadi dasar jawabannya, lalu buka bagian itu. Kedua, cocokkan istilah, ta'rif, dan hukum dengan muqarrar; kalau tidak ketemu, anggap belum benar. Ketiga, kalau berbeda dengan penjelasan duktur atau kitab, yang dipegang kitab dan duktur; tanyakan ke beliau.",
   'batas': "Satu kalimat yang saya mau kalian bawa pulang: AI itu khadim, bukan syaikh. Ia membantu sampai ke kitab dan ke duktur, bukan menggantikan keduanya. Kitab dan duktur tetap hakimnya.",
@@ -232,7 +270,7 @@ const NASKAH = {
   'contoh': "Saya ceritakan satu malam sebagai contoh. Bab mubtada' dan khabar. Baca sendiri 20 menit; ada satu bagian yang tidak paham, yaitu kapan khabar wajib didahulukan. Tandai hanya itu. Lalu tanya bagian itu saja, satu syarat demi satu syarat dengan contoh. Kemudian tulis talkhis lima baris dengan kata sendiri, baru dibandingkan dengan Ringkasan atau Talkhis Talqeeh: ternyata satu syarat terlewat. Lalu kuis lima soal tanpa catatan: benar tiga, salah dua. Dua soal yang salah dicatat untuk diulang besok pagi dan tiga hari lagi. Total sekitar satu jam, dan dua soal yang salah itulah hasil terpenting malam itu. Babnya boleh diganti dengan bab kalian.",
   'tanya': "Cara bertanya menentukan kualitas jawaban. Tiga prinsip: beri konteks, yaitu maddah, tingkat, dan kitabnya; minta bertahap, satu bagian dulu, jangan seluruh bab; dan minta ditanya balik supaya kalian yang berpikir. Lihat contoh di bawah, lalu bandingkan dengan sekadar mengetik 'jelaskan bab ini'.",
   'rumus': "Supaya mudah, ini empat bagian prompt yang baik. Konteks: tingkat, fakultas, maddah, bab. Tugas: satu hal yang jelas. Aturan main: misalnya jangan jelaskan dulu, satu per satu, tunggu jawabanku. Format: poin, tabel, atau kuis. Lihat contohnya, tiap bagian diwarnai berbeda. Bagian yang paling sering dilupakan dan paling menentukan adalah aturan main.",
-  'sebelum': "Lihat bedanya untuk tiga keperluan. Memahami: bukan 'jelaskan bab ini', tetapi satu syarat dengan satu contoh, lalu cek apakah sudah paham. Menghafal: bukan 'bantu aku hafal', tetapi aku menjawab dari ingatan dan kamu mengoreksi kata kuncinya. Latihan ujian: bukan 'buatkan soal', tetapi lima soal tahriri, jangan beri jawabannya, tunggu jawabanku satu per satu. Permintaannya mirip, hasilnya sangat berbeda.",
+  'sebelum': "Lihat bedanya untuk tiga keperluan, tapi tebak dulu. Saya bacakan kolom kiri, kalian tebak bedanya akan seperti apa, lalu saya ketuk untuk membuka versi yang baik. Memahami: bukan 'jelaskan bab ini', tetapi satu syarat dengan satu contoh, lalu cek apakah sudah paham. Menghafal: bukan 'bantu aku hafal', tetapi aku menjawab dari ingatan dan kamu mengoreksi kata kuncinya. Latihan ujian: bukan 'buatkan soal', tetapi lima soal tahriri, jangan beri jawabannya, tunggu jawabanku satu per satu. Permintaannya mirip, hasilnya sangat berbeda.",
   'coba': "Sekarang giliran kalian, dua menit. Pilih satu bab yang kalian bawa, tulis satu prompt dengan empat bagian tadi, lalu tukar dengan teman sebelah dan periksa apakah keempat bagiannya ada. Mulai timer. (setelah waktu habis) Dua orang boleh membacakan promptnya, dan kita lihat bersama apakah sudah lengkap.",
   'prompt': "Supaya tidak mulai dari nol, ini lima prompt siap salin untuk lima keperluan: memahami, diuji, tahriri, i'rab, dan merangkum. Buka talqeeh.id/event-imtihan di HP, pilih Sesi 2, tekan Salin, lalu ganti bagian dalam kurung siku dengan maddah dan bab kalian. Tempel di Tutor Talqeeh atau AI pilihan kalian. Untuk prompt yang lebih lengkap per maddah, ada di Library Talqeeh. Perhatikan bahwa hampir semuanya memuat aturan 'jangan beri jawabannya dulu'.",
   'jadwal': "Soal waktu: cicil, jangan borong. H-30 sampai H-15 garap bab baru, satu bab sehari dengan alur lima langkah. H-14 sampai H-4 latihan soal, ulang yang salah, kerjakan soal tahun lalu dengan waktu. H-3 sampai H-1 berhenti menambah materi, ulang ringkasan sendiri, dan tidur cukup, karena begadang merugikan dua kali. Satu jam sehari selama sepuluh hari mengalahkan sepuluh jam dalam semalam. Angkanya bisa disesuaikan dengan jadwal imtihan masing-masing.",
@@ -244,7 +282,7 @@ const NASKAH = {
   'p3': "Putaran tiga, tutor mode guru. Buka langkah Tanya, tab Tutor dan Syafawi, dan pastikan tombolnya 'Mode guru: aktif'. Tanyakan satu hal yang tadi kalian tandai tidak paham. AI akan memberi petunjuk dan 'Giliranmu', bukan jawaban jadi. Coba jawab dua kali sebelum menekan 'Sudah coba, kasih jawabannya'. Kalau ada yang kesal karena tidak langsung dijawab, itu tandanya berhasil. Perhatikan: ia menuntun kalian, bukan menggantikan kalian berpikir.",
   'p4': "Putaran empat, hafalkan dan uji diri, putaran terpanjang. Di langkah Hafalkan, tab Flashcard: jawab dalam hati dulu baru balik kartunya. Di langkah Uji Diri, tab Kuis: kerjakan tanpa melihat catatan, catat soal yang salah. Lalu tab Latihan Tahriri: tulis jawaban dan minta dinilai AI, lihat bagian mana yang kurang seperti mushahhih menilainya. Kalau masih ada waktu, masuk Arena Imtihan. Jangan mengejar nilai sempurna; yang dicari justru soal yang salah.",
   'p5': "Bonus untuk yang sedang belajar faraidh: Majelis Waris. Pilih satu kasus di Level 1 atau 2, tekan Hitung, lihat bagian tiap ahli waris, lalu coba mode Tebak dulu. Ini alat belajar, bukan fatwa. Untuk pembagian waris yang sebenarnya, rujuk ulama. Yang tidak belajar faraidh boleh melanjutkan putaran empat.",
-  'simulasi': "Sekarang simulasi. Sepuluh menit kerjakan kuis dari bab yang tadi diunggah, tanpa melihat catatan. Enam menit evaluasi: lihat mana yang salah, itulah yang belum menempel. Empat menit komitmen: tulis tiga hal, yaitu bab pekan ini, jam belajarnya, dan kapan mengulang. Yang salah hari ini adalah daftar belajar kalian malam ini.",
+  'simulasi': "Sekarang simulasi. Sepuluh menit kerjakan kuis dari bab yang tadi diunggah, tanpa melihat catatan. Ada tantangan kecil: siapa yang skornya paling tinggi, angkat tangan di akhir dan kita beri tepuk tangan. Enam menit evaluasi: lihat mana yang salah, itulah yang belum menempel. Empat menit komitmen: tulis tiga hal, yaitu bab pekan ini, jam belajarnya, dan kapan mengulang. Yang salah hari ini adalah daftar belajar kalian malam ini.",
   'nasehat': "Delapan nasihat untuk dibawa pulang. Satu, tutup kitabnya, baru tahu kamu hafal atau belum. Dua, coba dulu baru tanya. Tiga, jangan minta jawaban, minta diuji. Empat, yang salah itu harta karun. Lima, cicil, jangan borong. Enam, AI itu khadim, bukan syaikh. Tujuh, jaga adab: niat, doa, dan hormat kepada guru. Delapan, mulai malam ini, satu bab. Bacakan pelan dan beri jeda.",
   'pulang': "Tiga hal untuk malam ini: alur lima langkah, lima prompt, dan daftar soal yang salah dari simulasi tadi. Semua slide ini bisa dibuka lagi di talqeeh.id/event-imtihan, dan kalau mau melanjutkan, ada Program 30 Hari di talqeeh.id/program-30-hari. Silakan difoto atau disimpan alamatnya.",
   'penutup': "AI tidak membuat kalian pintar. Otak kalian yang dipaksa bekerja, itulah yang membuat pintar. AI hanya membuat latihannya lebih banyak dan lebih cepat. Terima kasih kepada HPIM Mesir, panitia, dan semua yang hadir. Kita tutup dengan doa. Pertanyaan lanjutan silakan di grup WhatsApp peserta. Mulai malam ini, satu bab.",
@@ -378,7 +416,7 @@ const SLIDES = [
         ['', 'Dicicil berjarak', 'Tanpa diulang, ingatan turun cepat di hari-hari pertama. Mengulang saat hampir lupa membuatnya lebih awet.', 'Ebbinghaus, 1885; Cepeda dkk., 2006'],
       ]}/>
     </>) },
-  { id: 'lupa', label: 'Lupa itu wajar', tone: 'gold', notes: 'Kaitkan dengan pengalaman menghafal Al-Qur’an: ayat yang sempat lupa lalu diulang biasanya paling kuat. Sebut istilah “kesulitan yang diinginkan” dari Robert Bjork kalau perlu.',
+  { id: 'lupa', label: 'Lupa itu wajar', tone: 'gold', notes: 'Boleh dilewati kalau waktu mepet (diganti slide Mitos atau fakta). Kaitkan dengan pengalaman menghafal Al-Qur’an: ayat yang sempat lupa lalu diulang biasanya paling kuat. Sebut istilah “kesulitan yang diinginkan” dari Robert Bjork kalau perlu.',
     body: () => (<>
       <Eyebrow>Sesi 1 · Cara kerja ingatan</Eyebrow>
       <Statement>Lupa bukan musuh. <HL gold>Lupa adalah bagian dari cara menghafal.</HL></Statement>
@@ -432,6 +470,19 @@ const SLIDES = [
       </div>
       <p style={{ ...fs(12, 1.25, 22), color: C.muted }} className="mt-3 md:mt-6">Bastani dkk., 2024, pada siswa yang belajar matematika.</p>
       <p style={{ ...fs(16, 1.8, 32), color: C.ink }} className="mt-3 md:mt-6 font-display font-bold">Jangan minta jawaban. <HL>Minta diuji.</HL></p>
+    </>) },
+  { id: 'mitos', label: 'Mitos atau fakta', tone: 'gold', notes: 'Waktu sekitar 3 menit. Bacakan satu pernyataan, minta peserta mengangkat tangan: kiri untuk mitos, kanan untuk fakta. Lalu ketuk kartu untuk membuka jawabannya. Cukup 4 atau 5 kartu kalau waktu mepet; tombol “Buka semua” untuk mengejar waktu. Slide “Lupa itu wajar” boleh dilewati untuk menggantikan waktu ini.',
+    body: () => (<>
+      <Eyebrow>Sesi 1 · Tebak bersama</Eyebrow>
+      <Title>Mitos atau <HL gold>fakta?</HL></Title>
+      <MythFact items={[
+        ['Makin sering dibaca ulang, makin hafal.', false, 'Membaca ulang membuat materi akrab, bukan hafal.'],
+        ['Lupa berarti belajarmu gagal.', false, 'Lupa bagian dari proses; mengulang saat hampir lupa menguatkan.'],
+        ['AI yang terdengar yakin pasti benar.', false, 'AI menyusun jawaban masuk akal, bukan yang diverifikasi.'],
+        ['Menguji diri lebih berguna daripada menambah bacaan.', true, 'Menguji diri membuat ingatan lebih baik sepekan kemudian.'],
+        ['AI yang memberi petunjuk lebih baik untuk belajar daripada yang langsung memberi jawaban.', true, 'Model tutor menghilangkan sebagian besar efek buruknya.'],
+        ['Begadang semalam lebih efektif daripada satu jam sehari selama sepuluh hari.', false, 'Mencicil mengalahkan memborong; begadang mengurangi waktu menyimpan.'],
+      ]}/>
     </>) },
   { id: 'kapan', label: 'Kapan AI dipakai', tone: 'emerald', notes: 'Waktu sekitar 2 menit. Ini aturan praktis yang paling mudah diingat: AI dipakai setelah kamu berusaha sendiri, bukan sebelum. Contoh kolom kanan: menulis talkhis latihan. Kalau AI yang menulis lebih dulu, kamu kehilangan latihan mengingatnya. Setelah kamu menulis sendiri, Talkhis muqarrar Talqeeh adalah pembanding dan bacaan inti yang bagus untuk dihafal menjelang imtihan.',
     body: () => (<>
@@ -535,7 +586,7 @@ const SLIDES = [
     body: () => (<>
       <Eyebrow>Sesi 2 · Beda hasilnya</Eyebrow>
       <Title>Permintaan yang sama, <HL gold>hasil yang berbeda</HL></Title>
-      <BeforeAfter items={[
+      <BeforeAfter hideGood items={[
         ['Memahami', 'Jelaskan bab ini.', 'Aku tingkat 1 Ushuluddin, belajar bab [bab]. Jelaskan syarat pertama saja dengan satu contoh, lalu tanya apakah aku sudah paham sebelum lanjut.'],
         ['Menghafal', 'Tolong bantu aku hafal ini.', 'Sebutkan istilah, aku menjawab ta’rifnya dari ingatan. Koreksi kata kuncinya, lalu ulangi yang salah di akhir.'],
         ['Latihan ujian', 'Buatkan soal.', 'Buat 5 soal tahriri bergaya imtihan dari teks yang kutempel. Jangan beri jawabannya, tunggu jawabanku satu per satu, lalu nilai.'],
@@ -666,6 +717,7 @@ const SLIDES = [
         ['4′', 'Komitmen', 'Tulis tiga hal: bab pekan ini, jam belajarnya, dan kapan mengulang.'],
       ]}/>
       <p style={{ ...fs(16, 1.8, 32), color: C.ink }} className="mt-4 md:mt-8 font-display font-bold">Yang salah hari ini adalah daftar belajarmu malam ini.</p>
+      <p style={{ ...fs(13, 1.4, 24), color: C.goldSoft }} className="mt-2 font-semibold">Tantangan: siapa skor kuisnya paling tinggi? Angkat tangan di akhir.</p>
     </>) },
   { id: 'nasehat', label: 'Delapan nasihat', tone: 'plain', notes: 'Bacakan pelan, beri jeda. Kalau waktu sempit, cukup nomor 1, 3, 6, dan 8.',
     body: () => (<>
@@ -875,7 +927,7 @@ const MateriImtihanPage = ({ group }) => {
 const MI_GROUPS = {
   pembuka: { title: 'Pembuka', time: '14.00–14.05', note: 'Salam, keresahan bersama, enam masalah belajar yang paling umum, dan susunan acara tiga jam.', ids: ['cover', 'resah', 'masalah', 'agenda'] },
   'pengantar-ai': { title: 'Pengantar · Cara Kerja AI', time: '14.05–14.15', who: SPEAKER2, note: 'AI itu apa, cara kerjanya, kenapa bisa salah, token dan batas bacaan, serta AI yang diberi materi.', ids: ['ai-apa', 'ai-cara', 'ai-salah', 'ai-token', 'ai-materi'] },
-  'sesi-1': { title: 'Sesi 1 · AI untuk Persiapan Imtihan', time: '14.15–14.40', note: 'Coba 60 detik, apa kata penelitian soal ingatan, kapan AI dipakai, dan cara mengecek jawabannya.', ids: ['kenal', 'tes', 'riset', 'lupa', 'turats', 'peran', 'rusak', 'tutor', 'kapan', 'cek', 'batas'] },
+  'sesi-1': { title: 'Sesi 1 · AI untuk Persiapan Imtihan', time: '14.15–14.40', note: 'Coba 60 detik, apa kata penelitian soal ingatan, kapan AI dipakai, dan cara mengecek jawabannya.', ids: ['kenal', 'tes', 'riset', 'lupa', 'turats', 'peran', 'rusak', 'tutor', 'mitos', 'kapan', 'cek', 'batas'] },
   'sesi-2': { title: 'Sesi 2 · Strategi Belajar Efektif dengan AI', time: '14.50–15.15', note: 'Alur lima langkah, alat Talqeeh tiap langkah, contoh satu bab, empat bagian prompt, sebelum dan sesudah, dan lima prompt siap salin.', ids: ['alur', 'alat', 'contoh', 'tanya', 'rumus', 'sebelum', 'coba', 'prompt', 'jadwal'] },
   'sesi-3': { title: 'Sesi 3 · Praktik Langsung Talqeeh.id', time: '15.15–16.20', note: 'Enam masalah dan jawabannya, lalu lima putaran praktik: unggah materi, pahami, tutor, uji diri, dan bonus Majelis Waris.', ids: ['jawab', 'siap', 'praktik', 'p1', 'p2', 'p3', 'p4', 'p5'] },
   'sesi-4': { title: 'Sesi 4 · Simulasi Imtihan dan Evaluasi', time: '16.20–16.40', note: 'Simulasi tanpa catatan, lalu evaluasi kelemahan masing-masing.', ids: ['simulasi'] },
@@ -1003,11 +1055,11 @@ const ITINERARY = [
   { t: '13.30–14.00', title: 'Registrasi peserta', who: 'Panitia', items: ['Check-in di talqeeh.id/panitia, tandai hadir dan yang sudah masuk grup', 'Peserta Pound yang belum lunas: tagih di tempat', 'Peserta login Google di talqeeh.id, pastikan token latihan 10.000 muncul', 'Konsumsi (air mineral dan roti), cek Wi-Fi, uji proyektor dan suara'] },
   { t: '14.00–14.05', title: 'Pembukaan', who: 'Daru · 4 slide, singkat', items: ['Salam dan perkenalan, 1 menit', 'Keresahan bersama, 1 menit', 'Mana yang paling kamu rasakan? Enam masalah, angkat tangan, 2 menit', 'Susunan acara, 1 menit, lalu serah ke Fairuz'] },
   { t: '14.05–14.15', title: 'Pengantar · Cara kerja AI', who: SPEAKER2 + ' · 5 slide, 10 menit', items: ['AI itu penyusun kata, bukan mesin pencari, 2 menit', 'Cara kerjanya secara sederhana, 2 menit', 'Kenapa AI bisa salah dan terdengar yakin (halusinasi), 2 menit', 'Token dan batas bacaan, 2 menit', 'AI yang diberi materimu atau yang menebak, lalu serah terima ke Daru, 2 menit'] },
-  { t: '14.15–14.40', title: 'Sesi 1 · AI untuk persiapan imtihan', who: 'Daru · 11 slide, sekitar 23 dari 25 menit', items: ['Bukan paham, tapi kenal, 1 menit', 'Coba 60 detik (delapan kata, tes ingatan), 3 menit', 'Kata riset, 3 menit · lupa itu wajar, 2 menit · tradisi kita, 2 menit', 'Tiga peran AI dan tiga cara pakai yang merusak, 4 menit', 'Temuan AI biasa vs AI tutor, 3 menit', 'Kapan AI dipakai, 2 menit · tiga cek jawaban AI, 2 menit · AI itu khadim, 1 menit', 'Adzan Ashar sekitar 14.37 terjadi di menit-menit terakhir sesi ini'] },
+  { t: '14.15–14.40', title: 'Sesi 1 · AI untuk persiapan imtihan', who: 'Daru · 12 slide, sekitar 24 dari 25 menit (lewati “Lupa itu wajar” kalau mepet)', items: ['Bukan paham, tapi kenal, 1 menit', 'Coba 60 detik (delapan kata, tes ingatan), 3 menit', 'Kata riset, 3 menit · lupa itu wajar, 2 menit · tradisi kita, 2 menit', 'Tiga peran AI dan tiga cara pakai yang merusak, 4 menit', 'Temuan AI biasa vs AI tutor, 3 menit', 'Mitos atau fakta (interaktif, angkat tangan), 3 menit', 'Kapan AI dipakai, 2 menit · tiga cek jawaban AI, 2 menit · AI itu khadim, 1 menit', 'Adzan Ashar sekitar 14.37 terjadi di menit-menit terakhir sesi ini'] },
   { t: '14.40–14.50', title: 'Jeda dan sholat Ashar', who: 'Semua', items: ['Umumkan arah tempat sholat dan minta peserta kembali tepat 14.50', 'Pemateri menyiapkan slide Sesi 2 dan tab demo'] },
-  { t: '14.50–15.15', title: 'Sesi 2 · Strategi belajar efektif dengan AI', who: 'Daru · 9 slide, 25 menit (lewati “Cara bertanya” kalau mepet)', items: ['Alur lima langkah dan alatnya di Talqeeh, 7 menit', 'Contoh satu bab (mubtada’ dan khabar), 4 menit', 'Empat bagian prompt dan sebelum-sesudah, 6 menit (slide “Cara bertanya” 2 menit, boleh dilewati)', 'Giliranmu: tulis satu prompt dengan timer 2 menit, 4 menit', 'Lima prompt siap salin dan jadwal menuju hari-H, 4 menit'] },
+  { t: '14.50–15.15', title: 'Sesi 2 · Strategi belajar efektif dengan AI', who: 'Daru · 9 slide, 25 menit (lewati “Cara bertanya” kalau mepet)', items: ['Alur lima langkah dan alatnya di Talqeeh, 7 menit', 'Contoh satu bab (mubtada’ dan khabar), 4 menit', 'Empat bagian prompt dan sebelum-sesudah (tebak dulu, lalu buka), 6 menit (slide “Cara bertanya” 2 menit, boleh dilewati)', 'Giliranmu: tulis satu prompt dengan timer 2 menit, 4 menit', 'Lima prompt siap salin dan jadwal menuju hari-H, 4 menit'] },
   { t: '15.15–16.20', title: 'Sesi 3 · Praktik langsung Talqeeh', who: 'Peserta praktik, panitia berkeliling · 65 menit', items: ['Enam masalah tadi, jawabannya, 3 menit', 'Siapkan dulu (login, satu bab, token), 2 menit', 'Putaran 1 · unggah materi, 10 menit', 'Putaran 2 · pahami (Ringkasan, Peta Konsep, Materi & I’rab), 15 menit', 'Putaran 3 · tutor mode guru, 15 menit', 'Putaran 4 · hafalkan dan uji diri (Flashcard, Kuis, Tahriri, Arena), 20 menit', 'Bonus Majelis Waris berjalan paralel untuk yang belajar faraidh'] },
-  { t: '16.20–16.40', title: 'Sesi 4 · Simulasi dan evaluasi', who: 'Pemateri dan peserta · 20 menit', items: ['Simulasi: kuis dari bab yang tadi diunggah, tanpa catatan, 10 menit', 'Evaluasi: lihat yang salah, 6 menit', 'Komitmen: tulis tiga hal (bab pekan ini, jam belajar, kapan mengulang), 4 menit'] },
+  { t: '16.20–16.40', title: 'Sesi 4 · Simulasi dan evaluasi', who: 'Pemateri dan peserta · 20 menit', items: ['Simulasi: kuis dari bab yang tadi diunggah, tanpa catatan, 10 menit (tantangan skor tertinggi)', 'Evaluasi: lihat yang salah, 6 menit', 'Komitmen: tulis tiga hal (bab pekan ini, jam belajar, kapan mengulang), 4 menit'] },
   { t: '16.40–16.50', title: 'Tanya jawab dan penutupan', who: 'Pemateri · 10 menit', items: ['Delapan nasihat dan bawa pulang, 3 menit', 'Tanya jawab, slide cadangan bila ditanya, 4 menit', 'Penutup, doa, terima kasih kepada HPIM Mesir dan panitia, 2 menit', 'Arahkan ke talqeeh.id/event-imtihan dan talqeeh.id/program-30-hari, 1 menit'] },
   { t: '≈16.55', sholat: true, title: 'Adzan Maghrib', who: 'Semua · penanda, bukan sesi', items: ['Acara selesai 16.50, jadi Maghrib bisa berjamaah tepat waktu', 'Kalau penutupan molor, pendek-kan tanya jawab, jangan memotong doa'] },
 ];
