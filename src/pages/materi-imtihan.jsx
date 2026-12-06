@@ -285,7 +285,8 @@ const NASKAH = {
   'p5': "Bonus untuk yang sedang belajar faraidh: Majelis Waris. Pilih satu kasus di Level 1 atau 2, tekan Hitung, lihat bagian tiap ahli waris, lalu coba mode Tebak dulu. Ini alat belajar, bukan fatwa. Untuk pembagian waris yang sebenarnya, rujuk ulama. Yang tidak belajar faraidh boleh melanjutkan putaran empat.",
   'simulasi': "Sekarang simulasi. Sepuluh menit kerjakan kuis dari bab yang tadi diunggah, tanpa melihat catatan. Ada tantangan tim: tim mana yang skor kuisnya tertinggi, mereka dapat tiga poin. Dua menit evaluasi: lihat mana yang salah, itulah yang belum menempel. Empat menit komitmen: tulis tiga hal, yaitu bab pekan ini, jam belajarnya, dan kapan mengulang. Terakhir dua menit untuk mengumumkan juara Liga Imtihan.",
   'juara': "Waktunya kita umumkan juara Liga Imtihan. Saya buka dari peringkat tiga. (klik) Lalu peringkat dua. (klik) Dan juara kita adalah… (klik, konfeti) Tepuk tangan untuk semua tim. Tapi ingat, hasil terpenting hari ini bukan siapa yang menang, melainkan daftar soal yang salah, karena itulah bahan belajar kalian malam ini.",
-  'ranking1': "Sebelum kita tutup, satu permainan: Ranking 1 Imtihan, seperti kuis di TV dulu. Semua berdiri. Soal muncul acak, jawab dengan mengacungkan jari: satu jari untuk A, dua untuk B, tiga untuk C, empat untuk D. Yang salah atau tidak menjawab duduk. Panitia membantu menghitung yang masih berdiri. Yang tersisa terakhir adalah juara satu. Siap? Kita mulai.",
+  'ranking1': "Sebelum kita tutup, satu permainan: Ranking 1 Imtihan, seperti kuis di TV dulu. Semua berdiri. Soal muncul acak dari materi hari ini dan soal-soal Azhari. Jawab dengan mengacungkan jari: satu jari untuk A, dua untuk B, tiga untuk C, empat untuk D. Yang salah atau tidak menjawab duduk. Panitia membantu menghitung yang masih berdiri. Yang tersisa terakhir adalah juara satu. Siap? Kita mulai.",
+  'leaderboard': "Inilah papan peringkat hari ini. Di kiri, Liga tim: tim dengan skor tertinggi di paling atas. Di kanan, tiga juara Ranking 1 Imtihan: tolong sebutkan nama tiga orang yang terakhir berdiri. (ketik nama dan pilih tim) Tepuk tangan untuk mereka semua, dan untuk semua yang sudah berani menjawab.",
   'nasehat': "Delapan nasihat untuk dibawa pulang. Satu, tutup kitabnya, baru tahu kamu hafal atau belum. Dua, coba dulu baru tanya. Tiga, jangan minta jawaban, minta diuji. Empat, yang salah itu harta karun. Lima, cicil, jangan borong. Enam, AI itu khadim, bukan syaikh. Tujuh, jaga adab: niat, doa, dan hormat kepada guru. Delapan, mulai malam ini, satu bab. Bacakan pelan dan beri jeda.",
   'pulang': "Tiga hal untuk malam ini: alur lima langkah, lima prompt, dan daftar soal yang salah dari simulasi tadi. Semua slide ini bisa dibuka lagi di talqeeh.id/event-imtihan, dan kalau mau melanjutkan, ada Program 30 Hari di talqeeh.id/program-30-hari. Silakan difoto atau disimpan alamatnya.",
   'penutup': "AI tidak membuat kalian pintar. Otak kalian yang dipaksa bekerja, itulah yang membuat pintar. AI hanya membuat latihannya lebih banyak dan lebih cepat. Terima kasih kepada HPIM Mesir, panitia, dan semua yang hadir. Kita tutup dengan doa. Pertanyaan lanjutan silakan di grup WhatsApp peserta. Mulai malam ini, satu bab.",
@@ -300,7 +301,7 @@ const NASKAH = {
    perangkat pemateri (localStorage) supaya terbawa saat pindah antarsesi. Tidak ada server: semua jawaban peserta lewat angkat tangan. */
 const LEAGUE_KEY = 'talqeeh_liga_v1';
 const LEAGUE_COLORS = ['#3ecf8e', '#E8D0A0', '#7dd3fc', '#fda4af'];
-const freshLeague = () => ({ names: ['Tim Nahwu', 'Tim Sharaf', 'Tim Balaghah', 'Tim Mantiq'], scores: [0, 0, 0, 0], mute: false });
+const freshLeague = () => ({ names: ['Tim Nahwu', 'Tim Sharaf', 'Tim Balaghah', 'Tim Mantiq'], scores: [0, 0, 0, 0], mute: false, winners: [{ name: '', team: -1 }, { name: '', team: -1 }, { name: '', team: -1 }], bonus: false });
 const readLeague = () => {
   try { const v = JSON.parse(localStorage.getItem(LEAGUE_KEY) || 'null'); if (v && Array.isArray(v.scores) && v.scores.length === 4 && Array.isArray(v.names)) return { ...freshLeague(), ...v }; } catch {}
   return freshLeague();
@@ -355,13 +356,16 @@ const LeagueBoard = ({ league, award, rename, reset, toggleMute, onClose }) => {
   );
 };
 
-const RANKING_QUESTIONS = [["Menurut ulasan Dunlosky dkk., dua teknik belajar yang paling populer tetapi manfaatnya rendah adalah…", ["Menguji diri dan latihan soal", "Stabilo dan baca ulang", "Mencicil dan mengulang berjarak", "Peta konsep dan flashcard"], 1, "Stabilo dan baca ulang masuk kelompok manfaat rendah."], ["AI bahasa bekerja dengan cara…", ["Mencari jawaban di internet lalu menyalinnya", "Memeriksa kebenaran fakta sebelum menjawab", "Menebak kata berikutnya dari pola teks yang sangat banyak", "Membuka kitab halaman per halaman"], 2, "Ia menyusun jawaban yang masuk akal, bukan memeriksa."], ["Istilah untuk AI yang mengarang rujukan padahal tidak ada adalah…", ["Token", "Halusinasi", "Konteks", "Prompt"], 1, "Nama kitab atau nomor hadits bisa terdengar nyata padahal tidak ada."], ["Token adalah…", ["Kata sandi akun", "Potongan teks yang dibaca dan dihitung AI", "Jenis soal imtihan", "Nama model AI"], 1, "AI membaca per potongan yang disebut token."], ["Di langkah pertama alur lima langkah, apa yang dilakukan?", ["Minta AI meringkas bab", "Baca sendiri dulu dan tandai yang tidak paham", "Tulis talkhis dengan AI", "Kerjakan soal tahriri"], 1, "AI belum dipakai di langkah pertama."], ["Fitur Talqeeh untuk memetakan isi muqarrar tebal beserta halamannya adalah…", ["Live Caption", "Kurasah", "Ilmi Index", "Arena Imtihan"], 2, "Ilmi Index menyusun peta isi dan nomor halaman pembahasan."], ["Fitur Talqeeh yang membuat transkrip Arab dengan terjemah dari kuliah adalah…", ["Live Caption", "Majelis Waris", "Mufradat", "Kurasah"], 0, "Live Caption: transkrip Arab dengan terjemah."], ["Flashcard Talqeeh memunculkan kartu yang sudah hafal lagi pada hari ke…", ["1, 2, 3, 4", "1, 3, 7, 14", "5, 10, 15, 20", "7, 14, 30, 60"], 1, "Pengulangan berjarak: hari ke-1, 3, 7, dan 14."], ["AI menyebut nama kitab yang tidak kamu kenal. Langkah terbaik?", ["Langsung dihafal", "Cek ke kitab atau duktur", "Percaya karena jawabannya terdengar yakin", "Minta AI mengulang dengan lebih yakin"], 1, "Kitab dan duktur hakimnya."], ["Bagian “aturan main” dalam prompt yang baik, contohnya…", ["Aku tingkat 1 Ushuluddin", "Jangan jelaskan dulu, uji aku satu per satu", "Jawab dalam bentuk tabel", "Bab mubtada’ dan khabar"], 1, "Konteks, tugas, aturan main, dan format adalah empat bagian prompt."], ["Menurut penelitian Bastani dkk., AI model tutor…", ["Membuat nilai ujian turun lebih jauh", "Menghilangkan sebagian besar efek buruk AI yang memberi jawaban", "Tidak ada bedanya", "Hanya cocok untuk menghafal"], 1, "Memberi petunjuk, bukan jawaban."], ["Mana yang BUKAN peran AI yang sehat?", ["Pembuka jalan", "Penguji", "Lawan diskusi", "Pengganti syaikh"], 3, "AI itu khadim, bukan syaikh."], ["Menurut slide jadwal, satu jam sehari selama sepuluh hari…", ["Kalah dari sepuluh jam semalam", "Mengalahkan sepuluh jam dalam semalam", "Sama saja", "Hanya cukup untuk menghafal"], 1, "Cicil, jangan borong."], ["Mode di Tutor Talqeeh yang memberi petunjuk dulu, bukan jawaban, adalah…", ["Mode latihan", "Mode guru", "Mode cepat", "Mode hafalan"], 1, "Mode guru: petunjuk dan “Giliranmu”."], ["Apa yang dianjurkan pada H-3 sampai H-1 sebelum imtihan?", ["Menambah materi baru sebanyak mungkin", "Berhenti menambah materi, ulang ringkasan sendiri, tidur cukup", "Begadang setiap malam", "Mengganti semua catatan"], 1, "Begadang merugikan dua kali."], ["Majelis Waris di Talqeeh adalah…", ["Fatwa pembagian waris resmi", "Alat belajar faraidh, bukan fatwa", "Kalkulator zakat", "Layanan tanya ulama"], 1, "Untuk pembagian waris sebenarnya, rujuk ulama."], ["Menurut delapan nasihat, apa yang disebut “harta karun”?", ["Soal yang salah", "Nilai sempurna", "Jawaban dari AI", "Catatan yang rapi"], 0, "Yang salah itu bahan belajarmu."], ["AI Partner Talqeeh menjawab dengan bersandar pada…", ["Ingatan AI saja", "Materi yang kamu unggah", "Hasil pencarian Google", "Pendapat pemakai lain"], 1, "Karena itu jawabannya mudah dicek ke materi."], ["Berapa token latihan yang didapat peserta workshop hari ini?", ["1.000", "5.000", "10.000", "100.000"], 2, "Token tidak hangus."], ["Menurut nasihat penutup, AI itu…", ["Syaikh", "Khadim, bukan syaikh", "Hakim", "Pengganti kitab"], 1, "Kitab dan duktur tetap hakimnya."]];
+// Tiap soal: [pertanyaan, pilihan, indeks jawaban benar, penjelasan, kategori: materi | azhari]
+const RANKING_QUESTIONS = [["Menurut ulasan Dunlosky dkk., dua teknik belajar yang paling populer tetapi manfaatnya rendah adalah…", ["Menguji diri dan latihan soal", "Stabilo dan baca ulang", "Mencicil dan mengulang berjarak", "Peta konsep dan flashcard"], 1, "Stabilo dan baca ulang masuk kelompok manfaat rendah.", "materi"], ["AI bahasa bekerja dengan cara…", ["Mencari jawaban di internet lalu menyalinnya", "Memeriksa kebenaran fakta sebelum menjawab", "Menebak kata berikutnya dari pola teks yang sangat banyak", "Membuka kitab halaman per halaman"], 2, "Ia menyusun jawaban yang masuk akal, bukan memeriksa.", "materi"], ["Istilah untuk AI yang mengarang rujukan padahal tidak ada adalah…", ["Token", "Halusinasi", "Konteks", "Prompt"], 1, "Nama kitab atau nomor hadits bisa terdengar nyata padahal tidak ada.", "materi"], ["Token adalah…", ["Kata sandi akun", "Potongan teks yang dibaca dan dihitung AI", "Jenis soal imtihan", "Nama model AI"], 1, "AI membaca per potongan yang disebut token.", "materi"], ["Di langkah pertama alur lima langkah, apa yang dilakukan?", ["Minta AI meringkas bab", "Baca sendiri dulu dan tandai yang tidak paham", "Tulis talkhis dengan AI", "Kerjakan soal tahriri"], 1, "AI belum dipakai di langkah pertama.", "materi"], ["Fitur Talqeeh untuk memetakan isi muqarrar tebal beserta halamannya adalah…", ["Live Caption", "Kurasah", "Ilmi Index", "Arena Imtihan"], 2, "Ilmi Index menyusun peta isi dan nomor halaman pembahasan.", "materi"], ["Fitur Talqeeh yang membuat transkrip Arab dengan terjemah dari kuliah adalah…", ["Live Caption", "Majelis Waris", "Mufradat", "Kurasah"], 0, "Live Caption: transkrip Arab dengan terjemah.", "materi"], ["Flashcard Talqeeh memunculkan kartu yang sudah hafal lagi pada hari ke…", ["1, 2, 3, 4", "1, 3, 7, 14", "5, 10, 15, 20", "7, 14, 30, 60"], 1, "Pengulangan berjarak: hari ke-1, 3, 7, dan 14.", "materi"], ["AI menyebut nama kitab yang tidak kamu kenal. Langkah terbaik?", ["Langsung dihafal", "Cek ke kitab atau duktur", "Percaya karena jawabannya terdengar yakin", "Minta AI mengulang dengan lebih yakin"], 1, "Kitab dan duktur hakimnya.", "materi"], ["Bagian “aturan main” dalam prompt yang baik, contohnya…", ["Aku tingkat 1 Ushuluddin", "Jangan jelaskan dulu, uji aku satu per satu", "Jawab dalam bentuk tabel", "Bab mubtada’ dan khabar"], 1, "Konteks, tugas, aturan main, dan format adalah empat bagian prompt.", "materi"], ["Menurut penelitian Bastani dkk., AI model tutor…", ["Membuat nilai ujian turun lebih jauh", "Menghilangkan sebagian besar efek buruk AI yang memberi jawaban", "Tidak ada bedanya", "Hanya cocok untuk menghafal"], 1, "Memberi petunjuk, bukan jawaban.", "materi"], ["Mana yang BUKAN peran AI yang sehat?", ["Pembuka jalan", "Penguji", "Lawan diskusi", "Pengganti syaikh"], 3, "AI itu khadim, bukan syaikh.", "materi"], ["Menurut slide jadwal, satu jam sehari selama sepuluh hari…", ["Kalah dari sepuluh jam semalam", "Mengalahkan sepuluh jam dalam semalam", "Sama saja", "Hanya cukup untuk menghafal"], 1, "Cicil, jangan borong.", "materi"], ["Mode di Tutor Talqeeh yang memberi petunjuk dulu, bukan jawaban, adalah…", ["Mode latihan", "Mode guru", "Mode cepat", "Mode hafalan"], 1, "Mode guru: petunjuk dan “Giliranmu”.", "materi"], ["Apa yang dianjurkan pada H-3 sampai H-1 sebelum imtihan?", ["Menambah materi baru sebanyak mungkin", "Berhenti menambah materi, ulang ringkasan sendiri, tidur cukup", "Begadang setiap malam", "Mengganti semua catatan"], 1, "Begadang merugikan dua kali.", "materi"], ["Majelis Waris di Talqeeh adalah…", ["Fatwa pembagian waris resmi", "Alat belajar faraidh, bukan fatwa", "Kalkulator zakat", "Layanan tanya ulama"], 1, "Untuk pembagian waris sebenarnya, rujuk ulama.", "materi"], ["Menurut delapan nasihat, apa yang disebut “harta karun”?", ["Soal yang salah", "Nilai sempurna", "Jawaban dari AI", "Catatan yang rapi"], 0, "Yang salah itu bahan belajarmu.", "materi"], ["AI Partner Talqeeh menjawab dengan bersandar pada…", ["Ingatan AI saja", "Materi yang kamu unggah", "Hasil pencarian Google", "Pendapat pemakai lain"], 1, "Karena itu jawabannya mudah dicek ke materi.", "materi"], ["Berapa token latihan yang didapat peserta workshop hari ini?", ["1.000", "5.000", "10.000", "100.000"], 2, "Token tidak hangus.", "materi"], ["Menurut nasihat penutup, AI itu…", ["Syaikh", "Khadim, bukan syaikh", "Hakim", "Pengganti kitab"], 1, "Kitab dan duktur tetap hakimnya.", "materi"], ["Universitas Al-Azhar pertama kali didirikan di Kairo pada masa Dinasti…", ["Fatimiyah", "Abbasiyah", "Utsmaniyah", "Umayyah"], 0, "Dibangun pada abad ke-10 Masehi pada masa Fatimiyah.", "azhari"], ["Nama “Al-Azhar” umumnya dinisbatkan kepada…", ["Fatimah Az-Zahra", "Aisyah", "Khadijah", "Maryam"], 0, "Dinisbatkan kepada Fatimah Az-Zahra.", "azhari"], ["Alfiyah Ibnu Malik adalah nazham tentang ilmu…", ["Nahwu dan sharaf", "Faraidh", "Mantiq", "Tajwid"], 0, "Sekitar seribu bait; “alfiyah” berarti seribuan.", "azhari"], ["Matan As-Sullam Al-Munawraq karya Al-Akhdhari adalah matan ilmu…", ["Mantiq", "Balaghah", "Tajwid", "Hadits"], 0, "Matan ringkas ilmu mantiq.", "azhari"], ["Kitab Riyadhus Shalihin disusun oleh…", ["Imam An-Nawawi", "Imam Al-Ghazali", "Imam Asy-Syafi'i", "Imam As-Suyuthi"], 0, "Imam An-Nawawi.", "azhari"], ["Kitab Al-Arba'in An-Nawawiyyah memuat berapa hadits?", ["40", "42", "45", "50"], 1, "Namanya “arba'in” (empat puluh), tetapi memuat 42 hadits.", "azhari"], ["Tafsir Al-Jalalain ditulis oleh…", ["Al-Mahalli dan As-Suyuthi", "Ath-Thabari dan Ibnu Katsir", "Ar-Razi dan Al-Qurthubi", "Az-Zamakhsyari dan Al-Baidhawi"], 0, "Jalaluddin Al-Mahalli dan Jalaluddin As-Suyuthi.", "azhari"], ["Matan Al-Jazariyyah karya Ibnul Jazari adalah pegangan ilmu…", ["Tajwid", "Nahwu", "Faraidh", "Ushul fiqh"], 0, "Matan tentang tajwid.", "azhari"], ["Matan Al-Waraqat karya Imam Al-Haramain Al-Juwaini adalah ilmu…", ["Ushul fiqh", "Mustholah hadits", "Balaghah", "Tasawuf"], 0, "Matan ringkas ushul fiqh.", "azhari"], ["Imtihan syafawi adalah ujian yang dikerjakan secara…", ["Lisan", "Tulis", "Praktik lapangan", "Daring"], 0, "Syafawi berarti lisan; tahriri berarti tulis.", "azhari"], ["Istilah “duktur” yang akrab di Azhar berarti…", ["Dosen", "Petugas administrasi", "Teman sekamar", "Penjaga perpustakaan"], 0, "Duktur: dosen (doktor).", "azhari"], ["Mata uang Mesir adalah…", ["Pound Mesir", "Dinar", "Riyal", "Rupee"], 0, "Dalam bahasa Arab disebut junaih.", "azhari"], ["Surah terpanjang dalam Al-Qur'an adalah…", ["Al-Baqarah", "Ali Imran", "An-Nisa'", "Al-Kahfi"], 0, "Al-Baqarah, 286 ayat.", "azhari"], ["Jumlah surah dalam Al-Qur'an adalah…", ["99", "110", "114", "120"], 2, "114 surah.", "azhari"], ["Bagian suami jika istri yang wafat tidak meninggalkan anak atau cucu adalah…", ["1/2", "1/4", "1/3", "1/6"], 0, "Setengah jika tidak ada keturunan, seperempat jika ada.", "azhari"], ["Dalam kalimat كَتَبَ الطَّالِبُ الدَّرْسَ, kata الدَّرْسَ berkedudukan sebagai…", ["Maf'ul bih manshub", "Fa'il marfu'", "Mubtada' marfu'", "Khabar marfu'"], 0, "Objek yang dikenai pekerjaan, berharakat fathah.", "azhari"], ["Tiga cabang ilmu balaghah adalah…", ["Ma'ani, Bayan, Badi'", "Nahwu, Sharaf, Imla'", "Lughah, Adab, Naqd", "Arudh, Qafiyah, Insya'"], 0, "Ma'ani, Bayan, dan Badi'.", "azhari"], ["Madzhab fiqh Ahlussunnah yang dikenal diajarkan di Al-Azhar berjumlah…", ["Dua", "Tiga", "Empat", "Lima"], 2, "Hanafi, Maliki, Syafi'i, dan Hanbali.", "azhari"], ["Talaqqi berarti…", ["Belajar langsung berhadapan dengan guru", "Membaca sendiri di perpustakaan", "Menghafal lewat rekaman", "Belajar lewat ujian"], 0, "Belajar langsung dari syaikh atau duktur.", "azhari"], ["Matan Al-Ajurrumiyyah adalah pengantar ilmu…", ["Nahwu", "Mantiq", "Faraidh", "Balaghah"], 0, "Matan ringkas nahwu karya Ibnu Ajurrum.", "azhari"]];
 
 // Ranking 1 Imtihan: soal pilihan ganda acak. Semua peserta berdiri; menjawab A sampai D dengan mengacungkan 1 sampai 4 jari; yang salah duduk;
 // tersisa satu orang = juara 1. Pemateri mengetuk soal berikutnya, panitia menghitung yang masih berdiri.
-const shuffled = (n) => { const a = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const shuffledOf = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const poolFor = (mode) => RANKING_QUESTIONS.map((_, i) => i).filter(i => mode === 'semua' || RANKING_QUESTIONS[i][4] === mode);
 const RankingGame = ({ league }) => {
-  const [order, setOrder] = useState(() => shuffled(RANKING_QUESTIONS.length));
+  const [mode, setMode] = useState('semua');   // semua | materi | azhari
+  const [order, setOrder] = useState(() => shuffledOf(poolFor('semua')));
   const [pos, setPos] = useState(-1);           // -1 = belum ada soal
   const [phase, setPhase] = useState('idle');   // idle | q | reveal
   const [secs, setSecs] = useState(15);
@@ -379,7 +383,7 @@ const RankingGame = ({ league }) => {
   }, [phase, left, muted]);
   const next = () => {
     let o = order, p = pos + 1;
-    if (p >= o.length) { o = shuffled(RANKING_QUESTIONS.length); setOrder(o); p = 0; }
+    if (p >= o.length) { o = shuffledOf(poolFor(mode)); setOrder(o); p = 0; }
     setPos(p); setRound(r => r + 1); setLeft(secs); setPhase('q');
   };
   const clamp = (v) => Math.max(0, Math.min(999, Number(v) || 0));
@@ -411,6 +415,8 @@ const RankingGame = ({ league }) => {
           <div className="mt-4 flex items-center gap-3 flex-wrap">
             <span style={{ ...fs(13, 1.4, 24), color: C.muted }}>Waktu menjawab:</span>
             {[10, 15, 20].map(v => <button key={v} onClick={() => { setSecs(v); setLeft(v); }} className="rounded-full px-3.5 py-1 font-semibold" style={{ ...fs(12, 1.3, 22), background: secs === v ? C.emerald : C.glassStrong, color: secs === v ? '#0c0c0c' : '#d4d4d4', border: `1px solid ${C.line}` }}>{v} detik</button>)}
+            <span style={{ ...fs(13, 1.4, 24), color: C.muted }} className="ml-2">Soal:</span>
+            {[['semua', 'Semua'], ['materi', 'Materi hari ini'], ['azhari', 'Azhari']].map(([id, label]) => <button key={id} onClick={() => { setMode(id); setOrder(shuffledOf(poolFor(id))); }} data-r1-mode={id} className="rounded-full px-3.5 py-1 font-semibold" style={{ ...fs(12, 1.3, 22), background: mode === id ? C.gold : C.glassStrong, color: mode === id ? '#1a1a1a' : '#d4d4d4', border: `1px solid ${C.line}` }}>{label} ({poolFor(id).length})</button>)}
             <span style={{ ...fs(13, 1.4, 24), color: C.muted }} className="ml-2">Jumlah pemain:</span>
             <input type="number" min="0" value={alive} onChange={(e) => setAlive(clamp(e.target.value))} aria-label="Jumlah pemain awal" className="w-20 rounded-xl px-3 py-1 text-center font-bold outline-none" style={{ background: C.glassStrong, border: `1px solid ${C.line}`, color: C.ink }} data-r1-count/>
           </div>
@@ -423,7 +429,7 @@ const RankingGame = ({ league }) => {
             <div className="h-full" style={{ width: phase === 'q' ? `${(left / secs) * 100}%` : '0%', background: left <= 3 ? '#f87171' : C.emerald, transition: 'width 1s linear, background .3s' }}/>
           </div>
           <div className="flex items-baseline justify-between gap-3 mb-1.5" style={{ display: won ? 'none' : undefined }}>
-            <span style={{ ...fs(12, 1.2, 20), color: C.goldSoft }} className="font-semibold uppercase tracking-widest">Soal {round}</span>
+            <span style={{ ...fs(12, 1.2, 20), color: C.goldSoft }} className="font-semibold uppercase tracking-widest">Soal {round}<span className="ml-2 rounded-full px-2 py-0.5 normal-case tracking-normal" style={{ background: cur[4] === 'azhari' ? C.gold : C.emerald, color: '#0c0c0c' }} data-r1-cat>{cur[4] === 'azhari' ? 'Azhari 🕌' : 'Materi'}</span></span>
             <span className="font-display font-extrabold tabular-nums" style={{ ...fs(20, 3, 48), color: left <= 3 && phase === 'q' ? '#f87171' : C.ink }} data-r1-left>{phase === 'q' ? left : phase === 'reveal' ? 'Waktu habis' : ''}</span>
           </div>
           <p style={{ ...fs(17, 2.5, 44), color: C.ink, lineHeight: 1.25 }} className="font-display font-bold mb-3 md:mb-5" data-r1-question>{cur[0]}</p>
@@ -460,9 +466,57 @@ const RankingGame = ({ league }) => {
             <button onClick={() => setAlive(a => clamp(a + 1))} className="rounded-full px-3 py-1 font-semibold" style={{ ...fs(12, 1.3, 22), background: C.glassStrong, border: `1px solid ${C.line}`, color: '#d4d4d4' }}>+1</button>
           </div>
         )}
-        {round > 0 && <button onClick={() => { setPos(-1); setPhase('idle'); setRound(0); setLeft(secs); setOrder(shuffled(RANKING_QUESTIONS.length)); }} className="ml-auto rounded-full px-3 py-1 font-semibold" style={{ ...fs(12, 1.3, 22), border: `1px solid ${C.line}`, color: C.muted }}>Mulai ulang</button>}
+        {round > 0 && <button onClick={() => { setPos(-1); setPhase('idle'); setRound(0); setLeft(secs); setOrder(shuffledOf(poolFor(mode))); }} className="ml-auto rounded-full px-3 py-1 font-semibold" style={{ ...fs(12, 1.3, 22), border: `1px solid ${C.line}`, color: C.muted }}>Mulai ulang</button>}
       </div>
     </div>
+  );
+};
+
+
+// Papan peringkat: tim (otomatis dari skor) dan tiga juara Ranking 1 (nama diketik panitia atau pemateri).
+const LeaderboardSlide = ({ league, award, updateLeague }) => {
+  const order = leagueOrder(league);
+  const max = Math.max(1, order[0].sc);
+  const medal = ['🥇', '🥈', '🥉'];
+  const setWinner = (k, patch) => updateLeague(l => ({ ...l, winners: l.winners.map((w, i) => (i === k ? { ...w, ...patch } : w)) }));
+  const champ = league.winners[0];
+  const canBonus = champ && champ.name.trim() && champ.team >= 0 && !league.bonus;
+  return (
+    <>
+      <Eyebrow>Sesi 4 · Papan peringkat</Eyebrow>
+      <Title>Leaderboard <HL gold>hari ini</HL></Title>
+      <div className="grid md:grid-cols-2 gap-3 md:gap-6" data-leaderboard>
+        <div className="rounded-2xl p-4 md:p-6" style={{ background: C.glass, border: `1px solid ${C.line}` }}>
+          <div style={{ ...fs(12, 1.2, 20), color: C.goldSoft }} className="font-semibold uppercase tracking-widest mb-2 md:mb-3">Liga tim</div>
+          {order.map(({ i, sc }, rank) => (
+            <div key={i} className="mb-2 md:mb-3" data-lb-team>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="font-display font-bold" style={{ ...fs(15, 1.9, 34), color: LEAGUE_COLORS[i] }}>{rank + 1}. {league.names[i]}{rank === 0 && sc > 0 ? ' 👑' : ''}</span>
+                <span className="font-display font-extrabold tabular-nums" style={{ ...fs(18, 2.4, 42), color: C.ink }}>{sc}</span>
+              </div>
+              <div className="h-2 rounded-full mt-1 overflow-hidden" style={{ background: 'rgba(255,255,255,0.10)' }}><div className="h-full rounded-full" style={{ width: `${(sc / max) * 100}%`, background: LEAGUE_COLORS[i], transition: 'width .5s' }}/></div>
+            </div>
+          ))}
+        </div>
+        <div className="rounded-2xl p-4 md:p-6" style={{ background: C.glass, border: `1px solid ${C.line}` }}>
+          <div style={{ ...fs(12, 1.2, 20), color: C.goldSoft }} className="font-semibold uppercase tracking-widest mb-2 md:mb-3">Juara Ranking 1 Imtihan</div>
+          {league.winners.map((w, k) => (
+            <div key={k} className="flex items-center gap-2 mb-2" data-lb-winner>
+              <span style={{ ...fs(20, 2.4, 40) }}>{medal[k]}</span>
+              <input value={w.name} onChange={(e) => setWinner(k, { name: e.target.value })} placeholder={`Nama juara ${k + 1}`} aria-label={`Nama juara ${k + 1}`} className="flex-1 min-w-0 rounded-xl px-3 py-1.5 outline-none font-display font-bold" style={{ ...fs(14, 1.7, 30), background: C.glassStrong, border: `1px solid ${C.line}`, color: C.ink }}/>
+              <select value={w.team} onChange={(e) => setWinner(k, { team: Number(e.target.value) })} aria-label={`Tim juara ${k + 1}`} className="rounded-xl px-2 py-1.5 outline-none" style={{ ...fs(12, 1.3, 22), background: C.glassStrong, border: `1px solid ${C.line}`, color: w.team >= 0 ? LEAGUE_COLORS[w.team] : C.muted }}>
+                <option value={-1}>Tim</option>
+                {league.names.map((n, i) => <option key={i} value={i}>{n}</option>)}
+              </select>
+            </div>
+          ))}
+          <div className="mt-2 flex items-center gap-2 flex-wrap">
+            <button disabled={!canBonus} onClick={() => { award(champ.team, 3); updateLeague(l => ({ ...l, bonus: true })); }} className="rounded-full px-4 py-1.5 font-bold" data-lb-bonus style={{ ...fs(12, 1.3, 22), background: canBonus ? C.emerald : C.glassStrong, color: canBonus ? '#0c0c0c' : C.muted, opacity: canBonus ? 1 : 0.6 }}>{league.bonus ? 'Bonus +3 sudah diberikan' : '+3 poin untuk tim juara 1'}</button>
+            <span style={{ ...fs(11, 1.1, 18), color: C.muted }}>Opsional: isi nama dan tim juara 1 dulu.</span>
+          </div>
+        </div>
+      </div>
+    </>
   );
 };
 
@@ -955,8 +1009,10 @@ const SLIDES = [
     </>) },
   { id: 'juara', label: 'Juara Liga Imtihan', tone: 'gold', notes: 'Waktu sekitar 2 menit. Klik tombol hijau tiga kali: peringkat 3, peringkat 2, lalu juara dengan konfeti. Kalau seri, nama tim yang seri ditampilkan. Beri tepuk tangan untuk semua tim; nilai terpenting hari ini bukan menang, tetapi daftar soal yang salah.',
     body: ({ league }) => <JuaraSlide league={league}/> },
-  { id: 'ranking1', label: 'Ranking 1 Imtihan', tone: 'emerald', notes: 'Waktu sekitar 6 menit. Semua berdiri. Ketuk “Mulai: soal acak”. Peserta menjawab dengan mengacungkan 1 sampai 4 jari (A sampai D) sebelum waktu habis. Setelah “Tampilkan jawaban”, yang salah atau tidak menjawab duduk; minta panitia menghitung yang masih berdiri dan isi angkanya di kolom “Sisa berdiri”. Lanjut “Soal acak berikutnya” sampai tersisa satu orang. Kalau waktu habis dengan banyak yang masih berdiri, hentikan dan umumkan yang berdiri sebagai juara bersama. Soalnya diambil acak dari 20 soal materi hari ini dan tidak berulang sampai semuanya keluar.',
+  { id: 'ranking1', label: 'Ranking 1 Imtihan', tone: 'emerald', notes: 'Waktu sekitar 6 menit. Semua berdiri. Ketuk “Mulai: soal acak”. Peserta menjawab dengan mengacungkan 1 sampai 4 jari (A sampai D) sebelum waktu habis. Setelah “Tampilkan jawaban”, yang salah atau tidak menjawab duduk; minta panitia menghitung yang masih berdiri dan isi angkanya di kolom “Sisa berdiri”. Lanjut “Soal acak berikutnya” sampai tersisa satu orang. Kalau waktu habis dengan banyak yang masih berdiri, hentikan dan umumkan yang berdiri sebagai juara bersama. Ada 40 soal: 20 materi hari ini dan 20 soal Azhari. Pilih “Semua”, “Materi hari ini”, atau “Azhari” sebelum mulai. Soal diacak dan tidak berulang sampai semuanya keluar. Setelah selesai, buka slide Leaderboard.',
     body: ({ league }) => <RankingGame league={league}/> },
+  { id: 'leaderboard', label: 'Leaderboard', tone: 'gold', notes: 'Waktu sekitar 1 menit, langsung setelah Ranking 1 Imtihan. Kiri: peringkat Liga tim, otomatis dari skor. Kanan: tiga juara Ranking 1; minta panitia menyebutkan nama tiga orang yang terakhir berdiri dan ketik di sini, lalu pilih timnya. Tombol bonus memberi +3 poin untuk tim juara 1 satu kali (opsional). Layar ini juga bisa dibuka lagi kapan saja lewat Daftar slide.',
+    body: ({ league, award, updateLeague }) => <LeaderboardSlide league={league} award={award} updateLeague={updateLeague}/> },
   { id: 'nasehat', label: 'Delapan nasihat', tone: 'plain', notes: 'Bacakan pelan, beri jeda. Kalau waktu sempit, cukup nomor 1, 3, 6, dan 8.',
     body: () => (<>
       <Eyebrow>Penutup · Bawa pulang</Eyebrow>
@@ -1131,7 +1187,7 @@ const MateriImtihanPage = ({ group }) => {
 
       {/* Slide */}
       <main key={slide.id} className="relative mi-slide flex-1 min-h-0 overflow-y-auto" data-slide={slide.id}>
-        <div className="min-h-full flex flex-col justify-center mx-auto w-full max-w-[1500px] px-5 md:px-[7vw] py-5 md:py-8">{slide.body({ league })}</div>
+        <div className="min-h-full flex flex-col justify-center mx-auto w-full max-w-[1500px] px-5 md:px-[7vw] py-5 md:py-8">{slide.body({ league, award, updateLeague })}</div>
       </main>
 
       {notes && (
@@ -1156,7 +1212,7 @@ const MateriImtihanPage = ({ group }) => {
       {toast && <div className="absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full px-5 py-2 font-bold pointer-events-none mi-rise" style={{ background: C.emerald, color: '#0c0c0c' }} data-mi-toast>{toast}</div>}
       {board && <LeagueBoard league={league} award={award} onClose={() => setBoard(false)}
         rename={(i, v) => updateLeague(l => ({ ...l, names: l.names.map((x, k) => (k === i ? v : x)) }))}
-        reset={() => updateLeague(l => ({ ...l, scores: [0, 0, 0, 0] }))}
+        reset={() => updateLeague(l => ({ ...l, scores: [0, 0, 0, 0], winners: freshLeague().winners, bonus: false }))}
         toggleMute={() => updateLeague(l => ({ ...l, mute: !l.mute }))}/>}
       {menu && (
         <div className="absolute inset-0 z-10 overflow-y-auto p-4 md:p-10" style={{ background: 'rgba(8,14,11,0.96)' }} onClick={() => setMenu(false)}>
@@ -1191,7 +1247,7 @@ const MI_GROUPS = {
   'sesi-2': { title: 'Sesi 2 · Strategi Belajar Efektif dengan AI', time: '14.50–15.15', note: 'Alur lima langkah, alat Talqeeh tiap langkah, contoh satu bab, empat bagian prompt, sebelum dan sesudah, dan lima prompt siap salin.', ids: ['alur', 'alat', 'contoh', 'tanya', 'rumus', 'sebelum', 'coba', 'prompt', 'jadwal'] },
   'sesi-3': { title: 'Sesi 3 · Praktik Langsung Talqeeh.id', time: '15.15–16.20', note: 'Enam masalah dan jawabannya, lalu lima putaran praktik: unggah materi, pahami, tutor, uji diri, dan bonus Majelis Waris.', ids: ['jawab', 'siap', 'praktik', 'p1', 'p2', 'p3', 'p4', 'p5'] },
   'sesi-4': { title: 'Sesi 4 · Simulasi Imtihan dan Evaluasi', time: '16.20–16.38', note: 'Simulasi tanpa catatan, lalu evaluasi kelemahan masing-masing.', ids: ['simulasi', 'juara'] },
-  ranking1: { title: 'Ranking 1 Imtihan', time: '16.38–16.44', note: 'Soal pilihan ganda acak ala kuis TV: semua berdiri, yang salah duduk, tersisa satu juara.', ids: ['ranking1'] },
+  ranking1: { title: 'Ranking 1 Imtihan', time: '16.38–16.44', note: 'Soal pilihan ganda acak ala kuis TV (materi hari ini dan soal Azhari): semua berdiri, yang salah duduk, tersisa satu juara, lalu leaderboard.', ids: ['ranking1', 'leaderboard'] },
   penutup: { title: 'Penutup', time: '16.44–16.50', note: 'Delapan nasihat, bekal dibawa pulang, dan penutup.', ids: ['nasehat', 'pulang', 'penutup'] },
   'tanya-jawab': { title: 'Tanya jawab (cadangan)', time: 'bila ditanya', note: 'Slide cadangan: soal berkah, kalau AI salah, dan soal biaya.', ids: ['faq-berkah', 'faq-salah', 'faq-biaya'] },
 };
@@ -1321,7 +1377,7 @@ const ITINERARY = [
   { t: '14.50–15.15', title: 'Sesi 2 · Strategi belajar efektif dengan AI', who: 'Daru · 9 slide, 25 menit (lewati “Cara bertanya” kalau mepet)', items: ['Alur lima langkah dan alatnya di Talqeeh, 7 menit', 'Contoh satu bab (mubtada’ dan khabar), 4 menit', 'Empat bagian prompt dan sebelum-sesudah (tebak dulu, lalu buka), 6 menit (slide “Cara bertanya” 2 menit, boleh dilewati)', 'Giliranmu: tulis satu prompt dengan timer 2 menit, 4 menit', 'Lima prompt siap salin dan jadwal menuju hari-H, 4 menit'] },
   { t: '15.15–16.20', title: 'Sesi 3 · Praktik langsung Talqeeh', who: 'Peserta praktik, panitia berkeliling · 65 menit', items: ['Enam masalah tadi, jawabannya, 3 menit', 'Siapkan dulu (login, satu bab, token), 2 menit', 'Putaran 1 · unggah materi, 10 menit', 'Putaran 2 · pahami (Ringkasan, Peta Konsep, Materi & I’rab), 15 menit', 'Putaran 3 · tutor mode guru, 15 menit', 'Putaran 4 · hafalkan dan uji diri (Flashcard, Kuis, Tahriri, Arena), 20 menit', 'Bonus Majelis Waris berjalan paralel untuk yang belajar faraidh'] },
   { t: '16.20–16.38', title: 'Sesi 4 · Simulasi dan evaluasi', who: 'Pemateri dan peserta · 18 menit', items: ['Simulasi: kuis dari bab yang tadi diunggah, tanpa catatan, 10 menit (tantangan tim, +3 poin)', 'Evaluasi: lihat yang salah, 2 menit', 'Komitmen: tulis tiga hal (bab pekan ini, jam belajar, kapan mengulang), 4 menit', 'Umumkan juara Liga Imtihan, 2 menit'] },
-  { t: '16.38–16.44', title: 'Ranking 1 Imtihan', who: 'Daru · 1 slide, 6 menit', items: ['Semua berdiri, soal acak dari materi hari ini, jawab dengan 1 sampai 4 jari (A sampai D)', 'Yang salah atau tidak menjawab duduk; panitia menghitung yang masih berdiri', 'Tersisa satu orang: juara 1, tepuk tangan'] },
+  { t: '16.38–16.44', title: 'Ranking 1 Imtihan', who: 'Daru · 2 slide, 6 menit', items: ['Semua berdiri, soal acak (materi hari ini dan soal Azhari), jawab dengan 1 sampai 4 jari (A sampai D)', 'Yang salah atau tidak menjawab duduk; panitia menghitung yang masih berdiri', 'Tersisa satu orang: juara 1, tepuk tangan', 'Leaderboard: peringkat tim dan tiga juara, 1 menit'] },
   { t: '16.44–16.50', title: 'Tanya jawab dan penutupan', who: 'Pemateri · 6 menit', items: ['Delapan nasihat dan bawa pulang, 2 menit', 'Tanya jawab singkat, slide cadangan bila ditanya, 2 menit', 'Penutup, doa, terima kasih kepada HPIM Mesir dan panitia, 1 menit', 'Arahkan ke talqeeh.id/event-imtihan dan talqeeh.id/program-30-hari, 1 menit'] },
   { t: '≈16.55', sholat: true, title: 'Adzan Maghrib', who: 'Semua · penanda, bukan sesi', items: ['Acara selesai 16.50, jadi Maghrib bisa berjamaah tepat waktu', 'Kalau penutupan molor, pendek-kan tanya jawab, jangan memotong doa'] },
 ];
