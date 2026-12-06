@@ -87,6 +87,11 @@ const PanitiaPage = () => {
           ))}
         </div>
 
+        <a href="/admin#/admin/workshop" onClick={(e) => { e.preventDefault(); window.location.href = '/admin#/admin/workshop'; }} className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 mb-4 hover:bg-emerald-500/15" data-panitia-checkin>
+          <span className="min-w-0"><b className="block text-emerald-200">Daftar hadir peserta (check-in)</b><span className="block text-xs text-ink-muted">Buka tab Peserta Workshop, pilih “Check-in hari-H”. Perlu masuk admin Talqeeh.</span></span>
+          <span className="text-emerald-200 flex-shrink-0">Buka →</span>
+        </a>
+
         <div className="sticky top-14 z-20 -mx-1 px-1 py-3 mb-2 backdrop-blur" style={{ background: 'var(--bg-0, rgba(12,12,12,0.92))' }}>
           <div className="flex items-baseline justify-between text-sm text-ink-muted">
             <span><b className="text-ink num">{done}</b> dari <b className="text-ink num">{all.length}</b> selesai</span>
