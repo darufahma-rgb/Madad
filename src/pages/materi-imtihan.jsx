@@ -293,9 +293,9 @@ const SLIDES = [
       <Eyebrow>Tiga jam ini</Eyebrow>
       <Title>Sedikit teori, <HL>banyak praktik</HL></Title>
       <Rows items={[
-        ['14.10–14.40', 'AI untuk persiapan imtihan', 'Kenapa cara lama kurang ampuh, dan peran AI yang sehat.'],
-        ['14.40–15.10', 'Strategi belajar efektif', 'Alur lima langkah, cara bertanya, dan jadwal menuju hari-H.'],
-        ['15.10–16.20', 'Praktik langsung Talqeeh', 'Lima putaran (satu bonus) dengan bab muqarrar kalian sendiri.'],
+        ['14.10–14.40', 'AI untuk persiapan imtihan', 'Coba 60 detik, kenapa cara lama kurang ampuh, dan kapan AI dipakai.'],
+        ['14.40–15.10', 'Strategi belajar efektif', 'Alur lima langkah, alatnya di Talqeeh, cara bertanya, dan jadwal menuju hari-H.'],
+        ['15.10–16.20', 'Praktik langsung Talqeeh', 'Jawaban untuk masalah tadi, lalu lima putaran (satu bonus) dengan bab kalian sendiri.'],
         ['16.20–16.45', 'Simulasi dan evaluasi', 'Uji diri tanpa catatan, lalu susun komitmen.'],
         ['16.45–17.00', 'Tanya jawab dan penutup', ''],
       ]}/>
