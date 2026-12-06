@@ -57,13 +57,14 @@ const EVENT_FLOW = ['Materi Kuliah', 'Pemahaman Materi', 'Ringkasan', 'Latihan S
 
 const EVENT_RUNDOWN = [
   ['13.30–14.00', 'Registrasi Peserta'],
-  ['14.00–14.10', 'Pembukaan'],
-  ['14.10–14.20', 'Pengantar: Mengenal Cara Kerja AI'],
-  ['14.20–14.45', 'AI untuk Persiapan Imtihan'],
-  ['14.45–15.10', 'Strategi Belajar Efektif dengan AI'],
-  ['15.10–16.20', 'Praktik Langsung Talqeeh.id'],
-  ['16.20–16.45', 'Simulasi Imtihan dan Evaluasi'],
-  ['16.45–17.00', 'Tanya Jawab dan Penutupan'],
+  ['14.00–14.05', 'Pembukaan'],
+  ['14.05–14.15', 'Pengantar: Mengenal Cara Kerja AI'],
+  ['14.15–14.40', 'AI untuk Persiapan Imtihan'],
+  ['14.40–14.50', 'Jeda dan Sholat Ashar'],
+  ['14.50–15.15', 'Strategi Belajar Efektif dengan AI'],
+  ['15.15–16.20', 'Praktik Langsung Talqeeh.id'],
+  ['16.20–16.40', 'Simulasi Imtihan dan Evaluasi'],
+  ['16.40–16.50', 'Tanya Jawab dan Penutupan'],
 ];
 
 const EVENT_GOALS = [
@@ -391,9 +392,9 @@ const EVENT_PAINS = [
 ];
 
 const EVENT_FACILITY_ICONS = ['sparkles', 'compass', 'layers', 'users', 'clipboard', 'home', 'heart'];
-const EVENT_SESSION_TIME = ['14.20–14.45', '14.45–15.10', '15.10–16.20', '16.20–16.45'];
-const EVENT_SESSION_MIN = [25, 25, 70, 25];
-const EVENT_RUNDOWN_MIN = [30, 10, 10, 25, 25, 70, 25, 15];
+const EVENT_SESSION_TIME = ['14.15–14.40', '14.50–15.15', '15.15–16.20', '16.20–16.40'];
+const EVENT_SESSION_MIN = [25, 25, 65, 20];
+const EVENT_RUNDOWN_MIN = [30, 5, 10, 25, 10, 25, 65, 20, 10];
 
 const EventImtihanPage = () => {
   useEffect(() => {
