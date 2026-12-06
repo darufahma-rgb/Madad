@@ -18,11 +18,12 @@ const PANITIA_GROUPS = [
     ['Minta peserta login Google di talqeeh.id sebelum datang', 'Dengan akun yang dipakai mendaftar, supaya token latihan langsung terlihat.'],
     ['Siapkan konsumsi', 'Air mineral dan roti untuk 50 orang.'],
     ['Siapkan hotspot cadangan', 'Banyak peserta mengunggah PDF bersamaan; Wi-Fi tempat bisa lambat.'],
-    ['Cetak atau siapkan daftar hadir', 'Nama sesuai tab Peserta Workshop, dengan kolom tanda tangan.'],
+    ['Pastikan semua panitia bisa membuka check-in', 'Buka talqeeh.id/panitia dari HP masing-masing, masukkan PIN (tanya Bang Daru), dan pastikan daftar peserta muncul di kartu Check-in peserta.', true],
   ]},
   { id: 'registrasi', title: 'Registrasi', when: '13.30–14.00', items: [
-    ['Meja registrasi berdiri dan daftar hadir siap', ''],
-    ['Cocokkan nama peserta dengan daftar lunas', 'Yang tidak ada di daftar: cek status di admin, atau tandai manual kalau terbukti sudah membayar langsung.'],
+    ['Meja registrasi berdiri', 'Minimal satu panitia memegang HP dengan halaman check-in terbuka di talqeeh.id/panitia.'],
+    ['Check-in tiap peserta yang datang', 'Cari namanya (atau 4 digit akhir WA) lalu ketuk. Yang bertanda “belum lunas” ditanya dulu: kalau bayar di tempat, terima pembayarannya dan minta Bang Daru menandai lunas di admin. Tetap check-in supaya terhitung hadir.'],
+    ['Peserta yang namanya tidak ada di daftar', 'Arahkan mendaftar dulu di talqeeh.id/event, atau catat di kertas dan kabari Bang Daru. Jangan dibiarkan tanpa dicatat.'],
     ['Pastikan setiap peserta bisa login Google', 'Peserta yang belum punya akun diarahkan membuat akun gratis dulu.'],
     ['Bagikan alamat slide dan Wi-Fi', 'Tampilkan di layar: talqeeh.id/event-imtihan.'],
     ['Pasang layar dan suara', 'Uji proyektor, suara, dan mikrofon sebelum 14.00.'],
@@ -39,7 +40,7 @@ const PANITIA_GROUPS = [
   { id: 'setelah', title: 'Setelah acara', when: 'Malam itu dan besoknya', items: [
     ['Kirim terima kasih dan alamat slide ke grup peserta', 'talqeeh.id/event-imtihan.'],
     ['Kumpulkan catatan kendala', 'Tulis di tab Kendala & Keluhan di admin Talqeeh: apa yang gagal, siapa yang kena, dan apa solusinya.'],
-    ['Cocokkan daftar hadir dengan daftar lunas', 'Peserta lunas yang tidak hadir perlu dihubungi.'],
+    ['Catat jumlah hadir', 'Lihat angka “Hadir x dari y pendaftar” di kartu check-in sebelum halaman ditutup, lalu laporkan ke Bang Daru. Pendaftar yang lunas tapi tidak hadir perlu dihubungi.'],
     ['Rapikan bukti pembayaran Pound Mesir', 'Pastikan semua yang bayar langsung sudah ditandai lunas di admin.'],
   ]},
 ];
