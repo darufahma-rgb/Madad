@@ -63,8 +63,9 @@ const EVENT_RUNDOWN = [
   ['14.40–14.50', 'Jeda dan Sholat Ashar'],
   ['14.50–15.15', 'Strategi Belajar Efektif dengan AI'],
   ['15.15–16.20', 'Praktik Langsung Talqeeh.id'],
-  ['16.20–16.40', 'Simulasi Imtihan dan Evaluasi'],
-  ['16.40–16.50', 'Tanya Jawab dan Penutupan'],
+  ['16.20–16.38', 'Simulasi Imtihan dan Evaluasi'],
+  ['16.38–16.44', 'Kuis Ranking 1 Imtihan'],
+  ['16.44–16.50', 'Tanya Jawab dan Penutupan'],
 ];
 
 const EVENT_GOALS = [
@@ -392,9 +393,9 @@ const EVENT_PAINS = [
 ];
 
 const EVENT_FACILITY_ICONS = ['sparkles', 'compass', 'layers', 'users', 'clipboard', 'home', 'heart'];
-const EVENT_SESSION_TIME = ['14.15–14.40', '14.50–15.15', '15.15–16.20', '16.20–16.40'];
-const EVENT_SESSION_MIN = [25, 25, 65, 20];
-const EVENT_RUNDOWN_MIN = [30, 5, 10, 25, 10, 25, 65, 20, 10];
+const EVENT_SESSION_TIME = ['14.15–14.40', '14.50–15.15', '15.15–16.20', '16.20–16.38'];
+const EVENT_SESSION_MIN = [25, 25, 65, 18];
+const EVENT_RUNDOWN_MIN = [30, 5, 10, 25, 10, 25, 65, 18, 6, 6];
 
 const EventImtihanPage = () => {
   useEffect(() => {
