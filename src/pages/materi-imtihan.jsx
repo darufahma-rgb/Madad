@@ -203,6 +203,46 @@ const RecallTest = () => {
   );
 };
 
+/* Naskah ucapan per slide: kalimat yang bisa dibaca pemateri apa adanya, atau dipakai sebagai kerangka. Dibaca di panel Naskah (tombol C) dan di halaman /event-imtihan/naskah. */
+const NASKAH = {
+  'cover': "Assalamu'alaikum warahmatullahi wabarakatuh. Alhamdulillah kita bisa berkumpul sore ini. Saya Daru dari Talqeeh dan AIGYPT, bersama HPIM Mesir yang menyelenggarakan. Tiga jam ke depan kita tidak membahas AI yang canggih-canggih. Kita bahas satu hal: bagaimana kalian belajar muqarrar dengan lebih efektif, dengan AI sebagai alat bantunya. Janji saya, malam ini setiap orang pulang membawa cara belajar yang bisa langsung dipakai.",
+  'resah': "Mari mulai dari yang paling nyata. Muqarrar ratusan halaman, imtihan tinggal beberapa pekan. Angkat tangan: siapa yang sudah membaca satu bab berkali-kali tetapi tetap tidak menempel? (jeda, biarkan tertawa) Tenang, itu bukan karena kalian kurang pintar. Sebentar lagi kita lihat kenapa itu terjadi.",
+  'agenda': "Ini gambaran tiga jam kita. Sesi pertama dan kedua teori, masing-masing sekitar setengah jam. Bagian terpanjang adalah praktik, lebih dari satu jam, dengan bab muqarrar kalian sendiri. Karena itu mulai sekarang siapkan satu bab yang akan diujikan, boleh PDF, foto halaman kitab, atau catatan. Setelah praktik kita simulasi, lalu tutup dengan tanya jawab.",
+  'kenal': "Ini kalimat kunci sesi pertama: yang kalian rasakan saat membaca ulang itu bukan paham, itu kenal. Materi jadi terasa akrab, dan otak mengira akrab sama dengan hafal. Baru ketahuan bedanya saat kitab ditutup dan kalian diminta menjelaskan. Kita buktikan langsung sebentar lagi.",
+  'tes': "Kita coba satu percobaan kecil. Delapan kata akan muncul 20 detik. Hafalkan sebisanya. Setelah itu layar ditutup dan kalian menulis semua yang diingat. Jangan menoleh ke teman. (setelah kata terbuka) Siapa yang ingat delapan? Enam? Empat? Perhatikan: saat kata-kata itu terlihat, semuanya terasa gampang. Baru saat layar ditutup ketahuan yang benar-benar menempel. Inilah yang akan kita latih sore ini: menguji diri, bukan sekadar melihat.",
+  'riset': "Para peneliti sudah lama menguji teknik belajar. Dunlosky dan kawan-kawan meninjau sepuluh teknik, dan stabilo serta baca ulang masuk kelompok manfaat rendah, padahal itu yang paling sering dipakai. Roediger dan Karpicke menemukan kelompok yang menguji diri mengingat lebih baik sepekan kemudian, padahal yang membaca ulang merasa lebih yakin. Dan mengulang dengan jarak membuat ingatan lebih awet. Intinya: dua cara paling populer ternyata paling lemah, dan dua yang paling ampuh jarang dipakai. Jangan dibacakan satu per satu.",
+  'lupa': "Lupa itu bukan musuh. Ingat pengalaman menghafal Al-Qur'an: ayat yang sempat lupa lalu kita ulang biasanya justru paling kuat. Ada istilah dari Robert Bjork: kesulitan yang diinginkan. Belajar yang terasa berat itu yang menempel. Kalau terasa lancar terus, bisa jadi otak kita sedang tidak bekerja.",
+  'turats': "Sebagian kalian mungkin khawatir soal berkah. Sebenarnya yang ditemukan sains sekarang sudah lama dipraktikkan ulama kita. Muraja'ah itu pengulangan berjarak. Mudzakarah itu menguji diri dan saling menyimak. Menulis talkhis sendiri itu menghasilkan dengan kata sendiri, bukan menyalin. Ada syair yang dinisbatkan kepada Imam Syafi'i: ilmu itu buruan dan tulisan adalah pengikatnya. AI hanya membuat mudzakarah bisa dilakukan jam dua pagi tanpa membangunkan teman sekamar.",
+  'peran': "Lalu AI itu cocoknya untuk apa? Ada tiga peran yang sehat. Pertama pembuka jalan: menerjemahkan, menjelaskan kalimat yang ruwet, mengi'rab, jadi hambatan teknis hilang. Kedua penguji: membuat soal dari materi kalian dan menilai jawaban tahriri. Ketiga lawan diskusi: bertanya balik dan menunjukkan bagian yang belum kalian pahami. Perhatikan, ketiganya membuat kalian lebih banyak berpikir, bukan lebih sedikit.",
+  'rusak': "Sekarang yang perlu dihindari. Saya sampaikan tanpa menghakimi karena hampir semua orang pernah melakukan ketiganya. Satu, minta jawaban jadi lalu dihafal: otak tidak bekerja, jadi tidak ada yang menempel. Dua, percaya tanpa mengecek: AI bisa salah dan bisa mengarang rujukan, dan kalau tidak dicek, salahnya ikut terhafal. Tiga, tidak pernah mencoba dulu: lima menit berpikir sendiri sebelum bertanya lebih berharga daripada satu jam dijelaskan.",
+  'tutor': "Ini temuan terpenting hari ini. Ada penelitian pada siswa yang belajar matematika di Turki oleh Bastani dan kawan-kawan. Kelompok yang memakai AI yang memberi jawaban mengerjakan latihan dengan lebih bagus, tetapi saat ujian tanpa AI hasilnya lebih buruk daripada yang tidak memakai AI. Pada kelompok yang memakai AI model tutor, yang memberi petunjuk bukan jawaban, efek buruknya sebagian besar hilang. Jadi jangan minta jawaban, minta diuji. Nanti di sesi praktik kalian akan merasakan mode guru di Talqeeh yang bekerja seperti itu.",
+  'kapan': "Aturan praktisnya mudah diingat: AI dipakai setelah kalian berusaha sendiri, bukan sebelum. Pakai AI saat ada kalimat yang ruwet dan sudah dicoba sendiri, saat butuh diuji, saat butuh penilaian jawaban tahriri, dan saat ingin tahu bagian mana yang lemah. Tutup AI saat pertama kali membaca bab, saat menulis talkhis, saat menghafal matan atau ta'rif, dan tentu saat ujian. Contoh terpenting: talkhis harus kalian yang menulis. Kalau AI yang menulis, kalian kehilangan latihan terpentingnya.",
+  'cek': "Karena AI bisa salah, kita perlu kebiasaan mengecek, dan caranya cepat. Pertama, minta AI menunjuk bagian materi yang jadi dasar jawabannya, lalu buka bagian itu. Kedua, cocokkan istilah, ta'rif, dan hukum dengan muqarrar; kalau tidak ketemu, anggap belum benar. Ketiga, kalau berbeda dengan penjelasan duktur atau kitab, yang dipegang kitab dan duktur; tanyakan ke beliau.",
+  'batas': "Satu kalimat yang saya mau kalian bawa pulang: AI itu khadim, bukan syaikh. Ia membantu sampai ke kitab dan ke duktur, bukan menggantikan keduanya. Kitab dan duktur tetap hakimnya.",
+  'alur': "Ini yang paling penting dibawa pulang, silakan difoto. Satu bab, lima langkah. Satu, baca sendiri dulu dan tandai yang tidak paham; AI belum dipakai. Dua, pahami: tanyakan hanya bagian yang ditandai; AI sebagai penjelas. Tiga, rangkum sendiri dengan kata sendiri, baru bandingkan; AI hanya sebagai pembanding. Empat, uji diri dengan kuis, flashcard, atau soal tahriri, kitab ditutup; AI sebagai penguji. Lima, ulang berjarak: yang salah diulang besok, lalu tiga hari lagi.",
+  'contoh': "Saya ceritakan satu malam sebagai contoh. Bab mubtada' dan khabar. Baca sendiri 20 menit; ada satu bagian yang tidak paham, yaitu kapan khabar wajib didahulukan. Tandai hanya itu. Lalu tanya bagian itu saja, satu syarat demi satu syarat dengan contoh. Kemudian tulis talkhis lima baris dengan kata sendiri, baru dibandingkan: ternyata satu syarat terlewat. Lalu kuis lima soal tanpa catatan: benar tiga, salah dua. Dua soal yang salah dicatat untuk diulang besok pagi dan tiga hari lagi. Total sekitar satu jam, dan dua soal yang salah itulah hasil terpenting malam itu. Babnya boleh diganti dengan bab kalian.",
+  'tanya': "Cara bertanya menentukan kualitas jawaban. Tiga prinsip: beri konteks, yaitu maddah, tingkat, dan kitabnya; minta bertahap, satu bagian dulu, jangan seluruh bab; dan minta ditanya balik supaya kalian yang berpikir. Lihat contoh di bawah, lalu bandingkan dengan sekadar mengetik 'jelaskan bab ini'.",
+  'rumus': "Supaya mudah, ini empat bagian prompt yang baik. Konteks: tingkat, fakultas, maddah, bab. Tugas: satu hal yang jelas. Aturan main: misalnya jangan jelaskan dulu, satu per satu, tunggu jawabanku. Format: poin, tabel, atau kuis. Lihat contohnya, tiap bagian diwarnai berbeda. Bagian yang paling sering dilupakan dan paling menentukan adalah aturan main.",
+  'sebelum': "Lihat bedanya untuk tiga keperluan. Memahami: bukan 'jelaskan bab ini', tetapi satu syarat dengan satu contoh, lalu cek apakah sudah paham. Menghafal: bukan 'bantu aku hafal', tetapi aku menjawab dari ingatan dan kamu mengoreksi kata kuncinya. Latihan ujian: bukan 'buatkan soal', tetapi lima soal tahriri, jangan beri jawabannya, tunggu jawabanku satu per satu. Permintaannya mirip, hasilnya sangat berbeda.",
+  'coba': "Sekarang giliran kalian, dua menit. Pilih satu bab yang kalian bawa, tulis satu prompt dengan empat bagian tadi, lalu tukar dengan teman sebelah dan periksa apakah keempat bagiannya ada. Mulai timer. (setelah waktu habis) Dua orang boleh membacakan promptnya, dan kita lihat bersama apakah sudah lengkap.",
+  'prompt': "Supaya tidak mulai dari nol, ini lima prompt siap salin untuk lima keperluan: memahami, diuji, tahriri, i'rab, dan merangkum. Buka talqeeh.id/event-imtihan di HP, pilih Sesi 2, tekan Salin, lalu ganti bagian dalam kurung siku dengan maddah dan bab kalian. Perhatikan bahwa hampir semuanya memuat aturan 'jangan beri jawabannya dulu'.",
+  'jadwal': "Soal waktu: cicil, jangan borong. H-30 sampai H-15 garap bab baru, satu bab sehari dengan alur lima langkah. H-14 sampai H-4 latihan soal, ulang yang salah, kerjakan soal tahun lalu dengan waktu. H-3 sampai H-1 berhenti menambah materi, ulang ringkasan sendiri, dan tidur cukup, karena begadang merugikan dua kali. Satu jam sehari selama sepuluh hari mengalahkan sepuluh jam dalam semalam. Angkanya bisa disesuaikan dengan jadwal imtihan masing-masing.",
+  'siap': "Sekarang praktik. Dua menit untuk tiga hal. Pertama, masuk ke talqeeh.id dengan akun Google yang dipakai mendaftar workshop. Kedua, siapkan satu bab: PDF, foto halaman kitab, atau catatan, dan pilih yang memang akan diujikan. Ketiga, token latihan sudah ada: peserta workshop mendapat 10.000 token hari ini; kalau belum masuk, buka talqeeh.id/event sekali. Kalau tersangkut login atau koneksi, angkat tangan, panitia akan datang.",
+  'praktik': "Ini peta praktik 70 menit, lima putaran. Sepuluh menit unggah materi. Lima belas menit pahami: ringkasan dan peta konsep, lalu blok satu kalimat Arab untuk terjemah dan i'rab. Lima belas menit tutor mode guru. Dua puluh lima menit uji diri: flashcard, kuis, satu soal tahriri, lalu Arena Imtihan. Lima menit bonus Majelis Waris untuk yang belajar faraidh. Saya peragakan di layar dulu tiap putaran, baru kalian mengikuti.",
+  'p1': "Putaran satu, unggah materi. Buka menu AI Partner, buat materi baru, unggah PDF atau foto halaman kitab atau tempel teksnya, beri judul sesuai nama bab, lalu simpan. Cukup satu bab. Kalau memotret kitab, potret tegak dan terang. Kalau hasil PDF jadi simbol acak, centang pilihan baca dari gambar halaman, atau pakai foto halamannya.",
+  'p2': "Putaran dua, pahami. Buka ringkasan dan peta konsepnya, baca sekilas, tandai yang asing. Lalu blok satu kalimat Arab yang sulit dan lihat terjemahnya. Buka i'rabnya dalam mode latihan: tebak kedudukan tiap kata dulu, baru buka jawabannya. Ingat, ringkasan dari AI bukan pengganti talkhis yang kalian tulis sendiri.",
+  'p3': "Putaran tiga, tutor mode guru. Pastikan mode guru menyala, lalu tanyakan satu hal yang tadi kalian tandai tidak paham. AI akan memberi petunjuk dan 'Giliranmu', bukan jawaban jadi. Coba jawab dua kali sebelum menekan 'Sudah coba, kasih jawabannya'. Kalau ada yang kesal karena tidak langsung dijawab, itu tandanya berhasil.",
+  'p4': "Putaran empat, uji diri, putaran terpanjang. Flashcard: jawab dalam hati dulu baru balik kartunya. Kuis: kerjakan tanpa melihat catatan, catat soal yang salah. Satu soal tahriri: tulis jawaban lalu minta dinilai AI. Kalau masih ada waktu, masuk Arena Imtihan. Jangan mengejar nilai sempurna; yang dicari justru soal yang salah.",
+  'p5': "Bonus untuk yang sedang belajar faraidh: Majelis Waris. Pilih satu kasus di Level 1 atau 2, tekan Hitung, lihat bagian tiap ahli waris, lalu coba mode Tebak dulu. Ini alat belajar, bukan fatwa. Untuk pembagian waris yang sebenarnya, rujuk ulama. Yang tidak belajar faraidh boleh melanjutkan putaran empat.",
+  'simulasi': "Sekarang simulasi. Dua belas menit kerjakan kuis dari bab yang tadi diunggah, tanpa melihat catatan. Delapan menit evaluasi: lihat mana yang salah, itulah yang belum menempel. Lima menit komitmen: tulis tiga hal, yaitu bab pekan ini, jam belajarnya, dan kapan mengulang. Yang salah hari ini adalah daftar belajar kalian malam ini.",
+  'nasehat': "Delapan nasihat untuk dibawa pulang. Satu, tutup kitabnya, baru tahu kamu hafal atau belum. Dua, coba dulu baru tanya. Tiga, jangan minta jawaban, minta diuji. Empat, yang salah itu harta karun. Lima, cicil, jangan borong. Enam, AI itu khadim, bukan syaikh. Tujuh, jaga adab: niat, doa, dan hormat kepada guru. Delapan, mulai malam ini, satu bab. Bacakan pelan dan beri jeda.",
+  'pulang': "Tiga hal untuk malam ini: alur lima langkah, lima prompt, dan daftar soal yang salah dari simulasi tadi. Semua slide ini bisa dibuka lagi di talqeeh.id/event-imtihan, dan kalau mau melanjutkan, ada Program 30 Hari di talqeeh.id/program-30-hari. Silakan difoto atau disimpan alamatnya.",
+  'penutup': "AI tidak membuat kalian pintar. Otak kalian yang dipaksa bekerja, itulah yang membuat pintar. AI hanya membuat latihannya lebih banyak dan lebih cepat. Terima kasih kepada HPIM Mesir, panitia, dan semua yang hadir. Kita tutup dengan doa. Pertanyaan lanjutan silakan di grup WhatsApp peserta. Mulai malam ini, satu bab.",
+  'faq-berkah': "Kekhawatiran yang wajar dan berangkat dari niat menjaga ilmu. Alat bantu ilmu selalu ada: kertas, percetakan, mu'jam, syarah, dan hasyiyah dulu juga hal baru, semuanya memudahkan dan ilmu tetap terjaga. Berkah datang dari niat, adab, kesungguhan, dan mengamalkan ilmu, dan itu tetap harus kalian bawa sendiri. Yang perlu dijaga: jangan sampai alat menggantikan mujahadah. Kalau AI membuat kita berhenti berpikir, di situ masalahnya, bukan di alatnya.",
+  'faq-salah': "AI memang bisa salah. Ia bisa keliru menjelaskan dan mengarang rujukan, misalnya nama kitab atau nomor hadits. Anggap ia teman belajar yang pintar tetapi tidak maksum. Kalau berbeda dengan muqarrar, yang dipegang muqarrar; tanyakan ke duktur atau senior kalau ragu. Dan mengecek ke kitab itu bagian dari belajar, justru membuat materinya lebih menempel.",
+  'faq-biaya': "Jawab apa adanya, jangan menjadi sesi jualan. Akun gratis: masuk dengan Google sudah bisa mencoba sebagian Library dan token coba untuk AI Partner. AI memakai token, bukan langganan: token dipotong sesuai pemakaian, tidak hangus, habis baru isi lagi. Peserta hari ini sudah mendapat 10.000 token. Harga paket terbaru ada di halaman Paket di talqeeh.id.",
+};
+
 /* ── Isi slide ── tone: 'emerald' | 'gold' | 'plain' (warna cahaya latar). notes = catatan pemateri. */
 const SLIDES = [
   { id: 'cover', label: 'Sampul', tone: 'emerald', notes: 'Salam, perkenalan singkat. Sebut AIGYPT dan Talqeeh satu kalimat saja. Janji sesi ini: tiga jam, dan setiap orang pulang membawa cara belajar yang bisa langsung dipakai malam ini.',
@@ -679,7 +719,7 @@ const MateriImtihanPage = ({ group }) => {
         <button onClick={() => navigate(group ? '/event-imtihan' : '/event')} className={btn} aria-label="Keluar dari slide">{group ? '← Semua sesi' : '← Keluar'}</button>
         <div className="flex items-center gap-1.5">
           <button onClick={() => setMenu(true)} className={btn} data-mi-menu>Daftar slide</button>
-          <button onClick={() => setNotes(v => !v)} className={btn} aria-pressed={notes} data-mi-notes>Catatan</button>
+          <button onClick={() => setNotes(v => !v)} className={btn} aria-pressed={notes} data-mi-notes>Naskah</button>
           <button onClick={fullscreen} className={`${btn} hidden md:block`}>Layar penuh</button>
         </div>
       </div>
@@ -690,8 +730,9 @@ const MateriImtihanPage = ({ group }) => {
       </main>
 
       {notes && (
-        <div className="relative px-4 md:px-[7vw] py-3 text-sm leading-relaxed max-h-[28vh] overflow-y-auto" style={{ background: 'rgba(0,0,0,0.85)', borderTop: `1px solid ${C.line}`, color: C.ink }} data-mi-notes-panel>
-          <span className="font-bold" style={{ color: C.emerald }}>Catatan pemateri · </span>{slide.notes}
+        <div className="relative px-4 md:px-[7vw] py-3 text-sm md:text-base leading-relaxed max-h-[38vh] overflow-y-auto" style={{ background: 'rgba(0,0,0,0.88)', borderTop: `1px solid ${C.line}`, color: C.ink }} data-mi-notes-panel>
+          {NASKAH[slide.id] && <p className="mb-2"><span className="font-bold" style={{ color: C.emerald }}>Naskah · </span>{NASKAH[slide.id]}</p>}
+          <p style={{ color: C.muted }}><span className="font-bold" style={{ color: C.goldSoft }}>Catatan · </span>{slide.notes}</p>
         </div>
       )}
 
@@ -751,6 +792,10 @@ const EventImtihanIndex = () => (
       <div style={{ color: C.goldSoft }} className="text-xs uppercase tracking-[0.22em] mb-2">Workshop · 7 Desember 2026</div>
       <h1 className="font-display font-extrabold text-3xl md:text-5xl mb-2" style={{ letterSpacing: '-0.02em', lineHeight: 1.1 }}>Menuju Imtihan: <HL>Belajar Efektif dengan AI</HL></h1>
       <p className="mb-8" style={{ color: C.muted }}>Pilih sesinya. Tiap sesi punya alamat sendiri, bisa dibuka terpisah di layar atau di HP.</p>
+      <button onClick={() => navigate('/event-imtihan/naskah')} className="w-full text-left rounded-2xl p-4 md:p-5 mb-3 hover:-translate-y-0.5 transition-all" style={{ background: 'linear-gradient(135deg, rgba(201,168,106,0.16), rgba(201,168,106,0.04))', border: '1px solid rgba(201,168,106,0.4)' }} data-naskah-link>
+        <div className="flex items-baseline justify-between gap-3 flex-wrap"><h2 className="font-display font-bold text-lg md:text-xl">Naskah pemateri</h2><span className="text-xs font-semibold" style={{ color: C.goldSoft }}>untuk dibaca · {Object.keys(NASKAH).length} slide</span></div>
+        <p className="text-sm mt-1" style={{ color: C.muted }}>Kalimat yang bisa dibaca apa adanya untuk tiap slide, urut per sesi, bisa disalin seluruhnya.</p>
+      </button>
       <div className="space-y-3">
         {Object.entries(MI_GROUPS).map(([id, g]) => (
           <button key={id} onClick={() => navigate(`/event-imtihan/${id}`)} className="w-full text-left rounded-2xl p-4 md:p-5 hover:border-emerald-400/50 transition-colors" style={{ background: C.glass, border: `1px solid ${C.line}` }} data-session={id}>
@@ -767,10 +812,54 @@ const EventImtihanIndex = () => (
   </div>
 );
 
+
+// Halaman baca: semua slide per sesi dengan naskah ucapan dan catatannya, untuk dibaca sebelum acara.
+const NaskahPage = () => {
+  const [copied, setCopied] = useState(false);
+  const sections = Object.entries(MI_GROUPS).map(([id, g]) => ({ id, g, slides: g.ids.map(i => SLIDES.find(x => x.id === i)).filter(Boolean) }));
+  const fullText = sections.map(({ g, slides }) => `${g.title.toUpperCase()} (${g.time})\n\n` + slides.map((x, i) => `${i + 1}. ${x.label}\n${NASKAH[x.id] || ''}\nCatatan: ${x.notes}`).join('\n\n')).join('\n\n----\n\n');
+  const copyAll = async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(fullText); ok = true; } catch {}
+    if (!ok) { try { const ta = document.createElement('textarea'); ta.value = fullText; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch {} }
+    if (ok) { setCopied(true); setTimeout(() => setCopied(false), 1800); }
+  };
+  return (
+    <div className="min-h-screen px-5 md:px-10 py-8 md:py-14" style={{ background: C.bg, fontFamily: '"DM Sans", system-ui, sans-serif', color: C.ink }} data-naskah>
+      <div className="max-w-3xl mx-auto">
+        <button onClick={() => navigate('/event-imtihan')} className="px-3 h-8 rounded-full text-xs font-semibold border border-white/15 bg-white/[0.04] hover:bg-white/10 text-[#d4d4d4] mb-6">← Semua sesi</button>
+        <div style={{ color: C.goldSoft }} className="text-xs uppercase tracking-[0.22em] mb-2">Untuk pemateri</div>
+        <h1 className="font-display font-extrabold text-3xl md:text-5xl mb-2" style={{ letterSpacing: '-0.02em', lineHeight: 1.1 }}>Naskah <HL>per slide</HL></h1>
+        <p className="mb-5" style={{ color: C.muted }}>Kalimat yang bisa dibaca apa adanya atau dipakai sebagai kerangka, urut per sesi. Di tampilan slide, tekan C untuk membukanya. Kutipan penelitian sebaiknya dicek ke sumbernya sebelum dipakai secara resmi.</p>
+        <button onClick={copyAll} className="rounded-full font-bold px-5 py-2.5 mb-8" style={{ background: copied ? C.gold : C.emerald, color: '#0c0c0c' }} data-naskah-copy>{copied ? 'Tersalin ✓' : 'Salin seluruh naskah'}</button>
+        {sections.map(({ id, g, slides }) => (
+          <section key={id} className="mb-10" data-naskah-section={id}>
+            <div className="flex items-baseline justify-between gap-3 flex-wrap mb-3">
+              <h2 className="font-display font-bold text-xl md:text-2xl">{g.title}</h2>
+              <span className="text-xs font-semibold" style={{ color: C.emerald }}>{g.time}</span>
+            </div>
+            <div className="space-y-4">
+              {slides.map((x, i) => (
+                <article key={x.id} className="rounded-2xl p-4 md:p-5" style={{ background: C.glass, border: `1px solid ${C.line}` }}>
+                  <div className="text-xs font-semibold mb-1.5" style={{ color: C.goldSoft }}>{i + 1}. {x.label}</div>
+                  <p style={{ lineHeight: 1.65, color: C.ink }}>{NASKAH[x.id]}</p>
+                  <p className="mt-2.5 text-sm" style={{ lineHeight: 1.55, color: C.muted }}><b style={{ color: C.goldSoft }}>Catatan:</b> {x.notes}</p>
+                  <button onClick={() => navigate(`/event-imtihan/${id}`)} className="mt-2.5 text-xs underline" style={{ color: C.emerald }}>Buka slide sesi ini</button>
+                </article>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 // Router kecil untuk /event-imtihan dan /event-imtihan/<sesi>.
 const EventImtihanRoute = () => {
   const path = window.useRoute ? window.useRoute() : window.location.pathname;
   const seg = String(path).split('?')[0].replace(/\/+$/, '').split('/')[2];
+  if (seg === 'naskah') return <NaskahPage/>;
   if (seg && MI_GROUPS[seg]) return <MateriImtihanPage key={seg} group={seg}/>;
   return <EventImtihanIndex/>;
 };
