@@ -326,6 +326,74 @@ const PanitiaCheckin = ({ pin, first }) => {
   );
 };
 
+const PANDUAN_JAM = [
+  ['13.00', 'Panitia tiba. HDMI ke TV, buka talqeeh.id/event-imtihan, tes dari kursi paling belakang'],
+  ['13.30', 'Registrasi dan check-in di halaman ini'],
+  ['14.00', 'Pembukaan (Daru, 5 menit), lalu Pengantar AI (Fairuz, 10 menit)'],
+  ['14.15', 'Sesi 1 (25 menit). Adzan Ashar sekitar 14.37'],
+  ['14.40', 'Jeda dan sholat Ashar. Kembali 14.50 tepat'],
+  ['14.50', 'Sesi 2 (25 menit)'],
+  ['15.15', 'Sesi 3 praktik di laptop (65 menit). Panitia berkeliling'],
+  ['16.20', 'Sesi 4 simulasi dan evaluasi, lalu Ranking 1 (16.38) dan penutup (16.44)'],
+  ['16.50', 'Selesai. Maghrib sekitar 16.55'],
+];
+const PANDUAN_TUGAS = [
+  ['Meja registrasi', ['Buka halaman ini di HP, masukkan PIN', 'Tandai hadir, kursi gratis, dan sudah gabung grup', 'Peserta Pound yang belum lunas: tagih di tempat']],
+  ['Teknis dan ruangan', ['Cek proyektor atau TV, suara, Wi-Fi, dan colokan', 'Pastikan password Wi-Fi tertulis besar di papan', 'Siapkan kursi tambahan kalau yang hadir melebihi kursi']],
+  ['Papan skor Liga', ['Tulis 4 tim (Nahwu, Sharaf, Balaghah, Mantiq) dan skor di papan tulis', 'Catat poin saat pemateri menyebut "+1 tim ..."', 'Samakan dengan papan skor di slide sebelum Sesi 4']],
+  ['Keliling saat praktik', ['Mulai dari peserta yang kelihatan diam atau bingung', 'Masalah login atau token kosong: pakai akun cadangan dulu, bereskan setelah acara', 'Catat kendala untuk tab Kendala di admin']],
+  ['Hitung Ranking 1', ['Berdiri di lorong tengah, hitung yang masih berdiri tiap soal', 'Sebutkan angkanya ke pemateri', 'Catat nama dan tim tiga juara terakhir untuk Leaderboard']],
+  ['Dokumentasi', ['Foto suasana, peserta praktik, dan juara', 'Foto bersama di akhir', 'Simpan untuk promosi acara berikutnya']],
+];
+const PANDUAN_CADANGAN = [
+  ['Internet mati', 'Lanjut dengan slide dan game tanpa jaringan (Mitos atau fakta, Ranking 1, Liga). Praktik digeser ke akhir kalau koneksi pulih. Hotspot cadangan dipasang oleh panitia teknis.'],
+  ['Waktu molor', 'Potong teori, jangan praktik. Slide yang boleh dilewati: "Lupa itu wajar" dan "Cara bertanya". Jangan memotong doa penutup.'],
+  ['Kursi kurang', 'Minta yang datang awal bergeser, cari kursi tambahan, dan jangan menutup lorong tengah.'],
+  ['Demo gagal', 'Pakai bab yang sudah diunggah sebelumnya atau tangkapan layar. Jangan menunggu loading di depan peserta.'],
+  ['Peserta tertinggal saat praktik', 'Pasangkan dengan teman satu tim, lalu lanjut. Yang cepat selesai diarahkan ke bonus Majelis Waris.'],
+];
+const PANDUAN_RUANG = ['Kapasitas kursi sebenarnya (kuota 50, di foto sekitar 20–25 kursi)', 'Jumlah colokan dan terminal kabel', 'Kabel HDMI dan adaptor USB-C ke HDMI', 'Spidol untuk papan tulis', 'Tempat sholat dan jalurnya', 'Wi-Fi: password dan kekuatan sinyal', 'Lorong tengah cukup lebar untuk hitung Ranking 1'];
+
+const PanitiaPanduan = () => (
+  <section className="mb-10" data-panitia-panduan>
+    <div className="flex items-end justify-between gap-3 flex-wrap mb-3">
+      <h2 className="font-display text-2xl font-semibold text-ink">Panduan hari H</h2>
+      <button onClick={() => window.print()} className="text-xs font-semibold rounded-full px-3 py-1 border border-white/15 text-ink-muted hover:text-ink print:hidden">Cetak halaman ini</button>
+    </div>
+    <div className="grid lg:grid-cols-2 gap-4">
+      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+        <h3 className="font-display text-lg font-semibold text-ink mb-2">Urutan acara</h3>
+        <ul className="space-y-1.5">
+          {PANDUAN_JAM.map(([t, d]) => (
+            <li key={t} className="flex gap-3 text-sm"><span className="num font-semibold text-gold-300 w-12 flex-shrink-0">{t}</span><span className="text-ink-muted">{d}</span></li>
+          ))}
+        </ul>
+      </div>
+      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+        <h3 className="font-display text-lg font-semibold text-ink mb-2">Survei ruangan (sebelum 13.30)</h3>
+        <ul className="space-y-1.5">
+          {PANDUAN_RUANG.map(t => <li key={t} className="flex gap-2 text-sm text-ink-muted"><span aria-hidden="true">▢</span><span>{t}</span></li>)}
+        </ul>
+      </div>
+    </div>
+    <h3 className="font-display text-lg font-semibold text-ink mt-5 mb-2">Tugas panitia</h3>
+    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
+      {PANDUAN_TUGAS.map(([title, items]) => (
+        <div key={title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+          <div className="font-semibold text-ink mb-1.5">{title}</div>
+          <ul className="space-y-1 list-disc pl-4 text-sm text-ink-muted">{items.map(x => <li key={x}>{x}</li>)}</ul>
+        </div>
+      ))}
+    </div>
+    <h3 className="font-display text-lg font-semibold text-ink mt-5 mb-2">Kalau ada masalah</h3>
+    <div className="rounded-2xl border border-white/10 bg-white/[0.03] divide-y divide-white/8">
+      {PANDUAN_CADANGAN.map(([k, v]) => (
+        <div key={k} className="px-4 py-3 text-sm"><b className="text-ink">{k}.</b> <span className="text-ink-muted">{v}</span></div>
+      ))}
+    </div>
+  </section>
+);
+
 const PanitiaPage = () => {
   const [pin, setPin] = useState(() => { try { return sessionStorage.getItem(PIN_KEY) || ''; } catch { return ''; } });
   const [checked, setChecked] = useState(readChecked);
@@ -361,6 +429,8 @@ const PanitiaPage = () => {
         </div>
 
         <PanitiaCheckin pin={pin}/>
+
+        <PanitiaPanduan/>
 
         <div className="max-w-3xl mx-auto">
         <h2 className="font-display text-2xl font-semibold text-ink mb-2">Daftar periksa</h2>
