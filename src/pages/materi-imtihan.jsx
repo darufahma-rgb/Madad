@@ -1009,30 +1009,57 @@ const ITINERARY = [
   { t: '16.45–17.00', title: 'Tanya jawab dan penutupan', who: 'Pemateri', items: ['Delapan nasihat dan bawa pulang (alur, lima prompt, daftar soal salah)', 'Tanya jawab, slide cadangan: soal berkah, kalau AI salah, soal biaya', 'Penutup, doa, terima kasih kepada HPIM Mesir dan panitia', 'Arahkan ke talqeeh.id/event-imtihan dan talqeeh.id/program-30-hari'] },
 ];
 
+// Durasi dari rentang jam "13.30–14.00" dalam menit.
+const rangeMinutes = (t) => {
+  const [x, y] = String(t).split('–').map(v => { const [h, m] = v.split('.').map(Number); return h * 60 + m; });
+  return y - x;
+};
+// Pemateri/penanggung jawab dipisah dari keterangan jumlah slide.
+const splitWho = (who) => { const [name, ...rest] = String(who).split(' · '); return { name, note: rest.join(' · ') }; };
+
 const JadwalPage = () => (
-  <div className="min-h-screen px-5 md:px-10 py-8 md:py-14" style={{ background: C.bg, fontFamily: '"DM Sans", system-ui, sans-serif', color: C.ink }} data-jadwal>
-    <div className="max-w-3xl mx-auto">
+  <div className="min-h-screen px-4 md:px-10 py-8 md:py-14" style={{ background: C.bg, fontFamily: '"DM Sans", system-ui, sans-serif', color: C.ink }} data-jadwal>
+    <div className="max-w-5xl mx-auto">
       <button onClick={() => navigate('/event-imtihan')} className="px-3 h-8 rounded-full text-xs font-semibold border border-white/15 bg-white/[0.04] hover:bg-white/10 text-[#d4d4d4] mb-6">← Semua sesi</button>
       <div style={{ color: C.goldSoft }} className="text-xs uppercase tracking-[0.22em] mb-2">Senin, 7 Desember 2026 · waktu Kairo · 302Labs</div>
       <h1 className="font-display font-extrabold text-3xl md:text-5xl mb-6" style={{ letterSpacing: '-0.02em', lineHeight: 1.1 }}>Jadwal <HL>jam demi jam</HL></h1>
-      <div className="relative pl-7">
-        <div className="absolute left-[9px] top-2 bottom-2 w-px" style={{ background: 'linear-gradient(180deg, rgba(62,207,142,0.7), rgba(201,168,106,0.5))' }}/>
-        {ITINERARY.map(b => (
-          <div key={b.t} className="relative pb-5 last:pb-0" data-jadwal-block>
-            <span className="absolute -left-7 top-1.5 w-[19px] h-[19px] rounded-full border-2 border-emerald-500/70" style={{ background: C.bg }}/>
-            <div className="rounded-2xl p-4 md:p-5" style={{ background: C.glass, border: `1px solid ${C.line}` }}>
-              <div className="flex items-baseline justify-between gap-3 flex-wrap">
-                <span className="font-display font-bold text-lg" style={{ color: C.emerald }}>{b.t}</span>
-                <span className="text-xs" style={{ color: C.muted }}>{b.who}</span>
-              </div>
-              <h2 className="font-display font-bold text-xl md:text-2xl mt-0.5">{b.title}</h2>
-              <ul className="mt-2 space-y-1">
-                {b.items.map(x => <li key={x} className="flex gap-2 text-sm md:text-[15px]" style={{ color: C.muted, lineHeight: 1.5 }}><span style={{ color: C.gold }}>•</span><span style={{ color: C.ink }}>{x}</span></li>)}
-              </ul>
-            </div>
-          </div>
-        ))}
+      <div className="overflow-x-auto rounded-2xl" style={{ border: `1px solid ${C.line}` }}>
+        <table className="w-full text-left" style={{ minWidth: 760, borderCollapse: 'collapse' }} data-jadwal-table>
+          <thead>
+            <tr style={{ background: 'rgba(62,207,142,0.12)', color: '#bbf7d0' }} className="text-xs uppercase tracking-wider">
+              <th className="px-4 py-3 font-semibold whitespace-nowrap">Jam</th>
+              <th className="px-4 py-3 font-semibold">Kegiatan</th>
+              <th className="px-4 py-3 font-semibold whitespace-nowrap">Pemateri</th>
+              <th className="px-4 py-3 font-semibold whitespace-nowrap text-right">Durasi</th>
+              <th className="px-4 py-3 font-semibold">Rincian</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ITINERARY.map((b, i) => {
+              const w = splitWho(b.who);
+              return (
+                <tr key={b.t} data-jadwal-block style={{ borderTop: `1px solid ${C.line}`, background: i % 2 ? 'rgba(255,255,255,0.025)' : 'transparent', verticalAlign: 'top' }}>
+                  <td className="px-4 py-3.5 whitespace-nowrap font-display font-bold" style={{ color: C.emerald }}>{b.t}</td>
+                  <td className="px-4 py-3.5 font-display font-bold" style={{ minWidth: 190, lineHeight: 1.25 }}>{b.title}</td>
+                  <td className="px-4 py-3.5 text-sm" style={{ color: C.goldSoft, minWidth: 110 }}>{w.name}{w.note && <div className="text-xs mt-0.5" style={{ color: C.muted }}>{w.note}</div>}</td>
+                  <td className="px-4 py-3.5 text-right whitespace-nowrap font-semibold tabular-nums">{rangeMinutes(b.t)} mnt</td>
+                  <td className="px-4 py-3.5 text-sm" style={{ lineHeight: 1.5, minWidth: 280 }}>
+                    <ul className="space-y-1">{b.items.map(x => <li key={x} className="flex gap-2"><span style={{ color: C.gold }}>•</span><span>{x}</span></li>)}</ul>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+          <tfoot>
+            <tr style={{ borderTop: `1px solid ${C.line}`, background: 'rgba(201,168,106,0.10)' }}>
+              <td className="px-4 py-3 font-semibold" colSpan={3} style={{ color: C.goldSoft }}>Total</td>
+              <td className="px-4 py-3 text-right font-bold tabular-nums whitespace-nowrap">{ITINERARY.reduce((n, b) => n + rangeMinutes(b.t), 0)} mnt</td>
+              <td className="px-4 py-3 text-sm" style={{ color: C.muted }}>13.30–17.00, termasuk registrasi</td>
+            </tr>
+          </tfoot>
+        </table>
       </div>
+      <p className="text-xs mt-3" style={{ color: C.muted }}>Di HP, geser tabel ke samping untuk melihat semua kolom.</p>
     </div>
   </div>
 );
