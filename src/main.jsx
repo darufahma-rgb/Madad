@@ -99,6 +99,7 @@ import './pages/battle-page.jsx';
 import './pages/mawaris.jsx';
 import './pages/mulai.jsx';
 import './pages/materi-imtihan.jsx';
+import './pages/panitia.jsx';
 
 // App shell — terakhir
 import App from './app.jsx';
