@@ -12395,7 +12395,7 @@ Bantu aku menerapkan teori khithabah pada ceramah atau kajian online:
       { nama: "Ushul Ad-Da'wah", arabic: "أصول الدعوة", penulis: "Manhaj Al-Azhar" },
     ],
     tingkat: ["1"],
-    fakultas: ["dakwah", "dirasat"],
+    fakultas: ["dakwah", "dirasat", "ushuluddin"],
     jurusan: ["dirasat_ushuluddin"],
     prompts: {
       pahami: [
@@ -17016,7 +17016,7 @@ Bantu aku melihat relevansi maddah ini hari ini:
       { nama: "As-Sunnah qabla at-Tadwin", arabic: "السنة قبل التدوين", penulis: "Muhammad 'Ajjaj al-Khathib" },
     ],
     tingkat: ["1"],
-    fakultas: ["dirasat"],
+    fakultas: ["dirasat", "ushuluddin"],
     jurusan: ["dirasat_ushuluddin"],
     prompts: {
       pahami: [
@@ -17679,6 +17679,277 @@ Catatanku:
           template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
 
 Bantu aku menjawab pertanyaan teman: "Apakah belajar filsafat merusak iman?" — dengan sikap ulama Al-Azhar, manfaat dan batasannya, dan contoh ulama yang memakai filsafat untuk membela akidah. Bahasa Indonesia santun, maks. 250 kata.
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+      ],
+    },
+  },
+  /* ============================================================
+     Ushuluddin Tingkat 1 (syu'bah 'amm): maddah dari jadwal kuliah yang belum ada
+     ============================================================ */
+
+  {
+    id: "nuzhum-islamiyyah",
+    name: "Nuzhum Islamiyyah",
+    nameArabic: "النظم الإسلامية",
+    category: "aqdi",
+    fakultas: ["ushuluddin"],
+    jurusan: [],
+    tingkat: ["1"],
+    description: "Sistem-sistem dalam Islam: dasar dan ciri khas nizham Islam, lalu bagaimana syariat mengatur pemerintahan, ekonomi, sosial dan keluarga, serta peradilan. Daftar bab mengikuti muqarrar dosenmu.",
+    descriptionArabic: "دراسة النُّظُم الإسلامية وأسسها وخصائصها ومجالاتها",
+    kitabUtama: [],
+    recommendedAI: [
+      { tool: "claude", rank: 1, strength: "Menyusun kerangka bab dan membandingkan sistem", why: "Nuzhum butuh uraian yang runtut dan perbandingan. Claude kuat menyusun kerangka dan menjelaskan alasan di balik tiap aturan." },
+      { tool: "notebooklm", rank: 2, strength: "Drill dari catatan dan muqarrar milikmu", why: "Unggah muqarrar atau catatan talaqqi agar jawaban terikat ke sumbermu, bukan ke ingatan AI." },
+    ],
+    tutorial: {
+      overview: "Nuzhum Islamiyyah dipelajari sebagai kerangka: setiap nizham punya dasar, tujuan, dan ciri khas. Mulai dari peta besar, baru masuk ke tiap nizham.",
+      steps: [
+        { title: "Mulai dari daftar bab muqarrar", body: "Tulis bab-bab yang diajarkan dosenmu. Jangan minta AI menebak isi muqarrar; kamu yang memegang daftar babnya." },
+        { title: "Pahami satu nizham sekali waktu", body: "Untuk tiap nizham ikuti tiga pertanyaan: apa dasarnya, apa tujuannya, apa ciri khasnya dibanding sistem lain." },
+        { title: "Hafal ta'rif dan istilah", body: "Ta'rif dan istilah Arab biasanya ditanyakan persis. Hafal redaksi dari muqarrar, bukan dari AI." },
+        { title: "Latih soal uraian dan perbandingan", body: "Soal biasanya meminta ta'rif, uraian, atau perbandingan. Latih menjawab dengan kerangka yang rapi, lalu minta dikoreksi." },
+      ],
+    },
+    prompts: {
+      pahami: [
+        {
+          title: "Peta Besar Nuzhum Islamiyyah",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Susun kerangka utuh materi Nuzhum Islamiyyah (النُّظُمُ الْإِسْلَامِيَّةُ) sesuai bab muqarrar yang kutulis di bawah:
+1. Ta'rif النِّظَامُ dan النُّظُمُ الْإِسْلَامِيَّةُ, serta kedudukannya dalam syariat.
+2. Sumber-sumber nizham dalam Islam dan ciri khasnya (الْخَصَائِصُ) — hanya yang kamu yakin ada di materi pelajaran ini; tandai yang perlu kucek ke muqarrar.
+3. Susun bab-bab yang kutulis menjadi outline bercabang dan tunjukkan hubungan antar nizham.
+4. Urutan belajar yang paling masuk akal sebelum imtihan.
+
+Bab muqarrar-ku: [TEMPEL DAFTAR BAB MUQARRAR]. Jangan menambah bab yang tidak kutulis.
+
+Format: outline bercabang.
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+        {
+          title: "Pahami Satu Nizham: Dasar, Tujuan, Ciri",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Jelaskan satu nizham dengan kerangka tetap — nizham yang sedang kupelajari: [SEBUTKAN NIZHAM, mis. nizham hukum, ekonomi, sosial, atau peradilan]:
+1. الْأَسَاسُ: dasar nizham itu dalam nash dan prinsip syariat. Sebut ayat atau hadits hanya kalau kamu yakin; kalau ragu, tulis "perlu dicek".
+2. الْمَقَاصِدُ: tujuan yang hendak dicapai dan hikmahnya.
+3. الْخَصَائِصُ: ciri khas yang membedakannya dari sistem lain, dengan contoh singkat.
+4. Dua soal pemahaman di akhir untuk mengujiku — jangan beri jawabannya dulu.
+
+Format: empat bagian bernomor.
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+        {
+          title: "Ciri Khas Sistem Islam dan Contohnya",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Bantu aku memahami ciri-ciri khas sistem Islam yang disebut di muqarrar-ku (daftar ciri dari muqarrar: [TEMPEL CIRI-CIRI DARI MUQARRAR]):
+1. Untuk tiap ciri: jelaskan maknanya dengan bahasa sederhana, lalu satu contoh penerapannya di salah satu nizham.
+2. Bedakan ciri yang saling mirip supaya tidak tertukar di jawaban ujian.
+3. Satu kalimat penjelasan yang bisa kuhafal untuk tiap ciri.
+4. Kalau ada ciri yang tidak kamu pahami konteksnya, bilang saja; jangan mengarang.
+
+Format: tabel (ciri | makna | contoh | satu kalimat hafalan).
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+      ],
+      hafal: [
+        {
+          title: "Hafal Ta'rif dan Istilah Nuzhum",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Bantu aku menghafal ta'rif dan istilah bab [SEBUTKAN BAB]:
+1. Tabel: istilah (Arab berharakat) | ta'rif persis seperti di muqarrar kalau kamu yakin redaksinya | kata kunci yang wajib ada.
+2. Tandai ⚠️ istilah yang sering tertukar.
+3. Setelah tabel: 5 soal أَكْمِلْ untuk menguji hafalanku. Jangan beri jawabannya dulu.
+
+Kalau redaksi muqarrar tidak kamu ketahui, tulis "cocokkan dengan muqarrar", jangan menebak.
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+        {
+          title: "Skema Bab untuk Dihafal",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Ubah daftar bab dan poin penting muqarrarku menjadi satu skema hafalan:
+1. Bagan teks bercabang: nizham → dasar → tujuan → ciri, dengan istilah Arab berharakat.
+2. Tiap cabang diberi satu penanda singkat supaya mudah diingat.
+3. Jembatan keledai untuk deretan yang panjang.
+4. Tes lisan: sebut satu cabang acak, aku menyebut cabang induk dan saudaranya.
+
+Materiku: [TEMPEL POIN MUQARRAR].
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+      ],
+      latihan: [
+        {
+          title: "Drill Ta'rif dan Uraian",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Latih aku untuk bab [SEBUTKAN BAB] dengan soal bergaya kertas ujian:
+1. 8 soal campuran: عَرِّفْ، اُذْكُرْ، عَدِّدْ، بَيِّنْ — jangan beri jawabannya.
+2. Aku menjawab satu per satu; kamu menunggu jawabanku sebelum lanjut.
+3. Koreksi per soal: bagian yang tepat, yang kurang, dan kata kunci yang seharusnya ada.
+4. Di akhir: skor dan tiga bagian yang perlu kuulang.
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+        {
+          title: "Drill Perbandingan Dua Nizham atau Dua Pendapat",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Latih soal perbandingan untuk [SEBUTKAN DUA NIZHAM ATAU DUA POIN YANG DIBANDINGKAN]:
+1. Beri 5 permintaan perbandingan bergaya ujian (قَارِنْ بَيْنَ ... وَ ...). JANGAN beri jawabannya.
+2. Aku menulis jawabanku dalam bentuk tabel perbandingan; tunggu jawabanku.
+3. Koreksi: aspek yang terlewat, perbandingan yang tidak adil, dan susunan jawaban yang lebih rapi.
+4. Beri satu kerangka jawaban perbandingan yang bisa kupakai di ujian.
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+      ],
+      ujian: [
+        {
+          title: "Mock Imtihan Tahriri Nuzhum Islamiyyah",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Buatkan satu kertas ujian tahriri Nuzhum Islamiyyah untuk bab [SEBUTKAN BAB]:
+1. Empat السؤال bergaya kertas Azhar dengan bobot nilai, memuat soal ta'rif, uraian, perbandingan, dan benar-salah dengan alasan.
+2. Soal hanya dari bab yang kusebut; jangan memasukkan bab lain.
+3. JANGAN beri jawaban. Tunggu seluruh jawabanku, lalu nilai seperti mushahhih dan beri skor per soal.
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+        {
+          title: "Simulasi Imtihan Syafawi Nuzhum",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Berperanlah sebagai mumtahin syafawi Nuzhum Islamiyyah untuk bab [SEBUTKAN BAB]:
+1. Satu pertanyaan sekali jalan, dalam bahasa Arab sederhana atau Indonesia sesuai pilihanku: ta'rif, tujuan, atau ciri.
+2. Tunggu jawabanku sebelum lanjut.
+3. Umpan balik singkat seperti penguji, lalu naikkan kesulitan.
+4. Setelah 8 pertanyaan: nilai kesiapanku (dari 10), bab yang lemah, dan 3 hal yang harus kuperbaiki.
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+        {
+          title: "Kisi-kisi dan Strategi Ujian Nuzhum",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Bantu aku menyusun strategi ujian Nuzhum Islamiyyah. Bab semester ini: [SEBUTKAN BAB-BAB]:
+1. Untuk tiap bab: tipe soal yang cocok (ta'rif, uraian, perbandingan, benar-salah) dan satu contoh redaksi soal.
+2. Ta'rif dan istilah yang wajib kuhafal persis.
+3. Cara menyusun jawaban uraian supaya urut dan hemat waktu.
+4. Rencana H-7 sampai H-1.
+
+Jangan mengklaim bab tertentu "pasti keluar". Susun dari pola soal, bukan tebakan.
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+      ],
+      talaqqi: [
+        {
+          title: "Rapikan Catatan Talaqqi Nuzhum",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Aku baru talaqqi dan catatanku berantakan. Bantu aku:
+1. Rapikan per nizham: ta'rif → dasar → tujuan → ciri, mengikuti urutan penjelasan dosen.
+2. Lengkapi harakat pada istilah Arab.
+3. Ubah poin yang berderet menjadi bagan atau tabel.
+4. Tandai (?) bagian yang terpotong atau perlu kutanyakan lagi. Jangan menambal dengan tebakan.
+
+Catatanku:
+[TEMPEL CATATAN]
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+        {
+          title: "Verifikasi Pemahaman Pasca-Talaqqi Nuzhum",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Setelah talaqqi bab [SEBUTKAN BAB], aku menjelaskan ulang dengan bahasaku sendiri (di bawah). Tolong:
+1. Periksa mana yang tepat, kurang, atau keliru, terutama kata kunci ta'rif dan ciri.
+2. Koreksi yang keliru dengan penjelasan yang benar; kalau tidak yakin, tulis "cocokkan dengan dosen".
+3. Ajukan 3 pertanyaan yang menguji pemahaman, satu per satu, tunggu jawabanku.
+
+Penjelasanku:
+[TEMPEL PENJELASAN]
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+      ],
+      eksplorasi: [
+        {
+          title: "Penerapan Nizham dalam Kasus Masa Kini",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Bantu aku melihat penerapan nizham [SEBUTKAN NIZHAM] pada masalah masa kini:
+1. Tiga kasus nyata yang relevan dan bagaimana prinsip nizham itu menjawabnya.
+2. Bedakan mana yang disepakati ulama dan mana yang masih diperselisihkan; kalau kamu tidak yakin, tulis "perlu dicek ke referensi".
+3. Jangan menjatuhkan fatwa atau hukum final. Cukup jelaskan alur berpikirnya.
+
+Format: tiga kasus, tiap kasus berisi masalah, prinsip, dan catatan kehati-hatian.
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+        {
+          title: "Bandingkan dengan Sistem Lain secara Adil",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Bandingkan nizham [SEBUTKAN NIZHAM] dalam Islam dengan sistem lain yang dikenal sekarang:
+1. Jelaskan sistem pembanding apa adanya, tanpa karikatur.
+2. Tabel: aspek | sistem Islam | sistem pembanding | catatan.
+3. Tandai klaim yang rawan salah dengan "perlu dicek", dan jangan mengarang data atau angka.
+4. Tutup dengan tiga hal yang perlu kuketahui sebelum membahasnya di ujian atau diskusi.
 
 [METODE]
 
