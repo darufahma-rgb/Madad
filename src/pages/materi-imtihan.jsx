@@ -461,14 +461,16 @@ const TONES = {
   plain: 'radial-gradient(ellipse 60% 50% at 50% 0%, rgba(62,207,142,0.07), transparent 65%)',
 };
 
-const MateriImtihanPage = () => {
-  const total = SLIDES.length;
-  const [index, setIndex] = useState(() => { try { return Math.min(total - 1, Math.max(0, Number(localStorage.getItem(MI_KEY)) || 0)); } catch { return 0; } });
+const MateriImtihanPage = ({ group }) => {
+  const slides = group && MI_GROUPS[group] ? SLIDES.filter(x => MI_GROUPS[group].ids.includes(x.id)) : SLIDES;
+  const storeKey = group ? `${MI_KEY}_${group}` : MI_KEY;
+  const total = slides.length;
+  const [index, setIndex] = useState(() => { try { return Math.min(total - 1, Math.max(0, Number(localStorage.getItem(storeKey)) || 0)); } catch { return 0; } });
   const [notes, setNotes] = useState(false);
   const [menu, setMenu] = useState(false);
   const touch = useRef(null);
   const go = useCallback((n) => setIndex(i => Math.min(total - 1, Math.max(0, typeof n === 'function' ? n(i) : n))), [total]);
-  useEffect(() => { try { localStorage.setItem(MI_KEY, String(index)); } catch {} }, [index]);
+  useEffect(() => { try { localStorage.setItem(storeKey, String(index)); } catch {} }, [index, storeKey]);
   const fullscreen = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); } catch {} };
 
   useEffect(() => {
@@ -489,7 +491,7 @@ const MateriImtihanPage = () => {
     return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
   }, [go, total]);
 
-  const slide = SLIDES[index];
+  const slide = slides[index];
   const chrome = C.muted;
   const btn = 'px-3 h-8 rounded-full text-xs font-semibold border border-white/15 bg-white/[0.04] hover:bg-white/10 text-[#d4d4d4]';
 
@@ -528,7 +530,7 @@ const MateriImtihanPage = () => {
 
       {/* Bilah atas */}
       <div className="relative flex items-center justify-between gap-2 px-3 md:px-6 pt-3 md:pt-4" style={{ color: chrome }}>
-        <button onClick={() => navigate('/event')} className={btn} aria-label="Keluar dari slide">← Keluar</button>
+        <button onClick={() => navigate(group ? '/event-imtihan' : '/event')} className={btn} aria-label="Keluar dari slide">{group ? '← Semua sesi' : '← Keluar'}</button>
         <div className="flex items-center gap-1.5">
           <button onClick={() => setMenu(true)} className={btn} data-mi-menu>Daftar slide</button>
           <button onClick={() => setNotes(v => !v)} className={btn} aria-pressed={notes} data-mi-notes>Catatan</button>
@@ -567,7 +569,7 @@ const MateriImtihanPage = () => {
               <button onClick={() => setMenu(false)} className="px-3 h-8 rounded-lg text-xs font-semibold border border-white/20 text-white">Tutup</button>
             </div>
             <div className="grid sm:grid-cols-2 gap-2">
-              {SLIDES.map((s, i) => (
+              {slides.map((s, i) => (
                 <button key={s.id} onClick={() => { go(i); setMenu(false); }} aria-current={i === index ? 'true' : undefined}
                   className="text-left rounded-xl border px-3 py-2.5 text-sm" style={{ borderColor: i === index ? C.gold : 'rgba(255,255,255,0.14)', color: '#F3EBDA', background: i === index ? 'rgba(201,168,106,0.16)' : 'transparent' }}>
                   <span className="font-bold mr-2" style={{ color: C.gold }}>{i + 1}</span>{s.label}
@@ -582,4 +584,49 @@ const MateriImtihanPage = () => {
   );
 };
 
-Object.assign(window, { MateriImtihanPage });
+
+
+/* Pembagian per sesi untuk /event-imtihan: tiap sesi punya alamat sendiri supaya pemateri membuka sesinya saja. */
+const MI_GROUPS = {
+  pembuka: { title: 'Pembuka', time: '14.00–14.10', note: 'Salam, keresahan bersama, dan susunan acara tiga jam.', ids: ['cover', 'resah', 'agenda'] },
+  'sesi-1': { title: 'Sesi 1 · AI untuk Persiapan Imtihan', time: '14.10–14.40', note: 'Manfaat, peluang, dan batasan AI untuk belajar; apa kata penelitian soal ingatan.', ids: ['kenal', 'riset', 'lupa', 'turats', 'peran', 'rusak', 'tutor', 'batas'] },
+  'sesi-2': { title: 'Sesi 2 · Strategi Belajar Efektif dengan AI', time: '14.40–15.10', note: 'Alur lima langkah, contoh satu bab, cara bertanya, dan lima prompt siap salin.', ids: ['alur', 'contoh', 'tanya', 'prompt', 'jadwal'] },
+  'sesi-3': { title: 'Sesi 3 · Praktik Langsung Talqeeh.id', time: '15.10–16.20', note: 'Lima putaran praktik: unggah materi, pahami, tutor, uji diri, dan bonus Majelis Waris.', ids: ['siap', 'praktik', 'p1', 'p2', 'p3', 'p4', 'p5'] },
+  'sesi-4': { title: 'Sesi 4 · Simulasi Imtihan dan Evaluasi', time: '16.20–16.45', note: 'Simulasi tanpa catatan, lalu evaluasi kelemahan masing-masing.', ids: ['simulasi'] },
+  penutup: { title: 'Penutup', time: '16.45–17.00', note: 'Delapan nasihat, bekal dibawa pulang, dan penutup.', ids: ['nasehat', 'pulang', 'penutup'] },
+  'tanya-jawab': { title: 'Tanya jawab (cadangan)', time: 'bila ditanya', note: 'Slide cadangan: soal berkah, kalau AI salah, dan soal biaya.', ids: ['faq-berkah', 'faq-salah', 'faq-biaya'] },
+};
+
+// Daftar sesi (/event-imtihan): satu kartu per sesi, masing-masing membuka slide sesinya.
+const EventImtihanIndex = () => (
+  <div className="min-h-screen px-5 md:px-10 py-8 md:py-14" style={{ background: C.bg, fontFamily: '"DM Sans", system-ui, sans-serif', color: C.ink }} data-event-imtihan-index>
+    <div className="max-w-3xl mx-auto">
+      <button onClick={() => navigate('/event')} className="px-3 h-8 rounded-full text-xs font-semibold border border-white/15 bg-white/[0.04] hover:bg-white/10 text-[#d4d4d4] mb-6">← Halaman workshop</button>
+      <div style={{ color: C.goldSoft }} className="text-xs uppercase tracking-[0.22em] mb-2">Workshop · 7 Desember 2026</div>
+      <h1 className="font-display font-extrabold text-3xl md:text-5xl mb-2" style={{ letterSpacing: '-0.02em', lineHeight: 1.1 }}>Menuju Imtihan: <HL>Belajar Efektif dengan AI</HL></h1>
+      <p className="mb-8" style={{ color: C.muted }}>Pilih sesinya. Tiap sesi punya alamat sendiri, bisa dibuka terpisah di layar atau di HP.</p>
+      <div className="space-y-3">
+        {Object.entries(MI_GROUPS).map(([id, g]) => (
+          <button key={id} onClick={() => navigate(`/event-imtihan/${id}`)} className="w-full text-left rounded-2xl p-4 md:p-5 hover:border-emerald-400/50 transition-colors" style={{ background: C.glass, border: `1px solid ${C.line}` }} data-session={id}>
+            <div className="flex items-baseline justify-between gap-3 flex-wrap">
+              <h2 className="font-display font-bold text-lg md:text-xl">{g.title}</h2>
+              <span className="text-xs font-semibold" style={{ color: C.emerald }}>{g.time} · {g.ids.length} slide</span>
+            </div>
+            <p className="text-sm mt-1" style={{ color: C.muted }}>{g.note}</p>
+          </button>
+        ))}
+      </div>
+      <button onClick={() => navigate('/materi-imtihan')} className="mt-6 text-sm underline" style={{ color: C.goldSoft }}>Buka semua slide berurutan</button>
+    </div>
+  </div>
+);
+
+// Router kecil untuk /event-imtihan dan /event-imtihan/<sesi>.
+const EventImtihanRoute = () => {
+  const path = window.useRoute ? window.useRoute() : window.location.pathname;
+  const seg = String(path).split('?')[0].replace(/\/+$/, '').split('/')[2];
+  if (seg && MI_GROUPS[seg]) return <MateriImtihanPage key={seg} group={seg}/>;
+  return <EventImtihanIndex/>;
+};
+
+Object.assign(window, { MateriImtihanPage, EventImtihanRoute });
