@@ -171,8 +171,20 @@ const PanitiaCheckin = ({ pin, first }) => {
   const patchRow = (id, patch) => setData(x => { const rows = x.rows.map(y => (y.id === id ? { ...y, ...patch } : y)); return { ...x, rows, attended: rows.filter(y => y.attended_at).length }; });
   const toggle = async (r) => {
     setBusyId(r.id); setErr('');
+    // Yang tadinya ditandai tidak jadi tetapi ternyata datang: tanda tidak jadi dicabut dulu.
+    if (r.declined_at && !r.attended_at) {
+      const u = await panitiaCall('panitia-declined', { pin, id: r.id, attended: false }).catch(() => null);
+      if (u?.ok) patchRow(r.id, { declined_at: null });
+    }
     const d = await panitiaCall('panitia-attend', { pin, id: r.id, attended: !r.attended_at }).catch(() => null);
     if (d?.ok) patchRow(r.id, { attended_at: d.attended_at });
+    else setErr(d?.error || 'Gagal menyimpan. Coba lagi.');
+    setBusyId(null);
+  };
+  const toggleDeclined = async (r) => {
+    setBusyId(r.id); setErr('');
+    const d = await panitiaCall('panitia-declined', { pin, id: r.id, attended: !r.declined_at }).catch(() => null);
+    if (d?.ok) patchRow(r.id, { declined_at: d.declined_at });
     else setErr(d?.error || 'Gagal menyimpan. Coba lagi.');
     setBusyId(null);
   };
@@ -194,20 +206,23 @@ const PanitiaCheckin = ({ pin, first }) => {
   };
   const all = data?.rows || [];
   const here = all.filter(r => r.attended_at).length;
+  const nDeclined = all.filter(r => r.declined_at && !r.attended_at).length;
+  const expected = all.length - nDeclined;   // yang masih diharapkan hadir
   const nGroup = all.filter(r => r.joined_group_at).length;
   const nFree = all.filter(isFree).length;
   const nPaid = all.filter(r => r.status === 'paid' && !isFree(r)).length;
   const nUnpaid = all.filter(r => r.status !== 'paid').length;
   const k = q.trim().toLowerCase();
-  const rows = all.filter(r => (filter === 'all' || (filter === 'here' ? r.attended_at : filter === 'nogroup' ? !r.joined_group_at : !r.attended_at))
+  const rows = all.filter(r => (filter === 'all' || (filter === 'here' ? r.attended_at : filter === 'nogroup' ? (!r.joined_group_at && !r.declined_at) : filter === 'declined' ? (r.declined_at && !r.attended_at) : (!r.attended_at && !r.declined_at)))
     && (!k || `${r.name} ${r.email} ${r.whatsapp}`.toLowerCase().includes(k)));
-  const pct = all.length ? Math.round(here / all.length * 100) : 0;
+  const pct = expected ? Math.round(here / expected * 100) : 0;
   return (
     <section className="mb-12" data-panitia-checkin>
       <h2 className="font-display text-2xl lg:text-3xl font-semibold text-ink mb-4">Check-in peserta</h2>
       {!data && !err && <div className="text-sm text-ink-muted">Memuat peserta…</div>}
       {err && <div className="text-sm text-rose-300 mb-3" role="alert">{err}</div>}
       {data && !data.ready && <div className="text-sm text-amber-300">Data pendaftaran belum siap. Kabari Bang Daru.</div>}
+      {data?.ready && data.attendance && data.group && !data.declined && <div className="text-sm text-amber-300 mb-3">Penanda tidak jadi belum aktif (migrations/event_declined.sql belum dijalankan). Kabari Bang Daru.</div>}
       {data?.ready && data.attendance && !data.group && <div className="text-sm text-amber-300 mb-3">Penanda grup belum aktif (migrations/event_group.sql belum dijalankan). Kabari Bang Daru.</div>}
       {data?.ready && !data.attendance && <div className="text-sm text-amber-300 mb-3">Fitur check-in belum aktif di database (migrations/event_attendance.sql belum dijalankan). Kabari Bang Daru.</div>}
       {data?.ready && (
@@ -216,8 +231,8 @@ const PanitiaCheckin = ({ pin, first }) => {
           <aside className="lg:sticky lg:top-20 space-y-3 mb-4 lg:mb-0">
             <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5">
               <div className="flex items-end justify-between gap-3">
-                <div><span className="font-display text-6xl font-semibold text-emerald-300 num leading-none" data-panitia-here>{here}</span><span className="text-3xl text-ink-muted num"> / {all.length}</span><div className="text-sm text-ink-muted mt-2">pendaftar sudah hadir</div></div>
-                <div className="text-right"><div className="num text-2xl text-ink">{pct}%</div><div className="text-sm text-ink-muted">{all.length - here} belum</div></div>
+                <div><span className="font-display text-6xl font-semibold text-emerald-300 num leading-none" data-panitia-here>{here}</span><span className="text-3xl text-ink-muted num"> / {expected}</span><div className="text-sm text-ink-muted mt-2">sudah hadir dari yang masih datang{nDeclined ? ` (${nDeclined} tidak jadi)` : ''}</div></div>
+                <div className="text-right"><div className="num text-2xl text-ink">{pct}%</div><div className="text-sm text-ink-muted">{expected - here} belum</div></div>
               </div>
               <div className="h-2.5 rounded-full bg-white/10 mt-4 overflow-hidden"><div className="h-full bg-emerald-400 transition-all" style={{ width: `${pct}%` }}/></div>
             </div>
@@ -229,8 +244,8 @@ const PanitiaCheckin = ({ pin, first }) => {
               <div className="rounded-xl border border-yellow-300/30 bg-yellow-400/10 py-2.5"><div className="num text-lg font-semibold text-yellow-200">{nFree}</div><div className="text-ink-soft">Kursi gratis</div></div>
               <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 py-2.5"><div className="num text-lg font-semibold text-amber-200">{nUnpaid}</div><div className="text-ink-soft">Belum lunas</div></div>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-1 gap-2">
-              {[['all', 'Semua', all.length], ['pending', 'Belum hadir', all.length - here], ['here', 'Sudah hadir', here], ['nogroup', 'Belum masuk grup', all.length - nGroup]].map(([id, label, n]) => (
+            <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-1 gap-2">
+              {[['all', 'Semua', all.length], ['pending', 'Belum hadir', expected - here], ['here', 'Sudah hadir', here], ['declined', 'Tidak jadi', nDeclined], ['nogroup', 'Belum masuk grup', all.filter(r => !r.joined_group_at && !r.declined_at).length]].map(([id, label, n]) => (
                 <button key={id} onClick={() => setFilter(id)} className={`py-2.5 lg:py-3 lg:px-4 rounded-xl text-sm font-semibold border lg:flex lg:justify-between ${filter === id ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'border-white/12 text-ink-muted hover:text-ink'}`}><span>{label}</span><span className="num ml-1 lg:ml-0">({n})</span></button>
               ))}
             </div>
@@ -242,13 +257,14 @@ const PanitiaCheckin = ({ pin, first }) => {
             {rows.map(r => {
               const on = !!r.attended_at, isOpen = open === r.id, paid = r.status === 'paid', free = isFree(r);
               return (
-                <div key={r.id} className={`rounded-2xl border overflow-hidden flex flex-col ${on ? 'border-emerald-500/40 bg-emerald-500/[0.07]' : free ? 'border-yellow-300/30 bg-yellow-400/[0.04]' : 'border-white/10 bg-white/[0.03]'}`} data-panitia-person>
+                <div key={r.id} className={`rounded-2xl border overflow-hidden flex flex-col ${r.declined_at && !on ? 'opacity-70 border-rose-400/30 bg-rose-500/[0.05]' : on ? 'border-emerald-500/40 bg-emerald-500/[0.07]' : free ? 'border-yellow-300/30 bg-yellow-400/[0.04]' : 'border-white/10 bg-white/[0.03]'}`} data-panitia-person>
                   <button onClick={() => setOpen(isOpen ? null : r.id)} className="flex items-start gap-3.5 w-full text-left px-4 lg:px-5 pt-4 lg:pt-5 pb-3" aria-expanded={isOpen}>
                     <span className={`flex-shrink-0 w-11 h-11 lg:w-14 lg:h-14 rounded-full flex items-center justify-center font-display font-semibold text-base lg:text-xl ${on ? 'bg-emerald-400 text-[#06140d]' : 'bg-white/10 text-ink'}`} aria-hidden="true">{initials(r.name)}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-lg lg:text-xl font-semibold text-ink leading-tight break-words">{r.name}</span>
                       <span className="mt-2 flex flex-wrap items-center gap-1.5">
                         <span className={`text-xs lg:text-sm font-semibold rounded-full px-2.5 py-0.5 border ${free ? 'border-yellow-300/70 text-yellow-200 bg-yellow-400/15' : paid ? 'border-emerald-400/40 text-emerald-200 bg-emerald-500/10' : 'border-amber-400/50 text-amber-200 bg-amber-500/10'}`} data-panitia-pay>{free ? '★ ' : ''}{payLabel(r)}</span>
+                        {r.declined_at && !on && <span className="text-xs font-semibold rounded-full px-2.5 py-0.5 border border-rose-400/50 text-rose-200 bg-rose-500/15" data-panitia-declined>✕ Tidak jadi hadir</span>}
                         {r.joined_group_at && <span className="text-xs font-semibold rounded-full px-2.5 py-0.5 border border-sky-400/40 text-sky-200 bg-sky-500/10">✓ Di grup</span>}
                         {on && <span className="text-xs lg:text-sm text-emerald-300">hadir {new Date(r.attended_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>}
                       </span>
@@ -263,14 +279,22 @@ const PanitiaCheckin = ({ pin, first }) => {
                     <dt className="text-ink-soft">Mendaftar</dt><dd className="text-ink">{dt(r.created_at)}</dd>
                     {r.note && <><dt className="text-ink-soft">Catatan</dt><dd className="text-ink break-words">{r.note}</dd></>}
                   </dl>
-                  {r.currency === 'EGP' && !on && (
+                  {r.currency === 'EGP' && !on && !r.declined_at && (
                     <div className="px-4 lg:px-5 pb-2 mt-auto grid grid-cols-2 gap-2" data-panitia-confirm>
                       <CopyBtn value={confirmMessage(r)} label={`pesan konfirmasi ${r.name}`} block text="Salin pesan konfirmasi"/>
                       <a href={`https://wa.me/${waNumber(r.whatsapp)}?text=${encodeURIComponent(confirmMessage(r))}`} target="_blank" rel="noopener noreferrer"
                         className="rounded-xl border border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/10 py-2 text-sm font-semibold text-center">Kirim lewat WA</a>
                     </div>
                   )}
-                  <div className={`px-4 lg:px-5 pb-2 ${r.currency === 'EGP' && !on ? '' : 'mt-auto'}`}>
+                  {!on && (
+                    <div className={`px-4 lg:px-5 pb-2 ${r.currency === 'EGP' && !r.declined_at ? '' : 'mt-auto'}`}>
+                      <button disabled={busyId === r.id || !data.declined} onClick={() => toggleDeclined(r)} aria-pressed={!!r.declined_at} data-panitia-decline
+                        className={`w-full rounded-xl border py-2 text-sm font-semibold disabled:opacity-50 ${r.declined_at ? 'border-rose-400/50 bg-rose-500/15 text-rose-200' : 'border-white/15 text-ink-muted hover:text-rose-200'}`}>
+                        {r.declined_at ? '✕ Tidak jadi hadir · ketuk untuk batalkan' : 'Tandai tidak jadi hadir'}
+                      </button>
+                    </div>
+                  )}
+                  <div className={`px-4 lg:px-5 pb-2 ${(r.currency === 'EGP' && !on && !r.declined_at) || !on ? '' : 'mt-auto'}`}>
                     <button disabled={busyId === r.id || !data.group} onClick={() => toggleGroup(r)} aria-pressed={!!r.joined_group_at} data-panitia-group
                       className={`w-full rounded-xl border py-2 text-sm font-semibold disabled:opacity-50 ${r.joined_group_at ? 'border-sky-400/50 bg-sky-500/15 text-sky-200' : 'border-white/15 text-ink-muted hover:text-ink'}`}>
                       {r.joined_group_at ? '✓ Sudah masuk grup event' : 'Tandai sudah masuk grup'}
