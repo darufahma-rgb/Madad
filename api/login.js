@@ -17,7 +17,8 @@ import { getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
 import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
-import { workshopInfo, registerWorkshop, getMyRegistration, refreshRegistration, publicRegistration, grantPracticeTokens } from './_lib/workshop.js';
+import { workshopInfo, registerWorkshop, getMyRegistration, refreshRegistration, publicRegistration, grantPracticeTokens, listCheckin, setAttendance } from './_lib/workshop.js';
+import crypto from 'crypto';
 import { hitungBerbayar } from './_lib/mawaris.js';
 
 // Identity comes from the Supabase (Google) access token. Existing members link their
@@ -35,6 +36,31 @@ const checkRedeemLimit = (key) => {
   redeemAttempts.set(key, recent);
   return true;
 };
+
+/* Halaman /panitia dijaga PIN (env PANITIA_PIN, bawaan 0001). PIN 4 digit mudah ditebak, jadi tebakan salah dibatasi per alamat
+   IP, dan halaman hanya mengembalikan nama serta 4 digit akhir nomor WA peserta lunas. */
+const panitiaFails = new Map();
+const panitiaPinOk = (pin) => {
+  const want = Buffer.from(String(process.env.PANITIA_PIN || '0001'));
+  const got = Buffer.from(String(pin || ''));
+  return want.length === got.length && crypto.timingSafeEqual(want, got);
+};
+async function handlePanitia(req, res, action) {
+  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+  const now = Date.now();
+  const fails = (panitiaFails.get(ip) || []).filter(t => now - t < 15 * 60 * 1000);
+  if (fails.length >= 12) return res.status(429).json({ ok: false, status: 'rate_limited' });
+  const { pin, id, attended } = await parseBody(req);
+  if (!panitiaPinOk(pin)) {
+    fails.push(now); panitiaFails.set(ip, fails);
+    return res.status(200).json({ ok: false, status: 'wrong_pin' });
+  }
+  if (action === 'panitia-attend') {
+    const out = await setAttendance(id, !!attended);
+    return res.status(200).json(out.ok ? { ok: true, attended_at: out.row?.attended_at || null } : { ok: false, status: 'error', error: out.error });
+  }
+  return res.status(200).json({ ok: true, ...(await listCheckin()) });
+}
 
 const parseBody = (req) => new Promise((resolve) => {
   let body = '';
@@ -647,6 +673,7 @@ export default async function handler(req, res) {
     if (action === 'partner-info') return await handlePartnerInfo(req, res);
     if (action === 'affiliate-info') return await handleAffiliateInfo(req, res);
     if (action === 'event-info') return await handleEventInfo(res);
+    if (action === 'panitia-list' || action === 'panitia-attend') return await handlePanitia(req, res, action);
     const user = await getAuthUser(req);
     if (!user) return res.status(401).json({ ok: false, status: 'unauthenticated' });
 

@@ -89,12 +89,12 @@ const AdminWorkshop = () => {
   }
 
   const s = data.summary;
-  const paidRows = data.rows.filter(r => r.status === 'paid');
+  const paidRows = data.rows.filter(r => r.status !== 'cancelled');   // check-in: semua pendaftar yang tidak batal
   const attendedN = paidRows.filter(r => r.attended_at).length;
   const shown = data.rows.filter(r => filter === 'all' || r.status === filter);
   const stats = [
     ['Lunas', `${s.paid} / ${s.quota}`],
-    ['Hadir', `${attendedN} / ${paidRows.length}`, data.attendance ? 'dari peserta lunas' : 'kolom check-in belum ada'],
+    ['Hadir', `${attendedN} / ${paidRows.length}`, data.attendance ? 'dari semua pendaftar' : 'kolom check-in belum ada'],
     ['Belum bayar', `${s.pending}`, `${s.holding} masih memegang kursi`],
     ['Masuk (Rupiah)', `Rp${s.idr.toLocaleString('id-ID')}`],
     ['Masuk (Pound Mesir)', `${s.egp} LE`],
@@ -135,15 +135,15 @@ const AdminWorkshop = () => {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-ink font-medium truncate">{r.name}</span>
-                      <span className="block text-xs text-ink-muted truncate">{r.email} · {r.whatsapp}</span>
+                      <span className="block text-xs text-ink-muted truncate">{r.email} · {r.whatsapp} · {r.status === 'paid' ? `lunas ${r.currency === 'EGP' ? '(Pound)' : ''}` : 'belum bayar'}</span>
                     </span>
                     <span className="text-xs text-ink-soft whitespace-nowrap">{here ? `hadir ${wsTime(r.attended_at)}` : 'belum hadir'}</span>
                   </button>
                 );
               })}
-            {!paidRows.length && <div className="px-4 py-5 text-sm text-ink-muted">Belum ada peserta lunas.</div>}
+            {!paidRows.length && <div className="px-4 py-5 text-sm text-ink-muted">Belum ada pendaftar.</div>}
           </div>
-          <p className="text-xs text-ink-soft mt-3">Peserta yang bayar di tempat: pindah ke tab Daftar peserta, klik Tandai lunas, lalu check-in di sini.</p>
+          <p className="text-xs text-ink-soft mt-3">Semua pendaftar yang tidak batal muncul di sini, termasuk yang belum lunas dan yang bayar Pound. Pelunasan tetap ditandai di tab Daftar peserta.</p>
         </div>
       )}
       {view === 'list' && (<>
