@@ -56,7 +56,101 @@ const PANITIA_FACTS = [
   ['WA panitia', '+62 813-1150-6025'],
 ];
 
+const PIN_KEY = 'talqeeh_panitia_pin';
+const panitiaCall = async (action, body) => {
+  const r = await fetch(`/api/login?action=${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 429) return { ok: false, status: 'rate_limited' };
+  return d;
+};
+
+// Gerbang PIN. PIN diperiksa server; yang tersimpan di sesi browser hanya PIN yang sudah terbukti benar.
+const PanitiaGate = ({ onOk }) => {
+  const [pin, setPin] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submit = async (e) => {
+    e.preventDefault(); if (busy || !pin) return;
+    setBusy(true); setErr('');
+    const d = await panitiaCall('panitia-list', { pin }).catch(() => null);
+    setBusy(false);
+    if (d?.ok) { try { sessionStorage.setItem(PIN_KEY, pin); } catch {} onOk(pin, d); }
+    else setErr(d?.status === 'rate_limited' ? 'Terlalu banyak percobaan salah. Coba lagi 15 menit lagi.' : d?.status === 'wrong_pin' ? 'PIN salah.' : 'Gagal memeriksa PIN. Coba lagi.');
+  };
+  return (
+    <div className="container-x py-16 md:py-24" data-panitia-gate>
+      <form onSubmit={submit} className="max-w-sm mx-auto card-glass-strong p-6 text-center">
+        <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-2">Khusus panitia</div>
+        <h1 className="font-display text-2xl font-semibold text-ink mb-4">Masukkan PIN</h1>
+        <input value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 8))} inputMode="numeric" autoComplete="off" autoFocus placeholder="PIN"
+          className="w-full text-center tracking-[0.5em] text-2xl bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-ink outline-none"/>
+        {err && <div className="text-sm text-rose-300 mt-3" role="alert">{err}</div>}
+        <button disabled={busy || !pin} className="btn btn-primary w-full mt-4 disabled:opacity-50">{busy ? 'Memeriksa…' : 'Masuk'}</button>
+      </form>
+    </div>
+  );
+};
+
+// Check-in peserta hari-H: cari nama, ketuk untuk menandai hadir.
+const PanitiaCheckin = ({ pin, first }) => {
+  const [data, setData] = useState(first || null);
+  const [q, setQ] = useState('');
+  const [busyId, setBusyId] = useState(null);
+  const [err, setErr] = useState('');
+  const load = async () => {
+    const d = await panitiaCall('panitia-list', { pin }).catch(() => null);
+    if (d?.ok) { setData(d); setErr(''); }
+    else if (d?.status === 'wrong_pin') { try { sessionStorage.removeItem(PIN_KEY); } catch {} window.location.reload(); }
+    else setErr('Gagal memuat daftar peserta.');
+  };
+  useEffect(() => { if (!first) load(); }, []);
+  const toggle = async (r) => {
+    setBusyId(r.id); setErr('');
+    const d = await panitiaCall('panitia-attend', { pin, id: r.id, attended: !r.attended_at }).catch(() => null);
+    if (d?.ok) setData(x => ({ ...x, rows: x.rows.map(y => (y.id === r.id ? { ...y, attended_at: d.attended_at } : y)), attended: x.rows.filter(y => (y.id === r.id ? d.attended_at : y.attended_at)).length }));
+    else setErr(d?.error || 'Gagal menyimpan. Coba lagi.');
+    setBusyId(null);
+  };
+  const k = q.trim().toLowerCase();
+  const rows = (data?.rows || []).filter(r => !k || `${r.name} ${r.tail}`.toLowerCase().includes(k));
+  return (
+    <section className="mb-8" data-panitia-checkin>
+      <div className="flex items-baseline justify-between gap-3 flex-wrap mb-2">
+        <h2 className="font-display text-xl font-semibold text-ink">Check-in peserta</h2>
+        {data?.ready && <span className="text-sm text-ink-muted num">Hadir <b className="text-emerald-300">{data.attended}</b> dari {data.rows.length} pendaftar</span>}
+      </div>
+      {!data && !err && <div className="text-sm text-ink-muted">Memuat peserta…</div>}
+      {err && <div className="text-sm text-rose-300 mb-2" role="alert">{err}</div>}
+      {data && !data.ready && <div className="text-sm text-amber-300">Data pendaftaran belum siap. Kabari Bang Daru.</div>}
+      {data?.ready && !data.attendance && <div className="text-sm text-amber-300 mb-2">Fitur check-in belum aktif di database (migrations/event_attendance.sql belum dijalankan). Kabari Bang Daru.</div>}
+      {data?.ready && (
+        <>
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Cari nama atau 4 digit akhir WA" className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-ink outline-none mb-3"/>
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] divide-y divide-white/8 max-h-[28rem] overflow-y-auto">
+            {rows.map(r => {
+              const here = !!r.attended_at;
+              return (
+                <button key={r.id} disabled={busyId === r.id || !data.attendance} onClick={() => toggle(r)} className="w-full text-left px-4 py-3.5 flex items-center gap-3 hover:bg-white/[0.04] disabled:opacity-60" data-panitia-person>
+                  <span className={`flex-shrink-0 w-7 h-7 rounded-lg border-2 flex items-center justify-center ${here ? 'bg-emerald-400 border-emerald-400' : 'border-white/30'}`}>
+                    {here && <svg viewBox="0 0 12 12" className="w-4 h-4" fill="none" stroke="#06140d" strokeWidth="3"><path d="M2 6.5l2.6 2.6L10 3.4"/></svg>}
+                  </span>
+                  <span className="min-w-0 flex-1"><span className="block text-ink font-medium truncate">{r.name}</span><span className="block text-xs text-ink-muted">WA …{r.tail}
+                    {r.status === 'paid' ? <span className="ml-2 text-emerald-300">lunas{r.currency === 'EGP' ? ' (Pound)' : ''}</span> : <span className="ml-2 text-amber-300">belum lunas{r.currency === 'EGP' ? ' (Pound)' : ''}</span>}</span></span>
+                  <span className="text-xs text-ink-soft whitespace-nowrap">{here ? new Date(r.attended_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : 'belum hadir'}</span>
+                </button>
+              );
+            })}
+            {!rows.length && <div className="px-4 py-5 text-sm text-ink-muted">{data.rows.length ? 'Tidak ada nama yang cocok.' : 'Belum ada peserta lunas.'}</div>}
+          </div>
+          <p className="text-xs text-ink-soft mt-2">Semua pendaftar yang tidak batal tampil di sini, termasuk yang belum lunas dan yang bayar Pound. Menandai hadir tidak mengubah status bayar; pelunasan ditandai di admin Talqeeh (tab Peserta Workshop).</p>
+        </>
+      )}
+    </section>
+  );
+};
+
 const PanitiaPage = () => {
+  const [pin, setPin] = useState(() => { try { return sessionStorage.getItem(PIN_KEY) || ''; } catch { return ''; } });
   const [checked, setChecked] = useState(readChecked);
   useEffect(() => {
     // Halaman kerja internal: jangan diindeks mesin pencari.
@@ -70,6 +164,8 @@ const PanitiaPage = () => {
   const all = PANITIA_GROUPS.flatMap(g => g.items.map((_, i) => `${g.id}-${i}`));
   const done = all.filter(id => checked[id]).length;
   const pct = all.length ? Math.round(done / all.length * 100) : 0;
+
+  if (!pin) return <PanitiaGate onOk={(p) => setPin(p)}/>;
 
   return (
     <div className="container-x py-8 md:py-12" data-panitia>
@@ -87,10 +183,7 @@ const PanitiaPage = () => {
           ))}
         </div>
 
-        <a href="/admin#/admin/workshop" onClick={(e) => { e.preventDefault(); window.location.href = '/admin#/admin/workshop'; }} className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 mb-4 hover:bg-emerald-500/15" data-panitia-checkin>
-          <span className="min-w-0"><b className="block text-emerald-200">Daftar hadir peserta (check-in)</b><span className="block text-xs text-ink-muted">Buka tab Peserta Workshop, pilih “Check-in hari-H”. Perlu masuk admin Talqeeh.</span></span>
-          <span className="text-emerald-200 flex-shrink-0">Buka →</span>
-        </a>
+        <PanitiaCheckin pin={pin}/>
 
         <div className="sticky top-14 z-20 -mx-1 px-1 py-3 mb-2 backdrop-blur" style={{ background: 'var(--bg-0, rgba(12,12,12,0.92))' }}>
           <div className="flex items-baseline justify-between text-sm text-ink-muted">

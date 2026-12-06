@@ -225,7 +225,7 @@ export async function listRegistrations() {
     attendance,
     rows: rows.map(r => ({ ...r, seat_held: holding(r) })),
     summary: {
-      attended: rows.filter(r => r.status === 'paid' && r.attended_at).length,
+      attended: rows.filter(r => r.status !== 'cancelled' && r.attended_at).length,
       quota: WORKSHOP.quota,
       paid: paid.length,
       holding: rows.filter(r => r.status === 'pending' && holding(r)).length,
@@ -258,13 +258,13 @@ export async function setRegistrationStatus(id, status, note) {
   return { ok: true, row: { ...saved, seat_held: holding(saved) } };
 }
 
-// Panitia mencatat peserta yang sudah hadir. Hanya peserta lunas yang bisa di-check-in.
+// Panitia mencatat peserta yang sudah hadir. Semua pendaftar yang tidak dibatalkan bisa di-check-in (yang belum lunas atau bayar Pound tetap ditandai hadir; pelunasannya diurus terpisah).
 export async function setAttendance(id, attended) {
   if (!/^[0-9a-f-]{36}$/i.test(String(id || ''))) return { ok: false, error: 'Permintaan tidak valid' };
   const rows = await select(`id=eq.${id}&event_slug=eq.${WORKSHOP.slug}&select=id,name,status&limit=1`);
   if (!rows) return { ok: false, error: 'Tabel pendaftaran belum ada. Jalankan migrations/event_registrations.sql.' };
   if (!rows[0]) return { ok: false, error: 'Pendaftar tidak ditemukan' };
-  if (rows[0].status !== 'paid') return { ok: false, error: 'Hanya peserta yang sudah lunas yang bisa di-check-in. Tandai lunas dulu.' };
+  if (rows[0].status === 'cancelled') return { ok: false, error: 'Pendaftaran ini sudah dibatalkan.' };
   const { url, h } = sb();
   const r = await fetch(`${url}/rest/v1/event_registrations?id=eq.${encodeURIComponent(id)}&select=id,attended_at`, {
     method: 'PATCH', headers: h({ Prefer: 'return=representation' }), body: JSON.stringify({ attended_at: attended ? new Date().toISOString() : null }),
@@ -275,4 +275,17 @@ export async function setAttendance(id, attended) {
   }
   const saved = (await r.json())?.[0];
   return { ok: true, row: saved };
+}
+
+/* Check-in panitia (halaman /panitia, dijaga PIN): semua pendaftar yang tidak dibatalkan (lunas, belum bayar, dan yang
+   membayar Pound), dengan data seperlunya untuk mencocokkan orangnya: nama, 4 digit akhir nomor WA, status dan mata uang
+   bayar. Email dan nomor lengkap tidak dikirim ke halaman yang dijaga PIN 4 digit. */
+export async function listCheckin() {
+  const q = `event_slug=eq.${WORKSHOP.slug}&status=in.(paid,pending)&order=name.asc&limit=1000`;
+  let attendance = true;
+  let rows = await select(`${q}&select=id,name,whatsapp,status,currency,attended_at`);
+  if (!rows) { attendance = false; rows = await select(`${q}&select=id,name,whatsapp,status,currency`); }
+  if (!rows) return { ready: false, attendance: false, rows: [], attended: 0 };
+  const out = rows.map(r => ({ id: r.id, name: r.name, tail: String(r.whatsapp || '').replace(/\D/g, '').slice(-4), status: r.status, currency: r.currency, attended_at: r.attended_at || null }));
+  return { ready: true, attendance, rows: out, attended: out.filter(r => r.attended_at).length };
 }
