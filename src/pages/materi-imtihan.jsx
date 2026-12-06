@@ -207,6 +207,7 @@ const RecallTest = () => {
 const NASKAH = {
   'cover': "Assalamu'alaikum warahmatullahi wabarakatuh. Alhamdulillah kita bisa berkumpul sore ini. Saya Daru dari Talqeeh dan AIGYPT, bersama HPIM Mesir yang menyelenggarakan. Tiga jam ke depan kita tidak membahas AI yang canggih-canggih. Kita bahas satu hal: bagaimana kalian belajar muqarrar dengan lebih efektif, dengan AI sebagai alat bantunya. Janji saya, malam ini setiap orang pulang membawa cara belajar yang bisa langsung dipakai.",
   'resah': "Mari mulai dari yang paling nyata. Muqarrar ratusan halaman, imtihan tinggal beberapa pekan. Angkat tangan: siapa yang sudah membaca satu bab berkali-kali tetapi tetap tidak menempel? (jeda, biarkan tertawa) Tenang, itu bukan karena kalian kurang pintar. Sebentar lagi kita lihat kenapa itu terjadi.",
+  'masalah': "Sebelum masuk materi, saya mau tahu apa yang paling menyulitkan kalian. Saya bacakan enam hal, angkat tangan untuk yang paling kalian rasakan. Satu, muqarrar terlalu tebal dan bingung mulai dari mana. Dua, dosen bicara terlalu cepat atau memakai ‘ammiyah. Tiga, kalimat Arab yang ruwet, i'rabnya tidak ketemu. Empat, tidak ada yang menguji, jadi tidak tahu sudah siap atau belum. Lima, waktu mepet dan ringkasan belum ada. Enam, cepat lupa dan catatan berserakan. (hitung kasar mana yang paling banyak) Simpan angka itu. Sebentar lagi kita lihat jawabannya, dan sebagian akan kalian coba sendiri hari ini.",
   'agenda': "Ini gambaran tiga jam kita. Sesi pertama dan kedua teori, masing-masing sekitar setengah jam. Bagian terpanjang adalah praktik, lebih dari satu jam, dengan bab muqarrar kalian sendiri. Karena itu mulai sekarang siapkan satu bab yang akan diujikan, boleh PDF, foto halaman kitab, atau catatan. Setelah praktik kita simulasi, lalu tutup dengan tanya jawab.",
   'kenal': "Ini kalimat kunci sesi pertama: yang kalian rasakan saat membaca ulang itu bukan paham, itu kenal. Materi jadi terasa akrab, dan otak mengira akrab sama dengan hafal. Baru ketahuan bedanya saat kitab ditutup dan kalian diminta menjelaskan. Kita buktikan langsung sebentar lagi.",
   'tes': "Kita coba satu percobaan kecil. Delapan kata akan muncul 20 detik. Hafalkan sebisanya. Setelah itu layar ditutup dan kalian menulis semua yang diingat. Jangan menoleh ke teman. (setelah kata terbuka) Siapa yang ingat delapan? Enam? Empat? Perhatikan: saat kata-kata itu terlihat, semuanya terasa gampang. Baru saat layar ditutup ketahuan yang benar-benar menempel. Inilah yang akan kita latih sore ini: menguji diri, bukan sekadar melihat.",
@@ -228,12 +229,13 @@ const NASKAH = {
   'coba': "Sekarang giliran kalian, dua menit. Pilih satu bab yang kalian bawa, tulis satu prompt dengan empat bagian tadi, lalu tukar dengan teman sebelah dan periksa apakah keempat bagiannya ada. Mulai timer. (setelah waktu habis) Dua orang boleh membacakan promptnya, dan kita lihat bersama apakah sudah lengkap.",
   'prompt': "Supaya tidak mulai dari nol, ini lima prompt siap salin untuk lima keperluan: memahami, diuji, tahriri, i'rab, dan merangkum. Buka talqeeh.id/event-imtihan di HP, pilih Sesi 2, tekan Salin, lalu ganti bagian dalam kurung siku dengan maddah dan bab kalian. Tempel di Tutor Talqeeh atau AI pilihan kalian. Untuk prompt yang lebih lengkap per maddah, ada di Library Talqeeh. Perhatikan bahwa hampir semuanya memuat aturan 'jangan beri jawabannya dulu'.",
   'jadwal': "Soal waktu: cicil, jangan borong. H-30 sampai H-15 garap bab baru, satu bab sehari dengan alur lima langkah. H-14 sampai H-4 latihan soal, ulang yang salah, kerjakan soal tahun lalu dengan waktu. H-3 sampai H-1 berhenti menambah materi, ulang ringkasan sendiri, dan tidur cukup, karena begadang merugikan dua kali. Satu jam sehari selama sepuluh hari mengalahkan sepuluh jam dalam semalam. Angkanya bisa disesuaikan dengan jadwal imtihan masing-masing.",
+  'jawab': "Ingat enam masalah tadi? Yang paling banyak angkat tangan adalah nomor tadi, jadi saya mulai dari sana. Muqarrar tebal: Ilmi Index memetakan isi dan halaman pembahasannya. Dosen terlalu cepat: Live Caption membuat transkrip Arab dengan terjemahnya, dan bagian yang ditekankan ditandai. Kalimat Arab ruwet: di Materi dan I'rab kalian bisa memblok kalimat dan melihat terjemah serta i'rab dengan mode latihan; itu putaran dua. Tidak ada yang menguji: kuis, tahriri yang dinilai AI, dan Arena Imtihan dari bab kalian sendiri; itu putaran empat. Waktu mepet: Talkhis muqarrar, ringkasan Arab per judul yang dicek kelengkapannya dan siap dicetak. Cepat lupa: flashcard muncul lagi hari ke-1, 3, 7, dan 14, dan Kurasah menyimpan catatan di satu tempat. Satu hal jujur: Talkhis, Live Caption, dan Ilmi Index memakai token, Kurasah gratis. Peserta hari ini sudah punya 10.000 token latihan.",
   'siap': "Sekarang praktik. Dua menit untuk tiga hal. Pertama, masuk ke talqeeh.id dengan akun Google yang dipakai mendaftar workshop. Kedua, siapkan satu bab: PDF, foto halaman kitab, atau catatan, dan pilih yang memang akan diujikan. Ketiga, token latihan sudah ada: peserta workshop mendapat 10.000 token hari ini; kalau belum masuk, buka talqeeh.id/event sekali. Kalau tersangkut login atau koneksi, angkat tangan, panitia akan datang.",
   'praktik': "Ini peta praktik 70 menit, lima putaran. Sepuluh menit unggah materi. Lima belas menit pahami: ringkasan dan peta konsep, lalu blok satu kalimat Arab untuk terjemah dan i'rab. Lima belas menit tutor mode guru. Dua puluh lima menit uji diri: flashcard, kuis, satu soal tahriri, lalu Arena Imtihan. Lima menit bonus Majelis Waris untuk yang belajar faraidh. Saya peragakan di layar dulu tiap putaran, baru kalian mengikuti.",
-  'p1': "Putaran satu, unggah materi. Buka menu AI Partner, buat materi baru, unggah PDF atau foto halaman kitab atau tempel teksnya, beri judul sesuai nama bab, lalu simpan. Cukup satu bab. Kalau memotret kitab, potret tegak dan terang. Kalau hasil PDF jadi simbol acak, centang pilihan baca dari gambar halaman, atau pakai foto halamannya.",
-  'p2': "Putaran dua, pahami. Tulis dulu lima baris ringkasan kalian sendiri, lalu buka Ringkasan dan peta konsep Talqeeh untuk membandingkan, dan tandai yang terlewat. Lalu blok satu kalimat Arab yang sulit dan lihat terjemahnya. Buka i'rabnya dalam mode latihan: tebak kedudukan tiap kata dulu, baru buka jawabannya. Ingat, Ringkasan dan Talkhis Talqeeh itu melengkapi, bukan menggantikan latihan kalian menulis sendiri.",
-  'p3': "Putaran tiga, tutor mode guru. Pastikan mode guru menyala, lalu tanyakan satu hal yang tadi kalian tandai tidak paham. AI akan memberi petunjuk dan 'Giliranmu', bukan jawaban jadi. Coba jawab dua kali sebelum menekan 'Sudah coba, kasih jawabannya'. Kalau ada yang kesal karena tidak langsung dijawab, itu tandanya berhasil.",
-  'p4': "Putaran empat, uji diri, putaran terpanjang. Flashcard: jawab dalam hati dulu baru balik kartunya. Kuis: kerjakan tanpa melihat catatan, catat soal yang salah. Satu soal tahriri: tulis jawaban lalu minta dinilai AI. Kalau masih ada waktu, masuk Arena Imtihan. Jangan mengejar nilai sempurna; yang dicari justru soal yang salah.",
+  'p1': "Putaran satu, unggah materi. Buka menu AI Partner, buat materi baru, unggah PDF atau foto halaman kitab atau tempel teksnya, beri judul sesuai nama bab, lalu simpan. Cukup satu bab. Kalau memotret kitab, potret tegak dan terang. Kalau hasil PDF jadi simbol acak, centang pilihan baca dari gambar halaman, atau pakai foto halamannya. Perhatikan sendiri: setelah materinya tersimpan, Ringkasan dan Peta Konsep sudah ada, dan kalian belum menulis satu prompt pun.",
+  'p2': "Putaran dua, pahami. Tulis dulu lima baris ringkasan kalian sendiri, lalu buka langkah Pahami dan bandingkan dengan tab Ringkasan dan Peta Konsep; tandai yang terlewat. Lalu di tab Materi dan I'rab, blok satu kalimat Arab yang paling ruwet dan lihat terjemah harfiyah serta terjemah bebasnya. Nyalakan Mode latihan pada i'rab: tebak kedudukan tiap kata dulu, baru buka jawabannya. Ingat, Ringkasan dan Talkhis Talqeeh itu melengkapi, bukan menggantikan latihan kalian menulis sendiri.",
+  'p3': "Putaran tiga, tutor mode guru. Buka langkah Tanya, tab Tutor dan Syafawi, dan pastikan tombolnya 'Mode guru: aktif'. Tanyakan satu hal yang tadi kalian tandai tidak paham. AI akan memberi petunjuk dan 'Giliranmu', bukan jawaban jadi. Coba jawab dua kali sebelum menekan 'Sudah coba, kasih jawabannya'. Kalau ada yang kesal karena tidak langsung dijawab, itu tandanya berhasil. Perhatikan: ia menuntun kalian, bukan menggantikan kalian berpikir.",
+  'p4': "Putaran empat, hafalkan dan uji diri, putaran terpanjang. Di langkah Hafalkan, tab Flashcard: jawab dalam hati dulu baru balik kartunya. Di langkah Uji Diri, tab Kuis: kerjakan tanpa melihat catatan, catat soal yang salah. Lalu tab Latihan Tahriri: tulis jawaban dan minta dinilai AI, lihat bagian mana yang kurang seperti mushahhih menilainya. Kalau masih ada waktu, masuk Arena Imtihan. Jangan mengejar nilai sempurna; yang dicari justru soal yang salah.",
   'p5': "Bonus untuk yang sedang belajar faraidh: Majelis Waris. Pilih satu kasus di Level 1 atau 2, tekan Hitung, lihat bagian tiap ahli waris, lalu coba mode Tebak dulu. Ini alat belajar, bukan fatwa. Untuk pembagian waris yang sebenarnya, rujuk ulama. Yang tidak belajar faraidh boleh melanjutkan putaran empat.",
   'simulasi': "Sekarang simulasi. Dua belas menit kerjakan kuis dari bab yang tadi diunggah, tanpa melihat catatan. Delapan menit evaluasi: lihat mana yang salah, itulah yang belum menempel. Lima menit komitmen: tulis tiga hal, yaitu bab pekan ini, jam belajarnya, dan kapan mengulang. Yang salah hari ini adalah daftar belajar kalian malam ini.",
   'nasehat': "Delapan nasihat untuk dibawa pulang. Satu, tutup kitabnya, baru tahu kamu hafal atau belum. Dua, coba dulu baru tanya. Tiga, jangan minta jawaban, minta diuji. Empat, yang salah itu harta karun. Lima, cicil, jangan borong. Enam, AI itu khadim, bukan syaikh. Tujuh, jaga adab: niat, doa, dan hormat kepada guru. Delapan, mulai malam ini, satu bab. Bacakan pelan dan beri jeda.",
@@ -272,6 +274,19 @@ const SLIDES = [
       <Eyebrow>Sebelum mulai</Eyebrow>
       <Statement>Muqarrar ratusan halaman. <HL>Imtihan tinggal beberapa pekan.</HL></Statement>
       <Lead className="mt-6 md:mt-12">Siapa yang sudah membaca berkali-kali, tetapi tetap tidak menempel?</Lead>
+    </>) },
+  { id: 'masalah', label: 'Apa yang menyulitkanmu', tone: 'gold', notes: 'Waktu sekitar 3 menit. Bacakan satu per satu dan minta angkat tangan; catat kasar mana yang paling banyak. Jangan dijawab dulu. Jawabannya muncul di slide “Enam masalah tadi” dan di sesi praktik. Dengan begitu peserta merasa dibicarakan, dan demo terasa menjawab, bukan menjual.',
+    body: () => (<>
+      <Eyebrow>Sebelum mulai</Eyebrow>
+      <Title>Mana yang <HL gold>paling kamu rasakan?</HL></Title>
+      <Cards items={[
+        ['', 'Muqarrar terlalu tebal', 'Ratusan halaman, dan bingung mulai dari mana.'],
+        ['', 'Dosen terlalu cepat', 'Bahasa Arab yang cepat atau ‘ammiyah, catatan ketinggalan.'],
+        ['', 'Kalimat Arab ruwet', 'I’rabnya tidak ketemu, terjemahnya meragukan.'],
+        ['', 'Tidak ada yang menguji', 'Tidak tahu sudah siap atau belum.'],
+        ['', 'Waktu mepet', 'Imtihan dekat, ringkasan belum ada.'],
+        ['', 'Cepat lupa', 'Catatan berserakan, yang kemarin sudah hilang.'],
+      ]}/>
     </>) },
   { id: 'agenda', label: 'Susunan acara', tone: 'gold', notes: 'Tekankan bahwa bagian terpanjang adalah praktik. Minta peserta menyiapkan satu bab muqarrar masing-masing dari sekarang.',
     body: () => (<>
@@ -503,6 +518,19 @@ const SLIDES = [
       ]}/>
       <p style={{ ...fs(16, 1.8, 32), color: C.ink }} className="mt-4 md:mt-8 font-display font-bold">Satu jam sehari selama sepuluh hari mengalahkan sepuluh jam dalam semalam.</p>
     </>) },
+  { id: 'jawab', label: 'Enam masalah, jawabannya', tone: 'emerald', notes: 'Waktu sekitar 3 menit. Kembali ke angka angkat tangan tadi: “yang paling banyak tadi adalah nomor …”. Tiap baris dijawab satu fitur, dan sebagian akan dicoba langsung di putaran praktik. Jujur soal biaya: Talkhis, Live Caption, dan Ilmi Index memakai token, Kurasah gratis. Peserta workshop sudah punya 10.000 token latihan.',
+    body: () => (<>
+      <Eyebrow>Sesi 3 · Dari masalah ke jawaban</Eyebrow>
+      <Title>Enam masalah tadi, <HL>ada jawabannya</HL></Title>
+      <Rows tight items={[
+        ['Muqarrar tebal', 'Ilmi Index', 'Peta isi dan nomor halaman pembahasan.'],
+        ['Dosen terlalu cepat', 'Live Caption', 'Transkrip Arab dengan terjemah, bagian yang ditekankan ditandai.'],
+        ['Kalimat Arab ruwet', 'Materi & I’rab', 'Terjemah dan i’rab mode latihan. Putaran 2.'],
+        ['Tidak ada yang menguji', 'Kuis, Tahriri, Arena', 'Soal dari babmu sendiri, dinilai AI. Putaran 4.'],
+        ['Waktu mepet', 'Talkhis muqarrar', 'Ringkasan Arab per judul, dicek kelengkapannya, siap cetak.'],
+        ['Cepat lupa', 'Flashcard dan Kurasah', 'Kartu muncul lagi hari ke-1, 3, 7, 14. Catatan satu tempat.'],
+      ]}/>
+    </>) },
   { id: 'siap', label: 'Siapkan dulu', tone: 'gold', notes: 'Beri dua menit. Panitia pendamping berkeliling. Peserta yang sudah lunas mendapat token latihan otomatis; kalau ada yang tokennya belum masuk, minta ia membuka talqeeh.id/event sekali.',
     body: () => (<>
       <Eyebrow>Sesi 3 · Sebelum praktik</Eyebrow>
@@ -520,9 +548,9 @@ const SLIDES = [
       <Title>Buka <HL>talqeeh.id</HL>, siapkan satu bab</Title>
       <div>
         {[['10 menit', 'Unggah materi', 'PDF, foto kitab, atau ketik langsung ke AI Partner.'],
-          ['15 menit', 'Pahami', 'Ringkasan dan peta konsep, lalu blok satu kalimat Arab: terjemah dan i’rab dengan mode latihan.'],
+          ['15 menit', 'Pahami', 'Ringkasan dan Peta Konsep, lalu di Materi & I’rab: blok kalimat Arab, terjemah, dan i’rab mode latihan.'],
           ['15 menit', 'Tutor mode guru', 'Bertanya, dan AI memberi petunjuk serta “giliranmu”, bukan jawaban jadi.'],
-          ['25 menit', 'Uji diri', 'Flashcard, kuis, satu soal tahriri yang dinilai AI, lalu Arena Imtihan.'],
+          ['25 menit', 'Hafalkan dan uji diri', 'Flashcard, Kuis, satu Latihan Tahriri yang dinilai AI, lalu Arena Imtihan.'],
           ['5 menit', 'Bonus', 'Majelis Waris untuk yang sedang belajar faraidh.']].map(([m, t, d], i) => (
           <div key={t} className="mi-rise md:flex md:items-baseline gap-4 md:gap-10 py-2 md:py-3" style={{ borderTop: `1px solid ${C.line}`, animationDelay: `${i * 110}ms` }}>
             <div style={{ ...fs(12, 1.3, 23), color: C.emerald, width: 'clamp(80px, 10vw, 170px)' }} className="font-semibold flex-shrink-0">{m}</div>
@@ -545,7 +573,7 @@ const SLIDES = [
       <Eyebrow>Sesi 3 · Putaran 2 dari 5</Eyebrow>
       <Title>Pahami, <HL>jangan hanya membaca</HL></Title>
       <Practice minutes="15" goal="Kamu tahu bagian mana dari bab ini yang sudah paham dan mana yang belum."
-        steps={['Tulis dulu lima baris ringkasanmu sendiri, lalu buka Ringkasan dan peta konsep Talqeeh untuk membandingkan. Tandai yang terlewat.', 'Blok satu kalimat Arab yang sulit: lihat terjemah harfiyah dan terjemah bebasnya.', 'Buka i’rabnya dalam mode latihan: tebak kedudukan tiap kata dulu, baru buka jawabannya.']}
+        steps={['Tulis dulu lima baris ringkasanmu sendiri, lalu buka langkah Pahami dan bandingkan dengan tab Ringkasan dan Peta Konsep. Tandai yang terlewat.', 'Di tab Materi & I’rab, blok satu kalimat Arab yang sulit: lihat terjemah harfiyah dan terjemah bebasnya.', 'Nyalakan Mode latihan pada i’rab: tebak kedudukan tiap kata dulu, baru buka jawabannya.']}
         tip="Tulis sendiri dulu, baru bandingkan. Ringkasan dan Talkhis Talqeeh melengkapi, bukan menggantikan latihanmu."/>
     </>) },
   { id: 'p3', label: 'Putaran 3 · Tutor mode guru', tone: 'gold', notes: 'Ini bukti nyata slide “AI yang memberi petunjuk”. Minta peserta memperhatikan bahwa AI tidak langsung menjawab. Kalau ada yang kesal karena tidak langsung dijawab, itu justru tandanya berhasil.',
@@ -553,7 +581,7 @@ const SLIDES = [
       <Eyebrow>Sesi 3 · Putaran 3 dari 5</Eyebrow>
       <Title>Tutor <HL gold>mode guru</HL></Title>
       <Practice minutes="15" goal="Satu bagian yang tadinya tidak paham kini bisa kamu jelaskan dengan kata sendiri."
-        steps={['Buka Tutor di materimu. Pastikan mode guru menyala.', 'Tanyakan satu hal yang tadi kamu tandai tidak paham.', 'Jawab “Giliranmu” dari AI. Coba dua kali sebelum menekan “Sudah coba, kasih jawabannya”.']}
+        steps={['Buka langkah Tanya, tab Tutor & Syafawi. Pastikan tombolnya “Mode guru: aktif”.', 'Tanyakan satu hal yang tadi kamu tandai tidak paham.', 'Jawab “Giliranmu” dari AI. Coba dua kali sebelum menekan “Sudah coba, kasih jawabannya”.']}
         tip="AI sengaja tidak langsung menjawab. Bagian yang terasa berat itulah yang membuatnya menempel."/>
     </>) },
   { id: 'p4', label: 'Putaran 4 · Uji diri', tone: 'emerald', notes: 'Putaran terpanjang. Beri tanda waktu tiap delapan menit. Arena Imtihan dipakai di akhir supaya suasana naik lagi.',
@@ -561,7 +589,7 @@ const SLIDES = [
       <Eyebrow>Sesi 3 · Putaran 4 dari 5</Eyebrow>
       <Title>Uji diri, <HL>kitab ditutup</HL></Title>
       <Practice minutes="25" goal="Kamu punya daftar soal yang salah: itulah bahan belajarmu malam ini."
-        steps={['Flashcard: jawab dalam hati dulu, baru balik kartunya.', 'Kuis: kerjakan tanpa melihat catatan, lalu catat soal yang salah.', 'Satu soal tahriri: tulis jawabanmu, minta dinilai AI. Kalau masih ada waktu, masuk Arena Imtihan.']}
+        steps={['Langkah Hafalkan, tab Flashcard: jawab dalam hati dulu, baru balik kartunya.', 'Langkah Uji Diri, tab Kuis: kerjakan tanpa melihat catatan, lalu catat soal yang salah.', 'Tab Latihan Tahriri: tulis jawabanmu, minta dinilai AI. Kalau masih ada waktu, masuk Arena Imtihan.']}
         tip="Jangan mengejar nilai sempurna. Yang dicari justru soal yang salah."/>
     </>) },
   { id: 'p5', label: 'Putaran 5 · Bonus Majelis Waris', tone: 'plain', notes: 'Cukup peragakan satu kasus dari layar, mis. Level 2 “Saudara terhalang ayah dan anak”. Hanya untuk yang sedang belajar faraidh; yang lain boleh melanjutkan putaran 4.',
@@ -789,10 +817,10 @@ const MateriImtihanPage = ({ group }) => {
 
 /* Pembagian per sesi untuk /event-imtihan: tiap sesi punya alamat sendiri supaya pemateri membuka sesinya saja. */
 const MI_GROUPS = {
-  pembuka: { title: 'Pembuka', time: '14.00–14.10', note: 'Salam, keresahan bersama, dan susunan acara tiga jam.', ids: ['cover', 'resah', 'agenda'] },
+  pembuka: { title: 'Pembuka', time: '14.00–14.10', note: 'Salam, keresahan bersama, enam masalah belajar yang paling umum, dan susunan acara tiga jam.', ids: ['cover', 'resah', 'masalah', 'agenda'] },
   'sesi-1': { title: 'Sesi 1 · AI untuk Persiapan Imtihan', time: '14.10–14.40', note: 'Coba 60 detik, apa kata penelitian soal ingatan, kapan AI dipakai, dan cara mengecek jawabannya.', ids: ['kenal', 'tes', 'riset', 'lupa', 'turats', 'peran', 'rusak', 'tutor', 'kapan', 'cek', 'batas'] },
   'sesi-2': { title: 'Sesi 2 · Strategi Belajar Efektif dengan AI', time: '14.40–15.10', note: 'Alur lima langkah, alat Talqeeh tiap langkah, contoh satu bab, empat bagian prompt, sebelum dan sesudah, dan lima prompt siap salin.', ids: ['alur', 'alat', 'contoh', 'tanya', 'rumus', 'sebelum', 'coba', 'prompt', 'jadwal'] },
-  'sesi-3': { title: 'Sesi 3 · Praktik Langsung Talqeeh.id', time: '15.10–16.20', note: 'Lima putaran praktik: unggah materi, pahami, tutor, uji diri, dan bonus Majelis Waris.', ids: ['siap', 'praktik', 'p1', 'p2', 'p3', 'p4', 'p5'] },
+  'sesi-3': { title: 'Sesi 3 · Praktik Langsung Talqeeh.id', time: '15.10–16.20', note: 'Enam masalah dan jawabannya, lalu lima putaran praktik: unggah materi, pahami, tutor, uji diri, dan bonus Majelis Waris.', ids: ['jawab', 'siap', 'praktik', 'p1', 'p2', 'p3', 'p4', 'p5'] },
   'sesi-4': { title: 'Sesi 4 · Simulasi Imtihan dan Evaluasi', time: '16.20–16.45', note: 'Simulasi tanpa catatan, lalu evaluasi kelemahan masing-masing.', ids: ['simulasi'] },
   penutup: { title: 'Penutup', time: '16.45–17.00', note: 'Delapan nasihat, bekal dibawa pulang, dan penutup.', ids: ['nasehat', 'pulang', 'penutup'] },
   'tanya-jawab': { title: 'Tanya jawab (cadangan)', time: 'bila ditanya', note: 'Slide cadangan: soal berkah, kalau AI salah, dan soal biaya.', ids: ['faq-berkah', 'faq-salah', 'faq-biaya'] },
@@ -827,11 +855,30 @@ const EventImtihanIndex = () => (
 );
 
 
+
+// Skenario demo pemateri: momen "wah" yang direncanakan, tiap satu menjawab satu masalah dari slide "Mana yang paling kamu rasakan".
+const DEMO_PREP = [
+  'Pakai akun peserta percobaan yang sudah punya token (peserta workshop mendapat 10.000). Jalankan semua demo sekali sebelum acara.',
+  'Siapkan satu bab muqarrar berbentuk PDF dan satu foto halaman kitab sebagai cadangan. Kalau PDF-nya keluar sebagai simbol acak, pakai foto halaman atau centang pilihan baca dari gambar halaman.',
+  'Buat materinya dan buka tab-tab yang akan ditunjukkan sebelum acara, supaya tidak menunggu di depan peserta.',
+  'Rekam layar atau ambil screenshot tiap demo sebagai cadangan kalau koneksi tersendat. Wi-Fi tempat bisa lambat; siapkan hotspot.',
+  'Ilmi Index membaca seluruh halaman PDF dan bisa memakan waktu: jalankan lebih dulu pada satu kitab tebal, tunjukkan hasilnya yang sudah jadi. Live Caption bergantung mikrofon dan koneksi: uji di tempat dulu, atau tunjukkan rekaman layar.',
+];
+const DEMOS = [
+  { when: 'Putaran 1 · 3 menit', problem: 'Muqarrar tebal', steps: 'Menu AI Partner, buat materi baru, unggah bab, simpan. Buka tab Ringkasan dan Peta Konsep.', say: 'Perhatikan: saya tidak menulis satu prompt pun, dan ringkasan serta peta konsepnya sudah ada.' },
+  { when: 'Putaran 2 · 3 menit', problem: 'Kalimat Arab ruwet', steps: 'Langkah Pahami, tab Materi & I’rab. Blok satu kalimat yang paling ruwet: tunjukkan terjemah harfiyah dan terjemah bebas. Nyalakan Mode latihan pada i’rab, tebak satu kata dulu, baru buka jawabannya.', say: 'Kita tidak diberi jawaban dulu. Kita menebak, baru diperiksa. Itu yang tadi saya sebut menguji diri.' },
+  { when: 'Putaran 3 · 3 menit', problem: 'Tidak ada yang menuntun', steps: 'Langkah Tanya, tab Tutor & Syafawi. Pastikan Mode guru: aktif. Tanya satu hal yang sulit. Tunjukkan “Giliranmu” dan tombol “Sudah coba, kasih jawabannya”.', say: 'AI sengaja tidak langsung menjawab. Ia menuntun supaya kita yang berpikir.' },
+  { when: 'Putaran 4 · 4 menit', problem: 'Tidak ada yang menguji', steps: 'Langkah Hafalkan, tab Flashcard. Langkah Uji Diri: Kuis, lalu Latihan Tahriri: tulis jawaban singkat dan tunjukkan penilaian AI. Tutup dengan Arena Imtihan beberapa detik.', say: 'Ini yang biasanya hanya bisa kita dapat dari duktur: soal dari bab kita sendiri, dinilai, dan ditunjukkan bagian yang kurang.' },
+  { when: 'Opsional · 3 menit', problem: 'Waktu mepet', steps: 'Langkah Pahami, tab Talkhis: buat talkhis satu judul, tunjukkan cek kelengkapannya terhadap muqarrar dan PDF siap cetak. Memakai token per judul.', say: 'Kalau waktunya mepet, inilah bacaan inti Arab yang siap dihafal. Tetap tulis talkhismu sendiri dulu, baru bandingkan.' },
+  { when: 'Opsional · 2 menit', problem: 'Dosen terlalu cepat', steps: 'Live Caption (menu AI Partner, Live): putar atau ucapkan satu kalimat Arab, tunjukkan transkrip dan terjemahnya.', say: 'Kuliah yang cepat tidak lagi membuat kita ketinggalan. Bagian yang ditekankan duktur ditandai.' },
+];
+
 // Halaman baca: semua slide per sesi dengan naskah ucapan dan catatannya, untuk dibaca sebelum acara.
 const NaskahPage = () => {
   const [copied, setCopied] = useState(false);
   const sections = Object.entries(MI_GROUPS).map(([id, g]) => ({ id, g, slides: g.ids.map(i => SLIDES.find(x => x.id === i)).filter(Boolean) }));
-  const fullText = sections.map(({ g, slides }) => `${g.title.toUpperCase()} (${g.time})\n\n` + slides.map((x, i) => `${i + 1}. ${x.label}\n${NASKAH[x.id] || ''}\nCatatan: ${x.notes}`).join('\n\n')).join('\n\n----\n\n');
+  const demoText = `SKENARIO DEMO\n\nPersiapan:\n${DEMO_PREP.map(t => '- ' + t).join('\n')}\n\n` + DEMOS.map((d, i) => `${i + 1}. ${d.problem} (${d.when})\nLangkah: ${d.steps}\nUcapkan: ${d.say}`).join('\n\n') + '\n\n----\n\n';
+  const fullText = demoText + sections.map(({ g, slides }) => `${g.title.toUpperCase()} (${g.time})\n\n` + slides.map((x, i) => `${i + 1}. ${x.label}\n${NASKAH[x.id] || ''}\nCatatan: ${x.notes}`).join('\n\n')).join('\n\n----\n\n');
   const copyAll = async () => {
     let ok = false;
     try { await navigator.clipboard.writeText(fullText); ok = true; } catch {}
@@ -844,8 +891,28 @@ const NaskahPage = () => {
         <button onClick={() => navigate('/event-imtihan')} className="px-3 h-8 rounded-full text-xs font-semibold border border-white/15 bg-white/[0.04] hover:bg-white/10 text-[#d4d4d4] mb-6">← Semua sesi</button>
         <div style={{ color: C.goldSoft }} className="text-xs uppercase tracking-[0.22em] mb-2">Untuk pemateri</div>
         <h1 className="font-display font-extrabold text-3xl md:text-5xl mb-2" style={{ letterSpacing: '-0.02em', lineHeight: 1.1 }}>Naskah <HL>per slide</HL></h1>
-        <p className="mb-5" style={{ color: C.muted }}>Kalimat yang bisa dibaca apa adanya atau dipakai sebagai kerangka, urut per sesi. Di tampilan slide, tekan C untuk membukanya. Kutipan penelitian sebaiknya dicek ke sumbernya sebelum dipakai secara resmi.</p>
+        <p className="mb-5" style={{ color: C.muted }}>Skenario demo di atas, lalu kalimat yang bisa dibaca apa adanya atau dipakai sebagai kerangka, urut per sesi. Di tampilan slide, tekan C untuk membukanya. Kutipan penelitian sebaiknya dicek ke sumbernya sebelum dipakai secara resmi.</p>
         <button onClick={copyAll} className="rounded-full font-bold px-5 py-2.5 mb-8" style={{ background: copied ? C.gold : C.emerald, color: '#0c0c0c' }} data-naskah-copy>{copied ? 'Tersalin ✓' : 'Salin seluruh naskah'}</button>
+        <section className="mb-10" data-naskah-demo>
+          <div className="flex items-baseline justify-between gap-3 flex-wrap mb-3">
+            <h2 className="font-display font-bold text-xl md:text-2xl">Skenario demo: momen “wah”</h2>
+            <span className="text-xs font-semibold" style={{ color: C.emerald }}>siapkan sebelum acara</span>
+          </div>
+          <p className="mb-4 text-sm" style={{ color: C.muted, lineHeight: 1.6 }}>Tiap demo menjawab satu masalah dari slide “Mana yang paling kamu rasakan”. Tujuannya bukan menjual, tetapi supaya peserta melihat sendiri bahwa kesulitannya ada jawabannya. Skenario ini belum saya jalankan di akun nyata, jadi coba semuanya sekali sebelum acara.</p>
+          <div className="rounded-2xl p-4 md:p-5 mb-4" style={{ background: 'rgba(201,168,106,0.08)', border: '1px solid rgba(201,168,106,0.3)' }}>
+            <div className="text-xs font-semibold mb-2" style={{ color: C.goldSoft }}>Persiapan malam ini</div>
+            <ul className="space-y-1.5 text-sm" style={{ color: C.ink, lineHeight: 1.55 }}>{DEMO_PREP.map(t => <li key={t} className="flex gap-2"><span style={{ color: C.emerald }}>•</span><span>{t}</span></li>)}</ul>
+          </div>
+          <div className="space-y-3">
+            {DEMOS.map((d, i) => (
+              <article key={d.problem} className="rounded-2xl p-4 md:p-5" style={{ background: C.glass, border: `1px solid ${C.line}` }} data-demo>
+                <div className="flex items-baseline justify-between gap-3 flex-wrap mb-1"><b>{i + 1}. {d.problem}</b><span className="text-xs font-semibold" style={{ color: C.emerald }}>{d.when}</span></div>
+                <p className="text-sm" style={{ lineHeight: 1.6, color: C.ink }}><b style={{ color: C.goldSoft }}>Langkah:</b> {d.steps}</p>
+                <p className="text-sm mt-1.5" style={{ lineHeight: 1.6, color: C.muted }}><b style={{ color: C.goldSoft }}>Ucapkan:</b> {d.say}</p>
+              </article>
+            ))}
+          </div>
+        </section>
         {sections.map(({ id, g, slides }) => (
           <section key={id} className="mb-10" data-naskah-section={id}>
             <div className="flex items-baseline justify-between gap-3 flex-wrap mb-3">
