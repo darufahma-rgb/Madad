@@ -47,6 +47,7 @@ const memberToSb = (member) => {
   if (member.member_type !== undefined) row.member_type = member.member_type;
   if (member.tier        !== undefined) row.tier        = member.tier;
   if (member.email       !== undefined) row.email       = member.email ? member.email.trim().toLowerCase() : null;
+  if (member.free_started_at !== undefined) row.free_started_at = member.free_started_at;
   if (member.unlinkGoogle)               row.auth_user_id = null;
   return row;
 };
@@ -2586,19 +2587,22 @@ const GenerateModal = ({ open, onClose, members, onAdd }) => {
   const [name, setName] = useState("");
   const [whatsapp, setWhatsapp] = useState("+20");
   const [email, setEmail] = useState("");
+  const [kind, setKind] = useState('free');   // free = akun gratis (untuk kupon diskon) | member = Library dan/atau token dari admin
   const [tokens, setTokens] = useState(35000);
   const [library, setLibrary] = useState(true);
+  const [couponLink, setCouponLink] = useState('');
   const [created, setCreated] = useState(null); // { code, pin?, pinExpiresAt? }
   const [submitting, setSubmitting] = useState(false);
   const toast = useToast();
 
   useEffect(() => {
-    if (open) { setName(""); setWhatsapp("+20"); setEmail(""); setTokens(35000); setLibrary(true); setCreated(null); setSubmitting(false); }
+    if (open) { setName(""); setWhatsapp("+20"); setEmail(""); setKind("free"); setTokens(35000); setLibrary(true); setCouponLink(""); setCreated(null); setSubmitting(false); }
   }, [open]);
 
   const submit = async (e) => {
     e?.preventDefault();
     if (!name.trim() || submitting) return;
+    if (kind === 'free' && !/^\S+@\S+\.\S+$/.test(email.trim())) { toast.push('Akun gratis butuh email Google supaya bisa masuk dan menerima kupon.'); return; }
     setSubmitting(true);
     try {
       const existing = (members || []).map(m => m.code);
@@ -2608,15 +2612,18 @@ const GenerateModal = ({ open, onClose, members, onAdd }) => {
         status: "active",
         expiresAt: "2099-12-31",
         email: email.trim(),
+        ...(kind === 'free' ? { tier: "free", free_started_at: new Date().toISOString() } : {}),
       };
       const added = await adminAddMember(newMember);
       // Tidak ada masa berlaku lagi: akses = Library (selamanya) dan/atau saldo token yang diberikan di sini.
-      if (library || tokens > 0) {
+      if (kind === 'member' && (library || tokens > 0)) {
         try { await adminMembersAPI('grant-access', null, null, { target: added.code, library, tokens: tokens > 0 ? tokens : null, kind: 'hadiah', note: 'member baru dari admin' }); }
         catch (err) { toast.push("Member dibuat, tapi pemberian akses gagal: " + err.message); }
       }
       // Tanpa email Google, member perlu PIN aktivasi untuk menghubungkan akunnya.
       const pinResult = email.trim() ? null : await adminGeneratePin(added.code);
+      // Akun gratis: tautan kupon langsung disiapkan supaya bisa dikirim bersama pesan masuk.
+      if (kind === 'free') { try { setCouponLink((await adminMembersAPI('coupon-link', added.code)).link); } catch {} }
       setCreated({ code: added.code, pin: pinResult?.pin, pinExpiresAt: pinResult?.expiresAt });
       onAdd && onAdd(added);
     } catch (err) {
@@ -2630,6 +2637,9 @@ const GenerateModal = ({ open, onClose, members, onAdd }) => {
     const loginSteps = created.pin
       ? pinSteps(created.pin, created.pinExpiresAt)
       : "Cara masuk:\n1️⃣ Buka https://talqeeh.id → tombol *Masuk* (pojok kanan atas) → *Masuk dengan Google*\n2️⃣ Pilih akun Google *" + email.trim().toLowerCase() + "* — akses langsung aktif, tanpa PIN.";
+    if (kind === 'free') {
+      return "Assalamu'alaikum, " + name + "! 👋\n\nAkun Talqeeh kamu sudah disiapkan dan ada harga khusus Paket Imtihan Rp149.000 (normalnya Rp199.000).\n\nCara pakai:\n1️⃣ Buka tautan ini di Chrome atau Safari:\n" + (couponLink || "https://talqeeh.id") + "\n2️⃣ Masuk dengan Google memakai email *" + email.trim().toLowerCase() + "*\n3️⃣ Kuponnya terpasang otomatis dan kamu dibawa ke halaman bayar.\n\n⏰ Kupon berlaku 24 jam sejak tautan dibuka, jadi buka saat siap bayar." + WA_FOOTER;
+    }
     return "Assalamu'alaikum, " + name + "! 👋\n\nSelamat datang di Talqeeh — Panduan belajar efektif Materi Al-Azhar dengan AI.\n\nKeanggotaan kamu sudah aktif.\n\n" +
       loginSteps +
       "\n\n📖 Panduan Lengkap\nhttps://app.notion.com/p/Talqeeh-Guide-36fb668bda20804294c9d29c6c4ca050" +
@@ -2669,18 +2679,34 @@ const GenerateModal = ({ open, onClose, members, onAdd }) => {
               <div className="text-[11px] text-ink-soft mt-1">Kalau diisi, member cukup login Google dengan email ini. Kalau kosong, sistem membuat PIN aktivasi untuk dikirim via WA.</div>
             </div>
             <div>
-              <label className="text-xs uppercase tracking-wider text-ink-muted mb-1.5 block">Token awal</label>
-              <div className="flex gap-2">
-                {[0, 35000, 75000, 110000].map(d => (
-                  <button key={d} type="button" onClick={() => setTokens(d)}
-                    className={`flex-1 py-2 rounded-xl text-sm font-medium border transition-colors ${tokens === d ? "text-white border-transparent" : "bg-white/5 text-ink-muted border-white/8 hover:bg-white/10"}`}
-                    style={tokens === d ? {background:"rgba(62,207,142,0.85)"} : {}}>
-                    {d ? d.toLocaleString("id-ID") : "Tanpa"}
+              <label className="text-xs uppercase tracking-wider text-ink-muted mb-1.5 block">Jenis akun</label>
+              <div className="grid grid-cols-2 gap-2 mb-3">
+                {[['free', 'Akun gratis', 'untuk kupon diskon Rp149.000'], ['member', 'Member dari admin', 'Library dan/atau token gratis']].map(([id, label, sub]) => (
+                  <button key={id} type="button" onClick={() => setKind(id)} data-kind={id}
+                    className={`text-left rounded-xl border px-3 py-2.5 ${kind === id ? "text-white border-transparent" : "bg-white/5 text-ink-muted border-white/8 hover:bg-white/10"}`}
+                    style={kind === id ? {background:"rgba(62,207,142,0.85)"} : {}}>
+                    <span className="block text-sm font-semibold">{label}</span><span className="block text-[11px] opacity-80">{sub}</span>
                   </button>
                 ))}
               </div>
-              <label className="flex items-center gap-2 text-sm text-ink-muted mt-3"><input type="checkbox" checked={library} onChange={e => setLibrary(e.target.checked)} className="accent-emerald-500"/> Buka Library (selamanya)</label>
-              <div className="text-[11px] text-ink-soft mt-1">Tidak ada masa berlaku; token tidak hangus.</div>
+              {kind === 'free' ? (
+                <div className="text-[11px] text-ink-soft">Tanpa Library dan tanpa token. Email Google wajib. Setelah dibuat, pesan WA berisi tautan kupon yang langsung memasang harga Rp149.000 (berlaku 24 jam sejak tautan dibuka).</div>
+              ) : (
+                <>
+                  <label className="text-xs uppercase tracking-wider text-ink-muted mb-1.5 block">Token awal</label>
+                  <div className="flex gap-2">
+                    {[0, 35000, 75000, 110000].map(d => (
+                      <button key={d} type="button" onClick={() => setTokens(d)}
+                        className={`flex-1 py-2 rounded-xl text-sm font-medium border transition-colors ${tokens === d ? "text-white border-transparent" : "bg-white/5 text-ink-muted border-white/8 hover:bg-white/10"}`}
+                        style={tokens === d ? {background:"rgba(62,207,142,0.85)"} : {}}>
+                        {d ? d.toLocaleString("id-ID") : "Tanpa"}
+                      </button>
+                    ))}
+                  </div>
+                  <label className="flex items-center gap-2 text-sm text-ink-muted mt-3"><input type="checkbox" checked={library} onChange={e => setLibrary(e.target.checked)} className="accent-emerald-500"/> Buka Library (selamanya)</label>
+                  <div className="text-[11px] text-ink-soft mt-1">Tidak ada masa berlaku; token tidak hangus.</div>
+                </>
+              )}
             </div>
             <button type="submit" disabled={!name.trim() || submitting} className={`btn btn-primary w-full ${!name.trim() || submitting ? "opacity-50 cursor-not-allowed" : ""}`}>
               {submitting ? (
@@ -2703,7 +2729,15 @@ const GenerateModal = ({ open, onClose, members, onAdd }) => {
               </>
             ) : (
               <div className="card-glass-strong p-5 mb-5 text-sm text-ink-muted">
-                Member bisa langsung login Google dengan <span className="text-ink">{email.trim().toLowerCase()}</span> — tanpa PIN.
+                {kind === 'free' ? (
+                  <>
+                    Akun gratis untuk <span className="text-ink">{email.trim().toLowerCase()}</span> sudah dibuat, tanpa Library dan tanpa token.
+                    <div className="text-xs text-ink-muted mt-2 break-all select-all" data-coupon-link-text>{couponLink || 'Tautan kupon gagal dibuat. Buka titik tiga akun ini lalu pilih Salin tautan kupon.'}</div>
+                    <div className="text-[11px] text-ink-soft mt-1">Pesan WA di bawah sudah memuat tautan kupon ini. Kupon 24 jam baru mulai saat tautan dibuka.</div>
+                  </>
+                ) : (
+                  <>Member bisa langsung login Google dengan <span className="text-ink">{email.trim().toLowerCase()}</span> — tanpa PIN.</>
+                )}
                 <div className="text-[11px] text-ink-soft mt-1">Kode internal {created.code}</div>
               </div>
             )}
