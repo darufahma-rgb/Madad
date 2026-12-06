@@ -99,6 +99,34 @@ const isFree = (r) => r.status === 'paid' && r.paid_via === 'gratis';
 const payLabel = (r) => isFree(r) ? 'KURSI GRATIS' : (r.status === 'paid' ? (r.currency === 'EGP' ? 'Lunas · Pound' : 'Lunas') : (r.currency === 'EGP' ? 'Belum lunas · Pound' : 'Belum lunas'));
 const VIA = { webhook: 'Mayar', status_check: 'Mayar', admin: 'ditandai admin', gratis: 'kursi gratis' };
 
+// Tombol salin: Clipboard API, dan cadangan lewat textarea sementara untuk browser/app yang menolaknya.
+const CopyBtn = ({ value, label }) => {
+  const [ok, setOk] = useState(false);
+  const copy = async (e) => {
+    e.stopPropagation();
+    const text = String(value || '');
+    let done = false;
+    try { await navigator.clipboard.writeText(text); done = true; } catch {}
+    if (!done) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); done = document.execCommand('copy'); ta.remove();
+      } catch {}
+    }
+    if (done) { setOk(true); setTimeout(() => setOk(false), 1600); }
+    else window.prompt('Salin manual:', text);
+  };
+  return (
+    <button type="button" onClick={copy} aria-label={`Salin ${label}`} data-panitia-copy
+      className={`ml-2 text-xs font-semibold rounded-lg border px-2.5 py-1 align-middle ${ok ? 'border-emerald-400/60 text-emerald-200 bg-emerald-500/15' : 'border-white/15 text-ink-muted hover:text-ink'}`}>
+      {ok ? 'Tersalin ✓' : 'Salin'}
+    </button>
+  );
+};
+
+const initials = (name) => String(name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+
 const PanitiaCheckin = ({ pin, first }) => {
   const [data, setData] = useState(first || null);
   const [q, setQ] = useState('');
@@ -113,66 +141,95 @@ const PanitiaCheckin = ({ pin, first }) => {
     else setErr('Gagal memuat daftar peserta.');
   };
   useEffect(() => { if (!first) load(); }, []);
+  const patchRow = (id, patch) => setData(x => { const rows = x.rows.map(y => (y.id === id ? { ...y, ...patch } : y)); return { ...x, rows, attended: rows.filter(y => y.attended_at).length }; });
   const toggle = async (r) => {
     setBusyId(r.id); setErr('');
     const d = await panitiaCall('panitia-attend', { pin, id: r.id, attended: !r.attended_at }).catch(() => null);
-    if (d?.ok) setData(x => { const rows = x.rows.map(y => (y.id === r.id ? { ...y, attended_at: d.attended_at } : y)); return { ...x, rows, attended: rows.filter(y => y.attended_at).length }; });
+    if (d?.ok) patchRow(r.id, { attended_at: d.attended_at });
+    else setErr(d?.error || 'Gagal menyimpan. Coba lagi.');
+    setBusyId(null);
+  };
+  const setFree = async (r, free) => {
+    const ask = free ? `Jadikan ${r.name} KURSI GRATIS? Tercatat lunas tanpa pemasukan dan memakai 1 kursi dari kuota.` : `Batalkan kursi gratis ${r.name}? Statusnya kembali ke belum lunas.`;
+    if (!window.confirm(ask)) return;
+    setBusyId(r.id); setErr('');
+    const d = await panitiaCall('panitia-free', { pin, id: r.id, attended: free }).catch(() => null);
+    if (d?.ok) patchRow(r.id, { status: d.status, paid_via: d.paid_via, paid_at: d.paid_at });
     else setErr(d?.error || 'Gagal menyimpan. Coba lagi.');
     setBusyId(null);
   };
   const all = data?.rows || [];
   const here = all.filter(r => r.attended_at).length;
+  const nFree = all.filter(isFree).length;
+  const nPaid = all.filter(r => r.status === 'paid' && !isFree(r)).length;
+  const nUnpaid = all.filter(r => r.status !== 'paid').length;
   const k = q.trim().toLowerCase();
   const rows = all.filter(r => (filter === 'all' || (filter === 'here' ? r.attended_at : !r.attended_at))
     && (!k || `${r.name} ${r.email} ${r.whatsapp}`.toLowerCase().includes(k)));
   const pct = all.length ? Math.round(here / all.length * 100) : 0;
   return (
-    <section className="mb-10" data-panitia-checkin>
-      <h2 className="font-display text-2xl font-semibold text-ink mb-3">Check-in peserta</h2>
+    <section className="mb-12" data-panitia-checkin>
+      <h2 className="font-display text-2xl lg:text-3xl font-semibold text-ink mb-4">Check-in peserta</h2>
       {!data && !err && <div className="text-sm text-ink-muted">Memuat peserta…</div>}
-      {err && <div className="text-sm text-rose-300 mb-2" role="alert">{err}</div>}
+      {err && <div className="text-sm text-rose-300 mb-3" role="alert">{err}</div>}
       {data && !data.ready && <div className="text-sm text-amber-300">Data pendaftaran belum siap. Kabari Bang Daru.</div>}
       {data?.ready && !data.attendance && <div className="text-sm text-amber-300 mb-3">Fitur check-in belum aktif di database (migrations/event_attendance.sql belum dijalankan). Kabari Bang Daru.</div>}
       {data?.ready && (
-        <>
-          <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 mb-3">
-            <div className="flex items-end justify-between gap-3">
-              <div><span className="font-display text-5xl font-semibold text-emerald-300 num" data-panitia-here>{here}</span><span className="text-2xl text-ink-muted num"> / {all.length}</span><div className="text-sm text-ink-muted mt-1">pendaftar sudah hadir</div></div>
-              <div className="text-right text-sm text-ink-muted"><div className="num text-xl text-ink">{pct}%</div><div>{all.length - here} belum hadir</div></div>
+        <div className="lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-8 lg:items-start">
+          {/* Panel kiri (laptop): ringkasan, filter, pencarian. Menempel saat halaman digulir. */}
+          <aside className="lg:sticky lg:top-20 space-y-3 mb-4 lg:mb-0">
+            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5">
+              <div className="flex items-end justify-between gap-3">
+                <div><span className="font-display text-6xl font-semibold text-emerald-300 num leading-none" data-panitia-here>{here}</span><span className="text-3xl text-ink-muted num"> / {all.length}</span><div className="text-sm text-ink-muted mt-2">pendaftar sudah hadir</div></div>
+                <div className="text-right"><div className="num text-2xl text-ink">{pct}%</div><div className="text-sm text-ink-muted">{all.length - here} belum</div></div>
+              </div>
+              <div className="h-2.5 rounded-full bg-white/10 mt-4 overflow-hidden"><div className="h-full bg-emerald-400 transition-all" style={{ width: `${pct}%` }}/></div>
             </div>
-            <div className="h-2 rounded-full bg-white/10 mt-3 overflow-hidden"><div className="h-full bg-emerald-400 transition-all" style={{ width: `${pct}%` }}/></div>
-          </div>
-          <div className="grid grid-cols-3 gap-2 mb-3">
-            {[['all', `Semua (${all.length})`], ['pending', `Belum hadir (${all.length - here})`], ['here', `Hadir (${here})`]].map(([id, label]) => (
-              <button key={id} onClick={() => setFilter(id)} className={`py-2.5 rounded-xl text-sm font-semibold border ${filter === id ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'border-white/12 text-ink-muted'}`}>{label}</button>
-            ))}
-          </div>
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Cari nama, email, atau nomor WA" className="w-full text-base bg-white/5 border border-white/10 rounded-xl px-4 py-3.5 text-ink outline-none mb-3"/>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+            <div className="grid grid-cols-3 gap-2 text-center text-xs">
+              <div className="rounded-xl border border-white/10 bg-white/[0.03] py-2.5"><div className="num text-lg font-semibold text-ink">{nPaid}</div><div className="text-ink-soft">Lunas</div></div>
+              <div className="rounded-xl border border-yellow-300/30 bg-yellow-400/10 py-2.5"><div className="num text-lg font-semibold text-yellow-200">{nFree}</div><div className="text-ink-soft">Kursi gratis</div></div>
+              <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 py-2.5"><div className="num text-lg font-semibold text-amber-200">{nUnpaid}</div><div className="text-ink-soft">Belum lunas</div></div>
+            </div>
+            <div className="grid grid-cols-3 lg:grid-cols-1 gap-2">
+              {[['all', 'Semua', all.length], ['pending', 'Belum hadir', all.length - here], ['here', 'Sudah hadir', here]].map(([id, label, n]) => (
+                <button key={id} onClick={() => setFilter(id)} className={`py-2.5 lg:py-3 lg:px-4 rounded-xl text-sm font-semibold border lg:flex lg:justify-between ${filter === id ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'border-white/12 text-ink-muted hover:text-ink'}`}><span>{label}</span><span className="num ml-1 lg:ml-0">({n})</span></button>
+              ))}
+            </div>
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Cari nama, email, atau nomor WA" className="w-full text-base bg-white/5 border border-white/10 rounded-xl px-4 py-3.5 text-ink outline-none"/>
+            <p className="hidden lg:block text-xs text-ink-soft leading-relaxed">Menandai hadir tidak mengubah status bayar. Pelunasan ditandai di admin Talqeeh (tab Peserta Workshop). Kursi gratis bisa ditandai langsung di kartu peserta.</p>
+          </aside>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start lg:items-stretch">
             {rows.map(r => {
-              const on = !!r.attended_at, isOpen = open === r.id, paid = r.status === 'paid';
+              const on = !!r.attended_at, isOpen = open === r.id, paid = r.status === 'paid', free = isFree(r);
               return (
-                <div key={r.id} className={`rounded-2xl border overflow-hidden ${on ? 'border-emerald-500/40 bg-emerald-500/[0.07]' : 'border-white/10 bg-white/[0.03]'}`} data-panitia-person>
-                  <button onClick={() => setOpen(isOpen ? null : r.id)} className="block w-full text-left px-4 pt-4 pb-3" aria-expanded={isOpen}>
-                    <span className="block text-lg font-semibold text-ink leading-tight break-words">{r.name}</span>
-                    <span className="mt-2 flex flex-wrap items-center gap-1.5">
-                      <span className={`text-xs font-semibold rounded-full px-2.5 py-0.5 border ${isFree(r) ? 'border-yellow-300/70 text-yellow-200 bg-yellow-400/15' : paid ? 'border-emerald-400/40 text-emerald-200 bg-emerald-500/10' : 'border-amber-400/50 text-amber-200 bg-amber-500/10'}`} data-panitia-pay>{isFree(r) ? '★ ' : ''}{payLabel(r)}</span>
-                      {on && <span className="text-xs text-emerald-300">hadir {new Date(r.attended_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>}
+                <div key={r.id} className={`rounded-2xl border overflow-hidden flex flex-col ${on ? 'border-emerald-500/40 bg-emerald-500/[0.07]' : free ? 'border-yellow-300/30 bg-yellow-400/[0.04]' : 'border-white/10 bg-white/[0.03]'}`} data-panitia-person>
+                  <button onClick={() => setOpen(isOpen ? null : r.id)} className="flex items-start gap-3.5 w-full text-left px-4 lg:px-5 pt-4 lg:pt-5 pb-3" aria-expanded={isOpen}>
+                    <span className={`flex-shrink-0 w-11 h-11 lg:w-14 lg:h-14 rounded-full flex items-center justify-center font-display font-semibold text-base lg:text-xl ${on ? 'bg-emerald-400 text-[#06140d]' : 'bg-white/10 text-ink'}`} aria-hidden="true">{initials(r.name)}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-lg lg:text-xl font-semibold text-ink leading-tight break-words">{r.name}</span>
+                      <span className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span className={`text-xs lg:text-sm font-semibold rounded-full px-2.5 py-0.5 border ${free ? 'border-yellow-300/70 text-yellow-200 bg-yellow-400/15' : paid ? 'border-emerald-400/40 text-emerald-200 bg-emerald-500/10' : 'border-amber-400/50 text-amber-200 bg-amber-500/10'}`} data-panitia-pay>{free ? '★ ' : ''}{payLabel(r)}</span>
+                        {on && <span className="text-xs lg:text-sm text-emerald-300">hadir {new Date(r.attended_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>}
+                      </span>
+                      <span className="lg:hidden block text-xs text-ink-soft mt-2">{isOpen ? 'tutup detail ▲' : 'lihat detail ▼'}</span>
                     </span>
-                    <span className="block text-xs text-ink-soft mt-2">{isOpen ? 'tutup detail ▲' : 'lihat detail ▼'}</span>
                   </button>
-                  {isOpen && (
-                    <dl className="px-4 pb-3 pt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm border-t border-white/8" data-panitia-detail>
-                      <dt className="text-ink-soft">WhatsApp</dt><dd className="text-ink break-all"><a href={`https://wa.me/${String(r.whatsapp || '').replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline">{r.whatsapp}</a></dd>
-                      <dt className="text-ink-soft">Email</dt><dd className="text-ink break-all">{r.email}</dd>
-                      <dt className="text-ink-soft">Bayar</dt><dd className="text-ink">{isFree(r) ? 'Kursi gratis, tidak perlu membayar.' : `${money(r)} ${r.currency === 'EGP' ? '(Pound Mesir, bayar ke panitia)' : '(Rupiah, lewat Mayar)'}`}</dd>
-                      <dt className="text-ink-soft">Status</dt><dd className={paid ? 'text-emerald-300' : 'text-amber-300'}>{isFree(r) ? `Kursi gratis · dicatat ${dt(r.paid_at)}` : paid ? `Lunas · ${VIA[r.paid_via] || '-'} · ${dt(r.paid_at)}` : 'Belum lunas. Tagih di tempat, lalu minta Bang Daru menandai lunas di admin.'}</dd>
-                      <dt className="text-ink-soft">Mendaftar</dt><dd className="text-ink">{dt(r.created_at)}</dd>
-                      {r.note && <><dt className="text-ink-soft">Catatan</dt><dd className="text-ink break-words">{r.note}</dd></>}
-                    </dl>
-                  )}
+                  <dl className={`${isOpen ? 'grid' : 'hidden'} lg:grid px-4 lg:px-5 pb-4 pt-3 grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm lg:text-[15px] border-t border-white/8`} data-panitia-detail>
+                    <dt className="text-ink-soft">WhatsApp</dt><dd className="text-ink break-all"><a href={`https://wa.me/${String(r.whatsapp || '').replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline">{r.whatsapp}</a><CopyBtn value={r.whatsapp} label="nomor WhatsApp"/></dd>
+                    <dt className="text-ink-soft">Email</dt><dd className="text-ink break-all">{r.email}<CopyBtn value={r.email} label="email"/></dd>
+                    <dt className="text-ink-soft">Bayar</dt><dd className="text-ink">{free ? 'Kursi gratis, tidak perlu membayar.' : `${money(r)} ${r.currency === 'EGP' ? '(Pound Mesir, bayar ke panitia)' : '(Rupiah, lewat Mayar)'}`}</dd>
+                    <dt className="text-ink-soft">Status</dt><dd className={paid ? 'text-emerald-300' : 'text-amber-300'}>{free ? `Kursi gratis · dicatat ${dt(r.paid_at)}` : paid ? `Lunas · ${VIA[r.paid_via] || '-'} · ${dt(r.paid_at)}` : 'Belum lunas. Tagih di tempat, lalu minta Bang Daru menandai lunas di admin.'}</dd>
+                    <dt className="text-ink-soft">Mendaftar</dt><dd className="text-ink">{dt(r.created_at)}</dd>
+                    {r.note && <><dt className="text-ink-soft">Catatan</dt><dd className="text-ink break-words">{r.note}</dd></>}
+                  </dl>
+                  <div className="px-4 lg:px-5 pb-3 mt-auto">
+                    <button disabled={busyId === r.id} onClick={() => setFree(r, !free)} className={`w-full rounded-xl border py-2 text-sm font-semibold disabled:opacity-50 ${free ? 'border-white/15 text-ink-muted hover:text-ink' : 'border-yellow-300/40 text-yellow-200 hover:bg-yellow-400/10'}`} data-panitia-free>
+                      {free ? 'Batalkan kursi gratis' : '★ Jadikan kursi gratis'}
+                    </button>
+                  </div>
                   <button disabled={busyId === r.id || !data.attendance} onClick={() => toggle(r)} aria-pressed={on} aria-label={on ? `Batalkan hadir ${r.name}` : `Tandai hadir ${r.name}`}
-                    className={`block w-full py-3.5 text-base font-bold border-t disabled:opacity-50 ${on ? 'bg-emerald-400 text-[#06140d] border-emerald-300' : 'bg-white/[0.05] text-ink border-white/10 hover:bg-white/10'}`}>
+                    className={`block w-full py-4 text-base lg:text-lg font-bold border-t disabled:opacity-50 ${on ? 'bg-emerald-400 text-[#06140d] border-emerald-300' : 'bg-white/[0.05] text-ink border-white/10 hover:bg-white/10'}`}>
                     {on ? '✓ Hadir' : 'Tandai hadir'}
                   </button>
                 </div>
@@ -180,8 +237,7 @@ const PanitiaCheckin = ({ pin, first }) => {
             })}
             {!rows.length && <div className="sm:col-span-2 rounded-2xl border border-white/10 px-4 py-6 text-center text-ink-muted">{all.length ? 'Tidak ada nama yang cocok.' : 'Belum ada pendaftar.'}</div>}
           </div>
-          <p className="text-xs text-ink-soft mt-3">Semua pendaftar yang tidak batal tampil di sini. Menandai hadir tidak mengubah status bayar; pelunasan ditandai di admin Talqeeh (tab Peserta Workshop).</p>
-        </>
+        </div>
       )}
     </section>
   );
@@ -207,12 +263,12 @@ const PanitiaPage = () => {
 
   return (
     <div className="container-x py-8 md:py-12" data-panitia>
-      <div className="max-w-3xl mx-auto">
+      <div className="max-w-7xl mx-auto">
         <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-2">Khusus panitia</div>
-        <h1 className="font-display text-3xl md:text-4xl font-semibold text-ink mb-2">Daftar periksa panitia</h1>
-        <p className="text-ink-muted mb-6">Workshop “Menuju Imtihan: Belajar Efektif dengan AI”. Centangan tersimpan di perangkatmu sendiri dan tidak dibagikan ke panitia lain.</p>
+        <h1 className="font-display text-3xl md:text-4xl font-semibold text-ink mb-2">Panitia workshop</h1>
+        <p className="text-ink-muted mb-6 max-w-3xl">Workshop “Menuju Imtihan: Belajar Efektif dengan AI”. Centangan tersimpan di perangkatmu sendiri dan tidak dibagikan ke panitia lain.</p>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 mb-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5 mb-8">
           {PANITIA_FACTS.map(([k, v]) => (
             <div key={k} className="rounded-xl bg-white/[0.04] border border-white/8 px-3.5 py-2.5 min-w-0">
               <div className="text-[11px] uppercase tracking-wider text-ink-soft">{k}</div>
@@ -223,6 +279,8 @@ const PanitiaPage = () => {
 
         <PanitiaCheckin pin={pin}/>
 
+        <div className="max-w-3xl mx-auto">
+        <h2 className="font-display text-2xl font-semibold text-ink mb-2">Daftar periksa</h2>
         <div className="sticky top-14 z-20 -mx-1 px-1 py-3 mb-2 backdrop-blur" style={{ background: 'var(--bg-0, rgba(12,12,12,0.92))' }}>
           <div className="flex items-baseline justify-between text-sm text-ink-muted">
             <span><b className="text-ink num">{done}</b> dari <b className="text-ink num">{all.length}</b> selesai</span>
@@ -269,6 +327,7 @@ const PanitiaPage = () => {
         <p className="mt-8 rounded-xl border border-white/10 border-l-4 border-l-gold-400 bg-white/[0.03] px-4 py-3 text-sm text-ink-muted">
           <b className="text-ink">Catatan.</b> “Wajib dicek” berarti hal yang hanya bisa dipastikan lewat admin Talqeeh, Supabase, atau Mayar. Kalau ada yang gagal, hubungi Bang Daru sebelum acara, bukan saat acara.
         </p>
+        </div>
       </div>
     </div>
   );

@@ -17,7 +17,7 @@ import { getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
 import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
-import { workshopInfo, registerWorkshop, getMyRegistration, refreshRegistration, publicRegistration, grantPracticeTokens, listCheckin, setAttendance } from './_lib/workshop.js';
+import { workshopInfo, registerWorkshop, getMyRegistration, refreshRegistration, publicRegistration, grantPracticeTokens, listCheckin, setAttendance, setRegistrationStatus } from './_lib/workshop.js';
 import crypto from 'crypto';
 import { hitungBerbayar } from './_lib/mawaris.js';
 
@@ -54,6 +54,12 @@ async function handlePanitia(req, res, action) {
   if (!panitiaPinOk(pin)) {
     fails.push(now); panitiaFails.set(ip, fails);
     return res.status(200).json({ ok: false, status: 'wrong_pin' });
+  }
+  if (action === 'panitia-free') {
+    // Kursi gratis (undangan/sponsor): lunas tanpa pemasukan. free=false hanya membatalkan kursi gratis (kembali ke belum bayar).
+    const free = !!attended;
+    const out = await setRegistrationStatus(id, free ? 'paid' : 'pending', undefined, free);
+    return res.status(200).json(out.ok ? { ok: true, status: out.row.status, paid_via: out.row.paid_via, paid_at: out.row.paid_at } : { ok: false, status: 'error', error: out.error });
   }
   if (action === 'panitia-attend') {
     const out = await setAttendance(id, !!attended);
@@ -673,7 +679,7 @@ export default async function handler(req, res) {
     if (action === 'partner-info') return await handlePartnerInfo(req, res);
     if (action === 'affiliate-info') return await handleAffiliateInfo(req, res);
     if (action === 'event-info') return await handleEventInfo(res);
-    if (action === 'panitia-list' || action === 'panitia-attend') return await handlePanitia(req, res, action);
+    if (action === 'panitia-list' || action === 'panitia-attend' || action === 'panitia-free') return await handlePanitia(req, res, action);
     const user = await getAuthUser(req);
     if (!user) return res.status(401).json({ ok: false, status: 'unauthenticated' });
 
