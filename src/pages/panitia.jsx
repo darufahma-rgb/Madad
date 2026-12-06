@@ -30,8 +30,9 @@ const PANITIA_GROUPS = [
   ]},
   { id: 'acara', title: 'Selama acara', when: '14.00–17.00', items: [
     ['14.00 · Pembuka', 'Buka talqeeh.id/event-imtihan/pembuka.'],
-    ['14.10 · Sesi 1, AI untuk Persiapan Imtihan', '30 menit. /event-imtihan/sesi-1.'],
-    ['14.40 · Sesi 2, Strategi Belajar Efektif dengan AI', '30 menit. /event-imtihan/sesi-2. Lima prompt siap salin ada di sesi ini.'],
+    ['14.10 · Pengantar: cara kerja AI (Fairuz)', '10 menit. /event-imtihan/pengantar-ai.'],
+    ['14.20 · Sesi 1, AI untuk Persiapan Imtihan', '25 menit. /event-imtihan/sesi-1.'],
+    ['14.45 · Sesi 2, Strategi Belajar Efektif dengan AI', '25 menit. /event-imtihan/sesi-2. Lima prompt siap salin ada di sesi ini.'],
     ['15.10 · Sesi 3, Praktik Langsung Talqeeh.id', '70 menit, bagian terpanjang. /event-imtihan/sesi-3. Peragakan dulu di layar, baru peserta mengikuti.'],
     ['Panitia pendamping berkeliling selama praktik', 'Bantu peserta yang gagal login, kehabisan token, atau PDF-nya tidak terbaca. Catat setiap kendala.'],
     ['16.20 · Sesi 4, Simulasi dan Evaluasi', '25 menit. /event-imtihan/sesi-4.'],

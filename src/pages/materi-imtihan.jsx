@@ -5,6 +5,8 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
    Desain mengikuti landing page Talqeeh (gelap, zamrud, emas, kartu kaca).
    Nama peneliti dan tahun pada slide riset ditulis dari ingatan penyusun; cek ke sumbernya sebelum dikutip resmi. */
 
+// Pemateri kedua (pengantar cara kerja AI). Ganti dengan nama lengkap dan gelarnya kalau mau.
+const SPEAKER2 = 'Fairuz';
 const MI_KEY = 'talqeeh_materi_imtihan_slide';
 /* Bahasa visual mengikuti landing page Talqeeh: latar hampir hitam, DM Sans tebal, aksen zamrud dan emas, kartu kaca
    bergaris tipis, pola bintang delapan di latar. */
@@ -205,10 +207,15 @@ const RecallTest = () => {
 
 /* Naskah ucapan per slide: kalimat yang bisa dibaca pemateri apa adanya, atau dipakai sebagai kerangka. Dibaca di panel Naskah (tombol C) dan di halaman /event-imtihan/naskah. */
 const NASKAH = {
-  'cover': "Assalamu'alaikum warahmatullahi wabarakatuh. Alhamdulillah kita bisa berkumpul sore ini. Saya Daru dari Talqeeh dan AIGYPT, bersama HPIM Mesir yang menyelenggarakan. Tiga jam ke depan kita tidak membahas AI yang canggih-canggih. Kita bahas satu hal: bagaimana kalian belajar muqarrar dengan lebih efektif, dengan AI sebagai alat bantunya. Janji saya, malam ini setiap orang pulang membawa cara belajar yang bisa langsung dipakai.",
+  'cover': "Assalamu'alaikum warahmatullahi wabarakatuh. Alhamdulillah kita bisa berkumpul sore ini. Saya Daru dari Talqeeh dan AIGYPT, bersama Fairuz, dan HPIM Mesir yang menyelenggarakan. Tiga jam ke depan kita tidak membahas AI yang canggih-canggih. Kita bahas satu hal: bagaimana kalian belajar muqarrar dengan lebih efektif, dengan AI sebagai alat bantunya. Janji kami, malam ini setiap orang pulang membawa cara belajar yang bisa langsung dipakai.",
   'resah': "Mari mulai dari yang paling nyata. Muqarrar ratusan halaman, imtihan tinggal beberapa pekan. Angkat tangan: siapa yang sudah membaca satu bab berkali-kali tetapi tetap tidak menempel? (jeda, biarkan tertawa) Tenang, itu bukan karena kalian kurang pintar. Sebentar lagi kita lihat kenapa itu terjadi.",
   'masalah': "Sebelum masuk materi, saya mau tahu apa yang paling menyulitkan kalian. Saya bacakan enam hal, angkat tangan untuk yang paling kalian rasakan. Satu, muqarrar terlalu tebal dan bingung mulai dari mana. Dua, dosen bicara terlalu cepat atau memakai ‘ammiyah. Tiga, kalimat Arab yang ruwet, i'rabnya tidak ketemu. Empat, tidak ada yang menguji, jadi tidak tahu sudah siap atau belum. Lima, waktu mepet dan ringkasan belum ada. Enam, cepat lupa dan catatan berserakan. (hitung kasar mana yang paling banyak) Simpan angka itu. Sebentar lagi kita lihat jawabannya, dan sebagian akan kalian coba sendiri hari ini.",
-  'agenda': "Ini gambaran tiga jam kita. Sesi pertama dan kedua teori, masing-masing sekitar setengah jam. Bagian terpanjang adalah praktik, lebih dari satu jam, dengan bab muqarrar kalian sendiri. Karena itu mulai sekarang siapkan satu bab yang akan diujikan, boleh PDF, foto halaman kitab, atau catatan. Setelah praktik kita simulasi, lalu tutup dengan tanya jawab.",
+  'agenda': "Ini gambaran tiga jam kita. Mulai dari sepuluh menit pengantar cara kerja AI oleh Fairuz, lalu sesi pertama dan kedua teori, masing-masing sekitar dua puluh lima menit. Bagian terpanjang adalah praktik, lebih dari satu jam, dengan bab muqarrar kalian sendiri. Karena itu mulai sekarang siapkan satu bab yang akan diujikan, boleh PDF, foto halaman kitab, atau catatan. Setelah praktik kita simulasi, lalu tutup dengan tanya jawab. Sebelum masuk ke cara belajar, saya persilakan Fairuz mengenalkan dulu bagaimana AI bekerja.",
+  'ai-apa': "Sebelum kita bicara cara belajar, saya mau mengenalkan dulu bagaimana AI sebenarnya bekerja, karena itu menentukan cara kita memakainya. Kesalahpahaman pertama: banyak yang mengira AI seperti mesin pencari atau orang yang paham. Bukan. AI bahasa itu penyusun kata. Ia menebak kata berikutnya yang paling masuk akal, berdasarkan pola dari teks yang sangat banyak.",
+  'ai-cara': "Secara sederhana ada tiga langkah. Pertama, ia belajar dari teks yang sangat banyak dan mengenali pola bahasa; ia tidak menghafal kitab halaman per halaman. Kedua, ia dilatih agar membantu, supaya jawabannya sopan, runtut, dan sesuai permintaan. Ketiga, saat kita bertanya, ia menyusun jawaban sepotong demi sepotong, memilih kata yang paling mungkin. Itu saja gambaran besarnya; tidak perlu lebih teknis dari ini.",
+  'ai-salah': "Karena cara kerjanya begitu, ada tiga hal yang perlu kalian tahu. Satu, ia menyusun, bukan memeriksa: yang ia kejar adalah jawaban yang masuk akal, bukan yang sudah diverifikasi. Dua, ia bisa mengarang: nama kitab, nomor hadits, atau kutipan bisa terdengar nyata padahal tidak ada; istilahnya halusinasi. Tiga, pengetahuannya terbatas pada data latihannya, jadi materi khusus kuliah kalian bisa tidak ia kenal. Inilah sebabnya nanti kita punya kebiasaan mengecek.",
+  'ai-token': "Satu istilah lagi yang akan kalian dengar sepanjang acara: token. AI membaca bukan per huruf atau per kata, tetapi per potongan yang disebut token. Dalam satu percakapan ia hanya memegang sejumlah teks, jadi yang terlalu panjang bisa terlewat. Dan pemakaian dihitung: makin panjang teks dan jawabannya, makin banyak token terpakai. Di Talqeeh, saldo token dipotong sesuai pemakaian, dan peserta hari ini sudah punya 10.000 token latihan.",
+  'ai-materi': "Terakhir, ada dua cara memakai AI. Pertama, tanpa materi: ia menjawab dari ingatan data latihannya, jadi lebih mudah salah atau mengarang. Kedua, diberi materi kalian: jawabannya bersandar pada isi bab yang diunggah, dan mudah dicek karena bagian materinya bisa ditunjuk. Begitulah cara AI Partner di Talqeeh bekerja. Jadi pegang tiga hal: beri materi, beri aturan main, lalu cek ke kitab. Sekarang saya kembalikan ke Daru untuk masuk ke bagaimana belajar efektif dengan AI.",
   'kenal': "Ini kalimat kunci sesi pertama: yang kalian rasakan saat membaca ulang itu bukan paham, itu kenal. Materi jadi terasa akrab, dan otak mengira akrab sama dengan hafal. Baru ketahuan bedanya saat kitab ditutup dan kalian diminta menjelaskan. Kita buktikan langsung sebentar lagi.",
   'tes': "Kita coba satu percobaan kecil. Delapan kata akan muncul 20 detik. Hafalkan sebisanya. Setelah itu layar ditutup dan kalian menulis semua yang diingat. Jangan menoleh ke teman. (setelah kata terbuka) Siapa yang ingat delapan? Enam? Empat? Perhatikan: saat kata-kata itu terlihat, semuanya terasa gampang. Baru saat layar ditutup ketahuan yang benar-benar menempel. Inilah yang akan kita latih sore ini: menguji diri, bukan sekadar melihat.",
   'riset': "Para peneliti sudah lama menguji teknik belajar. Dunlosky dan kawan-kawan meninjau sepuluh teknik, dan stabilo serta baca ulang masuk kelompok manfaat rendah, padahal itu yang paling sering dipakai. Roediger dan Karpicke menemukan kelompok yang menguji diri mengingat lebih baik sepekan kemudian, padahal yang membaca ulang merasa lebih yakin. Dan mengulang dengan jarak membuat ingatan lebih awet. Intinya: dua cara paling populer ternyata paling lemah, dan dua yang paling ampuh jarang dipakai. Jangan dibacakan satu per satu.",
@@ -260,6 +267,8 @@ const SLIDES = [
           <div>
             <p style={{ ...fs(16, 1.8, 30), color: C.ink }} className="font-display font-bold">Daru Fahmaa Muliawan, Lc.</p>
             <p style={{ ...fs(13, 1.4, 24), color: C.muted }} className="mt-1">Founder Talqeeh & AIGYPT</p>
+            <p style={{ ...fs(14, 1.5, 26), color: C.ink }} className="font-display font-bold mt-3 md:mt-4">{SPEAKER2}</p>
+            <p style={{ ...fs(13, 1.4, 24), color: C.muted }} className="mt-1">Pengantar cara kerja AI</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {['Senin, 7 Desember 2026', '14.00–17.00', '302Labs, Kairo'].map(t => (
@@ -292,13 +301,59 @@ const SLIDES = [
     body: () => (<>
       <Eyebrow>Tiga jam ini</Eyebrow>
       <Title>Sedikit teori, <HL>banyak praktik</HL></Title>
-      <Rows items={[
-        ['14.10–14.40', 'AI untuk persiapan imtihan', 'Coba 60 detik, kenapa cara lama kurang ampuh, dan kapan AI dipakai.'],
-        ['14.40–15.10', 'Strategi belajar efektif', 'Alur lima langkah, alatnya di Talqeeh, cara bertanya, dan jadwal menuju hari-H.'],
+      <Rows tight items={[
+        ['14.10–14.20', 'Cara kerja AI', 'Pengantar oleh '+SPEAKER2+': AI itu apa, kenapa bisa salah, token, dan materi.'],
+        ['14.20–14.45', 'AI untuk persiapan imtihan', 'Coba 60 detik, kenapa cara lama kurang ampuh, dan kapan AI dipakai.'],
+        ['14.45–15.10', 'Strategi belajar efektif', 'Alur lima langkah, alatnya di Talqeeh, cara bertanya, dan jadwal menuju hari-H.'],
         ['15.10–16.20', 'Praktik langsung Talqeeh', 'Jawaban untuk masalah tadi, lalu lima putaran (satu bonus) dengan bab kalian sendiri.'],
         ['16.20–16.45', 'Simulasi dan evaluasi', 'Uji diri tanpa catatan, lalu susun komitmen.'],
         ['16.45–17.00', 'Tanya jawab dan penutup', ''],
       ]}/>
+    </>) },
+  { id: 'ai-apa', label: 'AI itu apa', tone: 'emerald', notes: 'Pemateri: ' + SPEAKER2 + '. Sekitar 2 menit. Tujuannya satu: peserta berhenti menganggap AI sebagai orang yang paham atau mesin pencari. Ia menyusun jawaban dari pola bahasa.',
+    body: () => (<>
+      <Eyebrow>{`Pengantar · ${SPEAKER2}`}</Eyebrow>
+      <Statement>AI bahasa itu bukan mesin pencari. <HL>Ia penyusun kata.</HL></Statement>
+      <Lead className="mt-6 md:mt-12">Ia menebak kata berikutnya yang paling masuk akal, berdasarkan pola dari teks yang sangat banyak.</Lead>
+    </>) },
+  { id: 'ai-cara', label: 'Cara kerjanya', tone: 'plain', notes: 'Pemateri: ' + SPEAKER2 + '. Sekitar 2 menit. Ini penyederhanaan. Jangan masuk ke rincian teknis; cukup tiga gagasan ini.',
+    body: () => (<>
+      <Eyebrow>{`Pengantar · ${SPEAKER2}`}</Eyebrow>
+      <Title>Tiga langkah, <HL>secara sederhana</HL></Title>
+      <Cards items={[
+        ['01', 'Belajar dari teks yang sangat banyak', 'Ia mengenali pola bahasa dari teks dalam jumlah besar. Ia tidak menghafal kitab halaman per halaman.'],
+        ['02', 'Dilatih agar membantu', 'Setelah itu ia dilatih supaya jawabannya sopan, runtut, dan sesuai permintaan.'],
+        ['03', 'Menjawab sepotong demi sepotong', 'Saat kamu bertanya, ia menyusun jawaban kata demi kata, memilih yang paling mungkin.'],
+      ]}/>
+    </>) },
+  { id: 'ai-salah', label: 'Kenapa AI bisa salah', tone: 'gold', notes: 'Pemateri: ' + SPEAKER2 + '. Sekitar 2 menit. Ini dasar untuk slide “Tiga cek cepat” nanti. Sebut istilah halusinasi satu kali saja.',
+    body: () => (<>
+      <Eyebrow>{`Pengantar · ${SPEAKER2}`}</Eyebrow>
+      <Title>Kenapa AI bisa salah, <HL gold>dan tetap terdengar yakin</HL></Title>
+      <Rows wide items={[
+        ['', 'Ia menyusun, bukan memeriksa', 'Yang ia kejar adalah jawaban yang masuk akal, bukan jawaban yang sudah diverifikasi.'],
+        ['', 'Ia bisa mengarang', 'Nama kitab, nomor hadits, atau kutipan bisa terdengar nyata padahal tidak ada. Istilahnya halusinasi.'],
+        ['', 'Pengetahuannya terbatas', 'Ia hanya tahu yang ada pada data latihannya. Materi khusus kuliahmu bisa tidak ia kenal.'],
+      ]}/>
+    </>) },
+  { id: 'ai-token', label: 'Token dan batas bacaan', tone: 'plain', notes: 'Pemateri: ' + SPEAKER2 + '. Sekitar 2 menit. Hubungkan ke Talqeeh: saldo token dipotong sesuai pemakaian, dan peserta hari ini punya 10.000 token latihan.',
+    body: () => (<>
+      <Eyebrow>{`Pengantar · ${SPEAKER2}`}</Eyebrow>
+      <Title>Token dan <HL>batas bacaan</HL></Title>
+      <Cards items={[
+        ['01', 'Token adalah potongan kata', 'AI membaca bukan per huruf atau per kata, tetapi per potongan yang disebut token.'],
+        ['02', 'Ada batas ingatan', 'Dalam satu percakapan ia hanya memegang sejumlah teks. Yang terlalu panjang bisa terlewat.'],
+        ['03', 'Pemakaian dihitung', 'Makin panjang teks dan jawabannya, makin banyak token terpakai. Di Talqeeh, saldo token dipotong sesuai pemakaian.'],
+      ]}/>
+    </>) },
+  { id: 'ai-materi', label: 'Diberi materi atau menebak', tone: 'emerald', notes: 'Pemateri: ' + SPEAKER2 + '. Sekitar 2 menit, lalu serahkan kembali ke Daru. Ini jembatan: AI yang diberi materimu lebih mudah dicek daripada AI yang menebak.',
+    body: () => (<>
+      <Eyebrow>{`Pengantar · ${SPEAKER2}`}</Eyebrow>
+      <Title>AI yang <HL>membaca materimu</HL></Title>
+      <DoDont yesTitle="Diberi materimu" noTitle="Tanpa materi"
+        yes={['Jawabannya bersandar pada isi bab yang kamu unggah.', 'Mudah dicek: bagian materinya bisa ditunjuk.', 'Begitulah cara AI Partner Talqeeh bekerja.']}
+        no={['Ia menjawab dari ingatan data latihannya.', 'Lebih mudah salah atau mengarang rujukan.', 'Cocok hanya untuk penjelasan umum.']}/>
+      <Punch>Beri materi, beri aturan main, lalu cek ke kitab.</Punch>
     </>) },
   { id: 'kenal', label: 'Bukan paham, kenal', tone: 'emerald', notes: 'Ini kalimat kunci sesi 1. Ucapkan pelan. Jelaskan: membaca ulang membuat materi terasa akrab, dan otak mengira akrab itu sama dengan hafal.',
     body: () => (<>
@@ -448,7 +503,7 @@ const SLIDES = [
       ]}/>
       <p style={{ ...fs(14, 1.6, 28), color: C.ink }} className="mt-2 md:mt-5 font-display font-bold">Sekitar satu jam. Dua soal yang salah itulah <HL>hasil terpenting malam itu.</HL></p>
     </>) },
-  { id: 'tanya', label: 'Cara bertanya', tone: 'emerald', notes: 'Tunjukkan beda hasil antara “jelaskan bab ini” dan permintaan yang lengkap. Kalau sempat, peragakan langsung.',
+  { id: 'tanya', label: 'Cara bertanya', tone: 'emerald', notes: 'Boleh dilewati kalau waktu Sesi 2 mepet: isinya sudah tercakup di slide “Empat bagian prompt”. Tunjukkan beda hasil antara “jelaskan bab ini” dan permintaan yang lengkap. Kalau sempat, peragakan langsung.',
     body: () => (<>
       <Eyebrow>Sesi 2 · Cara bertanya</Eyebrow>
       <Title>Pertanyaan yang baik, <HL>jawaban yang berguna</HL></Title>
@@ -818,8 +873,9 @@ const MateriImtihanPage = ({ group }) => {
 /* Pembagian per sesi untuk /event-imtihan: tiap sesi punya alamat sendiri supaya pemateri membuka sesinya saja. */
 const MI_GROUPS = {
   pembuka: { title: 'Pembuka', time: '14.00–14.10', note: 'Salam, keresahan bersama, enam masalah belajar yang paling umum, dan susunan acara tiga jam.', ids: ['cover', 'resah', 'masalah', 'agenda'] },
-  'sesi-1': { title: 'Sesi 1 · AI untuk Persiapan Imtihan', time: '14.10–14.40', note: 'Coba 60 detik, apa kata penelitian soal ingatan, kapan AI dipakai, dan cara mengecek jawabannya.', ids: ['kenal', 'tes', 'riset', 'lupa', 'turats', 'peran', 'rusak', 'tutor', 'kapan', 'cek', 'batas'] },
-  'sesi-2': { title: 'Sesi 2 · Strategi Belajar Efektif dengan AI', time: '14.40–15.10', note: 'Alur lima langkah, alat Talqeeh tiap langkah, contoh satu bab, empat bagian prompt, sebelum dan sesudah, dan lima prompt siap salin.', ids: ['alur', 'alat', 'contoh', 'tanya', 'rumus', 'sebelum', 'coba', 'prompt', 'jadwal'] },
+  'pengantar-ai': { title: 'Pengantar · Cara Kerja AI', time: '14.10–14.20', who: SPEAKER2, note: 'AI itu apa, cara kerjanya, kenapa bisa salah, token dan batas bacaan, serta AI yang diberi materi.', ids: ['ai-apa', 'ai-cara', 'ai-salah', 'ai-token', 'ai-materi'] },
+  'sesi-1': { title: 'Sesi 1 · AI untuk Persiapan Imtihan', time: '14.20–14.45', note: 'Coba 60 detik, apa kata penelitian soal ingatan, kapan AI dipakai, dan cara mengecek jawabannya.', ids: ['kenal', 'tes', 'riset', 'lupa', 'turats', 'peran', 'rusak', 'tutor', 'kapan', 'cek', 'batas'] },
+  'sesi-2': { title: 'Sesi 2 · Strategi Belajar Efektif dengan AI', time: '14.45–15.10', note: 'Alur lima langkah, alat Talqeeh tiap langkah, contoh satu bab, empat bagian prompt, sebelum dan sesudah, dan lima prompt siap salin.', ids: ['alur', 'alat', 'contoh', 'tanya', 'rumus', 'sebelum', 'coba', 'prompt', 'jadwal'] },
   'sesi-3': { title: 'Sesi 3 · Praktik Langsung Talqeeh.id', time: '15.10–16.20', note: 'Enam masalah dan jawabannya, lalu lima putaran praktik: unggah materi, pahami, tutor, uji diri, dan bonus Majelis Waris.', ids: ['jawab', 'siap', 'praktik', 'p1', 'p2', 'p3', 'p4', 'p5'] },
   'sesi-4': { title: 'Sesi 4 · Simulasi Imtihan dan Evaluasi', time: '16.20–16.45', note: 'Simulasi tanpa catatan, lalu evaluasi kelemahan masing-masing.', ids: ['simulasi'] },
   penutup: { title: 'Penutup', time: '16.45–17.00', note: 'Delapan nasihat, bekal dibawa pulang, dan penutup.', ids: ['nasehat', 'pulang', 'penutup'] },
@@ -921,7 +977,7 @@ const NaskahPage = () => {
           <section key={id} className="mb-10" data-naskah-section={id}>
             <div className="flex items-baseline justify-between gap-3 flex-wrap mb-3">
               <h2 className="font-display font-bold text-xl md:text-2xl">{g.title}</h2>
-              <span className="text-xs font-semibold" style={{ color: C.emerald }}>{g.time}</span>
+              <span className="text-xs font-semibold" style={{ color: C.emerald }}>{g.time}{g.who ? ` · pemateri: ${g.who}` : ''}</span>
             </div>
             <div className="space-y-4">
               {slides.map((x, i) => (
@@ -944,38 +1000,66 @@ const NaskahPage = () => {
 // Jadwal rinci per jam (Senin, 7 Desember 2026, waktu Kairo). Rincian menit dihitung dari slide tiap sesi.
 const ITINERARY = [
   { t: '13.30–14.00', title: 'Registrasi peserta', who: 'Panitia', items: ['Check-in di talqeeh.id/panitia, tandai hadir dan yang sudah masuk grup', 'Peserta Pound yang belum lunas: tagih di tempat', 'Peserta login Google di talqeeh.id, pastikan token latihan 10.000 muncul', 'Konsumsi (air mineral dan roti), cek Wi-Fi, uji proyektor dan suara'] },
-  { t: '14.00–14.10', title: 'Pembukaan', who: 'Pemateri · 4 slide', items: ['Salam dan perkenalan singkat, 2 menit', 'Keresahan bersama, 1 menit', 'Mana yang paling kamu rasakan? Enam masalah, angkat tangan, 3 menit', 'Susunan acara, 2 menit'] },
-  { t: '14.10–14.40', title: 'Sesi 1 · AI untuk persiapan imtihan', who: 'Pemateri · 11 slide, sekitar 23 menit', items: ['Bukan paham, tapi kenal, 1 menit', 'Coba 60 detik (delapan kata, tes ingatan), 3 menit', 'Kata riset, 3 menit · lupa itu wajar, 2 menit · tradisi kita, 2 menit', 'Tiga peran AI dan tiga cara pakai yang merusak, 4 menit', 'Temuan AI biasa vs AI tutor, 3 menit', 'Kapan AI dipakai, 2 menit · tiga cek jawaban AI, 2 menit · AI itu khadim, 1 menit'] },
-  { t: '14.40–15.10', title: 'Sesi 2 · Strategi belajar efektif dengan AI', who: 'Pemateri · 9 slide, sekitar 28 menit', items: ['Alur lima langkah dan alatnya di Talqeeh, 7 menit', 'Contoh satu bab (mubtada’ dan khabar), 4 menit', 'Cara bertanya, empat bagian prompt, dan sebelum-sesudah, 8 menit', 'Giliranmu: tulis satu prompt dengan timer 2 menit, 4 menit', 'Lima prompt siap salin dan jadwal menuju hari-H, 5 menit'] },
+  { t: '14.00–14.10', title: 'Pembukaan', who: 'Daru · 4 slide', items: ['Salam dan perkenalan singkat, 2 menit', 'Keresahan bersama, 1 menit', 'Mana yang paling kamu rasakan? Enam masalah, angkat tangan, 3 menit', 'Susunan acara, 2 menit'] },
+  { t: '14.10–14.20', title: 'Pengantar · Cara kerja AI', who: SPEAKER2 + ' · 5 slide, 10 menit', items: ['AI itu penyusun kata, bukan mesin pencari, 2 menit', 'Cara kerjanya secara sederhana, 2 menit', 'Kenapa AI bisa salah dan terdengar yakin (halusinasi), 2 menit', 'Token dan batas bacaan, 2 menit', 'AI yang diberi materimu atau yang menebak, lalu serah terima ke Daru, 2 menit'] },
+  { t: '14.20–14.45', title: 'Sesi 1 · AI untuk persiapan imtihan', who: 'Daru · 11 slide, sekitar 23 dari 25 menit', items: ['Bukan paham, tapi kenal, 1 menit', 'Coba 60 detik (delapan kata, tes ingatan), 3 menit', 'Kata riset, 3 menit · lupa itu wajar, 2 menit · tradisi kita, 2 menit', 'Tiga peran AI dan tiga cara pakai yang merusak, 4 menit', 'Temuan AI biasa vs AI tutor, 3 menit', 'Kapan AI dipakai, 2 menit · tiga cek jawaban AI, 2 menit · AI itu khadim, 1 menit'] },
+  { t: '14.45–15.10', title: 'Sesi 2 · Strategi belajar efektif dengan AI', who: 'Daru · 9 slide, 25 menit (lewati “Cara bertanya” kalau mepet)', items: ['Alur lima langkah dan alatnya di Talqeeh, 7 menit', 'Contoh satu bab (mubtada’ dan khabar), 4 menit', 'Empat bagian prompt dan sebelum-sesudah, 6 menit (slide “Cara bertanya” 2 menit, boleh dilewati)', 'Giliranmu: tulis satu prompt dengan timer 2 menit, 4 menit', 'Lima prompt siap salin dan jadwal menuju hari-H, 4 menit'] },
   { t: '15.10–16.20', title: 'Sesi 3 · Praktik langsung Talqeeh', who: 'Peserta praktik, panitia berkeliling · 70 menit', items: ['Enam masalah tadi, jawabannya, 3 menit', 'Siapkan dulu (login, satu bab, token), 2 menit', 'Putaran 1 · unggah materi, 10 menit', 'Putaran 2 · pahami (Ringkasan, Peta Konsep, Materi & I’rab), 15 menit', 'Putaran 3 · tutor mode guru, 15 menit', 'Putaran 4 · hafalkan dan uji diri (Flashcard, Kuis, Tahriri, Arena), 25 menit', 'Bonus Majelis Waris berjalan paralel untuk yang belajar faraidh'] },
   { t: '16.20–16.45', title: 'Sesi 4 · Simulasi dan evaluasi', who: 'Pemateri dan peserta · 25 menit', items: ['Simulasi: kuis dari bab yang tadi diunggah, tanpa catatan, 12 menit', 'Evaluasi: lihat yang salah, 8 menit', 'Komitmen: tulis tiga hal (bab pekan ini, jam belajar, kapan mengulang), 5 menit'] },
   { t: '16.45–17.00', title: 'Tanya jawab dan penutupan', who: 'Pemateri', items: ['Delapan nasihat dan bawa pulang (alur, lima prompt, daftar soal salah)', 'Tanya jawab, slide cadangan: soal berkah, kalau AI salah, soal biaya', 'Penutup, doa, terima kasih kepada HPIM Mesir dan panitia', 'Arahkan ke talqeeh.id/event-imtihan dan talqeeh.id/program-30-hari'] },
 ];
 
+// Durasi dari rentang jam "13.30–14.00" dalam menit.
+const rangeMinutes = (t) => {
+  const [x, y] = String(t).split('–').map(v => { const [h, m] = v.split('.').map(Number); return h * 60 + m; });
+  return y - x;
+};
+// Pemateri/penanggung jawab dipisah dari keterangan jumlah slide.
+const splitWho = (who) => { const [name, ...rest] = String(who).split(' · '); return { name, note: rest.join(' · ') }; };
+
 const JadwalPage = () => (
-  <div className="min-h-screen px-5 md:px-10 py-8 md:py-14" style={{ background: C.bg, fontFamily: '"DM Sans", system-ui, sans-serif', color: C.ink }} data-jadwal>
-    <div className="max-w-3xl mx-auto">
+  <div className="min-h-screen px-4 md:px-10 py-8 md:py-14" style={{ background: C.bg, fontFamily: '"DM Sans", system-ui, sans-serif', color: C.ink }} data-jadwal>
+    <div className="max-w-5xl mx-auto">
       <button onClick={() => navigate('/event-imtihan')} className="px-3 h-8 rounded-full text-xs font-semibold border border-white/15 bg-white/[0.04] hover:bg-white/10 text-[#d4d4d4] mb-6">← Semua sesi</button>
       <div style={{ color: C.goldSoft }} className="text-xs uppercase tracking-[0.22em] mb-2">Senin, 7 Desember 2026 · waktu Kairo · 302Labs</div>
       <h1 className="font-display font-extrabold text-3xl md:text-5xl mb-6" style={{ letterSpacing: '-0.02em', lineHeight: 1.1 }}>Jadwal <HL>jam demi jam</HL></h1>
-      <div className="relative pl-7">
-        <div className="absolute left-[9px] top-2 bottom-2 w-px" style={{ background: 'linear-gradient(180deg, rgba(62,207,142,0.7), rgba(201,168,106,0.5))' }}/>
-        {ITINERARY.map(b => (
-          <div key={b.t} className="relative pb-5 last:pb-0" data-jadwal-block>
-            <span className="absolute -left-7 top-1.5 w-[19px] h-[19px] rounded-full border-2 border-emerald-500/70" style={{ background: C.bg }}/>
-            <div className="rounded-2xl p-4 md:p-5" style={{ background: C.glass, border: `1px solid ${C.line}` }}>
-              <div className="flex items-baseline justify-between gap-3 flex-wrap">
-                <span className="font-display font-bold text-lg" style={{ color: C.emerald }}>{b.t}</span>
-                <span className="text-xs" style={{ color: C.muted }}>{b.who}</span>
-              </div>
-              <h2 className="font-display font-bold text-xl md:text-2xl mt-0.5">{b.title}</h2>
-              <ul className="mt-2 space-y-1">
-                {b.items.map(x => <li key={x} className="flex gap-2 text-sm md:text-[15px]" style={{ color: C.muted, lineHeight: 1.5 }}><span style={{ color: C.gold }}>•</span><span style={{ color: C.ink }}>{x}</span></li>)}
-              </ul>
-            </div>
-          </div>
-        ))}
+      <div className="overflow-x-auto rounded-2xl" style={{ border: `1px solid ${C.line}` }}>
+        <table className="w-full text-left" style={{ minWidth: 760, borderCollapse: 'collapse' }} data-jadwal-table>
+          <thead>
+            <tr style={{ background: 'rgba(62,207,142,0.12)', color: '#bbf7d0' }} className="text-xs uppercase tracking-wider">
+              <th className="px-4 py-3 font-semibold whitespace-nowrap">Jam</th>
+              <th className="px-4 py-3 font-semibold">Kegiatan</th>
+              <th className="px-4 py-3 font-semibold whitespace-nowrap">Pemateri</th>
+              <th className="px-4 py-3 font-semibold whitespace-nowrap text-right">Durasi</th>
+              <th className="px-4 py-3 font-semibold">Rincian</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ITINERARY.map((b, i) => {
+              const w = splitWho(b.who);
+              return (
+                <tr key={b.t} data-jadwal-block style={{ borderTop: `1px solid ${C.line}`, background: i % 2 ? 'rgba(255,255,255,0.025)' : 'transparent', verticalAlign: 'top' }}>
+                  <td className="px-4 py-3.5 whitespace-nowrap font-display font-bold" style={{ color: C.emerald }}>{b.t}</td>
+                  <td className="px-4 py-3.5 font-display font-bold" style={{ minWidth: 190, lineHeight: 1.25 }}>{b.title}</td>
+                  <td className="px-4 py-3.5 text-sm" style={{ color: C.goldSoft, minWidth: 110 }}>{w.name}{w.note && <div className="text-xs mt-0.5" style={{ color: C.muted }}>{w.note}</div>}</td>
+                  <td className="px-4 py-3.5 text-right whitespace-nowrap font-semibold tabular-nums">{rangeMinutes(b.t)} mnt</td>
+                  <td className="px-4 py-3.5 text-sm" style={{ lineHeight: 1.5, minWidth: 280 }}>
+                    <ul className="space-y-1">{b.items.map(x => <li key={x} className="flex gap-2"><span style={{ color: C.gold }}>•</span><span>{x}</span></li>)}</ul>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+          <tfoot>
+            <tr style={{ borderTop: `1px solid ${C.line}`, background: 'rgba(201,168,106,0.10)' }}>
+              <td className="px-4 py-3 font-semibold" colSpan={3} style={{ color: C.goldSoft }}>Total</td>
+              <td className="px-4 py-3 text-right font-bold tabular-nums whitespace-nowrap">{ITINERARY.reduce((n, b) => n + rangeMinutes(b.t), 0)} mnt</td>
+              <td className="px-4 py-3 text-sm" style={{ color: C.muted }}>13.30–17.00, termasuk registrasi</td>
+            </tr>
+          </tfoot>
+        </table>
       </div>
+      <p className="text-xs mt-3" style={{ color: C.muted }}>Di HP, geser tabel ke samping untuk melihat semua kolom.</p>
     </div>
   </div>
 );
