@@ -397,7 +397,7 @@ export default async function handler(req, res) {
       result = { status: 200, data: await listRegistrations() };
     } else if (action === 'event-set-status') {
       const p = JSON.parse(body || '{}');
-      const out = await setRegistrationStatus(p.id, p.status, p.note);
+      const out = await setRegistrationStatus(p.id, p.status, p.note, !!p.free);
       if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }
       result = { status: 200, data: out.row };
     } else if (action === 'event-attend') {

@@ -95,8 +95,9 @@ const PanitiaGate = ({ onOk }) => {
 // Check-in peserta hari-H: cari nama, ketuk tombol hadir; ketuk barisnya untuk melihat detail peserta.
 const money = (r) => (r.currency === 'EGP' ? `${r.amount} LE` : `Rp${Number(r.amount || 0).toLocaleString('id-ID')}`);
 const dt = (iso) => (iso ? new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-');
-const payLabel = (r) => (r.status === 'paid' ? (r.currency === 'EGP' ? 'Lunas · Pound' : 'Lunas') : (r.currency === 'EGP' ? 'Belum lunas · Pound' : 'Belum lunas'));
-const VIA = { webhook: 'Mayar', status_check: 'Mayar', admin: 'ditandai admin' };
+const isFree = (r) => r.status === 'paid' && r.paid_via === 'gratis';
+const payLabel = (r) => isFree(r) ? 'KURSI GRATIS' : (r.status === 'paid' ? (r.currency === 'EGP' ? 'Lunas · Pound' : 'Lunas') : (r.currency === 'EGP' ? 'Belum lunas · Pound' : 'Belum lunas'));
+const VIA = { webhook: 'Mayar', status_check: 'Mayar', admin: 'ditandai admin', gratis: 'kursi gratis' };
 
 const PanitiaCheckin = ({ pin, first }) => {
   const [data, setData] = useState(first || null);
@@ -156,7 +157,7 @@ const PanitiaCheckin = ({ pin, first }) => {
                     <button onClick={() => setOpen(isOpen ? null : r.id)} className="flex-1 min-w-0 text-left px-4 py-3.5" aria-expanded={isOpen}>
                       <span className="block text-lg font-semibold text-ink leading-tight break-words">{r.name}</span>
                       <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                        <span className={`text-xs font-semibold rounded-full px-2.5 py-0.5 border ${paid ? 'border-emerald-400/40 text-emerald-200 bg-emerald-500/10' : 'border-amber-400/50 text-amber-200 bg-amber-500/10'}`}>{payLabel(r)}</span>
+                        <span className={`text-xs font-semibold rounded-full px-2.5 py-0.5 border ${isFree(r) ? 'border-yellow-300/70 text-yellow-200 bg-yellow-400/15' : paid ? 'border-emerald-400/40 text-emerald-200 bg-emerald-500/10' : 'border-amber-400/50 text-amber-200 bg-amber-500/10'}`} data-panitia-pay>{isFree(r) ? '★ ' : ''}{payLabel(r)}</span>
                         {on && <span className="text-xs text-emerald-300">hadir {new Date(r.attended_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>}
                         <span className="text-xs text-ink-soft">{isOpen ? 'tutup detail ▲' : 'lihat detail ▼'}</span>
                       </span>
@@ -170,8 +171,8 @@ const PanitiaCheckin = ({ pin, first }) => {
                     <dl className="px-4 pb-4 pt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm border-t border-white/8" data-panitia-detail>
                       <dt className="text-ink-soft">WhatsApp</dt><dd className="text-ink break-all"><a href={`https://wa.me/${String(r.whatsapp || '').replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline">{r.whatsapp}</a></dd>
                       <dt className="text-ink-soft">Email</dt><dd className="text-ink break-all">{r.email}</dd>
-                      <dt className="text-ink-soft">Bayar</dt><dd className="text-ink">{money(r)} {r.currency === 'EGP' ? '(Pound Mesir, bayar ke panitia)' : '(Rupiah, lewat Mayar)'}</dd>
-                      <dt className="text-ink-soft">Status</dt><dd className={paid ? 'text-emerald-300' : 'text-amber-300'}>{paid ? `Lunas · ${VIA[r.paid_via] || '-'} · ${dt(r.paid_at)}` : 'Belum lunas. Tagih di tempat, lalu minta Bang Daru menandai lunas di admin.'}</dd>
+                      <dt className="text-ink-soft">Bayar</dt><dd className="text-ink">{isFree(r) ? 'Kursi gratis, tidak perlu membayar.' : `${money(r)} ${r.currency === 'EGP' ? '(Pound Mesir, bayar ke panitia)' : '(Rupiah, lewat Mayar)'}`}</dd>
+                      <dt className="text-ink-soft">Status</dt><dd className={paid ? 'text-emerald-300' : 'text-amber-300'}>{isFree(r) ? `Kursi gratis · dicatat ${dt(r.paid_at)}` : paid ? `Lunas · ${VIA[r.paid_via] || '-'} · ${dt(r.paid_at)}` : 'Belum lunas. Tagih di tempat, lalu minta Bang Daru menandai lunas di admin.'}</dd>
                       <dt className="text-ink-soft">Mendaftar</dt><dd className="text-ink">{dt(r.created_at)}</dd>
                       {r.note && <><dt className="text-ink-soft">Catatan</dt><dd className="text-ink break-words">{r.note}</dd></>}
                     </dl>
