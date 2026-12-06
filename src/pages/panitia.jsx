@@ -100,7 +100,7 @@ const payLabel = (r) => isFree(r) ? 'KURSI GRATIS' : (r.status === 'paid' ? (r.c
 const VIA = { webhook: 'Mayar', status_check: 'Mayar', admin: 'ditandai admin', gratis: 'kursi gratis' };
 
 // Tombol salin: Clipboard API, dan cadangan lewat textarea sementara untuk browser/app yang menolaknya.
-const CopyBtn = ({ value, label }) => {
+const CopyBtn = ({ value, label, block = false, text = 'Salin' }) => {
   const [ok, setOk] = useState(false);
   const copy = async (e) => {
     e.stopPropagation();
@@ -119,10 +119,37 @@ const CopyBtn = ({ value, label }) => {
   };
   return (
     <button type="button" onClick={copy} aria-label={`Salin ${label}`} data-panitia-copy
-      className={`ml-2 text-xs font-semibold rounded-lg border px-2.5 py-1 align-middle ${ok ? 'border-emerald-400/60 text-emerald-200 bg-emerald-500/15' : 'border-white/15 text-ink-muted hover:text-ink'}`}>
-      {ok ? 'Tersalin ✓' : 'Salin'}
+      className={`${block ? 'rounded-xl py-2 text-sm' : 'ml-2 text-xs rounded-lg px-2.5 py-1 align-middle'} font-semibold border ${ok ? 'border-emerald-400/60 text-emerald-200 bg-emerald-500/15' : 'border-white/15 text-ink-muted hover:text-ink'}`}>
+      {ok ? 'Tersalin ✓' : text}
     </button>
   );
+};
+
+// Nomor ke format internasional untuk wa.me. 08xx = Indonesia (62), 01xx 11 digit = Mesir (20); +62/+20 dipakai apa adanya.
+const waNumber = (raw) => {
+  let d = String(raw || '').replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.startsWith('0')) d = (/^01[0125]\d{8}$/.test(d) ? '20' : '62') + d.slice(1);
+  return d;
+};
+const firstName = (name) => { const w = String(name || '').trim().split(/\s+/)[0] || ''; return w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : ''; };
+// Pesan konfirmasi kehadiran untuk pendaftar Pound Mesir, sudah disesuaikan nama dan status bayarnya.
+const confirmMessage = (r) => {
+  const payLine = isFree(r) ? 'Kursimu sudah dicatat gratis, jadi tidak ada biaya yang perlu dibayar.'
+    : r.status === 'paid' ? 'Pembayaran 360 LE sudah tercatat lunas, jazakallahu khairan.'
+    : 'Biaya 360 LE dibayar langsung ke panitia saat registrasi di tempat.';
+  return `Assalamu'alaikum Kak ${firstName(r.name)}, saya dari panitia workshop "Menuju Imtihan: Belajar Efektif dengan AI" 🙏
+
+Mau konfirmasi, besok jadi hadir?
+
+📅 Senin, 7 Desember 2026
+📍 302Labs, Rabi'ah Adawiyah (dekat Wisma Nusantara)
+🕐 Registrasi 13.30, acara 14.00–17.00 waktu Kairo
+💰 ${payLine}
+
+Mohon balas "jadi" atau "tidak jadi" ya, supaya kursinya bisa kami atur. Kalau tidak jadi, kursinya kami berikan ke teman yang menunggu.
+
+Jazakumullahu khairan 🙏`;
 };
 
 const initials = (name) => String(name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
@@ -216,14 +243,21 @@ const PanitiaCheckin = ({ pin, first }) => {
                     </span>
                   </button>
                   <dl className={`${isOpen ? 'grid' : 'hidden'} lg:grid px-4 lg:px-5 pb-4 pt-3 grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm lg:text-[15px] border-t border-white/8`} data-panitia-detail>
-                    <dt className="text-ink-soft">WhatsApp</dt><dd className="text-ink break-all"><a href={`https://wa.me/${String(r.whatsapp || '').replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline">{r.whatsapp}</a><CopyBtn value={r.whatsapp} label="nomor WhatsApp"/></dd>
+                    <dt className="text-ink-soft">WhatsApp</dt><dd className="text-ink break-all"><a href={`https://wa.me/${waNumber(r.whatsapp)}`} target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline">{r.whatsapp}</a><CopyBtn value={r.whatsapp} label="nomor WhatsApp"/></dd>
                     <dt className="text-ink-soft">Email</dt><dd className="text-ink break-all">{r.email}<CopyBtn value={r.email} label="email"/></dd>
                     <dt className="text-ink-soft">Bayar</dt><dd className="text-ink">{free ? 'Kursi gratis, tidak perlu membayar.' : `${money(r)} ${r.currency === 'EGP' ? '(Pound Mesir, bayar ke panitia)' : '(Rupiah, lewat Mayar)'}`}</dd>
                     <dt className="text-ink-soft">Status</dt><dd className={paid ? 'text-emerald-300' : 'text-amber-300'}>{free ? `Kursi gratis · dicatat ${dt(r.paid_at)}` : paid ? `Lunas · ${VIA[r.paid_via] || '-'} · ${dt(r.paid_at)}` : 'Belum lunas. Tagih di tempat, lalu minta Bang Daru menandai lunas di admin.'}</dd>
                     <dt className="text-ink-soft">Mendaftar</dt><dd className="text-ink">{dt(r.created_at)}</dd>
                     {r.note && <><dt className="text-ink-soft">Catatan</dt><dd className="text-ink break-words">{r.note}</dd></>}
                   </dl>
-                  <div className="px-4 lg:px-5 pb-3 mt-auto">
+                  {r.currency === 'EGP' && !on && (
+                    <div className="px-4 lg:px-5 pb-2 mt-auto grid grid-cols-2 gap-2" data-panitia-confirm>
+                      <CopyBtn value={confirmMessage(r)} label={`pesan konfirmasi ${r.name}`} block text="Salin pesan konfirmasi"/>
+                      <a href={`https://wa.me/${waNumber(r.whatsapp)}?text=${encodeURIComponent(confirmMessage(r))}`} target="_blank" rel="noopener noreferrer"
+                        className="rounded-xl border border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/10 py-2 text-sm font-semibold text-center">Kirim lewat WA</a>
+                    </div>
+                  )}
+                  <div className={`px-4 lg:px-5 pb-3 ${r.currency === 'EGP' && !on ? '' : 'mt-auto'}`}>
                     <button disabled={busyId === r.id} onClick={() => setFree(r, !free)} className={`w-full rounded-xl border py-2 text-sm font-semibold disabled:opacity-50 ${free ? 'border-white/15 text-ink-muted hover:text-ink' : 'border-yellow-300/40 text-yellow-200 hover:bg-yellow-400/10'}`} data-panitia-free>
                       {free ? 'Batalkan kursi gratis' : '★ Jadikan kursi gratis'}
                     </button>
