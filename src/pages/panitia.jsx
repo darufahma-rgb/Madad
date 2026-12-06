@@ -176,6 +176,13 @@ const PanitiaCheckin = ({ pin, first }) => {
     else setErr(d?.error || 'Gagal menyimpan. Coba lagi.');
     setBusyId(null);
   };
+  const toggleGroup = async (r) => {
+    setBusyId(r.id); setErr('');
+    const d = await panitiaCall('panitia-group', { pin, id: r.id, attended: !r.joined_group_at }).catch(() => null);
+    if (d?.ok) patchRow(r.id, { joined_group_at: d.joined_group_at });
+    else setErr(d?.error || 'Gagal menyimpan. Coba lagi.');
+    setBusyId(null);
+  };
   const setFree = async (r, free) => {
     const ask = free ? `Jadikan ${r.name} KURSI GRATIS? Tercatat lunas tanpa pemasukan dan memakai 1 kursi dari kuota.` : `Batalkan kursi gratis ${r.name}? Statusnya kembali ke belum lunas.`;
     if (!window.confirm(ask)) return;
@@ -187,11 +194,12 @@ const PanitiaCheckin = ({ pin, first }) => {
   };
   const all = data?.rows || [];
   const here = all.filter(r => r.attended_at).length;
+  const nGroup = all.filter(r => r.joined_group_at).length;
   const nFree = all.filter(isFree).length;
   const nPaid = all.filter(r => r.status === 'paid' && !isFree(r)).length;
   const nUnpaid = all.filter(r => r.status !== 'paid').length;
   const k = q.trim().toLowerCase();
-  const rows = all.filter(r => (filter === 'all' || (filter === 'here' ? r.attended_at : !r.attended_at))
+  const rows = all.filter(r => (filter === 'all' || (filter === 'here' ? r.attended_at : filter === 'nogroup' ? !r.joined_group_at : !r.attended_at))
     && (!k || `${r.name} ${r.email} ${r.whatsapp}`.toLowerCase().includes(k)));
   const pct = all.length ? Math.round(here / all.length * 100) : 0;
   return (
@@ -200,6 +208,7 @@ const PanitiaCheckin = ({ pin, first }) => {
       {!data && !err && <div className="text-sm text-ink-muted">Memuat peserta…</div>}
       {err && <div className="text-sm text-rose-300 mb-3" role="alert">{err}</div>}
       {data && !data.ready && <div className="text-sm text-amber-300">Data pendaftaran belum siap. Kabari Bang Daru.</div>}
+      {data?.ready && data.attendance && !data.group && <div className="text-sm text-amber-300 mb-3">Penanda grup belum aktif (migrations/event_group.sql belum dijalankan). Kabari Bang Daru.</div>}
       {data?.ready && !data.attendance && <div className="text-sm text-amber-300 mb-3">Fitur check-in belum aktif di database (migrations/event_attendance.sql belum dijalankan). Kabari Bang Daru.</div>}
       {data?.ready && (
         <div className="lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-8 lg:items-start">
@@ -212,13 +221,16 @@ const PanitiaCheckin = ({ pin, first }) => {
               </div>
               <div className="h-2.5 rounded-full bg-white/10 mt-4 overflow-hidden"><div className="h-full bg-emerald-400 transition-all" style={{ width: `${pct}%` }}/></div>
             </div>
+            <div className="rounded-xl border border-sky-400/30 bg-sky-500/10 px-4 py-2.5 flex items-center justify-between text-sm" data-panitia-group-count>
+              <span className="text-ink-muted">Sudah masuk grup event</span><span className="num font-semibold text-sky-200">{nGroup} / {all.length}</span>
+            </div>
             <div className="grid grid-cols-3 gap-2 text-center text-xs">
               <div className="rounded-xl border border-white/10 bg-white/[0.03] py-2.5"><div className="num text-lg font-semibold text-ink">{nPaid}</div><div className="text-ink-soft">Lunas</div></div>
               <div className="rounded-xl border border-yellow-300/30 bg-yellow-400/10 py-2.5"><div className="num text-lg font-semibold text-yellow-200">{nFree}</div><div className="text-ink-soft">Kursi gratis</div></div>
               <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 py-2.5"><div className="num text-lg font-semibold text-amber-200">{nUnpaid}</div><div className="text-ink-soft">Belum lunas</div></div>
             </div>
-            <div className="grid grid-cols-3 lg:grid-cols-1 gap-2">
-              {[['all', 'Semua', all.length], ['pending', 'Belum hadir', all.length - here], ['here', 'Sudah hadir', here]].map(([id, label, n]) => (
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-1 gap-2">
+              {[['all', 'Semua', all.length], ['pending', 'Belum hadir', all.length - here], ['here', 'Sudah hadir', here], ['nogroup', 'Belum masuk grup', all.length - nGroup]].map(([id, label, n]) => (
                 <button key={id} onClick={() => setFilter(id)} className={`py-2.5 lg:py-3 lg:px-4 rounded-xl text-sm font-semibold border lg:flex lg:justify-between ${filter === id ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'border-white/12 text-ink-muted hover:text-ink'}`}><span>{label}</span><span className="num ml-1 lg:ml-0">({n})</span></button>
               ))}
             </div>
@@ -237,6 +249,7 @@ const PanitiaCheckin = ({ pin, first }) => {
                       <span className="block text-lg lg:text-xl font-semibold text-ink leading-tight break-words">{r.name}</span>
                       <span className="mt-2 flex flex-wrap items-center gap-1.5">
                         <span className={`text-xs lg:text-sm font-semibold rounded-full px-2.5 py-0.5 border ${free ? 'border-yellow-300/70 text-yellow-200 bg-yellow-400/15' : paid ? 'border-emerald-400/40 text-emerald-200 bg-emerald-500/10' : 'border-amber-400/50 text-amber-200 bg-amber-500/10'}`} data-panitia-pay>{free ? '★ ' : ''}{payLabel(r)}</span>
+                        {r.joined_group_at && <span className="text-xs font-semibold rounded-full px-2.5 py-0.5 border border-sky-400/40 text-sky-200 bg-sky-500/10">✓ Di grup</span>}
                         {on && <span className="text-xs lg:text-sm text-emerald-300">hadir {new Date(r.attended_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>}
                       </span>
                       <span className="lg:hidden block text-xs text-ink-soft mt-2">{isOpen ? 'tutup detail ▲' : 'lihat detail ▼'}</span>
@@ -257,7 +270,13 @@ const PanitiaCheckin = ({ pin, first }) => {
                         className="rounded-xl border border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/10 py-2 text-sm font-semibold text-center">Kirim lewat WA</a>
                     </div>
                   )}
-                  <div className={`px-4 lg:px-5 pb-3 ${r.currency === 'EGP' && !on ? '' : 'mt-auto'}`}>
+                  <div className={`px-4 lg:px-5 pb-2 ${r.currency === 'EGP' && !on ? '' : 'mt-auto'}`}>
+                    <button disabled={busyId === r.id || !data.group} onClick={() => toggleGroup(r)} aria-pressed={!!r.joined_group_at} data-panitia-group
+                      className={`w-full rounded-xl border py-2 text-sm font-semibold disabled:opacity-50 ${r.joined_group_at ? 'border-sky-400/50 bg-sky-500/15 text-sky-200' : 'border-white/15 text-ink-muted hover:text-ink'}`}>
+                      {r.joined_group_at ? '✓ Sudah masuk grup event' : 'Tandai sudah masuk grup'}
+                    </button>
+                  </div>
+                  <div className="px-4 lg:px-5 pb-3">
                     <button disabled={busyId === r.id} onClick={() => setFree(r, !free)} className={`w-full rounded-xl border py-2 text-sm font-semibold disabled:opacity-50 ${free ? 'border-white/15 text-ink-muted hover:text-ink' : 'border-yellow-300/40 text-yellow-200 hover:bg-yellow-400/10'}`} data-panitia-free>
                       {free ? 'Batalkan kursi gratis' : '★ Jadikan kursi gratis'}
                     </button>

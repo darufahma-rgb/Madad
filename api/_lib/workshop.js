@@ -285,10 +285,30 @@ export async function setAttendance(id, attended) {
 export async function listCheckin() {
   const q = `event_slug=eq.${WORKSHOP.slug}&status=in.(paid,pending)&order=name.asc&limit=1000`;
   const base = 'id,name,email,whatsapp,status,currency,amount,paid_via,paid_at,created_at,note';
-  let attendance = true;
-  let rows = await select(`${q}&select=${base},attended_at`);
+  // Kolom opsional dicoba bertahap: attended_at (event_attendance.sql) dan joined_group_at (event_group.sql).
+  let attendance = true, group = true;
+  let rows = await select(`${q}&select=${base},attended_at,joined_group_at`);
+  if (!rows) { group = false; rows = await select(`${q}&select=${base},attended_at`); }
   if (!rows) { attendance = false; rows = await select(`${q}&select=${base}`); }
-  if (!rows) return { ready: false, attendance: false, rows: [], attended: 0 };
-  const out = rows.map(r => ({ ...r, attended_at: r.attended_at || null }));
-  return { ready: true, attendance, rows: out, attended: out.filter(r => r.attended_at).length };
+  if (!rows) return { ready: false, attendance: false, group: false, rows: [], attended: 0 };
+  const out = rows.map(r => ({ ...r, attended_at: r.attended_at || null, joined_group_at: r.joined_group_at || null }));
+  return { ready: true, attendance, group, rows: out, attended: out.filter(r => r.attended_at).length };
+}
+
+// Panitia menandai pendaftar yang sudah masuk grup WhatsApp event. Semua pendaftar yang tidak dibatalkan bisa ditandai.
+export async function setGroupJoined(id, joined) {
+  if (!/^[0-9a-f-]{36}$/i.test(String(id || ''))) return { ok: false, error: 'Permintaan tidak valid' };
+  const rows = await select(`id=eq.${id}&event_slug=eq.${WORKSHOP.slug}&select=id,status&limit=1`);
+  if (!rows) return { ok: false, error: 'Tabel pendaftaran belum ada. Jalankan migrations/event_registrations.sql.' };
+  if (!rows[0]) return { ok: false, error: 'Pendaftar tidak ditemukan' };
+  if (rows[0].status === 'cancelled') return { ok: false, error: 'Pendaftaran ini sudah dibatalkan.' };
+  const { url, h } = sb();
+  const r = await fetch(`${url}/rest/v1/event_registrations?id=eq.${encodeURIComponent(id)}&select=id,joined_group_at`, {
+    method: 'PATCH', headers: h({ Prefer: 'return=representation' }), body: JSON.stringify({ joined_group_at: joined ? new Date().toISOString() : null }),
+  });
+  if (!r.ok) {
+    const text = await r.text();
+    return { ok: false, error: /joined_group_at/.test(text) ? 'Kolom penanda grup belum ada. Jalankan migrations/event_group.sql di Supabase.' : 'Gagal menyimpan penanda grup.' };
+  }
+  return { ok: true, row: (await r.json())?.[0] };
 }
