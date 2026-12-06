@@ -231,14 +231,16 @@ export async function listRegistrations() {
       holding: rows.filter(r => r.status === 'pending' && holding(r)).length,
       pending: rows.filter(r => r.status === 'pending').length,
       cancelled: rows.filter(r => r.status === 'cancelled').length,
-      idr: paid.filter(r => r.currency === 'IDR').reduce((a, r) => a + r.amount, 0),
-      egp: paid.filter(r => r.currency === 'EGP').reduce((a, r) => a + r.amount, 0),
+      free: paid.filter(r => r.paid_via === 'gratis').length,
+      idr: paid.filter(r => r.currency === 'IDR' && r.paid_via !== 'gratis').reduce((a, r) => a + r.amount, 0),
+      egp: paid.filter(r => r.currency === 'EGP' && r.paid_via !== 'gratis').reduce((a, r) => a + r.amount, 0),
     },
   };
 }
 
 // Admin menandai lunas (mis. pembayaran Pound Mesir), mengembalikan ke menunggu, atau membatalkan.
-export async function setRegistrationStatus(id, status, note) {
+// free = true: kursi gratis (undangan/sponsor). Dicatat sebagai lunas dengan paid_via 'gratis', tidak dihitung sebagai pemasukan.
+export async function setRegistrationStatus(id, status, note, free = false) {
   if (!/^[0-9a-f-]{36}$/i.test(String(id || '')) || !['paid', 'pending', 'cancelled'].includes(status)) return { ok: false, error: 'Permintaan tidak valid' };
   const rows = await select(`id=eq.${id}&event_slug=eq.${WORKSHOP.slug}&select=${FIELDS}&limit=1`);
   if (!rows) return { ok: false, error: 'Tabel pendaftaran belum ada. Jalankan migrations/event_registrations.sql.' };
@@ -250,7 +252,7 @@ export async function setRegistrationStatus(id, status, note) {
   }
   const now = new Date().toISOString();
   const body = status === 'paid'
-    ? { status, paid_at: row.paid_at || now, paid_via: row.paid_via || 'admin' }
+    ? { status, paid_at: row.paid_at || now, paid_via: free ? 'gratis' : (row.paid_via === 'gratis' ? 'admin' : row.paid_via || 'admin') }
     : status === 'pending' ? { status, paid_at: null, paid_via: null, held_at: now }
       : { status, paid_at: null, paid_via: null };
   const [saved] = await patch(row.id, { ...body, ...(typeof note === 'string' ? { note: note.trim().slice(0, 200) } : {}) });

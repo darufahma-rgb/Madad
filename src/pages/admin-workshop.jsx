@@ -24,7 +24,7 @@ const WS_STATUS = {
 const wsMoney = (r) => (r.currency === 'EGP' ? `${r.amount} LE` : `Rp${Number(r.amount).toLocaleString('id-ID')}`);
 const wsTime = (iso) => (iso ? new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-');
 const wsWaLink = (n) => `https://wa.me/${String(n || '').replace(/\D/g, '')}`;
-const WS_VIA = { webhook: 'Mayar', status_check: 'Mayar', admin: 'Admin' };
+const WS_VIA = { webhook: 'Mayar', status_check: 'Mayar', admin: 'Admin', gratis: 'Kursi gratis' };
 
 const wsCsv = (rows) => {
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
@@ -48,12 +48,12 @@ const AdminWorkshop = () => {
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  const setStatus = async (row, status) => {
-    const ask = status === 'paid' ? `Tandai ${row.name} LUNAS (${wsMoney(row)})?` : status === 'cancelled' ? `Batalkan pendaftaran ${row.name}? Kursinya dilepas.` : `Kembalikan ${row.name} ke "belum bayar"?`;
+  const setStatus = async (row, status, free = false) => {
+    const ask = free ? `Jadikan ${row.name} KURSI GRATIS? Tercatat lunas tanpa pemasukan.` : status === 'paid' ? `Tandai ${row.name} LUNAS (${wsMoney(row)})?` : status === 'cancelled' ? `Batalkan pendaftaran ${row.name}? Kursinya dilepas.` : `Kembalikan ${row.name} ke "belum bayar"?`;
     if (!window.confirm(ask)) return;
     setBusyId(row.id);
     try {
-      const saved = await workshopAdminCall('event-set-status', { id: row.id, status });
+      const saved = await workshopAdminCall('event-set-status', { id: row.id, status, free });
       setData(d => ({ ...d, rows: d.rows.map(r => (r.id === saved.id ? saved : r)) }));
       toast.push('Tersimpan');
       load();
@@ -93,7 +93,7 @@ const AdminWorkshop = () => {
   const attendedN = paidRows.filter(r => r.attended_at).length;
   const shown = data.rows.filter(r => filter === 'all' || r.status === filter);
   const stats = [
-    ['Lunas', `${s.paid} / ${s.quota}`],
+    ['Lunas', `${s.paid} / ${s.quota}`, s.free ? `${s.free} kursi gratis` : null],
     ['Hadir', `${attendedN} / ${paidRows.length}`, data.attendance ? 'dari semua pendaftar' : 'kolom check-in belum ada'],
     ['Belum bayar', `${s.pending}`, `${s.holding} masih memegang kursi`],
     ['Masuk (Rupiah)', `Rp${s.idr.toLocaleString('id-ID')}`],
@@ -135,7 +135,7 @@ const AdminWorkshop = () => {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-ink font-medium truncate">{r.name}</span>
-                      <span className="block text-xs text-ink-muted truncate">{r.email} · {r.whatsapp} · {r.status === 'paid' ? `lunas ${r.currency === 'EGP' ? '(Pound)' : ''}` : 'belum bayar'}</span>
+                      <span className="block text-xs text-ink-muted truncate">{r.email} · {r.whatsapp} · {r.paid_via === 'gratis' ? 'KURSI GRATIS' : r.status === 'paid' ? `lunas ${r.currency === 'EGP' ? '(Pound)' : ''}` : 'belum bayar'}</span>
                     </span>
                     <span className="text-xs text-ink-soft whitespace-nowrap">{here ? `hadir ${wsTime(r.attended_at)}` : 'belum hadir'}</span>
                   </button>
@@ -184,11 +184,12 @@ const AdminWorkshop = () => {
                     <td className="px-4 py-3 text-ink whitespace-nowrap">{wsMoney(r)}</td>
                     <td className="px-4 py-3">
                       <span className={`inline-block text-[11px] px-2 py-0.5 rounded-full border ${cls}`}>{label}</span>
-                      {r.status === 'paid' && <div className="text-xs text-ink-muted mt-1">{WS_VIA[r.paid_via] || '-'} · {wsTime(r.paid_at)}</div>}
+                      {r.status === 'paid' && <div className="text-xs text-ink-muted mt-1">{r.paid_via === 'gratis' ? <b className="text-gold-300">KURSI GRATIS</b> : (WS_VIA[r.paid_via] || '-')} · {wsTime(r.paid_at)}</div>}
                       {r.status === 'pending' && <div className="text-xs text-ink-muted mt-1">{r.seat_held ? 'Kursi dipegang' : 'Kursi dilepas (lewat 24 jam)'}</div>}
                     </td>
                     <td className="px-4 py-3 text-xs text-ink-muted whitespace-nowrap">{wsTime(r.created_at)}</td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
+                      {r.status !== 'cancelled' && r.paid_via !== 'gratis' && <button disabled={busyId === r.id} onClick={() => setStatus(r, 'paid', true)} className="text-xs px-2.5 py-1.5 rounded-lg border border-gold-400/40 text-gold-300 hover:bg-gold-400/10 disabled:opacity-50 mr-1.5">Kursi gratis</button>}
                       {r.status !== 'paid' && <button disabled={busyId === r.id} onClick={() => setStatus(r, 'paid')} className="text-xs px-2.5 py-1.5 rounded-lg border border-emerald-500/40 text-emerald-200 hover:bg-emerald-500/10 disabled:opacity-50 mr-1.5">Tandai lunas</button>}
                       {r.status === 'paid' && <button disabled={busyId === r.id} onClick={() => setStatus(r, 'pending')} className="text-xs px-2.5 py-1.5 rounded-lg border border-white/12 text-ink-muted hover:text-ink disabled:opacity-50 mr-1.5">Batal lunas</button>}
                       {r.status !== 'cancelled' && <button disabled={busyId === r.id} onClick={() => setStatus(r, 'cancelled')} className="text-xs px-2.5 py-1.5 rounded-lg border border-white/12 text-ink-muted hover:text-rose-300 disabled:opacity-50">Batalkan</button>}
