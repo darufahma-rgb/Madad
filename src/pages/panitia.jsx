@@ -148,27 +148,21 @@ const PanitiaCheckin = ({ pin, first }) => {
             ))}
           </div>
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Cari nama, email, atau nomor WA" className="w-full text-base bg-white/5 border border-white/10 rounded-xl px-4 py-3.5 text-ink outline-none mb-3"/>
-          <div className="space-y-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
             {rows.map(r => {
               const on = !!r.attended_at, isOpen = open === r.id, paid = r.status === 'paid';
               return (
-                <div key={r.id} className={`rounded-2xl border ${on ? 'border-emerald-500/40 bg-emerald-500/[0.07]' : 'border-white/10 bg-white/[0.03]'}`} data-panitia-person>
-                  <div className="flex items-stretch">
-                    <button onClick={() => setOpen(isOpen ? null : r.id)} className="flex-1 min-w-0 text-left px-4 py-3.5" aria-expanded={isOpen}>
-                      <span className="block text-lg font-semibold text-ink leading-tight break-words">{r.name}</span>
-                      <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                        <span className={`text-xs font-semibold rounded-full px-2.5 py-0.5 border ${isFree(r) ? 'border-yellow-300/70 text-yellow-200 bg-yellow-400/15' : paid ? 'border-emerald-400/40 text-emerald-200 bg-emerald-500/10' : 'border-amber-400/50 text-amber-200 bg-amber-500/10'}`} data-panitia-pay>{isFree(r) ? '★ ' : ''}{payLabel(r)}</span>
-                        {on && <span className="text-xs text-emerald-300">hadir {new Date(r.attended_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>}
-                        <span className="text-xs text-ink-soft">{isOpen ? 'tutup detail ▲' : 'lihat detail ▼'}</span>
-                      </span>
-                    </button>
-                    <button disabled={busyId === r.id || !data.attendance} onClick={() => toggle(r)} aria-pressed={on} aria-label={on ? `Batalkan hadir ${r.name}` : `Tandai hadir ${r.name}`}
-                      className={`flex-shrink-0 w-24 sm:w-28 rounded-r-2xl border-l text-base font-bold disabled:opacity-50 ${on ? 'bg-emerald-400 text-[#06140d] border-emerald-300' : 'bg-white/[0.05] text-ink border-white/10 hover:bg-white/10'}`}>
-                      {on ? '✓ Hadir' : 'Hadir?'}
-                    </button>
-                  </div>
+                <div key={r.id} className={`rounded-2xl border overflow-hidden ${on ? 'border-emerald-500/40 bg-emerald-500/[0.07]' : 'border-white/10 bg-white/[0.03]'}`} data-panitia-person>
+                  <button onClick={() => setOpen(isOpen ? null : r.id)} className="block w-full text-left px-4 pt-4 pb-3" aria-expanded={isOpen}>
+                    <span className="block text-lg font-semibold text-ink leading-tight break-words">{r.name}</span>
+                    <span className="mt-2 flex flex-wrap items-center gap-1.5">
+                      <span className={`text-xs font-semibold rounded-full px-2.5 py-0.5 border ${isFree(r) ? 'border-yellow-300/70 text-yellow-200 bg-yellow-400/15' : paid ? 'border-emerald-400/40 text-emerald-200 bg-emerald-500/10' : 'border-amber-400/50 text-amber-200 bg-amber-500/10'}`} data-panitia-pay>{isFree(r) ? '★ ' : ''}{payLabel(r)}</span>
+                      {on && <span className="text-xs text-emerald-300">hadir {new Date(r.attended_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>}
+                    </span>
+                    <span className="block text-xs text-ink-soft mt-2">{isOpen ? 'tutup detail ▲' : 'lihat detail ▼'}</span>
+                  </button>
                   {isOpen && (
-                    <dl className="px-4 pb-4 pt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm border-t border-white/8" data-panitia-detail>
+                    <dl className="px-4 pb-3 pt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm border-t border-white/8" data-panitia-detail>
                       <dt className="text-ink-soft">WhatsApp</dt><dd className="text-ink break-all"><a href={`https://wa.me/${String(r.whatsapp || '').replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline">{r.whatsapp}</a></dd>
                       <dt className="text-ink-soft">Email</dt><dd className="text-ink break-all">{r.email}</dd>
                       <dt className="text-ink-soft">Bayar</dt><dd className="text-ink">{isFree(r) ? 'Kursi gratis, tidak perlu membayar.' : `${money(r)} ${r.currency === 'EGP' ? '(Pound Mesir, bayar ke panitia)' : '(Rupiah, lewat Mayar)'}`}</dd>
@@ -177,10 +171,14 @@ const PanitiaCheckin = ({ pin, first }) => {
                       {r.note && <><dt className="text-ink-soft">Catatan</dt><dd className="text-ink break-words">{r.note}</dd></>}
                     </dl>
                   )}
+                  <button disabled={busyId === r.id || !data.attendance} onClick={() => toggle(r)} aria-pressed={on} aria-label={on ? `Batalkan hadir ${r.name}` : `Tandai hadir ${r.name}`}
+                    className={`block w-full py-3.5 text-base font-bold border-t disabled:opacity-50 ${on ? 'bg-emerald-400 text-[#06140d] border-emerald-300' : 'bg-white/[0.05] text-ink border-white/10 hover:bg-white/10'}`}>
+                    {on ? '✓ Hadir' : 'Tandai hadir'}
+                  </button>
                 </div>
               );
             })}
-            {!rows.length && <div className="rounded-2xl border border-white/10 px-4 py-6 text-center text-ink-muted">{all.length ? 'Tidak ada nama yang cocok.' : 'Belum ada pendaftar.'}</div>}
+            {!rows.length && <div className="sm:col-span-2 rounded-2xl border border-white/10 px-4 py-6 text-center text-ink-muted">{all.length ? 'Tidak ada nama yang cocok.' : 'Belum ada pendaftar.'}</div>}
           </div>
           <p className="text-xs text-ink-soft mt-3">Semua pendaftar yang tidak batal tampil di sini. Menandai hadir tidak mengubah status bayar; pelunasan ditandai di admin Talqeeh (tab Peserta Workshop).</p>
         </>
