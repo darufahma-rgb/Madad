@@ -17,6 +17,7 @@ const PANITIA_GROUPS = [
     ['Kirim pengingat ke semua peserta lunas', 'Isi: jam registrasi 13.30, lokasi 302Labs, bawa laptop atau HP yang terisi daya, bawa satu bab muqarrar (PDF atau foto halaman).'],
     ['Minta peserta login Google di talqeeh.id sebelum datang', 'Dengan akun yang dipakai mendaftar, supaya token latihan langsung terlihat.'],
     ['Siapkan konsumsi', 'Air mineral dan roti untuk 50 orang.'],
+    ['Putuskan jeda sholat', 'Ashar sekitar 14.37 jatuh di akhir Sesi 1, Maghrib sekitar 16.55 jatuh 5 menit sebelum acara selesai. Cek jadwal resmi di aplikasi sholat, lalu putuskan jeda dan umumkan ke pemateri dan peserta.', true],
     ['Siapkan hotspot cadangan', 'Banyak peserta mengunggah PDF bersamaan; Wi-Fi tempat bisa lambat.'],
     ['Pastikan semua panitia bisa membuka check-in', 'Buka talqeeh.id/panitia dari HP masing-masing, masukkan PIN (tanya Bang Daru), dan pastikan daftar peserta muncul di kartu Check-in peserta.', true],
   ]},

@@ -1003,10 +1003,12 @@ const ITINERARY = [
   { t: '14.00–14.10', title: 'Pembukaan', who: 'Daru · 4 slide', items: ['Salam dan perkenalan singkat, 2 menit', 'Keresahan bersama, 1 menit', 'Mana yang paling kamu rasakan? Enam masalah, angkat tangan, 3 menit', 'Susunan acara, 2 menit'] },
   { t: '14.10–14.20', title: 'Pengantar · Cara kerja AI', who: SPEAKER2 + ' · 5 slide, 10 menit', items: ['AI itu penyusun kata, bukan mesin pencari, 2 menit', 'Cara kerjanya secara sederhana, 2 menit', 'Kenapa AI bisa salah dan terdengar yakin (halusinasi), 2 menit', 'Token dan batas bacaan, 2 menit', 'AI yang diberi materimu atau yang menebak, lalu serah terima ke Daru, 2 menit'] },
   { t: '14.20–14.45', title: 'Sesi 1 · AI untuk persiapan imtihan', who: 'Daru · 11 slide, sekitar 23 dari 25 menit', items: ['Bukan paham, tapi kenal, 1 menit', 'Coba 60 detik (delapan kata, tes ingatan), 3 menit', 'Kata riset, 3 menit · lupa itu wajar, 2 menit · tradisi kita, 2 menit', 'Tiga peran AI dan tiga cara pakai yang merusak, 4 menit', 'Temuan AI biasa vs AI tutor, 3 menit', 'Kapan AI dipakai, 2 menit · tiga cek jawaban AI, 2 menit · AI itu khadim, 1 menit'] },
+  { t: '≈14.37', sholat: true, title: 'Adzan Ashar', who: 'Semua · penanda, bukan sesi', items: ['Jatuh di akhir Sesi 1. Putuskan sebelum acara: lanjut sampai 14.45 lalu jeda sholat Ashar 10 menit, atau jeda tepat saat adzan', 'Kalau jeda 10 menit ditambahkan, waktunya diambil dari praktik dan simulasi (lihat catatan di bawah tabel)'] },
   { t: '14.45–15.10', title: 'Sesi 2 · Strategi belajar efektif dengan AI', who: 'Daru · 9 slide, 25 menit (lewati “Cara bertanya” kalau mepet)', items: ['Alur lima langkah dan alatnya di Talqeeh, 7 menit', 'Contoh satu bab (mubtada’ dan khabar), 4 menit', 'Empat bagian prompt dan sebelum-sesudah, 6 menit (slide “Cara bertanya” 2 menit, boleh dilewati)', 'Giliranmu: tulis satu prompt dengan timer 2 menit, 4 menit', 'Lima prompt siap salin dan jadwal menuju hari-H, 4 menit'] },
   { t: '15.10–16.20', title: 'Sesi 3 · Praktik langsung Talqeeh', who: 'Peserta praktik, panitia berkeliling · 70 menit', items: ['Enam masalah tadi, jawabannya, 3 menit', 'Siapkan dulu (login, satu bab, token), 2 menit', 'Putaran 1 · unggah materi, 10 menit', 'Putaran 2 · pahami (Ringkasan, Peta Konsep, Materi & I’rab), 15 menit', 'Putaran 3 · tutor mode guru, 15 menit', 'Putaran 4 · hafalkan dan uji diri (Flashcard, Kuis, Tahriri, Arena), 25 menit', 'Bonus Majelis Waris berjalan paralel untuk yang belajar faraidh'] },
   { t: '16.20–16.45', title: 'Sesi 4 · Simulasi dan evaluasi', who: 'Pemateri dan peserta · 25 menit', items: ['Simulasi: kuis dari bab yang tadi diunggah, tanpa catatan, 12 menit', 'Evaluasi: lihat yang salah, 8 menit', 'Komitmen: tulis tiga hal (bab pekan ini, jam belajar, kapan mengulang), 5 menit'] },
   { t: '16.45–17.00', title: 'Tanya jawab dan penutupan', who: 'Pemateri', items: ['Delapan nasihat dan bawa pulang (alur, lima prompt, daftar soal salah)', 'Tanya jawab, slide cadangan: soal berkah, kalau AI salah, soal biaya', 'Penutup, doa, terima kasih kepada HPIM Mesir dan panitia', 'Arahkan ke talqeeh.id/event-imtihan dan talqeeh.id/program-30-hari'] },
+  { t: '≈16.55', sholat: true, title: 'Adzan Maghrib', who: 'Semua · penanda, bukan sesi', items: ['Jatuh 5 menit sebelum acara selesai pukul 17.00. Saran: tutup acara paling lambat 16.50 supaya Maghrib bisa berjamaah tepat waktu', 'Kalau mau tetap sampai 17.00, beri tahu peserta di awal bahwa penutupan dilanjutkan setelah Maghrib'] },
 ];
 
 // Durasi dari rentang jam "13.30–14.00" dalam menit.
@@ -1037,6 +1039,15 @@ const JadwalPage = () => (
           <tbody>
             {ITINERARY.map((b, i) => {
               const w = splitWho(b.who);
+              if (b.sholat) return (
+                <tr key={b.t} data-jadwal-sholat style={{ borderTop: `1px solid ${C.line}`, background: 'rgba(201,168,106,0.10)', verticalAlign: 'top' }}>
+                  <td className="px-4 py-3 whitespace-nowrap font-display font-bold" style={{ color: C.goldSoft }}>{b.t}</td>
+                  <td className="px-4 py-3 font-display font-bold" style={{ lineHeight: 1.25, color: C.goldSoft }}>🕌 {b.title}</td>
+                  <td className="px-4 py-3 text-sm" style={{ color: C.muted }}>{w.name}</td>
+                  <td className="px-4 py-3 text-right whitespace-nowrap" style={{ color: C.muted }}>—</td>
+                  <td className="px-4 py-3 text-sm" style={{ lineHeight: 1.5 }}><ul className="space-y-1">{b.items.map(x => <li key={x} className="flex gap-2"><span style={{ color: C.gold }}>•</span><span>{x}</span></li>)}</ul></td>
+                </tr>
+              );
               return (
                 <tr key={b.t} data-jadwal-block style={{ borderTop: `1px solid ${C.line}`, background: i % 2 ? 'rgba(255,255,255,0.025)' : 'transparent', verticalAlign: 'top' }}>
                   <td className="px-4 py-3.5 whitespace-nowrap font-display font-bold" style={{ color: C.emerald }}>{b.t}</td>
@@ -1053,13 +1064,17 @@ const JadwalPage = () => (
           <tfoot>
             <tr style={{ borderTop: `1px solid ${C.line}`, background: 'rgba(201,168,106,0.10)' }}>
               <td className="px-4 py-3 font-semibold" colSpan={3} style={{ color: C.goldSoft }}>Total</td>
-              <td className="px-4 py-3 text-right font-bold tabular-nums whitespace-nowrap">{ITINERARY.reduce((n, b) => n + rangeMinutes(b.t), 0)} mnt</td>
+              <td className="px-4 py-3 text-right font-bold tabular-nums whitespace-nowrap">{ITINERARY.filter(b => !b.sholat).reduce((n, b) => n + rangeMinutes(b.t), 0)} mnt</td>
               <td className="px-4 py-3 text-sm" style={{ color: C.muted }}>13.30–17.00, termasuk registrasi</td>
             </tr>
           </tfoot>
         </table>
       </div>
       <p className="text-xs mt-3" style={{ color: C.muted }}>Di HP, geser tabel ke samping untuk melihat semua kolom.</p>
+      <div className="mt-5 rounded-2xl p-4 md:p-5 text-sm" style={{ background: 'rgba(201,168,106,0.08)', border: '1px solid rgba(201,168,106,0.3)', lineHeight: 1.6 }} data-jadwal-sholat-note>
+        <b style={{ color: C.goldSoft }}>Waktu sholat Kairo, Senin 7 Desember 2026 (perkiraan):</b> Ashar ≈ 14.37 dan Maghrib ≈ 16.55. Angkanya dihitung dengan metode otoritas Mesir dan dicocokkan dengan beberapa situs jadwal sholat; antarsumber bisa berbeda satu sampai dua menit, jadi cek lagi di aplikasi sholat yang dipakai panitia.
+        <div className="mt-2" style={{ color: C.muted }}>Usulan kalau jeda Ashar 10 menit ditambahkan tanpa memundurkan akhir acara: Praktik 70 jadi 65 menit (putaran 4 dari 25 jadi 20), Simulasi 25 jadi 20 menit, dan tanya jawab plus penutupan selesai 16.50 sebelum Maghrib.</div>
+      </div>
     </div>
   </div>
 );
