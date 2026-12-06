@@ -28,8 +28,8 @@ const WS_VIA = { webhook: 'Mayar', status_check: 'Mayar', admin: 'Admin' };
 
 const wsCsv = (rows) => {
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const head = ['No', 'Nama', 'WhatsApp', 'Email', 'Kode member', 'Mata uang', 'Nominal', 'Status', 'Lunas lewat', 'Daftar', 'Lunas'];
-  const body = rows.map((r, i) => [i + 1, r.name, r.whatsapp, r.email, r.member_code || '', r.currency, r.amount, (WS_STATUS[r.status] || [r.status])[0], WS_VIA[r.paid_via] || '', r.created_at, r.paid_at || '']);
+  const head = ['No', 'Nama', 'WhatsApp', 'Email', 'Kode member', 'Mata uang', 'Nominal', 'Status', 'Lunas lewat', 'Daftar', 'Lunas', 'Hadir'];
+  const body = rows.map((r, i) => [i + 1, r.name, r.whatsapp, r.email, r.member_code || '', r.currency, r.amount, (WS_STATUS[r.status] || [r.status])[0], WS_VIA[r.paid_via] || '', r.created_at, r.paid_at || '', r.attended_at ? 'ya' : '']);
   return [head, ...body].map(line => line.map(esc).join(',')).join('\n');
 };
 
@@ -39,6 +39,8 @@ const AdminWorkshop = () => {
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [filter, setFilter] = useState('all');
+  const [view, setView] = useState('list');   // list | checkin
+  const [q, setQ] = useState('');
 
   const load = useCallback(async () => {
     try { setData(await workshopAdminCall('event-list')); setError(''); }
@@ -55,6 +57,15 @@ const AdminWorkshop = () => {
       setData(d => ({ ...d, rows: d.rows.map(r => (r.id === saved.id ? saved : r)) }));
       toast.push('Tersimpan');
       load();
+    } catch (e) { toast.push(e.message); }
+    setBusyId(null);
+  };
+
+  const attend = async (row, attended) => {
+    setBusyId(row.id);
+    try {
+      const saved = await workshopAdminCall('event-attend', { id: row.id, attended });
+      setData(d => ({ ...d, rows: d.rows.map(r => (r.id === row.id ? { ...r, attended_at: saved.attended_at } : r)) }));
     } catch (e) { toast.push(e.message); }
     setBusyId(null);
   };
@@ -78,9 +89,12 @@ const AdminWorkshop = () => {
   }
 
   const s = data.summary;
+  const paidRows = data.rows.filter(r => r.status === 'paid');
+  const attendedN = paidRows.filter(r => r.attended_at).length;
   const shown = data.rows.filter(r => filter === 'all' || r.status === filter);
   const stats = [
     ['Lunas', `${s.paid} / ${s.quota}`],
+    ['Hadir', `${attendedN} / ${paidRows.length}`, data.attendance ? 'dari peserta lunas' : 'kolom check-in belum ada'],
     ['Belum bayar', `${s.pending}`, `${s.holding} masih memegang kursi`],
     ['Masuk (Rupiah)', `Rp${s.idr.toLocaleString('id-ID')}`],
     ['Masuk (Pound Mesir)', `${s.egp} LE`],
@@ -92,7 +106,7 @@ const AdminWorkshop = () => {
         <h2 className="font-display text-2xl font-semibold text-ink">Peserta Workshop</h2>
         <p className="text-sm text-ink-muted mt-1">Menuju Imtihan: Belajar Efektif dengan AI · Senin, 7 Desember 2026 · halaman <code>/event</code></p>
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         {stats.map(([label, value, sub]) => (
           <div key={label} className="card-glass p-4">
             <div className="text-[11px] uppercase tracking-wider text-gold-400">{label}</div>
@@ -101,6 +115,38 @@ const AdminWorkshop = () => {
           </div>
         ))}
       </div>
+      <div className="inline-flex rounded-xl border border-white/10 bg-white/4 p-1 gap-1" data-ws-view>
+        {[['list', 'Daftar peserta'], ['checkin', 'Check-in hari-H']].map(([id, label]) => (
+          <button key={id} onClick={() => setView(id)} className={`text-xs px-3 py-1.5 rounded-lg ${view === id ? 'bg-emerald-500/20 text-emerald-200' : 'text-ink-muted hover:text-ink'}`}>{label}</button>
+        ))}
+      </div>
+      {view === 'checkin' && (
+        <div data-ws-checkin>
+          {!data.attendance && <p className="text-sm text-amber-300 mb-3">Kolom daftar hadir belum ada. Jalankan <code>migrations/event_attendance.sql</code> di Supabase SQL Editor, lalu muat ulang halaman ini.</p>}
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Cari nama, email, atau nomor WA" className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-ink outline-none mb-3"/>
+          <div className="card-glass divide-y divide-white/8">
+            {paidRows.filter(r => { const k = q.trim().toLowerCase(); return !k || `${r.name} ${r.email} ${r.whatsapp}`.toLowerCase().includes(k); })
+              .sort((a, b) => String(a.name).localeCompare(String(b.name), 'id')).map(r => {
+                const here = !!r.attended_at;
+                return (
+                  <button key={r.id} disabled={busyId === r.id || !data.attendance} onClick={() => attend(r, !here)} className="w-full text-left px-4 py-3.5 flex items-center gap-3 hover:bg-white/[0.04] disabled:opacity-60" data-ws-person>
+                    <span className={`flex-shrink-0 w-7 h-7 rounded-lg border-2 flex items-center justify-center ${here ? 'bg-emerald-400 border-emerald-400' : 'border-white/30'}`}>
+                      {here && <svg viewBox="0 0 12 12" className="w-4 h-4" fill="none" stroke="#06140d" strokeWidth="3"><path d="M2 6.5l2.6 2.6L10 3.4"/></svg>}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-ink font-medium truncate">{r.name}</span>
+                      <span className="block text-xs text-ink-muted truncate">{r.email} · {r.whatsapp}</span>
+                    </span>
+                    <span className="text-xs text-ink-soft whitespace-nowrap">{here ? `hadir ${wsTime(r.attended_at)}` : 'belum hadir'}</span>
+                  </button>
+                );
+              })}
+            {!paidRows.length && <div className="px-4 py-5 text-sm text-ink-muted">Belum ada peserta lunas.</div>}
+          </div>
+          <p className="text-xs text-ink-soft mt-3">Peserta yang bayar di tempat: pindah ke tab Daftar peserta, klik Tandai lunas, lalu check-in di sini.</p>
+        </div>
+      )}
+      {view === 'list' && (<>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex rounded-xl border border-white/10 bg-white/4 p-1 gap-1">
           {[['all', `Semua (${data.rows.length})`], ['paid', `Lunas (${s.paid})`], ['pending', `Belum bayar (${s.pending})`], ['cancelled', `Batal (${s.cancelled})`]].map(([id, label]) => (
@@ -154,6 +200,7 @@ const AdminWorkshop = () => {
           </table>
         </div>
       )}
+      </>)}
     </div>
   );
 };

@@ -211,15 +211,21 @@ export async function matchWorkshopWebhook(data) {
 /* ── Admin ── */
 
 export async function listRegistrations() {
-  const rows = await select(`event_slug=eq.${WORKSHOP.slug}&select=${FIELDS}&order=created_at.asc&limit=1000`);
+  // Kolom attended_at (migrations/event_attendance.sql) dicoba dulu; belum ada → daftar tetap tampil tanpa check-in.
+  const q = `event_slug=eq.${WORKSHOP.slug}&order=created_at.asc&limit=1000`;
+  let attendance = true;
+  let rows = await select(`${q}&select=${FIELDS},attended_at`);
+  if (!rows) { attendance = false; rows = await select(`${q}&select=${FIELDS}`); }
   if (!rows) return { ready: false, rows: [], summary: null };
   const paid = rows.filter(r => r.status === 'paid');
   // Admin membuka daftar peserta = semua yang lunas dipastikan sudah menerima token latihan (termasuk yang lunas sebelum fitur ini ada).
   await grantPracticeTokens(paid);
   return {
     ready: true,
+    attendance,
     rows: rows.map(r => ({ ...r, seat_held: holding(r) })),
     summary: {
+      attended: rows.filter(r => r.status === 'paid' && r.attended_at).length,
       quota: WORKSHOP.quota,
       paid: paid.length,
       holding: rows.filter(r => r.status === 'pending' && holding(r)).length,
@@ -250,4 +256,23 @@ export async function setRegistrationStatus(id, status, note) {
   const [saved] = await patch(row.id, { ...body, ...(typeof note === 'string' ? { note: note.trim().slice(0, 200) } : {}) });
   await grantPracticeTokens(saved);
   return { ok: true, row: { ...saved, seat_held: holding(saved) } };
+}
+
+// Panitia mencatat peserta yang sudah hadir. Hanya peserta lunas yang bisa di-check-in.
+export async function setAttendance(id, attended) {
+  if (!/^[0-9a-f-]{36}$/i.test(String(id || ''))) return { ok: false, error: 'Permintaan tidak valid' };
+  const rows = await select(`id=eq.${id}&event_slug=eq.${WORKSHOP.slug}&select=id,name,status&limit=1`);
+  if (!rows) return { ok: false, error: 'Tabel pendaftaran belum ada. Jalankan migrations/event_registrations.sql.' };
+  if (!rows[0]) return { ok: false, error: 'Pendaftar tidak ditemukan' };
+  if (rows[0].status !== 'paid') return { ok: false, error: 'Hanya peserta yang sudah lunas yang bisa di-check-in. Tandai lunas dulu.' };
+  const { url, h } = sb();
+  const r = await fetch(`${url}/rest/v1/event_registrations?id=eq.${encodeURIComponent(id)}&select=id,attended_at`, {
+    method: 'PATCH', headers: h({ Prefer: 'return=representation' }), body: JSON.stringify({ attended_at: attended ? new Date().toISOString() : null }),
+  });
+  if (!r.ok) {
+    const t = await r.text();
+    return { ok: false, error: /attended_at/.test(t) ? 'Kolom daftar hadir belum ada. Jalankan migrations/event_attendance.sql di Supabase.' : 'Gagal menyimpan kehadiran.' };
+  }
+  const saved = (await r.json())?.[0];
+  return { ok: true, row: saved };
 }
