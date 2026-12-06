@@ -278,14 +278,15 @@ export async function setAttendance(id, attended) {
 }
 
 /* Check-in panitia (halaman /panitia, dijaga PIN): semua pendaftar yang tidak dibatalkan (lunas, belum bayar, dan yang
-   membayar Pound), dengan data seperlunya untuk mencocokkan orangnya: nama, 4 digit akhir nomor WA, status dan mata uang
-   bayar. Email dan nomor lengkap tidak dikirim ke halaman yang dijaga PIN 4 digit. */
+   membayar Pound), dengan detail yang dibutuhkan panitia di meja registrasi: kontak, status dan nominal bayar. PIN 4 digit
+   lemah, jadi PIN sebaiknya diganti (env PANITIA_PIN) dan tebakan salahnya dibatasi di login.js. */
 export async function listCheckin() {
   const q = `event_slug=eq.${WORKSHOP.slug}&status=in.(paid,pending)&order=name.asc&limit=1000`;
+  const base = 'id,name,email,whatsapp,status,currency,amount,paid_via,paid_at,created_at,note';
   let attendance = true;
-  let rows = await select(`${q}&select=id,name,whatsapp,status,currency,attended_at`);
-  if (!rows) { attendance = false; rows = await select(`${q}&select=id,name,whatsapp,status,currency`); }
+  let rows = await select(`${q}&select=${base},attended_at`);
+  if (!rows) { attendance = false; rows = await select(`${q}&select=${base}`); }
   if (!rows) return { ready: false, attendance: false, rows: [], attended: 0 };
-  const out = rows.map(r => ({ id: r.id, name: r.name, tail: String(r.whatsapp || '').replace(/\D/g, '').slice(-4), status: r.status, currency: r.currency, attended_at: r.attended_at || null }));
+  const out = rows.map(r => ({ ...r, attended_at: r.attended_at || null }));
   return { ready: true, attendance, rows: out, attended: out.filter(r => r.attended_at).length };
 }
