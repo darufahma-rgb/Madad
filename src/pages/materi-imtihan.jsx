@@ -115,6 +115,94 @@ const Answer = ({ points }) => (
   </div>
 );
 
+
+// Dua kolom: kapan AI dipakai dan kapan ditutup dulu.
+const DoDont = ({ yesTitle, yes, noTitle, no }) => (
+  <div className="grid md:grid-cols-2 gap-3 md:gap-8">
+    {[[yesTitle, yes, true], [noTitle, no, false]].map(([title, items, ok], k) => (
+      <div key={title} className="mi-rise rounded-2xl p-4 md:p-8" style={{ animationDelay: `${k * 130}ms`, background: ok ? 'linear-gradient(135deg, rgba(62,207,142,0.16), rgba(62,207,142,0.04))' : C.glass, border: ok ? '1px solid rgba(62,207,142,0.35)' : `1px solid ${C.line}` }}>
+        <h3 style={{ ...fs(19, 2.2, 38), color: ok ? C.emerald : C.goldSoft, letterSpacing: '-0.01em' }} className="font-display font-bold mb-2 md:mb-4">{ok ? '✓ ' : '✕ '}{title}</h3>
+        {items.map(t => (
+          <p key={t} style={{ ...fs(14, 1.6, 27), color: C.ink, lineHeight: 1.45, borderTop: `1px solid ${C.line}` }} className="py-2 md:py-3">{t}</p>
+        ))}
+      </div>
+    ))}
+  </div>
+);
+// Perbandingan permintaan yang kurang baik dan yang baik, per keperluan.
+const BeforeAfter = ({ items }) => (
+  <div>
+    {items.map(([use, bad, good], i) => (
+      <div key={use} className="mi-rise py-2 md:py-4" style={{ borderTop: `1px solid ${C.line}`, animationDelay: `${i * 130}ms` }}>
+        <div style={{ ...fs(11, 1.15, 19), color: C.emerald }} className="font-semibold uppercase tracking-widest mb-1.5 md:mb-2">{use}</div>
+        <div className="grid md:grid-cols-[0.8fr_1.6fr] gap-2 md:gap-6">
+          <p style={{ ...fs(13, 1.45, 25), color: C.muted, lineHeight: 1.4 }}><b style={{ color: '#fca5a5' }}>✕ </b>{bad}</p>
+          <p style={{ ...fs(13, 1.45, 25), color: C.ink, lineHeight: 1.4 }}><b style={{ color: C.emerald }}>✓ </b>{good}</p>
+        </div>
+      </div>
+    ))}
+  </div>
+);
+// Penghitung mundur sederhana untuk kegiatan singkat di kelas. Tombol dipakai dengan mouse atau ketuk.
+const TimerBtn = ({ seconds, label }) => {
+  const [left, setLeft] = useState(null);
+  useEffect(() => {
+    if (left == null || left <= 0) return undefined;
+    const t = setTimeout(() => setLeft(x => x - 1), 1000);
+    return () => clearTimeout(t);
+  }, [left]);
+  const mm = (n) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
+  const done = left === 0;
+  return (
+    <button onClick={() => setLeft(seconds)} data-mi-timer className="rounded-full font-bold"
+      style={{ ...fs(15, 1.7, 30), padding: 'clamp(10px,1.2vw,20px) clamp(22px,2.6vw,44px)', background: done ? C.gold : left ? C.glassStrong : C.emerald, color: left && !done ? C.ink : '#0c0c0c', border: `1px solid ${C.line}` }}>
+      {left == null ? `${label} · ${mm(seconds)}` : done ? 'Waktu habis. Berhenti dan angkat tangan' : mm(left)}
+    </button>
+  );
+};
+// Percobaan 60 detik: lihat daftar, tutup, tulis dari ingatan. Merasakan sendiri beda "kelihatan gampang" dan "bisa mengingat".
+const RECALL_WORDS = [['قَلَمٌ', 'pena'], ['بَابٌ', 'pintu'], ['شَمْسٌ', 'matahari'], ['كِتَابٌ', 'buku'], ['مَاءٌ', 'air'], ['بَيْتٌ', 'rumah'], ['قَمَرٌ', 'bulan'], ['عِلْمٌ', 'ilmu']];
+const RecallTest = () => {
+  const [phase, setPhase] = useState('idle');   // idle | show | write | reveal
+  const [left, setLeft] = useState(0);
+  useEffect(() => {
+    if (phase !== 'show' && phase !== 'write') return undefined;
+    if (left <= 0) { setPhase(phase === 'show' ? 'write' : 'reveal'); setLeft(phase === 'show' ? 40 : 0); return undefined; }
+    const t = setTimeout(() => setLeft(x => x - 1), 1000);
+    return () => clearTimeout(t);
+  }, [phase, left]);
+  const start = () => { setPhase('show'); setLeft(20); };
+  const list = (
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4">
+      {RECALL_WORDS.map(([ar, id]) => (
+        <div key={ar} className="rounded-2xl text-center py-3 md:py-6" style={{ background: C.glass, border: `1px solid ${C.line}` }}>
+          <div dir="rtl" lang="ar" style={{ fontFamily: '"Aref Ruqaa", "Amiri", serif', ...fs(26, 3.2, 58), color: C.goldSoft, lineHeight: 1.3 }}>{ar}</div>
+          <div style={{ ...fs(12, 1.2, 21), color: C.muted }}>{id}</div>
+        </div>
+      ))}
+    </div>
+  );
+  return (
+    <div data-mi-recall={phase}>
+      {phase === 'idle' && (
+        <div>
+          <p style={{ ...fs(16, 2, 34), color: C.muted, lineHeight: 1.5 }} className="mb-5 md:mb-8">Delapan kata akan muncul selama 20 detik. Lalu layar ditutup dan kamu menulis sebanyak yang kamu ingat, di kertas atau HP.</p>
+          <button onClick={start} className="rounded-full font-bold" data-mi-start style={{ ...fs(15, 1.7, 30), padding: 'clamp(10px,1.2vw,20px) clamp(22px,2.6vw,44px)', background: C.emerald, color: '#0c0c0c' }}>Mulai</button>
+        </div>
+      )}
+      {phase === 'show' && (<div><div style={{ ...fs(14, 1.6, 28), color: C.emerald }} className="font-bold mb-3 md:mb-5">Hafalkan. Sisa {left} detik</div>{list}</div>)}
+      {phase === 'write' && (
+        <div className="text-center py-8 md:py-16">
+          <div style={{ ...fs(20, 3, 52), color: C.ink }} className="font-display font-extrabold">Tutup layar. Tulis semuanya dari ingatan.</div>
+          <div style={{ ...fs(40, 8, 120), color: C.emerald }} className="font-display font-extrabold mt-3 md:mt-6" data-mi-left>{left}</div>
+        </div>
+      )}
+      {phase === 'reveal' && (<div><div style={{ ...fs(14, 1.6, 28), color: C.goldSoft }} className="font-bold mb-3 md:mb-5">Cocokkan. Berapa yang kamu ingat?</div>{list}
+        <p style={{ ...fs(15, 1.7, 30), color: C.ink, lineHeight: 1.4 }} className="mt-4 md:mt-8 font-display font-bold">Saat dilihat, semuanya terasa mudah. Baru saat <HL>ditutup</HL> ketahuan yang benar-benar menempel.</p></div>)}
+    </div>
+  );
+};
+
 /* ── Isi slide ── tone: 'emerald' | 'gold' | 'plain' (warna cahaya latar). notes = catatan pemateri. */
 const SLIDES = [
   { id: 'cover', label: 'Sampul', tone: 'emerald', notes: 'Salam, perkenalan singkat. Sebut AIGYPT dan Talqeeh satu kalimat saja. Janji sesi ini: tiga jam, dan setiap orang pulang membawa cara belajar yang bisa langsung dipakai malam ini.',
@@ -161,6 +249,12 @@ const SLIDES = [
       <Eyebrow>Sesi 1 · AI untuk persiapan imtihan</Eyebrow>
       <Statement>Yang kamu rasakan saat membaca ulang itu bukan paham. <HL>Itu kenal.</HL></Statement>
       <p style={{ ...fs(16, 1.95, 32), color: C.muted, lineHeight: 1.5 }} className="mt-6 md:mt-12">Rasa “sudah paham” sering menipu. Baru ketahuan saat kitabnya ditutup.</p>
+    </>) },
+  { id: 'tes', label: 'Coba 60 detik', tone: 'gold', notes: 'Waktu sekitar 3 menit. Klik Mulai dengan mouse atau ketuk, jangan tekan spasi. Biarkan hening saat peserta menulis. Setelah kata terbuka, minta angkat tangan: siapa yang ingat 8, 6, 4 kata? Pesannya: rasa mudah saat melihat tidak sama dengan bisa mengingat. Inilah menguji diri, dan inilah yang akan kita lakukan dengan bantuan AI.',
+    body: () => (<>
+      <Eyebrow>Sesi 1 · Coba sendiri</Eyebrow>
+      <Title>Delapan kata, <HL gold>enam puluh detik</HL></Title>
+      <RecallTest/>
     </>) },
   { id: 'riset', label: 'Kata riset', tone: 'plain', notes: 'Jangan dibacakan satu per satu. Intinya: dua cara paling populer ternyata paling lemah, dan dua yang paling ampuh jarang dipakai. Nama peneliti dan tahun: cek ulang ke sumbernya sebelum dikutip resmi.',
     body: () => (<>
@@ -227,6 +321,24 @@ const SLIDES = [
       <p style={{ ...fs(12, 1.25, 22), color: C.muted }} className="mt-3 md:mt-6">Bastani dkk., 2024, pada siswa yang belajar matematika.</p>
       <p style={{ ...fs(16, 1.8, 32), color: C.ink }} className="mt-3 md:mt-6 font-display font-bold">Jangan minta jawaban. <HL>Minta diuji.</HL></p>
     </>) },
+  { id: 'kapan', label: 'Kapan AI dipakai', tone: 'emerald', notes: 'Waktu sekitar 2 menit. Ini aturan praktis yang paling mudah diingat: AI dipakai setelah kamu berusaha sendiri, bukan sebelum. Contoh kolom kanan: menulis talkhis. Kalau AI menulisnya, kamu kehilangan latihan terpentingnya.',
+    body: () => (<>
+      <Eyebrow>Sesi 1 · Aturan praktis</Eyebrow>
+      <Title>Kapan AI dipakai, <HL>kapan ditutup dulu</HL></Title>
+      <DoDont yesTitle="Pakai AI saat" noTitle="Tutup AI saat"
+        yes={['Ada kalimat atau istilah yang ruwet dan kamu sudah mencoba sendiri.', 'Kamu butuh diuji: soal, kuis, flashcard dari bab sendiri.', 'Kamu butuh penilaian atas jawaban tahriri-mu.', 'Kamu ingin tahu bagian mana yang masih lemah.']}
+        no={['Pertama kali membaca bab. Coba dulu sendiri.', 'Menulis talkhis. Yang menulis harus kamu.', 'Menghafal matan atau ta’rif. Hafal dari ingatan.', 'Ujian sungguhan. Kamu sendirian di sana.']}/>
+    </>) },
+  { id: 'cek', label: 'Cek jawaban AI', tone: 'plain', notes: 'Waktu sekitar 2 menit. Tunjukkan bahwa mengecek itu cepat kalau AI diminta menunjuk bagian materi. Kebiasaan ini yang mencegah salah ikut terhafal.',
+    body: () => (<>
+      <Eyebrow>Sesi 1 · Menjaga ketepatan</Eyebrow>
+      <Title>Tiga cek cepat <HL gold>sebelum percaya</HL></Title>
+      <Cards items={[
+        ['01', 'Minta tunjukkan sumbernya', 'Tambahkan: “sebutkan bagian materi yang jadi dasar jawabanmu.” Lalu buka bagian itu.'],
+        ['02', 'Cocokkan dengan kitab', 'Istilah, ta’rif, dan hukum dicek ke muqarrar. Kalau tidak ketemu, anggap belum benar.'],
+        ['03', 'Bedakan, kitab yang menang', 'Kalau berbeda dengan penjelasan duktur atau kitab, yang dipegang kitab dan duktur. Tanyakan.'],
+      ]}/>
+    </>) },
   { id: 'batas', label: 'Batas AI', tone: 'gold', notes: 'Kalau AI dan kitab berbeda, kitab yang menang. Mengecek ke kitab bukan beban tambahan; itu bagian dari belajar.',
     body: () => (<>
       <Eyebrow>Sesi 1 · Batasnya</Eyebrow>
@@ -280,6 +392,39 @@ const SLIDES = [
       <div className="mt-3 md:mt-6 rounded-2xl p-4 md:p-6" style={{ background: 'rgba(0,0,0,0.35)', border: `1px solid ${C.line}`, borderLeft: `4px solid ${C.emerald}` }}>
         <p style={{ ...fs(13, 1.45, 26), color: C.ink, lineHeight: 1.5 }}>“Aku mahasiswa tingkat dua Ushuluddin, sedang belajar bab hal dalam nahwu. Jelaskan syarat-syaratnya satu per satu, lalu uji aku dengan tiga soal sebelum lanjut.”</p>
       </div>
+    </>) },
+  { id: 'rumus', label: 'Empat bagian prompt', tone: 'emerald', notes: 'Waktu sekitar 3 menit. Tulis contoh di papan atau tunjukkan di layar, lalu tunjuk keempat bagiannya satu per satu. Pesan: prompt yang baik pendek tetapi lengkap. Aturan main adalah bagian yang paling sering dilupakan dan paling menentukan.',
+    body: () => (<>
+      <Eyebrow>Sesi 2 · Cara bertanya</Eyebrow>
+      <Title>Empat bagian <HL>prompt yang baik</HL></Title>
+      <Rows tight items={[
+        ['1', 'Konteks', 'Tingkat, fakultas, maddah, kitab, dan bab yang sedang kamu pelajari.'],
+        ['2', 'Tugas', 'Satu hal yang jelas. Bukan “jelaskan bab ini”, tetapi satu syarat atau satu bagian.'],
+        ['3', 'Aturan main', 'Mis. jangan jelaskan dulu, satu per satu, tunggu jawabanku, jangan menulis ulang jawabanku.'],
+        ['4', 'Format', 'Poin, tabel, atau kuis, dan seberapa panjang.'],
+      ]}/>
+      <div className="mt-3 md:mt-6 rounded-2xl p-4 md:p-6" style={{ background: 'rgba(0,0,0,0.35)', border: `1px solid ${C.line}`, borderLeft: `4px solid ${C.emerald}` }}>
+        <p style={{ ...fs(13, 1.45, 26), color: C.ink, lineHeight: 1.5 }}>“<HL>Aku tingkat 1 Ushuluddin, belajar bab mubtada’ dan khabar.</HL> <HL gold>Uji aku tentang syarat khabar didahulukan,</HL> <HL>satu soal sekali jalan dan tunggu jawabanku,</HL> <HL gold>lalu koreksi dalam tiga poin pendek.</HL>”</p>
+      </div>
+    </>) },
+  { id: 'sebelum', label: 'Sebelum dan sesudah', tone: 'plain', notes: 'Waktu sekitar 3 menit. Bacakan kolom kiri, tanya hadirin hasilnya akan seperti apa, lalu bacakan kolom kanan. Ini tiga keperluan yang paling sering: memahami, menghafal, dan latihan ujian.',
+    body: () => (<>
+      <Eyebrow>Sesi 2 · Beda hasilnya</Eyebrow>
+      <Title>Permintaan yang sama, <HL gold>hasil yang berbeda</HL></Title>
+      <BeforeAfter items={[
+        ['Memahami', 'Jelaskan bab ini.', 'Aku tingkat 1 Ushuluddin, belajar bab [bab]. Jelaskan syarat pertama saja dengan satu contoh, lalu tanya apakah aku sudah paham sebelum lanjut.'],
+        ['Menghafal', 'Tolong bantu aku hafal ini.', 'Sebutkan istilah, aku menjawab ta’rifnya dari ingatan. Koreksi kata kuncinya, lalu ulangi yang salah di akhir.'],
+        ['Latihan ujian', 'Buatkan soal.', 'Buat 5 soal tahriri bergaya imtihan dari teks yang kutempel. Jangan beri jawabannya, tunggu jawabanku satu per satu, lalu nilai.'],
+      ]}/>
+    </>) },
+  { id: 'coba', label: 'Giliranmu menulis prompt', tone: 'gold', notes: 'Waktu sekitar 4 menit. Mulai timer dengan mouse atau ketuk. Panitia berkeliling. Setelah waktu habis, minta dua orang membacakan promptnya dan tanya hadirin: keempat bagiannya lengkap atau belum? Tidak perlu menjalankannya di AI dulu; praktiknya di sesi berikut.',
+    body: () => (<>
+      <Eyebrow>Sesi 2 · Giliranmu</Eyebrow>
+      <Title>Tulis satu prompt, <HL gold>dua menit</HL></Title>
+      <Practice minutes="2" goal="Kamu punya satu prompt yang lengkap untuk bab milikmu sendiri, siap dipakai di sesi praktik."
+        steps={['Pilih satu bab yang kamu bawa hari ini.', 'Tulis satu prompt dengan empat bagian: konteks, tugas, aturan main, format.', 'Tukar dengan teman sebelah. Periksa: keempat bagiannya ada?']}
+        tip="Tidak perlu panjang. Yang penting satu tugas jelas dan satu aturan main."/>
+      <div className="mt-4 md:mt-8"><TimerBtn seconds={120} label="Mulai timer"/></div>
     </>) },
   { id: 'prompt', label: 'Lima prompt siap salin', tone: 'plain', notes: 'Minta peserta membuka talqeeh.id/event-imtihan di HP, memilih Sesi 2, dan menekan Salin. Ganti bagian dalam kurung siku dengan maddah dan bab masing-masing.',
     body: () => (<>
@@ -476,6 +621,7 @@ const MateriImtihanPage = ({ group }) => {
   useEffect(() => {
     const onKey = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if ([' ', 'Enter'].includes(e.key) && e.target?.closest?.('button, input, textarea, a')) return;
       if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(i => i + 1); }
       else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); go(i => i - 1); }
       else if (e.key === 'Home') go(0);
@@ -589,8 +735,8 @@ const MateriImtihanPage = ({ group }) => {
 /* Pembagian per sesi untuk /event-imtihan: tiap sesi punya alamat sendiri supaya pemateri membuka sesinya saja. */
 const MI_GROUPS = {
   pembuka: { title: 'Pembuka', time: '14.00–14.10', note: 'Salam, keresahan bersama, dan susunan acara tiga jam.', ids: ['cover', 'resah', 'agenda'] },
-  'sesi-1': { title: 'Sesi 1 · AI untuk Persiapan Imtihan', time: '14.10–14.40', note: 'Manfaat, peluang, dan batasan AI untuk belajar; apa kata penelitian soal ingatan.', ids: ['kenal', 'riset', 'lupa', 'turats', 'peran', 'rusak', 'tutor', 'batas'] },
-  'sesi-2': { title: 'Sesi 2 · Strategi Belajar Efektif dengan AI', time: '14.40–15.10', note: 'Alur lima langkah, contoh satu bab, cara bertanya, dan lima prompt siap salin.', ids: ['alur', 'contoh', 'tanya', 'prompt', 'jadwal'] },
+  'sesi-1': { title: 'Sesi 1 · AI untuk Persiapan Imtihan', time: '14.10–14.40', note: 'Coba 60 detik, apa kata penelitian soal ingatan, kapan AI dipakai, dan cara mengecek jawabannya.', ids: ['kenal', 'tes', 'riset', 'lupa', 'turats', 'peran', 'rusak', 'tutor', 'kapan', 'cek', 'batas'] },
+  'sesi-2': { title: 'Sesi 2 · Strategi Belajar Efektif dengan AI', time: '14.40–15.10', note: 'Alur lima langkah, contoh satu bab, empat bagian prompt, sebelum dan sesudah, dan lima prompt siap salin.', ids: ['alur', 'contoh', 'tanya', 'rumus', 'sebelum', 'coba', 'prompt', 'jadwal'] },
   'sesi-3': { title: 'Sesi 3 · Praktik Langsung Talqeeh.id', time: '15.10–16.20', note: 'Lima putaran praktik: unggah materi, pahami, tutor, uji diri, dan bonus Majelis Waris.', ids: ['siap', 'praktik', 'p1', 'p2', 'p3', 'p4', 'p5'] },
   'sesi-4': { title: 'Sesi 4 · Simulasi Imtihan dan Evaluasi', time: '16.20–16.45', note: 'Simulasi tanpa catatan, lalu evaluasi kelemahan masing-masing.', ids: ['simulasi'] },
   penutup: { title: 'Penutup', time: '16.45–17.00', note: 'Delapan nasihat, bekal dibawa pulang, dan penutup.', ids: ['nasehat', 'pulang', 'penutup'] },
