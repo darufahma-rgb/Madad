@@ -99,6 +99,32 @@ const isFree = (r) => r.status === 'paid' && r.paid_via === 'gratis';
 const payLabel = (r) => isFree(r) ? 'KURSI GRATIS' : (r.status === 'paid' ? (r.currency === 'EGP' ? 'Lunas · Pound' : 'Lunas') : (r.currency === 'EGP' ? 'Belum lunas · Pound' : 'Belum lunas'));
 const VIA = { webhook: 'Mayar', status_check: 'Mayar', admin: 'ditandai admin', gratis: 'kursi gratis' };
 
+// Tombol salin: Clipboard API, dan cadangan lewat textarea sementara untuk browser/app yang menolaknya.
+const CopyBtn = ({ value, label }) => {
+  const [ok, setOk] = useState(false);
+  const copy = async (e) => {
+    e.stopPropagation();
+    const text = String(value || '');
+    let done = false;
+    try { await navigator.clipboard.writeText(text); done = true; } catch {}
+    if (!done) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); done = document.execCommand('copy'); ta.remove();
+      } catch {}
+    }
+    if (done) { setOk(true); setTimeout(() => setOk(false), 1600); }
+    else window.prompt('Salin manual:', text);
+  };
+  return (
+    <button type="button" onClick={copy} aria-label={`Salin ${label}`} data-panitia-copy
+      className={`ml-2 text-xs font-semibold rounded-lg border px-2.5 py-1 align-middle ${ok ? 'border-emerald-400/60 text-emerald-200 bg-emerald-500/15' : 'border-white/15 text-ink-muted hover:text-ink'}`}>
+      {ok ? 'Tersalin ✓' : 'Salin'}
+    </button>
+  );
+};
+
 const PanitiaCheckin = ({ pin, first }) => {
   const [data, setData] = useState(first || null);
   const [q, setQ] = useState('');
@@ -163,8 +189,8 @@ const PanitiaCheckin = ({ pin, first }) => {
                   </button>
                   {isOpen && (
                     <dl className="px-4 pb-3 pt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm border-t border-white/8" data-panitia-detail>
-                      <dt className="text-ink-soft">WhatsApp</dt><dd className="text-ink break-all"><a href={`https://wa.me/${String(r.whatsapp || '').replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline">{r.whatsapp}</a></dd>
-                      <dt className="text-ink-soft">Email</dt><dd className="text-ink break-all">{r.email}</dd>
+                      <dt className="text-ink-soft">WhatsApp</dt><dd className="text-ink break-all"><a href={`https://wa.me/${String(r.whatsapp || '').replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline">{r.whatsapp}</a><CopyBtn value={r.whatsapp} label="nomor WhatsApp"/></dd>
+                      <dt className="text-ink-soft">Email</dt><dd className="text-ink break-all">{r.email}<CopyBtn value={r.email} label="email"/></dd>
                       <dt className="text-ink-soft">Bayar</dt><dd className="text-ink">{isFree(r) ? 'Kursi gratis, tidak perlu membayar.' : `${money(r)} ${r.currency === 'EGP' ? '(Pound Mesir, bayar ke panitia)' : '(Rupiah, lewat Mayar)'}`}</dd>
                       <dt className="text-ink-soft">Status</dt><dd className={paid ? 'text-emerald-300' : 'text-amber-300'}>{isFree(r) ? `Kursi gratis · dicatat ${dt(r.paid_at)}` : paid ? `Lunas · ${VIA[r.paid_via] || '-'} · ${dt(r.paid_at)}` : 'Belum lunas. Tagih di tempat, lalu minta Bang Daru menandai lunas di admin.'}</dd>
                       <dt className="text-ink-soft">Mendaftar</dt><dd className="text-ink">{dt(r.created_at)}</dd>
