@@ -3461,8 +3461,8 @@ const TOKEN_DEFAULTS = {
   limits: { freeDaily: 30 },
   legacy: { imtihan: 60000, monthly: 60000 },
   convert: { monthly: 70000, talkhis_1: 24000, talkhis_3: 60000 },
-  rates: { chat: 200, prompt: 200, analyze: 200, generate: 200, grade: 200, ocr: 200, live: 200, transcribe: 200, talkhis: 200, ilmi: 200, game: 200 },
-  fixed: { mawaris: 300, talkhisTopic: 1500 },
+  rates: { chat: 125, prompt: 125, analyze: 125, generate: 125, grade: 125, ocr: 125, live: 125, transcribe: 125, talkhis: 125, ilmi: 125, game: 125 },
+  fixed: { mawaris: 300, talkhisTopic: 900 },
 };
 const tokenInputClass = "w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-ink outline-none font-mono focus:border-emerald-500/45";
 
