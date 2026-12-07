@@ -284,7 +284,7 @@ export async function setAttendance(id, attended) {
    lemah, jadi PIN sebaiknya diganti (env PANITIA_PIN) dan tebakan salahnya dibatasi di login.js. */
 export async function listCheckin() {
   const q = `event_slug=eq.${WORKSHOP.slug}&status=in.(paid,pending)&order=name.asc&limit=1000`;
-  const base = 'id,name,email,whatsapp,status,currency,amount,paid_via,paid_at,created_at,note';
+  const base = 'id,name,email,whatsapp,status,currency,amount,paid_via,paid_at,created_at,note,member_code';
   // Kolom opsional dicoba bertahap: attended_at (event_attendance.sql), joined_group_at (event_group.sql), declined_at (event_declined.sql).
   let attendance = true, group = true, declined = true;
   let rows = await select(`${q}&select=${base},attended_at,joined_group_at,declined_at`);
@@ -292,8 +292,10 @@ export async function listCheckin() {
   if (!rows) { group = false; rows = await select(`${q}&select=${base},attended_at`); }
   if (!rows) { attendance = false; rows = await select(`${q}&select=${base}`); }
   if (!rows) return { ready: false, attendance: false, group: false, declined: false, rows: [], attended: 0 };
-  const out = rows.map(r => ({ ...r, attended_at: r.attended_at || null, joined_group_at: r.joined_group_at || null, declined_at: r.declined_at || null }));
-  return { ready: true, attendance, group, declined, rows: out, attended: out.filter(r => r.attended_at).length };
+  const bonus = await bonusStatus(rows);
+  // member_code tidak dikirim ke halaman panitia; cukup penanda bonus token sudah diberikan atau belum.
+  const out = rows.map(({ member_code, ...r }) => ({ ...r, attended_at: r.attended_at || null, joined_group_at: r.joined_group_at || null, declined_at: r.declined_at || null, bonus_given: !!bonus[r.id], has_account: !!member_code }));
+  return { ready: true, attendance, group, declined, rows: out, attended: out.filter(r => r.attended_at).length, bonusTokens: WORKSHOP_BONUS_TOKENS, bonusEnabled: !!process.env.PANITIA_TOKEN_PIN };
 }
 
 // Panitia menandai pendaftar yang sudah masuk grup WhatsApp event. Semua pendaftar yang tidak dibatalkan bisa ditandai.
@@ -330,4 +332,55 @@ export async function setDeclined(id, declined) {
     return { ok: false, error: /declined_at/.test(text) ? 'Kolom penanda tidak jadi belum ada. Jalankan migrations/event_declined.sql di Supabase.' : 'Gagal menyimpan penanda tidak jadi.' };
   }
   return { ok: true, row: (await r.json())?.[0] };
+}
+
+/* ── Bonus token dari panitia ──
+   Panitia yang memegang PIN token (env PANITIA_TOKEN_PIN) bisa menambah token sebanyak WORKSHOP_BONUS_TOKENS ke pendaftar event ini.
+   Hanya untuk pendaftar event (bukan sembarang akun), satu kali per orang (ref unik di ai_token_ledger), dan pendaftar harus
+   sudah punya akun Talqeeh (member_code, atau akun dengan email pendaftarannya). */
+export const WORKSHOP_BONUS_TOKENS = 30000;
+const bonusRef = () => `workshop-bonus:${WORKSHOP.slug}`;
+
+async function memberCodeOf(row) {
+  if (row.member_code) return row.member_code;
+  if (!row.email) return null;
+  const { url, h } = sb();
+  const r = await fetch(`${url}/rest/v1/members?email=eq.${encodeURIComponent(String(row.email).toLowerCase())}&select=code&limit=1`, { headers: h() }).catch(() => null);
+  if (!r || !r.ok) return null;
+  return (await r.json().catch(() => []))?.[0]?.code || null;
+}
+
+async function bonusGiven(codes) {
+  const list = [...new Set(codes.filter(Boolean))];
+  if (!list.length) return new Set();
+  const { url, h } = sb();
+  const inList = list.map(c => `"${String(c).replace(/"/g, '')}"`).join(',');
+  const r = await fetch(`${url}/rest/v1/ai_token_ledger?ref=eq.${encodeURIComponent(bonusRef())}&member_code=in.(${encodeURIComponent(inList)})&select=member_code`, { headers: h() }).catch(() => null);
+  if (!r || !r.ok) return new Set();
+  return new Set((await r.json().catch(() => [])).map(x => x.member_code));
+}
+
+// Penanda "bonus sudah diberikan" untuk daftar check-in panitia: { [registrationId]: true }.
+export async function bonusStatus(rows) {
+  try {
+    const given = await bonusGiven(rows.map(r => r.member_code));
+    return Object.fromEntries(rows.filter(r => r.member_code && given.has(r.member_code)).map(r => [r.id, true]));
+  } catch { return {}; }
+}
+
+export async function grantEventBonus(id) {
+  if (!/^[0-9a-f-]{36}$/i.test(String(id || ''))) return { ok: false, error: 'Permintaan tidak valid' };
+  const rows = await select(`id=eq.${id}&event_slug=eq.${WORKSHOP.slug}&select=id,name,email,member_code,status&limit=1`);
+  if (!rows) return { ok: false, error: 'Tabel pendaftaran belum ada.' };
+  const row = rows[0];
+  if (!row) return { ok: false, error: 'Hanya untuk pendaftar event ini.' };
+  if (row.status === 'cancelled') return { ok: false, error: 'Pendaftaran ini sudah dibatalkan.' };
+  if (!(await tokensOn())) return { ok: false, error: 'Model token belum aktif di server.' };
+  const code = await memberCodeOf(row);
+  if (!code) return { ok: false, error: `${row.name || 'Peserta ini'} belum punya akun Talqeeh. Minta login dulu di talqeeh.id dengan email pendaftarannya.` };
+  if ((await bonusGiven([code])).has(code)) return { ok: false, already: true, error: 'Bonus token untuk peserta ini sudah pernah diberikan.' };
+  const st = await grantTokens(code, WORKSHOP_BONUS_TOKENS, 'workshop-bonus', bonusRef());
+  if (!st) return { ok: false, error: 'Gagal menambah token. Coba lagi.' };
+  const balance = Array.isArray(st) ? st[0]?.balance : st?.balance;
+  return { ok: true, amount: WORKSHOP_BONUS_TOKENS, balance: Number.isFinite(balance) ? balance : null };
 }
