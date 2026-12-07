@@ -107,7 +107,7 @@ const STATE_META = {
   incomplete: { label: 'Kurang',         dot: 'bg-amber-400',   text: 'text-amber-300' },
   unchecked:  { label: 'Belum dicek',    dot: 'bg-sky-400',     text: 'text-sky-300' },
   partial:    { label: 'Belum selesai',  dot: 'bg-sky-400',     text: 'text-sky-300' },
-  empty:      { label: 'Belum ditulis',  dot: 'bg-white/20',    text: 'text-ink-soft' },
+  empty:      { label: 'Belum ditulis, baru judul',  dot: 'bg-white/20',    text: 'text-ink-soft' },
   skip:       { label: 'Dilewati',       dot: 'bg-white/10',    text: 'text-ink-soft' },
 };
 // Nama bab & judul yang tersimpan dari pemetaan lama (sebelum perbaikan PDF) dibetulkan saat ditampilkan:
@@ -545,17 +545,25 @@ const TopicRow = ({ x, i, open, onToggle, live, busy, running, canWrite, sourceN
 
   return (
     <div className={`rounded-xl border ${open ? 'border-white/15 bg-white/[0.03]' : 'border-white/[0.07]'} ${x.skip ? 'opacity-55' : ''}`}>
-      <button onClick={onToggle} className="w-full flex items-center gap-3 px-3.5 py-3 text-left">
-        <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${meta.dot}`}/>
-        <span className="flex-1 min-w-0">
-          <span dir="rtl" className={`block text-right arabic text-[17px] leading-snug text-ink ${x.skip ? 'line-through' : ''}`}>{x.title}</span>
-          <span className="flex items-center gap-2 text-[11px] mt-0.5">
-            <span className={meta.text}>{meta.label}{st === 'incomplete' || st === 'complete' ? ` · ${x.coverage.score}%` : ''}</span>
-            <span className="text-ink-soft">± {pages(x)} hlm</span>
+      <div className="flex items-center gap-2 pr-3">
+        <button onClick={onToggle} className="flex-1 min-w-0 flex items-center gap-3 px-3.5 py-3 text-left">
+          <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${meta.dot}`}/>
+          <span className="flex-1 min-w-0">
+            <span dir="rtl" className={`block text-right arabic text-[17px] leading-snug text-ink ${x.skip ? 'line-through' : ''}`}>{x.title}</span>
+            <span className="flex items-center gap-2 text-[11px] mt-0.5">
+              <span className={meta.text}>{meta.label}{st === 'incomplete' || st === 'complete' ? ` · ${x.coverage.score}%` : ''}</span>
+              <span className="text-ink-soft">± {pages(x)} hlm</span>
+            </span>
           </span>
-        </span>
-        <Icon name={open ? 'chevronUp' : 'chevronDown'} className="w-4 h-4 text-ink-soft flex-shrink-0"/>
-      </button>
+          <Icon name={open ? 'chevronUp' : 'chevronDown'} className="w-4 h-4 text-ink-soft flex-shrink-0"/>
+        </button>
+        {!open && !x.skip && !x.text && (
+          <button disabled={busy || running || !canWrite} onClick={() => onWrite(x, 'new')} data-topic-write
+            className="flex-shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-200 border border-emerald-500/30 hover:bg-emerald-500/25 disabled:opacity-40">
+            <Icon name="sparkles" className="w-3.5 h-3.5"/> Tulis
+          </button>
+        )}
+      </div>
 
       {open && (
         <div className="px-3.5 pb-4">
@@ -1116,8 +1124,18 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
           {!isTrial && <button disabled={!!busy || running} onClick={reset} className="text-xs text-ink-soft hover:text-ink px-2 py-2.5 disabled:opacity-40">Petakan ulang</button>}
         </div>
         {written.length === 0 && (
-          <p className="text-[12px] text-ink-muted mt-3 leading-relaxed">
-            Cek daftar judul di bawah dulu. Kalau ada yang tidak diujikan, pilih <b>Lewati</b>. Judul yang terlalu kecil bisa di-<b>Gabung ke atas</b>.
+          <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-[13px] text-ink-muted leading-relaxed" data-talkhis-howto>
+            <div className="font-semibold text-ink mb-1">Yang di bawah ini baru daftar judul, belum penjabarannya</div>
+            <ol className="list-decimal pl-5 space-y-0.5">
+              <li><b className="text-ink">Cek daftar judul.</b> Yang tidak diujikan, pilih <b>Lewati</b>. Judul yang terlalu kecil, pilih <b>Gabung ke atas</b>.</li>
+              <li><b className="text-ink">Tulis penjabarannya.</b> Tekan <b>Tulis</b> di judul yang kamu mau, atau <b>Tulis judul yang belum</b> di atas dan pilih berapa judul sekaligus.</li>
+              <li><b className="text-ink">Cek hasilnya.</b> Setiap judul dicek kelengkapannya, lalu kamu bisa menyalin, menerjemahkan, atau membuat latihan.</li>
+            </ol>
+          </div>
+        )}
+        {written.length > 0 && todo.length > 0 && !running && (
+          <p className="text-[12px] text-ink-muted mt-3 leading-relaxed" data-talkhis-remaining>
+            Baru {written.length} judul yang dijabarkan. Masih ada <b className="text-ink">{todo.length}</b> judul yang belum ditulis. Tekan <b>Tulis</b> di judulnya, atau <b>Tulis judul yang belum</b> di atas.
           </p>
         )}
         {isTrial && trialLeft === 0 && todo.length > 0 && (
