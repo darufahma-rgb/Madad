@@ -414,3 +414,23 @@ export const tokenNews = async (code) => {
       .map(x => ({ id: x.ref || `ledger:${x.id}`, reason: x.reason, amount: x.delta, at: x.created_at }));
   } catch { return []; }
 };
+
+/* Apakah akun ini pernah mendapat token BERBAYAR (beli paket/isi ulang, jatah bulanan paket, konversi paket lama, atau
+   penjualan manual admin)? Token dari coba gratis, workshop, bonus panitia, hadiah, dan komunitas tidak dihitung.
+   Dipakai untuk membatasi fitur mahal (baca halaman scan) bagi akun yang tokennya hanya dari pemberian gratis.
+   Gagal membaca → dianggap berbayar (jangan menghalangi pelanggan karena database sedang bermasalah). */
+const PAID_REASON = /^(buy|month:|reset:|convert|admin:jual)/;
+export const isPaidReason = (reason) => PAID_REASON.test(String(reason || ''));
+const paidCache = new Map();
+export const hasPaidTokens = async (code) => {
+  const hit = paidCache.get(code);
+  if (hit && Date.now() - hit.at < 5 * 60 * 1000) return hit.paid;
+  try {
+    const { url, key } = sbConfig();
+    const r = await fetch(`${url}/rest/v1/ai_token_ledger?member_code=eq.${encodeURIComponent(code)}&delta=gt.0&select=reason&limit=500`, { headers: sbHeaders(key) });
+    if (!r.ok) return true;
+    const paid = ((await r.json()) || []).some(x => isPaidReason(x.reason));
+    paidCache.set(code, { at: Date.now(), paid });
+    return paid;
+  } catch { return true; }
+};

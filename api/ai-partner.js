@@ -22,7 +22,7 @@ import { tasykilIntegrity, terjemahCheck, cleanOcrText, isOcrRefusal } from './_
 import { ocrCacheKey, lookupOcrPages, storeOcrPage, handleOcrCache } from './_lib/ai-partner/ocr-cache.js';
 import { withAiContext, recordAiFailure } from './_lib/ai-cost.js';
 import { recordFailure, classifyFailure } from './_lib/ai-failures.js';
-import { tokensOn, getTokenConfig, tokenState, chargeTokens, grantTokens, ensureGrants, tokenNews, tokenGuide, legacySchedules } from './_lib/tokens.js';
+import { tokensOn, getTokenConfig, tokenState, chargeTokens, grantTokens, ensureGrants, tokenNews, tokenGuide, legacySchedules, hasPaidTokens } from './_lib/tokens.js';
 import { handleIlmi, handleIlmiView } from './_lib/ai-partner/ilmi-index.js';
 import { answerFromLibrary, manageReferenceBook, readReferencePage, LIBRARY_OWNER } from './_lib/ai-partner/reference-library.js';
 import { handleReferenceDonation, manageSubmissions } from './_lib/ai-partner/reference-donation.js';
@@ -49,6 +49,7 @@ import {
 const LIMITS = { create: 10, ocr: 20, transcribe: 60, live: DEFAULT_LIVE_DAILY, generate: 25, analyze: 30, grade: 20, chat: 40, prompt: 40, talkhis: 1, ilmi: 3 };
 const TRIAL_OCR_LIMIT  = 3;  // per hari untuk member Library tanpa langganan; akun gratis: 3 seumur akun
 const FREE_OCR_LIFETIME = 3;
+const FREE_TOKEN_OCR_PAGES = 30; // akun yang tokennya hanya dari pemberian gratis
 /* Member bertipe "Trial — akses sementara" (Admin → Members, kolom member_type) yang diberi akses AI: semua fitur tetap
    terbuka, tapi jatahnya lebih kecil daripada pelanggan berbayar. Tidak berlaku kalau mereka membeli Paket Imtihan,
    dan "Limit khusus per email" di Settings tetap menang. */
@@ -500,7 +501,7 @@ async function handleOcr(ctx, body, res) {
   }
   if (foto_base64.length > 3_500_000) return res.status(400).json({ ok: false, error: 'Foto terlalu besar' });
   // Halaman PDF yang sudah pernah dibaca (oleh member ini, atau terverifikasi dua member) tidak memakai jatah baca.
-  const cacheKey = (await isPayingAi(ctx)) ? ocrCacheKey(body) : null;
+  const cacheKey = (ctx.library || (await isPayingAi(ctx))) ? ocrCacheKey(body) : null;
   if (cacheKey) {
     const hit = (await lookupOcrPages(ctx.code, cacheKey.hash, [cacheKey.page]))[cacheKey.page];
     if (hit) return res.status(200).json({ ok: true, teks: hit, truncated: false, cached: true });
@@ -509,6 +510,14 @@ async function handleOcr(ctx, body, res) {
   if (ctx.library) {
     // tanpa jatah
   } else if (ctx.tier === 'pro') {
+    // Token gratis saja (coba gratis, workshop, bonus, hadiah): baca halaman scan dibatasi FREE_TOKEN_OCR_PAGES seumur akun,
+    // supaya kitab scan ratusan halaman tidak dibaca dengan token yang tidak dibayar.
+    if ((await tokenMode(ctx)) && !(await hasPaidTokens(ctx.code))) {
+      if ((await lifetimeUsage(ctx.code, 'ocr_free_tokens')) >= FREE_TOKEN_OCR_PAGES) {
+        return upgradeRequired(res, 'ocr', `Token gratis bisa membaca ${FREE_TOKEN_OCR_PAGES} halaman scan. Beli paket token untuk membaca kitab scan lebih banyak, atau pakai PDF yang punya teks (tanpa batas ini).`);
+      }
+      await consumeQuota(ctx.code, 'ocr_free_tokens', 100000);
+    }
     const over = await takeQuota(ctx, 'ocr');
     if (over) return quotaExceeded(res, 'ocr', over, ctx);
   } else if (ctx.memberTier === 'free' && (await lifetimeUsage(ctx.code, 'ocr')) >= FREE_OCR_LIFETIME) {
@@ -551,12 +560,15 @@ async function handleOcr(ctx, body, res) {
   if (looped) recordAiFailure('OCR berulang tanpa ujung (dipotong)', 'ocr_berulang');
   if (!teks) return res.status(200).json({ ok: false, empty: true, error: 'Foto tidak memuat teks yang terbaca. Coba foto lebih jelas.' });
   const incomplete = !!truncated || looped;
-  if (cacheKey && !incomplete) await storeOcrPage(ctx.code, cacheKey, teks);
+  if (cacheKey && !incomplete) await storeOcrPage(ctx.code, cacheKey, teks, { trusted: !!ctx.library });
   return res.status(200).json({ ok: true, teks, truncated: incomplete });
 }
 
 // Sisa jatah baca foto/halaman scan, supaya wizard membaca PDF scan sebanyak jatahnya saja
 // (sisanya ditandai "belum terbaca") — bukan berhenti di tengah dan membuang halaman yang sudah terbaca.
+// Perkiraan token per halaman scan (sudah dikalikan tarif fitur), untuk ditampilkan sebelum membaca.
+const ocrTokensPerPage = async () => { try { return tokenGuide(await getTokenConfig()).ocr || null; } catch { return null; } };
+
 async function handleOcrQuota(ctx, res) {
   if (ctx.library) return res.status(200).json({ ok: true, remaining: null, scope: 'library' });
   const { url, key } = sbConfig();
@@ -570,7 +582,13 @@ async function handleOcrQuota(ctx, res) {
     if (ctx.memberTier === 'free') left = Math.min(left, FREE_OCR_LIFETIME - (await lifetimeUsage(ctx.code, 'ocr')));
     return res.status(200).json({ ok: true, remaining: Math.max(0, left), scope: 'trial' });
   }
-  if (await tokenMode(ctx)) return res.status(200).json({ ok: true, remaining: 500, scope: 'tokens' });
+  if (await tokenMode(ctx)) {
+    if (!(await hasPaidTokens(ctx.code))) {
+      const left = Math.max(0, FREE_TOKEN_OCR_PAGES - (await lifetimeUsage(ctx.code, 'ocr_free_tokens')));
+      return res.status(200).json({ ok: true, remaining: left, scope: 'free_tokens', per_page: await ocrTokensPerPage() });
+    }
+    return res.status(200).json({ ok: true, remaining: 500, scope: 'tokens', per_page: await ocrTokensPerPage() });
+  }
   let remaining = Math.max(0, (await bankedDailyLimit(ctx, 'ocr')) - usedToday);
   let scope = 'daily';
   const monthly = (await monthlyLimitsFor(ctx))?.ocr ?? null;

@@ -48,7 +48,9 @@ export const lookupOcrPages = async (code, hash, pages) => {
 };
 
 // Simpan hasil OCR; kalau sama dengan bacaan member lain untuk halaman itu, keduanya ditandai terverifikasi.
-export const storeOcrPage = async (code, { hash, page }, teks) => {
+/* trusted: bacaan dari Pustaka Rujukan admin langsung dianggap terverifikasi, jadi semua mahasiswa yang mengunggah file yang sama
+   memakai hasilnya tanpa menunggu bacaan member kedua (satu kali biaya baca untuk kitab muqarrar populer). */
+export const storeOcrPage = async (code, { hash, page }, teks, { trusted = false } = {}) => {
   if (!String(teks || '').trim()) return;
   try {
     const { url, key } = sbConfig();
@@ -58,7 +60,7 @@ export const storeOcrPage = async (code, { hash, page }, teks) => {
     );
     const others = r.ok ? (await r.json()) || [] : [];
     const match = others.filter(o => similar(o.teks, teks));
-    const verified = match.length > 0;
+    const verified = trusted || match.length > 0;
     await fetch(`${url}/rest/v1/ocr_page_cache?on_conflict=file_hash,page,member_code`, {
       method: 'POST',
       headers: sbHeaders(key, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
