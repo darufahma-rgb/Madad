@@ -56,13 +56,13 @@ test('token dipotong sebesar biaya asli, dibulatkan ke atas', () => {
 });
 
 test('tiap paket untung walau semua tokennya terpakai', () => {
-  assert.equal(tokenValueIdr(35000), 46200);
+  assert.equal(tokenValueIdr(35000), 33000);
   for (const p of DEFAULT_TOKENS.packs) {
     const m = saleMargin({ price: p.price, tokens: p.tokens });
     assert.ok(m.safe && m.percent >= 35, `paket ${p.id}: sisa ${m.percent}%`);
   }
   // Paket Imtihan harga kupon (termurah yang dijual) tetap untung.
-  assert.equal(saleMargin({ price: 149000, tokens: DEFAULT_TOKENS.grants.imtihan }).profit, 50000);
+  assert.equal(saleMargin({ price: 149000, tokens: DEFAULT_TOKENS.grants.imtihan }).profit, 78286);
   assert.equal(saleMargin({ price: 30000, tokens: 60000 }).safe, false);
 });
 
@@ -76,7 +76,7 @@ test('tarif per fitur: dipotong sesuai persen biaya asli, kasus terburuk ikut ta
   assert.equal(minRate(cfg), 0.8);
   assert.equal(tokenValueIdr(35000, cfg), 72188); // 35.000 token semuanya untuk Live Caption
   assert.equal(tokenGuide(cfg).livePerMinute, 60);
-  assert.equal(tokenGuide().talkhis, 18800);
+  assert.equal(tokenGuide().talkhis, 26300);
 });
 
 test('masa Paket Imtihan lama: 4 bulan sebelum 5 Nov 2026, 2 bulan sesudahnya', () => {
@@ -205,7 +205,7 @@ test('token gratis: sekali per akun, bisa dimatikan', () => {
   assert.equal(freeGrantDue(new Set(), parseTokenConfig({ grants: { free: 0 } })), false);
   assert.equal(freeGrantDue(new Set(), parseTokenConfig({ limits: { freeDaily: 0 } })), false);
   // 2.000 token gratis (tarif 200%) paling mahal ±Rp1.650 per akun.
-  assert.equal(tokenValueIdr(DEFAULT_TOKENS.grants.free), 2640);
+  assert.equal(tokenValueIdr(DEFAULT_TOKENS.grants.free), 1886);
 });
 
 test('token gratis lewat ensureGrants: dibatasi per hari, tidak dobel', async () => {
@@ -270,8 +270,8 @@ test('alur saldo: paket masuk sekali, dipotong sesuai biaya, gangguan tidak meng
 
 test('panduan token menyertakan perkiraan harakat dan terjemah per 1.000 huruf, ikut tarif fitur', () => {
   const g = tokenGuide();
-  assert.equal(g.harakatPer1000, 260);   // 210 × tarif 125%
-  assert.equal(g.terjemahPer1000, 100);  // 80 × tarif 125%
+  assert.equal(g.harakatPer1000, 370);   // 210 × tarif 175%
+  assert.equal(g.terjemahPer1000, 140);  // 80 × tarif 175%
   const half = tokenGuide(parseTokenConfig({ rates: { analyze: 100 } }));
   assert.equal(half.harakatPer1000, 210);
 });
