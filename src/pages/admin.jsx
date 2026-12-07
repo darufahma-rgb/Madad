@@ -3458,7 +3458,7 @@ const TOKEN_DEFAULTS = {
   addons: [{ id: 'r60', name: 'Isi Ulang Ringan', price: 60000, tokens: 35000 }, { id: 'r115', name: 'Isi Ulang Sedang', price: 115000, tokens: 75000 }, { id: 'r199', name: 'Isi Ulang Besar', price: 199000, tokens: 140000 }],
   freeName: 'Coba Gratis',
   grants: { imtihan: 75000, imtihanMonths: 2, imtihanRefill: 35000, free: 2000, gift: 6000 },
-  limits: { freeDaily: 30 },
+  limits: { freeDaily: 30, dailySpend: 25000 },
   legacy: { imtihan: 60000, monthly: 60000 },
   convert: { monthly: 70000, talkhis_1: 24000, talkhis_3: 60000 },
   rates: { chat: 175, prompt: 175, analyze: 175, generate: 175, grade: 175, ocr: 175, live: 175, transcribe: 175, talkhis: 175, ilmi: 175, game: 175 },
@@ -3552,6 +3552,14 @@ const TokenSettingsCard = ({ tokens, setTokens, eventPrice }) => {
           <label className="text-[11px] text-ink-soft block mb-1">Nama penawaran gratis</label>
           <input value={tokens.freeName ?? ""} onChange={e => setTokens(c => ({ ...c, freeName: e.target.value.slice(0, 40) }))} className={tokenInputClass + " font-sans"}/>
         </div>
+      </div>
+
+      <div>
+        <div className="text-[11px] text-ink-muted mb-2">Batas pemakaian per akun per hari <span className="text-ink-soft">(hari Kairo, mulai 00.00)</span></div>
+        <div className="max-w-[200px]">
+          <input inputMode="numeric" value={tokens.limits.dailySpend ?? ""} onChange={e => setIn('limits', 'dailySpend', e.target.value)} className={tokenInputClass} data-daily-spend/>
+        </div>
+        <p className="text-[11px] text-ink-soft mt-2">Token yang bisa dipakai satu akun dalam sehari, termasuk harga talkhis per judul. Sisanya tetap di saldo dan bisa dipakai besok. 0 = tanpa batas.</p>
       </div>
 
       <div>

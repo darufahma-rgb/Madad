@@ -22,7 +22,7 @@ import { tasykilIntegrity, terjemahCheck, cleanOcrText, isOcrRefusal } from './_
 import { ocrCacheKey, lookupOcrPages, storeOcrPage, handleOcrCache } from './_lib/ai-partner/ocr-cache.js';
 import { withAiContext, recordAiFailure } from './_lib/ai-cost.js';
 import { recordFailure, classifyFailure } from './_lib/ai-failures.js';
-import { tokensOn, getTokenConfig, tokenState, chargeTokens, grantTokens, ensureGrants, tokenNews, tokenGuide, legacySchedules, hasPaidTokens } from './_lib/tokens.js';
+import { tokensOn, getTokenConfig, tokenState, chargeTokens, grantTokens, ensureGrants, tokenNews, tokenGuide, legacySchedules, hasPaidTokens, dailyLeft as tokensLeftToday } from './_lib/tokens.js';
 import { handleIlmi, handleIlmiView } from './_lib/ai-partner/ilmi-index.js';
 import { answerFromLibrary, manageReferenceBook, readReferencePage, LIBRARY_OWNER } from './_lib/ai-partner/reference-library.js';
 import { handleReferenceDonation, manageSubmissions } from './_lib/ai-partner/reference-donation.js';
@@ -568,6 +568,12 @@ async function handleOcr(ctx, body, res) {
 // (sisanya ditandai "belum terbaca") — bukan berhenti di tengah dan membuang halaman yang sudah terbaca.
 // Perkiraan token per halaman scan (sudah dikalikan tarif fitur), untuk ditampilkan sebelum membaca.
 const ocrTokensPerPage = async () => { try { return tokenGuide(await getTokenConfig()).ocr || null; } catch { return null; } };
+
+// Batas pemakaian token harian tercapai. Bukan "saldo habis", jadi layar beli token tidak dibuka.
+const dailyCapReached = async (res) => {
+  const cap = Number((await getTokenConfig())?.limits?.dailySpend) || 0;
+  return res.status(429).json({ ok: false, error: `Batas pemakaian hari ini (${cap.toLocaleString('id-ID')} token) sudah tercapai. Tokenmu tetap aman dan bisa dipakai lagi besok (mulai pukul 00.00 waktu Kairo).`, scope: 'daily_tokens' });
+};
 
 async function handleOcrQuota(ctx, res) {
   if (ctx.library) return res.status(200).json({ ok: true, remaining: null, scope: 'library' });
@@ -1869,6 +1875,8 @@ export default async function handler(req, res) {
       ctx.tokens = access.tokens || await tokenState(ctx.code);
       if (!ctx.tokens) return quotaExceeded(res, COST_KIND[action], 'unavailable', ctx);
       if (ctx.tokens.balance <= 0) return quotaExceeded(res, COST_KIND[action], 'tokens', ctx);
+      // Batas pemakaian harian (Admin → token → limits.dailySpend): saldo tidak bisa dihabiskan dalam satu hari.
+      if ((await tokensLeftToday(ctx.code)) <= 0) return dailyCapReached(res);
     }
 
     const costCtx = { code: ctx.code, kind: COST_KIND[action] || 'other', detail: body.kind || body.mode || body.op || null, metered };
@@ -1910,7 +1918,8 @@ export default async function handler(req, res) {
         talkhisFee: {
           // Harga per judul bila akun ini memakai token; 0 = tidak dipotong (coba gratis, akun tim, model lama).
           per: async () => (ctx.tier === 'pro' && (await tokenMode(ctx)) ? ((await getTokenConfig()).fixed?.talkhisTopic || 0) : 0),
-          balance: async () => (await tokenState(ctx.code))?.balance ?? null,
+          // Yang bisa dipakai = saldo, dibatasi sisa batas harian (judul sisanya bisa dibayar besok).
+          balance: async () => { const b = (await tokenState(ctx.code))?.balance; return b == null ? null : Math.min(b, await tokensLeftToday(ctx.code)); },
           charge: async (amount) => (await chargeTokens(ctx.code, amount, 'spend:talkhis_topic')),
         },
       });

@@ -281,3 +281,13 @@ test('token berbayar vs gratis: hanya pembelian, jatah paket, konversi, dan penj
   for (const r of ['buy', 'month:2/2', 'reset:1/1', 'convert', 'admin:jual', 'admin:jual:transfer']) assert.equal(isPaidReason(r), true, r);
   for (const r of ['free', 'workshop', 'workshop-bonus', 'gift', 'admin', 'admin:hadiah', '', null]) assert.equal(isPaidReason(r), false, String(r));
 });
+
+test('batas pemakaian harian: bawaan 25.000, bisa diatur, hari dihitung waktu Kairo', async () => {
+  const { cairoDayStart } = await import('../api/_lib/tokens.js');
+  assert.equal(parseTokenConfig({}).limits.dailySpend, 25000);
+  assert.equal(parseTokenConfig({ limits: { dailySpend: 0 } }).limits.dailySpend, 0);
+  assert.equal(parseTokenConfig({ limits: { dailySpend: 40000 } }).limits.dailySpend, 40000);
+  // 23.30 Kairo tanggal 7 dan 00.30 Kairo tanggal 8
+  assert.equal(cairoDayStart(Date.parse('2026-12-07T21:30:00Z')), '2026-12-06T22:00:00.000Z');
+  assert.equal(cairoDayStart(Date.parse('2026-12-07T22:30:00Z')), '2026-12-07T22:00:00.000Z');
+});
