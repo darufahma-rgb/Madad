@@ -345,7 +345,7 @@ export async function handleTalkhis(ctx, body, res, deps) {
     const plan = planReservation(t, { per, balance, partial: body.partial === true, limit: Math.max(0, Math.floor(Number(body.limit) || 0)) });
     if (!plan.ok) {
       return res.status(429).json({ ok: false, error: 'quota', scope: 'tokens', tokens: { balance: plan.balance }, need: plan.need, per, count: plan.count, affordable: plan.affordable,
-        message: `Talkhis ${plan.count} judul butuh ${plan.need.toLocaleString('id-ID')} token (${per.toLocaleString('id-ID')} per judul), saldomu ${plan.balance.toLocaleString('id-ID')}. Isi token dulu, atau tulis sebagian judul saja.` });
+        message: `Talkhis ${plan.count} judul butuh ${plan.need.toLocaleString('id-ID')} token (${per.toLocaleString('id-ID')} per judul), yang bisa dipakai sekarang ${plan.balance.toLocaleString('id-ID')} (saldo, dibatasi batas pemakaian harian). Isi token dulu, atau tulis sebagian judul saja.` });
     }
     if (!plan.count) return done({ reserved: 0, fee: 0, metered: true });
     const after = await talkhisFee.charge(plan.fee);
@@ -437,7 +437,7 @@ export async function handleTalkhis(ctx, body, res, deps) {
         if (balance == null) return res.status(503).json({ ok: false, error: 'Tidak bisa memeriksa saldo token sekarang. Coba lagi sebentar.' });
         if (balance < per) {
           return res.status(429).json({ ok: false, error: 'quota', scope: 'tokens', tokens: { balance: Math.max(0, balance) }, need: per, per, count: 1,
-            message: `Judul ini butuh ${per.toLocaleString('id-ID')} token, saldomu ${Math.max(0, balance).toLocaleString('id-ID')}. Isi token dulu.` });
+            message: `Judul ini butuh ${per.toLocaleString('id-ID')} token, yang bisa dipakai sekarang ${Math.max(0, balance).toLocaleString('id-ID')} (saldo, dibatasi batas pemakaian harian). Isi token, atau lanjutkan besok.` });
         }
         const after = await talkhisFee.charge(per);
         if (!after) return res.status(503).json({ ok: false, error: 'Pembayaran token belum tercatat. Coba lagi sebentar.' });

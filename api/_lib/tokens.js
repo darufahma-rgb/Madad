@@ -49,7 +49,9 @@ export const DEFAULT_TOKENS = {
   grants: { imtihan: 75000, imtihanMonths: 2, imtihanRefill: 35000, free: 2000, gift: 6000 },
   // gift: hadiah token sekali untuk member Library yang sudah pernah membayar.
   // freeDaily: paling banyak sekian akun per hari yang mendapat token gratis (seluruh Talqeeh).
-  limits: { freeDaily: 30 },
+  // dailySpend: paling banyak sekian token yang bisa DIPAKAI satu akun per hari (hari Kairo), supaya saldo tidak dihabiskan sekaligus.
+  // 0 = tanpa batas harian.
+  limits: { freeDaily: 30, dailySpend: 25000 },
   // Jatah bulanan member lama (diisi ulang tiap 30 hari selama masa paket lamanya masih berjalan).
   legacy: { imtihan: 60000, monthly: 60000 },
   // Konversi sekali: tambahan talkhis lama; monthly = paket AI 30 hari yang baru lunas setelah model token berlaku.
@@ -433,4 +435,26 @@ export const hasPaidTokens = async (code) => {
     paidCache.set(code, { at: Date.now(), paid });
     return paid;
   } catch { return true; }
+};
+
+/* ── Batas pemakaian harian ──
+   Jumlah token yang sudah dipakai akun ini sejak awal hari (waktu Kairo, UTC+2), dari baris ai_token_ledger yang negatif. */
+const CAIRO_OFFSET_MS = 2 * 3600 * 1000;
+export const cairoDayStart = (now = Date.now()) => {
+  const local = new Date(now + CAIRO_OFFSET_MS);
+  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - CAIRO_OFFSET_MS).toISOString();
+};
+export const spentToday = async (code) => {
+  try {
+    const { url, key } = sbConfig();
+    const r = await fetch(`${url}/rest/v1/ai_token_ledger?member_code=eq.${encodeURIComponent(code)}&delta=lt.0&created_at=gte.${encodeURIComponent(cairoDayStart())}&select=delta&limit=5000`, { headers: sbHeaders(key) });
+    if (!r.ok) return 0;   // gagal membaca → jangan menghalangi pemakai (batas ini pengaman, bukan penagihan)
+    return ((await r.json()) || []).reduce((n, x) => n - Math.min(0, Number(x.delta) || 0), 0);
+  } catch { return 0; }
+};
+// Sisa batas harian; Infinity bila tanpa batas.
+export const dailyLeft = async (code, cfg) => {
+  const cap = Number((cfg || (await getTokenConfig()))?.limits?.dailySpend) || 0;
+  if (!(cap > 0)) return Infinity;
+  return Math.max(0, cap - (await spentToday(code)));
 };
