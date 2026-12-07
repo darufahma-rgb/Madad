@@ -319,6 +319,14 @@ const isImtihanHolder = async (ctx) => {
   return ctx.imtihan;
 };
 
+// Akun "Bebas kuota" (Admin → Settings → Akun khusus) selalu mendapat akses AI penuh, walau belum pernah membeli
+// atau menerima token: tanpa ini centang bebas kuota tidak berlaku untuk akun yang belum berstatus pelanggan.
+const elevateUnlimited = async (access) => {
+  if (!access?.ok || access.tier === 'pro') return access;
+  const o = await getQuotaOverride([access.member?.email, access.user?.email]).catch(() => null);
+  return o?.noMonthly ? { ...access, tier: 'pro' } : access;
+};
+
 /* Limit khusus per email dari Admin → Settings: batas harian sendiri per fitur, dan/atau tanpa kuota bulanan.
    Dibaca sekali per permintaan. */
 const quotaOverride = async (ctx) => {
@@ -1804,14 +1812,14 @@ export default async function handler(req, res) {
       if (ip !== 'unknown' && !checkStatusRateLimit(ip)) {
         return res.status(429).json({ ok: false, error: 'Terlalu banyak percobaan.', retry: true });
       }
-      let access = await requireAiTier(req);
+      let access = await elevateUnlimited(await requireAiTier(req));
       // reason: 'login' = sesi login habis/tidak terbaca (halaman meminta masuk lagi), 'not_member' = belum punya akun aktif.
       const noAccess = (a) => res.status(200).json({ ok: true, active: false, tier: 'none', reason: a.status === 401 ? 'login' : 'not_member' });
       if (!access.ok) return noAccess(access);
       // Model token: akun yang belum punya token mendapat token gratis sekali saat membuka AI Partner (body.welcome).
       if (access.tier === 'trial' && body.welcome === true && (await tokensOn())
         && (await ensureGrants(access.code, { welcome: true }))) {
-        access = await requireAiTier(req);
+        access = await elevateUnlimited(await requireAiTier(req));
         if (!access.ok) return noAccess(access);
       }
       if (access.tier === 'pro') {
@@ -1848,7 +1856,7 @@ export default async function handler(req, res) {
       return await handlePromptFeedback(member.code, body, res);
     }
 
-    const access = await requireAiTier(req);
+    const access = await elevateUnlimited(await requireAiTier(req));
     if (!access.ok) return res.status(access.status).json({ ok: false, error: access.reason });
     const ctx = {
       code: access.code, tier: access.tier, aiExpiresAt: access.aiExpiresAt || null, memberTier: access.member?.tier || 'library',
