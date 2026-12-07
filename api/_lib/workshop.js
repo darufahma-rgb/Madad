@@ -295,7 +295,7 @@ export async function listCheckin() {
   const bonus = await bonusStatus(rows);
   // member_code tidak dikirim ke halaman panitia; cukup penanda bonus token sudah diberikan atau belum.
   const out = rows.map(({ member_code, ...r }) => ({ ...r, attended_at: r.attended_at || null, joined_group_at: r.joined_group_at || null, declined_at: r.declined_at || null, bonus_given: !!bonus[r.id], has_account: !!member_code }));
-  return { ready: true, attendance, group, declined, rows: out, attended: out.filter(r => r.attended_at).length, bonusTokens: WORKSHOP_BONUS_TOKENS, bonusEnabled: !!process.env.PANITIA_TOKEN_PIN };
+  return { ready: true, attendance, group, declined, rows: out, attended: out.filter(r => r.attended_at).length, bonusTokens: WORKSHOP_BONUS_TOKENS, bonusEnabled: true, tokenPinRequired: !!process.env.PANITIA_TOKEN_PIN };
 }
 
 // Panitia menandai pendaftar yang sudah masuk grup WhatsApp event. Semua pendaftar yang tidak dibatalkan bisa ditandai.
@@ -335,7 +335,7 @@ export async function setDeclined(id, declined) {
 }
 
 /* ── Bonus token dari panitia ──
-   Panitia yang memegang PIN token (env PANITIA_TOKEN_PIN) bisa menambah token sebanyak WORKSHOP_BONUS_TOKENS ke pendaftar event ini.
+   Panitia (PIN panitia; ditambah PIN token kalau env PANITIA_TOKEN_PIN diisi) bisa menambah token sebanyak WORKSHOP_BONUS_TOKENS ke pendaftar event ini.
    Hanya untuk pendaftar event (bukan sembarang akun), satu kali per orang (ref unik di ai_token_ledger), dan pendaftar harus
    sudah punya akun Talqeeh (member_code, atau akun dengan email pendaftarannya). */
 export const WORKSHOP_BONUS_TOKENS = 30000;

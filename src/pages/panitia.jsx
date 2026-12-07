@@ -215,14 +215,16 @@ const PanitiaCheckin = ({ pin, first }) => {
   const giveBonus = async (r) => {
     const amount = (data?.bonusTokens || 30000).toLocaleString('id-ID');
     let tokenPin = '';
-    try { tokenPin = sessionStorage.getItem(TOKEN_PIN_KEY) || ''; } catch {}
-    if (!tokenPin) tokenPin = (window.prompt(`PIN token (khusus admin/panitia yang diberi akses) untuk menambah ${amount} token:`) || '').trim();
-    if (!tokenPin) return;
+    if (data?.tokenPinRequired) {
+      try { tokenPin = sessionStorage.getItem(TOKEN_PIN_KEY) || ''; } catch {}
+      if (!tokenPin) tokenPin = (window.prompt(`PIN token (khusus admin/panitia yang diberi akses) untuk menambah ${amount} token:`) || '').trim();
+      if (!tokenPin) return;
+    }
     if (!window.confirm(`Tambah ${amount} token ke akun ${r.name}? Hanya bisa sekali per peserta.`)) return;
     setBusyId(r.id); setErr('');
     const d = await panitiaCall('panitia-bonus', { pin, tokenPin, id: r.id }).catch(() => null);
     if (d?.ok) {
-      try { sessionStorage.setItem(TOKEN_PIN_KEY, tokenPin); } catch {}
+      if (tokenPin) { try { sessionStorage.setItem(TOKEN_PIN_KEY, tokenPin); } catch {} }
       patchRow(r.id, { bonus_given: true });
       window.alert(`${amount} token masuk ke akun ${r.name}.${d.balance != null ? ` Saldo sekarang ${d.balance.toLocaleString('id-ID')} token.` : ''}`);
     } else {

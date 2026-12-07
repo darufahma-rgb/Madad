@@ -57,9 +57,8 @@ async function handlePanitia(req, res, action) {
     return res.status(200).json({ ok: false, status: 'wrong_pin' });
   }
   if (action === 'panitia-bonus') {
-    // PIN kedua khusus menambah token (env PANITIA_TOKEN_PIN). Tanpa env ini fitur mati, bukan memakai PIN bawaan.
-    if (!process.env.PANITIA_TOKEN_PIN) return res.status(200).json({ ok: false, status: 'disabled', error: 'PIN token belum diatur di server (PANITIA_TOKEN_PIN).' });
-    if (!pinEquals(process.env.PANITIA_TOKEN_PIN, tokenPin)) {
+    // Cukup PIN panitia (keputusan pemilik, 7 Des 2026). PIN kedua opsional: kalau env PANITIA_TOKEN_PIN diisi, PIN itu juga diminta.
+    if (process.env.PANITIA_TOKEN_PIN && !pinEquals(process.env.PANITIA_TOKEN_PIN, tokenPin)) {
       fails.push(now); panitiaFails.set(ip, fails);
       return res.status(200).json({ ok: false, status: 'wrong_token_pin', error: 'PIN token salah.' });
     }
