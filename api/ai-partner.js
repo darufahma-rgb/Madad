@@ -1819,6 +1819,8 @@ export default async function handler(req, res) {
         return res.status(200).json({
           ok: true, active: true, tier: 'pro', expires_at: access.aiExpiresAt || null,
           tokens: (await tokenMode(sctx)) ? await tokenInfo(access.code, access.tokens) : null,
+          // Akun "Bebas kuota" (Admin → Settings → Akun khusus): tidak dipotong token, ditampilkan sebagai ∞.
+          unlimited: !!(await quotaOverride(sctx))?.noMonthly,
         });
       }
       const [trial, promptUsed, irabUsed, tutorUsed] = await Promise.all([
