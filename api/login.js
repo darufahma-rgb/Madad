@@ -17,7 +17,7 @@ import { getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
 import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
-import { workshopInfo, registerWorkshop, getMyRegistration, refreshRegistration, publicRegistration, grantPracticeTokens, grantEventBonus, listCheckin, setAttendance, setGroupJoined, setDeclined, setRegistrationStatus } from './_lib/workshop.js';
+import { workshopInfo, registerWorkshop, getMyRegistration, refreshRegistration, publicRegistration, grantPracticeTokens, grantEventBonus, myCertificate, listCheckin, setAttendance, setGroupJoined, setDeclined, setRegistrationStatus } from './_lib/workshop.js';
 import crypto from 'crypto';
 import { hitungBerbayar } from './_lib/mawaris.js';
 
@@ -722,6 +722,7 @@ export default async function handler(req, res) {
     if (action === 'offer-coupon') return await handleOfferCoupon(req, user, res);
     if (action === 'checkout-status') return await handleCheckoutStatus(req, user, res);
     if (action === 'event-me') return await handleEventMe(user, res);
+    if (action === 'event-certificate') return res.status(200).json(await myCertificate(user.id));
     if (action === 'event-register') return await handleEventRegister(req, user, res);
     if (action === 'mawaris') {
       const member = await resolveMember(user);

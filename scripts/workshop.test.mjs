@@ -214,3 +214,9 @@ test('peserta lunas mendapat token latihan sekali, yang belum lunas tidak', asyn
   assert.equal(grants.get('MSR-2|workshop:menuju-imtihan'), W.WORKSHOP.practiceTokens);
   tokensActive = false; (await import('../api/_lib/tokens.js')).clearTokenCache();
 });
+
+test('nomor sertifikat tetap untuk tiap pendaftaran', async () => {
+  const { certificateNumber } = await import('../api/_lib/workshop.js');
+  assert.equal(certificateNumber('3f9a1c22-0000-4000-8000-000000000000'), 'AIGYPT/WS-IMT/XII/2026/3F9A1C');
+  assert.equal(certificateNumber('3f9a1c22-0000-4000-8000-000000000000'), certificateNumber('3f9a1c22-0000-4000-8000-000000000000'));
+});

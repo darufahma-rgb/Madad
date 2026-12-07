@@ -245,7 +245,7 @@ const App = () => {
   }, [session, authStatus, profile, isFree, canUpgrade]);
 
   const isAdmin = path === "/admin" || path.startsWith("/admin/");
-  const isPublic = path === "/" || path.startsWith("/gabung") || path === "/rombongan" || path === "/mitra" || path.startsWith("/mitra?") || path.startsWith("/sample/") || path === "/ethics" || path === "/event" || path.startsWith("/event/") || path.startsWith("/event?") || path === "/privacy" || path === "/developer" || path.split("?")[0] === "/presentasi" || path === "/seminar" || path.startsWith("/seminar/") || path.startsWith("/seminar?") || path === "/maddah-publik" || path.startsWith("/framework") || path === "/tutorial" || path === "/submit-soal" || path === "/bank-soal" || path === "/checklist-soal" || path === "/battle" || path.startsWith("/battle") || path === "/game" || path === "/mawaris" || path === "/materi-imtihan" || path === "/event-imtihan" || path.startsWith("/event-imtihan/") || path === "/panitia" || path === "/program-30-hari";
+  const isPublic = path === "/" || path.startsWith("/gabung") || path === "/rombongan" || path === "/mitra" || path.startsWith("/mitra?") || path.startsWith("/sample/") || path === "/ethics" || path === "/event" || path.startsWith("/event/") || path.startsWith("/event?") || path === "/privacy" || path === "/developer" || path.split("?")[0] === "/presentasi" || path === "/seminar" || path.startsWith("/seminar/") || path.startsWith("/seminar?") || path === "/maddah-publik" || path.startsWith("/framework") || path === "/tutorial" || path === "/submit-soal" || path === "/bank-soal" || path === "/checklist-soal" || path === "/battle" || path.startsWith("/battle") || path === "/game" || path === "/mawaris" || path === "/materi-imtihan" || path === "/event-imtihan" || path.startsWith("/event-imtihan/") || path === "/panitia" || path === "/program-30-hari" || path === "/sertifikat";
 
   // Admin gets its own layout (no public nav/footer)
   if (isAdmin) {
@@ -311,6 +311,7 @@ const App = () => {
   else if (path === "/materi-imtihan") { page = <MateriImtihanPage/>; routeLabel = "Materi Menuju Imtihan"; }
   else if (path === "/program-30-hari") { page = <Program30Page/>; routeLabel = "Program 30 Hari"; }
   else if (path === "/panitia") { page = <PanitiaPage/>; routeLabel = "Daftar Periksa Panitia"; }
+  else if (path === "/sertifikat") { page = <SertifikatPage/>; routeLabel = "Sertifikat Workshop"; }
   else if (path === "/event-imtihan" || path.startsWith("/event-imtihan/")) { page = <EventImtihanRoute/>; routeLabel = "Materi per Sesi"; }
   else if (path === "/mulai") { page = <StarterPage/>; routeLabel = "Coba 1 Menit"; }
   else if (path === "/mawaris") { page = <MawarisPage/>; routeLabel = "Majelis Waris"; }

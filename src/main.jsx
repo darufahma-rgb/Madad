@@ -100,6 +100,7 @@ import './pages/mawaris.jsx';
 import './pages/mulai.jsx';
 import './pages/materi-imtihan.jsx';
 import './pages/panitia.jsx';
+import './pages/sertifikat.jsx';
 import './pages/program30.jsx';
 
 // App shell — terakhir

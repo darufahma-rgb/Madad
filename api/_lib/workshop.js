@@ -384,3 +384,24 @@ export async function grantEventBonus(id) {
   const balance = Array.isArray(st) ? st[0]?.balance : st?.balance;
   return { ok: true, amount: WORKSHOP_BONUS_TOKENS, balance: Number.isFinite(balance) ? balance : null };
 }
+
+/* ── Sertifikat ──
+   Hanya untuk pendaftar yang ditandai HADIR oleh panitia (attended_at). Nomor sertifikat tetap untuk tiap pendaftaran
+   (dari id pendaftaran), jadi unduhan ulang menghasilkan nomor yang sama dan bisa dicek panitia. */
+export const certificateNumber = (id) => {
+  const tail = String(id || '').replace(/[^0-9a-f]/gi, '').slice(0, 6).toUpperCase() || '000000';
+  return `AIGYPT/WS-IMT/XII/2026/${tail}`;
+};
+export async function myCertificate(authUserId) {
+  const base = `event_slug=eq.${WORKSHOP.slug}&auth_user_id=eq.${encodeURIComponent(authUserId)}&limit=1`;
+  let rows = await select(`${base}&select=id,name,status,attended_at`);
+  if (!rows) {
+    rows = await select(`${base}&select=id,name,status`);
+    if (!rows) return { ok: false, status: 'not_ready' };
+    return { ok: true, eligible: false, reason: rows[0] ? 'not_attended' : 'not_registered' };
+  }
+  const row = rows[0];
+  if (!row) return { ok: true, eligible: false, reason: 'not_registered' };
+  if (row.status === 'cancelled' || !row.attended_at) return { ok: true, eligible: false, reason: 'not_attended', name: row.name };
+  return { ok: true, eligible: true, name: row.name, number: certificateNumber(row.id), attendedAt: row.attended_at };
+}
