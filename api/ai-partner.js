@@ -544,12 +544,12 @@ async function handleOcr(ctx, body, res) {
   if (refused) return res.status(200).json({ ok: false, error: 'Halaman ini tidak berhasil dibaca (model AI menolaknya). Coba foto yang lebih jelas atau ketik teksnya langsung.' });
   if (rawText.includes('FOTO_TIDAK_TERBACA')) {
     recordAiFailure('foto tidak terbaca', 'ocr_kosong');
-    return res.status(200).json({ ok: false, error: 'Foto tidak memuat teks yang terbaca. Coba foto lebih jelas.' });
+    return res.status(200).json({ ok: false, empty: true, error: 'Foto tidak memuat teks yang terbaca. Coba foto lebih jelas.' });
   }
   // Buang kalimat pembuka/pagar kode dan potong pengulangan tanpa ujung (model macet); halaman yang macet ditandai "mungkin terpotong".
   const { text: teks, looped } = cleanOcrText(rawText);
   if (looped) recordAiFailure('OCR berulang tanpa ujung (dipotong)', 'ocr_berulang');
-  if (!teks) return res.status(200).json({ ok: false, error: 'Foto tidak memuat teks yang terbaca. Coba foto lebih jelas.' });
+  if (!teks) return res.status(200).json({ ok: false, empty: true, error: 'Foto tidak memuat teks yang terbaca. Coba foto lebih jelas.' });
   const incomplete = !!truncated || looped;
   if (cacheKey && !incomplete) await storeOcrPage(ctx.code, cacheKey, teks);
   return res.status(200).json({ ok: true, teks, truncated: incomplete });
