@@ -286,10 +286,12 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
   const scanPerRead = isTrial ? 3 : 100;
 
   // Halaman PDF yang sudah pernah dibaca AI (cache bersama) → { [n]: teks }. Tidak memakai jatah baca.
+  // Cek cache tidak boleh menahan pembacaan: kalau lama (jaringan/HP lambat), lewati saja dan langsung baca halamannya.
+  const withTimeout = (promise, ms, fallback) => Promise.race([promise, new Promise(r => setTimeout(() => r(fallback), ms))]);
   const cachedPdfPages = async (pdf, pageNums) => {
-    const hash = pageNums.length ? await window.pdfFileHash(pdf) : null;
+    const hash = pageNums.length ? await withTimeout(window.pdfFileHash(pdf), 25000, null) : null;
     if (!hash) return { hash: null, texts: {} };
-    const d = await aiCall('ocr-cache', { file_hash: hash, pages: pageNums.slice(0, 400) });
+    const d = await withTimeout(aiCall('ocr-cache', { file_hash: hash, pages: pageNums.slice(0, 400) }), 20000, null);
     return { hash, texts: d?.ok && d.texts ? d.texts : {} };
   };
 
@@ -302,7 +304,7 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
     const cache = await cachedPdfPages(pdf, allPages);
     const pageNums = allPages.filter(n => !(n in cache.texts));
     const fromCache = allPages.length - pageNums.length;
-    const quota = pageNums.length ? await aiCall('ocr-quota', {}) : { ok: true, remaining: Infinity };
+    const quota = pageNums.length ? await withTimeout(aiCall('ocr-quota', {}), 20000, { ok: false }) : { ok: true, remaining: Infinity };
     const remaining = quota?.ok && Number.isFinite(quota.remaining) ? quota.remaining : Infinity;
     const cap = Math.min(maxScan, remaining);
     const todo = pageNums.slice(0, cap);
