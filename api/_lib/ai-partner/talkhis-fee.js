@@ -7,8 +7,10 @@ export const unpaidTopics = (t) => (t?.topics || []).filter(x => !x.skip && !x.t
 
 /* Rencana pemesanan. per = token per judul, balance = saldo, partial = boleh memesan sebagian sesuai saldo.
    Kembalian: { ok, ids, count, fee } atau { ok: false, status: 'no_tokens', need, per, count, balance }. */
-export const planReservation = (t, { per, balance, partial = false, limit = 0 }) => {
-  const all = unpaidTopics(t);
+export const planReservation = (t, { per, balance, partial = false, limit = 0, ids = null }) => {
+  // ids: hanya judul-judul ini (mis. satu bab yang dipilih pengguna); null = semua judul yang belum dibayar.
+  const pick = Array.isArray(ids) && ids.length ? new Set(ids.map(String)) : null;
+  const all = unpaidTopics(t).filter(x => !pick || pick.has(String(x.id)));
   // limit: pemesanan hanya untuk N judul pertama (pengguna memilih jumlah); 0 = semua.
   const list = limit > 0 ? all.slice(0, limit) : all;
   if (!(per > 0) || !list.length) return { ok: true, ids: [], count: 0, fee: 0 };

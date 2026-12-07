@@ -499,7 +499,7 @@ const CoverageBox = ({ cov }) => {
 };
 
 // Judul bab ﴿ … ﴾ dengan tombol ganti nama (berlaku untuk semua judul di bab itu).
-const BabHeader = ({ bab, disabled, onRename }) => {
+const BabHeader = ({ bab, disabled, onRename, items = [], onWriteBab, onSkipBab }) => {
   const [editing, setEditing] = useState(false);
   const [val, setVal] = useState(bab);
   useEffect(() => { if (!editing) setVal(bab); }, [bab, editing]);
@@ -521,6 +521,26 @@ const BabHeader = ({ bab, disabled, onRename }) => {
       <button type="button" disabled={disabled} onClick={() => setEditing(true)} title={bab ? 'Ganti nama bab' : 'Beri nama bab'}
         className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-soft hover:text-ink hover:bg-white/6 disabled:opacity-40">
         <Icon name="pen" className="w-3.5 h-3.5"/>
+      </button>
+    </div>
+  );
+};
+
+// Tombol per bab: tulis semua judul bab ini yang belum ditulis, atau lewati/pakai lagi satu bab sekaligus.
+const BabActions = ({ items, disabled, canWrite, onWriteBab, onSkipBab }) => {
+  const todo = items.filter(x => !x.skip && !x.text);
+  const allSkipped = items.length > 0 && items.every(x => x.skip);
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-2 mb-3" data-bab-actions>
+      {!allSkipped && todo.length > 0 && (
+        <button type="button" disabled={disabled || !canWrite} onClick={() => onWriteBab(todo.map(x => x.id))} data-bab-write
+          className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-200 border border-emerald-500/30 hover:bg-emerald-500/25 disabled:opacity-40">
+          <Icon name="sparkles" className="w-3.5 h-3.5"/> Tulis bab ini ({todo.length} judul)
+        </button>
+      )}
+      <button type="button" disabled={disabled} onClick={() => onSkipBab(!allSkipped)} data-bab-skip
+        className="text-xs px-3 py-1.5 rounded-lg border border-white/10 text-ink-muted hover:text-ink disabled:opacity-40">
+        {allSkipped ? 'Pakai lagi bab ini' : 'Lewati bab ini'}
       </button>
     </div>
   );
@@ -865,27 +885,38 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
     setRunning(false);
     window.loadAiStatus?.({ force: true });
   };
-  const startAll = async () => {
-    const list = (tRef.current?.topics || []).filter(x => !x.skip && !x.text);
+  // onlyIds: hanya judul-judul ini (tombol "Tulis bab ini"); kosong = semua judul yang belum ditulis.
+  const startAll = async (onlyIds = null) => {
+    const only = onlyIds ? new Set(onlyIds) : null;
+    const list = (tRef.current?.topics || []).filter(x => !x.skip && !x.text && (!only || only.has(x.id)));
     if (!list.length) return;
     const unpaid = list.filter(x => !x.paid);
     if (isTrial || !perTopic || !unpaid.length) return runWrites(list);
     const st = await window.loadAiStatus?.({ force: true });
-    setQuote({ count: unpaid.length, pick: unpaid.length, per: perTopic, fee: unpaid.length * perTopic, balance: typeof st?.tokens?.balance === 'number' ? st.tokens.balance : null, prepaid: list.length - unpaid.length });
+    setQuote({ count: unpaid.length, pick: unpaid.length, per: perTopic, fee: unpaid.length * perTopic, balance: typeof st?.tokens?.balance === 'number' ? st.tokens.balance : null, prepaid: list.length - unpaid.length, ids: onlyIds, bab: onlyIds ? (list[0]?.bab || '') : null });
   };
   const confirmQuote = async (partial) => {
     const limit = quote?.pick || 0;
+    const ids = quote?.ids || null;
     setQuote(null); setBusy('reserve');
-    const d = await aiCall('talkhis', { op: 'reserve', set_id: set.id, partial, limit });
+    const d = await aiCall('talkhis', { op: 'reserve', set_id: set.id, partial, limit, ...(ids ? { ids } : {}) });
     setBusy('');
     if (!d.ok) return fail(d);
     apply(d);
     window.loadAiStatus?.({ force: true });
     // Hanya judul yang sudah dibayar yang ditulis (setelah pemesanan sebagian, sisanya menunggu isi ulang). Akun tanpa harga (metered false): semua.
-    const all = (d.talkhis?.topics || []).filter(x => !x.skip && !x.text);
+    const idSet = ids ? new Set(ids) : null;
+    const all = (d.talkhis?.topics || []).filter(x => !x.skip && !x.text && (!idSet || idSet.has(x.id)));
     await runWrites(d.metered === false ? all : all.filter(x => x.paid));
   };
 
+  const skipBab = async (x, skip) => {
+    setBusy('edit');
+    const d = await aiCall('talkhis', { op: 'edit', edit: 'skip-bab', skip, set_id: set.id, topic_id: x.id });
+    setBusy('');
+    if (!d.ok) return fail(d);
+    apply(d);
+  };
   const edit = async (x, kind, title) => {
     setBusy('edit');
     const d = await aiCall('talkhis', { op: 'edit', edit: kind, set_id: set.id, topic_id: x.id, title });
@@ -1069,7 +1100,7 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
         </div>
         {quote && (
           <div className="mt-3 rounded-xl border border-gold-500/35 bg-gold-500/[0.07] px-4 py-3.5 text-sm text-ink" data-talkhis-quote>
-            <div className="font-semibold">Talkhis {quote.pick} judul · {(quote.pick * quote.per).toLocaleString('id-ID')} token</div>
+            <div className="font-semibold">Talkhis {quote.pick} judul{quote.bab != null ? <> dari bab <span dir="rtl" className="arabic">{quote.bab || 'ini'}</span></> : ''} · {(quote.pick * quote.per).toLocaleString('id-ID')} token</div>
             <div className="mt-2 flex flex-wrap items-center gap-1.5" data-quote-pick>
               <span className="text-xs text-ink-muted mr-1">Berapa judul yang ditulis sekarang?</span>
               {[...new Set([5, 10, 20, quote.count].filter(n => n <= quote.count))].map(n => (
@@ -1111,7 +1142,7 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
           {running ? (
             <button onClick={() => { stopRef.current = true; }} className="btn btn-ghost text-xs px-4 py-2.5">Berhenti setelah judul ini</button>
           ) : todo.length > 0 && trialLeft > 0 && (
-            <button disabled={!!busy} onClick={startAll} className="btn btn-primary text-xs px-4 py-2.5">
+            <button disabled={!!busy} onClick={() => startAll()} className="btn btn-primary text-xs px-4 py-2.5">
               <Icon name="sparkles" className="w-3.5 h-3.5"/> Tulis judul yang belum ({isTrial ? Math.min(todo.length, trialLeft) : todo.length}){!isTrial && perTopic ? ` · ${(todo.filter(x => !x.paid).length * perTopic).toLocaleString('id-ID')} token` : ''}
             </button>
           )}
@@ -1163,6 +1194,10 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
         {groups.map((g, gi) => (
           <div key={gi}>
             {(g.bab || groups.length > 1) && <BabHeader bab={g.bab} disabled={!!busy || running} onRename={(name) => edit(g.items[0].x, 'rename-bab', name)}/>}
+            {groups.length > 1 && (
+              <BabActions items={g.items.map(({ x }) => x)} disabled={!!busy || running} canWrite={!isTrial || trialLeft > 0}
+                onWriteBab={(ids) => startAll(ids)} onSkipBab={(skip) => skipBab(g.items[0].x, skip)}/>
+            )}
             <div className="space-y-2">
               {g.items.map(({ x, i }) => (
                 <TopicRow key={x.id} x={x} i={i} open={openId === x.id} onToggle={() => setOpenId(id => (id === x.id ? null : x.id))}
