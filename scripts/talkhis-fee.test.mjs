@@ -31,10 +31,10 @@ test('tanpa harga (coba gratis/model lama) atau tanpa judul: tidak ada yang dipe
   assert.equal(planReservation({ topics: [] }, { per: 1500, balance: 0 }).count, 0);
 });
 
-test('harga talkhis per judul: bawaan 1.500, bisa diatur admin, nilai rusak memakai bawaan', () => {
-  assert.equal(DEFAULT_TOKENS.fixed.talkhisTopic, 1500);
+test('harga talkhis per judul: bawaan 900, bisa diatur admin, nilai rusak memakai bawaan', () => {
+  assert.equal(DEFAULT_TOKENS.fixed.talkhisTopic, 900);
   assert.equal(parseTokenConfig({ fixed: { talkhisTopic: 2200 } }).fixed.talkhisTopic, 2200);
-  assert.equal(parseTokenConfig({ fixed: { talkhisTopic: 'abc' } }).fixed.talkhisTopic, 1500);
+  assert.equal(parseTokenConfig({ fixed: { talkhisTopic: 'abc' } }).fixed.talkhisTopic, 900);
 });
 
 test('limit: hanya N judul pertama yang dipesan', () => {
