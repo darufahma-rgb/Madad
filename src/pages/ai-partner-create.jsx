@@ -312,13 +312,30 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
     let reason = '';
     let upgrade = false;
     if (pending.length) {
-      if (remaining < Math.min(maxScan, pageNums.length)) {
+      if (quota?.scope === 'free_tokens' && remaining < Math.min(maxScan, pageNums.length)) {
+        reason = `token gratis bisa membaca ${remaining ? `${remaining} halaman scan lagi` : '30 halaman scan dan sudah terpakai'}. Beli paket token untuk membaca kitab scan lebih banyak`;
+        upgrade = true;
+      } else if (remaining < Math.min(maxScan, pageNums.length)) {
         reason = isTrial ? 'jatah baca halaman scan coba gratis hari ini habis'
           : quota.scope === 'monthly' ? 'jatah baca halaman scan di periode langgananmu habis'
           : 'jatah baca halaman scan hari ini habis, lanjutkan besok';
         upgrade = isTrial;
       } else {
         reason = `sekali baca maksimal ${maxScan} halaman scan${isTrial ? ' saat coba gratis' : ''}`;
+      }
+    }
+    // Perkiraan biaya sebelum membaca (model token): pengguna tahu berapa token yang akan terpakai dan bisa membatalkan.
+    const perPage = Number(quota?.per_page) || 0;
+    if (perPage && todo.length >= 5) {
+      const st = await withTimeout(window.loadAiStatus?.({ force: true }) || Promise.resolve(null), 8000, null);
+      const bal = typeof st?.tokens?.balance === 'number' ? st.tokens.balance : null;
+      const est = todo.length * perPage;
+      const msg = `AI akan membaca ${todo.length} halaman scan, perkiraan ±${est.toLocaleString('id-ID')} token (±${perPage} per halaman).`
+        + (fromCache ? ` ${fromCache} halaman sudah pernah dibaca dan tidak dihitung.` : '')
+        + (bal != null ? ` Saldomu ${bal.toLocaleString('id-ID')} token.` : '')
+        + `\n\nTips: pilih bab yang diujikan saja supaya lebih hemat.\n\nLanjutkan?`;
+      if (!window.confirm(msg)) {
+        return { texts: { ...cache.texts }, pending: pageNums, reason: 'dibatalkan sebelum membaca', upgrade: false, truncated: [], fromCache, blank: [] };
       }
     }
     const texts = { ...cache.texts };

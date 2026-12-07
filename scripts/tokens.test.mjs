@@ -275,3 +275,9 @@ test('panduan token menyertakan perkiraan harakat dan terjemah per 1.000 huruf, 
   const half = tokenGuide(parseTokenConfig({ rates: { analyze: 100 } }));
   assert.equal(half.harakatPer1000, 210);
 });
+
+test('token berbayar vs gratis: hanya pembelian, jatah paket, konversi, dan penjualan admin yang dihitung berbayar', async () => {
+  const { isPaidReason } = await import('../api/_lib/tokens.js');
+  for (const r of ['buy', 'month:2/2', 'reset:1/1', 'convert', 'admin:jual', 'admin:jual:transfer']) assert.equal(isPaidReason(r), true, r);
+  for (const r of ['free', 'workshop', 'workshop-bonus', 'gift', 'admin', 'admin:hadiah', '', null]) assert.equal(isPaidReason(r), false, String(r));
+});
