@@ -342,7 +342,8 @@ export async function handleTalkhis(ctx, body, res, deps) {
     if (!(per > 0)) return done({ reserved: 0, fee: 0, metered: false });
     const balance = await talkhisFee.balance();
     if (balance == null) return res.status(503).json({ ok: false, error: 'Tidak bisa memeriksa saldo token sekarang. Coba lagi sebentar.' });
-    const plan = planReservation(t, { per, balance, partial: body.partial === true, limit: Math.max(0, Math.floor(Number(body.limit) || 0)) });
+    const plan = planReservation(t, { per, balance, partial: body.partial === true, limit: Math.max(0, Math.floor(Number(body.limit) || 0)),
+      ids: Array.isArray(body.ids) ? body.ids.slice(0, 80).map(String) : null });
     if (!plan.ok) {
       return res.status(429).json({ ok: false, error: 'quota', scope: 'tokens', tokens: { balance: plan.balance }, need: plan.need, per, count: plan.count, affordable: plan.affordable,
         message: `Talkhis ${plan.count} judul butuh ${plan.need.toLocaleString('id-ID')} token (${per.toLocaleString('id-ID')} per judul), yang bisa dipakai sekarang ${plan.balance.toLocaleString('id-ID')} (saldo, dibatasi batas pemakaian harian). Isi token dulu, atau tulis sebagian judul saja.` });
@@ -377,6 +378,14 @@ export async function handleTalkhis(ctx, body, res, deps) {
       for (let k = a; k <= b; k++) t.topics[k].bab = bab;
     } else if (body.edit === 'skip') {
       topic.skip = !topic.skip;
+    } else if (body.edit === 'skip-bab') {
+      // Lewati (atau pakai lagi) semua judul berurutan dalam bab yang sama dengan judul ini.
+      const want = body.skip !== false;
+      const bab = topic.bab || '';
+      let a = i, b = i;
+      while (a > 0 && (t.topics[a - 1].bab || '') === bab) a--;
+      while (b < t.topics.length - 1 && (t.topics[b + 1].bab || '') === bab) b++;
+      for (let k = a; k <= b; k++) t.topics[k].skip = want;
     } else if (body.edit === 'merge-prev') {
       if (i === 0) return res.status(400).json({ ok: false, error: 'Judul pertama tidak bisa digabung ke atas' });
       const prev = t.topics[i - 1];

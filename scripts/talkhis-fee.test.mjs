@@ -48,3 +48,12 @@ test('limit: saldo cukup untuk limit walau kurang untuk semua', () => {
   assert.equal(r.ok, true);
   assert.equal(r.count, 5);
 });
+
+test('ids: hanya judul satu bab yang dipesan', () => {
+  const t = { topics: topics(14) };
+  const ids = t.topics.slice(3, 6).map(x => x.id);
+  const r = planReservation(t, { per: 1200, balance: 40000, ids });
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.ids, ids);
+  assert.equal(r.fee, 3600);
+});
