@@ -763,7 +763,8 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
   const canUse = access.tier === 'pro';
 
   const apply = (d) => setSet(s => ({ ...s, talkhis: d.talkhis }));
-  const fail = (d) => { if (d.upgrade) setUpgrade(d.error); else toast.push(d.error || 'Gagal'); return false; };
+  const lastFail = useRef(null);
+  const fail = (d) => { lastFail.current = d; if (d.upgrade) setUpgrade(d.error); else toast.push(d.error || 'Gagal'); return false; };
 
   const srcNorms = useMemo(() => {
     const m = {};
@@ -831,7 +832,9 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
       m = 'continue';
     }
     setBusy('');
-    return check(x);
+    // Tulisan sudah tersimpan. Kalau cek kelengkapannya gagal (jaringan/AI), judul ini tetap dianggap berhasil ditulis;
+    // cek bisa diulang dari tombol "Cek kelengkapan".
+    return (await check(x)) || true;
   };
 
   /* "Tulis semua". Model token: harga tetap per judul dibayar DI MUKA (op 'reserve') setelah pengguna melihat total dan menyetujuinya;
@@ -840,13 +843,25 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
   const runWrites = async (list) => {
     stopRef.current = false;
     setRunning(true); setRunInfo({ done: 0, total: list.length });
-    let done = 0;
+    let done = 0, streak = 0;
+    const failed = [];
     for (const x of list) {
       if (stopRef.current) break;
-      if (!(await write(x, 'new'))) break;
+      let ok = await write(x, 'new');
+      // Gagal karena jaringan/AI sesaat: tunggu sebentar lalu coba sekali lagi. Jatah/saldo/upgrade: berhenti, jangan diulang.
+      const hard = (d) => d && (d.upgrade || d.httpStatus === 429 || d.scope === 'tokens');
+      if (!ok && !hard(lastFail.current) && !stopRef.current) { await new Promise(r => setTimeout(r, 3000)); ok = await write(x, 'new'); }
+      if (!ok) {
+        failed.push(x.id);
+        streak++;
+        if (hard(lastFail.current) || streak >= 3) break;
+        continue;
+      }
+      streak = 0;
       done++;
-      setRunInfo({ done, total: list.length });
+      setRunInfo({ done, total: list.length, failed: failed.length });
     }
+    setRunInfo(r => ({ ...(r || { done, total: list.length }), failed: failed.length }));
     setRunning(false);
     window.loadAiStatus?.({ force: true });
   };
@@ -1086,12 +1101,12 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
             )}
           </div>
         )}
-        {runInfo && (running || runInfo.done > 0) && (
+        {runInfo && (running || runInfo.done > 0 || runInfo.failed > 0) && (
           <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs text-ink-muted leading-relaxed" data-talkhis-run>
-            {runInfo.done} dari {runInfo.total} judul selesai{!running && runInfo.done < runInfo.total ? '. Judul sisanya sudah dibayar: tekan "Tulis semua" lagi untuk melanjutkan tanpa biaya tambahan.' : ''}
+            {runInfo.done} dari {runInfo.total} judul selesai{runInfo.failed ? ` · ${runInfo.failed} judul gagal (koneksi atau AI sedang sibuk)` : ''}{!running && runInfo.done < runInfo.total ? '. Judul sisanya sudah dibayar: tekan "Tulis judul yang belum" lagi untuk melanjutkan tanpa biaya tambahan.' : ''}
           </div>
         )}
-        {running && <p className="text-[11px] text-ink-soft mt-2">Biarkan layar menyala dan jangan tutup halaman ini sampai selesai. Kalau terputus, tekan "Tulis semua" lagi: judul yang sudah dibayar atau selesai tidak dibayar dua kali.</p>}
+        {running && <p className="text-[11px] text-ink-soft mt-2">Biarkan layar menyala dan jangan tutup halaman ini sampai selesai. Kalau terputus, tekan "Tulis judul yang belum" lagi: judul yang sudah dibayar atau selesai tidak dibayar dua kali.</p>}
         <div className="flex flex-wrap gap-2 mt-4">
           {running ? (
             <button onClick={() => { stopRef.current = true; }} className="btn btn-ghost text-xs px-4 py-2.5">Berhenti setelah judul ini</button>
