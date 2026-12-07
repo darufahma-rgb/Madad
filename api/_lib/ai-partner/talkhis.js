@@ -342,7 +342,7 @@ export async function handleTalkhis(ctx, body, res, deps) {
     if (!(per > 0)) return done({ reserved: 0, fee: 0, metered: false });
     const balance = await talkhisFee.balance();
     if (balance == null) return res.status(503).json({ ok: false, error: 'Tidak bisa memeriksa saldo token sekarang. Coba lagi sebentar.' });
-    const plan = planReservation(t, { per, balance, partial: body.partial === true });
+    const plan = planReservation(t, { per, balance, partial: body.partial === true, limit: Math.max(0, Math.floor(Number(body.limit) || 0)) });
     if (!plan.ok) {
       return res.status(429).json({ ok: false, error: 'quota', scope: 'tokens', tokens: { balance: plan.balance }, need: plan.need, per, count: plan.count, affordable: plan.affordable,
         message: `Talkhis ${plan.count} judul butuh ${plan.need.toLocaleString('id-ID')} token (${per.toLocaleString('id-ID')} per judul), saldomu ${plan.balance.toLocaleString('id-ID')}. Isi token dulu, atau tulis sebagian judul saja.` });
