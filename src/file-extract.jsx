@@ -139,10 +139,16 @@ const openPdf = async (file) => {
 
 /* Sidik jari PDF (SHA-256, hex) untuk cache OCR bersama: mahasiswa yang mengunggah file muqarrar yang sama
    memakai hasil baca yang sama. Dihitung sekali per PDF, hanya saat ada halaman scan; null kalau tidak bisa. */
+// PDF besar (kitab scan ratusan halaman) di HP bisa kehabisan memori saat dibaca ulang utuh untuk sidik jari, dan prosesnya
+// menggantung tanpa error. Di atas batas ini cache bersama dilewati; halaman tetap dibaca seperti biasa.
+const HASH_MAX_BYTES = 60 * 1024 * 1024;
+const HASH_TIMEOUT_MS = 20000;
 const pdfFileHash = async (pdf) => {
   if (pdf.__hash !== undefined) return pdf.__hash;
+  if (!pdf.__file || pdf.__file.size > HASH_MAX_BYTES) { pdf.__hash = null; return null; }
   try {
-    const digest = await crypto.subtle.digest('SHA-256', await pdf.__file.arrayBuffer());
+    const work = (async () => crypto.subtle.digest('SHA-256', await pdf.__file.arrayBuffer()))();
+    const digest = await Promise.race([work, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), HASH_TIMEOUT_MS))]);
     pdf.__hash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
   } catch {
     pdf.__hash = null;
