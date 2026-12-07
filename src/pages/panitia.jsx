@@ -52,6 +52,7 @@ const PANITIA_GROUPS = [
 ];
 
 const PANITIA_KEY = 'daftar-periksa-panitia-v1';
+const TOKEN_PIN_KEY = 'talqeeh_panitia_token_pin';
 const readChecked = () => { try { return JSON.parse(localStorage.getItem(PANITIA_KEY) || '{}') || {}; } catch { return {}; } };
 
 const PANITIA_FACTS = [
@@ -210,6 +211,27 @@ const PanitiaCheckin = ({ pin, first }) => {
     else setErr(d?.error || 'Gagal menyimpan. Coba lagi.');
     setBusyId(null);
   };
+  // Tambah token (PIN kedua, khusus admin/panitia yang diberi akses). PIN disimpan di sessionStorage setelah berhasil.
+  const giveBonus = async (r) => {
+    const amount = (data?.bonusTokens || 30000).toLocaleString('id-ID');
+    let tokenPin = '';
+    try { tokenPin = sessionStorage.getItem(TOKEN_PIN_KEY) || ''; } catch {}
+    if (!tokenPin) tokenPin = (window.prompt(`PIN token (khusus admin/panitia yang diberi akses) untuk menambah ${amount} token:`) || '').trim();
+    if (!tokenPin) return;
+    if (!window.confirm(`Tambah ${amount} token ke akun ${r.name}? Hanya bisa sekali per peserta.`)) return;
+    setBusyId(r.id); setErr('');
+    const d = await panitiaCall('panitia-bonus', { pin, tokenPin, id: r.id }).catch(() => null);
+    if (d?.ok) {
+      try { sessionStorage.setItem(TOKEN_PIN_KEY, tokenPin); } catch {}
+      patchRow(r.id, { bonus_given: true });
+      window.alert(`${amount} token masuk ke akun ${r.name}.${d.balance != null ? ` Saldo sekarang ${d.balance.toLocaleString('id-ID')} token.` : ''}`);
+    } else {
+      if (d?.status === 'wrong_token_pin') { try { sessionStorage.removeItem(TOKEN_PIN_KEY); } catch {} }
+      if (d?.already) patchRow(r.id, { bonus_given: true });
+      setErr(d?.error || 'Gagal menambah token. Coba lagi.');
+    }
+    setBusyId(null);
+  };
   const all = data?.rows || [];
   const here = all.filter(r => r.attended_at).length;
   const nDeclined = all.filter(r => r.declined_at && !r.attended_at).length;
@@ -306,6 +328,15 @@ const PanitiaCheckin = ({ pin, first }) => {
                       {r.joined_group_at ? '✓ Sudah masuk grup event' : 'Tandai sudah masuk grup'}
                     </button>
                   </div>
+                  {data.bonusEnabled && (
+                    <div className="px-4 lg:px-5 pb-2">
+                      <button disabled={busyId === r.id || r.bonus_given} onClick={() => giveBonus(r)} data-panitia-bonus
+                        title={r.has_account ? '' : 'Peserta ini belum punya akun Talqeeh. Minta login dulu dengan email pendaftarannya.'}
+                        className={`w-full rounded-xl border py-2 text-sm font-semibold disabled:opacity-60 ${r.bonus_given ? 'border-violet-400/50 bg-violet-500/15 text-violet-200' : 'border-violet-400/40 text-violet-200 hover:bg-violet-500/10'}`}>
+                        {r.bonus_given ? `✓ +${(data.bonusTokens || 30000).toLocaleString('id-ID')} token sudah diberikan` : `+${(data.bonusTokens || 30000).toLocaleString('id-ID')} token${r.has_account ? '' : ' (belum punya akun)'}`}
+                      </button>
+                    </div>
+                  )}
                   <div className="px-4 lg:px-5 pb-3">
                     <button disabled={busyId === r.id} onClick={() => setFree(r, !free)} className={`w-full rounded-xl border py-2 text-sm font-semibold disabled:opacity-50 ${free ? 'border-white/15 text-ink-muted hover:text-ink' : 'border-yellow-300/40 text-yellow-200 hover:bg-yellow-400/10'}`} data-panitia-free>
                       {free ? 'Batalkan kursi gratis' : '★ Jadikan kursi gratis'}

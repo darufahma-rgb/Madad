@@ -17,7 +17,7 @@ import { getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
 import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
-import { workshopInfo, registerWorkshop, getMyRegistration, refreshRegistration, publicRegistration, grantPracticeTokens, listCheckin, setAttendance, setGroupJoined, setDeclined, setRegistrationStatus } from './_lib/workshop.js';
+import { workshopInfo, registerWorkshop, getMyRegistration, refreshRegistration, publicRegistration, grantPracticeTokens, grantEventBonus, listCheckin, setAttendance, setGroupJoined, setDeclined, setRegistrationStatus } from './_lib/workshop.js';
 import crypto from 'crypto';
 import { hitungBerbayar } from './_lib/mawaris.js';
 
@@ -40,20 +40,32 @@ const checkRedeemLimit = (key) => {
 /* Halaman /panitia dijaga PIN (env PANITIA_PIN, bawaan 0001). PIN 4 digit mudah ditebak, jadi tebakan salah dibatasi per alamat
    IP, dan halaman hanya mengembalikan nama serta 4 digit akhir nomor WA peserta lunas. */
 const panitiaFails = new Map();
-const panitiaPinOk = (pin) => {
-  const want = Buffer.from(String(process.env.PANITIA_PIN || '0001'));
+const pinEquals = (expected, pin) => {
+  const want = Buffer.from(String(expected));
   const got = Buffer.from(String(pin || ''));
   return want.length === got.length && crypto.timingSafeEqual(want, got);
 };
+const panitiaPinOk = (pin) => pinEquals(process.env.PANITIA_PIN || '0001', pin);
 async function handlePanitia(req, res, action) {
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
   const now = Date.now();
   const fails = (panitiaFails.get(ip) || []).filter(t => now - t < 15 * 60 * 1000);
   if (fails.length >= 12) return res.status(429).json({ ok: false, status: 'rate_limited' });
-  const { pin, id, attended } = await parseBody(req);
+  const { pin, id, attended, tokenPin } = await parseBody(req);
   if (!panitiaPinOk(pin)) {
     fails.push(now); panitiaFails.set(ip, fails);
     return res.status(200).json({ ok: false, status: 'wrong_pin' });
+  }
+  if (action === 'panitia-bonus') {
+    // PIN kedua khusus menambah token (env PANITIA_TOKEN_PIN). Tanpa env ini fitur mati, bukan memakai PIN bawaan.
+    if (!process.env.PANITIA_TOKEN_PIN) return res.status(200).json({ ok: false, status: 'disabled', error: 'PIN token belum diatur di server (PANITIA_TOKEN_PIN).' });
+    if (!pinEquals(process.env.PANITIA_TOKEN_PIN, tokenPin)) {
+      fails.push(now); panitiaFails.set(ip, fails);
+      return res.status(200).json({ ok: false, status: 'wrong_token_pin', error: 'PIN token salah.' });
+    }
+    const out = await grantEventBonus(id);
+    console.log('[panitia] bonus token', id, out.ok ? 'ok' : out.error);
+    return res.status(200).json(out);
   }
   if (action === 'panitia-free') {
     // Kursi gratis (undangan/sponsor): lunas tanpa pemasukan. free=false hanya membatalkan kursi gratis (kembali ke belum bayar).
@@ -687,7 +699,7 @@ export default async function handler(req, res) {
     if (action === 'partner-info') return await handlePartnerInfo(req, res);
     if (action === 'affiliate-info') return await handleAffiliateInfo(req, res);
     if (action === 'event-info') return await handleEventInfo(res);
-    if (action === 'panitia-list' || action === 'panitia-attend' || action === 'panitia-group' || action === 'panitia-declined' || action === 'panitia-free') return await handlePanitia(req, res, action);
+    if (action === 'panitia-list' || action === 'panitia-attend' || action === 'panitia-group' || action === 'panitia-declined' || action === 'panitia-free' || action === 'panitia-bonus') return await handlePanitia(req, res, action);
     const user = await getAuthUser(req);
     if (!user) return res.status(401).json({ ok: false, status: 'unauthenticated' });
 
