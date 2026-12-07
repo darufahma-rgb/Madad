@@ -36,3 +36,15 @@ test('harga talkhis per judul: bawaan 1.500, bisa diatur admin, nilai rusak mema
   assert.equal(parseTokenConfig({ fixed: { talkhisTopic: 2200 } }).fixed.talkhisTopic, 2200);
   assert.equal(parseTokenConfig({ fixed: { talkhisTopic: 'abc' } }).fixed.talkhisTopic, 1500);
 });
+
+test('limit: hanya N judul pertama yang dipesan', () => {
+  const r = planReservation({ topics: topics(14) }, { per: 1500, balance: 40000, limit: 5 });
+  assert.equal(r.ok, true);
+  assert.equal(r.count, 5);
+  assert.equal(r.fee, 7500);
+});
+test('limit: saldo cukup untuk limit walau kurang untuk semua', () => {
+  const r = planReservation({ topics: topics(14) }, { per: 1500, balance: 9000, limit: 5 });
+  assert.equal(r.ok, true);
+  assert.equal(r.count, 5);
+});

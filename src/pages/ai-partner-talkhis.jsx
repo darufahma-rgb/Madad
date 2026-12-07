@@ -848,11 +848,12 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
     const unpaid = list.filter(x => !x.paid);
     if (isTrial || !perTopic || !unpaid.length) return runWrites(list);
     const st = await window.loadAiStatus?.({ force: true });
-    setQuote({ count: unpaid.length, per: perTopic, fee: unpaid.length * perTopic, balance: typeof st?.tokens?.balance === 'number' ? st.tokens.balance : null, prepaid: list.length - unpaid.length });
+    setQuote({ count: unpaid.length, pick: unpaid.length, per: perTopic, fee: unpaid.length * perTopic, balance: typeof st?.tokens?.balance === 'number' ? st.tokens.balance : null, prepaid: list.length - unpaid.length });
   };
   const confirmQuote = async (partial) => {
+    const limit = quote?.pick || 0;
     setQuote(null); setBusy('reserve');
-    const d = await aiCall('talkhis', { op: 'reserve', set_id: set.id, partial });
+    const d = await aiCall('talkhis', { op: 'reserve', set_id: set.id, partial, limit });
     setBusy('');
     if (!d.ok) return fail(d);
     apply(d);
@@ -1045,18 +1046,25 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
         </div>
         {quote && (
           <div className="mt-3 rounded-xl border border-gold-500/35 bg-gold-500/[0.07] px-4 py-3.5 text-sm text-ink" data-talkhis-quote>
-            <div className="font-semibold">Talkhis {quote.count} judul · {quote.fee.toLocaleString('id-ID')} token</div>
-            <div className="text-xs text-ink-muted mt-1 leading-relaxed">
-              {quote.count} judul × {quote.per.toLocaleString('id-ID')} token. Sudah termasuk menulis, mengecek kelengkapan, dan melengkapi otomatis sampai selesai: tidak ada potongan lagi setelah ini.
+            <div className="font-semibold">Talkhis {quote.pick} judul · {(quote.pick * quote.per).toLocaleString('id-ID')} token</div>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5" data-quote-pick>
+              <span className="text-xs text-ink-muted mr-1">Berapa judul yang ditulis sekarang?</span>
+              {[...new Set([5, 10, 20, quote.count].filter(n => n <= quote.count))].map(n => (
+                <button key={n} onClick={() => setQuote(q => ({ ...q, pick: n }))} data-quote-n={n}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold border ${quote.pick === n ? 'bg-emerald-400 text-black border-emerald-400' : 'border-white/15 text-ink-muted hover:text-ink'}`}>{n === quote.count ? `Semua (${n})` : n}</button>
+              ))}
+            </div>
+            <div className="text-xs text-ink-muted mt-2 leading-relaxed">
+              {quote.pick} judul × {quote.per.toLocaleString('id-ID')} token, dimulai dari judul teratas yang belum ditulis. Sudah termasuk menulis, mengecek kelengkapan, dan melengkapi otomatis sampai selesai: tidak ada potongan lagi setelah ini. Sisanya bisa ditulis nanti dengan menekan tombol ini lagi.
               {quote.prepaid > 0 && <> {quote.prepaid} judul lain sudah dibayar sebelumnya.</>}
               {quote.balance != null && <> Saldomu {quote.balance.toLocaleString('id-ID')} token.</>}
             </div>
-            {quote.balance != null && quote.balance < quote.fee ? (
+            {quote.balance != null && quote.balance < quote.pick * quote.per ? (
               <div className="mt-2.5">
-                <div className="text-xs text-amber-300 mb-2">Saldo kurang {(quote.fee - quote.balance).toLocaleString('id-ID')} token untuk semua judul.</div>
+                <div className="text-xs text-amber-300 mb-2">Saldo kurang {(quote.pick * quote.per - quote.balance).toLocaleString('id-ID')} token untuk {quote.pick} judul.</div>
                 <div className="flex flex-wrap gap-2">
-                  {Math.floor(quote.balance / quote.per) > 0 && (
-                    <button onClick={() => confirmQuote(true)} className="btn btn-primary text-xs px-4 py-2" data-quote-partial>Tulis {Math.floor(quote.balance / quote.per)} judul pertama ({(Math.floor(quote.balance / quote.per) * quote.per).toLocaleString('id-ID')} token)</button>
+                  {Math.min(quote.pick, Math.floor(quote.balance / quote.per)) > 0 && (
+                    <button onClick={() => confirmQuote(true)} className="btn btn-primary text-xs px-4 py-2" data-quote-partial>Tulis {Math.min(quote.pick, Math.floor(quote.balance / quote.per))} judul pertama ({(Math.min(quote.pick, Math.floor(quote.balance / quote.per)) * quote.per).toLocaleString('id-ID')} token)</button>
                   )}
                   <button onClick={() => { setQuote(null); window.openAiUpgrade?.('tokens'); }} className="btn btn-gold text-xs px-4 py-2">Isi token</button>
                   <button onClick={() => setQuote(null)} className="btn btn-ghost text-xs px-4 py-2">Batal</button>
@@ -1064,7 +1072,7 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
               </div>
             ) : (
               <div className="flex flex-wrap gap-2 mt-2.5">
-                <button onClick={() => confirmQuote(false)} className="btn btn-primary text-xs px-4 py-2" data-quote-ok>Mulai ({quote.fee.toLocaleString('id-ID')} token)</button>
+                <button onClick={() => confirmQuote(false)} className="btn btn-primary text-xs px-4 py-2" data-quote-ok>Mulai ({(quote.pick * quote.per).toLocaleString('id-ID')} token)</button>
                 <button onClick={() => setQuote(null)} className="btn btn-ghost text-xs px-4 py-2">Batal</button>
               </div>
             )}
@@ -1081,7 +1089,7 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
             <button onClick={() => { stopRef.current = true; }} className="btn btn-ghost text-xs px-4 py-2.5">Berhenti setelah judul ini</button>
           ) : todo.length > 0 && trialLeft > 0 && (
             <button disabled={!!busy} onClick={startAll} className="btn btn-primary text-xs px-4 py-2.5">
-              <Icon name="sparkles" className="w-3.5 h-3.5"/> Tulis semua yang belum ({isTrial ? Math.min(todo.length, trialLeft) : todo.length}){!isTrial && perTopic ? ` · ${(todo.filter(x => !x.paid).length * perTopic).toLocaleString('id-ID')} token` : ''}
+              <Icon name="sparkles" className="w-3.5 h-3.5"/> Tulis judul yang belum ({isTrial ? Math.min(todo.length, trialLeft) : todo.length}){!isTrial && perTopic ? ` · ${(todo.filter(x => !x.paid).length * perTopic).toLocaleString('id-ID')} token` : ''}
             </button>
           )}
           <button disabled={!written.length || running || !!busy} onClick={() => setPdfOpen(true)} className="btn btn-ghost text-xs px-4 py-2.5 disabled:opacity-40">
