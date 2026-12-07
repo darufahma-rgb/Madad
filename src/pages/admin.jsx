@@ -3500,7 +3500,7 @@ const TokenSettingsCard = ({ tokens, setTokens, eventPrice }) => {
       </div>
 
       <div>
-        <div className="text-[11px] text-ink-muted mb-2">Paket token yang dijual</div>
+        <div id="set-token-paket" className="scroll-mt-28 text-[11px] text-ink-muted mb-2">Paket token yang dijual</div>
         <div className="space-y-2">
           {tokens.packs.map((p, i) => (
             <div key={i} className="rounded-xl border border-white/[0.06] p-3 space-y-2">
@@ -3555,7 +3555,7 @@ const TokenSettingsCard = ({ tokens, setTokens, eventPrice }) => {
       </div>
 
       <div>
-        <div className="text-[11px] text-ink-muted mb-2">Batas pemakaian per akun per hari <span className="text-ink-soft">(hari Kairo, mulai 00.00)</span></div>
+        <div id="set-token-harian" className="scroll-mt-28 text-[11px] text-ink-muted mb-2">Batas pemakaian per akun per hari <span className="text-ink-soft">(hari Kairo, mulai 00.00)</span></div>
         <div className="max-w-[200px]">
           <input inputMode="numeric" value={tokens.limits.dailySpend ?? ""} onChange={e => setIn('limits', 'dailySpend', e.target.value)} className={tokenInputClass} data-daily-spend/>
         </div>
@@ -3563,7 +3563,7 @@ const TokenSettingsCard = ({ tokens, setTokens, eventPrice }) => {
       </div>
 
       <div>
-        <div className="text-[11px] text-ink-muted mb-2">Token gratis untuk mencoba <span className="text-ink-soft">(sekali per akun, saat pertama membuka AI Partner)</span></div>
+        <div id="set-token-gratis" className="scroll-mt-28 text-[11px] text-ink-muted mb-2">Token gratis untuk mencoba <span className="text-ink-soft">(sekali per akun, saat pertama membuka AI Partner)</span></div>
         <div className="grid grid-cols-2 gap-3 max-w-[420px]">
           <div>
             <label className="text-[11px] text-ink-soft block mb-1">Token per akun</label>
@@ -3600,7 +3600,7 @@ const TokenSettingsCard = ({ tokens, setTokens, eventPrice }) => {
       </div>
 
       <div>
-        <div className="text-[11px] text-ink-muted mb-2">Tarif per fitur <span className="text-ink-soft">(% dari biaya asli; 100 = sesuai biaya asli)</span></div>
+        <div id="set-token-tarif" className="scroll-mt-28 text-[11px] text-ink-muted mb-2">Tarif per fitur <span className="text-ink-soft">(% dari biaya asli; 100 = sesuai biaya asli)</span></div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[['chat', 'Tutor & syafawi'], ['prompt', 'Tanya AI'], ['analyze', "Terjemah & i'rab"], ['generate', 'Ringkasan, kuis, dll.'],
             ['grade', 'Nilai tahriri'], ['ocr', 'Baca foto/scan'], ['live', 'Live Caption'], ['transcribe', 'Transkrip rekaman'],
@@ -3661,6 +3661,28 @@ const TokenSettingsCard = ({ tokens, setTokens, eventPrice }) => {
     </div>
   );
 };
+
+// Bagian-bagian Settings, urut dari yang paling sering diubah. Menu kiri (laptop) / chip atas (HP) melompat ke tiap bagian.
+const SETTINGS_SECTIONS = [
+  ['set-token', 'Token & harga', 'Paket, tarif per fitur, batas harian, token gratis'],
+  ['set-akun', 'Akun khusus', 'Akun tanpa batas / tanpa potong token'],
+  ['set-jual', 'Pembayaran & promo', 'Mayar, event penjualan, tautan mitra'],
+  ['set-model', 'Model AI', 'Model OpenRouter per tugas'],
+  ['set-umum', 'Umum', 'Nama, tagline, WhatsApp admin'],
+  ['set-kuota', 'Kuota lama', 'Hanya untuk member trial & akun lama'],
+  ['set-bahaya', 'Danger zone', 'Hapus data lokal'],
+];
+const SettingsSection = ({ id, title, desc, children }) => (
+  <section id={id} className="scroll-mt-24 space-y-4" data-settings-section>
+    <div className="flex items-end justify-between gap-3 border-b border-white/8 pb-2">
+      <div>
+        <h2 className="font-display text-2xl font-semibold text-ink">{title}</h2>
+        {desc && <p className="text-[12px] text-ink-soft mt-0.5">{desc}</p>}
+      </div>
+    </div>
+    {children}
+  </section>
+);
 
 const AdminSettings = () => {
   const toast = useToast();
@@ -3758,146 +3780,77 @@ const AdminSettings = () => {
     }
   };
 
+  const go = (id) => { const el = document.getElementById(id); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); setActiveSec(id); } };
+  const [activeSec, setActiveSec] = useState('set-token');
+  // Tandai bagian yang sedang terlihat saat halaman digulir.
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver((entries) => {
+      const vis = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (vis) setActiveSec(vis.target.id);
+    }, { rootMargin: '-80px 0px -60% 0px' });
+    SETTINGS_SECTIONS.forEach(([id]) => { const el = document.getElementById(id); if (el) io.observe(el); });
+    return () => io.disconnect();
+  }, []);
+  const SECTIONS = SETTINGS_SECTIONS;
+  const Section = SettingsSection;
+
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-6xl pb-28" data-admin-settings>
       <h1 className="font-display text-4xl font-semibold text-ink mb-1">Settings</h1>
-      <p className="text-ink-muted mb-8">Konfigurasi platform Talqeeh.</p>
+      <p className="text-ink-muted mb-5">Konfigurasi platform Talqeeh. Pilih bagian di menu untuk langsung ke pengaturannya.</p>
 
-      <div className="space-y-4">
-        <div className="card-glass p-6 space-y-3">
-          <div className="text-xs uppercase tracking-wider text-gold-400 mb-1">Brand</div>
-          <SettingsField label="Nama platform" value={settings.platformName}
-            onChange={v => setSettings({...settings, platformName: v})}/>
-          <SettingsField label="Tagline" value={settings.tagline}
-            onChange={v => setSettings({...settings, tagline: v})}/>
-        </div>
+      {/* Jalan pintas untuk tugas yang paling sering */}
+      <div className="grid sm:grid-cols-3 gap-3 mb-8" data-settings-shortcuts>
+        {[
+          ['set-akun', 'Jadikan akun tanpa batas', 'Tambah email, centang "Bebas kuota", isi batas harian 1000'],
+          ['set-token-tarif', 'Ubah tarif & batas harian', 'Tarif per fitur (%), harga talkhis, batas token per hari'],
+          ['set-model', 'Ganti model AI', 'Kalau hasil kurang bagus atau biaya terlalu besar'],
+        ].map(([id, t, d]) => (
+          <button key={id} onClick={() => go(id)} className="text-left rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] hover:bg-emerald-500/[0.12] px-4 py-3">
+            <div className="text-sm font-semibold text-emerald-200">{t} →</div>
+            <div className="text-[11px] text-ink-soft mt-0.5 leading-snug">{d}</div>
+          </button>
+        ))}
+      </div>
 
-        <div className="card-glass p-6 space-y-3">
-          <div className="text-xs uppercase tracking-wider text-gold-400 mb-1">Operasional</div>
-          <SettingsField label="WhatsApp Admin" value={settings.whatsapp} mono
-            onChange={v => setSettings({...settings, whatsapp: v})}
-            hint="Tombol bantuan & 'Hubungi admin' kalau pembayaran belum aktif. Format: 62812xxxx."/>
-        </div>
+      {/* HP: chip bagian yang menempel di atas */}
+      <div className="lg:hidden sticky top-14 z-20 -mx-4 px-4 py-2 mb-4 flex gap-2 overflow-x-auto backdrop-blur" style={{ background: 'var(--bg-0, rgba(12,12,12,0.92))' }}>
+        {SECTIONS.map(([id, t]) => (
+          <button key={id} onClick={() => go(id)} className={`flex-shrink-0 text-xs font-semibold rounded-full px-3 py-1.5 border ${activeSec === id ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'border-white/12 text-ink-muted'}`}>{t}</button>
+        ))}
+      </div>
 
-        <div className="card-glass p-6 space-y-3">
-          <div className="flex items-center justify-between gap-3 mb-1">
-            <div className="text-xs uppercase tracking-wider text-gold-400">Pembayaran (Mayar API)</div>
-            <span className={`text-[11px] px-2 py-0.5 rounded-full border ${payOnline ? "text-emerald-300 border-emerald-500/30 bg-emerald-500/10" : "text-amber-300 border-amber-500/30 bg-amber-500/10"}`}>
-              {payOnline ? "API key terpasang" : "API key belum diisi"}
-            </span>
-          </div>
-          <p className="text-[11px] text-ink-soft leading-relaxed">
-            Tagihan dibuat otomatis per pembeli — tidak perlu produk di dashboard Mayar. API key diisi di Vercel
-            (<span className="font-mono">MAYAR_API_KEY</span>), bukan di sini. Selama belum diisi, tombol bayar diganti arahan hubungi admin.
-          </p>
-          <div className="flex items-center justify-between text-sm border-t border-white/8 pt-3">
-            <span className="text-ink-muted">Harga Library</span>
-            <span className="text-ink">{LIBRARY_PRICE} · sekali bayar</span>
-          </div>
-          {tokenMode ? (
-            <div className="flex items-center justify-between text-sm border-t border-white/8 pt-3">
-              <span className="text-ink-muted">AI Partner</span>
-              <span className="text-ink text-right">dijual sebagai paket token · atur di kartu Token AI</span>
-            </div>
-          ) : (
-          <SettingsField label="Harga AI Partner 30 hari pertama di paket Library + AI (Rp) · perpanjang tetap Rp75.000" value={settings.aiPriceMonthly} mono
-            onChange={v => setSettings({...settings, aiPriceMonthly: v.replace(/[^\d]/g, "")})}
-            hint="Angka saja, misal 49000. Harga ini yang ditampilkan dan ditagihkan. Kosongkan untuk menutup penjualan AI Partner (akses manual dari tab Langganan & Bayar tetap bisa)."/>
-          )}
-          <MayarQrisProbe/>
-        </div>
-
-        <SalesEventsCard imtihan={imtihanEvent} setImtihan={setImtihanEvent} rombongan={rombonganEvent} setRombongan={setRombonganEvent}/>
-        <PartnerLinksCard links={partnerLinks} setLinks={setPartnerLinks}/>
-
-        <div className="card-glass p-6 space-y-4">
-          <div>
-            <div className="text-xs uppercase tracking-wider text-gold-400 mb-1">Model AI per tugas</div>
-            <p className="text-[11px] text-ink-soft leading-relaxed">
-              Pakai ID model dari <a href="https://openrouter.ai/models" target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline">openrouter.ai/models</a>.
-              Kosongkan untuk memakai bawaan (terlihat di kolom sebagai "Sekarang: …") — bawaannya sudah dipilih supaya
-              biaya per pelanggan di bawah harga langganan: Gemini 2.5 Flash untuk tugas yang membaca materi panjang
-              (ringkasan, peta konsep, soal, flashcard, kuis, foto), Haiku 4.5 untuk tutor & Tanya AI, Sonnet 5 hanya
-              untuk i'rab, harakat, dan penilaian tahriri.
-              Tekan <span className="text-ink">Tes</span> sebelum menyimpan; perubahan berlaku ±1 menit setelah disimpan.
-              Bandingkan hasilnya di Analitik → Kualitas AI → "Per model".
-            </p>
-          </div>
-          <datalist id="ai-model-suggestions">
-            <option value="anthropic/claude-sonnet-5" label="$2 / $10 per 1 jt token — kuat, bawaan tugas berat"/>
-            <option value="anthropic/claude-haiku-4.5" label="$1 / $5 — hemat, bagus untuk tugas terstruktur"/>
-            <option value="anthropic/claude-sonnet-4.6" label="$3 / $15 — model lama, lebih mahal"/>
-            <option value="google/gemini-2.5-flash" label="$0.30 / $2.50 — sangat hemat, bisa gambar & audio"/>
-            <option value="google/gemini-2.5-pro" label="$1.25 / $10 — bisa gambar & audio"/>
-          </datalist>
-          {[
-            ['aiModelDefault', 'Model utama', 'default', 'Ringkasan, peta konsep, soal tahriri — membaca materi penuh. Bawaan Gemini 2.5 Flash (±8× lebih murah dari Sonnet 5).'],
-            ['aiModelPrompt', 'Tanya AI', 'prompt', 'Paling sering dipakai, input pendek — bawaan Haiku 4.5. Ganti ke Sonnet 5 kalau jawabannya kurang akurat.'],
-            ['aiModelStudy', 'Flashcard, kuis & mufradat', 'study', 'Tugas terstruktur dari materi — bawaan Gemini 2.5 Flash.'],
-            ['aiModelVision', 'Baca foto (OCR)', 'vision', 'Foto materi AI Partner, foto talkhisan & soal. Harus model yang bisa membaca gambar — bawaan Gemini 2.5 Flash.'],
-            ['aiModelArabic', "Terjemah & i'rab, harakat", 'arabic', 'Butuh ketelitian nahwu-sharaf paling tinggi — bawaan Sonnet 5 (input pendek, jadi tetap murah).'],
-            ['aiModelGrade', 'Penilaian tahriri', 'grade', 'Menilai jawaban esai & mengoreksi bahasa Arab mahasiswa — bawaan Sonnet 5.'],
-            ['aiModelChat', 'Tutor & simulasi syafawi', 'chat', 'Jawaban bersandar pada materi yang diunggah — bawaan Haiku 4.5. Ganti ke Sonnet 5 kalau kualitas tutor kurang.'],
-            ['aiModelTranscribe', 'Transkrip rekaman kuliah', 'transcribe', "Harus model yang bisa mendengar audio (Gemini). Coba google/gemini-2.5-pro kalau transkrip 'ammiyah kurang akurat. Tes hanya memeriksa ID-nya, bukan kemampuan audio."],
-            ['aiModelLiveHear', 'Live Caption — dengar', 'liveHear', 'Mengubah suara duktur jadi teks Arab, ±setiap 5 detik. Harus model audio yang CEPAT (tiap detik terasa) dan tidak mengarang ucapan dari derau kelas.'],
-            ['aiModelLiveHearAccurate', 'Live Caption — dengar (mode Akurat)', 'liveHearAccurate', 'Dipakai saat mahasiswa memilih mode "Akurat" untuk kelas ramai. Model audio terkuat; lebih lambat (±4 dtk) dan ±4× biaya tahap dengar. Mode Akurat dihitung 4× jatah.'],
-            ['aiModelLiveTranslate', 'Live Caption — terjemah', 'liveTranslate', 'Menerjemahkan teks Arab kuliah ke bahasa Indonesia + istilah + tanda "ditekankan duktur". Dipanggil terus selama merekam, jadi biayanya paling besar: bawaan Gemini 3.1 Flash-Lite (±$0,0064/menit kuliah). google/gemini-3.7-flash sedikit lebih teliti tapi ±2,5× biaya.'],
-            ['aiModelLiveTranslateAccurate', 'Live Caption — terjemah (mode Akurat)', 'liveTranslateAccurate', 'Terjemah saat mahasiswa memilih mode "Akurat" (dihitung 4× jatah). Bawaan Gemini 3.7 Flash — lebih teliti untuk nama kitab & \'ammiyah.'],
-            ['aiModelLiveTalkhis', 'Live Caption — talkhisan kuliah', 'liveTalkhis', 'Talkhisan dari transkrip satu kuliah (sekali per kuliah, memakai jatah Generate). Bawaan Gemini 3.7 Flash.'],
-            ['aiModelTalkhisStrong', 'Talkhis — lengkapi judul yang masih lemah', 'talkhisStrong', 'Dipakai hanya untuk judul yang skornya masih rendah setelah dilengkapi model utama. Bawaan Gemini 3.7 Flash (±3× lebih murah dari Sonnet 5 untuk langkah ini).'],
-            ['aiModelIlmi', 'Ilmi Index — peta pembahasan & kutipan', 'ilmi', 'Membaca seluruh muqarrar per beberapa halaman dan menyalin judul & kutipan Arab persis (JSON). Hasilnya dicek ulang ke teks asli di server. Bawaan Gemini 2.5 Flash (±$0,2–0,4 per muqarrar 100 halaman).'],
-          ].map(([key, label, task, hint]) => (
-            <ModelField key={key} label={label} hint={hint} value={settings[key] || ''}
-              active={activeModels?.[task]} onChange={v => setSettings({ ...settings, [key]: v })}/>
+      <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10 lg:items-start">
+        {/* Laptop: menu kiri yang menempel */}
+        <nav className="hidden lg:block sticky top-24 space-y-1" aria-label="Bagian Settings" data-settings-nav>
+          {SECTIONS.map(([id, t, d]) => (
+            <button key={id} onClick={() => go(id)} aria-current={activeSec === id ? 'true' : undefined}
+              className={`w-full text-left rounded-xl px-3.5 py-2.5 border ${activeSec === id ? 'bg-emerald-500/15 border-emerald-400/40' : 'border-transparent hover:bg-white/[0.04]'}`}>
+              <div className={`text-sm font-semibold ${activeSec === id ? 'text-emerald-200' : 'text-ink'}`}>{t}</div>
+              <div className="text-[11px] text-ink-soft leading-snug">{d}</div>
+            </button>
           ))}
-        </div>
+        </nav>
 
+        <div className="space-y-12 min-w-0">
+          <Section id="set-token" title="Token & harga" desc="Semua yang menentukan berapa token terpotong dan berapa yang dijual.">
+            <div className="flex flex-wrap gap-2" data-token-jumps>
+              {[['set-token-tarif', 'Tarif per fitur (%) & harga talkhis'], ['set-token-harian', 'Batas pemakaian harian'], ['set-token-paket', 'Paket & isi ulang'], ['set-token-gratis', 'Token gratis']].map(([id, t]) => (
+                <button key={id} onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                  className="text-xs font-semibold rounded-full px-3 py-1.5 border border-white/12 text-ink-muted hover:text-ink hover:border-emerald-400/40">{t} ↓</button>
+              ))}
+            </div>
         <TokenSettingsCard tokens={tokens} setTokens={setTokens} eventPrice={imtihanEvent.enabled ? Number(imtihanEvent.price) || 0 : 0}/>
 
-        <div className="card-glass p-6 space-y-4">
-          <div>
-            {tokenMode && (
-              <div className="mb-3 rounded-xl border border-amber-400/30 bg-amber-400/[0.06] px-3 py-2 text-[11px] text-amber-200 leading-relaxed">
-                Model token sudah berlaku: kuota bulanan dan batas Live Caption di bawah tidak dipakai untuk pembeli token. Masih berlaku hanya
-                untuk member bertipe Trial dan akun lama yang belum punya token. Atur pemakaian lewat kartu Token AI di atas.
-              </div>
-            )}
-            <div className="text-xs uppercase tracking-wider text-gold-400 mb-1">Kuota AI per 30 hari langganan</div>
-            <p className="text-[11px] text-ink-soft leading-relaxed">
-              Batas pemakaian tiap pelanggan AI Partner per periode 30 hari langganan (dihitung dari tanggal bayar; akses manual tanpa
-              tanggal habis memakai bulan kalender). Menahan biaya dari pemakai paling berat
-              supaya tetap sebanding dengan harga langganan. Kosong = bawaan; 0 = fitur ditutup. Batas harian tetap berlaku.
-            </p>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {[
-              ['prompt', 'Tanya AI', 'pesan', 150], ['chat', 'Tutor & syafawi', 'pesan', 150],
-              ['generate', 'Pembuatan AI', 'kali', 40], ['create', 'Materi baru', 'materi', 15],
-              ['analyze', "I'rab & harakat", 'kali', 150], ['grade', 'Nilai tahriri', 'jawaban', 60],
-              ['ocr', 'Baca foto', 'halaman', 60], ['transcribe', 'Transkrip', 'menit', 300],
-              ['live', 'Live Caption', 'menit', 480], ['talkhis', 'Talkhis', 'muqarrar', 6],
-              ['ilmi', 'Ilmi Index', 'muqarrar', 8],
-            ].map(([k, label, unit, def]) => (
-              <div key={k}>
-                <label className="text-[11px] text-ink-muted block mb-1">{label} <span className="text-ink-soft">({unit})</span></label>
-                <input inputMode="numeric" value={limits[k] ?? ""} placeholder={String(def)}
-                  onChange={e => { const v = e.target.value.replace(/[^\d]/g, "").slice(0, 4); setLimits(l => { const n = { ...l }; if (v === "") delete n[k]; else n[k] = Number(v); return n; }); }}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-ink outline-none font-mono focus:border-emerald-500/45"/>
-              </div>
-            ))}
-          </div>
-          <p className="text-[11px] text-ink-soft">Angka abu-abu = bawaan. Perkiraan biaya per fitur (mengikuti model di atas) ada di Analitik → AI Partner.</p>
-          <div className="pt-3 border-t border-white/[0.06]">
-            <label className="text-[11px] text-ink-muted block mb-1">Live Caption per hari <span className="text-ink-soft">(menit, per pelanggan)</span></label>
-            <div className="flex items-center gap-3">
-              <input inputMode="numeric" value={settings.aiLiveDailyLimit ?? ""} placeholder="180"
-                onChange={e => { const v = e.target.value.replace(/[^\d]/g, "").slice(0, 4); setSettings(s => ({ ...s, aiLiveDailyLimit: v })); }}
-                className="w-28 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-ink outline-none font-mono focus:border-emerald-500/45"/>
-              <span className="text-[11px] text-ink-soft leading-snug">Kosong = 180 (3 jam kuliah). 0 = Live Caption ditutup. Jatah ini terpisah dari Transkrip rekaman. Biaya mode Cepat ±$0,0064/menit (±Rp110); mode Akurat dihitung 4× menit. Kuota Live Caption per 30 hari di atas juga berlaku untuk Paket Imtihan.</span>
-            </div>
-          </div>
-        </div>
+          </Section>
 
+          <Section id="set-akun" title="Akun khusus" desc="Akun tim, penguji, atau mitra yang batasnya berbeda dari pengguna biasa.">
+            <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] px-4 py-3 text-[12px] text-ink-muted leading-relaxed">
+              <b className="text-emerald-200">Akun tanpa batas:</b> ketik email login Google → <b>+ Tambah email</b> → centang <b>"Bebas kuota bulanan · tanpa potong token"</b> →
+              isi kolom per fitur dengan <b>1000</b> (maksimal) → <b>Simpan</b>. Akun itu tidak dipotong token dan tidak kena batas 25.000 token per hari;
+              biayanya ditanggung Talqeeh.
+            </div>
         <div className="card-glass p-6 space-y-4">
           <div>
             <div className="text-xs uppercase tracking-wider text-gold-400 mb-1">Limit khusus per email</div>
@@ -3954,15 +3907,153 @@ const AdminSettings = () => {
           </form>
         </div>
 
-        <div className="flex justify-between items-center">
-          <div className="text-xs text-ink-soft">
-            {saved ? "✓ Tersimpan di server" : "Perubahan belum disimpan"}
+          </Section>
+
+          <Section id="set-jual" title="Pembayaran & promo" desc="Tagihan Mayar, event penjualan, dan tautan mitra.">
+        <div className="card-glass p-6 space-y-3">
+          <div className="flex items-center justify-between gap-3 mb-1">
+            <div className="text-xs uppercase tracking-wider text-gold-400">Pembayaran (Mayar API)</div>
+            <span className={`text-[11px] px-2 py-0.5 rounded-full border ${payOnline ? "text-emerald-300 border-emerald-500/30 bg-emerald-500/10" : "text-amber-300 border-amber-500/30 bg-amber-500/10"}`}>
+              {payOnline ? "API key terpasang" : "API key belum diisi"}
+            </span>
           </div>
-          <button onClick={handleSave} disabled={saving} className="btn btn-primary px-6 py-2.5 text-sm">
-            {saving ? "Menyimpan..." : "Simpan Settings"}
-          </button>
+          <p className="text-[11px] text-ink-soft leading-relaxed">
+            Tagihan dibuat otomatis per pembeli — tidak perlu produk di dashboard Mayar. API key diisi di Vercel
+            (<span className="font-mono">MAYAR_API_KEY</span>), bukan di sini. Selama belum diisi, tombol bayar diganti arahan hubungi admin.
+          </p>
+          <div className="flex items-center justify-between text-sm border-t border-white/8 pt-3">
+            <span className="text-ink-muted">Harga Library</span>
+            <span className="text-ink">{LIBRARY_PRICE} · sekali bayar</span>
+          </div>
+          {tokenMode ? (
+            <div className="flex items-center justify-between text-sm border-t border-white/8 pt-3">
+              <span className="text-ink-muted">AI Partner</span>
+              <span className="text-ink text-right">dijual sebagai paket token · atur di kartu Token AI</span>
+            </div>
+          ) : (
+          <SettingsField label="Harga AI Partner 30 hari pertama di paket Library + AI (Rp) · perpanjang tetap Rp75.000" value={settings.aiPriceMonthly} mono
+            onChange={v => setSettings({...settings, aiPriceMonthly: v.replace(/[^\d]/g, "")})}
+            hint="Angka saja, misal 49000. Harga ini yang ditampilkan dan ditagihkan. Kosongkan untuk menutup penjualan AI Partner (akses manual dari tab Langganan & Bayar tetap bisa)."/>
+          )}
+          <MayarQrisProbe/>
         </div>
 
+        <SalesEventsCard imtihan={imtihanEvent} setImtihan={setImtihanEvent} rombongan={rombonganEvent} setRombongan={setRombonganEvent}/>
+        <PartnerLinksCard links={partnerLinks} setLinks={setPartnerLinks}/>
+
+          </Section>
+
+          <Section id="set-model" title="Model AI" desc="Model OpenRouter yang dipakai tiap tugas.">
+        <div className="card-glass p-6 space-y-4">
+          <div>
+            <div className="text-xs uppercase tracking-wider text-gold-400 mb-1">Model AI per tugas</div>
+            <p className="text-[11px] text-ink-soft leading-relaxed">
+              Pakai ID model dari <a href="https://openrouter.ai/models" target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline">openrouter.ai/models</a>.
+              Kosongkan untuk memakai bawaan (terlihat di kolom sebagai "Sekarang: …") — bawaannya sudah dipilih supaya
+              biaya per pelanggan di bawah harga langganan: Gemini 2.5 Flash untuk tugas yang membaca materi panjang
+              (ringkasan, peta konsep, soal, flashcard, kuis, foto), Haiku 4.5 untuk tutor & Tanya AI, Sonnet 5 hanya
+              untuk i'rab, harakat, dan penilaian tahriri.
+              Tekan <span className="text-ink">Tes</span> sebelum menyimpan; perubahan berlaku ±1 menit setelah disimpan.
+              Bandingkan hasilnya di Analitik → Kualitas AI → "Per model".
+            </p>
+          </div>
+          <datalist id="ai-model-suggestions">
+            <option value="anthropic/claude-sonnet-5" label="$2 / $10 per 1 jt token — kuat, bawaan tugas berat"/>
+            <option value="anthropic/claude-haiku-4.5" label="$1 / $5 — hemat, bagus untuk tugas terstruktur"/>
+            <option value="anthropic/claude-sonnet-4.6" label="$3 / $15 — model lama, lebih mahal"/>
+            <option value="google/gemini-2.5-flash" label="$0.30 / $2.50 — sangat hemat, bisa gambar & audio"/>
+            <option value="google/gemini-2.5-pro" label="$1.25 / $10 — bisa gambar & audio"/>
+          </datalist>
+          {[
+            ['aiModelDefault', 'Model utama', 'default', 'Ringkasan, peta konsep, soal tahriri — membaca materi penuh. Bawaan Gemini 2.5 Flash (±8× lebih murah dari Sonnet 5).'],
+            ['aiModelPrompt', 'Tanya AI', 'prompt', 'Paling sering dipakai, input pendek — bawaan Haiku 4.5. Ganti ke Sonnet 5 kalau jawabannya kurang akurat.'],
+            ['aiModelStudy', 'Flashcard, kuis & mufradat', 'study', 'Tugas terstruktur dari materi — bawaan Gemini 2.5 Flash.'],
+            ['aiModelVision', 'Baca foto (OCR)', 'vision', 'Foto materi AI Partner, foto talkhisan & soal. Harus model yang bisa membaca gambar — bawaan Gemini 2.5 Flash.'],
+            ['aiModelArabic', "Terjemah & i'rab, harakat", 'arabic', 'Butuh ketelitian nahwu-sharaf paling tinggi — bawaan Sonnet 5 (input pendek, jadi tetap murah).'],
+            ['aiModelGrade', 'Penilaian tahriri', 'grade', 'Menilai jawaban esai & mengoreksi bahasa Arab mahasiswa — bawaan Sonnet 5.'],
+            ['aiModelChat', 'Tutor & simulasi syafawi', 'chat', 'Jawaban bersandar pada materi yang diunggah — bawaan Haiku 4.5. Ganti ke Sonnet 5 kalau kualitas tutor kurang.'],
+            ['aiModelTranscribe', 'Transkrip rekaman kuliah', 'transcribe', "Harus model yang bisa mendengar audio (Gemini). Coba google/gemini-2.5-pro kalau transkrip 'ammiyah kurang akurat. Tes hanya memeriksa ID-nya, bukan kemampuan audio."],
+            ['aiModelLiveHear', 'Live Caption — dengar', 'liveHear', 'Mengubah suara duktur jadi teks Arab, ±setiap 5 detik. Harus model audio yang CEPAT (tiap detik terasa) dan tidak mengarang ucapan dari derau kelas.'],
+            ['aiModelLiveHearAccurate', 'Live Caption — dengar (mode Akurat)', 'liveHearAccurate', 'Dipakai saat mahasiswa memilih mode "Akurat" untuk kelas ramai. Model audio terkuat; lebih lambat (±4 dtk) dan ±4× biaya tahap dengar. Mode Akurat dihitung 4× jatah.'],
+            ['aiModelLiveTranslate', 'Live Caption — terjemah', 'liveTranslate', 'Menerjemahkan teks Arab kuliah ke bahasa Indonesia + istilah + tanda "ditekankan duktur". Dipanggil terus selama merekam, jadi biayanya paling besar: bawaan Gemini 3.1 Flash-Lite (±$0,0064/menit kuliah). google/gemini-3.7-flash sedikit lebih teliti tapi ±2,5× biaya.'],
+            ['aiModelLiveTranslateAccurate', 'Live Caption — terjemah (mode Akurat)', 'liveTranslateAccurate', 'Terjemah saat mahasiswa memilih mode "Akurat" (dihitung 4× jatah). Bawaan Gemini 3.7 Flash — lebih teliti untuk nama kitab & \'ammiyah.'],
+            ['aiModelLiveTalkhis', 'Live Caption — talkhisan kuliah', 'liveTalkhis', 'Talkhisan dari transkrip satu kuliah (sekali per kuliah, memakai jatah Generate). Bawaan Gemini 3.7 Flash.'],
+            ['aiModelTalkhisStrong', 'Talkhis — lengkapi judul yang masih lemah', 'talkhisStrong', 'Dipakai hanya untuk judul yang skornya masih rendah setelah dilengkapi model utama. Bawaan Gemini 3.7 Flash (±3× lebih murah dari Sonnet 5 untuk langkah ini).'],
+            ['aiModelIlmi', 'Ilmi Index — peta pembahasan & kutipan', 'ilmi', 'Membaca seluruh muqarrar per beberapa halaman dan menyalin judul & kutipan Arab persis (JSON). Hasilnya dicek ulang ke teks asli di server. Bawaan Gemini 2.5 Flash (±$0,2–0,4 per muqarrar 100 halaman).'],
+          ].map(([key, label, task, hint]) => (
+            <ModelField key={key} label={label} hint={hint} value={settings[key] || ''}
+              active={activeModels?.[task]} onChange={v => setSettings({ ...settings, [key]: v })}/>
+          ))}
+        </div>
+
+          </Section>
+
+          <Section id="set-umum" title="Umum" desc="Identitas platform dan kontak admin.">
+        <div className="card-glass p-6 space-y-3">
+          <div className="text-xs uppercase tracking-wider text-gold-400 mb-1">Brand</div>
+          <SettingsField label="Nama platform" value={settings.platformName}
+            onChange={v => setSettings({...settings, platformName: v})}/>
+          <SettingsField label="Tagline" value={settings.tagline}
+            onChange={v => setSettings({...settings, tagline: v})}/>
+        </div>
+
+        <div className="card-glass p-6 space-y-3">
+          <div className="text-xs uppercase tracking-wider text-gold-400 mb-1">Operasional</div>
+          <SettingsField label="WhatsApp Admin" value={settings.whatsapp} mono
+            onChange={v => setSettings({...settings, whatsapp: v})}
+            hint="Tombol bantuan & 'Hubungi admin' kalau pembayaran belum aktif. Format: 62812xxxx."/>
+        </div>
+
+          </Section>
+
+          <Section id="set-kuota" title="Kuota lama" desc="Sistem kuota sebelum model token. Hanya untuk member trial dan akun lama tanpa token.">
+        <div className="card-glass p-6 space-y-4">
+          <div>
+            {tokenMode && (
+              <div className="mb-3 rounded-xl border border-amber-400/30 bg-amber-400/[0.06] px-3 py-2 text-[11px] text-amber-200 leading-relaxed">
+                Model token sudah berlaku: kuota bulanan dan batas Live Caption di bawah tidak dipakai untuk pembeli token. Masih berlaku hanya
+                untuk member bertipe Trial dan akun lama yang belum punya token. Atur pemakaian lewat kartu Token AI di atas.
+              </div>
+            )}
+            <div className="text-xs uppercase tracking-wider text-gold-400 mb-1">Kuota AI per 30 hari langganan</div>
+            <p className="text-[11px] text-ink-soft leading-relaxed">
+              Batas pemakaian tiap pelanggan AI Partner per periode 30 hari langganan (dihitung dari tanggal bayar; akses manual tanpa
+              tanggal habis memakai bulan kalender). Menahan biaya dari pemakai paling berat
+              supaya tetap sebanding dengan harga langganan. Kosong = bawaan; 0 = fitur ditutup. Batas harian tetap berlaku.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {[
+              ['prompt', 'Tanya AI', 'pesan', 150], ['chat', 'Tutor & syafawi', 'pesan', 150],
+              ['generate', 'Pembuatan AI', 'kali', 40], ['create', 'Materi baru', 'materi', 15],
+              ['analyze', "I'rab & harakat", 'kali', 150], ['grade', 'Nilai tahriri', 'jawaban', 60],
+              ['ocr', 'Baca foto', 'halaman', 60], ['transcribe', 'Transkrip', 'menit', 300],
+              ['live', 'Live Caption', 'menit', 480], ['talkhis', 'Talkhis', 'muqarrar', 6],
+              ['ilmi', 'Ilmi Index', 'muqarrar', 8],
+            ].map(([k, label, unit, def]) => (
+              <div key={k}>
+                <label className="text-[11px] text-ink-muted block mb-1">{label} <span className="text-ink-soft">({unit})</span></label>
+                <input inputMode="numeric" value={limits[k] ?? ""} placeholder={String(def)}
+                  onChange={e => { const v = e.target.value.replace(/[^\d]/g, "").slice(0, 4); setLimits(l => { const n = { ...l }; if (v === "") delete n[k]; else n[k] = Number(v); return n; }); }}
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-ink outline-none font-mono focus:border-emerald-500/45"/>
+              </div>
+            ))}
+          </div>
+          <p className="text-[11px] text-ink-soft">Angka abu-abu = bawaan. Perkiraan biaya per fitur (mengikuti model di atas) ada di Analitik → AI Partner.</p>
+          <div className="pt-3 border-t border-white/[0.06]">
+            <label className="text-[11px] text-ink-muted block mb-1">Live Caption per hari <span className="text-ink-soft">(menit, per pelanggan)</span></label>
+            <div className="flex items-center gap-3">
+              <input inputMode="numeric" value={settings.aiLiveDailyLimit ?? ""} placeholder="180"
+                onChange={e => { const v = e.target.value.replace(/[^\d]/g, "").slice(0, 4); setSettings(s => ({ ...s, aiLiveDailyLimit: v })); }}
+                className="w-28 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-ink outline-none font-mono focus:border-emerald-500/45"/>
+              <span className="text-[11px] text-ink-soft leading-snug">Kosong = 180 (3 jam kuliah). 0 = Live Caption ditutup. Jatah ini terpisah dari Transkrip rekaman. Biaya mode Cepat ±$0,0064/menit (±Rp110); mode Akurat dihitung 4× menit. Kuota Live Caption per 30 hari di atas juga berlaku untuk Paket Imtihan.</span>
+            </div>
+          </div>
+        </div>
+
+          </Section>
+
+          <Section id="set-bahaya" title="Danger zone">
         <div className="card-glass p-6 border border-rose-600/20">
           <div className="text-xs uppercase tracking-wider text-rose-600 mb-2">Danger Zone</div>
           <p className="text-sm text-ink-muted mb-3">
@@ -3981,7 +4072,20 @@ const AdminSettings = () => {
             Reset semua data
           </button>
         </div>
+          </Section>
+        </div>
       </div>
+
+      {/* Tombol simpan selalu terlihat. Lewat portal ke <body>: pembungkus halaman memakai transform (animasi masuk),
+          yang membuat position:fixed di dalamnya ikut tergulir. */}
+      {createPortal(<div className="fixed bottom-0 inset-x-0 z-30 border-t border-white/10 backdrop-blur" style={{ background: 'var(--bg-0, rgba(12,12,12,0.94))' }} data-settings-savebar>
+        <div className="max-w-6xl mx-auto px-4 lg:px-8 py-3 flex items-center justify-end gap-4">
+          <div className="text-xs text-ink-soft">{saved ? "✓ Tersimpan di server" : "Perubahan baru berlaku setelah disimpan"}</div>
+          <button onClick={handleSave} disabled={saving} className="btn btn-primary px-6 py-2.5 text-sm">
+            {saving ? "Menyimpan..." : "Simpan Settings"}
+          </button>
+        </div>
+      </div>, document.body)}
     </div>
   );
 };
