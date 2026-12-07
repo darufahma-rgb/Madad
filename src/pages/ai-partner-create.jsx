@@ -321,12 +321,15 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
     }
     const texts = { ...cache.texts };
     const truncated = [];
+    const blank = [];
     for (let k = 0; k < todo.length; k++) {
       if (cancelRef.current) { pending = [...todo.slice(k), ...pending]; reason = 'dihentikan'; break; }
       const n = todo[k];
       patchItem(i, { note: `AI membaca halaman ${n} (${k + 1} dari ${todo.length})…`, progress: k / todo.length });
       const img = await window.renderPdfPage(pdf, n);
       const d = await ocrImage(img, cache.hash ? { file_hash: cache.hash, page: n } : null);
+      // Halaman kosong (sampul belakang, halaman gambar, pemisah bab): dilewati, jangan menghentikan 100 halaman lainnya.
+      if (!d.ok && d.empty) { blank.push(n); continue; }
       if (!d.ok) {
         pending = [...todo.slice(k), ...pending];
         reason = String(d.error || 'gagal membaca halaman').replace(/\.$/, '');
@@ -336,7 +339,7 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
       texts[n] = d.teks;
       if (d.truncated) truncated.push(n);
     }
-    return { texts, pending, reason, upgrade, truncated, fromCache };
+    return { texts, pending, reason, upgrade, truncated, fromCache, blank };
   };
 
   // Lanjutkan halaman PDF yang belum terbaca; hasilnya ditambahkan ke materi dengan penanda halaman.
@@ -462,6 +465,7 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
       if (ocrRead > 0) notes.push(`${ocrRead} halaman scan dibaca AI`);
       if (r.fromCache) notes.push(`${r.fromCache} halaman sudah pernah dibaca — tanpa memakai jatah`);
       if (r.truncated.length) notes.push(`hal. ${pageRanges(r.truncated)} mungkin terpotong — cek di langkah berikutnya`);
+      if (r.blank?.length) notes.push(`hal. ${pageRanges(r.blank)} kosong atau tanpa teks, dilewati`);
       if (r.upgrade) setUpgradeMsg(r.reason);
       // Judul bawaan: nama bab yang dipilih dari daftar isi, atau nama file + rentang halaman.
       const base = file.name.replace(/\.[^.]+$/, '');
