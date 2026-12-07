@@ -767,7 +767,9 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
   const [runInfo, setRunInfo] = useState(null);   // { done, total } selama/sesudah "Tulis semua"
   const [quote, setQuote] = useState(null);       // { count, per, fee, balance, prepaid } menunggu persetujuan pengguna
   const shop = window.useTokens?.();
-  const perTopic = shop?.talkhisTopic || 0;       // token per judul (model token); 0 = tidak ada harga tetap
+  const aiStatus = window.useAiStatus ? window.useAiStatus() : {};
+  // Akun tanpa batas (bebas kuota) tidak dipotong harga per judul, jadi tidak ditawari kartu biaya.
+  const perTopic = aiStatus?.unlimited ? 0 : (shop?.talkhisTopic || 0);       // token per judul (model token); 0 = tidak ada harga tetap
   const stopRef = useRef(false);
   const [openId, setOpenId] = useState(null);
   const [upgrade, setUpgrade] = useState('');

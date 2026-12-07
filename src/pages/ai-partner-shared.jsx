@@ -201,9 +201,21 @@ const TokenMeaning = ({ balance, guide }) => {
 
 /* Saldo token di header semua halaman anggota (model token). Warna menjelaskan kondisinya: biasa, hampir habis, habis.
    Diketuk → rincian saldo + beli token. Tidak tampil bila akun belum punya saldo token / model token tidak berlaku. */
+// Akun tanpa batas (bebas kuota): simbol ∞ menggantikan saldo token.
+const UnlimitedPill = ({ className = '', label = true }) => (
+  <span data-token-unlimited title="Akun tanpa batas: pemakaian AI tidak memotong token"
+    className={`inline-flex items-center gap-1.5 rounded-full border border-gold-400/50 px-2.5 md:px-3 py-1.5 text-xs flex-shrink-0 ${className}`}
+    style={{ background: 'linear-gradient(135deg, rgba(201,168,106,0.20), rgba(62,207,142,0.14))' }}>
+    <span aria-hidden="true" className="font-semibold leading-none text-gold-300" style={{ fontSize: '1.7em', marginTop: '-0.12em' }}>∞</span>
+    {label && <span className="hidden sm:inline font-semibold text-gold-100">Tanpa batas</span>}
+    <span className="sr-only">Token tanpa batas</span>
+  </span>
+);
+
 const TokenMeter = () => {
   const status = useAiStatus();
   const [open, setOpen] = useState(false);
+  if (status.unlimited) return <UnlimitedPill/>;
   const t = status.tokens;
   if (!t || typeof t.balance !== 'number') return null;
   const balance = Math.max(0, t.balance);
@@ -316,6 +328,8 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
 // Pil saldo + pintu ke "Beli token". Tidak tampil kalau model token belum berlaku untuk akun ini.
 const TokenBadge = ({ tokens, className = '' }) => {
   const [open, setOpen] = useState(false);
+  const status = useAiStatus();
+  if (status.unlimited) return <UnlimitedPill className={className}/>;
   if (!tokens) return null;
   const balance = Math.max(0, tokens.balance || 0);
   const low = balance < 2000;
@@ -988,7 +1002,7 @@ const FeedbackBar = ({ setId, kind, refId, content, model, label = 'Hasil ini me
 };
 
 Object.assign(window, {
-  aiCall, aiStream, useAiStatus, loadAiStatus, AccessProblem, accessProblem, TokenBadge, TokenMeter, TokenShopModal, TokenAnnouncement, TokenNews, FeedbackBar, openAiUpgrade, refreshAiStatus, trialTaste, learnerPayload, learnerSummary, maddahName, hasArabic, isMostlyArabic, speakArabic, saveToKurasah,
+  aiCall, aiStream, useAiStatus, loadAiStatus, AccessProblem, accessProblem, TokenBadge, TokenMeter, UnlimitedPill, TokenShopModal, TokenAnnouncement, TokenNews, FeedbackBar, openAiUpgrade, refreshAiStatus, trialTaste, learnerPayload, learnerSummary, maddahName, hasArabic, isMostlyArabic, speakArabic, saveToKurasah,
   TTS, useTts, SpeechPlayer, segmentForSpeech,
   SOURCE_META, STUDY_STEPS, stepDone, studyPercent,
   ProgressRing, Skeleton, GeneratePanel, UpgradeCard, Pill, ArabicText, SpeakButton, aiInputClass,
