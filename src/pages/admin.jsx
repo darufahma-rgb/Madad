@@ -3973,8 +3973,8 @@ const AdminSettings = () => {
             <option value="anthropic/claude-sonnet-5" label="$2 / $10 per 1 jt token — kuat, bawaan tugas berat"/>
             <option value="anthropic/claude-haiku-4.5" label="$1 / $5 — hemat, bagus untuk tugas terstruktur"/>
             <option value="anthropic/claude-sonnet-4.6" label="$3 / $15 — model lama, lebih mahal"/>
-            <option value="google/gemini-2.5-flash" label="$0.30 / $2.50 — sangat hemat, bisa gambar & audio"/>
-            <option value="google/gemini-2.5-pro" label="$1.25 / $10 — bisa gambar & audio"/>
+            <option value="google/gemini-3.7-flash" label="hemat, bisa gambar & audio (bawaan ringkasan/foto)"/>
+            <option value="google/gemini-3.1-flash-lite" label="paling hemat, bisa gambar & audio (bawaan transkrip)"/>
           </datalist>
           {[
             ['aiModelDefault', 'Model utama', 'default', 'Ringkasan, peta konsep, soal tahriri — membaca materi penuh. Bawaan Gemini 2.5 Flash (±8× lebih murah dari Sonnet 5).'],
@@ -3984,7 +3984,7 @@ const AdminSettings = () => {
             ['aiModelArabic', "Terjemah & i'rab, harakat", 'arabic', 'Butuh ketelitian nahwu-sharaf paling tinggi — bawaan Sonnet 5 (input pendek, jadi tetap murah).'],
             ['aiModelGrade', 'Penilaian tahriri', 'grade', 'Menilai jawaban esai & mengoreksi bahasa Arab mahasiswa — bawaan Sonnet 5.'],
             ['aiModelChat', 'Tutor & simulasi syafawi', 'chat', 'Jawaban bersandar pada materi yang diunggah — bawaan Haiku 4.5. Ganti ke Sonnet 5 kalau kualitas tutor kurang.'],
-            ['aiModelTranscribe', 'Transkrip rekaman kuliah', 'transcribe', "Harus model yang bisa mendengar audio (Gemini). Coba google/gemini-2.5-pro kalau transkrip 'ammiyah kurang akurat. Tes hanya memeriksa ID-nya, bukan kemampuan audio."],
+            ['aiModelTranscribe', 'Transkrip rekaman kuliah', 'transcribe', "Harus model yang bisa mendengar audio (Gemini). Bawaan google/gemini-3.1-flash-lite; coba google/gemini-3.7-flash kalau transkrip 'ammiyah kurang akurat. Model Gemini 2.5 sudah dihentikan OpenRouter dan otomatis diabaikan. Tes hanya memeriksa ID-nya, bukan kemampuan audio."],
             ['aiModelLiveHear', 'Live Caption — dengar', 'liveHear', 'Mengubah suara duktur jadi teks Arab, ±setiap 5 detik. Harus model audio yang CEPAT (tiap detik terasa) dan tidak mengarang ucapan dari derau kelas.'],
             ['aiModelLiveHearAccurate', 'Live Caption — dengar (mode Akurat)', 'liveHearAccurate', 'Dipakai saat mahasiswa memilih mode "Akurat" untuk kelas ramai. Model audio terkuat; lebih lambat (±4 dtk) dan ±4× biaya tahap dengar. Mode Akurat dihitung 4× jatah.'],
             ['aiModelLiveTranslate', 'Live Caption — terjemah', 'liveTranslate', 'Menerjemahkan teks Arab kuliah ke bahasa Indonesia + istilah + tanda "ditekankan duktur". Dipanggil terus selama merekam, jadi biayanya paling besar: bawaan Gemini 3.1 Flash-Lite (±$0,0064/menit kuliah). google/gemini-3.7-flash sedikit lebih teliti tapi ±2,5× biaya.'],

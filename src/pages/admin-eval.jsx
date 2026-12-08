@@ -653,7 +653,7 @@ const AdminEval = () => {
           </label>
         </div>
         <datalist id="ai-model-suggestions">
-          <option value="anthropic/claude-sonnet-4-6"/><option value="google/gemini-2.5-pro"/><option value="google/gemini-2.5-flash"/>
+          <option value="anthropic/claude-sonnet-4-6"/><option value="google/gemini-3.7-flash"/><option value="google/gemini-3.1-flash-lite"/>
         </datalist>
         <div className="flex items-center gap-4 flex-wrap">
           <select className="bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-ink" value={cfg.scope} onChange={e => setCfg({ ...cfg, scope: e.target.value })}>

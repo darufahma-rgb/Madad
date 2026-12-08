@@ -22,6 +22,9 @@ export const MODEL_SETTING_KEYS = {
 };
 
 // Format ID OpenRouter: "vendor/nama-model" (boleh titik, titik dua untuk varian seperti ":free").
+// Model yang sudah tidak dilayani OpenRouter (Gemini 1.x/2.0/2.5).
+export const isRetiredModel = (s) => /^google\/gemini-(1\.|2\.0|2\.5)/i.test(String(s || '').trim());
+
 export const isValidModelId = (s) =>
   typeof s === 'string' && s.length <= 100 && /^[a-z0-9][\w.-]*\/[\w.:-]+$/i.test(s.trim());
 
@@ -32,9 +35,11 @@ export const isValidModelId = (s) =>
    yang inputnya pendek tapi menuntut ketelitian nahwu-sharaf (i'rab, harakat, penilaian tahriri) — nilai
    jual Talqeeh. Percakapan (tutor & Tanya AI) memakai Haiku 4.5: patuh format & murah, tutor kena cache. */
 export const TASK_DEFAULTS = {
-  default: 'google/gemini-2.5-flash',     // ringkasan, peta konsep, soal tahriri — membaca materi penuh
-  study:   'google/gemini-2.5-flash',     // flashcard/kuis/mufradat — JSON terstruktur dari materi
-  vision:  'google/gemini-2.5-flash',     // baca foto: kuat untuk teks Arab
+  /* Gemini 2.5 Flash dihentikan OpenRouter (Des 2026, "no provider serves this model anymore") → Gemini 3.7 Flash,
+     yang sudah dipakai untuk talkhisan kuliah & cadangan baca foto. */
+  default: 'google/gemini-3.7-flash',     // ringkasan, peta konsep, soal tahriri — membaca materi penuh
+  study:   'google/gemini-3.7-flash',     // flashcard/kuis/mufradat — JSON terstruktur dari materi
+  vision:  'google/gemini-3.7-flash',     // baca foto: kuat untuk teks Arab
   chat:    'anthropic/claude-haiku-4.5',  // tutor & syafawi: bersandar pada materi, cache prompt kena
   prompt:  'anthropic/claude-haiku-4.5',  // Tanya AI: paling sering dipakai, input pendek
   arabic:  'anthropic/claude-sonnet-5',   // terjemah & i'rab, harakat: ketelitian tertinggi
@@ -55,7 +60,7 @@ export const TASK_DEFAULTS = {
   liveHearAccurate: 'google/gemini-4-argon',
   /* Ilmi Index membaca SELURUH muqarrar (±1 token per karakter Arab) dan menyalin kutipan persis → model hemat yang
      kuat menyalin teks Arab. Semua hasilnya dicek ulang ke teks asli di server, jadi kesalahan salin dibuang, bukan disimpan. */
-  ilmi: 'google/gemini-2.5-flash',
+  ilmi: 'google/gemini-3.7-flash',
   /* Talkhis "lengkapi" untuk judul yang masih lemah. Dulu Sonnet 5: ai_cost_log 11 Nov 2026 (setelah draf pindah
      ke model hemat) masih ±38% biaya talkhis dari Sonnet ($0,064 per lengkapi). Gemini 3.7 Flash ±$0,02 per langkah. */
   talkhisStrong: 'google/gemini-3.7-flash',
@@ -73,12 +78,13 @@ export const resolveModels = async () => {
   if (cache.value && Date.now() - cache.at < CACHE_MS) return cache.value;
   let saved = {};
   try { saved = await readSettings(Object.values(MODEL_SETTING_KEYS)); } catch {}
+  // Model yang sudah dihentikan OpenRouter tapi masih tersimpan di Admin diabaikan (pakai bawaan), supaya fitur tidak mati.
   const pick = (task) => {
     const v = saved[MODEL_SETTING_KEYS[task]];
-    return isValidModelId(v) ? v.trim() : null;
+    return isValidModelId(v) && !isRetiredModel(v) ? v.trim() : null;
   };
   // Env AI_PARTNER_MODEL (kalau diisi di Vercel) menggantikan bawaan "model utama".
-  const base = pick('default') || process.env.AI_PARTNER_MODEL || TASK_DEFAULTS.default;
+  const base = pick('default') || (isRetiredModel(process.env.AI_PARTNER_MODEL) ? '' : process.env.AI_PARTNER_MODEL) || TASK_DEFAULTS.default;
   const value = {
     default: base,
     arabic: pick('arabic') || TASK_DEFAULTS.arabic, grade: pick('grade') || TASK_DEFAULTS.grade,

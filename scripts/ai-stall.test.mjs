@@ -32,14 +32,14 @@ test('model yang macet tanpa huruf pertama diganti model cadangan, jawabannya te
     calls.push({ url: String(url), body: init.body ? JSON.parse(init.body) : null });
     if (String(url).includes('/models')) return new Response(JSON.stringify({ data: [] }));
     const n = chatCalls(calls).length;
-    return n === 1 ? hang(init.signal) : sse('google/gemini-2.5-flash', ['Halo ', 'thalib']);
+    return n === 1 ? hang(init.signal) : sse('google/gemini-3.7-flash', ['Halo ', 'thalib']);
   }, () => streamAI({ messages: [{ role: 'user', content: 'Jelaskan isytighal' }], model: 'anthropic/claude-haiku-4.5', timeLimitMs: 20000, firstTokenMs: 50 }, () => {}));
   assert.equal(out.text, 'Halo thalib');
-  assert.equal(out.model, 'google/gemini-2.5-flash');
+  assert.equal(out.model, 'google/gemini-3.7-flash');
   const chats = chatCalls(calls);
   assert.equal(chats.length, 2);
   assert.equal(chats[0].body.model, 'anthropic/claude-haiku-4.5');
-  assert.equal(chats[1].body.model, 'google/gemini-2.5-flash');
+  assert.equal(chats[1].body.model, 'google/gemini-3.7-flash');
 });
 
 test('jawaban yang sudah mulai mengalir tidak diganti walau lambat', async () => {
@@ -72,4 +72,16 @@ test('tanpa firstTokenMs perilakunya seperti semula (satu permintaan)', async ()
   }, () => streamAI({ messages: [{ role: 'user', content: 'x' }], model: 'anthropic/claude-haiku-4.5', timeLimitMs: 5000 }, () => {}));
   assert.equal(out.text, 'ok');
   assert.equal(chatCalls(calls).length, 1);
+});
+
+test('model yang dihentikan OpenRouter (Gemini 2.5) tidak dipakai lagi', async () => {
+  const { isRetiredModel, TASK_DEFAULTS } = await import('../api/_lib/models.js');
+  const { transcribeModel } = await import('../api/_lib/ai.js');
+  assert.ok(isRetiredModel('google/gemini-2.5-flash'));
+  assert.ok(!isRetiredModel('google/gemini-3.7-flash'));
+  for (const id of Object.values(TASK_DEFAULTS)) assert.ok(!isRetiredModel(id), id);
+  const prev = process.env.AI_TRANSCRIBE_MODEL;
+  process.env.AI_TRANSCRIBE_MODEL = 'google/gemini-2.5-flash';
+  assert.equal(transcribeModel(), 'google/gemini-3.1-flash-lite');
+  if (prev === undefined) delete process.env.AI_TRANSCRIBE_MODEL; else process.env.AI_TRANSCRIBE_MODEL = prev;
 });
