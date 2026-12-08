@@ -2,6 +2,8 @@ import React, { useState, useRef, useLayoutEffect, useEffect } from 'react';
 import { HEIRS, HEIR_BY_ID, fracText, daftar } from '../mawaris-engine.js';
 import { HeirSprite, HeirSpriteStyles, heirColor } from '../components/heir-sprites.jsx';
 import { ShareCoins } from '../components/share-coins.jsx';
+import { mawarisTalkhis, mawarisTalkhisText } from '../mawaris-talkhis.js';
+import { downloadMawarisJpg, printMawaris } from '../mawaris-export.js';
 /* Talqeeh — Majelis Waris: belajar mawaris lewat karakter, bukan diagram.
    Susun keluarga yang ditinggalkan → terlihat siapa yang mahjub, siapa mendapat berapa, dan kenapa.
    Semua hitungan dari mesin rumus (src/mawaris-engine.js, mazhab Syafi'i), bukan AI.
@@ -122,6 +124,66 @@ const TokenProblem = ({ problem, cost }) => {
           : 'Ada gangguan. Tokenmu tidak dipotong. Cek koneksimu, lalu coba lagi.'}
       </div>
       {noTokens && <button onClick={() => navigate('/gabung')} className="btn btn-primary px-4 py-2 text-xs mt-2.5">Beli token</button>}
+    </div>
+  );
+};
+
+/* Talkhisan gaya Azhar dari hasil hitungan: tabel الورثة | الفروض | السهام, ta'lil, dan hisab — bisa diunduh JPG, dicetak/PDF,
+   atau disalin. Dibuat dari hasil rumus, bukan AI, jadi tidak memakai token. */
+const MawarisTalkhisPanel = ({ result, deceased }) => {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [copied, setCopied] = useState(false);
+  const t = mawarisTalkhis(result, { deceased });
+  if (!t) return null;
+  const run = async (kind) => {
+    setBusy(kind);
+    try { kind === 'jpg' ? await downloadMawarisJpg(t) : await printMawaris(t); } catch {}
+    setBusy('');
+  };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(mawarisTalkhisText(t)); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch {}
+  };
+  const arFont = { fontFamily: '"Noto Naskh Arabic", "Amiri", serif' };
+  return (
+    <div className="mt-5 rounded-xl border border-gold-500/40 bg-gold-500/[0.06] px-3 py-3" data-mawaris-talkhis>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div className="text-sm font-semibold text-ink">Talkhisan gaya Azhar</div>
+          <div className="text-[11px] text-ink-muted">Tabel الورثة · الفروض · السهام dan ta'lil berbahasa Arab, siap dicatat atau dicetak. Tanpa token.</div>
+        </div>
+        <button onClick={() => setOpen(v => !v)} className="btn btn-primary px-3.5 py-1.5 text-xs" data-mawaris-talkhis-open>{open ? 'Tutup' : 'Buat talkhisan'}</button>
+      </div>
+      {open && (
+        <div className="mt-3">
+          <div dir="rtl" lang="ar" className="rounded-lg bg-[#fbf7ee] text-[#1d1a14] p-4" style={arFont}>
+            <div className="text-lg font-bold mb-3 leading-relaxed">{t.title}</div>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-[15px]">
+                <thead><tr>{t.columns.map(c => <th key={c} className="border border-[#b89a5c] bg-[#efe3c6] px-2 py-1.5 font-bold">{c}</th>)}</tr></thead>
+                <tbody>
+                  {t.rows.map(r => (
+                    <tr key={r.id} className={r.mahjub ? 'text-[#a14a4a]' : ''}>
+                      <td className="border border-[#b89a5c] px-2 py-1.5 font-bold text-center">{r.waris}</td>
+                      <td className="border border-[#b89a5c] px-2 py-1.5 text-center">{r.fard}</td>
+                      {r.cells.map((c, i) => <td key={i} className="border border-[#b89a5c] px-2 py-1.5 text-center">{c}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="mt-3 font-bold text-[#7a5a1e]">التعليل:</div>
+            <ul className="mt-1 space-y-1 text-[15px] leading-relaxed">{t.taklil.map((x, i) => <li key={i}>- {x}</li>)}</ul>
+            {t.perHead.length > 0 && <ul className="mt-2 space-y-1 text-[15px] leading-relaxed">{t.perHead.map((x, i) => <li key={i}>- {x}</li>)}</ul>}
+            <div className="mt-3 font-bold text-[#2b5e43]">{t.hisab}</div>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button onClick={() => run('jpg')} disabled={!!busy} className="btn btn-primary px-3.5 py-1.5 text-xs disabled:opacity-50" data-mawaris-jpg>{busy === 'jpg' ? 'Membuat gambar…' : 'Unduh JPG'}</button>
+            <button onClick={() => run('pdf')} disabled={!!busy} className="btn btn-ghost px-3.5 py-1.5 text-xs disabled:opacity-50">{busy === 'pdf' ? 'Menyiapkan…' : 'Cetak / simpan PDF'}</button>
+            <button onClick={copy} className="btn btn-ghost px-3.5 py-1.5 text-xs">{copied ? '✓ Tersalin' : 'Salin teks'}</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -759,6 +821,8 @@ const MawarisPage = () => {
                 {result.notes.map((n, i) => (
                   <p key={i} className="mt-3 text-xs text-ink-muted leading-relaxed border-l-2 border-gold-500/50 pl-3">{n}</p>
                 ))}
+
+                {reveal && <MawarisTalkhisPanel result={result} deceased={deceased}/>}
 
               </div>
             )}

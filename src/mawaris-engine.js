@@ -518,8 +518,8 @@ const AR_NAME = {
   fullUncle: ['العم الشقيق', 'الأعمام الأشقاء', 'العمين الشقيقين'], patUncle: ['العم لأب', 'الأعمام لأب', 'العمين لأب'],
   fullCousin: ['ابن العم الشقيق', 'أبناء العم الشقيق', 'ابني العم الشقيق'], patCousin: ['ابن العم لأب', 'أبناء العم لأب', 'ابني العم لأب'],
 };
-const AR_FRAC = { '1/2': 'النصف', '1/4': 'الربع', '1/8': 'الثمن', '2/3': 'الثلثان', '1/3': 'الثلث', '1/6': 'السدس' };
-const arName = (id, n = 1) => { const a = AR_NAME[id]; return n === 1 ? a[0] : n === 2 && a[2] ? a[2] : a[1] || a[0]; };
+export const AR_FRAC = { '1/2': 'النصف', '1/4': 'الربع', '1/8': 'الثمن', '2/3': 'الثلثان', '1/3': 'الثلث', '1/6': 'السدس' };
+export const arName = (id, n = 1) => { const a = AR_NAME[id]; return n === 1 ? a[0] : n === 2 && a[2] ? a[2] : a[1] || a[0]; };
 // «لِـ» + اسم: "ال…" menjadi "لل…".
 const li = (name) => (name.startsWith('ال') ? 'لل' + name.slice(2) : 'ل' + name);
 const PAIR = { daughter: 'son', sonDaughter: 'sonSon', fullSister: 'fullBrother', patSister: 'patBrother' };

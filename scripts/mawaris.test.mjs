@@ -429,3 +429,21 @@ test('munasakhat bertingkat cocok dengan versi dua kematian (MW-007) dan menolak
   assert.deepEqual(Object.fromEntries(m.pemegang.map(p => [p.kunci, p.perOrang])), { '1:wife': 47.5e6, '1:son': 126.875e6, '2:wife': 13.125e6, '2:daughter': 52.5e6 });
   assert.throws(() => hitungMunasakhatBertingkat({ harta: 1, pertama: { deceased: 'm', heirs: { son: 1 } }, lanjutan: [{ wafat: '1:wife', kasus: { deceased: 'f', heirs: {} } }] }));
 });
+
+test('talkhisan gaya Azhar: tabel, ta\'lil, dan hisab dari hasil hitungan', async () => {
+  const { mawarisTalkhis, mawarisTalkhisText } = await import('../src/mawaris-talkhis.js');
+  // 'Aul: suami, ibu, dua saudari kandung → 6 menjadi 8
+  const aul = mawarisTalkhis(hitungWaris({ deceased: 'f', heirs: { husband: 1, mother: 1, fullSister: 2 } }), { deceased: 'f' });
+  assert.match(aul.title, /^مسألة: تُوُفِّيَتْ عن الزوج/);
+  assert.deepEqual(aul.columns, ['الورثة', 'الفروض', 'أصل المسألة ٦ وعالت إلى ٨']);
+  assert.deepEqual(aul.rows.map(r => [r.fard, r.cells[0]]), [['النصف', '٣'], ['السدس', '١'], ['الثلثان', '٤']]);
+  assert.ok(aul.perHead.some(x => /لكل واحدة من الأختين الشقيقتين سهمان/.test(x)));
+  // Tashih + mahjub
+  const t = mawarisTalkhis(hitungWaris({ deceased: 'm', heirs: { wife: 1, daughter: 3, father: 1, fullBrother: 2 } }));
+  assert.deepEqual(t.columns.slice(2), ['أصل المسألة ٢٤', 'تصح من ٧٢']);
+  const br = t.rows.find(r => r.id === 'fullBrother');
+  assert.equal(br.fard, 'محجوب'); assert.ok(br.mahjub);
+  assert.equal(t.rows.find(r => r.id === 'father').fard, 'السدس + ع');
+  assert.match(t.hisab, /٢٤.*٧٢/);
+  assert.match(mawarisTalkhisText(t), /التعليل:/);
+});
