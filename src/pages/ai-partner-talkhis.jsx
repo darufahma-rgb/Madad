@@ -499,6 +499,28 @@ const CoverageBox = ({ cov }) => {
 };
 
 // Judul bab ﴿ … ﴾ dengan tombol ganti nama (berlaku untuk semua judul di bab itu).
+// Gaya tulisan talkhis: isi dan kelengkapannya sama, yang berbeda bentuknya.
+const TALKHIS_STYLES = [
+  ['poin', 'Poin-poin', 'Ringkas per poin berlabel, gaya talkhisan Azhar (bawaan)'],
+  ['paragraf', 'Paragraf', 'Prosa Arab bersambung seperti syarh ringkas'],
+  ['tanya', 'Soal-jawab', 'Isi disusun jadi س / ج gaya imtihan tahriri'],
+];
+const TalkhisStylePicker = ({ value, onChange, disabled, written }) => (
+  <div className="mt-4" data-talkhis-style>
+    <div className="text-[11px] text-ink-muted mb-1.5">Bentuk tulisan talkhis</div>
+    <div className="grid sm:grid-cols-3 gap-2">
+      {TALKHIS_STYLES.map(([id, label, hint]) => (
+        <button key={id} type="button" disabled={disabled} onClick={() => value !== id && onChange(id)} aria-pressed={value === id} data-style={id}
+          className={`text-left rounded-xl border px-3 py-2 disabled:opacity-50 ${value === id ? 'border-emerald-400/60 bg-emerald-500/12' : 'border-white/10 hover:border-white/20'}`}>
+          <div className={`text-sm font-semibold ${value === id ? 'text-emerald-200' : 'text-ink'}`}>{value === id ? '● ' : ''}{label}</div>
+          <div className="text-[11px] text-ink-soft leading-snug">{hint}</div>
+        </button>
+      ))}
+    </div>
+    {written && <div className="text-[11px] text-ink-soft mt-1.5">Judul yang sudah ditulis tidak berubah. Pakai <b>Tulis ulang</b> di judulnya kalau mau bentuk yang baru.</div>}
+  </div>
+);
+
 const BabHeader = ({ bab, disabled, onRename, items = [], onWriteBab, onSkipBab }) => {
   const [editing, setEditing] = useState(false);
   const [val, setVal] = useState(bab);
@@ -912,6 +934,14 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
     await runWrites(d.metered === false ? all : all.filter(x => x.paid));
   };
 
+  const setStyle = async (style) => {
+    setBusy('edit');
+    const d = await aiCall('talkhis', { op: 'style', style, set_id: set.id });
+    setBusy('');
+    if (!d.ok) return fail(d);
+    apply(d);
+    toast.push('Gaya talkhis disimpan. Berlaku untuk judul yang ditulis berikutnya.');
+  };
   const skipBab = async (x, skip) => {
     setBusy('edit');
     const d = await aiCall('talkhis', { op: 'edit', edit: 'skip-bab', skip, set_id: set.id, topic_id: x.id });
@@ -1100,6 +1130,7 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
           <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-400"/>lengkap (sudah dicek)</span>
           <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-400/70"/>sudah ditulis, ada yang kurang/belum dicek</span>
         </div>
+        <TalkhisStylePicker value={t.style || 'poin'} disabled={!!busy || running} written={written.length > 0} onChange={setStyle}/>
         {quote && (
           <div className="mt-3 rounded-xl border border-gold-500/35 bg-gold-500/[0.07] px-4 py-3.5 text-sm text-ink" data-talkhis-quote>
             <div className="font-semibold">Talkhis {quote.pick} judul{quote.bab != null ? <> dari bab <span dir="rtl" className="arabic">{quote.bab || 'ini'}</span></> : ''} · {(quote.pick * quote.per).toLocaleString('id-ID')} token</div>

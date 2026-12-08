@@ -40,3 +40,15 @@ test('model kuat dibatasi per muqarrar, dan satu judul paling banyak 3 kali tuli
   assert.equal(needsStrongComplete(weak, STRONG_PER_SET), false);
   assert.equal(MAX_WRITES, 3);
 });
+
+test('gaya talkhis: poin (bawaan), paragraf, dan soal-jawab memakai format berbeda dengan prinsip yang sama', async () => {
+  const { writePrompt, TALKHIS_STYLES } = await import('../api/_lib/ai-partner/talkhis.js');
+  assert.deepEqual(TALKHIS_STYLES, ['poin', 'paragraf', 'tanya']);
+  const [poin, para, tanya] = TALKHIS_STYLES.map(s => writePrompt(s));
+  for (const p of [poin, para, tanya]) assert.match(p, /SETIA SUMBER/);
+  assert.match(poin, /Setiap poin satu baris/);
+  assert.match(para, /PARAGRAF prosa Arab/);
+  assert.match(tanya, /#### س:/);
+  assert.equal(writePrompt(), poin);
+  assert.equal(writePrompt('entah'), poin);
+});
