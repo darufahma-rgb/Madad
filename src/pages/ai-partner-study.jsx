@@ -604,6 +604,78 @@ const weakList = (set) => {
   return out;
 };
 
+/* Pemilih bagian untuk i'rab tanpa memblok teks (memblok teks Arab dengan mouse sering gagal, terutama di laptop).
+   Dua cara: klik satu kalimat yang sudah dipotong otomatis, atau klik kata pertama lalu kata terakhir. Maks 400 huruf. */
+const IRAB_MAX = 400;
+const splitSentences = (p) => {
+  const parts = String(p).split(/(?<=[.!?؟؛:\n])\s+|(?<=،)\s+(?=\S{2,})/).map(x => x.trim()).filter(Boolean);
+  // Dipotong di akhir kalimat dan di koma Arab; potongan yang terlalu pendek digabung ke sebelumnya.
+  const out = [];
+  for (const x of parts) {
+    if (out.length && (x.length < 25 || out[out.length - 1].length < 25) && out[out.length - 1].length + x.length + 1 <= IRAB_MAX) out[out.length - 1] += ' ' + x;
+    else out.push(x);
+  }
+  return out;
+};
+const IrabPicker = ({ text, onPick, onClose }) => {
+  const words = useMemo(() => String(text).split(/\s+/).filter(Boolean), [text]);
+  const sentences = useMemo(() => splitSentences(text), [text]);
+  const [a, setA] = useState(null);
+  const [b, setB] = useState(null);
+  const lo = a == null ? null : b == null ? a : Math.min(a, b);
+  const hi = a == null ? null : b == null ? a : Math.max(a, b);
+  const picked = lo == null ? '' : words.slice(lo, hi + 1).join(' ');
+  const clickWord = (i) => {
+    if (a == null || b != null) { setA(i); setB(null); }
+    else setB(i);
+  };
+  const arFont = { fontFamily: '"Noto Naskh Arabic", "Amiri", serif' };
+  return (
+    <div className="mt-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.05] p-3 md:p-4" data-irab-picker>
+      <div className="flex items-start justify-between gap-2">
+        <div className="text-sm font-semibold text-ink">Pilih bagian yang mau di-i'rab</div>
+        <button onClick={onClose} className="text-xs text-ink-soft hover:text-ink px-2">Tutup</button>
+      </div>
+      {text.length <= IRAB_MAX && (
+        <button onClick={() => onPick(text)} className="btn btn-primary text-xs px-3.5 py-1.5 mt-2" data-irab-all>I'rab seluruh paragraf ini</button>
+      )}
+      {sentences.length > 1 && (
+        <>
+          <div className="text-[11px] text-ink-muted mt-3 mb-1.5">Cara 1 · klik satu kalimat:</div>
+          <div className="space-y-1.5">
+            {sentences.map((x, i) => (
+              <button key={i} dir="rtl" onClick={() => x.length <= IRAB_MAX && onPick(x)} disabled={x.length > IRAB_MAX} data-irab-sentence
+                className="block w-full text-right rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-ink hover:border-emerald-400/50 hover:bg-emerald-500/10 disabled:opacity-50"
+                style={{ ...arFont, fontSize: 18, lineHeight: 1.8 }}>
+                {x}{x.length > IRAB_MAX && <span dir="ltr" className="block text-[11px] text-amber-300 font-sans">Terlalu panjang. Pakai cara 2.</span>}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <div className="text-[11px] text-ink-muted mt-3 mb-1.5">{sentences.length > 1 ? 'Cara 2 · ' : ''}klik kata pertama, lalu klik kata terakhir:</div>
+      <div dir="rtl" className="flex flex-wrap gap-1 leading-loose" style={{ ...arFont, fontSize: 19 }}>
+        {words.map((w, i) => {
+          const on = lo != null && i >= lo && i <= hi;
+          return (
+            <button key={i} onClick={() => clickWord(i)} data-irab-word={i}
+              className={`rounded-md px-1.5 py-0.5 ${on ? 'bg-emerald-500/30 text-emerald-50 ring-1 ring-emerald-400/60' : 'text-ink hover:bg-white/10'}`}>{w}</button>
+          );
+        })}
+      </div>
+      {picked && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button onClick={() => picked.length <= IRAB_MAX && onPick(picked)} disabled={picked.length > IRAB_MAX} className="btn btn-primary text-xs px-3.5 py-1.5 disabled:opacity-50" data-irab-pick>
+            I'rab bagian ini ({picked.length}/{IRAB_MAX} huruf)
+          </button>
+          {picked.length > IRAB_MAX && <span className="text-[11px] text-amber-300">Terlalu panjang, pilih lebih sedikit kata.</span>}
+          <button onClick={() => { setA(null); setB(null); }} className="text-xs text-ink-soft hover:text-ink">Ulangi pilihan</button>
+        </div>
+      )}
+    </div>
+  );
+};
+
 // Teks yang sedang diblok di dalam container (kosong bila tidak ada).
 const useTextSelection = (containerRef) => {
   const [selected, setSelected] = useState('');
@@ -1136,10 +1208,11 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
     setShowTerjemah(true);
   };
 
-  const irabParagraph = (p) => {
+  // I'rab: buka pemilih kalimat/kata di bawah paragraf (tidak perlu memblok teks).
+  const [pickerFor, setPickerFor] = useState(null);
+  const irabParagraph = (p, i) => {
     if (!canIrab) { openAiUpgrade('irab'); return; }
-    if (p.length > 400) { toast.push('Paragraf ini terlalu panjang. Blok satu kalimat saja (maks 400 huruf), lalu tekan "Terjemah & I\'rab".'); return; }
-    setIrabText(p);
+    setPickerFor(v => (v === i ? null : i));
   };
 
   const selectedArabic = hasArabic(selected);
@@ -1150,7 +1223,7 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
       <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
         <p className="text-xs text-ink-muted">
           {isPro
-            ? 'Tekan tombol "I\'rab" di bawah paragraf Arab, atau blok/tekan-tahan satu kalimat untuk terjemah & i\'rab (maks 400 huruf) atau minta penjelasan tutor. Tombol "Harakat" memberi harakat per paragraf, atau pakai "Harakatin semua" dan "Terjemahkan semua".'
+            ? 'Tekan tombol "I\'rab" di bawah paragraf Arab, lalu klik kalimat atau kata yang mau di-i\'rab (maks 400 huruf). Memblok teks juga tetap bisa. Tombol "Harakat" memberi harakat per paragraf, atau pakai "Harakatin semua" dan "Terjemahkan semua".'
             : taste.onTrialSet && taste.limit
               ? (taste.left > 0
                 ? `Coba gratis: ${taste.left} dari ${taste.limit} kali terjemah & i'rab tersisa. Tekan "I'rab" di bawah paragraf Arab, atau blok satu kalimat (maks 400 huruf).`
@@ -1203,7 +1276,7 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
                 <div className="flex gap-1.5 mt-1 justify-end opacity-80">
                   <SpeakButton text={vowelled || p}/>
                   {vowelled && <FeedbackBar compact setId={set.id} kind="tasykil" model={harakatModel(p)} content={vowelled} className="flex flex-col items-end"/>}
-                  <button onClick={() => irabParagraph(p)}
+                  <button onClick={() => irabParagraph(p, i)} data-irab-open
                     className="text-[11px] px-2.5 py-1 rounded-lg border border-white/10 text-ink-muted hover:text-emerald-300 hover:border-emerald-500/30 inline-flex items-center gap-1">
                     {!canIrab && <Icon name="crown" className="w-3 h-3 text-gold-300"/>}
                     I'rab
@@ -1223,6 +1296,9 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
                     </button>
                   )}
                 </div>
+              )}
+              {arabic && pickerFor === i && (
+                <IrabPicker text={vowelled || p} onClose={() => setPickerFor(null)} onPick={(x) => { setIrabText(x); setPickerFor(null); }}/>
               )}
             </div>
           );
@@ -2429,5 +2505,5 @@ Object.assign(window, {
   MasteryCard, SummaryTab, MindmapTab, MaterialTab, FlashcardTab, GlossaryTab, QuizTab, EssayTab, TutorTab,
   BattleTab, BattleStudyBanner, launchBattleFromSet, SelfTestNudge,
   // Dipakai juga oleh talkhisan kuliah di halaman Live Caption.
-  SummaryView, LangPicker, LiveWritingNote, MissingTranslationNote,
+  SummaryView, LangPicker, LiveWritingNote, MissingTranslationNote, IrabPicker,
 });
