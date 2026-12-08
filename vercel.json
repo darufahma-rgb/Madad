@@ -40,6 +40,7 @@
     { "source": "/api/admin-auth",     "destination": "/api/admin-auth.js" },
     { "source": "/api/admin-members",  "destination": "/api/admin-members.js" },
     { "source": "/api/send-wa",        "destination": "/api/send-wa.js" },
+    { "source": "/kupon/:k",          "destination": "/api/login?action=kupon-page&k=:k" },
     { "source": "/(.*)",               "destination": "/index.html" }
   ]
 }
