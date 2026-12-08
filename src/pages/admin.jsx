@@ -2801,7 +2801,7 @@ const AdminOnboarding = () => {
   // Tempat belajar & negara (pertanyaan baru di onboarding; profil lama tanpa isian dihitung "Belum diisi").
   const withDefault = (key) => profiles.map(p => ({ ...p, [key]: p[key] || '_none' }));
   const schoolLabels  = { ...Object.fromEntries((window.SCHOOLS || []).map(x => [x.id, x.label])), _none: 'Belum diisi (pengguna lama)' };
-  const countryLabels = { ...Object.fromEntries((window.COUNTRIES || []).map(x => [x.id, `${x.emoji} ${x.label}`])), _none: 'Belum diisi (pengguna lama)' };
+  const countryLabels = { ...Object.fromEntries((window.COUNTRIES || []).map(x => [x.id, x.label])), _none: 'Belum diisi (pengguna lama)' };
   const schoolItems  = toItems(toCount(withDefault('school'), 'school'), schoolLabels);
   const countryItems = toItems(toCount(withDefault('country'), 'country'), countryLabels);
 

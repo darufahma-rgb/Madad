@@ -129,16 +129,16 @@ const S2SetupStep = ({ profile, onSave }) => {
 // Tempat belajar & negara asal: Talqeeh mulai dipakai di luar Al-Azhar. Pertanyaan khusus Al-Azhar (tingkat, Banin/Banat,
 // fakultas, jurusan, Darul Lughah, Ma'had) hanya untuk yang memilih Al-Azhar. Profil lama tanpa "school" dianggap Al-Azhar.
 const SCHOOLS = [
-  { id: "azhar",        label: "Al-Azhar, Mesir",              desc: "Kuliah, Ma'had Al-Azhar, atau Darul Lughah", emoji: "🕌" },
-  { id: "kampus_luar",  label: "Kampus Islam di luar negeri",  desc: "Madinah, Yaman, Sudan, Maroko, Turki, Malaysia, dll.", emoji: "🌍" },
-  { id: "kampus_id",    label: "Kampus Islam di Indonesia",    desc: "UIN, IAIN, STAI, LIPIA, Ma'had Aly, dll.", emoji: "🎓" },
-  { id: "pesantren",    label: "Pesantren / madrasah",         desc: "Pondok, madrasah aliyah, atau ma'had", emoji: "📚" },
-  { id: "umum",         label: "Belajar mandiri / umum",       desc: "Kajian, ngaji online, atau belajar sendiri", emoji: "✨" },
+  { id: "azhar",        label: "Al-Azhar, Mesir",              desc: "Kuliah, Ma'had Al-Azhar, atau Darul Lughah", icon: "mosque" },
+  { id: "kampus_luar",  label: "Kampus Islam di luar negeri",  desc: "Madinah, Yaman, Sudan, Maroko, Turki, Malaysia, dll.", icon: "compass" },
+  { id: "kampus_id",    label: "Kampus Islam di Indonesia",    desc: "UIN, IAIN, STAI, LIPIA, Ma'had Aly, dll.", icon: "bookOpen" },
+  { id: "pesantren",    label: "Pesantren / madrasah",         desc: "Pondok, madrasah aliyah, atau ma'had", icon: "book" },
+  { id: "umum",         label: "Belajar mandiri / umum",       desc: "Kajian, ngaji online, atau belajar sendiri", icon: "user" },
 ];
 const COUNTRIES = [
-  { id: "ID", label: "Indonesia", emoji: "🇮🇩" }, { id: "MY", label: "Malaysia", emoji: "🇲🇾" }, { id: "BN", label: "Brunei", emoji: "🇧🇳" },
-  { id: "SG", label: "Singapura", emoji: "🇸🇬" }, { id: "TH", label: "Thailand", emoji: "🇹🇭" }, { id: "PH", label: "Filipina", emoji: "🇵🇭" },
-  { id: "other", label: "Negara lain", emoji: "🌐" },
+  { id: "ID", label: "Indonesia", code: "ID" }, { id: "MY", label: "Malaysia", code: "MY" }, { id: "BN", label: "Brunei", code: "BN" },
+  { id: "SG", label: "Singapura", code: "SG" }, { id: "TH", label: "Thailand", code: "TH" }, { id: "PH", label: "Filipina", code: "PH" },
+  { id: "other", label: "Negara lain", icon: "compass" },
 ];
 const isAzharStudent = (d) => !d?.school || d.school === "azhar";
 
@@ -198,7 +198,7 @@ const OnboardingPage = ({ overlay = false }) => {
       hint: "Supaya materi, istilah, dan contoh dari AI pas dengan tempat belajarmu",
       options: SCHOOLS,
       multi: false,
-      iconType: "emoji",
+      iconType: "lucide",
     },
     {
       key: "country",
@@ -206,7 +206,7 @@ const OnboardingPage = ({ overlay = false }) => {
       hint: "Membantu kami menyiapkan Talqeeh untuk pelajar di negaramu",
       options: COUNTRIES,
       multi: false,
-      iconType: "emoji",
+      iconType: "lucide",
     },
     {
       key: "level",
@@ -348,7 +348,7 @@ const OnboardingPage = ({ overlay = false }) => {
       hint: "Boleh pilih lebih dari satu",
       options: LEARNING_STYLES,
       multi: true,
-      iconType: "emoji",
+      iconType: "lucide",
     },
     {
       key: "arabicLevel",
@@ -356,7 +356,7 @@ const OnboardingPage = ({ overlay = false }) => {
       hint: "Menentukan seberapa banyak harakat, terjemah, dan i'rab yang disertakan AI",
       options: ARABIC_LEVELS,
       multi: false,
-      iconType: "emoji",
+      iconType: "lucide",
     },
     {
       key: "studyGoal",
@@ -364,7 +364,7 @@ const OnboardingPage = ({ overlay = false }) => {
       hint: "Ringkasan dan soal dari AI akan difokuskan ke sini",
       options: STUDY_GOALS,
       multi: false,
-      iconType: "emoji",
+      iconType: "lucide",
     },
     {
       key: "examWindow",
@@ -372,7 +372,7 @@ const OnboardingPage = ({ overlay = false }) => {
       hint: "Perkiraan saja — bisa diubah kapan pun lewat Ubah Profil",
       options: EXAM_WINDOWS,
       multi: false,
-      iconType: "emoji",
+      iconType: "lucide",
     },
   ];
 
@@ -778,7 +778,7 @@ const QuestionStep = ({ question, options, value, onPick, mahadJenjang, onClearJ
                   )}
                   {question.iconType === "lucide" && (
                     <span className={`w-9 h-9 rounded-lg flex items-center justify-center ${sel ? "text-white" : "bg-white/8 text-emerald-300"}`} style={sel ? {background:"var(--kraken-purple)"} : {}}>
-                      <Icon name={opt.icon} className="w-4 h-4"/>
+                      {opt.code ? <span className="text-[11px] font-bold tracking-wider">{opt.code}</span> : <Icon name={opt.icon} className="w-4 h-4"/>}
                     </span>
                   )}
                 </div>
