@@ -13,7 +13,7 @@ import {
   readAffiliateProgram, resolveMemberAffiliate, getApprovedAffiliate, getAffiliateByMember, affiliatePrice, commissionPercent,
   validateApplication, isSlugTaken, affiliateStats, AFFILIATE_FIELDS,
 } from './_lib/affiliates.js';
-import { getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink, logCouponAttempt, COUPON_PROMPT } from './_lib/offer.js';
+import { WELCOME_OFFER, getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink, logCouponAttempt, COUPON_PROMPT } from './_lib/offer.js';
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
 import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
@@ -155,6 +155,38 @@ async function handleTrackFeature(req, user, res) {
 }
 
 // Pop-up komunitas: tanpa isi → status; dengan { claim: true, whatsapp } → klaim token hadiah (lihat api/_lib/community.js).
+/* Pratinjau tautan kupon. WhatsApp tidak menjalankan JavaScript, jadi judul/gambar diskon harus ada di HTML dari server.
+   Pengunjung langsung diteruskan ke /?kupon=… (alur klaim yang sudah ada di layout.jsx, termasuk login dulu bila perlu). */
+const KUPON_RE = /^[A-Z0-9-]{3,40}\.[0-9a-f]{24}$/i;
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function handleKuponPage(req, res) {
+  const k = String(req.query?.k || '').trim();
+  const target = KUPON_RE.test(k) ? `/?kupon=${encodeURIComponent(k.split('.')[0])}.${k.split('.')[1]}` : '/';
+  const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
+  const price = WELCOME_OFFER.price, normal = 199000;   // normal = harga Paket Imtihan (paket t199 di api/_lib/tokens.js)
+  const title = `🎁 Klaim diskon Talqeeh: hemat ${rp(normal - price)}`;
+  const desc = `Link khusus untukmu. Paket Imtihan jadi ${rp(price)} (normal ${rp(normal)}), berlaku ${WELCOME_OFFER.hours} jam setelah diklaim. Klik, masuk dengan Google, diskon langsung aktif.`;
+  const img = 'https://talqeeh.id/assets/og-kupon.png';
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.status(200).send(`<!doctype html><html lang="id"><head><meta charset="utf-8">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Talqeeh">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${img}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0;url=${esc(target)}">
+</head><body style="background:#0c0c0c;color:#eee;font-family:system-ui,sans-serif;text-align:center;padding:40px">
+<p>Membuka halaman klaim diskon… <a href="${esc(target)}" style="color:#3ecf8e">Klik di sini kalau tidak terbuka.</a></p>
+<script>location.replace(${JSON.stringify(target)});</script>
+</body></html>`);
+}
+
 async function handleCommunity(req, user, res) {
   const member = await resolveMember(user);
   const body = await parseBody(req);
@@ -692,6 +724,8 @@ export default async function handler(req, res) {
   const action = req.query?.action || 'session';
   // Link "berhenti menerima email" (GET dari email, POST satu-klik dari Gmail/Outlook) — tanpa login.
   if (action === 'unsubscribe') return await handleUnsubscribe(req, res);
+  // Tautan kupon (talqeeh.id/kupon/<kode>.<token>): halaman pratinjau WhatsApp/Telegram yang menyebut diskonnya, lalu ke halaman klaim.
+  if (action === 'kupon-page') return handleKuponPage(req, res);
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return; }
 
   try {

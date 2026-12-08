@@ -379,7 +379,7 @@ export default async function handler(req, res) {
     } else if (action === 'coupon-link') {
       const c = String(code || '').trim().toUpperCase();
       if (!/^[A-Z0-9-]{3,40}$/.test(c)) { res.status(400).json({ ok: false, error: 'Kode member tidak valid' }); return; }
-      result = { status: 200, data: { link: `https://talqeeh.id/?kupon=${encodeURIComponent(c)}.${couponLinkToken(c)}` } };
+      result = { status: 200, data: { link: `https://talqeeh.id/kupon/${encodeURIComponent(c)}.${couponLinkToken(c)}` } };
     } else if (action === 'members-tracking') {
       result = { status: 200, data: await buildTracking() };
     } else if (action === 'record-payments') {
