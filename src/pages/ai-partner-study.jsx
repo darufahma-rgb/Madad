@@ -2049,6 +2049,15 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
   const chat = (set.chat || []).filter(m => (m.mode || 'tutor') === mode);
   const speech = useArabicSpeech();
   const [callOpen, setCallOpen] = useState(false);
+  // Dibuka dari halaman Latihan Syafawi (/syafawi): langsung masuk mode panggilan untuk materi ini.
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('talqeeh_syafawi_call') === String(set.id)) {
+        sessionStorage.removeItem('talqeeh_syafawi_call');
+        if (access.tier === 'pro') { setMode('syafawi'); setCallOpen(true); }
+      }
+    } catch {}
+  }, [set.id]);
   const [voiceOn, setVoiceOn] = useState(() => { try { return localStorage.getItem(SYAFAWI_VOICE_KEY) !== 'off'; } catch { return true; } });
   const [guruOn, setGuruOn] = useState(() => { try { return localStorage.getItem(TUTOR_GURU_KEY) !== 'off'; } catch { return true; } });
   const toggleGuru = () => {
