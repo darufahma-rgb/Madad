@@ -1,0 +1,305 @@
+/* Talqeeh — Simulasi syafawi mode panggilan (seperti latihan bicara Stimuler, untuk ujian lisan Al-Azhar).
+   Layar penuh seperti telepon: duktur AI membacakan pertanyaan Arab, mahasiswa menjawab lisan, jawaban diubah jadi teks lalu
+   terkirim otomatis (bisa direkam ulang), 5 pertanyaan per sesi, lalu laporan skor (api action 'syafawi-report'):
+   nilai gaya Azhar, lima aspek, kecepatan bicara, catatan & jawaban ideal tiap soal, dan perbaikan ungkapan Arab.
+   Memakai percakapan syafawi yang sama dengan tab Tutor (set.chat mode 'syafawi'). */
+import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { parseDuktur } from '../syafawi-parse.js';
+
+const MAX_SEC = 60;   // batas satu rekaman jawaban: sama dengan batas transkrip (60 detik audio)
+const AUTO_SEND_SEC = 4;
+const ARABIC_RE = /[؀-ۿ]/;
+const START_MSG = 'Mulai simulasi syafawi. Silakan ajukan pertanyaan pertama.';
+
+const wordsOf = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const plain = (t) => String(t || '').replace(/[*_`#>]/g, '').replace(/^[-•]\s*/gm, '• ').trim();
+
+const ASPEK = [['pemahaman', 'Pemahaman'], ['kelengkapan', 'Kelengkapan'], ['istilah', 'Istilah'], ['bahasa_arab', 'Bahasa Arab'], ['kelancaran', 'Kelancaran']];
+
+const SyafawiReport = ({ report, onAgain, onClose }) => {
+  const [open, setOpen] = useState(0);
+  const color = report.skor >= 75 ? '#3ecf8e' : report.skor >= 50 ? '#e8c46a' : '#f87171';
+  return (
+    <div className="w-full max-w-2xl mx-auto" data-syafawi-report>
+      <div className="text-center">
+        <div className="text-[11px] uppercase tracking-[0.22em] text-gold-400">Laporan simulasi syafawi</div>
+        <div className="relative w-40 h-40 mx-auto mt-4">
+          <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90">
+            <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="10"/>
+            <circle cx="60" cy="60" r="52" fill="none" stroke={color} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(report.skor / 100) * 327} 327`}/>
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <div className="font-display text-5xl font-bold text-ink tabular-nums">{report.skor}</div>
+            <div className="text-xl text-gold-300" style={{ fontFamily: '"Noto Naskh Arabic", serif' }}>{report.taqdir}</div>
+          </div>
+        </div>
+        {report.ringkasan && <p className="text-sm text-ink-muted mt-3 max-w-md mx-auto">{report.ringkasan}</p>}
+        <div className="flex justify-center gap-2 mt-3 text-xs text-ink-soft flex-wrap">
+          <span className="rounded-full border border-white/10 px-2.5 py-1">{report.questions} pertanyaan</span>
+          <span className="rounded-full border border-white/10 px-2.5 py-1">{mmss(report.seconds || 0)} bicara</span>
+          {report.wpm != null && <span className="rounded-full border border-white/10 px-2.5 py-1">{report.wpm} kata/menit</span>}
+        </div>
+      </div>
+
+      <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4 space-y-2.5">
+        {ASPEK.map(([k, label]) => (
+          <div key={k} className="flex items-center gap-3" data-aspek={k}>
+            <span className="w-28 text-sm text-ink-muted flex-shrink-0">{label}</span>
+            <div className="flex-1 h-2.5 rounded-full bg-white/8 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${report.aspek[k] * 10}%`, background: report.aspek[k] >= 7 ? '#3ecf8e' : report.aspek[k] >= 5 ? '#e8c46a' : '#f87171' }}/></div>
+            <span className="w-10 text-right text-sm font-semibold text-ink tabular-nums">{report.aspek[k]}/10</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-5 space-y-2">
+        <div className="text-sm font-semibold text-ink">Tiap pertanyaan</div>
+        {report.per_soal.map((s, i) => (
+          <div key={i} className="rounded-xl border border-white/10 bg-white/[0.03]">
+            <button onClick={() => setOpen(open === i ? -1 : i)} className="w-full flex items-center gap-3 px-4 py-3 text-left">
+              <span className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0" style={{ background: s.skor >= 7 ? 'rgba(62,207,142,0.18)' : s.skor >= 5 ? 'rgba(232,196,106,0.18)' : 'rgba(248,113,113,0.18)', color: s.skor >= 7 ? '#3ecf8e' : s.skor >= 5 ? '#e8c46a' : '#f87171' }}>{s.skor}</span>
+              <span dir="rtl" className="flex-1 text-ink text-right" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 17 }}>{s.soal}</span>
+            </button>
+            {open === i && (
+              <div className="px-4 pb-4 space-y-2 text-sm">
+                {s.catatan && <p className="text-ink-muted">{s.catatan}</p>}
+                {s.jawaban_ideal && (
+                  <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/[0.06] px-3 py-2">
+                    <div className="text-[11px] text-emerald-300 mb-1">Jawaban ideal</div>
+                    <div dir="rtl" className="text-ink text-right leading-loose" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 17 }}>{s.jawaban_ideal}</div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {report.perbaikan?.length > 0 && (
+        <div className="mt-5 rounded-2xl border border-gold-500/30 bg-gold-500/[0.06] p-4">
+          <div className="text-sm font-semibold text-ink mb-2">Perbaiki ungkapan Arab</div>
+          <div className="space-y-2">
+            {report.perbaikan.map((p, i) => (
+              <div key={i} className="text-sm">
+                <div dir="rtl" className="flex flex-wrap justify-end items-center gap-2" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 17 }}>
+                  <span className="line-through text-rose-300/80">{p.salah}</span><span className="text-ink-soft">←</span><span className="text-emerald-300">{p.benar}</span>
+                </div>
+                {p.alasan && <div className="text-xs text-ink-muted mt-0.5">{p.alasan}</div>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="grid sm:grid-cols-2 gap-3 mt-5">
+        {[['Kekuatan', report.kekuatan, 'text-emerald-300'], ['Saran muraja\'ah', report.saran, 'text-gold-300']].map(([t, list, c]) => list?.length > 0 && (
+          <div key={t} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+            <div className={`text-sm font-semibold mb-1.5 ${c}`}>{t}</div>
+            <ul className="space-y-1 text-sm text-ink-muted list-disc pl-4">{list.map((x, i) => <li key={i}>{x}</li>)}</ul>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap justify-center gap-3 mt-6">
+        <button onClick={onAgain} className="btn btn-primary px-6 py-2.5 text-sm" data-syafawi-again>Latihan lagi</button>
+        <button onClick={onClose} className="btn btn-ghost px-6 py-2.5 text-sm">Selesai</button>
+      </div>
+    </div>
+  );
+};
+
+/* deps: fungsi dari tab Tutor (supaya memakai sumber yang sama): aiCall, aiStream, speech, makeRecorder, toWav. */
+const SyafawiCall = ({ set, setSet, onClose, deps }) => {
+  const { aiCall, aiStream, speech, useRecorder, toWav } = deps;
+  const [phase, setPhase] = useState('intro');   // intro | asking | turn | recording | processing | review | grading | report | error
+  const [cur, setCur] = useState(null);
+  const [turns, setTurns] = useState([]);
+  const [pending, setPending] = useState(null);  // { text, sec }
+  const [countdown, setCountdown] = useState(AUTO_SEND_SEC);
+  const [report, setReport] = useState(null);
+  const [err, setErr] = useState('');
+  const [secs, setSecs] = useState(0);
+  const startedAt = useRef(0);
+  const turnsRef = useRef([]);
+  turnsRef.current = turns;
+
+  const recorder = useRecorder({
+    maxSeconds: MAX_SEC,
+    onError: (m) => { setErr(m); setPhase('turn'); },
+    onDone: async (blob) => {
+      const sec = Math.max(1, Math.round((Date.now() - startedAt.current) / 1000));
+      setPhase('processing');
+      try {
+        const wav = await toWav(blob);
+        if (wav.silent) { setErr('Suaramu tidak terdengar. Coba lagi lebih dekat ke mikrofon.'); setPhase('turn'); return; }
+        const d = await aiCall('transcribe', { audio_base64: wav.base64, purpose: 'syafawi', question: cur?.q || '' });
+        if (!d.ok || !d.teks) { setErr(d.message || d.error || 'Ucapanmu belum tertangkap. Coba rekam lagi.'); setPhase('turn'); return; }
+        setPending({ text: d.teks, sec }); setCountdown(AUTO_SEND_SEC); setPhase('review');
+      } catch (e) { setErr(e.message || 'Gagal memproses rekaman.'); setPhase('turn'); }
+    },
+  });
+
+  useEffect(() => () => speech.stop(), []);
+  // Hitung detik saat merekam.
+  useEffect(() => {
+    if (phase !== 'recording') return undefined;
+    const t = setInterval(() => setSecs(Math.floor((Date.now() - startedAt.current) / 1000)), 250);
+    return () => clearInterval(t);
+  }, [phase]);
+  // Kirim otomatis beberapa detik setelah transkrip muncul (seperti percakapan telepon), kecuali dibatalkan.
+  useEffect(() => {
+    if (phase !== 'review') return undefined;
+    if (countdown <= 0) { sendAnswer(); return undefined; }
+    const t = setTimeout(() => setCountdown(c => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [phase, countdown]);
+
+  const ask = async (message) => {
+    setErr(''); setPhase('asking');
+    setSet(s => ({ ...s, chat: [...(s.chat || []), { role: 'user', content: message, mode: 'syafawi' }] }));
+    const data = await aiStream('chat', { set_id: set.id, message, mode: 'syafawi' }, () => {});
+    if (!data.ok) {
+      setSet(s => ({ ...s, chat: (s.chat || []).slice(0, -1) }));
+      setErr(data.error || 'Duktur belum bisa menjawab. Coba lagi.'); setPhase('error'); return null;
+    }
+    setSet(s => ({ ...s, chat: [...(s.chat || []), { role: 'assistant', content: data.reply, mode: 'syafawi', model: data.model }] }));
+    const p = parseDuktur(data.reply);
+    setCur(p);
+    if (p.final || !p.q) { finish(); return p; }
+    setPhase('turn');
+    if (speech.available) { speech.unlock(); speech.speak(p.q); }
+    return p;
+  };
+
+  const begin = async () => {
+    // Sesi baru: percakapan syafawi lama dikosongkan supaya duktur mulai dari pertanyaan 1.
+    try { await aiCall('clear-chat', { set_id: set.id, mode: 'syafawi' }); } catch {}
+    setSet(s => ({ ...s, chat: (s.chat || []).filter(m => (m.mode || 'tutor') !== 'syafawi') }));
+    setTurns([]); setReport(null);
+    ask(START_MSG);
+  };
+  const startRec = () => { setErr(''); speech.stop(); startedAt.current = Date.now(); setSecs(0); setPhase('recording'); recorder.start(); };
+  const stopRec = () => recorder.stop();
+  const sendAnswer = async () => {
+    if (!pending) return;
+    const text = pending.text.trim();
+    const turn = { q: cur?.q || '', a: text, sec: pending.sec, words: wordsOf(text) };
+    const next = [...turnsRef.current, turn];
+    setTurns(next); setPending(null);
+    const p = await ask(text);
+    if (p && !p.final && next.length >= 5) finish(next);
+  };
+  const finish = async (list = turnsRef.current) => {
+    speech.stop();
+    if (!list.length) { onClose(); return; }
+    setPhase('grading');
+    const d = await aiCall('syafawi-report', { set_id: set.id, turns: list });
+    if (!d.ok) { setErr(d.error || 'Gagal membuat laporan. Coba lagi.'); setPhase('error'); return; }
+    setReport(d.report); setPhase('report');
+    window.refreshAiStatus?.();
+  };
+
+  const n = cur?.num || turns.length + 1;
+  const speaking = !!speech.speaking;
+  const close = () => { speech.stop(); recorder.stop(); onClose(); };
+
+  return createPortal(
+    <div className="fixed inset-0 z-[90] overflow-y-auto" style={{ background: 'radial-gradient(900px 600px at 50% 0%, rgba(62,207,142,0.12), transparent 60%), #0b0e0c' }} data-syafawi-call>
+      <div className="min-h-full flex flex-col px-4 py-5 md:py-8">
+        <div className="flex items-center justify-between gap-3 max-w-2xl w-full mx-auto">
+          <div className="min-w-0">
+            <div className="text-[11px] uppercase tracking-[0.2em] text-gold-400">Simulasi syafawi · suara</div>
+            <div className="text-sm text-ink truncate">{set.title}</div>
+          </div>
+          <div className="flex items-center gap-2">
+            {['turn', 'recording', 'processing', 'review', 'asking'].includes(phase) && <span className="text-xs text-ink-muted tabular-nums" data-syafawi-count>Soal {Math.min(n, 5)}/5</span>}
+            <button onClick={close} aria-label="Tutup" className="w-10 h-10 rounded-full border border-white/10 text-ink-muted hover:text-ink">✕</button>
+          </div>
+        </div>
+
+        {phase === 'report' && report ? (
+          <div className="mt-6"><SyafawiReport report={report} onAgain={begin} onClose={close}/></div>
+        ) : (
+          <div className="flex-1 flex flex-col items-center justify-center text-center max-w-2xl w-full mx-auto py-6">
+            {/* Duktur */}
+            <div className="relative w-28 h-28 md:w-32 md:h-32">
+              {(speaking || phase === 'asking') && <span className="absolute inset-0 rounded-full animate-ping" style={{ background: 'rgba(201,168,106,0.25)' }}/>}
+              <div className="relative w-full h-full rounded-full flex items-center justify-center text-4xl font-bold"
+                style={{ background: 'linear-gradient(135deg, rgba(201,168,106,0.35), rgba(62,207,142,0.25))', border: '2px solid rgba(201,168,106,0.7)', color: '#f4f1ea', fontFamily: '"Noto Naskh Arabic", serif' }}>د</div>
+            </div>
+            <div className="mt-3 text-sm text-ink-muted" data-syafawi-phase={phase}>
+              {phase === 'intro' && 'Duktur AI siap menguji'}
+              {phase === 'asking' && 'Duktur sedang berpikir…'}
+              {phase === 'turn' && (speaking ? 'Duktur sedang bertanya…' : 'Giliranmu menjawab')}
+              {phase === 'recording' && 'Mendengarkan jawabanmu…'}
+              {phase === 'processing' && 'Mengubah suaramu jadi teks…'}
+              {phase === 'review' && 'Jawabanmu'}
+              {phase === 'grading' && 'Duktur menyusun laporan nilaimu…'}
+              {phase === 'error' && 'Ada kendala'}
+            </div>
+
+            {phase === 'intro' && (
+              <div className="mt-6 max-w-md">
+                <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink">Latihan syafawi lewat suara</h2>
+                <p className="text-sm text-ink-muted mt-2 leading-relaxed">Duktur membacakan 5 pertanyaan bahasa Arab dari materimu. Jawab dengan suara, seperti ujian lisan sungguhan. Di akhir kamu dapat laporan: nilai, kelancaran, jawaban ideal, dan ungkapan Arab yang perlu diperbaiki.</p>
+                {!speech.available && <p className="text-xs text-amber-300/90 mt-3">Perangkatmu belum punya suara bahasa Arab, jadi pertanyaan tampil sebagai teks saja.</p>}
+                {!recorder.supported && <p className="text-xs text-rose-300 mt-3">Browser ini belum bisa merekam suara. Coba Chrome atau Safari terbaru.</p>}
+                <button onClick={begin} disabled={!recorder.supported} className="btn btn-primary px-7 py-3 text-sm mt-5 disabled:opacity-50" data-syafawi-start>📞 Mulai panggilan</button>
+              </div>
+            )}
+
+            {cur && ['turn', 'recording', 'processing', 'review', 'asking'].includes(phase) && (
+              <div className="mt-6 w-full">
+                {cur.feedback && phase !== 'asking' && (
+                  <div className="text-left text-xs text-ink-muted rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 mb-4 whitespace-pre-line max-h-40 overflow-y-auto" data-syafawi-feedback>{plain(cur.feedback)}</div>
+                )}
+                {cur.q && (
+                  <div className="rounded-2xl border border-gold-500/30 bg-gold-500/[0.06] px-4 py-4" data-syafawi-question>
+                    <div dir="rtl" className="text-ink leading-loose" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 24 }}>{cur.q}</div>
+                    {cur.tr && <div className="text-sm text-ink-muted mt-2">{cur.tr}</div>}
+                    {speech.available && phase === 'turn' && <button onClick={() => speech.speak(cur.q)} className="mt-2 text-xs text-gold-300 hover:text-gold-200">🔊 Dengar lagi</button>}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {phase === 'review' && pending && (
+              <div className="mt-4 w-full rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] p-4 text-left" data-syafawi-review>
+                <div dir="auto" className="text-ink leading-relaxed" style={{ fontFamily: ARABIC_RE.test(pending.text) ? '"Noto Naskh Arabic", serif' : undefined, fontSize: ARABIC_RE.test(pending.text) ? 19 : 15 }}>{pending.text}</div>
+                <div className="flex flex-wrap items-center gap-2 mt-3">
+                  <button onClick={() => { setCountdown(0); }} className="btn btn-primary text-xs px-4 py-2">Kirim sekarang</button>
+                  <button onClick={() => { setPending(null); setPhase('turn'); }} className="btn btn-ghost text-xs px-4 py-2" data-syafawi-redo>Rekam ulang</button>
+                  <span className="text-xs text-ink-soft">Terkirim otomatis dalam {countdown} dtk</span>
+                </div>
+              </div>
+            )}
+
+            {err && <p className="text-sm text-rose-300 mt-4" role="alert">{err}</p>}
+            {phase === 'error' && <button onClick={() => (turns.length ? finish() : begin())} className="btn btn-primary px-5 py-2 text-sm mt-3">{turns.length ? 'Coba buat laporan lagi' : 'Coba lagi'}</button>}
+
+            {['turn', 'recording'].includes(phase) && (
+              <div className="mt-8 flex flex-col items-center">
+                <button onClick={phase === 'recording' ? stopRec : startRec} aria-label={phase === 'recording' ? 'Selesai menjawab' : 'Mulai menjawab'} data-syafawi-mic
+                  className="relative w-24 h-24 rounded-full flex items-center justify-center text-3xl shadow-2xl transition-transform active:scale-95"
+                  style={{ background: phase === 'recording' ? '#ef4444' : '#3ecf8e', color: '#0b0e0c' }}>
+                  {phase === 'recording' && <span className="absolute inset-0 rounded-full animate-ping" style={{ background: 'rgba(239,68,68,0.35)' }}/>}
+                  <span className="relative">{phase === 'recording' ? '■' : '🎙️'}</span>
+                </button>
+                <div className="text-sm text-ink mt-3 tabular-nums">{phase === 'recording' ? `${mmss(secs)} / ${mmss(MAX_SEC)} · ketuk untuk selesai` : 'Ketuk untuk menjawab'}</div>
+              </div>
+            )}
+
+            {turns.length > 0 && !['grading', 'report'].includes(phase) && (
+              <button onClick={() => finish()} className="mt-8 text-xs text-ink-soft hover:text-ink underline underline-offset-2">Akhiri dan lihat laporan ({turns.length} jawaban)</button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>,
+    document.body,
+  );
+};
+
+Object.assign(window, { SyafawiCall, parseDuktur });
+export default SyafawiCall;

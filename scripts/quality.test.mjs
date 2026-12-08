@@ -42,3 +42,29 @@ test('OCR: buang pembuka dan pagar kode, potong pengulangan tanpa ujung', () => 
   const fine = cleanOcrText(BARE + '\n' + VOWELLED);
   assert.deepEqual([fine.looped, fine.text], [false, BARE + '\n' + VOWELLED]);
 });
+
+test('syafawi suara: balasan duktur dipecah jadi penilaian, soal, terjemah, dan tanda selesai', async () => {
+  const { parseDuktur } = await import('../src/syafawi-parse.js');
+  const reply = '✅ **Tepat!** Ta\'rifmu sudah benar.\n- Kurang: syarat haul.\n\n**Pertanyaan 2/5**\n> مَا شُرُوطُ وُجُوبِ الزَّكَاةِ؟\n↳ Apa syarat wajib zakat?';
+  const p = parseDuktur(reply);
+  assert.equal(p.num, 2);
+  assert.equal(p.q, 'مَا شُرُوطُ وُجُوبِ الزَّكَاةِ؟');
+  assert.equal(p.tr, 'Apa syarat wajib zakat?');
+  assert.match(p.feedback, /Tepat/);
+  assert.equal(p.final, false);
+  const end = parseDuktur('⚠️ **Kurang.** ...\n\n**Nilai akhir: 7/10**\n**Kekuatan**\n- ...');
+  assert.equal(end.final, true);
+  assert.equal(end.q, '');
+});
+
+test('laporan syafawi dirapikan: angka dijepit, predikat Azhar dari skor', async () => {
+  const { cleanSyafawiReport } = await import('../api/_lib/ai-partner/sanitize.js');
+  const r = cleanSyafawiReport({ skor: 130, aspek: { pemahaman: 12, istilah: -3 }, per_soal: [{ soal: 'ما الزكاة؟', skor: 8, catatan: 'baik' }], kekuatan: ['lancar'] });
+  assert.equal(r.skor, 100);
+  assert.equal(r.taqdir, 'ممتاز');
+  assert.equal(r.aspek.pemahaman, 10);
+  assert.equal(r.aspek.istilah, 0);
+  assert.equal(r.aspek.kelancaran, 0);
+  assert.equal(cleanSyafawiReport({ skor: 60, taqdir: 'x', per_soal: [{ soal: 'a' }] }).taqdir, 'مقبول');
+  assert.equal(cleanSyafawiReport({ skor: 50, per_soal: [] }), null);
+});

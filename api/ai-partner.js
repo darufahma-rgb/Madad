@@ -6,7 +6,7 @@ import { resolveModels, isValidModelId, clearModelCache, TASK_THINKING, TASK_DEF
 import {
   PROMPTS, SUMMARY_LANGS, summaryPrompt, weakPointsNote, GRADE_PROMPT, IRAB_PROMPT, TASYKIL_PROMPT, TERJEMAH_PROMPT,
   OCR_PROMPT, transcribePrompt, transcribeAnswerPrompt, TRANSCRIBE_DIALECTS,
-  lectureTalkhisPrompt, lectureTalkhisInput, LECTURE_TALKHIS_CONTINUE, tutorSystem, GURU_RULES, syafawiSystem, learnerContext,
+  lectureTalkhisPrompt, lectureTalkhisInput, LECTURE_TALKHIS_CONTINUE, tutorSystem, GURU_RULES, syafawiSystem, SYAFAWI_REPORT_PROMPT, learnerContext,
   isHighStakesFiqh, FIQH_REMINDER,
   SUMMARY_MAP_NOTE, SUMMARY_REDUCE_NOTE, gradeUserPrompt, promptChatSystem,
 } from './_lib/ai-partner/prompts.js';
@@ -31,7 +31,7 @@ import { handleMaterialDonation, manageMaterialSubmissions, findSharedTalkhis } 
 // Kategori biaya AI per action (cocok dengan kolom "Fitur" di analitik admin).
 const COST_KIND = {
   ocr: 'ocr', transcribe: 'transcribe', 'live-caption': 'live', 'live-hear': 'live', 'live-translate': 'live', 'live-talkhis': 'generate', generate: 'generate', analyze: 'analyze', grade: 'grade',
-  chat: 'chat', 'prompt-chat': 'prompt', talkhis: 'talkhis', 'battle-story': 'battle_story', 'battle-quiz': 'battle_quiz', 'battle-halaqah': 'battle_halaqah',
+  chat: 'chat', 'syafawi-report': 'chat', 'prompt-chat': 'prompt', talkhis: 'talkhis', 'battle-story': 'battle_story', 'battle-quiz': 'battle_quiz', 'battle-halaqah': 'battle_halaqah',
   ilmi: 'ilmi',
 };
 import { handlePromptFeedback, handlePromptQualityAdmin } from './_lib/prompt-quality.js';
@@ -39,7 +39,7 @@ import { getMonthlyLimits, cachedMonthlyLimits, getQuotaOverride, getLiveDailyLi
 import { splitChunks, spreadSample, stickyExcerpt } from './_lib/ai-partner/chunks.js';
 import {
   isStr, cleanFlashcards, cleanQuiz, shuffleQuizOptions, cleanGlossary, cleanMindmap, cleanEssays,
-  cleanGrade, cleanIrab, cleanProgressPatch,
+  cleanGrade, cleanIrab, cleanProgressPatch, cleanSyafawiReport,
 } from './_lib/ai-partner/sanitize.js';
 
 // Kuota harian pelanggan. Pengguna coba gratis dibatasi per materi (lihat TRIAL_*), bukan per hari.
@@ -1175,6 +1175,38 @@ async function handleGenerate(ctx, body, res) {
   return res.status(200).json({ ok: true, data, model });
 }
 
+/* Laporan akhir simulasi syafawi mode panggilan. turns = tanya-jawab sesi itu (dari perangkat), fluency = angka yang diukur
+   di perangkat (kata per menit, detik bicara). Disimpan 10 terakhir di progress.syafawi_reports untuk riwayat. */
+async function handleSyafawiReport(ctx, body, res) {
+  if (ctx.tier !== 'pro') return upgradeRequired(res, 'syafawi', 'Simulasi syafawi khusus pelanggan AI Partner.');
+  const turns = (Array.isArray(body.turns) ? body.turns : []).slice(0, 8)
+    .map(t => ({ q: String(t?.q || '').slice(0, 600), a: String(t?.a || '').slice(0, 2000), sec: Math.max(0, Math.min(600, Number(t?.sec) || 0)), words: Math.max(0, Math.min(2000, Number(t?.words) || 0)) }))
+    .filter(t => t.q && t.a);
+  if (!turns.length) return res.status(400).json({ ok: false, error: 'Belum ada jawaban untuk dinilai.' });
+  const set = await getOwnedSet(ctx.code, body.set_id, 'id,title,content,progress');
+  if (!set) return res.status(404).json({ ok: false, error: 'Materi tidak ditemukan' });
+  const over = await takeQuota(ctx, 'chat');
+  if (over) return quotaExceeded(res, 'chat', over, ctx);
+  const totalSec = turns.reduce((n, t) => n + t.sec, 0), totalWords = turns.reduce((n, t) => n + t.words, 0);
+  const wpm = totalSec > 0 ? Math.round(totalWords / (totalSec / 60)) : null;
+  const long = set.content.length > SINGLE_PASS_CHARS;
+  const material = long ? spreadSample(set.content, SINGLE_PASS_CHARS) : set.content;
+  const transcript = turns.map((t, i) => `Pertanyaan ${i + 1}: ${t.q}\nJawaban lisan mahasiswa (${t.sec} detik, ${t.words} kata): ${t.a}`).join('\n\n');
+  const models = await resolveModels();
+  const raw = await callAIJson({
+    system: SYAFAWI_REPORT_PROMPT,
+    messages: [{ role: 'user', content: `MATERI (judul: ${set.title}):\n<<<\n${material}\n>>>\n\nKELANCARAN (diukur di perangkat): ${wpm != null ? `${wpm} kata per menit` : 'tidak terukur'}, total ${totalSec} detik bicara.\n\nTRANSKRIP SESI:\n${transcript}` }],
+    maxTokens: 3000, model: models.grade || models.default, temperature: 0.2,
+  });
+  const report = cleanSyafawiReport(raw);
+  if (!report) throw new Error('AI gagal membuat laporan syafawi yang valid');
+  const full = { ...report, wpm, seconds: totalSec, questions: turns.length, at: new Date().toISOString() };
+  const prev = Array.isArray(set.progress?.syafawi_reports) ? set.progress.syafawi_reports : [];
+  const progress = mergeProgress(set, { syafawi_done: true, syafawi_reports: [{ skor: full.skor, taqdir: full.taqdir, wpm, at: full.at }, ...prev].slice(0, 10) });
+  await updateSet(ctx.code, set.id, { progress });
+  return res.status(200).json({ ok: true, report: full });
+}
+
 async function handleSaveProgress(ctx, body, res) {
   const set = await getOwnedSet(ctx.code, body.set_id, 'id,flashcards,quiz,quiz_best_score,progress');
   if (!set) return res.status(404).json({ ok: false, error: 'Materi tidak ditemukan' });
@@ -1914,6 +1946,7 @@ export default async function handler(req, res) {
       case 'reference-donate': return await handleReferenceDonation(ctx, body, res, { sbConfig, sbHeaders });
       case 'material-donate': return await handleMaterialDonation(ctx, body, res, { sbConfig, sbHeaders });
       case 'chat':          return await handleChat(ctx, body, res);
+      case 'syafawi-report': return await handleSyafawiReport(ctx, body, res);
       case 'clear-chat':    return await handleClearChat(ctx, body, res);
       case 'prompt-chat':   return await handlePromptChat(ctx, body, res);
       case 'stats':         return await handleStats(ctx, res);
