@@ -158,7 +158,7 @@ const MitraDashboard = ({ affiliate, stats, program }) => {
           <div>
             <div className="text-[11px] uppercase tracking-[0.16em]" style={{ color: MITRA_GOLD }}>Tautan ajakanmu</div>
             <div className="text-sm text-ink-muted mt-1">
-              Komisi {affiliate.percent}% per {soldWhat()}{program.discount > 0 ? ` · temanmu hemat ${formatRupiah(program.discount)}` : ''}
+              Komisi {affiliate.commission || `${affiliate.percent}%`} per {soldWhat()}{(affiliate.discount ?? program.discount) > 0 ? ` · temanmu hemat ${formatRupiah(affiliate.discount ?? program.discount)}` : ''}
             </div>
           </div>
           <span className="text-[11px] px-2 py-0.5 rounded-full border border-emerald-400/30 text-emerald-200">{suspended ? 'Nonaktif' : 'Aktif'}</span>

@@ -79,7 +79,7 @@ const ProgramCard = ({ program, onSaved }) => {
 const AffiliateRow = ({ a, onChanged }) => {
   const toast = useToast();
   const [open, setOpen] = useState(a.status === 'pending');
-  const [edit, setEdit] = useState({ commission_percent: a.commission_percent == null ? '' : String(a.commission_percent), admin_note: a.admin_note || '', slug: a.slug });
+  const [edit, setEdit] = useState({ commission_percent: a.commission_percent == null ? '' : String(a.commission_percent), commission_amount: a.commission_amount == null ? '' : String(a.commission_amount), buyer_discount: a.buyer_discount == null ? '' : String(a.buyer_discount), admin_note: a.admin_note || '', slug: a.slug });
   const [busy, setBusy] = useState('');
   const run = async (key, fn, done) => {
     setBusy(key);
@@ -95,6 +95,8 @@ const AffiliateRow = ({ a, onChanged }) => {
   const saveEdit = () => {
     const row = {};
     if (edit.commission_percent !== (a.commission_percent == null ? '' : String(a.commission_percent))) row.commission_percent = edit.commission_percent;
+    if (edit.commission_amount !== (a.commission_amount == null ? '' : String(a.commission_amount))) row.commission_amount = edit.commission_amount;
+    if (edit.buyer_discount !== (a.buyer_discount == null ? '' : String(a.buyer_discount))) row.buyer_discount = edit.buyer_discount;
     if (edit.admin_note !== (a.admin_note || '')) row.admin_note = edit.admin_note;
     if (edit.slug !== a.slug) {
       if (!window.confirm(`Ganti kode tautan "${a.slug}" → "${edit.slug}"? Tautan lama berhenti berlaku; akun & komisi lama ikut pindah.`)) return;
@@ -114,7 +116,7 @@ const AffiliateRow = ({ a, onChanged }) => {
             <span className={`text-[11px] px-2 py-0.5 rounded-full border ${tone}`}>{label}</span>
             <span className="font-mono text-xs text-ink-muted">{a.slug}</span>
           </div>
-          <div className="text-[11px] text-ink-soft mt-0.5">{a.member_code} · daftar {new Date(a.created_at).toLocaleDateString('id-ID')} · komisi {a.percent}%</div>
+          <div className="text-[11px] text-ink-soft mt-0.5">{a.member_code} · daftar {new Date(a.created_at).toLocaleDateString('id-ID')} · komisi {a.commission || `${a.percent}%`}{a.discount != null ? ` · pembeli hemat ${formatRupiah(a.discount)}` : ''}</div>
         </button>
         <div className="flex gap-4 text-xs text-ink-muted tabular-nums">
           <span><b className="text-ink">{a.signups}</b> akun</span>
@@ -139,6 +141,8 @@ const AffiliateRow = ({ a, onChanged }) => {
           </div>
           <div className="grid sm:grid-cols-3 gap-3">
             <MiniInput label="Komisi khusus (%)" value={edit.commission_percent} mono onChange={v => setEdit(e => ({ ...e, commission_percent: v.replace(/\D/g, '') }))} hint="Kosong = bawaan program."/>
+            <MiniInput label="Komisi tetap per penjualan (Rp)" value={edit.commission_amount} mono onChange={v => setEdit(e => ({ ...e, commission_amount: v.replace(/\D/g, '') }))} hint="Mis. 20000. Diisi = menggantikan komisi persen."/>
+            <MiniInput label="Potongan khusus pembeli (Rp)" value={edit.buyer_discount} mono onChange={v => setEdit(e => ({ ...e, buyer_discount: v.replace(/\D/g, '') }))} hint="Mis. 30000 (199rb → 169rb). Kosong = bawaan program."/>
             <MiniInput label="Kode tautan" value={edit.slug} mono onChange={v => setEdit(e => ({ ...e, slug: v.toLowerCase().replace(/[^a-z0-9-]/g, '') }))}/>
             <MiniInput label="Catatan untuk mitra" value={edit.admin_note} onChange={v => setEdit(e => ({ ...e, admin_note: v }))} hint="Tampil di dasbor mitra saat ditolak/nonaktif."/>
           </div>

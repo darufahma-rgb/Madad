@@ -227,7 +227,8 @@ export async function createCheckout({ user, member, plan, appOrigin, imtihanAmo
   );
   if (pending[0]?.link) return { ok: true, checkout: pending[0], reused: true };
   const affiliateFields = affiliate
-    ? { affiliate_slug: affiliate.slug, affiliate_commission: Math.max(0, Math.round(amount * affiliate.percent / 100)) }
+    // Komisi tetap per mitra (rupiah) bila diatur; selain itu persen dari harga yang dibayar.
+    ? { affiliate_slug: affiliate.slug, affiliate_commission: Number.isInteger(affiliate.fixed) ? Math.max(0, affiliate.fixed) : Math.max(0, Math.round(amount * affiliate.percent / 100)) }
     : {};
 
   const { url, h } = sb();

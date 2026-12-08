@@ -64,3 +64,18 @@ test('ringkasan penjualan mitra', () => {
   assert.equal(s.unpaid, 28350);
   assert.equal(s.sales[1].paidOut, false);
 });
+
+test('mitra khusus: komisi tetap rupiah dan potongan pembeli sendiri, kosong = ikut program', async () => {
+  const { affiliateDiscount, fixedCommission, commissionLabel, affiliatePrice } = await import('../api/_lib/affiliates.js');
+  const program = { open: true, percent: 15, discount: 10000 };
+  const fairuz = { slug: 'fairuz', commission_percent: null, commission_amount: 20000, buyer_discount: 30000 };
+  const biasa = { slug: 'ahmad', commission_percent: null, commission_amount: null, buyer_discount: null };
+  assert.equal(affiliatePrice(199000, affiliateDiscount(fairuz, program)), 169000);
+  assert.equal(fixedCommission(fairuz), 20000);
+  assert.equal(commissionLabel(fairuz, program), 'Rp20.000');
+  assert.equal(affiliateDiscount(biasa, program), 10000);
+  assert.equal(fixedCommission(biasa), null);
+  assert.equal(commissionLabel(biasa, program), '15%');
+  // Potongan 0 yang diatur sengaja tetap 0, bukan bawaan program.
+  assert.equal(affiliateDiscount({ ...biasa, buyer_discount: 0 }, program), 0);
+});

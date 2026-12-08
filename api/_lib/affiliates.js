@@ -42,6 +42,16 @@ export const readAffiliateProgram = async () =>
   validateAffiliateProgram((await readSettings(['affiliateProgram']).catch(() => ({}))).affiliateProgram || '').value || { ...AFFILIATE_DEFAULTS };
 
 export const commissionPercent = (affiliate, program) => affiliate?.commission_percent || program.percent;
+/* Pengaturan khusus per mitra (migrations/mitra_custom.sql), kosong = ikut program:
+   commission_amount = komisi tetap (rupiah) per penjualan, menggantikan persen; buyer_discount = potongan Paket Imtihan. */
+export const affiliateDiscount = (affiliate, program) =>
+  (affiliate && Number.isInteger(affiliate.buyer_discount) ? affiliate.buyer_discount : program.discount);
+export const fixedCommission = (affiliate) => (affiliate && Number.isInteger(affiliate.commission_amount) ? affiliate.commission_amount : null);
+// Teks komisi untuk dasbor/admin: "Rp20.000" (tetap) atau "15%".
+export const commissionLabel = (affiliate, program) => {
+  const fixed = fixedCommission(affiliate);
+  return fixed != null ? `Rp${fixed.toLocaleString('id-ID')}` : `${commissionPercent(affiliate, program)}%`;
+};
 export const commissionFor = (amount, percent) => Math.max(0, Math.round((Number(amount) || 0) * (Number(percent) || 0) / 100));
 // Harga Paket Imtihan untuk pembeli lewat tautan mitra (base = harga normal atau harga event yang berlaku).
 export const affiliatePrice = (base, discount) => Math.max(0, base - (discount || 0));
@@ -59,11 +69,18 @@ const sb = () => {
   return { url, h: (extra) => sbHeaders(key, extra) };
 };
 
-export const AFFILIATE_FIELDS = 'member_code,slug,name,whatsapp,payout,channel,status,commission_percent,admin_note,created_at,approved_at';
+export const AFFILIATE_FIELDS_BASE = 'member_code,slug,name,whatsapp,payout,channel,status,commission_percent,admin_note,created_at,approved_at';
+export const AFFILIATE_FIELDS = `${AFFILIATE_FIELDS_BASE},commission_amount,buyer_discount`;
+// Kolom khusus per mitra belum ada (migrasi belum dijalankan) → baca kolom lama, program mitra tetap berjalan.
+async function selectAffiliates(query) {
+  const { url, h } = sb();
+  let r = await fetch(`${url}/rest/v1/affiliates?${query}&select=${AFFILIATE_FIELDS}`, { headers: h() });
+  if (r.status === 400) r = await fetch(`${url}/rest/v1/affiliates?${query}&select=${AFFILIATE_FIELDS_BASE}`, { headers: h() });
+  return r;
+}
 
 export async function getAffiliateByMember(code) {
-  const { url, h } = sb();
-  const r = await fetch(`${url}/rest/v1/affiliates?member_code=eq.${encodeURIComponent(code)}&select=${AFFILIATE_FIELDS}&limit=1`, { headers: h() });
+  const r = await selectAffiliates(`member_code=eq.${encodeURIComponent(code)}&limit=1`);
   if (!r.ok) throw new Error(r.status === 404 || r.status === 400 ? 'migration' : `affiliates ${r.status}`);
   return (await r.json())?.[0] || null;
 }
@@ -72,8 +89,7 @@ export async function getAffiliateByMember(code) {
 export async function getApprovedAffiliate(slug) {
   const s = cleanSlug(slug);
   if (!AFFILIATE_SLUG_RE.test(s)) return null;
-  const { url, h } = sb();
-  const r = await fetch(`${url}/rest/v1/affiliates?slug=eq.${encodeURIComponent(s)}&status=eq.approved&select=${AFFILIATE_FIELDS}&limit=1`, { headers: h() });
+  const r = await selectAffiliates(`slug=eq.${encodeURIComponent(s)}&status=eq.approved&limit=1`);
   return r.ok ? (await r.json())?.[0] || null : null;
 }
 
