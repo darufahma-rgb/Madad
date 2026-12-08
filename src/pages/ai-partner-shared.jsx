@@ -364,7 +364,10 @@ const TokenAnnouncement = () => {
   const [open, setOpen] = useState(false);
   // Halaman yang punya tujuan sendiri (admin, event, seminar) tidak ditimpa pengumuman ini.
   // Pengumuman tetap muncul begitu pengunjung pindah ke halaman lain.
-  const quiet = ['/admin', '/panitia', '/event', '/seminar', '/materi-imtihan'].some(q => String(path || '').startsWith(q));
+  // Halaman Gabung dari tautan mitra (?ref=) punya popup undangan harga khusus sendiri.
+  const p = String(path || '');
+  const quiet = ['/admin', '/panitia', '/event', '/seminar', '/materi-imtihan'].some(q => p.startsWith(q))
+    || (p.startsWith('/gabung') && (/[?&]ref=/.test(p) || !!window.readAffiliateRef?.()));
   useEffect(() => {
     if (shop && !quiet && !tokenAnnounceSeen()) setOpen(true);
     else if (quiet) setOpen(false);

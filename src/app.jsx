@@ -135,7 +135,10 @@ const App = () => {
   useEffect(() => {
     if (authStatus !== "member") return;
     const plan = readJoinPlan();
-    if (isTokenPlan(plan) && !path.startsWith("/gabung")) navigate(gabungPath(plan));
+    // Juga Paket Imtihan yang dipilih sebelum login (mis. dari popup undangan mitra): kembali ke pembayarannya.
+    if ((isTokenPlan(plan) || plan === "imtihan") && !path.startsWith("/gabung")) navigate(gabungPath(plan));
+    // Paket Imtihan dibawa lewat alamat (?plan=imtihan); simpanannya dihapus supaya tidak dialihkan lagi di kunjungan berikutnya.
+    if (plan === "imtihan") saveJoinPlan(null);
   }, [authStatus]);
 
   // Sudah login Google tapi belum punya akun (juga jalur balik dari redirect OAuth):

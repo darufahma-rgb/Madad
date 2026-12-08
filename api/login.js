@@ -379,7 +379,13 @@ async function handleCheckout(req, user, res) {
   if (!CHECKOUT_PLANS.includes(plan)) return res.status(400).json({ ok: false, status: 'invalid_plan' });
   if (!checkCheckoutLimit(user.id)) return res.status(429).json({ ok: false, status: 'rate_limited' });
 
-  const member = await resolveMember(user);
+  let member = await resolveMember(user);
+  /* Akun Google baru dari tautan mitra yang langsung membayar Paket Imtihan belum punya baris member, padahal potongan
+     & komisi mitra dicatat lewat akun. Buatkan akun gratisnya dulu supaya tautan mitranya bisa ditandai. */
+  if (!member && plan === 'imtihan' && ref) {
+    const out = await ensureFreeMember(req, user).catch(() => ({}));
+    if (out.member) member = await resolveMember(user);
+  }
   if (member && member.status !== 'active') return res.status(200).json({ ok: false, status: member.status });
   const blocked = checkoutBlockReason(plan, member);
   if (blocked) return res.status(200).json({ ok: false, status: blocked });
