@@ -1885,6 +1885,48 @@ const MawarisSection = () => (
   </section>
 );
 
+/* Ajakan Program Mitra: influencer/pengajar yang punya pengikut bisa daftar jadi mitra dan dapat komisi tiap penjualan
+   lewat tautannya. Angka komisi & potongan dibaca dari pengaturan program (Admin → Mitra) lewat aksi affiliate-info. */
+const MitraInviteSection = () => (
+  <section id="mitra" className="section pt-0 scroll-mt-20">
+    <div className="container-x">
+      <Reveal>
+        <div className="max-w-5xl mx-auto rounded-3xl border border-gold-500/30 p-6 sm:p-10 overflow-hidden relative"
+          style={{ background: 'radial-gradient(ellipse at top left, rgba(201,168,106,0.14), transparent 60%), linear-gradient(135deg, #15130d, #0e100e)' }}>
+          <div className="grid md:grid-cols-[1.2fr_1fr] gap-8 items-center">
+            <div>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold-500/10 border border-gold-500/30 text-xs text-gold-200 mb-4">
+                <Icon name="users" className="w-3.5 h-3.5"/> Program Mitra Talqeeh
+              </div>
+              <h2 className="font-display text-3xl md:text-4xl font-semibold text-ink leading-tight">
+                Punya pengikut atau santri?<br/><span className="text-gold-300">Ajak belajar, dapat komisi.</span>
+              </h2>
+              <p className="text-ink-muted mt-3 leading-relaxed">
+                Bagikan tautan khususmu ke teman, pengikut, atau kelasmu. Setiap ada yang membeli lewat tautan itu, kamu dapat komisi, dan mereka dapat harga lebih hemat.
+              </p>
+              <button onClick={() => navigate('/mitra')} className="btn btn-primary px-6 py-3 text-sm mt-6" data-mitra-cta>
+                Daftar jadi mitra <Icon name="arrowRight" className="w-4 h-4"/>
+              </button>
+            </div>
+            <div className="space-y-3">
+              {[
+                ['1', 'Daftar gratis', 'Masuk dengan Google, isi data dan rekening untuk komisi.'],
+                ['2', 'Bagikan tautanmu', 'Tautan khusus dengan namamu, siap dibagikan ke WhatsApp dan media sosial.'],
+                ['3', 'Terima komisi', 'Dari tiap penjualan yang lunas, ditransfer ke rekening atau e-wallet-mu.'],
+              ].map(([n, t, d]) => (
+                <div key={n} className="flex gap-3 rounded-2xl border border-white/10 bg-black/20 p-4">
+                  <span className="w-8 h-8 rounded-full bg-gold-500/15 text-gold-200 font-bold flex items-center justify-center flex-shrink-0">{n}</span>
+                  <div><div className="text-sm font-semibold text-ink">{t}</div><div className="text-[13px] text-ink-muted leading-relaxed">{d}</div></div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </Reveal>
+    </div>
+  </section>
+);
+
 const LandingPage = ({ onOpenLogin, onOpenJoin }) => (
   <div className="page-enter">
     <StyleInject/>
@@ -1901,6 +1943,7 @@ const LandingPage = ({ onOpenLogin, onOpenJoin }) => (
     <AllMaddahPreview/>
     <TestimoniSection/>
     <PricingAndCTA onOpenLogin={onOpenLogin} onOpenJoin={onOpenJoin}/>
+    <MitraInviteSection/>
     <HadiahPreviewBanner/>
     <FounderTeaser/>
   </div>

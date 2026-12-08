@@ -34,12 +34,12 @@ const MiniInput = ({ label, value, onChange, hint, mono }) => (
 
 const ProgramCard = ({ program, onSaved }) => {
   const toast = useToast();
-  const [form, setForm] = useState({ open: program.open, percent: String(program.percent), discount: String(program.discount) });
+  const [form, setForm] = useState({ open: program.open, percent: String(program.percent), discount: String(program.discount), amount: program.amount ? String(program.amount) : '' });
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
     try {
-      await mitraAdminCall('save-settings', { row: { affiliateProgram: { open: form.open, percent: form.percent, discount: form.discount } } });
+      await mitraAdminCall('save-settings', { row: { affiliateProgram: { open: form.open, percent: form.percent, discount: form.discount, amount: form.amount || 0 } } });
       toast.push('Pengaturan mitra disimpan.');
       onSaved();
     } catch (e) {
@@ -49,6 +49,7 @@ const ProgramCard = ({ program, onSaved }) => {
     }
   };
   const example = Math.max(0, (window.IMTIHAN_PRICE_IDR || 199000) - (Number(form.discount) || 0));
+  const exampleFee = Number(form.amount) > 0 ? Number(form.amount) : Math.round(example * (Number(form.percent) || 0) / 100);
   return (
     <div className="card-glass p-5 space-y-4">
       <div>
@@ -59,8 +60,9 @@ const ProgramCard = ({ program, onSaved }) => {
           Butuh <span className="font-mono">migrations/mitra.sql</span> sekali di Supabase.
         </p>
       </div>
-      <div className="grid sm:grid-cols-3 gap-3 items-end">
-        <MiniInput label="Komisi bawaan (%)" value={form.percent} mono onChange={v => setForm(f => ({ ...f, percent: v.replace(/\D/g, '') }))} hint="1–40. Bisa diganti per mitra."/>
+      <div className="grid sm:grid-cols-4 gap-3 items-end">
+        <MiniInput label="Komisi tetap bawaan (Rp)" value={form.amount} mono onChange={v => setForm(f => ({ ...f, amount: v.replace(/\D/g, '') }))} hint="Mis. 20000 per penjualan Paket Imtihan. Kosong = pakai persen."/>
+        <MiniInput label="Komisi bawaan (%)" value={form.percent} mono onChange={v => setForm(f => ({ ...f, percent: v.replace(/\D/g, '') }))} hint="1–40. Dipakai kalau komisi tetap kosong, dan untuk paket token."/>
         <MiniInput label="Potongan untuk pembeli (Rp)" value={form.discount} mono onChange={v => setForm(f => ({ ...f, discount: v.replace(/\D/g, '') }))} hint="0–50.000, dibulatkan ke ribuan."/>
         <label className="flex items-center gap-2 text-sm text-ink pb-2">
           <input type="checkbox" checked={form.open} onChange={e => setForm(f => ({ ...f, open: e.target.checked }))}/>
@@ -68,7 +70,7 @@ const ProgramCard = ({ program, onSaved }) => {
         </label>
       </div>
       <p className="text-[11px] text-ink-muted">
-        Contoh harga normal: pembeli bayar {formatRupiah(example)}, komisi mitra {formatRupiah(Math.round(example * (Number(form.percent) || 0) / 100))}.
+        Contoh Paket Imtihan: pembeli bayar {formatRupiah(example)}, komisi mitra {formatRupiah(exampleFee)}, masuk ke kamu {formatRupiah(example - exampleFee)} (sebelum potongan Mayar).
         Saat ditutup, pendaftaran baru, potongan, dan komisi baru berhenti; komisi yang sudah tercatat tetap ada.
       </p>
       <button onClick={save} disabled={busy} className={`btn btn-primary text-sm px-5 py-2 ${busy ? 'opacity-60' : ''}`}>{busy ? 'Menyimpan…' : 'Simpan pengaturan'}</button>

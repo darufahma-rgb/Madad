@@ -6,7 +6,9 @@
 import { sbConfig, sbHeaders } from './member.js';
 import { readSettings } from './settings.js';
 
-export const AFFILIATE_DEFAULTS = { open: true, percent: 15, discount: 10000 };
+// amount = komisi tetap bawaan (rupiah) per penjualan Paket Imtihan; 0 = pakai persen.
+export const AFFILIATE_DEFAULTS = { open: true, percent: 15, discount: 10000, amount: 0 };
+const MAX_AMOUNT = 200000;
 const MAX_PERCENT = 40;
 const MAX_DISCOUNT = 50000;
 
@@ -35,7 +37,11 @@ export const validateAffiliateProgram = (raw) => {
   if (!(Number.isInteger(discount) && discount >= 0 && discount <= MAX_DISCOUNT)) {
     return { error: `Potongan pembeli harus 0 sampai ${MAX_DISCOUNT.toLocaleString('id-ID')} rupiah.` };
   }
-  return { value: { open: obj.open !== false, percent, discount: Math.round(discount / 1000) * 1000 } };
+  const amount = asInt(obj.amount ?? 0);
+  if (!(Number.isInteger(amount) && amount >= 0 && amount <= MAX_AMOUNT)) {
+    return { error: `Komisi tetap harus 0 sampai ${MAX_AMOUNT.toLocaleString('id-ID')} rupiah.` };
+  }
+  return { value: { open: obj.open !== false, percent, discount: Math.round(discount / 1000) * 1000, amount } };
 };
 
 export const readAffiliateProgram = async () =>
@@ -46,10 +52,15 @@ export const commissionPercent = (affiliate, program) => affiliate?.commission_p
    commission_amount = komisi tetap (rupiah) per penjualan, menggantikan persen; buyer_discount = potongan Paket Imtihan. */
 export const affiliateDiscount = (affiliate, program) =>
   (affiliate && Number.isInteger(affiliate.buyer_discount) ? affiliate.buyer_discount : program.discount);
-export const fixedCommission = (affiliate) => (affiliate && Number.isInteger(affiliate.commission_amount) ? affiliate.commission_amount : null);
+// Komisi tetap Paket Imtihan: pengaturan mitra dulu, lalu bawaan program (amount > 0). null = pakai persen.
+export const fixedCommission = (affiliate, program) => {
+  if (affiliate && Number.isInteger(affiliate.commission_amount)) return affiliate.commission_amount;
+  if (affiliate?.commission_percent) return null; // persen khusus mitra mengalahkan komisi tetap bawaan
+  return program && program.amount > 0 ? program.amount : null;
+};
 // Teks komisi untuk dasbor/admin: "Rp20.000" (tetap) atau "15%".
 export const commissionLabel = (affiliate, program) => {
-  const fixed = fixedCommission(affiliate);
+  const fixed = fixedCommission(affiliate, program);
   return fixed != null ? `Rp${fixed.toLocaleString('id-ID')}` : `${commissionPercent(affiliate, program)}%`;
 };
 export const commissionFor = (amount, percent) => Math.max(0, Math.round((Number(amount) || 0) * (Number(percent) || 0) / 100));

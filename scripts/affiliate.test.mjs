@@ -8,7 +8,7 @@ import {
 
 test('pengaturan program: kosong → bawaan, angka di luar batas ditolak', () => {
   assert.deepEqual(validateAffiliateProgram('').value, AFFILIATE_DEFAULTS);
-  assert.deepEqual(validateAffiliateProgram({ open: false, percent: '20', discount: '15400' }).value, { open: false, percent: 20, discount: 15000 });
+  assert.deepEqual(validateAffiliateProgram({ open: false, percent: '20', discount: '15400' }).value, { open: false, percent: 20, discount: 15000, amount: 0 });
   assert.ok(validateAffiliateProgram({ percent: 0 }).error);
   assert.ok(validateAffiliateProgram({ percent: 41 }).error);
   assert.ok(validateAffiliateProgram({ percent: 10, discount: 60000 }).error);
@@ -66,7 +66,7 @@ test('ringkasan penjualan mitra', () => {
 });
 
 test('mitra khusus: komisi tetap rupiah dan potongan pembeli sendiri, kosong = ikut program', async () => {
-  const { affiliateDiscount, fixedCommission, commissionLabel, affiliatePrice } = await import('../api/_lib/affiliates.js');
+  const { affiliateDiscount, fixedCommission, commissionLabel, affiliatePrice, validateAffiliateProgram } = await import('../api/_lib/affiliates.js');
   const program = { open: true, percent: 15, discount: 10000 };
   const fairuz = { slug: 'fairuz', commission_percent: null, commission_amount: 20000, buyer_discount: 30000 };
   const biasa = { slug: 'ahmad', commission_percent: null, commission_amount: null, buyer_discount: null };
@@ -75,7 +75,11 @@ test('mitra khusus: komisi tetap rupiah dan potongan pembeli sendiri, kosong = i
   assert.equal(commissionLabel(fairuz, program), 'Rp20.000');
   assert.equal(affiliateDiscount(biasa, program), 10000);
   assert.equal(fixedCommission(biasa), null);
+  assert.equal(fixedCommission(biasa, { ...program, amount: 20000 }), 20000);
   assert.equal(commissionLabel(biasa, program), '15%');
+  assert.equal(fixedCommission({ ...biasa, commission_percent: 25 }, { ...program, amount: 20000 }), null);
+  assert.equal(validateAffiliateProgram({ percent: 15, discount: 30000, amount: 20000 }).value.amount, 20000);
+  assert.ok(validateAffiliateProgram({ percent: 15, amount: 300000 }).error);
   // Potongan 0 yang diatur sengaja tetap 0, bukan bawaan program.
   assert.equal(affiliateDiscount({ ...biasa, buyer_discount: 0 }, program), 0);
 });

@@ -397,7 +397,7 @@ async function handleCheckout(req, user, res) {
     imtihanAmount: usePartner ? partner.price : (Number.isFinite(best) ? best : undefined),
     partnerSlug: usePartner ? partner.slug : undefined,
     // Tagihan lewat tautan kekeluargaan tidak diberi komisi mitra (bagiannya sudah untuk kas kekeluargaan).
-    affiliate: affiliate && !usePartner ? { slug: affiliate.slug, percent: commissionPercent(affiliate, program), fixed: fixedCommission(affiliate) } : undefined,
+    affiliate: affiliate && !usePartner ? { slug: affiliate.slug, percent: commissionPercent(affiliate, program), fixed: isImtihan ? fixedCommission(affiliate, program) : null } : undefined,
   });
   if (!result.ok) return res.status(200).json(result);
   return res.status(200).json({ ok: true, checkout: publicCheckout(result.checkout) });
@@ -604,7 +604,7 @@ async function handleAffiliateInfo(req, res) {
   const affiliate = program.open && slug ? await getApprovedAffiliate(slug).catch(() => null) : null;
   return res.status(200).json({
     ok: true, affiliate: publicAffiliate(affiliate, program),
-    program: { open: program.open, percent: program.percent, discount: program.discount },
+    program: { open: program.open, percent: program.percent, discount: program.discount, amount: program.amount },
   });
 }
 
@@ -634,7 +634,7 @@ async function handleAffiliateMe(user, res) {
   const stats = affiliate?.status === 'approved' || affiliate?.status === 'suspended' ? await affiliateStats(affiliate.slug) : null;
   return res.status(200).json({
     ok: true,
-    program: { open: program.open, percent: program.percent, discount: program.discount },
+    program: { open: program.open, percent: program.percent, discount: program.discount, amount: program.amount },
     affiliate: affiliate ? { ...affiliate, percent: commissionPercent(affiliate, program), commission: commissionLabel(affiliate, program), discount: affiliateDiscount(affiliate, program) } : null,
     stats,
     suggestedName: member.name || user.name || '',
