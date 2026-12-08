@@ -329,7 +329,7 @@ const streamOnce = async ({ system, messages, maxTokens = 2000, temperature = 0.
   }
 };
 
-const parseJsonReply = (text) => {
+export const parseJsonReply = (text) => {
   const cleaned = text.replace(/^\s*```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
   const start = cleaned.search(/[[{]/);
   return JSON.parse(start > 0 ? cleaned.slice(start) : cleaned);
