@@ -19,6 +19,8 @@ const learnerPayload = (profile = window.getProfile?.()) => {
     examWindow: window.currentExamWindow?.(profile) || null,
     struggles: profile.struggle || [],
     madzhab: profile.madzhab || null,
+    school: profile.school || 'azhar',
+    country: profile.country || null,
     cognitive: profile.cognitive?.scores || null,
   };
 };

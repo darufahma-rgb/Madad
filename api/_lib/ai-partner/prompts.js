@@ -139,6 +139,14 @@ export const learnerContext = (learner, { material = true } = {}) => {
   if (!learner || typeof learner !== 'object') return '';
   const lines = [];
   const jenjang = [clip(learner.level), clip(learner.faculty), clip(learner.major)].filter(Boolean).join(', ');
+  // Pelajar di luar Al-Azhar: jangan menganggap mereka mahasiswa Azhar (contoh imtihan, duktur, muqarrar Azhar).
+  const SCHOOL_NOTE = {
+    kampus_luar: 'Pelajar ini kuliah di kampus Islam di luar Mesir (bukan Al-Azhar). Jangan menganggapnya mahasiswa Al-Azhar; sebut "dosen" dan "ujian", bukan "duktur" dan "imtihan Azhar".',
+    kampus_id: 'Pelajar ini kuliah di kampus Islam di Indonesia (bukan Al-Azhar). Jangan menganggapnya mahasiswa Al-Azhar; sebut "dosen" dan "ujian", bukan "duktur" dan "imtihan Azhar".',
+    pesantren: 'Pelajar ini santri pesantren/madrasah (bukan Al-Azhar). Pakai istilah dan contoh yang dekat dengan pesantren (ustadz, kitab kuning, ujian pondok).',
+    umum: 'Pelajar ini belajar mandiri/umum, bukan mahasiswa Al-Azhar. Jelaskan dengan bahasa yang ramah pemula dan hindari istilah khas kampus Azhar.',
+  };
+  if (SCHOOL_NOTE[learner.school]) lines.push(SCHOOL_NOTE[learner.school]);
   if (jenjang) lines.push(`Jenjang: ${jenjang}. Sesuaikan kedalaman dan istilah dengan jenjang ini.`);
   const styles = (Array.isArray(learner.styles) ? learner.styles : []).filter(s => STYLE_RULES[s]).slice(0, 6);
   if (styles.length) lines.push('Gaya belajar:\n' + styles.map(s => `  - ${STYLE_RULES[s]}`).join('\n'));

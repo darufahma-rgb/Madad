@@ -68,3 +68,10 @@ test('laporan syafawi dirapikan: angka dijepit, predikat Azhar dari skor', async
   assert.equal(cleanSyafawiReport({ skor: 60, taqdir: 'x', per_soal: [{ soal: 'a' }] }).taqdir, 'مقبول');
   assert.equal(cleanSyafawiReport({ skor: 50, per_soal: [] }), null);
 });
+
+test('profil pelajar: non-Azhar tidak dianggap mahasiswa Azhar', async () => {
+  const { learnerContext } = await import('../api/_lib/ai-partner/prompts.js');
+  assert.match(learnerContext({ school: 'kampus_id' }), /bukan Al-Azhar/);
+  assert.match(learnerContext({ school: 'pesantren' }), /pesantren/);
+  assert.equal(learnerContext({ school: 'azhar' }), '');
+});

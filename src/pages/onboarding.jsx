@@ -126,6 +126,22 @@ const S2SetupStep = ({ profile, onSave }) => {
 
 // Onboarding pertama kali cukup yang penting untuk menyesuaikan maddah & AI; sisanya bisa diisi
 // belakangan lewat "Ubah Profil" (mode edit tetap menanyakan semuanya).
+// Tempat belajar & negara asal: Talqeeh mulai dipakai di luar Al-Azhar. Pertanyaan khusus Al-Azhar (tingkat, Banin/Banat,
+// fakultas, jurusan, Darul Lughah, Ma'had) hanya untuk yang memilih Al-Azhar. Profil lama tanpa "school" dianggap Al-Azhar.
+const SCHOOLS = [
+  { id: "azhar",        label: "Al-Azhar, Mesir",              desc: "Kuliah, Ma'had Al-Azhar, atau Darul Lughah", emoji: "🕌" },
+  { id: "kampus_luar",  label: "Kampus Islam di luar negeri",  desc: "Madinah, Yaman, Sudan, Maroko, Turki, Malaysia, dll.", emoji: "🌍" },
+  { id: "kampus_id",    label: "Kampus Islam di Indonesia",    desc: "UIN, IAIN, STAI, LIPIA, Ma'had Aly, dll.", emoji: "🎓" },
+  { id: "pesantren",    label: "Pesantren / madrasah",         desc: "Pondok, madrasah aliyah, atau ma'had", emoji: "📚" },
+  { id: "umum",         label: "Belajar mandiri / umum",       desc: "Kajian, ngaji online, atau belajar sendiri", emoji: "✨" },
+];
+const COUNTRIES = [
+  { id: "ID", label: "Indonesia", emoji: "🇮🇩" }, { id: "MY", label: "Malaysia", emoji: "🇲🇾" }, { id: "BN", label: "Brunei", emoji: "🇧🇳" },
+  { id: "SG", label: "Singapura", emoji: "🇸🇬" }, { id: "TH", label: "Thailand", emoji: "🇹🇭" }, { id: "PH", label: "Filipina", emoji: "🇵🇭" },
+  { id: "other", label: "Negara lain", emoji: "🌐" },
+];
+const isAzharStudent = (d) => !d?.school || d.school === "azhar";
+
 const FIRST_RUN_SKIP = ["intro", "struggle", "mahad_struggle", "learningStyle", "examWindow"];
 const UPGRADE_OFFER_KEY = "talqeeh_upgrade_offer_pending";
 
@@ -143,6 +159,7 @@ const OnboardingPage = ({ overlay = false }) => {
       struggle: [], learningStyle: [], s2Maddah: null,
       mahad_struggle: [],
       arabicLevel: null, studyGoal: null, examWindow: null, madzhab: null,
+      school: null, country: null,
     };
     if (profile?.onboarded) {
       return {
@@ -160,6 +177,8 @@ const OnboardingPage = ({ overlay = false }) => {
         studyGoal: profile.studyGoal ?? null,
         examWindow: currentExamWindow(profile),
         madzhab: profile.madzhab ?? null,
+        school: profile.school ?? "azhar",
+        country: profile.country ?? null,
       };
     }
     return base;
@@ -174,7 +193,24 @@ const OnboardingPage = ({ overlay = false }) => {
   const QUESTIONS = [
     { key: "intro", kind: "intro" },
     {
+      key: "school",
+      title: "Kamu belajar di mana sekarang?",
+      hint: "Supaya materi, istilah, dan contoh dari AI pas dengan tempat belajarmu",
+      options: SCHOOLS,
+      multi: false,
+      iconType: "emoji",
+    },
+    {
+      key: "country",
+      title: "Kamu berasal dari negara mana?",
+      hint: "Membantu kami menyiapkan Talqeeh untuk pelajar di negaramu",
+      options: COUNTRIES,
+      multi: false,
+      iconType: "emoji",
+    },
+    {
       key: "level",
+      conditional: (d) => isAzharStudent(d),
       title: "Kamu di tingkat apa sekarang?",
       hint: "Pilih tingkat atau jenjangmu saat ini",
       optionsFn: (d, mj) => {
@@ -223,7 +259,7 @@ const OnboardingPage = ({ overlay = false }) => {
       ],
       multi: false,
       iconType: "arabic",
-      conditional: (d) => !isMahadLevel(d.level) && d.level !== "mustawa",
+      conditional: (d) => isAzharStudent(d) && !isMahadLevel(d.level) && d.level !== "mustawa",
     },
     {
       key: "faculty",
@@ -237,7 +273,7 @@ const OnboardingPage = ({ overlay = false }) => {
       },
       multi: false,
       iconType: "arabic",
-      conditional: (d) => !isMahadLevel(d.level) && d.level !== "mustawa",
+      conditional: (d) => isAzharStudent(d) && !isMahadLevel(d.level) && d.level !== "mustawa",
     },
     {
       key: "dlMustawa",
@@ -254,7 +290,7 @@ const OnboardingPage = ({ overlay = false }) => {
       ],
       multi: false,
       iconType: "arabic",
-      conditional: (d) => d.level === "mustawa",
+      conditional: (d) => isAzharStudent(d) && d.level === "mustawa",
     },
     {
       key: "major",
@@ -264,6 +300,7 @@ const OnboardingPage = ({ overlay = false }) => {
       multi: false,
       iconType: "arabic",
       conditional: (d) => {
+        if (!isAzharStudent(d)) return false;
         if (d.level === "mustawa") return false;
         if (isMahadLevel(d.level)) return false;
         if (d.level === "s2_kuliyyat" || d.level === "s2_dirasat") return false;
@@ -276,7 +313,7 @@ const OnboardingPage = ({ overlay = false }) => {
     {
       key: "s2_setup",
       kind: "s2_setup",
-      conditional: (d) => d.level === "s2_kuliyyat" || d.level === "s2_dirasat",
+      conditional: (d) => isAzharStudent(d) && (d.level === "s2_kuliyyat" || d.level === "s2_dirasat"),
     },
     {
       key: "mahad_struggle",
@@ -285,7 +322,7 @@ const OnboardingPage = ({ overlay = false }) => {
       optionsFn: (d) => getMahadStruggles(d.level),
       multi: true,
       iconType: "lucide",
-      conditional: (d) => isMahadLevel(d.level),
+      conditional: (d) => isAzharStudent(d) && isMahadLevel(d.level),
     },
     {
       key: "struggle",
@@ -400,6 +437,10 @@ const OnboardingPage = ({ overlay = false }) => {
         mahad_jurusan: null,
         mahad_struggle: [],
       }));
+    } else if (cur.key === "school") {
+      setMahadJenjang(null);
+      setData(d => (id === "azhar" ? { ...d, school: id }
+        : { ...d, school: id, level: null, gender: null, faculty: null, major: null, dlMustawa: null, s2Maddah: null, mahad_struggle: [] }));
     } else if (cur.key === "gender") {
       setData(d => ({ ...d, gender: id, faculty: null, major: null }));
     } else if (cur.key === "faculty") {
@@ -767,3 +808,5 @@ const QuestionStep = ({ question, options, value, onPick, mahadJenjang, onClearJ
 window.OnboardingPage = OnboardingPage;
 window.UpgradeOfferModal = UpgradeOfferModal;
 window.readUpgradeOffer = readUpgradeOffer;
+
+Object.assign(window, { SCHOOLS, COUNTRIES });
