@@ -11,7 +11,7 @@ import {
 } from './_lib/payments.js';
 import {
   readAffiliateProgram, resolveMemberAffiliate, getApprovedAffiliate, getAffiliateByMember, affiliatePrice, affiliateDiscount, commissionAmount, commissionLabel,
-  validateApplication, isSlugTaken, affiliateStats, AFFILIATE_FIELDS,
+  validateApplication, isSlugTaken, cleanSlug, affiliateStats, AFFILIATE_FIELDS,
 } from './_lib/affiliates.js';
 import { WELCOME_OFFER, getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink, logCouponAttempt, COUPON_PROMPT } from './_lib/offer.js';
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
@@ -183,6 +183,45 @@ function handleKuponPage(req, res) {
 <meta http-equiv="refresh" content="0;url=${esc(target)}">
 </head><body style="background:#0c0c0c;color:#eee;font-family:system-ui,sans-serif;text-align:center;padding:40px">
 <p>Membuka halaman klaim diskon… <a href="${esc(target)}" style="color:#3ecf8e">Klik di sini kalau tidak terbuka.</a></p>
+<script>location.replace(${JSON.stringify(target)});</script>
+</body></html>`);
+}
+
+/* Pratinjau tautan mitra (talqeeh.id/ajak/<kode>): judul & gambar menyebut harga khusus dan nama mitranya, lalu
+   pengunjung diteruskan ke /#/gabung?ref=<kode> (alur penandaan mitra yang sudah ada). Hash tidak dibaca WhatsApp,
+   jadi tautan lama /#/gabung?ref=… hanya menampilkan pratinjau umum Talqeeh. */
+async function handleMitraPage(req, res) {
+  const slug = cleanSlug(req.query?.s);
+  const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
+  const [program, base] = await Promise.all([readAffiliateProgram().catch(() => null), imtihanPrice().catch(() => 199000)]);
+  const affiliate = program?.open && slug ? await getApprovedAffiliate(slug).catch(() => null) : null;
+  const target = affiliate ? `/#/gabung?ref=${encodeURIComponent(affiliate.slug)}` : '/';
+  const discount = affiliate ? affiliateDiscount(affiliate, program) : 0;
+  const price = affiliatePrice(base, discount);
+  const from = affiliate?.name ? ` dari ${String(affiliate.name).trim().slice(0, 40)}` : '';
+  const title = discount > 0
+    ? `🎁 Undangan${from}: Paket Imtihan Talqeeh jadi ${rp(price)}`
+    : `Undangan belajar${from} di Talqeeh`;
+  const desc = discount > 0
+    ? `Hemat ${rp(discount)} (normal ${rp(base)}) khusus lewat link ini. Klik, masuk dengan Google, harga khusus langsung aktif. AI Partner untuk ringkasan, talkhis, flashcard, kuis, i'rab, dan latihan syafawi dari diktatmu sendiri.`
+    : `AI Partner untuk ringkasan, talkhis, flashcard, kuis, i'rab, dan latihan syafawi dari diktatmu sendiri. Klik untuk bergabung.`;
+  // Gambar berangka hanya bila angkanya cocok (199rb → 169rb); selain itu logo, supaya pratinjau tidak menyebut harga keliru.
+  const img = base === 199000 && discount === 30000 ? 'https://talqeeh.id/assets/og-mitra.jpg' : 'https://talqeeh.id/assets/talqeeh-logo.png';
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.status(200).send(`<!doctype html><html lang="id"><head><meta charset="utf-8">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Talqeeh">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${img}">
+${img.endsWith('.jpg') ? '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">\n<meta name="twitter:card" content="summary_large_image">' : ''}
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0;url=${esc(target)}">
+</head><body style="background:#0c0c0c;color:#eee;font-family:system-ui,sans-serif;text-align:center;padding:40px">
+<p>Membuka Talqeeh… <a href="${esc(target)}" style="color:#3ecf8e">Klik di sini kalau tidak terbuka.</a></p>
 <script>location.replace(${JSON.stringify(target)});</script>
 </body></html>`);
 }
@@ -723,6 +762,8 @@ export default async function handler(req, res) {
   if (action === 'unsubscribe') return await handleUnsubscribe(req, res);
   // Tautan kupon (talqeeh.id/kupon/<kode>.<token>): halaman pratinjau WhatsApp/Telegram yang menyebut diskonnya, lalu ke halaman klaim.
   if (action === 'kupon-page') return handleKuponPage(req, res);
+  // Tautan mitra (talqeeh.id/ajak/<kode>): pratinjau yang menyebut harga khusus, lalu ke #/gabung?ref=<kode>.
+  if (action === 'mitra-page') return await handleMitraPage(req, res).catch(() => res.redirect(302, '/'));
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return; }
 
   try {
