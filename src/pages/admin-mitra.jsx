@@ -34,12 +34,12 @@ const MiniInput = ({ label, value, onChange, hint, mono }) => (
 
 const ProgramCard = ({ program, onSaved }) => {
   const toast = useToast();
-  const [form, setForm] = useState({ open: program.open, percent: String(program.percent), discount: String(program.discount) });
+  const [form, setForm] = useState({ open: program.open, amount: String(program.amount), discount: String(program.discount) });
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
     try {
-      await mitraAdminCall('save-settings', { row: { affiliateProgram: { open: form.open, percent: form.percent, discount: form.discount } } });
+      await mitraAdminCall('save-settings', { row: { affiliateProgram: { open: form.open, amount: form.amount, discount: form.discount } } });
       toast.push('Pengaturan mitra disimpan.');
       onSaved();
     } catch (e) {
@@ -49,26 +49,27 @@ const ProgramCard = ({ program, onSaved }) => {
     }
   };
   const example = Math.max(0, (window.IMTIHAN_PRICE_IDR || 199000) - (Number(form.discount) || 0));
+  const exampleFee = Math.min(example, Number(form.amount) || 0);
   return (
     <div className="card-glass p-5 space-y-4">
       <div>
         <div className="text-xs uppercase tracking-wider text-gold-400 mb-1">Program Mitra</div>
         <p className="text-[11px] text-ink-soft leading-relaxed">
           Mitra daftar di <span className="font-mono">#/mitra</span>, kamu setujui di bawah, lalu mereka membagikan <span className="font-mono">#/gabung?ref=kode</span>.
-          Komisi dicatat per tagihan Paket Imtihan (dan, di model token, paket token utama yang dibeli akun baru — tanpa potongan harga; tambahan token tidak dihitung) saat tagihan dibuat; tagihan lewat tautan kekeluargaan tidak diberi komisi mitra.
+          Komisi rupiah tetap dicatat per tagihan Paket Imtihan saat tagihan dibuat; paket token tidak diberi komisi, dan tagihan lewat tautan kekeluargaan juga tidak.
           Butuh <span className="font-mono">migrations/mitra.sql</span> sekali di Supabase.
         </p>
       </div>
       <div className="grid sm:grid-cols-3 gap-3 items-end">
-        <MiniInput label="Komisi bawaan (%)" value={form.percent} mono onChange={v => setForm(f => ({ ...f, percent: v.replace(/\D/g, '') }))} hint="1–40. Bisa diganti per mitra."/>
-        <MiniInput label="Potongan untuk pembeli (Rp)" value={form.discount} mono onChange={v => setForm(f => ({ ...f, discount: v.replace(/\D/g, '') }))} hint="0–50.000, dibulatkan ke ribuan."/>
+        <MiniInput label="Komisi mitra per penjualan (Rp)" value={form.amount} mono onChange={v => setForm(f => ({ ...f, amount: v.replace(/\D/g, '') }))} hint="1.000–100.000. Bisa diganti per mitra."/>
+        <MiniInput label="Potongan untuk pembeli (Rp)" value={form.discount} mono onChange={v => setForm(f => ({ ...f, discount: v.replace(/\D/g, '') }))} hint="0–100.000, dibulatkan ke ribuan."/>
         <label className="flex items-center gap-2 text-sm text-ink pb-2">
           <input type="checkbox" checked={form.open} onChange={e => setForm(f => ({ ...f, open: e.target.checked }))}/>
           Program dibuka
         </label>
       </div>
       <p className="text-[11px] text-ink-muted">
-        Contoh harga normal: pembeli bayar {formatRupiah(example)}, komisi mitra {formatRupiah(Math.round(example * (Number(form.percent) || 0) / 100))}.
+        Contoh Paket Imtihan: pembeli bayar {formatRupiah(example)}, komisi mitra {formatRupiah(exampleFee)}, masuk ke kamu {formatRupiah(example - exampleFee)} (sebelum potongan Mayar).
         Saat ditutup, pendaftaran baru, potongan, dan komisi baru berhenti; komisi yang sudah tercatat tetap ada.
       </p>
       <button onClick={save} disabled={busy} className={`btn btn-primary text-sm px-5 py-2 ${busy ? 'opacity-60' : ''}`}>{busy ? 'Menyimpan…' : 'Simpan pengaturan'}</button>
@@ -76,10 +77,12 @@ const ProgramCard = ({ program, onSaved }) => {
   );
 };
 
+const linkFor = (slug) => `${window.location.origin}/#/gabung?ref=${slug}`;
+
 const AffiliateRow = ({ a, onChanged }) => {
   const toast = useToast();
   const [open, setOpen] = useState(a.status === 'pending');
-  const [edit, setEdit] = useState({ commission_percent: a.commission_percent == null ? '' : String(a.commission_percent), admin_note: a.admin_note || '', slug: a.slug });
+  const [edit, setEdit] = useState({ commission_amount: a.commission_amount == null ? '' : String(a.commission_amount), buyer_discount: a.buyer_discount == null ? '' : String(a.buyer_discount), admin_note: a.admin_note || '', slug: a.slug });
   const [busy, setBusy] = useState('');
   const run = async (key, fn, done) => {
     setBusy(key);
@@ -94,7 +97,8 @@ const AffiliateRow = ({ a, onChanged }) => {
   };
   const saveEdit = () => {
     const row = {};
-    if (edit.commission_percent !== (a.commission_percent == null ? '' : String(a.commission_percent))) row.commission_percent = edit.commission_percent;
+    if (edit.commission_amount !== (a.commission_amount == null ? '' : String(a.commission_amount))) row.commission_amount = edit.commission_amount;
+    if (edit.buyer_discount !== (a.buyer_discount == null ? '' : String(a.buyer_discount))) row.buyer_discount = edit.buyer_discount;
     if (edit.admin_note !== (a.admin_note || '')) row.admin_note = edit.admin_note;
     if (edit.slug !== a.slug) {
       if (!window.confirm(`Ganti kode tautan "${a.slug}" → "${edit.slug}"? Tautan lama berhenti berlaku; akun & komisi lama ikut pindah.`)) return;
@@ -102,6 +106,16 @@ const AffiliateRow = ({ a, onChanged }) => {
     }
     if (!Object.keys(row).length) return;
     run('edit', () => mitraAdminCall('affiliate-update', { code: a.member_code, row }), 'Data mitra disimpan.');
+  };
+  // Tautan ajakan mitra (sama dengan yang tampil di dasbor mitra), untuk dikirim admin ke mitranya.
+  const [copied, setCopied] = useState(false);
+  const copyLink = async () => {
+    const link = linkFor(a.slug);
+    try { await navigator.clipboard.writeText(link); }
+    catch { window.prompt('Salin tautan ini:', link); return; }
+    setCopied(true);
+    toast.push('Tautan mitra disalin.');
+    setTimeout(() => setCopied(false), 2000);
   };
   const [label, tone] = STATUS_LABEL[a.status] || STATUS_LABEL.pending;
   const wa = String(a.whatsapp || '').replace(/\D/g, '');
@@ -114,9 +128,15 @@ const AffiliateRow = ({ a, onChanged }) => {
             <span className={`text-[11px] px-2 py-0.5 rounded-full border ${tone}`}>{label}</span>
             <span className="font-mono text-xs text-ink-muted">{a.slug}</span>
           </div>
-          <div className="text-[11px] text-ink-soft mt-0.5">{a.member_code} · daftar {new Date(a.created_at).toLocaleDateString('id-ID')} · komisi {a.percent}%</div>
+          <div className="text-[11px] text-ink-soft mt-0.5">{a.member_code} · daftar {new Date(a.created_at).toLocaleDateString('id-ID')} · komisi {a.commission}{a.discount != null ? ` · pembeli hemat ${formatRupiah(a.discount)}` : ''}</div>
         </button>
-        <div className="flex gap-4 text-xs text-ink-muted tabular-nums">
+        <div className="flex items-center gap-4 text-xs text-ink-muted tabular-nums flex-wrap">
+          {a.status === 'approved' && (
+            <button type="button" onClick={copyLink} data-copy-link={a.slug} title={linkFor(a.slug)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-emerald-400/30 text-emerald-200 hover:bg-emerald-500/10">
+              <Icon name={copied ? 'check' : 'copy'} className="w-3.5 h-3.5"/>{copied ? 'Tersalin' : 'Salin tautan'}
+            </button>
+          )}
           <span><b className="text-ink">{a.signups}</b> akun</span>
           <span><b className="text-ink">{a.sold}</b> terjual</span>
           <span>belum dibayar <b className="text-gold-200">{formatRupiah(a.unpaid)}</b></span>
@@ -138,7 +158,8 @@ const AffiliateRow = ({ a, onChanged }) => {
             {a.unpaid > 0 && <button onClick={payout} disabled={!!busy} className="btn btn-gold text-xs px-3 py-1.5">Tandai {formatRupiah(a.unpaid)} sudah ditransfer</button>}
           </div>
           <div className="grid sm:grid-cols-3 gap-3">
-            <MiniInput label="Komisi khusus (%)" value={edit.commission_percent} mono onChange={v => setEdit(e => ({ ...e, commission_percent: v.replace(/\D/g, '') }))} hint="Kosong = bawaan program."/>
+            <MiniInput label="Komisi khusus per penjualan (Rp)" value={edit.commission_amount} mono onChange={v => setEdit(e => ({ ...e, commission_amount: v.replace(/\D/g, '') }))} hint="Kosong = bawaan program."/>
+            <MiniInput label="Potongan khusus pembeli (Rp)" value={edit.buyer_discount} mono onChange={v => setEdit(e => ({ ...e, buyer_discount: v.replace(/\D/g, '') }))} hint="Mis. 30000 (199rb → 169rb). Kosong = bawaan program."/>
             <MiniInput label="Kode tautan" value={edit.slug} mono onChange={v => setEdit(e => ({ ...e, slug: v.toLowerCase().replace(/[^a-z0-9-]/g, '') }))}/>
             <MiniInput label="Catatan untuk mitra" value={edit.admin_note} onChange={v => setEdit(e => ({ ...e, admin_note: v }))} hint="Tampil di dasbor mitra saat ditolak/nonaktif."/>
           </div>

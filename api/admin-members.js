@@ -20,7 +20,7 @@ import { parseTokenConfig, clearTokenCache, tokensOn, grantTokens, getTokenConfi
 import { QUOTA_KINDS, parseQuotaOverrides, MAX_LIVE_DAILY } from './_lib/ai-partner/limits.js';
 import { handleEmailAdmin } from './_lib/email.js';
 import { previewReminders, sendReminders } from './_lib/checkout-reminder.js';
-import { validateAffiliateProgram, readAffiliateProgram, slugAllowed, cleanSlug, summarizeSales, AFFILIATE_FIELDS } from './_lib/affiliates.js';
+import { validateAffiliateProgram, readAffiliateProgram, slugAllowed, cleanSlug, summarizeSales, AFFILIATE_FIELDS, AFFILIATE_FIELDS_BASE, commissionLabel, affiliateDiscount, commissionAmount } from './_lib/affiliates.js';
 
 const AFFILIATE_STATUSES = ['pending', 'approved', 'rejected', 'suspended'];
 const AFFILIATE_MIGRATION_ERROR = 'Program Mitra belum siap. Jalankan migrations/mitra.sql di Supabase SQL Editor.';
@@ -452,7 +452,9 @@ export default async function handler(req, res) {
       }) };
     } else if (action === 'affiliate-list') {
       // Semua mitra + ringkasan per mitra: akun yang diajak, penjualan lunas, komisi (sudah/belum dibayar).
-      const list = await sbRequest(supabaseUrl, serviceKey, 'GET', `affiliates?select=${AFFILIATE_FIELDS}&order=created_at.desc&limit=1000`);
+      let list = await sbRequest(supabaseUrl, serviceKey, 'GET', `affiliates?select=${AFFILIATE_FIELDS}&order=created_at.desc&limit=1000`);
+      // Kolom khusus per mitra (migrations/mitra_custom.sql) belum ada → tetap tampilkan dengan kolom lama.
+      if (list.status === 400) list = await sbRequest(supabaseUrl, serviceKey, 'GET', `affiliates?select=${AFFILIATE_FIELDS_BASE}&order=created_at.desc&limit=1000`);
       if (list.status >= 400) { res.status(400).json({ ok: false, error: AFFILIATE_MIGRATION_ERROR }); return; }
       const [tagged, sold, program] = await Promise.all([
         sbRequest(supabaseUrl, serviceKey, 'GET', 'members?affiliate_slug=not.is.null&select=affiliate_slug&limit=10000'),
@@ -467,7 +469,7 @@ export default async function handler(req, res) {
         program,
         affiliates: (Array.isArray(list.data) ? list.data : []).map(a => {
           const s = summarizeSales(signups[a.slug] || 0, salesBySlug[a.slug] || []);
-          return { ...a, percent: a.commission_percent || program.percent, signups: s.signups, sold: s.sold, gross: (salesBySlug[a.slug] || []).reduce((n, r) => n + (Number(r.amount) || 0), 0), earned: s.earned, paid: s.paid, unpaid: s.unpaid };
+          return { ...a, amount: commissionAmount(a, program), commission: commissionLabel(a, program), discount: affiliateDiscount(a, program), signups: s.signups, sold: s.sold, gross: (salesBySlug[a.slug] || []).reduce((n, r) => n + (Number(r.amount) || 0), 0), earned: s.earned, paid: s.paid, unpaid: s.unpaid };
         }),
       } };
     } else if (action === 'affiliate-update') {
@@ -480,10 +482,12 @@ export default async function handler(req, res) {
         patch.status = row.status;
         if (row.status === 'approved') patch.approved_at = new Date().toISOString();
       }
-      if (row?.commission_percent !== undefined) {
-        const p = row.commission_percent === '' || row.commission_percent == null ? null : Number(row.commission_percent);
-        if (p !== null && !(Number.isInteger(p) && p >= 1 && p <= 50)) { res.status(400).json({ ok: false, error: 'Komisi khusus harus 1–50 persen, atau kosong untuk bawaan' }); return; }
-        patch.commission_percent = p;
+      // Komisi tetap (rupiah) & potongan khusus pembeli per mitra; kosong = ikut program (migrations/mitra_custom.sql).
+      for (const [key, max, label] of [['commission_amount', 100000, 'Komisi'], ['buyer_discount', 100000, 'Potongan pembeli']]) {
+        if (row?.[key] === undefined) continue;
+        const v = row[key] === '' || row[key] == null ? null : Number(row[key]);
+        if (v !== null && !(Number.isInteger(v) && v >= 0 && v <= max)) { res.status(400).json({ ok: false, error: `${label} harus 0–${max.toLocaleString('id-ID')} rupiah, atau kosong untuk bawaan` }); return; }
+        patch[key] = v;
       }
       if (row?.admin_note !== undefined) patch.admin_note = String(row.admin_note || '').trim().slice(0, 300) || null;
       if (row?.slug !== undefined) {
@@ -495,7 +499,8 @@ export default async function handler(req, res) {
       if (!Object.keys(patch).length) { res.status(400).json({ ok: false, error: 'Tidak ada yang diubah' }); return; }
       const before = patch.slug ? await sbRequest(supabaseUrl, serviceKey, 'GET', `affiliates?member_code=eq.${encodeURIComponent(one)}&select=slug&limit=1`) : null;
       const oldSlug = Array.isArray(before?.data) ? before.data[0]?.slug : null;
-      result = await sbRequest(supabaseUrl, serviceKey, 'PATCH', `affiliates?member_code=eq.${encodeURIComponent(one)}&select=${AFFILIATE_FIELDS}`, patch);
+      result = await sbRequest(supabaseUrl, serviceKey, 'PATCH', `affiliates?member_code=eq.${encodeURIComponent(one)}&select=${AFFILIATE_FIELDS_BASE}`, patch);
+      if (result.status === 400 && ('commission_amount' in patch || 'buyer_discount' in patch)) { res.status(400).json({ ok: false, error: 'Kolom komisi tetap/potongan khusus belum ada. Jalankan migrations/mitra_custom.sql di Supabase.' }); return; }
       if (result.status === 409) { res.status(400).json({ ok: false, error: 'Kode tautan itu sudah dipakai mitra lain' }); return; }
       if (result.status < 400 && !(Array.isArray(result.data) && result.data[0])) { res.status(404).json({ ok: false, error: 'Mitra tidak ditemukan' }); return; }
       // Kode tautan diganti: akun yang diajak & komisinya ikut pindah ke kode baru (tautan lama berhenti berlaku).

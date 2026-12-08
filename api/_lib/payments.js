@@ -209,7 +209,7 @@ export function checkoutBlockReason(plan, member) {
 }
 
 // partnerSlug: tagihan dicatat ke tautan kerja sama itu (dasar hitungan kas kekeluargaan). imtihanAmount sudah harga tautannya.
-// affiliate: { slug, percent } dari Program Mitra (api/_lib/affiliates.js); komisinya dihitung dari harga yang ditagih.
+// affiliate: { slug, amount } dari Program Mitra (api/_lib/affiliates.js); komisinya dihitung dari harga yang ditagih.
 export async function createCheckout({ user, member, plan, appOrigin, imtihanAmount, seats, partnerSlug, affiliate, pack }) {
   const [prices, rombongan] = await Promise.all([getPrices(), plan === 'rombongan' ? rombonganSize(seats) : null]);
   // pack: { id, tokens, price } untuk plan 'token' (sudah divalidasi pemanggil dari setting aiTokens).
@@ -227,7 +227,8 @@ export async function createCheckout({ user, member, plan, appOrigin, imtihanAmo
   );
   if (pending[0]?.link) return { ok: true, checkout: pending[0], reused: true };
   const affiliateFields = affiliate
-    ? { affiliate_slug: affiliate.slug, affiliate_commission: Math.max(0, Math.round(amount * affiliate.percent / 100)) }
+    // Komisi rupiah tetap per penjualan, tidak pernah melebihi harga yang ditagih.
+    ? { affiliate_slug: affiliate.slug, affiliate_commission: Math.max(0, Math.min(amount, Number(affiliate.amount) || 0)) }
     : {};
 
   const { url, h } = sb();

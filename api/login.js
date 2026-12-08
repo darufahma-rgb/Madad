@@ -10,7 +10,7 @@ import {
   listGroupCodes, redeemGroupCode, claimClassTrial, imtihanPrice, isTalkhisAddon, runningImtihan,
 } from './_lib/payments.js';
 import {
-  readAffiliateProgram, resolveMemberAffiliate, getApprovedAffiliate, getAffiliateByMember, affiliatePrice, commissionPercent,
+  readAffiliateProgram, resolveMemberAffiliate, getApprovedAffiliate, getAffiliateByMember, affiliatePrice, affiliateDiscount, commissionAmount, commissionLabel,
   validateApplication, isSlugTaken, affiliateStats, AFFILIATE_FIELDS,
 } from './_lib/affiliates.js';
 import { WELCOME_OFFER, getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink, logCouponAttempt, COUPON_PROMPT } from './_lib/offer.js';
@@ -351,7 +351,7 @@ async function handleCheckout(req, user, res) {
   // Model token: yang dijual Library, paket token, dan Paket Imtihan/Rombongan (= paket token besar). Paket lama ditutup.
   const tokenModel = await tokensOn();
   if (tokenModel && TOKEN_MODE_CLOSED_PLANS.includes(plan)) return res.status(200).json({ ok: false, status: 'plan_closed' });
-  let pack = null, packIsAddon = false;
+  let pack = null;
   if (plan === 'token') {
     if (!tokenModel) return res.status(400).json({ ok: false, status: 'invalid_plan' });
     const cfg = await getTokenConfig();
@@ -361,17 +361,14 @@ async function handleCheckout(req, user, res) {
     if (addon && !(member && member.status === 'active' && member.tier !== 'free' && member.member_type !== 'trial')) {
       return res.status(200).json({ ok: false, status: 'addon_needs_library' });
     }
-    packIsAddon = !!addon;
     pack = pack || addon;
     if (!pack) return res.status(200).json({ ok: false, status: 'invalid_pack' });
   }
 
   // Bacaan yang saling lepas dijalankan bersamaan: tiap bacaan ±0,3 dtk, dulu berurutan sampai beberapa detik.
   const isImtihan = plan === 'imtihan';
-  /* Komisi mitra: Paket Imtihan, dan paket token utama (bukan tambahan token) yang dibeli akun yang belum punya Library
-     (pembeli baru). Potongan harga mitra hanya untuk Paket Imtihan; paket token dihitung komisinya saja. */
-  const newBuyer = !member || member.tier === 'free' || member.member_type === 'trial';
-  const affiliateEligible = isImtihan || (plan === 'token' && !packIsAddon && newBuyer);
+  // Komisi & potongan mitra hanya untuk Paket Imtihan (komisi rupiah tetap; paket token tidak diberi komisi).
+  const affiliateEligible = isImtihan;
   const [offer, referral, program, basePrice, linkFromUrl] = await Promise.all([
     isImtihan ? getWelcomeOffer(member, { coupon }) : null,
     isImtihan && member ? readMemberReferral(member.code).catch(() => null) : null,
@@ -389,7 +386,7 @@ async function handleCheckout(req, user, res) {
   ]);
   const partner = !isImtihan ? null : taggedLink || linkFromUrl;
   if (isImtihan && partnerSlug && !partner) return res.status(200).json({ ok: false, status: 'partner_closed' });
-  const affiliateAmount = affiliate && isImtihan ? affiliatePrice(basePrice, program.discount) : null;
+  const affiliateAmount = affiliate && isImtihan ? affiliatePrice(basePrice, affiliateDiscount(affiliate, program)) : null;
   const best = Math.min(offer?.price || Infinity, affiliateAmount || Infinity);
   const usePartner = partner && partner.price <= best;
   const result = await createCheckout({
@@ -397,7 +394,7 @@ async function handleCheckout(req, user, res) {
     imtihanAmount: usePartner ? partner.price : (Number.isFinite(best) ? best : undefined),
     partnerSlug: usePartner ? partner.slug : undefined,
     // Tagihan lewat tautan kekeluargaan tidak diberi komisi mitra (bagiannya sudah untuk kas kekeluargaan).
-    affiliate: affiliate && !usePartner ? { slug: affiliate.slug, percent: commissionPercent(affiliate, program) } : undefined,
+    affiliate: affiliate && !usePartner ? { slug: affiliate.slug, amount: commissionAmount(affiliate, program) } : undefined,
   });
   if (!result.ok) return res.status(200).json(result);
   return res.status(200).json({ ok: true, checkout: publicCheckout(result.checkout) });
@@ -593,7 +590,7 @@ async function handleClassTrial(req, user, res) {
 
 /* ── Program Mitra (api/_lib/affiliates.js, migrations/mitra.sql) ── */
 
-const publicAffiliate = (a, program) => (a ? { slug: a.slug, name: a.name, discount: program.discount } : null);
+const publicAffiliate = (a, program) => (a ? { slug: a.slug, name: a.name, discount: affiliateDiscount(a, program) } : null);
 
 // Info tautan ajakan untuk halaman Gabung. Tanpa login: pengunjung belum tentu punya akun.
 async function handleAffiliateInfo(req, res) {
@@ -604,7 +601,7 @@ async function handleAffiliateInfo(req, res) {
   const affiliate = program.open && slug ? await getApprovedAffiliate(slug).catch(() => null) : null;
   return res.status(200).json({
     ok: true, affiliate: publicAffiliate(affiliate, program),
-    program: { open: program.open, percent: program.percent, discount: program.discount },
+    program: { open: program.open, amount: program.amount, discount: program.discount },
   });
 }
 
@@ -634,8 +631,8 @@ async function handleAffiliateMe(user, res) {
   const stats = affiliate?.status === 'approved' || affiliate?.status === 'suspended' ? await affiliateStats(affiliate.slug) : null;
   return res.status(200).json({
     ok: true,
-    program: { open: program.open, percent: program.percent, discount: program.discount },
-    affiliate: affiliate ? { ...affiliate, percent: commissionPercent(affiliate, program) } : null,
+    program: { open: program.open, amount: program.amount, discount: program.discount },
+    affiliate: affiliate ? { ...affiliate, amount: commissionAmount(affiliate, program), commission: commissionLabel(affiliate, program), discount: affiliateDiscount(affiliate, program) } : null,
     stats,
     suggestedName: member.name || user.name || '',
   });
