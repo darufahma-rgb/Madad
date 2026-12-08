@@ -40,7 +40,7 @@ const learnerSummary = (profile = window.getProfile?.()) => {
   ].filter(Boolean).join(' · ');
 };
 
-const PERSONALIZED_ACTIONS = ['generate', 'chat', 'grade', 'prompt-chat'];
+const PERSONALIZED_ACTIONS = ['generate', 'chat', 'grade', 'prompt-chat', 'tahriri-report'];
 
 /* Setelah panggilan AI berhasil, saldo token ikut berubah: muat ulang statusnya (ditunda & digabung) supaya angka di
    header (TokenMeter) dan pil saldo selalu terbaru tanpa pengguna harus memuat ulang halaman. */

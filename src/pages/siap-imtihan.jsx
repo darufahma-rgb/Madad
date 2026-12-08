@@ -1256,11 +1256,16 @@ const SoalDetailModal = ({ soal, onClose, isMember }) => {
                     }}>{i + 1}</div>
                     SOAL {i + 1}
                   </div>
-                  <CopyPromptButton
-                    label={`Salin Prompt Jawaban Soal ${i + 1}`}
-                    onCopy={() => handleCopySoal(i, block.arab, arti)}
-                    EM={EM}
-                  />
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <RunInTalqeehButton autoSend getText={() => buildPromptJawaban(i + 1, block.arab, arti)}
+                      title={`Jawaban Soal ${i + 1} — ${soal.maddah_nama || ''}`} source="Bank Soal"
+                      label="✨ Jawab di AI Partner" className="text-xs px-3 py-2 rounded-lg border justify-center"/>
+                    <CopyPromptButton
+                      label={`Salin Prompt Jawaban Soal ${i + 1}`}
+                      onCopy={() => handleCopySoal(i, block.arab, arti)}
+                      EM={EM}
+                    />
+                  </div>
                 </div>
 
                 {/* Teks Arab */}

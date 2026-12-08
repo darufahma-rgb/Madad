@@ -221,6 +221,25 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
                       )}
                     </div>
 
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    {/* Minta jawaban langsung ke AI Partner (Tanya AI): soal terkirim otomatis, jawaban mulai ditulis */}
+                    <button
+                      data-ask-ai
+                      onClick={() => window.askAiForSoal?.(
+                        window.buildJawabanPrompt
+                          ? window.buildJawabanPrompt({ maddah: group.maddah_nama, fakultas: group.fakultas, tingkat: group.tingkat, tahun: group.tahun, fashl: group.fashl, nomor, arab: block.arab, arti: block.arti })
+                          : buildPrompt(block.arab, block.arti, nomor),
+                        { title: `Jawaban Soal ${nomor} — ${group.maddah_nama}`, source: 'Bank Soal' },
+                      )}
+                      style={{
+                        display: 'flex', alignItems: 'center', gap: 6,
+                        padding: '6px 14px', borderRadius: 8,
+                        fontSize: 12, fontWeight: 800, cursor: 'pointer',
+                        border: '1px solid rgba(62,207,142,0.6)', background: '#3ecf8e', color: '#04140c',
+                      }}
+                    >
+                      ✨ Jawab di AI Partner
+                    </button>
                     {/* Tombol salin prompt */}
                     <button
                       onClick={() => {
@@ -240,6 +259,7 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
                     >
                       {copied ? '✅ Tersalin' : '📋 Salin Prompt Jawaban'}
                     </button>
+                    </div>
                   </div>
 
                   {/* Soal Arab */}

@@ -7,6 +7,7 @@ import {
   MM_COLORS, mmChildren, mmText, MindDetail, mindmapToMarkdown, MapCanvas, useMapView, ZoomControl, MindFullscreen, useMindmapUi,
 } from '../components/MindMap.jsx';
 import SyafawiCall from './syafawi-call.jsx';
+import TahririSim from './tahriri-sim.jsx';
 import { partialJson, partialString } from '../partial-json.js';
 import { downloadMindmapJpg } from '../mindmap-export.js';
 /* Talqeeh — AI Partner: tab-tab belajar di halaman materi */
@@ -1887,6 +1888,7 @@ const EssayTab = ({ set, setSet, access, askTutor }) => {
   const [answer, setAnswer] = useState('');
   const [grading, setGrading] = useState(false);
   const [result, setResult] = useState(null);
+  const [sim, setSim] = useState(false);   // simulasi ujian tahriri (tahriri-sim.jsx)
   const essays = set.essays || [];
   const attempts = set.essay_attempts || [];
   const essayCite = useCite(set);
@@ -1968,8 +1970,18 @@ const EssayTab = ({ set, setSet, access, askTutor }) => {
     );
   }
 
+  const lastSim = Array.isArray(set.progress?.tahriri_reports) ? set.progress.tahriri_reports[0] : null;
   return (
     <div>
+      <div className="rounded-2xl border border-gold-500/30 bg-gold-500/[0.06] p-4 mb-4 flex items-center gap-3 flex-wrap" data-tahriri-cta>
+        <span className="w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center bg-gold-500/15 border border-gold-500/30"><Icon name="pen" className="w-5 h-5" style={{ stroke: '#e8c46a' }}/></span>
+        <div className="flex-1 min-w-[200px]">
+          <div className="text-sm font-semibold text-ink">Simulasi ujian tahriri</div>
+          <div className="text-xs text-ink-muted leading-relaxed">Kerjakan 3–5 soal dengan timer seperti ujian sungguhan, lalu dapat laporan nilai ala Azhar dan jawaban model.{lastSim ? ` Terakhir: ${lastSim.skor}/100 (${lastSim.taqdir}).` : ''}</div>
+        </div>
+        <button onClick={() => (access.tier === 'pro' ? setSim(true) : window.openAiUpgrade?.())} className="btn btn-primary text-sm px-5 py-2.5" data-tahriri-open>Mulai simulasi</button>
+      </div>
+      {sim && <TahririSim set={set} setSet={setSet} onClose={() => setSim(false)} onAsk={askTutor}/>}
       <div className="space-y-3">
         {essays.map((e, i) => {
           const best = bestFor(i);
