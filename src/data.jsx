@@ -219,15 +219,15 @@ const LEARNING_STYLES = [
 
 /* ============ Personalisasi belajar (onboarding) ============ */
 const ARABIC_LEVELS = [
-  { id: "pemula",   label: "Masih pemula", desc: "Butuh harakat & terjemah untuk hampir semua teks Arab", emoji: "🌱" },
-  { id: "menengah", label: "Menengah",     desc: "Bisa baca kitab berharakat, kadang perlu terjemah",     emoji: "📘" },
-  { id: "lancar",   label: "Lancar",       desc: "Nyaman membaca kitab tanpa harakat (gundul)",          emoji: "🏅" },
+  { id: "pemula",   label: "Masih pemula", desc: "Butuh harakat & terjemah untuk hampir semua teks Arab", emoji: "🌱", icon: "leaf" },
+  { id: "menengah", label: "Menengah",     desc: "Bisa baca kitab berharakat, kadang perlu terjemah",     emoji: "📘", icon: "bookOpen" },
+  { id: "lancar",   label: "Lancar",       desc: "Nyaman membaca kitab tanpa harakat (gundul)",          emoji: "🏅", icon: "crown" },
 ];
 
 const STUDY_GOALS = [
-  { id: "imtihan", label: "Lulus imtihan",   desc: "Fokus ke poin yang sering keluar & cara menjawabnya",    emoji: "🎯" },
-  { id: "paham",   label: "Paham mendalam",  desc: "Mengerti alasan, dalil, dan hubungan antar bab",         emoji: "💡" },
-  { id: "hafalan", label: "Kuat hafalan",    desc: "Ta'rif, matan, dan daftar poin yang harus dihafal",      emoji: "🔁" },
+  { id: "imtihan", label: "Lulus imtihan",   desc: "Fokus ke poin yang sering keluar & cara menjawabnya",    emoji: "🎯", icon: "target" },
+  { id: "paham",   label: "Paham mendalam",  desc: "Mengerti alasan, dalil, dan hubungan antar bab",         emoji: "💡", icon: "lightbulb" },
+  { id: "hafalan", label: "Kuat hafalan",    desc: "Ta'rif, matan, dan daftar poin yang harus dihafal",      emoji: "🔁", icon: "refresh" },
 ];
 
 // Madzhab fiqh yang dipelajari; dipakai standar Azhar di semua prompt (lihat adaptive-prompt.jsx).
@@ -241,10 +241,10 @@ const MADZHABS = [
 
 // Kapan imtihan terdekat. days = perkiraan jarak saat dipilih; dipakai untuk tahu kapan jawabannya kedaluwarsa.
 const EXAM_WINDOWS = [
-  { id: "2w",    label: "Kurang dari 2 pekan", desc: "Mode kebut: fokus poin paling mungkin keluar", emoji: "⏰", days: 14 },
-  { id: "1m",    label: "2–4 pekan lagi",      desc: "Waktunya muraja'ah terstruktur",                emoji: "📅", days: 30 },
-  { id: "3m",    label: "1–3 bulan lagi",      desc: "Bangun pemahaman dulu, latihan belakangan",     emoji: "🗓️", days: 90 },
-  { id: "later", label: "Masih lama / belum tahu", desc: "Belajar santai tapi rutin",                emoji: "🌙", days: null },
+  { id: "2w",    label: "Kurang dari 2 pekan", desc: "Mode kebut: fokus poin paling mungkin keluar", emoji: "⏰", icon: "timer", days: 14 },
+  { id: "1m",    label: "2–4 pekan lagi",      desc: "Waktunya muraja'ah terstruktur",                emoji: "📅", icon: "list", days: 30 },
+  { id: "3m",    label: "1–3 bulan lagi",      desc: "Bangun pemahaman dulu, latihan belakangan",     emoji: "🗓️", icon: "layers", days: 90 },
+  { id: "later", label: "Masih lama / belum tahu", desc: "Belajar santai tapi rutin",                emoji: "🌙", icon: "moon", days: null },
 ];
 
 // Jawaban "kapan imtihan" yang sudah lewat dianggap tidak berlaku lagi.
