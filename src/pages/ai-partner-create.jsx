@@ -1,4 +1,5 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
+import { readPagesParallel, OCR_CONCURRENCY, ocrEstimateText } from '../ocr-pool.js';
 /* Talqeeh — AI Partner: wizard tambah materi (pilih file → diproses → cek & simpan) */
 
 // Batas panjang materi: pelanggan ±100 halaman, coba gratis lebih pendek (sama dengan server).
@@ -57,8 +58,11 @@ const AiReadingHint = ({ since }) => {
       </div>
       <div className="text-emerald-100/70 mt-1 leading-relaxed">
         {secs < 45
-          ? 'Satu halaman bisa butuh sampai ±1 menit. Proses tetap berjalan, jangan tutup atau pindah halaman.'
+          ? 'AI membaca beberapa halaman sekaligus; satu halaman bisa butuh sampai ±1 menit. Proses tetap berjalan, jangan tutup atau pindah halaman.'
           : 'Halaman ini agak lama (AI sedang sibuk atau halamannya padat). Tunggu sebentar lagi, prosesnya tetap berjalan.'}
+      </div>
+      <div className="text-emerald-100/55 mt-1 leading-relaxed" data-scan-tip>
+        Lain kali: kalau ada versi PDF yang teksnya bisa diseleksi (bukan hasil scan), pakai itu. Dibaca instan dan gratis, tanpa AI.
       </div>
     </div>
   );
@@ -198,6 +202,8 @@ const PdfRangePicker = ({ info, onPick, onSkip }) => {
         <div className="text-xs text-amber-200 mt-2 rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-2 leading-relaxed">
           PDF ini hasil scan, jadi tiap halaman dibaca AI dan memakai jatah baca.{' '}
           {scan.cached.length > 0 && <><b>{scan.cached.length} halaman</b> sudah pernah dibaca sebelumnya — gratis, tanpa memakai jatah. </>}
+          {need > 0 && <>Perkiraan waktu baca <b>{ocrEstimateText(need)}</b> untuk {need} halaman. </>}
+          <span data-scan-tip>Kalau punya versi PDF yang teksnya bisa diseleksi (bukan hasil scan), pakai itu: instan dan gratis, tanpa AI. </span>
           {scan.cap > 0
             ? <>Sekarang AI bisa membaca <b>{scan.cap} halaman</b>{scan.cap < scan.perRead ? ` (sisa jatah ${scan.scope === 'monthly' ? 'periode langgananmu' : 'hari ini'})` : ' sekali baca'}. Pilih satu bab sekitar {scan.cap} halaman; bab berikutnya bisa dibaca {scan.scope === 'monthly' ? 'di periode berikutnya' : 'lagi nanti'}.</>
             : <>Jatah baca halaman scan {scan.scope === 'monthly' ? 'periode langgananmu' : 'hari ini'} sudah habis. Coba lagi {scan.scope === 'monthly' ? 'di periode berikutnya' : 'besok'}, atau tempel teks materinya.</>}
@@ -364,27 +370,32 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
       }
     }
     const texts = { ...cache.texts };
-    const truncated = [];
-    const blank = [];
-    for (let k = 0; k < todo.length; k++) {
-      if (cancelRef.current) { pending = [...todo.slice(k), ...pending]; reason = 'dihentikan'; break; }
-      const n = todo[k];
-      patchItem(i, { note: `AI membaca halaman ${n} (${k + 1} dari ${todo.length})…`, progress: Math.max(0.03, k / todo.length), aiSince: Date.now() });
-      const img = await window.renderPdfPage(pdf, n);
-      const d = await ocrImage(img, cache.hash ? { file_hash: cache.hash, page: n } : null);
-      patchItem(i, { aiSince: null });
-      // Halaman kosong (sampul belakang, halaman gambar, pemisah bab): dilewati, jangan menghentikan 100 halaman lainnya.
-      if (!d.ok && d.empty) { blank.push(n); continue; }
-      if (!d.ok) {
-        pending = [...todo.slice(k), ...pending];
-        reason = String(d.error || 'gagal membaca halaman').replace(/\.$/, '');
-        upgrade = upgrade || !!d.upgrade;
-        break;
-      }
-      texts[n] = d.teks;
-      if (d.truncated) truncated.push(n);
+    /* Beberapa halaman dibaca bersamaan (src/ocr-pool.js), bukan satu per satu: kira-kira OCR_CONCURRENCY kali lebih cepat.
+       Halaman kosong (sampul belakang, gambar, pemisah bab) dilewati tanpa menghentikan yang lain; jatah habis atau gagal
+       menghentikan halaman berikutnya, tetapi halaman yang sedang berjalan diselesaikan dan hasilnya disimpan. */
+    const inflight = new Map();   // halaman → waktu mulai; yang tertua dipakai untuk hitungan detik di AiReadingHint
+    let finished = 0;
+    const show = () => patchItem(i, {
+      note: `AI membaca halaman ${pageRanges([...inflight.keys()]) || '…'} (${finished} dari ${todo.length} selesai${todo.length > OCR_CONCURRENCY ? `, ${OCR_CONCURRENCY} halaman sekaligus` : ''})…`,
+      progress: Math.max(0.03, finished / todo.length),
+      aiSince: inflight.size ? Math.min(...inflight.values()) : null,
+    });
+    const r = await readPagesParallel({
+      pages: todo,
+      shouldCancel: () => cancelRef.current,
+      onStart: (n) => { inflight.set(n, Date.now()); show(); },
+      onFinish: (n) => { inflight.delete(n); finished++; show(); },
+      readPage: async (n) => ocrImage(await window.renderPdfPage(pdf, n), cache.hash ? { file_hash: cache.hash, page: n } : null),
+    });
+    patchItem(i, { aiSince: null });
+    Object.assign(texts, r.texts);
+    if (r.cancelled) reason = 'dihentikan';
+    if (r.failed) {
+      reason = String(r.failed.error || 'gagal membaca halaman').replace(/\.$/, '');
+      upgrade = upgrade || !!r.failed.upgrade;
     }
-    return { texts, pending, reason, upgrade, truncated, fromCache, blank };
+    pending = [...r.pending, ...pending];
+    return { texts, pending, reason, upgrade, truncated: r.truncated, fromCache, blank: r.blank };
   };
 
   // Lanjutkan halaman PDF yang belum terbaca; hasilnya ditambahkan ke materi dengan penanda halaman.

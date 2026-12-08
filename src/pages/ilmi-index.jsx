@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useContext, createContext } from 'react';
 import ReferenceShelf, { REFERENCE_SUBJECTS } from '../components/ReferenceShelf.jsx';
+import { readPagesParallel, OCR_CONCURRENCY } from '../ocr-pool.js';
 /* Talqeeh Ilmi Index — الفهرس العلمي الذكي.
    Unggah/pilih PDF muqarrar → teks per halaman (pdf.js; halaman scan dibaca OCR AI Partner) → diunggah ke server →
    dianalisis per beberapa halaman (server: api/_lib/ai-partner/ilmi-index.js) → daftar pembahasan, kutipan, dan sumber
@@ -868,18 +869,32 @@ const IlmiIndexPage = ({ libraryMode = false }) => {
         const quota = rest.length ? await aiCall('ocr-quota', {}) : null;
         const allowed = quota?.ok && Number.isFinite(quota.remaining) ? quota.remaining : rest.length;
         let reason = '';
-        for (const p of rest.slice(0, allowed)) {
-          if (cancelRef.current) throw new Error('Dibatalkan.');
-          setStep('ocr', { n, total: scan.length, note: `AI membaca halaman scan ${p}…` });
-          const img = await window.renderPdfPage(pdfDoc, p);
-          const small = await window.compressImage(img);
-          const d = await aiCall('ocr', { foto_base64: await window.fileToBase64(small), mime_type: small.type || 'image/jpeg', file_hash: hash, page: p });
-          if (!d.ok) { reason = d.error || 'AI gagal membaca halaman scan.'; if (d.upgrade || /jatah|batas|kuota/i.test(reason)) break; continue; }
-          if (libraryMode && d.truncated) { reason = `Hasil OCR halaman ${p} terpotong. Pisahkan PDF atau perbaiki lapisan teksnya sebelum dijadikan rujukan.`; break; }
-          if (d.teks?.trim()) out.set(p, { n: p, text: d.teks, status: 'ocr' });
-          else out.set(p, { n: p, text: '', status: 'empty' });
+        // Beberapa halaman scan dibaca bersamaan (src/ocr-pool.js). Jatah habis / OCR perpustakaan terpotong menghentikan
+        // halaman berikutnya; kegagalan biasa melewati halaman itu (tetap "belum terbaca"). Halaman yang sedang berjalan selesai dulu.
+        const inflight = new Set();
+        let finished = 0;
+        const show = () => setStep('ocr', { n: n + finished, total: scan.length, note: `AI membaca halaman scan ${[...inflight].join(', ') || '…'}${scan.length > OCR_CONCURRENCY ? ` (${OCR_CONCURRENCY} sekaligus)` : ''}…` });
+        const res = await readPagesParallel({
+          pages: rest.slice(0, allowed),
+          shouldCancel: () => cancelRef.current,
+          shouldStop: (d) => !d.ok && (d.hard || d.upgrade || /jatah|batas|kuota/i.test(String(d.error || ''))),
+          onStart: (p) => { inflight.add(p); show(); },
+          onFinish: (p) => { inflight.delete(p); finished++; show(); },
+          readPage: async (p) => {
+            const img = await window.renderPdfPage(pdfDoc, p);
+            const small = await window.compressImage(img);
+            const d = await aiCall('ocr', { foto_base64: await window.fileToBase64(small), mime_type: small.type || 'image/jpeg', file_hash: hash, page: p });
+            if (d.ok && libraryMode && d.truncated) return { ok: false, hard: true, error: `Hasil OCR halaman ${p} terpotong. Pisahkan PDF atau perbaiki lapisan teksnya sebelum dijadikan rujukan.` };
+            return d;
+          },
+        });
+        for (const [p, teks] of Object.entries(res.texts)) {
+          out.set(Number(p), String(teks || '').trim() ? { n: Number(p), text: teks, status: 'ocr' } : { n: Number(p), text: '', status: 'empty' });
           n++;
         }
+        for (const p of res.blank) { out.set(p, { n: p, text: '', status: 'empty' }); n++; }
+        reason = res.failed?.error || res.skipped[res.skipped.length - 1]?.error || '';
+        if (res.cancelled || cancelRef.current) throw new Error('Dibatalkan.');
         const unread = scan.filter(p => out.get(p).status === 'unread');
         doneStep('ocr', { n: scan.length - unread.length, total: scan.length, note: unread.length ? `${unread.length} halaman scan belum terbaca${reason ? ` (${reason})` : ' (jatah baca habis)'}.` : '' });
         const readable = [...out.values()].filter(p => p.text.trim()).length;
