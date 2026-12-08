@@ -232,6 +232,7 @@ const ADMIN_TABS = [
   { id: "bank-soal",  label: "Bank Soal",         icon: "fileText" },
   { id: "seminar",    label: "Akses Seminar",     icon: "book" },
   { id: "workshop",   label: "Peserta Workshop",  icon: "users" },
+  { id: "challenge",  label: "Challenge",         icon: "sparkles" },
   { id: "maddah",     label: "Maddah Analytics",  icon: "layers" },
   { id: "muqaranah",  label: "Muqaranah",         icon: "scale" },
   { id: "onboarding", label: "Onboarding Data",   icon: "list" },
@@ -358,6 +359,7 @@ const AdminPage = () => {
         {tab === "mitra"      && <AdminMitra/>}
         {tab === "seminar"    && <AdminSeminar/>}
         {tab === "workshop"   && <AdminWorkshop/>}
+        {tab === "challenge"  && window.AdminChallenge && <window.AdminChallenge/>}
         {tab === "email"      && <AdminEmail/>}
         {tab === "ai-eval"    && <AdminEval/>}
         {tab === "prompt-quality" && <AdminPromptQuality/>}
