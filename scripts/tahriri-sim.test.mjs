@@ -42,3 +42,11 @@ test('laporan tahriri: aspek dibatasi 0–10, daftar dipangkas, data rusak ditol
   assert.equal(cleanTahririReport(null), null);
   assert.equal(cleanTahririReport([1]), null);
 });
+
+test('terjemah talkhis: prompt memuat aturan format yang menjaga keterbacaan, dan versi format tercatat', async () => {
+  const { TRANSLATE_PROMPT, TRANSLATE_FMT } = await import('../api/_lib/ai-partner/talkhis.js');
+  assert.equal(TRANSLATE_FMT, 2);
+  for (const rule of ['JANGAN huruf kapital semua', 'HANYA terjemah Indonesia', 'Definisi, Masalah-masalah', '**Jumhur:**', 'tanpa pengantar']) {
+    assert.ok(TRANSLATE_PROMPT.includes(rule), rule);
+  }
+});

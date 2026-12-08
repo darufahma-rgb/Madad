@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import AiRichText from '../components/AiRichText.jsx';
 import { createPortal } from 'react-dom';
 /* Talqeeh — AI Partner: Talkhis otomatis.
    Muqarrar dipetakan jadi daftar mabahits, tiap judul ditalkhis dalam bahasa Arab dari potongan sumbernya sendiri,
@@ -460,14 +461,30 @@ const TalkhisBody = ({ md, sourceNorm }) => {
 
 // Sama dengan translationKey di api/_lib/ai-partner/talkhis.js: terjemah lama tidak berlaku bila talkhisnya berubah.
 const translationFresh = (x) => !!x.translation?.text && x.translation.key === `${x.writes || 0}.${x.continues || 0}.${String(x.text || '').length}`;
-const TranslationBox = ({ x }) => {
-  const html = useMemo(() => talkhisHtml(x.translation?.text || '', null), [x.translation?.text]);
+/* Terjemah Indonesia dirender dengan AiRichText (kiri-ke-kanan, Arab di tengah kalimat terisolasi rapi), BUKAN dengan
+   talkhisHtml yang khusus teks Arab: kotak nash-nya kanan-ke-kiri sehingga kalimat Indonesia terbalik tanda bacanya. */
+const TRANSLATE_FMT = 2;   // sama dengan TRANSLATE_FMT di api/_lib/ai-partner/talkhis.js
+const TranslationBox = ({ x, onRefresh, busy }) => {
+  const toast = useToast();
+  const legacy = x.translation?.fmt !== TRANSLATE_FMT;
+  const copy = () => navigator.clipboard?.writeText(x.translation.text).then(() => toast.push('Terjemah disalin.')).catch(() => toast.push('Gagal menyalin.'));
   return (
-    <div className="mt-4 rounded-xl border border-sky-400/20 bg-sky-400/[0.04] px-4 py-3">
-      <div className="text-[11px] uppercase tracking-wider text-sky-200/80 mb-1.5">Terjemah Indonesia</div>
-      <div dir="ltr" lang="id" className="tk-body tk-id" dangerouslySetInnerHTML={{ __html: html }}/>
-      {x.translation.partial && <p className="text-[11px] text-ink-soft mt-2">Terjemahnya terpotong karena talkhis judul ini panjang.</p>}
-      <p className="text-[11px] text-ink-soft mt-2">Terjemah dibuat AI untuk membantu memahami. Untuk hafalan dan imtihan, tetap pegang teks Arabnya.</p>
+    <div className="mt-4 rounded-xl border border-sky-400/20 bg-sky-400/[0.04] px-4 py-3" data-translation-box>
+      <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+        <div className="text-[11px] uppercase tracking-wider text-sky-200/80">Terjemah Indonesia</div>
+        <div className="flex gap-1.5">
+          <button onClick={copy} className="text-[11px] px-2.5 py-1 rounded-lg border border-white/10 text-ink-muted hover:text-ink">Salin</button>
+        </div>
+      </div>
+      {legacy && onRefresh && (
+        <div className="mb-3 rounded-lg border border-gold-500/30 bg-gold-500/[0.07] px-3 py-2 text-xs text-ink-muted flex items-center gap-2 flex-wrap" data-translation-legacy>
+          <span className="flex-1 min-w-[180px]">Terjemah ini dibuat dengan format lama. Terjemahkan ulang untuk format yang lebih rapi dan mudah dibaca (tidak memakai jatah ulang).</span>
+          <button onClick={onRefresh} disabled={busy} className="btn btn-primary text-xs px-3 py-1.5 disabled:opacity-60">{busy ? 'Menerjemahkan…' : 'Terjemahkan ulang'}</button>
+        </div>
+      )}
+      <AiRichText content={x.translation?.text || ''} size="md" className="tk-translation"/>
+      {x.translation.partial && <p className="text-[11px] text-ink-soft mt-3">Terjemahnya terpotong karena talkhis judul ini panjang.</p>}
+      <p className="text-[11px] text-ink-soft mt-3">Terjemah dibuat AI untuk membantu memahami. Untuk hafalan dan imtihan, tetap pegang teks Arabnya.</p>
     </div>
   );
 };
@@ -653,7 +670,7 @@ const TopicRow = ({ x, i, open, onToggle, live, busy, busyKind, running, canWrit
           {shown
             ? <TalkhisBody md={shown} sourceNorm={live ? null : sourceNorm}/>
             : !x.skip && <p className="text-xs text-ink-soft">Belum ditulis. AI hanya memakai teks muqarrar bagian ini (± {pages(x)} halaman).</p>}
-          {!live && showTr && trFresh && <TranslationBox x={x}/>}
+          {!live && showTr && trFresh && <TranslationBox x={x} busy={translating} onRefresh={() => onTranslate(x, true)}/>}
           {!live && <CoverageBox cov={x.coverage}/>}
           {!live && <ExercisesBox x={x}/>}
           {!live && x.text && writesLeft <= 0 && stateOf(x) === 'incomplete' && (
@@ -1002,10 +1019,10 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
 
   /* Terjemah satu judul (tidak memblokir tombol lain; satu terjemah berjalan dalam satu waktu). */
   const [translatingId, setTranslatingId] = useState(null);
-  const translate = async (x) => {
+  const translate = async (x, refresh = false) => {
     if (translatingId) return false;
     setTranslatingId(x.id);
-    const d = await aiCall('talkhis', { op: 'translate', set_id: set.id, topic_id: x.id });
+    const d = await aiCall('talkhis', { op: 'translate', set_id: set.id, topic_id: x.id, ...(refresh ? { refresh: true } : {}) });
     setTranslatingId(null);
     if (!d.ok) { fail(d); return false; }
     apply(d);
