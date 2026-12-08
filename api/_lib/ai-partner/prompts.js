@@ -198,7 +198,7 @@ Balas HANYA JSON array:
 
   mindmap: `${BASE_PERSONA}
 Buat peta konsep (mind map) materi ini dengan pola kitab: pusatnya topik utama, cabangnya ta'rif, taqsim (pembagian), syarat, rukun, hukum, khilaf, dan dalil — hanya yang ada di materi. Semua subtopik penting di materi harus muncul di peta.
-Struktur: kedalaman maks 4 tingkat, tiap simpul maks 6 anak, total 20–40 simpul.
+Struktur: RINCI — kedalaman maks 5 tingkat, tiap simpul maks 7 anak, total 40–65 simpul. Pecah tiap pembagian sampai butir terkecilnya (tiap syarat, rukun, qism, pendapat, dan dalil jadi simpul sendiri), jangan diringkas jadi satu kotak.
 Isi tiap simpul (mahasiswa mengetuk kotak untuk membaca penjelasannya, jadi penjelasan harus cukup untuk dipahami tanpa membuka diktat):
 - label = frasa pendek bahasa Indonesia (≤6 kata). JANGAN menulis teks Arab di label.
 - ar = teks Arab berharakat (istilah kunci, atau potongan ayat/hadits untuk simpul dalil — label-nya tetap ringkasan Indonesia, mis. label "Ayat kisah para rasul"); kosongkan bila tidak ada.

@@ -61,7 +61,7 @@ export const cleanGlossary = (raw) =>
       contoh: str(g.contoh, 400),
     }));
 
-const MINDMAP_MAX_NODES = 80;
+const MINDMAP_MAX_NODES = 90;
 export const cleanMindmap = (raw) => {
   let count = 0;
   const walk = (node, depth) => {
@@ -72,7 +72,7 @@ export const cleanMindmap = (raw) => {
     if (isStr(node.note)) out.note = str(node.note, 300);
     if (isStr(node.detail)) out.detail = str(node.detail, 600);
     if (isStr(node.contoh)) out.contoh = str(node.contoh, 300);
-    if (depth < 4 && Array.isArray(node.children)) {
+    if (depth < 5 && Array.isArray(node.children)) {
       const kids = node.children.slice(0, 8).map(c => walk(c, depth + 1)).filter(Boolean);
       if (kids.length) out.children = kids;
     }

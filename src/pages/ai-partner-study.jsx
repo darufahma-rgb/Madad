@@ -6,6 +6,7 @@ import { sourceIndex, bestPassage, normalizeText } from '../components/sourceMat
 import {
   MM_COLORS, mmChildren, mmText, MindDetail, mindmapToMarkdown, MapCanvas, useMapView, ZoomControl, MindFullscreen, useMindmapUi,
 } from '../components/MindMap.jsx';
+import { downloadMindmapJpg } from '../mindmap-export.js';
 /* Talqeeh — AI Partner: tab-tab belajar di halaman materi */
 
 const BOX_INTERVAL_DAYS = { 1: 0, 2: 1, 3: 3, 4: 7, 5: 14 };
@@ -753,6 +754,14 @@ const noteText = (text) => <AiInline text={text}/>;
 const MindmapTab = ({ set, setSet, access, askTutor }) => {
   const { busy, generate, upgrade } = useGenerate(set, setSet, 'mindmap', 'mindmap');
   const saveKurasah = useKurasahSave();
+  const toastMm = useToast();
+  const [saving, setSaving] = useState(false);
+  const downloadJpg = async () => {
+    setSaving(true);
+    try { await downloadMindmapJpg(set.mindmap, { title: set.title, withNotes: true }); toastMm.push('Peta konsep diunduh sebagai JPG.'); }
+    catch { toastMm.push('Gagal membuat gambar. Coba lagi.'); }
+    setSaving(false);
+  };
   const root = set.mindmap;
   const narrow = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 767px)').matches;
   const [view, setView] = useState(() => readPref(MM_VIEW_KEY, narrow ? 'outline' : 'map'));
@@ -819,6 +828,7 @@ const MindmapTab = ({ set, setSet, access, askTutor }) => {
           <ToolbarActions actions={[
             view === 'map' && { icon: 'chevronDown', label: 'Buka semua', onClick: expandAll },
             view === 'map' && { icon: 'chevronUp', label: 'Tutup semua', onClick: collapseAll },
+            { icon: 'download', label: saving ? 'Membuat gambar…' : 'Unduh JPG', onClick: downloadJpg, disabled: saving },
             { icon: 'bookmark', label: 'Simpan ke Kurasah', onClick: () => saveKurasah(`Peta konsep — ${set.title}`, mindmapToMarkdown(root), ['peta-konsep'], set.id) },
             { icon: 'refresh', label: 'Buat ulang', onClick: () => generate(), disabled: busy },
           ]}/>

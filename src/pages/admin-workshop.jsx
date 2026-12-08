@@ -33,6 +33,40 @@ const wsCsv = (rows) => {
   return [head, ...body].map(line => line.map(esc).join(',')).join('\n');
 };
 
+// Testimoni peserta (pop-up setelah acara). Yang dicentang "boleh ditampilkan" bisa dipakai untuk promosi.
+const WorkshopTestimonials = () => {
+  const [data, setData] = useState(null);
+  const [err, setErr] = useState('');
+  useEffect(() => { workshopAdminCall('event-testimonials').then(setData).catch(e => setErr(e.message)); }, []);
+  if (err) return <p className="text-sm text-rose-300">{err}</p>;
+  if (!data) return <p className="text-sm text-ink-muted">Memuat testimoni…</p>;
+  if (!data.ready) return <p className="text-sm text-amber-300">Kolom testimoni belum ada. Jalankan <code>migrations/event_testimonial.sql</code> di Supabase SQL Editor.</p>;
+  const rows = data.rows || [];
+  const avg = rows.length ? (rows.reduce((t, r) => t + (r.testimonial_rating || 0), 0) / rows.length).toFixed(1) : '-';
+  const copyAll = () => navigator.clipboard?.writeText(rows.filter(r => r.testimonial_public).map(r => `"${r.testimonial}" — ${r.name} (${'★'.repeat(r.testimonial_rating || 0)})`).join('\n\n'));
+  return (
+    <div data-ws-testi>
+      <div className="flex flex-wrap items-center gap-3 mb-3 text-sm text-ink-muted">
+        <span><b className="text-ink">{rows.length}</b> testimoni · rata-rata <b className="text-gold-300">{avg} ★</b> · {rows.filter(r => r.testimonial_public).length} boleh ditampilkan</span>
+        {rows.some(r => r.testimonial_public) && <button onClick={copyAll} className="btn btn-ghost text-xs px-3 py-1.5">Salin yang boleh ditampilkan</button>}
+      </div>
+      <div className="grid md:grid-cols-2 gap-3">
+        {rows.map(r => (
+          <div key={r.id} className="card-glass p-4">
+            <div className="flex items-baseline justify-between gap-2">
+              <div className="font-semibold text-ink">{r.name}</div>
+              <div className="text-gold-300 text-sm" aria-label={`${r.testimonial_rating} bintang`}>{'★'.repeat(r.testimonial_rating || 0)}<span className="text-white/20">{'★'.repeat(5 - (r.testimonial_rating || 0))}</span></div>
+            </div>
+            <p className="text-sm text-ink-muted mt-2 leading-relaxed whitespace-pre-line">{r.testimonial}</p>
+            <div className="text-[11px] text-ink-soft mt-2">{new Date(r.testimonial_at).toLocaleString('id-ID')} · {r.testimonial_public ? <span className="text-emerald-300">boleh ditampilkan</span> : 'hanya untuk internal'}</div>
+          </div>
+        ))}
+        {!rows.length && <p className="text-sm text-ink-muted">Belum ada testimoni.</p>}
+      </div>
+    </div>
+  );
+};
+
 const AdminWorkshop = () => {
   const toast = useToast();
   const [data, setData] = useState(null);
@@ -116,10 +150,11 @@ const AdminWorkshop = () => {
         ))}
       </div>
       <div className="inline-flex rounded-xl border border-white/10 bg-white/4 p-1 gap-1" data-ws-view>
-        {[['list', 'Daftar peserta'], ['checkin', 'Check-in hari-H']].map(([id, label]) => (
+        {[['list', 'Daftar peserta'], ['checkin', 'Check-in hari-H'], ['testi', 'Testimoni']].map(([id, label]) => (
           <button key={id} onClick={() => setView(id)} className={`text-xs px-3 py-1.5 rounded-lg ${view === id ? 'bg-emerald-500/20 text-emerald-200' : 'text-ink-muted hover:text-ink'}`}>{label}</button>
         ))}
       </div>
+      {view === 'testi' && <WorkshopTestimonials/>}
       {view === 'checkin' && (
         <div data-ws-checkin>
           {!data.attendance && <p className="text-sm text-amber-300 mb-3">Kolom daftar hadir belum ada. Jalankan <code>migrations/event_attendance.sql</code> di Supabase SQL Editor, lalu muat ulang halaman ini.</p>}

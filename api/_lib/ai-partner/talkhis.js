@@ -113,16 +113,16 @@ Ukuran mabhats: satu pokok bahasan yang utuh, kira-kira 1–6 halaman. Jangan me
 Pengantar, daftar isi, dan muqaddimah umum boleh dijadikan satu judul "مقدمة" kalau ada isinya; lewati halaman sampul/daftar isi yang tanpa isi ilmu.
 Balas HANYA JSON: {"items":[{"bab":"...","title":"...","anchor":"..."}]}`;
 
-const WRITE_RULES = `Kamu penulis talkhis (تلخيص) muqarrar Al-Azhar untuk mahasiswa yang menghafal menjelang imtihan tahriri. Tulis SELURUHNYA dalam bahasa Arab fushah.
+const WRITE_PRINCIPLES = `Kamu penulis talkhis (تلخيص) muqarrar Al-Azhar untuk mahasiswa yang menghafal menjelang imtihan tahriri. Tulis SELURUHNYA dalam bahasa Arab fushah.
 
 Prinsip:
 - LENGKAP: setiap ta'rif, pembagian, syarat, rukun, hukum, masalah ijma' dan khilaf, pendapat beserta pemiliknya, dalil, angka/ukuran, pengecualian, dan faidah yang ada di sumber HARUS masuk. Yang diringkas adalah redaksinya, bukan isinya.
 - Teks sumber berasal dari PDF dan bisa berisi salah baca: pasangan huruf terbalik (الزاكة = الزكاة، عىل = على، ابب = باب، امجلهور = الجمهور، يف = في، هللا = الله، األعراف = الأعراف، اإلمام = الإمام) atau spasi di tengah kata (س نة = سنة). Tulis selalu dengan ejaan yang benar, termasuk di dalam kutipan nash.
 - SETIA SUMBER: gunakan HANYA isi sumber yang diberikan. Jangan menambah pendapat, dalil, nama ulama, atau hukum dari luar. Kalau sumber tidak menyebut yang rajih, jangan mengarang tarjih.
 - PADAT: kalimat pendek, buang pengulangan dan uraian panjang; kira-kira 25–40% panjang sumber.
-- Harakat lengkap pada nash (ayat, hadits, matan, ta'rif istilahi) dan pada istilah kunci.
+- Harakat lengkap pada nash (ayat, hadits, matan, ta'rif istilahi) dan pada istilah kunci.`;
 
-Format (markdown, ikuti persis karena Talqeeh menampilkannya dengan gaya talkhisan):
+const FORMAT_POIN = `Format (markdown, ikuti persis karena Talqeeh menampilkannya dengan gaya talkhisan):
 - Jangan menulis ulang judul mabhats (sudah ditampilkan). Pakai sub-judul "#### " hanya untuk bagian yang memang ada di sumber, urut sesuai sumber, misalnya: #### النَّصّ ، #### غَرِيبُ الْأَلْفَاظِ ، #### التَّعْرِيفُ ، #### الْأَقْسَامُ ، #### الْمَسَائِلُ ، #### الْفَوَائِدُ.
 - Nash yang dikutip (ayat, hadits, matan, ta'rif yang disebut kitab) ditulis di baris sendiri diawali "> " dan disalin kata per kata dari sumber.
 - Setiap poin satu baris diawali "- ". Label poin ditebalkan lalu titik dua: "- **تَعْرِيفُ الزَّكَاةِ لُغَةً:** النَّمَاءُ وَالتَّطْهِيرُ."
@@ -137,7 +137,28 @@ Format (markdown, ikuti persis karena Talqeeh menampilkannya dengan gaya talkhis
 - Tanpa tabel, tanpa pembuka atau penutup basa-basi, tanpa bahasa Indonesia.
 - Terakhir, tambahkan "#### مَا يُتَوَقَّعُ فِي الِامْتِحَانِ" berisi 2–4 poin: bentuk soal yang paling mungkin dari mabhats ini (عَرِّفْ، اذْكُرْ، بَيِّنْ، قَارِنْ، مَا الدَّلِيلُ...) beserta poin jawaban yang wajib ditulis — diambil dari isi sumber.`;
 
-export const writePrompt = () => WRITE_RULES;
+/* Gaya keluaran talkhis yang bisa dipilih pengguna (t.style). Isi dan prinsipnya sama; yang berbeda hanya bentuk tulisannya. */
+const FORMAT_PARAGRAF = `Format (markdown, ikuti persis karena Talqeeh menampilkannya dengan gaya talkhisan):
+- Jangan menulis ulang judul mabhats (sudah ditampilkan). Pakai sub-judul "#### " untuk tiap bagian yang memang ada di sumber, urut sesuai sumber (mis. #### التَّعْرِيفُ ، #### الْأَقْسَامُ ، #### الْخِلَافُ).
+- Di bawah tiap sub-judul tulis PARAGRAF prosa Arab yang padat dan bersambung, gaya syarh ringkas: kalimat utuh yang saling terhubung (فَـ، ثُمَّ، وَأَمَّا ... فَـ، لِأَنَّ). Satu paragraf 2–5 kalimat. Jangan memakai daftar berpoin "- " kecuali untuk pembagian yang lebih dari tiga bagian.
+- Istilah kunci, nama pendapat, dan hukum ditebalkan dengan **...**.
+- Nash yang dikutip (ayat, hadits, matan, ta'rif yang disebut kitab) ditulis di baris sendiri diawali "> " dan disalin kata per kata dari sumber.
+- Khilaf ditulis dalam paragraf: sebut tiap pendapat beserta pemilik dan dalilnya, lalu yang rajih bila sumber menyebutnya.
+- Tanpa tabel, tanpa pembuka atau penutup basa-basi, tanpa bahasa Indonesia.
+- Terakhir, tambahkan "#### مَا يُتَوَقَّعُ فِي الِامْتِحَانِ" berisi 2–4 poin "- ": bentuk soal yang paling mungkin dari mabhats ini beserta poin jawaban yang wajib ditulis — diambil dari isi sumber.`;
+
+const FORMAT_TANYA = `Format (markdown, ikuti persis karena Talqeeh menampilkannya dengan gaya talkhisan):
+- Jangan menulis ulang judul mabhats (sudah ditampilkan). Susun SELURUH isi sumber sebagai rangkaian SOAL-JAWAB gaya imtihan tahriri Al-Azhar, urut sesuai sumber.
+- Tiap soal ditulis sebagai sub-judul: "#### س: ..." diawali kata kerja soal (عَرِّفْ، اُذْكُرْ، بَيِّنْ، عَلِّلْ، قَارِنْ بَيْنَ، مَا الدَّلِيلُ عَلَى، مَا حُكْمُ).
+- Jawabannya di bawahnya, diawali "ج:" lalu ringkas dan lengkap: kalau jawabannya bercabang, pakai poin "- " berlabel tebal seperti "- **الْقَوْلُ الْأَوَّلُ:** ...".
+- Nash yang dikutip ditulis di baris sendiri diawali "> " dan disalin kata per kata dari sumber.
+- Setiap ta'rif, pembagian, syarat, hukum, khilaf, dan dalil di sumber harus tertanya: lebih baik banyak soal pendek daripada satu soal yang menelan semuanya. Biasanya 4–10 soal per mabhats.
+- Tanpa tabel, tanpa pembuka atau penutup basa-basi, tanpa bahasa Indonesia, dan tanpa bagian "ما يتوقع في الامتحان" (seluruh talkhis sudah berbentuk soal).`;
+
+export const TALKHIS_STYLES = ['poin', 'paragraf', 'tanya'];
+const FORMATS = { poin: FORMAT_POIN, paragraf: FORMAT_PARAGRAF, tanya: FORMAT_TANYA };
+export const writePrompt = (style = 'poin') => WRITE_PRINCIPLES + '\n\n' + (FORMATS[style] || FORMAT_POIN);
+
 
 const sourceMessage = (set, topic, src) =>
   `المقرر: ${set.title}\n${topic.bab ? `الباب: ${topic.bab}\n` : ''}المبحث: ${topic.title}\n\nنص المصدر (لخِّص هذا فقط):\n${src}`;
@@ -358,6 +379,14 @@ export async function handleTalkhis(ctx, body, res, deps) {
     return done({ reserved: plan.count, fee: plan.fee, per, balance: Math.max(0, after.balance), metered: true });
   }
 
+  /* Gaya tulisan talkhis (poin / paragraf / soal-jawab) untuk judul yang ditulis berikutnya. Tanpa AI. */
+  if (op === 'style') {
+    if (!TALKHIS_STYLES.includes(body.style)) return res.status(400).json({ ok: false, error: 'Gaya tidak dikenal' });
+    t.style = body.style;
+    await saveTalkhis(ctx.code, set.id, t);
+    return done();
+  }
+
   /* Merapikan daftar judul (tanpa AI). */
   if (op === 'edit') {
     const i = t.topics.findIndex(x => x.id === body.topic_id);
@@ -467,7 +496,7 @@ export async function handleTalkhis(ctx, body, res, deps) {
     const role = mode === 'continue' ? prevRole : strong ? 'talkhisStrong' : 'default';
     const writeModel = models[role] || models.default;
     const { out, stream, failed } = await runAI(body, res, {
-      system: WRITE_RULES, messages, maxTokens: WRITE_TOKENS, model: writeModel, timeLimitMs: WRITE_TIME_MS,
+      system: writePrompt(t.style), messages, maxTokens: WRITE_TOKENS, model: writeModel, timeLimitMs: WRITE_TIME_MS,
       thinking: DRAFT_THINKING,
     });
     if (failed) return;

@@ -405,3 +405,66 @@ export async function myCertificate(authUserId) {
   if (row.status === 'cancelled' || !row.attended_at) return { ok: true, eligible: false, reason: 'not_attended', name: row.name };
   return { ok: true, eligible: true, name: row.name, number: certificateNumber(row.id), attendedAt: row.attended_at };
 }
+
+/* ── Testimoni peserta ──
+   Peserta yang HADIR (ditandai panitia), atau lunas dan tidak ditandai "tidak jadi", diminta testimoni lewat pop-up.
+   Mengisi sekali → bonus WORKSHOP_TESTI_TOKENS token (ref unik, tidak bisa dobel). Kolom: migrations/event_testimonial.sql. */
+export const WORKSHOP_TESTI_TOKENS = 8000;
+const testiRef = () => `workshop-testi:${WORKSHOP.slug}`;
+const TESTI_MIN = 20, TESTI_MAX = 1200;
+
+async function myRowForTesti(authUserId) {
+  const base = `event_slug=eq.${WORKSHOP.slug}&auth_user_id=eq.${encodeURIComponent(authUserId)}&limit=1`;
+  // Kolom testimoni belum ada (migrasi belum dijalankan) → null, pop-up tidak muncul.
+  const rows = await select(`${base}&select=id,name,email,member_code,status,attended_at,declined_at,testimonial_at`);
+  if (!rows) return { ready: false };
+  return { ready: true, row: rows[0] || null };
+}
+const testiEligible = (row) => !!row && row.status !== 'cancelled' && (!!row.attended_at || (row.status === 'paid' && !row.declined_at));
+
+export async function testimonialState(authUserId) {
+  const { ready, row } = await myRowForTesti(authUserId);
+  if (!ready) return { ok: true, show: false, reason: 'not_ready' };
+  if (!testiEligible(row)) return { ok: true, show: false };
+  return { ok: true, show: !row.testimonial_at, done: !!row.testimonial_at, name: row.name, bonus: WORKSHOP_TESTI_TOKENS };
+}
+
+export async function submitTestimonial(authUserId, body) {
+  const text = String(body?.text || '').replace(/\s+/g, ' ').trim();
+  const rating = Math.round(Number(body?.rating));
+  if (!(rating >= 1 && rating <= 5)) return { ok: false, error: 'Pilih bintang 1 sampai 5 dulu.' };
+  if (text.length < TESTI_MIN) return { ok: false, error: `Tulis testimoni minimal ${TESTI_MIN} huruf, ya.` };
+  const { ready, row } = await myRowForTesti(authUserId);
+  if (!ready) return { ok: false, error: 'Fitur testimoni belum aktif.' };
+  if (!testiEligible(row)) return { ok: false, error: 'Testimoni ini khusus peserta workshop.' };
+  let saved = row;
+  if (!row.testimonial_at) {
+    const { url, h } = sb();
+    // testimonial_at=is.null: kirim dua kali (klik ganda) tidak menimpa testimoni pertama.
+    const r = await fetch(`${url}/rest/v1/event_registrations?id=eq.${encodeURIComponent(row.id)}&testimonial_at=is.null&select=id,testimonial_at`, {
+      method: 'PATCH', headers: h({ Prefer: 'return=representation' }),
+      body: JSON.stringify({ testimonial: text.slice(0, TESTI_MAX), testimonial_rating: rating, testimonial_public: body?.public === true, testimonial_at: new Date().toISOString() }),
+    }).catch(() => null);
+    if (!r || !r.ok) return { ok: false, error: 'Gagal menyimpan testimoni. Coba lagi.' };
+    saved = (await r.json().catch(() => []))?.[0] || row;
+  }
+  // Bonus token sekali per akun (ref unik). Akun belum ada: testimoni tetap tersimpan, panitia bisa memberi token manual.
+  const code = await memberCodeOf(row);
+  if (!code || !(await tokensOn())) return { ok: true, saved: !!saved, bonus: 0, note: 'Testimoni tersimpan. Bonus token masuk setelah akunmu aktif; hubungi panitia.' };
+  const already = (await bonusGivenRef(code, testiRef()));
+  const st = already ? null : await grantTokens(code, WORKSHOP_TESTI_TOKENS, 'workshop-testi', testiRef());
+  return { ok: true, saved: true, bonus: already ? 0 : (st ? WORKSHOP_TESTI_TOKENS : 0), already, balance: st?.balance ?? null };
+}
+
+async function bonusGivenRef(code, ref) {
+  const { url, h } = sb();
+  const r = await fetch(`${url}/rest/v1/ai_token_ledger?member_code=eq.${encodeURIComponent(code)}&ref=eq.${encodeURIComponent(ref)}&select=id&limit=1`, { headers: h() }).catch(() => null);
+  if (!r || !r.ok) return false;
+  return ((await r.json().catch(() => [])) || []).length > 0;
+}
+
+// Daftar testimoni untuk admin (terbaru dulu). null bila kolom belum ada.
+export async function listTestimonials() {
+  const rows = await select(`event_slug=eq.${WORKSHOP.slug}&testimonial_at=not.is.null&order=testimonial_at.desc&limit=500&select=id,name,email,testimonial,testimonial_rating,testimonial_public,testimonial_at`);
+  return rows;
+}
