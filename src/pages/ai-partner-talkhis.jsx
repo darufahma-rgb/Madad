@@ -568,7 +568,14 @@ const BabActions = ({ items, disabled, canWrite, onWriteBab, onSkipBab }) => {
   );
 };
 
-const TopicRow = ({ x, i, open, onToggle, live, busy, running, canWrite, sourceNorm, onWrite, onCheck, onEdit, onCopy, onKurasah, onExercise, onTranslate, translating }) => {
+// Langkah yang berjalan di judul yang sedang dibuka: [teks tracker, perkiraan detik].
+const BUSY_LABEL = {
+  write: ['AI mulai menulis talkhis judul ini…', 25],
+  check: ['AI memeriksa kelengkapan talkhis ke teks muqarrar…', 20],
+  exercise: ['AI menyusun latihan soal…', 25],
+};
+
+const TopicRow = ({ x, i, open, onToggle, live, busy, busyKind, running, canWrite, sourceNorm, onWrite, onCheck, onEdit, onCopy, onKurasah, onExercise, onTranslate, translating }) => {
   const st = live ? 'writing' : stateOf(x);
   const meta = STATE_META[st] || { label: 'Sedang ditulis…', dot: 'bg-emerald-400 animate-pulse', text: 'text-emerald-300' };
   const [renaming, setRenaming] = useState(false);
@@ -638,6 +645,11 @@ const TopicRow = ({ x, i, open, onToggle, live, busy, running, canWrite, sourceN
               <button className="btn btn-primary text-xs px-4">Simpan</button>
             </form>
           )}
+          {live && <AiProgress compact flowing kind="summary" label="AI sedang menulis talkhis judul ini…" detail={`${live.trim().split(/\s+/).length.toLocaleString('id-ID')} kata`} className="mb-3 max-w-md"/>}
+          {!live && BUSY_LABEL[busyKind] && (
+            <AiProgress compact kind="generic" label={BUSY_LABEL[busyKind][0]} eta={BUSY_LABEL[busyKind][1]} className="mb-3 max-w-md"/>
+          )}
+          {!live && translating && <AiProgress compact kind="terjemah" label="Menerjemahkan talkhis…" className="mb-3 max-w-md"/>}
           {shown
             ? <TalkhisBody md={shown} sourceNorm={live ? null : sourceNorm}/>
             : !x.skip && <p className="text-xs text-ink-soft">Belum ditulis. AI hanya memakai teks muqarrar bagian ini (± {pages(x)} halaman).</p>}
@@ -1071,7 +1083,8 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
                     {Array.from({ length: steps }, (_, k) => <span key={k} className={`h-1.5 flex-1 max-w-[40px] rounded-full ${k < step ? 'bg-emerald-400' : k === step ? 'bg-emerald-400/50 animate-pulse' : 'bg-white/10'}`}/>)}
                   </div>
                 )}
-                <p className="text-[11px] text-ink-soft mt-3">Jangan tutup halaman ini.</p>
+                <AiProgress compact kind="generic" eta={90} streamed={steps > 0 ? step / steps : undefined} label={steps ? `Memetakan mabahits · bagian ${Math.min(step + 1, steps)} dari ${steps}` : 'Memetakan mabahits muqarrar'} className="mt-3 text-left"/>
+                <p className="text-[11px] text-ink-soft mt-2">Jangan tutup halaman ini.</p>
               </div>
             ) : (
               <>
@@ -1234,7 +1247,7 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
             <div className="space-y-2">
               {g.items.map(({ x, i }) => (
                 <TopicRow key={x.id} x={x} i={i} open={openId === x.id} onToggle={() => setOpenId(id => (id === x.id ? null : x.id))}
-                  live={live && live.id === x.id ? live.text : null} busy={!!busy} running={running}
+                  live={live && live.id === x.id ? live.text : null} busy={!!busy} busyKind={openId === x.id ? busy : ''} running={running}
                   canWrite={!isTrial || x.writes > 0 || trialLeft > 0} sourceNorm={srcNorms[x.id]}
                   onWrite={write} onCheck={check} onEdit={edit} onCopy={onCopy} onKurasah={onKurasah} onExercise={(x) => makeExercises([x])}
                   onTranslate={translate} translating={translatingId === x.id}/>

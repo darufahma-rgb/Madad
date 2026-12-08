@@ -447,6 +447,7 @@ const AskPanel = ({ doc, onLocate, readOnly }) => {
             <button onClick={ask} disabled={busy || q.trim().length < 3} className="btn btn-primary h-11 px-4 disabled:opacity-50">{busy ? 'Mencari…' : 'Tanya'}</button>
           </div>
         )}
+        {busy && <AiProgress compact kind="chat" label="Mencari jawaban di halaman muqarrarmu…" className="mt-3"/>}
       </div>
       {items.slice().reverse().map((it, i) => (
         <div key={items.length - i} className="card-glass p-4">

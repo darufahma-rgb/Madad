@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useSyncExternalStore } from 'react';
+import React, { useState, useEffect, useSyncExternalStore, useRef } from 'react';
+import { AI_PROGRESS, etaSeconds, estimatePct } from '../ai-progress.js';
 /* Talqeeh — AI Partner: helper & komponen kecil yang dipakai halaman daftar, wizard, dan tab belajar */
 
 // Profil belajar (onboarding) → ringkas untuk server, supaya AI menyesuaikan gaya penyajian.
@@ -778,21 +779,92 @@ const Skeleton = ({ lines = 5 }) => (
   </div>
 );
 
+/* ── Progress tracker AI ──
+   Dipakai di setiap tempat yang menunggu jawaban AI supaya pemakai tahu: sedang apa, sudah berapa detik, kira-kira
+   berapa lama lagi, dan kapan prosesnya lebih lama dari biasanya. AI tidak melaporkan persen asli, jadi bilangannya
+   perkiraan dari waktu (kurva yang melambat dan berhenti di 95% sampai hasilnya benar-benar datang). Untuk jawaban yang
+   mengalir (stream), `flowing` + `detail` ("320 kata ditulis") menunjukkan kemajuan nyata. */
+const AiProgress = ({ kind = 'generic', label, stage, eta, since, streamed, flowing = false, detail, compact = false, className = '' }) => {
+  const cfg = AI_PROGRESS[kind] || AI_PROGRESS.generic;
+  const etaSec = etaSeconds(eta, cfg.eta);
+  const start = useRef(since || Date.now());
+  const [secs, setSecs] = useState(() => Math.max(0, Math.floor((Date.now() - start.current) / 1000)));
+  useEffect(() => {
+    const t = setInterval(() => setSecs(Math.max(0, Math.floor((Date.now() - start.current) / 1000))), 500);
+    return () => clearInterval(t);
+  }, []);
+  const timePct = estimatePct(secs, etaSec);
+  const pct = Math.round(typeof streamed === 'number' ? Math.max(timePct * 0.5, Math.min(95, streamed * 95)) : timePct);
+  const stages = cfg.stages;
+  const idx = Math.min(stages.length - 1, Math.floor(pct / (100 / stages.length)));
+  const current = stage || stages[idx];
+  const slow = !flowing && secs > etaSec * 1.6;
+  const verySlow = !flowing && secs > etaSec * 4;
+  const remain = Math.max(0, etaSec - secs);
+  const timeText = flowing ? `${secs} dtk` : secs <= etaSec ? `${secs} dtk · ±${remain} dtk lagi` : `${secs} dtk`;
+  const bar = (
+    <div className="h-1.5 rounded-full bg-white/10 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={label || current}>
+      <div className="h-full rounded-full bg-emerald-400 transition-[width] duration-700 ease-out" style={{ width: `${Math.max(4, pct)}%` }}/>
+    </div>
+  );
+  const note = slow && (
+    <div className="text-[11px] leading-relaxed mt-2 rounded-lg px-2.5 py-1.5 text-amber-200 bg-amber-500/10 border border-amber-500/25" data-ai-slow>
+      {verySlow
+        ? 'Sudah jauh lebih lama dari biasanya. Kalau belum selesai juga, muat ulang halaman lalu coba lagi.'
+        : 'Lebih lama dari biasanya (AI sedang sibuk atau isinya panjang). Prosesnya tetap berjalan, jangan tutup halaman.'}
+    </div>
+  );
+  if (compact) {
+    return (
+      <div className={`text-xs ${className}`} data-ai-progress={kind} role="status" aria-live="polite">
+        <div className="flex items-center gap-2 text-emerald-100">
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"/>
+          <span className="min-w-0 truncate">{label || current}{detail ? ` · ${detail}` : ''}</span>
+          <span className="ml-auto tabular-nums text-emerald-300/80 flex-shrink-0">{timeText}</span>
+        </div>
+        <div className="mt-1.5">{bar}</div>
+        {note}
+      </div>
+    );
+  }
+  return (
+    <div className={`rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.05] p-4 text-left ${className}`} data-ai-progress={kind} role="status" aria-live="polite">
+      <div className="flex items-center gap-3">
+        <span className="w-9 h-9 rounded-xl bg-emerald-500/15 flex items-center justify-center flex-shrink-0">
+          <Icon name="sparkles" className="w-4 h-4 animate-pulse" style={{ stroke: '#6ee7b7' }}/>
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="text-sm text-ink font-medium">{label || 'AI sedang bekerja…'}</div>
+          <div className="text-xs text-ink-soft tabular-nums">{timeText}{detail ? ` · ${detail}` : ''}</div>
+        </div>
+        <span className="text-sm font-semibold text-emerald-300 tabular-nums flex-shrink-0">±{pct}%</span>
+      </div>
+      <div className="mt-3">{bar}</div>
+      <ul className="mt-3 space-y-1.5">
+        {stages.map((st, i) => {
+          const done = i < idx, now = i === idx;
+          return (
+            <li key={st} className={`flex items-center gap-2 text-xs ${done ? 'text-emerald-300' : now ? 'text-ink' : 'text-ink-soft/60'}`}>
+              <span className="w-4 h-4 flex items-center justify-center flex-shrink-0">
+                {done ? <Icon name="check" className="w-3.5 h-3.5" style={{ stroke: '#6ee7b7' }}/> : now ? <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"/> : <span className="w-1.5 h-1.5 rounded-full bg-white/20"/>}
+              </span>
+              <span>{now && stage ? stage : st}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="text-[11px] text-ink-soft mt-3">Persen dan sisa waktu adalah perkiraan. Jangan tutup halaman ini.</div>
+      {note}
+    </div>
+  );
+};
+
 // Kartu "belum ada hasil" dengan satu tombol buat — dipakai semua tab yang dihasilkan AI.
-const GeneratePanel = ({ icon, title, desc, eta = '10–30 detik', cta, onGenerate, busy, children }) => (
+const GeneratePanel = ({ icon, title, desc, eta = '10–30 detik', kind, cta, onGenerate, busy, children }) => (
   <div className="card-glass p-6 md:p-10 text-center">
     {busy ? (
-      <div className="max-w-md mx-auto text-left">
-        <div className="flex items-center gap-3 mb-5">
-          <span className="w-9 h-9 rounded-xl bg-emerald-500/15 flex items-center justify-center">
-            <Icon name="sparkles" className="w-4 h-4 text-emerald-300 animate-pulse"/>
-          </span>
-          <div>
-            <div className="text-sm text-ink font-medium">AI sedang menyusun {title.toLowerCase()}…</div>
-            <div className="text-xs text-ink-soft">Biasanya {eta}. Jangan tutup halaman ini.</div>
-          </div>
-        </div>
-        <Skeleton lines={6}/>
+      <div className="max-w-md mx-auto">
+        <AiProgress kind={kind || 'generic'} eta={eta} label={`AI sedang menyusun ${title.toLowerCase()}…`}/>
       </div>
     ) : (
       <>
@@ -1015,5 +1087,5 @@ Object.assign(window, {
   aiCall, aiStream, useAiStatus, loadAiStatus, AccessProblem, accessProblem, TokenBadge, TokenMeter, UnlimitedPill, TokenShopModal, TokenAnnouncement, TokenNews, FeedbackBar, openAiUpgrade, refreshAiStatus, trialTaste, learnerPayload, learnerSummary, maddahName, hasArabic, isMostlyArabic, speakArabic, saveToKurasah,
   TTS, useTts, SpeechPlayer, segmentForSpeech,
   SOURCE_META, STUDY_STEPS, stepDone, studyPercent,
-  ProgressRing, Skeleton, GeneratePanel, UpgradeCard, Pill, ArabicText, SpeakButton, aiInputClass,
+  ProgressRing, Skeleton, AiProgress, GeneratePanel, UpgradeCard, Pill, ArabicText, SpeakButton, aiInputClass,
 });

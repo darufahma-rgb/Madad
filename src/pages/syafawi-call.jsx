@@ -332,6 +332,9 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
               </div>
               <div className={`text-sm text-ink-muted ${inCall ? 'text-left md:text-center md:mt-3' : 'mt-3'}`} data-syafawi-phase={phase}>
                 {statusText}
+                {['asking', 'processing'].includes(phase) && (
+                  <AiProgress compact kind={phase === 'asking' ? 'duktur' : 'transcribe'} className="mt-2 w-full max-w-[300px] md:mx-auto"/>
+                )}
                 {inCall && phase === 'turn' && cur?.q && (
                   <button onClick={() => voice.speak(cur.q)} disabled={voice.loading} className="block md:inline md:ml-2 text-xs text-gold-300 hover:text-gold-200 disabled:opacity-50 mt-0.5" data-syafawi-replay>{voice.loading ? 'Menyiapkan suara…' : '🔊 Dengar lagi'}</button>
                 )}
@@ -366,9 +369,7 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
               </div>
             )}
 
-            {(phase === 'grading') && (
-              <p className="text-xs text-ink-soft mt-3">Biasanya kurang dari setengah menit.</p>
-            )}
+            {phase === 'grading' && <AiProgress kind="report" label="Laporan syafawimu sedang dibuat" className="mt-4 w-full max-w-sm"/>}
             {err && <p className="text-sm text-rose-300 mt-4" role="alert">{err}</p>}
             {phase === 'error' && <button onClick={() => (turns.length ? finish() : begin())} className="btn btn-primary px-5 py-2.5 text-sm mt-3">{turns.length ? 'Coba buat laporan lagi' : 'Coba lagi'}</button>}
           </div>

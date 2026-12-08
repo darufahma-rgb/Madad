@@ -124,10 +124,9 @@ const useLiveText = () => {
   return [text, push, reset];
 };
 
+// Penanda "AI sedang menulis" (ringkasan/talkhisan kuliah): sekarang memakai tracker bersama, jadi detiknya ikut terlihat.
 const LiveWritingNote = ({ text }) => (
-  <div className="inline-flex items-center gap-2 text-xs text-emerald-200 mb-3 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25">
-    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"/>{text}
-  </div>
+  <AiProgress compact flowing kind="summary" label={text} className="mb-3 max-w-md"/>
 );
 
 /* ── Konteks kutipan: kutipan AI dibandingkan dengan paragraf materi yang paling cocok ── */
@@ -537,7 +536,7 @@ const SummaryTab = ({ set, setSet, access, askTutor, goTo }) => {
   if (busy && live) {
     return (
       <div>
-        <LiveWritingNote text="AI sedang menulis ringkasanmu…"/>
+        <AiProgress compact flowing kind="summary" label="AI sedang menulis ringkasanmu…" detail={`${live.trim().split(/\s+/).length.toLocaleString('id-ID')} kata`} className="mb-3 max-w-md"/>
         <SummaryView markdown={longMaterial ? `## 📄 Bagian 1\n${demoteHeadings(live)}` : live} rtl={lang === 'ar'} source={set.content}/>
       </div>
     );
@@ -545,7 +544,7 @@ const SummaryTab = ({ set, setSet, access, askTutor, goTo }) => {
   if (!set.summary || busy) {
     if (!busy && !canGenerate(access, 'summary', set)) return <UpgradeCard/>;
     return (
-      <GeneratePanel icon="bookOpen" title="Ringkasan gaya kitab"
+      <GeneratePanel icon="bookOpen" kind="summary" title="Ringkasan gaya kitab"
         desc="Poin inti, ta'rif lughatan & istilahan, taqsim, syarat & rukun, khilaf & tarjih, dalil, dan perkiraan soal imtihan — dari materimu sendiri."
         cta="Buat ringkasan" busy={busy} onGenerate={() => start(lang)}>
         <div className="mb-5"><LangPicker value={lang} onChange={setLang}/></div>
@@ -860,7 +859,7 @@ const MindmapTab = ({ set, setSet, access, askTutor }) => {
       return <UpgradeCard title="Peta konsep khusus pelanggan" message="Lihat seluruh materi sebagai pohon taqsimat: ta'rif, pembagian, syarat, rukun, khilaf, dan dalil — bisa dibuka-tutup per cabang."/>;
     }
     return (
-      <GeneratePanel icon="network" title="Peta konsep (taqsimat)" eta="20–40 detik"
+      <GeneratePanel icon="network" kind="mindmap" title="Peta konsep (taqsimat)" eta="20–40 detik"
         desc="Seluruh materi sebagai pohon bercabang: ta'rif, pembagian, syarat, rukun, khilaf, dan dalil. Cocok untuk muraja'ah cepat sebelum imtihan."
         cta="Buat peta konsep" busy={busy} onGenerate={() => generate()}/>
     );
@@ -1067,11 +1066,7 @@ const IrabLive = ({ text, live, secs }) => {
   return (
     <div data-irab-live>
       <ArabicText size={24} className="mb-3">{(live && live.teks) || text}</ArabicText>
-      <div className="flex items-center gap-2 text-xs text-ink-soft mb-4">
-        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"/>
-        <span>{stage}</span>
-        <span className="tabular-nums ml-auto">{secs} dtk</span>
-      </div>
+      <AiProgress compact flowing={!!hasAny} kind="irab" label={stage} detail={live && live.irab.length ? `${live.irab.length} kata selesai` : ''} className="mb-4"/>
       {!hasAny ? <Skeleton lines={6}/> : (
         <div className="space-y-4">
           <div className="grid md:grid-cols-2 gap-3">
@@ -1195,6 +1190,7 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
   const selected = useTextSelection(containerRef);
   const [irabText, setIrabText] = useState(null);
   const [busyPara, setBusyPara] = useState(null);
+  const [busyKind, setBusyKind] = useState('terjemah');   // untuk tracker di bawah paragraf yang sedang diproses
   const [showHarakat, setShowHarakat] = useState(true);
   const [showTerjemah, setShowTerjemah] = useState(true);
   const saveKurasahMateri = useKurasahSave();
@@ -1213,7 +1209,7 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
 
   const tasykil = async (p, i) => {
     if (!isPro) { openAiUpgrade(); return; }
-    setBusyPara(i);
+    setBusyKind('tasykil'); setBusyPara(i);
     const d = await aiCall('analyze', { set_id: set.id, mode: 'tasykil', text: p });
     setBusyPara(null);
     if (!d.ok) { toast.push(d.error || 'Gagal memberi harakat'); return; }
@@ -1256,7 +1252,7 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
   const terjemahAll = () => runAll('terjemah');
   const terjemahOne = async (p, i) => {
     if (!isPro) { openAiUpgrade(); return; }
-    setBusyPara(i);
+    setBusyKind('terjemah'); setBusyPara(i);
     const d = await aiCall('analyze', { set_id: set.id, mode: 'terjemah', text: p });
     setBusyPara(null);
     if (!d.ok) { toast.push(d.error || 'Gagal menerjemahkan'); return; }
@@ -1288,7 +1284,12 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
         </p>
         <div className="flex items-center gap-2 flex-wrap">
           {batch ? (
-            <ToolbarButton icon="x" onClick={() => { stopBatch.current = true; }}>Hentikan {batch.mode === 'terjemah' ? 'terjemah' : 'harakat'} ({batch.done}/{batch.total})</ToolbarButton>
+            <>
+              <ToolbarButton icon="x" onClick={() => { stopBatch.current = true; }}>Hentikan {batch.mode === 'terjemah' ? 'terjemah' : 'harakat'} ({batch.done}/{batch.total})</ToolbarButton>
+              {/* key = paragraf ke-n supaya hitungan detik mulai ulang tiap paragraf; bilangan "x dari n" nyata, bukan perkiraan */}
+              <AiProgress key={batch.done} compact kind={batch.mode} streamed={batch.done / batch.total}
+                label={`${batch.mode === 'terjemah' ? 'Menerjemahkan' : 'Memberi harakat'} paragraf ${batch.done + 1} dari ${batch.total}…`} className="w-full sm:w-80"/>
+            </>
           ) : (
             <>
               {pendingHarakat.length > 0 && <ToolbarButton icon="type" onClick={tasykilAll} data-harakat-all>Harakatin semua ({new Set(pendingHarakat).size}){estLabel(estimate(pendingHarakat, 'harakatPer1000'))}</ToolbarButton>}
@@ -1352,6 +1353,9 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
                     </button>
                   )}
                 </div>
+              )}
+              {arabic && busyPara === i && (
+                <AiProgress compact kind={busyKind} label={busyKind === 'tasykil' ? 'Memberi harakat pada paragraf ini…' : 'Menerjemahkan paragraf ini…'} className="mt-2 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.05] px-3 py-2"/>
               )}
               {arabic && pickerFor === i && (
                 <IrabPicker text={vowelled || p} onClose={() => setPickerFor(null)} onPick={(x) => { setIrabText(x); setPickerFor(null); }}/>
@@ -1436,7 +1440,7 @@ const FlashcardTab = ({ set, setSet, access, askTutor }) => {
   if (cards.length === 0 || busy) {
     if (!busy && !canGenerate(access, 'flashcards', set)) return <UpgradeCard/>;
     return (
-      <GeneratePanel icon="layers" title="Flashcard hafalan" busy={busy} onGenerate={() => generate()}
+      <GeneratePanel icon="layers" kind="flashcards" title="Flashcard hafalan" busy={busy} onGenerate={() => generate()}
         desc="Kartu istilah, ta'rif, taqsim, dan dalil. Kartu yang sudah hafal muncul lagi 1, 3, 7, lalu 14 hari kemudian — metode pengulangan berjarak."
         cta="Buat flashcard"/>
     );
@@ -1570,7 +1574,7 @@ const GlossaryTab = ({ set, setSet, access }) => {
   if (items.length === 0 || busy) {
     if (!busy && !canGenerate(access, 'glossary', set)) return <UpgradeCard/>;
     return (
-      <GeneratePanel icon="type" title="Mufradat" busy={busy} onGenerate={() => generate()}
+      <GeneratePanel icon="type" kind="glossary" title="Mufradat" busy={busy} onGenerate={() => generate()}
         desc="Kosakata & istilah penting dari materi, lengkap dengan harakat, jenis kata, wazan, akar kata, makna sesuai konteks, dan contoh kalimatnya."
         cta="Susun mufradat"/>
     );
@@ -1659,7 +1663,7 @@ const QuizTab = ({ set, setSet, access, askTutor }) => {
   if (quiz.length === 0 || busy) {
     if (!busy && !canGenerate(access, 'quiz', set)) return <UpgradeCard/>;
     return (
-      <GeneratePanel icon="target" title="Kuis pilihan ganda" busy={busy} onGenerate={() => generate()}
+      <GeneratePanel icon="target" kind="quiz" title="Kuis pilihan ganda" busy={busy} onGenerate={() => generate()}
         desc="10 soal gaya imtihan Al-Azhar untuk mengecek pemahamanmu, lengkap dengan pembahasan tiap jawaban."
         cta="Buat kuis"/>
     );
@@ -1901,7 +1905,7 @@ const EssayTab = ({ set, setSet, access, askTutor }) => {
       return <UpgradeCard title="Latihan tahriri khusus pelanggan" message="Latih jawaban esai gaya ujian tulis Azhar (عَرِّفْ، بَيِّنْ، قَارِنْ). AI menilai jawabanmu, menunjukkan poin yang kurang, dan mengoreksi bahasa Arabmu."/>;
     }
     return (
-      <GeneratePanel icon="pen" title="Latihan tahriri" eta="20–40 detik" busy={busy} onGenerate={() => generate()}
+      <GeneratePanel icon="pen" kind="essays" title="Latihan tahriri" eta="20–40 detik" busy={busy} onGenerate={() => generate()}
         desc="Soal esai gaya ujian tulis Al-Azhar: عَرِّفْ، بَيِّنْ، قَارِنْ، اُذْكُرْ مَعَ الدَّلِيلِ. Tulis jawabanmu, AI menilai 0–10, menunjukkan poin yang kurang, dan mengoreksi bahasa Arabmu."
         cta="Buat soal tahriri"/>
     );
@@ -1940,7 +1944,7 @@ const EssayTab = ({ set, setSet, access, askTutor }) => {
                 {grading ? 'Duktur AI sedang menilai…' : 'Nilai jawabanku'}
               </button>
             </div>
-            {grading && <div className="mt-4"><Skeleton lines={4}/></div>}
+            {grading && <AiProgress kind="grade" label="Duktur AI sedang menilai jawabanmu…" className="mt-4"/>}
           </>
         ) : (
           <>
@@ -2345,9 +2349,10 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
               <div className="max-w-[94%] sm:max-w-[88%] px-4 py-3.5 rounded-2xl rounded-tl-md bg-white/[0.035] border border-white/10">
                 <AiRichText content={live} size="sm"/>
                 <span className="inline-block w-2 h-4 bg-emerald-400/80 align-middle animate-pulse mt-1"/>
+                <AiProgress compact flowing kind={mode === 'syafawi' ? 'duktur' : 'chat'} label="Sedang menulis jawaban…" detail={`${live.trim().split(/\s+/).length} kata`} className="mt-2.5 pt-2.5 border-t border-white/[0.07]"/>
               </div>
             </div>
-          ) : <div className="text-xs text-ink-soft">{mode === 'syafawi' ? 'Duktur sedang menilai…' : 'Tutor sedang mengetik…'}</div>)}
+          ) : <AiProgress compact kind={mode === 'syafawi' ? 'duktur' : 'chat'} label={mode === 'syafawi' ? 'Duktur sedang menilai…' : 'Tutor sedang menyiapkan jawaban…'} className="max-w-sm"/>)}
           <div ref={bottomRef} style={{ scrollMarginBottom: 'calc(var(--tabbar-height, 0px) + 96px)' }}/>
         </div>
         {error && <div className="text-sm text-rose-400 mb-2">{error}</div>}
@@ -2362,7 +2367,7 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
                 </span>
                 <button onClick={recorder.stop} className="text-xs px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-100">Selesai</button>
               </>
-            ) : <span className="animate-pulse">Mengubah suaramu jadi teks…</span>}
+            ) : <AiProgress compact kind="transcribe" label="Mengubah suaramu jadi teks…" className="w-full"/>}
           </div>
         )}
         {(mode === 'tutor' || chat.length > 0) && (

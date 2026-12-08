@@ -338,8 +338,9 @@ const PromptChat = ({ trial = null }) => {
               <LogoMark size={28} className={`flex-shrink-0 mt-0.5 ${live.trim() ? 'hidden sm:block' : 'animate-pulse'}`}/>
               <div className="min-w-0 flex-1">
                 {live.trim()
-                  ? <><AiRichText content={live} size="md"/><span className="inline-block w-2 h-4 bg-emerald-400/80 align-middle animate-pulse mt-1"/></>
-                  : <div className="text-sm text-ink-soft pt-1">Sedang berpikir…</div>}
+                  ? <><AiRichText content={live} size="md"/><span className="inline-block w-2 h-4 bg-emerald-400/80 align-middle animate-pulse mt-1"/>
+                      <AiProgress compact flowing kind="chat" label="Sedang menulis jawaban…" detail={`${live.trim().split(/\s+/).length} kata`} className="mt-2.5 max-w-sm"/></>
+                  : <AiProgress compact kind="chat" label="Sedang berpikir…" className="pt-1 max-w-sm"/>}
               </div>
             </div>
           )}
