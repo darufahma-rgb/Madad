@@ -14,7 +14,7 @@ import { buildTalkhisCost } from './_lib/talkhis-cost.js';
 import { buildFinance, buildBuyers, buildCohorts, buildChannels } from './_lib/admin-reports.js';
 import { buildFailureReport } from './_lib/ai-failures.js';
 import { buildIssues, addIssue, updateIssue } from './_lib/issues.js';
-import { parseAiPrice, extendAi, probeMayarQris } from './_lib/payments.js';
+import { parseAiPrice, extendAi, probeMayarQris, imtihanPrice } from './_lib/payments.js';
 import { newMemberCode } from './_lib/member.js';
 import { parseTokenConfig, clearTokenCache, tokensOn, grantTokens, getTokenConfig, rateFor } from './_lib/tokens.js';
 import { QUOTA_KINDS, parseQuotaOverrides, MAX_LIVE_DAILY } from './_lib/ai-partner/limits.js';
@@ -456,17 +456,18 @@ export default async function handler(req, res) {
       // Kolom khusus per mitra (migrations/mitra_custom.sql) belum ada → tetap tampilkan dengan kolom lama.
       if (list.status === 400) list = await sbRequest(supabaseUrl, serviceKey, 'GET', `affiliates?select=${AFFILIATE_FIELDS_BASE}&order=created_at.desc&limit=1000`);
       if (list.status >= 400) { res.status(400).json({ ok: false, error: AFFILIATE_MIGRATION_ERROR }); return; }
-      const [tagged, sold, program] = await Promise.all([
+      const [tagged, sold, program, base] = await Promise.all([
         sbRequest(supabaseUrl, serviceKey, 'GET', 'members?affiliate_slug=not.is.null&select=affiliate_slug&limit=10000'),
         sbRequest(supabaseUrl, serviceKey, 'GET', 'payment_checkouts?affiliate_slug=not.is.null&status=eq.paid&select=affiliate_slug,amount,affiliate_commission,affiliate_paid_at,paid_at&order=paid_at.desc&limit=10000'),
         readAffiliateProgram(),
+        imtihanPrice().catch(() => 199000),
       ]);
       const signups = {};
       for (const row of Array.isArray(tagged.data) ? tagged.data : []) signups[row.affiliate_slug] = (signups[row.affiliate_slug] || 0) + 1;
       const salesBySlug = {};
       for (const row of Array.isArray(sold.data) ? sold.data : []) (salesBySlug[row.affiliate_slug] ||= []).push(row);
       result = { status: 200, data: {
-        program,
+        program: { ...program, base },
         affiliates: (Array.isArray(list.data) ? list.data : []).map(a => {
           const s = summarizeSales(signups[a.slug] || 0, salesBySlug[a.slug] || []);
           return { ...a, amount: commissionAmount(a, program), commission: commissionLabel(a, program), discount: affiliateDiscount(a, program), signups: s.signups, sold: s.sold, gross: (salesBySlug[a.slug] || []).reduce((n, r) => n + (Number(r.amount) || 0), 0), earned: s.earned, paid: s.paid, unpaid: s.unpaid };

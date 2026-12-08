@@ -1,0 +1,48 @@
+/* Naskah WhatsApp Program Mitra: dipakai di Admin → Mitra (pesan admin ke mitra) dan dasbor #/mitra (caption siap
+   sebar). Huruf kecil, gaya obrolan. Tautan selalu di baris sendiri supaya pratinjau WhatsApp (talqeeh.id/ajak/…) muncul. */
+
+const rp = (n) => `${Math.round((Number(n) || 0) / 1000)}rb`;
+
+// Harga Paket Imtihan lewat tautan mitra. base = harga normal yang berlaku.
+const offerLine = ({ discount, base }) => (discount > 0
+  ? `paket imtihan jadi ${rp(base - discount)} (normalnya ${rp(base)})`
+  : 'bisa langsung coba gratis dulu');
+
+// Caption untuk disebar mitra ke teman/pengikut/grup.
+export const mitraCaptions = ({ url, discount = 0, base = 199000 }) => [
+  {
+    id: 'singkat',
+    label: 'Singkat',
+    text: `lagi siap-siap imtihan? coba talqeeh, AI partner yang bikin ringkasan, talkhis, flashcard, sampai latihan syafawi dari diktat kita sendiri\n\nlewat link aku, ${offerLine({ discount, base })}:\n${url}`,
+  },
+  {
+    id: 'lengkap',
+    label: 'Lengkap',
+    text: `buat yang lagi siap-siap imtihan, aku mau share talqeeh\n\nini AI partner yang bisa bikin ringkasan, talkhis, flashcard, kuis, i'rab, sampai latihan syafawi pakai suara, langsung dari diktat kita sendiri\n\nlewat link aku, ${offerLine({ discount, base })}:\n${url}\n\ntinggal klik, masuk pakai google${discount > 0 ? ', harga khususnya langsung aktif 🎁' : ''}`,
+  },
+  {
+    id: 'grup',
+    label: 'Grup angkatan',
+    text: `assalamualaikum teman-teman, info buat persiapan imtihan 📚\n\ntalqeeh itu AI partner buat pelajar azhar: upload diktat atau rekaman kuliah, nanti dibikinin ringkasan, talkhis, flashcard, kuis, i'rab, sampai simulasi syafawi\n\n${discount > 0 ? `pakai link ini ${offerLine({ discount, base })}` : 'cobain lewat link ini'}:\n${url}`,
+  },
+];
+
+// Pesan pembuka dari admin ke mitra yang baru disetujui, berisi tautan, hitungan komisi, dan satu caption contoh.
+export const mitraWelcomeMessage = ({ name, url, discount = 0, base = 199000, commission = 0, payout }) => {
+  const first = String(name || '').trim().split(/\s+/)[0]?.toLowerCase() || '';
+  return [
+    `assalamualaikum${first ? ` ${first}` : ''}, link mitra talqeeh kamu udah aktif ya`,
+    url,
+    `siapa aja yang daftar lewat link ini ${discount > 0 ? `dapet harga khusus, ${offerLine({ discount, base })}` : 'tercatat ke kamu'}, dan kamu dapet ${rp(commission)} tiap ada yang beli paket imtihan. komisinya nanti aku transfer${payout ? ` ke ${String(payout).trim()}` : ''}`,
+    'progresnya bisa kamu pantau sendiri di talqeeh.id, menu jadi mitra. di sana juga ada caption siap kirim. ini salah satu contohnya, boleh dipakai atau diubah sesuai gaya kamu:',
+    '---',
+    mitraCaptions({ url, discount, base })[1].text,
+  ].join('\n\n');
+};
+
+// wa.me: tanpa nomor = pilih kontak sendiri; nomor Indonesia 08… diubah ke 628….
+export const waLink = (text, phone) => {
+  let p = String(phone || '').replace(/\D/g, '');
+  if (p.startsWith('0')) p = `62${p.slice(1)}`;
+  return `https://wa.me/${p}?text=${encodeURIComponent(text)}`;
+};
