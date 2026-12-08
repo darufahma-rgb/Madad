@@ -104,6 +104,7 @@ import './pages/panitia.jsx';
 import './pages/sertifikat.jsx';
 import './pages/event-testimonial.jsx';
 import './pages/challenge.jsx';
+import './pages/syafawi-hub.jsx';
 import './pages/program30.jsx';
 
 // App shell — terakhir

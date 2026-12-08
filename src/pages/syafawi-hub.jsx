@@ -1,0 +1,91 @@
+/* Talqeeh — Latihan Syafawi (/syafawi): pintu masuk simulasi syafawi suara dari sidebar.
+   Pilih materi AI Partner → halaman materi terbuka di tab Tutor dengan mode panggilan langsung menyala
+   (penanda SYAFAWI_CALL_KEY dibaca TutorTab). Menampilkan nilai terakhir tiap materi dari progress.syafawi_reports. */
+import React, { useState, useEffect } from 'react';
+
+export const SYAFAWI_CALL_KEY = 'talqeeh_syafawi_call';
+
+const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }); } catch { return ''; } };
+
+const SyafawiHubPage = () => {
+  const status = window.useAiStatus ? window.useAiStatus() : { tier: 'none' };
+  const [sets, setSets] = useState(null);
+  const [err, setErr] = useState('');
+  const isPro = status?.tier === 'pro';
+
+  useEffect(() => {
+    let live = true;
+    window.aiCall?.('list', {}).then(d => {
+      if (!live) return;
+      if (d?.ok) setSets(Array.isArray(d.data) ? d.data : []);
+      else setErr(d?.error || 'Gagal memuat materi.');
+    });
+    return () => { live = false; };
+  }, []);
+
+  const start = (s) => {
+    if (!isPro) { window.openAiUpgrade?.('syafawi'); return; }
+    try { sessionStorage.setItem(SYAFAWI_CALL_KEY, String(s.id)); } catch {}
+    window.openSetTab?.(s.id, 'tanya', 'tutor');
+  };
+
+  return (
+    <div className="container-x py-8 md:py-12" data-syafawi-hub>
+      <div className="max-w-4xl mx-auto">
+        <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-2">Latihan Syafawi</div>
+        <h1 className="font-display text-3xl md:text-4xl font-semibold text-ink leading-tight">Latihan ujian lisan lewat suara</h1>
+        <p className="text-ink-muted mt-2 max-w-2xl">
+          Pilih materi, lalu duktur AI membacakan 5 pertanyaan bahasa Arab dari materi itu. Kamu menjawab dengan suara, dan di akhir dapat laporan nilai: predikat, kelancaran, jawaban ideal, dan ungkapan Arab yang perlu diperbaiki.
+        </p>
+
+        <div className="grid sm:grid-cols-3 gap-3 mt-6">
+          {[['mic', 'Jawab lisan', 'Tekan mikrofon, jawab seperti di depan duktur.'], ['messageSquare', 'Dinilai langsung', 'Tiap jawaban dinilai, lalu lanjut ke soal berikutnya.'], ['chart', 'Laporan nilai', 'Skor ala Azhar, lima aspek, dan kata per menit.']].map(([icon, t, d]) => (
+            <div key={t} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 flex gap-3">
+              <span className="w-9 h-9 rounded-xl flex-shrink-0 flex items-center justify-center bg-gold-500/10 border border-gold-500/25"><Icon name={icon} className="w-4 h-4 text-gold-300"/></span>
+              <div><div className="text-sm font-semibold text-ink">{t}</div><div className="text-[13px] text-ink-muted leading-relaxed">{d}</div></div>
+            </div>
+          ))}
+        </div>
+
+        {!isPro && status?.tier && status.tier !== 'none' && !status.loading && (
+          <div className="mt-6 rounded-2xl border border-gold-500/40 bg-gold-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm text-ink">Simulasi syafawi suara khusus pelanggan AI Partner.</span>
+            <button onClick={() => window.openAiUpgrade?.('syafawi')} className="btn btn-primary text-sm px-4 py-2">Lihat paket</button>
+          </div>
+        )}
+
+        <h2 className="font-display text-xl font-semibold text-ink mt-8 mb-3">Pilih materi</h2>
+        {err && <p className="text-sm text-rose-300">{err}</p>}
+        {!sets && !err && <p className="text-sm text-ink-muted">Memuat materimu…</p>}
+        {sets && sets.length === 0 && (
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-center">
+            <p className="text-ink-muted mb-4">Belum ada materi. Unggah diktat atau muqarrarmu dulu di AI Partner, lalu kembali ke sini.</p>
+            <button onClick={() => window.navigate?.('/ai-partner')} className="btn btn-primary text-sm px-5 py-2.5">Unggah materi</button>
+          </div>
+        )}
+        {sets && sets.length > 0 && (
+          <div className="grid md:grid-cols-2 gap-3">
+            {sets.map(s => {
+              const last = Array.isArray(s.progress?.syafawi_reports) ? s.progress.syafawi_reports[0] : null;
+              return (
+                <div key={s.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 flex items-center gap-3" data-syafawi-set>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold text-ink truncate">{s.title}</div>
+                    <div className="text-[12px] text-ink-soft mt-0.5">
+                      {last ? <>Terakhir: <b className="text-gold-300">{last.skor}</b> (<bdi dir="rtl" style={{ fontFamily: '"Noto Naskh Arabic", serif' }}>{last.taqdir}</bdi>) · <bdi>{fmtDate(last.at)}</bdi></> : 'Belum pernah latihan syafawi'}
+                    </div>
+                  </div>
+                  <button onClick={() => start(s)} className="btn btn-primary text-xs px-3.5 py-2 flex-shrink-0 inline-flex items-center gap-1.5" data-syafawi-start-set>
+                    <Icon name="mic" className="w-3.5 h-3.5"/> Mulai
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+Object.assign(window, { SyafawiHubPage });
