@@ -178,6 +178,38 @@ const logFallback = (asked, used) => {
 
 export const callAI = async (opts) => (await requestAI(opts)).text;
 
+/* Suara AI (text-to-speech) lewat OpenRouter /audio/speech (format OpenAI). Dipakai duktur simulasi syafawi supaya
+   pertanyaan Arab tetap terdengar di perangkat yang tidak punya suara bahasa Arab bawaan (mis. Chrome di Windows).
+   Respons berupa audio mentah. Biaya ditaksir dari panjang teks (±$0,015 per menit audio, ±13 huruf Arab per detik). */
+export const SPEECH_MODEL = 'openai/gpt-4o-mini-tts';
+export const requestSpeech = async ({ text, voice = 'onyx', model = SPEECH_MODEL, timeLimitMs = 25000 }) => {
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  if (!apiKey) throw new Error('OPENROUTER_API_KEY belum diset');
+  const res = await fetch('https://openrouter.ai/api/v1/audio/speech', {
+    method: 'POST',
+    signal: AbortSignal.timeout(timeLimitMs),
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+      'HTTP-Referer': 'https://talqeeh.id',
+      'X-Title': 'Talqeeh AI Partner',
+    },
+    body: JSON.stringify({ model, input: text, voice, response_format: 'mp3' }),
+  });
+  const type = res.headers.get('content-type') || '';
+  if (!res.ok || /json|text\//i.test(type)) {
+    const raw = await res.text().catch(() => '');
+    let msg = `OpenRouter speech error (${res.status})`;
+    try { msg = JSON.parse(raw)?.error?.message || msg; } catch { if (raw) msg += `: ${raw.slice(0, 160)}`; }
+    throw new Error(msg);
+  }
+  const audio = Buffer.from(await res.arrayBuffer());
+  if (audio.length < 200) throw new Error('Audio dari AI kosong');
+  const seconds = Math.max(1, String(text).length / 13);
+  await recordAiCost(model, { cost: (seconds / 60) * 0.015, prompt_tokens: Math.ceil(String(text).length / 3), completion_tokens: 0 });
+  return { audio, mime: /wav/i.test(type) ? 'audio/wav' : 'audio/mpeg' };
+};
+
 /* Versi streaming: onDelta(potongan) dipanggil tiap token datang; hasil akhirnya sama dengan requestAI. */
 /* timeLimitMs: hentikan dengan rapi sebelum batas waktu fungsi (Vercel 60 dtk) — teks yang sudah ada
    dikembalikan dengan truncated = true, jadi pengguna bisa minta "lanjutkan". */
