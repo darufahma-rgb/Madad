@@ -265,95 +265,141 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
   const speaking = voice.speaking;
   const close = () => { voice.stop(); recorder.stop(); onClose(); };
 
+  const inCall = ['turn', 'recording', 'processing', 'review', 'asking'].includes(phase);
+  const statusText = {
+    intro: 'Duktur AI siap menguji',
+    asking: 'Duktur sedang berpikir…',
+    turn: speaking ? 'Duktur sedang bertanya…' : voice.loading ? 'Duktur bersiap bicara…' : 'Giliranmu menjawab',
+    recording: 'Mendengarkan jawabanmu…',
+    processing: 'Mengubah suaramu jadi teks…',
+    review: 'Periksa jawabanmu',
+    grading: 'Duktur menyusun laporan nilaimu…',
+    error: 'Ada kendala',
+  }[phase] || '';
+  const showMic = ['turn', 'recording'].includes(phase);
+  const showEnd = turns.length > 0 && !['grading', 'report'].includes(phase);
+
+  /* Tata letak seperti layar telepon: kepala & tombol bawah tetap, isi di tengah yang bergulir. Di HP, tombol mikrofon
+     selalu terlihat tanpa menggulir; maskot mengecil saat soal tampil supaya soal & jawaban muat di layar. */
   return createPortal(
-    <div className="fixed inset-0 z-[90] overflow-y-auto" style={{ background: 'radial-gradient(900px 600px at 50% 0%, rgba(62,207,142,0.12), transparent 60%), #0b0e0c' }} data-syafawi-call>
-      <div className="min-h-full flex flex-col px-4 py-5 md:py-8">
+    <div className="fixed inset-0 z-[90] flex flex-col" style={{ height: '100dvh', background: 'radial-gradient(900px 600px at 50% 0%, rgba(62,207,142,0.12), transparent 60%), #0b0e0c' }} data-syafawi-call>
+      {/* Kepala */}
+      <div className="shrink-0 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-2 md:pt-6">
         <div className="flex items-center justify-between gap-3 max-w-2xl w-full mx-auto">
           <div className="min-w-0">
-            <div className="text-[11px] uppercase tracking-[0.2em] text-gold-400">Simulasi syafawi · suara</div>
-            <div className="text-sm text-ink truncate">{set.title}</div>
+            <div className="text-[10px] md:text-[11px] uppercase tracking-[0.2em] text-gold-400">Simulasi syafawi · suara</div>
+            <div className="text-sm text-ink truncate"><bdi>{set.title}</bdi></div>
           </div>
-          <div className="flex items-center gap-2">
-            {['turn', 'recording', 'processing', 'review', 'asking'].includes(phase) && <span className="text-xs text-ink-muted tabular-nums" data-syafawi-count>Soal {Math.min(n, 5)}/5</span>}
-            <button onClick={close} aria-label="Tutup" className="w-10 h-10 rounded-full border border-white/10 text-ink-muted hover:text-ink">✕</button>
+          <div className="flex items-center gap-2 shrink-0">
+            {inCall && <span className="text-xs text-ink-muted tabular-nums rounded-full border border-white/10 px-2.5 py-1" data-syafawi-count>Soal {Math.min(n, 5)}/5</span>}
+            <button onClick={close} aria-label="Tutup" className="w-9 h-9 md:w-10 md:h-10 rounded-full border border-white/10 text-ink-muted hover:text-ink">✕</button>
           </div>
         </div>
+      </div>
 
+      {/* Isi */}
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4" data-syafawi-body>
         {phase === 'report' && report ? (
-          <div className="mt-6"><SyafawiReport report={report} onAgain={begin} onClose={close}/></div>
+          <div className="pt-4 pb-[max(24px,env(safe-area-inset-bottom))] md:py-6"><SyafawiReport report={report} onAgain={begin} onClose={close}/></div>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center text-center max-w-2xl w-full mx-auto py-6">
-            {/* Duktur */}
-            <DukturMascot speaking={speaking} thinking={phase === 'asking' || phase === 'grading' || voice.loading} listening={phase === 'recording'} size={150}/>
-            <div className="mt-3 text-sm text-ink-muted" data-syafawi-phase={phase}>
-              {phase === 'intro' && 'Duktur AI siap menguji'}
-              {phase === 'asking' && 'Duktur sedang berpikir…'}
-              {phase === 'turn' && (speaking ? 'Duktur sedang bertanya…' : voice.loading ? 'Duktur bersiap bicara…' : 'Giliranmu menjawab')}
-              {phase === 'recording' && 'Mendengarkan jawabanmu…'}
-              {phase === 'processing' && 'Mengubah suaramu jadi teks…'}
-              {phase === 'review' && 'Jawabanmu'}
-              {phase === 'grading' && 'Duktur menyusun laporan nilaimu…'}
-              {phase === 'error' && 'Ada kendala'}
+          <div className={`min-h-full flex flex-col items-center text-center max-w-2xl w-full mx-auto ${inCall ? 'justify-start pt-2 pb-4 md:justify-center md:py-6' : 'justify-center py-6'}`}>
+            {/* Duktur: di HP saat soal tampil, maskot kecil di samping status */}
+            <div className={inCall ? 'flex items-center gap-3 self-stretch md:flex-col md:self-auto md:gap-0' : 'flex flex-col items-center'}>
+              <div className={inCall ? 'md:hidden' : 'hidden'}>
+                <DukturMascot speaking={speaking} thinking={phase === 'asking' || voice.loading} listening={phase === 'recording'} size={64}/>
+              </div>
+              <div className={inCall ? 'hidden md:block' : ''}>
+                <DukturMascot speaking={speaking} thinking={phase === 'asking' || phase === 'grading' || voice.loading} listening={phase === 'recording'} size={inCall ? 150 : 140}/>
+              </div>
+              <div className={`text-sm text-ink-muted ${inCall ? 'text-left md:text-center md:mt-3' : 'mt-3'}`} data-syafawi-phase={phase}>
+                {statusText}
+                {inCall && phase === 'turn' && cur?.q && (
+                  <button onClick={() => voice.speak(cur.q)} disabled={voice.loading} className="block md:inline md:ml-2 text-xs text-gold-300 hover:text-gold-200 disabled:opacity-50 mt-0.5" data-syafawi-replay>{voice.loading ? 'Menyiapkan suara…' : '🔊 Dengar lagi'}</button>
+                )}
+              </div>
             </div>
 
             {phase === 'intro' && (
               <div className="mt-6 max-w-md">
                 <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink">Latihan syafawi lewat suara</h2>
                 <p className="text-sm text-ink-muted mt-2 leading-relaxed">Duktur membacakan 5 pertanyaan bahasa Arab dari materimu. Jawab dengan suara, seperti ujian lisan sungguhan. Di akhir kamu dapat laporan: nilai, kelancaran, jawaban ideal, dan ungkapan Arab yang perlu diperbaiki.</p>
-                                {!recorder.supported && <p className="text-xs text-rose-300 mt-3">Browser ini belum bisa merekam suara. Coba Chrome atau Safari terbaru.</p>}
-                <button onClick={begin} disabled={!recorder.supported} className="btn btn-primary px-7 py-3 text-sm mt-5 disabled:opacity-50" data-syafawi-start>📞 Mulai panggilan</button>
+                {!recorder.supported && <p className="text-xs text-rose-300 mt-3">Browser ini belum bisa merekam suara. Coba Chrome atau Safari terbaru.</p>}
+                <button onClick={begin} disabled={!recorder.supported} className="btn btn-primary w-full sm:w-auto px-7 py-3.5 text-sm mt-5 disabled:opacity-50" data-syafawi-start>📞 Mulai panggilan</button>
               </div>
             )}
 
-            {cur && ['turn', 'recording', 'processing', 'review', 'asking'].includes(phase) && (
-              <div className="mt-6 w-full">
-                {cur.feedback && phase !== 'asking' && (
-                  <div className="text-left text-xs text-ink-muted rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 mb-4 whitespace-pre-line max-h-40 overflow-y-auto" data-syafawi-feedback>{plain(cur.feedback)}</div>
-                )}
+            {cur && inCall && (
+              <div className="mt-3 md:mt-6 w-full">
+                {cur.feedback && phase !== 'asking' && <Feedback text={plain(cur.feedback).replace(/\n\s*\n+/g, '\n')}/>}
                 {cur.q && (
-                  <div className="rounded-2xl border border-gold-500/30 bg-gold-500/[0.06] px-4 py-4" data-syafawi-question>
-                    <div dir="rtl" className="text-ink leading-loose" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 24 }}>{cur.q}</div>
-                    {cur.tr && <div className="text-sm text-ink-muted mt-2">{cur.tr}</div>}
-                    {phase === 'turn' && <button onClick={() => voice.speak(cur.q)} disabled={voice.loading} className="mt-2 text-xs text-gold-300 hover:text-gold-200 disabled:opacity-50" data-syafawi-replay>{voice.loading ? 'Menyiapkan suara…' : '🔊 Dengar lagi'}</button>}
+                  <div className="rounded-2xl border border-gold-500/30 bg-gold-500/[0.06] px-4 py-3.5 md:py-4" data-syafawi-question>
+                    <div dir="rtl" className="text-ink leading-[1.9] text-[20px] md:text-[24px]" style={{ fontFamily: '"Noto Naskh Arabic", serif' }}>{cur.q}</div>
+                    {cur.tr && <div className="text-[13px] md:text-sm text-ink-muted mt-1.5 leading-relaxed">{cur.tr}</div>}
                   </div>
                 )}
               </div>
             )}
 
             {phase === 'review' && pending && (
-              <div className="mt-4 w-full rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] p-4 text-left" data-syafawi-review>
-                <div dir="auto" className="text-ink leading-relaxed" style={{ fontFamily: ARABIC_RE.test(pending.text) ? '"Noto Naskh Arabic", serif' : undefined, fontSize: ARABIC_RE.test(pending.text) ? 19 : 15 }}>{pending.text}</div>
-                <div className="flex flex-wrap items-center gap-2 mt-3">
-                  <button onClick={() => { setCountdown(0); }} className="btn btn-primary text-xs px-4 py-2">Kirim sekarang</button>
-                  <button onClick={() => { setPending(null); setPhase('turn'); }} className="btn btn-ghost text-xs px-4 py-2" data-syafawi-redo>Rekam ulang</button>
-                  <span className="text-xs text-ink-soft">Terkirim otomatis dalam {countdown} dtk</span>
-                </div>
+              <div className="mt-3 w-full rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] px-4 py-3.5 text-left" data-syafawi-review>
+                <div className="text-[11px] uppercase tracking-wider text-emerald-300/80 mb-1">Jawabanmu</div>
+                <div dir="auto" className="text-ink leading-relaxed" style={{ fontFamily: ARABIC_RE.test(pending.text) ? '"Noto Naskh Arabic", serif' : undefined, fontSize: ARABIC_RE.test(pending.text) ? 18 : 15 }}>{pending.text}</div>
               </div>
             )}
 
+            {(phase === 'grading') && (
+              <p className="text-xs text-ink-soft mt-3">Biasanya kurang dari setengah menit.</p>
+            )}
             {err && <p className="text-sm text-rose-300 mt-4" role="alert">{err}</p>}
-            {phase === 'error' && <button onClick={() => (turns.length ? finish() : begin())} className="btn btn-primary px-5 py-2 text-sm mt-3">{turns.length ? 'Coba buat laporan lagi' : 'Coba lagi'}</button>}
+            {phase === 'error' && <button onClick={() => (turns.length ? finish() : begin())} className="btn btn-primary px-5 py-2.5 text-sm mt-3">{turns.length ? 'Coba buat laporan lagi' : 'Coba lagi'}</button>}
+          </div>
+        )}
+      </div>
 
-            {['turn', 'recording'].includes(phase) && (
-              <div className="mt-8 flex flex-col items-center">
+      {/* Tombol bawah: selalu terlihat */}
+      {(showMic || (phase === 'review' && pending) || showEnd) && (
+        <div className="shrink-0 px-4 pt-3 pb-[max(14px,env(safe-area-inset-bottom))] backdrop-blur" style={{ borderTop: "1px solid rgba(255,255,255,0.07)", background: "rgba(11,14,12,0.92)" }} data-syafawi-footer>
+          <div className="max-w-2xl mx-auto flex flex-col items-center">
+            {phase === 'review' && pending && (
+              <div className="w-full">
+                <div className="flex gap-2">
+                  <button onClick={() => { setPending(null); setPhase('turn'); }} className="btn btn-ghost flex-1 text-sm py-3" data-syafawi-redo>Rekam ulang</button>
+                  <button onClick={() => { setCountdown(0); }} className="btn btn-primary flex-[1.4] text-sm py-3">Kirim ({countdown})</button>
+                </div>
+                <div className="text-[11px] text-ink-soft text-center mt-2">Terkirim otomatis dalam {countdown} detik</div>
+              </div>
+            )}
+            {showMic && (
+              <>
                 <button onClick={phase === 'recording' ? stopRec : startRec} aria-label={phase === 'recording' ? 'Selesai menjawab' : 'Mulai menjawab'} data-syafawi-mic
-                  className="relative w-24 h-24 rounded-full flex items-center justify-center text-3xl shadow-2xl transition-transform active:scale-95"
+                  className="relative w-[72px] h-[72px] md:w-24 md:h-24 rounded-full flex items-center justify-center text-2xl md:text-3xl shadow-2xl transition-transform active:scale-95"
                   style={{ background: phase === 'recording' ? '#ef4444' : '#3ecf8e', color: '#0b0e0c' }}>
                   {phase === 'recording' && <span className="absolute inset-0 rounded-full animate-ping" style={{ background: 'rgba(239,68,68,0.35)' }}/>}
                   <span className="relative">{phase === 'recording' ? '■' : '🎙️'}</span>
                 </button>
-                <div className="text-sm text-ink mt-3 tabular-nums">{phase === 'recording' ? `${mmss(secs)} / ${mmss(MAX_SEC)} · ketuk untuk selesai` : 'Ketuk untuk menjawab'}</div>
-              </div>
+                <div className="text-[13px] md:text-sm text-ink mt-2 tabular-nums">{phase === 'recording' ? `${mmss(secs)} / ${mmss(MAX_SEC)} · ketuk untuk selesai` : 'Ketuk untuk menjawab'}</div>
+              </>
             )}
-
-            {turns.length > 0 && !['grading', 'report'].includes(phase) && (
-              <button onClick={() => finish()} className="mt-8 text-xs text-ink-soft hover:text-ink underline underline-offset-2">Akhiri dan lihat laporan ({turns.length} jawaban)</button>
+            {showEnd && phase !== 'review' && (
+              <button onClick={() => finish()} className="mt-2 text-xs text-ink-soft hover:text-ink underline underline-offset-2">Akhiri dan lihat laporan ({turns.length} jawaban)</button>
             )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>,
     document.body,
+  );
+};
+
+// Penilaian/salam duktur: dua baris dulu, bisa dibuka (dulu kotak tinggi yang mendorong tombol keluar layar di HP).
+const Feedback = ({ text }) => {
+  const [open, setOpen] = useState(false);
+  const long = text.length > 110 || text.split('\n').length > 2;
+  return (
+    <div className="text-left text-xs text-ink-muted rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 mb-3" data-syafawi-feedback>
+      <div className={`whitespace-pre-line leading-relaxed ${open ? 'max-h-56 overflow-y-auto' : 'line-clamp-2'}`}>{text}</div>
+      {long && <button onClick={() => setOpen(o => !o)} className="mt-1 text-[11px] text-gold-300 hover:text-gold-200">{open ? 'Tutup' : 'Selengkapnya'}</button>}
+    </div>
   );
 };
 
