@@ -115,7 +115,7 @@ const CHAT_HISTORY    = 12;
 // Ringkasan dibuat bertahap supaya tiap request selesai di bawah batas 60 detik Vercel.
 const SUMMARY_PART_TOKENS = 3000;
 const MAX_SUMMARY_PARTS   = 5;
-const MINDMAP_TOKENS      = 6000;  // peta konsep + penjelasan tiap kotak
+const MINDMAP_TOKENS      = 10000; // peta konsep rinci (40–65 kotak) + penjelasan tiap kotak
 const CHAT_MAX_STORED = 60;
 const MAX_ANALYSES    = 200; // i'rab + harakat + terjemah per paragraf; 40 terlalu sedikit untuk 'Harakatin/Terjemahkan semua'
 const MAX_ATTEMPTS    = 30;
