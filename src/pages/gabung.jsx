@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { WhyAiPartner } from '../components/feature-guide.jsx';
 /* Talqeeh — halaman Gabung: pilih Gratis / Library / Library + AI, bayar di Mayar, atau tukar PIN member lama */
 
@@ -283,6 +284,73 @@ const usePartnerLink = (memberCode) => {
   return partner;
 };
 
+/* Popup undangan mitra: pengunjung tautan ?ref=<kode> langsung diberi tahu harga khususnya.
+   Belum login → tombol masuk Google (diskon terkunci ke akun setelah login). Sudah login → "diskon aktif" + lanjut bayar.
+   Muncul sekali per sesi sebelum login, dan sekali per mitra setelah diskonnya aktif. */
+const INVITE_SEEN_KEY = 'talqeeh_ref_invite';
+const inviteSeen = (slug, stage) => {
+  try { return (stage === 'out' ? sessionStorage : localStorage).getItem(`${INVITE_SEEN_KEY}:${stage}`) === slug; } catch { return false; }
+};
+const markInviteSeen = (slug, stage) => {
+  try { (stage === 'out' ? sessionStorage : localStorage).setItem(`${INVITE_SEEN_KEY}:${stage}`, slug); } catch {}
+};
+
+const AffiliateInviteModal = ({ affiliate, signedOut, normal, onLogin, onPay }) => {
+  const stage = signedOut ? 'out' : 'in';
+  const [open, setOpen] = useState(false);
+  useEffect(() => { setOpen(!!affiliate?.slug && affiliate.discount > 0 && !inviteSeen(affiliate.slug, stage)); }, [affiliate?.slug, stage]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+  if (!open) return null;
+  const close = () => { markInviteSeen(affiliate.slug, stage); setOpen(false); };
+  const price = Math.max(0, normal - affiliate.discount);
+  const act = () => { close(); (signedOut ? onLogin : onPay)(); };
+  // Dirender ke body: pembungkus halaman (.page-enter) beranimasi transform, yang menggeser elemen fixed di dalamnya.
+  return createPortal(
+    <div className="fixed inset-0 z-[190] flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="ref-invite-title" data-ref-invite={stage}>
+      <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={close}/>
+      <div className="relative w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] overflow-hidden border bg-[#0f1311] shadow-2xl" style={{ borderColor: 'rgba(201,168,106,0.35)' }}>
+        <div className="absolute inset-x-0 top-0 h-40 pointer-events-none" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(201,168,106,0.22), transparent 70%)' }}/>
+        <button onClick={close} aria-label="Tutup" className="absolute top-4 right-4 p-1.5 rounded-full text-ink-muted hover:text-ink hover:bg-white/10">
+          <Icon name="x" className="w-5 h-5"/>
+        </button>
+        <div className="relative px-6 pt-8 pb-6 text-center">
+          <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] px-3 py-1.5 rounded-full"
+            style={{ color: GOLD, background: 'rgba(201,168,106,0.12)', border: '1px solid rgba(201,168,106,0.3)' }}>
+            {signedOut ? '🎁 Undangan harga khusus' : '✓ Diskon aktif'}
+          </div>
+          <div className="text-sm text-ink-muted mt-4">{signedOut ? <>Kamu diajak oleh <span className="text-ink font-medium">{affiliate.name}</span></> : <>Undangan dari <span className="text-ink font-medium">{affiliate.name}</span> sudah tersimpan di akunmu</>}</div>
+          <h2 id="ref-invite-title" className="font-display text-4xl font-bold text-ink mt-1">
+            Hemat <span style={{ color: EMERALD }}>{formatRupiah(affiliate.discount)}</span>
+          </h2>
+          <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3">
+            <div className="text-xs text-ink-muted">Paket Imtihan</div>
+            <div className="flex items-baseline justify-center gap-3 mt-0.5">
+              <span className="text-ink-soft line-through">{formatRupiah(normal)}</span>
+              <span className="font-display text-2xl font-bold text-ink">{formatRupiah(price)}</span>
+            </div>
+            <div className="text-[11px] text-ink-soft mt-1">Library selamanya + token AI dengan isi ulang bulanan</div>
+          </div>
+          <p className="text-xs text-ink-muted mt-4 leading-relaxed">
+            {signedOut
+              ? 'Masuk dulu dengan Google supaya diskonnya terkunci ke akunmu. Setelah itu kamu langsung diarahkan ke pembayaran dengan harga khusus.'
+              : 'Harga khusus ini otomatis dipakai saat kamu membayar Paket Imtihan.'}
+          </p>
+          <button onClick={act} data-ref-invite-cta className="btn btn-primary w-full mt-5 py-3.5 text-base">
+            {signedOut ? 'Masuk dengan Google & klaim diskon' : `Ambil Paket Imtihan · ${formatRupiah(price)}`}
+          </button>
+          <button onClick={close} className="w-full mt-2 py-2 text-sm text-ink-muted hover:text-ink">Lihat-lihat dulu</button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+};
+
 /* Tautan ajakan mitra (?ref=<kode>, disimpan src/supabase.jsx). Setelah login, server yang menentukan mitra akun ini
    (tautan pertama yang menang); sebelum login hanya info tautan tersimpan. Harga tetap dihitung server saat tagihan dibuat. */
 const useAffiliateRef = (memberCode) => {
@@ -290,6 +358,8 @@ const useAffiliateRef = (memberCode) => {
   useEffect(() => {
     let alive = true;
     (async () => {
+      // Efek halaman jalan sebelum efek App yang menyimpan ?ref=, jadi kunjungan pertama dari tautan disimpan di sini dulu.
+      window.captureAffiliateRef?.();
       const a = memberCode ? await window.tagAffiliateRef() : await window.getAffiliateInfo(window.readAffiliateRef());
       if (alive) setAffiliate(a);
     })().catch(() => {});
@@ -682,6 +752,11 @@ const GabungPage = () => {
 
   return (
     <div className="page-enter">
+      {!paidMember && !waiting && !usePartner && affiliate && (
+        <AffiliateInviteModal affiliate={affiliate} signedOut={signedOut} normal={affiliateOffer ? affiliateOffer.price + affiliate.discount : IMTIHAN_PRICE_IDR}
+          onLogin={() => { window.logFunnel?.('click_pay', 'ref_invite_login'); requireLogin('imtihan'); }}
+          onPay={() => { window.logFunnel?.('click_pay', 'ref_invite'); choosePaid('imtihan'); }}/>
+      )}
       {!paidMember && !waiting && imtihan.promo?.endsAt && (
         <DeadlineBar promo={imtihan.promo} total={imtihan.total} hideCta={step === 'pay' && plan === 'imtihan'}
           onTake={() => { window.logFunnel?.('click_pay', 'deadline_bar'); choosePaid('imtihan'); }}/>

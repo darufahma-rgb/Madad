@@ -6,6 +6,56 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { parseDuktur } from '../syafawi-parse.js';
+import DukturMascot from '../duktur-mascot.jsx';
+
+/* Suara duktur dari server (api action 'speak', model TTS lewat OpenRouter) supaya terdengar juga di perangkat tanpa suara
+   Arab bawaan. Satu elemen <audio> dipakai ulang dan "dibuka" saat pengguna menekan Mulai (aturan autoplay browser HP).
+   Gagal → suara bawaan browser (bila ada). Audio per teks disimpan supaya "Dengar lagi" tidak memanggil server lagi. */
+const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+const useDukturVoice = (aiCall, speech) => {
+  const audio = useRef(null);
+  const cache = useRef(new Map());
+  const seq = useRef(0);
+  const [speaking, setSpeaking] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const el = () => {
+    if (!audio.current && typeof Audio !== 'undefined') {
+      const a = new Audio();
+      a.onplaying = () => setSpeaking(true);
+      a.onended = a.onpause = a.onerror = () => setSpeaking(false);
+      audio.current = a;
+    }
+    return audio.current;
+  };
+  const unlock = () => {
+    const a = el();
+    if (a) { a.src = SILENT_WAV; a.play().catch(() => {}); }
+    if (speech.available) speech.unlock();
+  };
+  const stop = () => { seq.current += 1; setLoading(false); try { audio.current?.pause(); } catch {} speech.stop(); setSpeaking(false); };
+  const speak = async (text) => {
+    if (!text) return;
+    stop();
+    const my = ++seq.current;
+    let src = cache.current.get(text);
+    if (!src) {
+      setLoading(true);
+      const d = await aiCall('speak', { text, purpose: 'syafawi' }).catch(() => null);
+      if (my !== seq.current) return;
+      setLoading(false);
+      if (d?.ok && d.audio_base64) { src = `data:${d.mime || 'audio/mpeg'};base64,${d.audio_base64}`; cache.current.set(text, src); }
+      else if (d?.detail) console.warn('[syafawi-voice]', d.detail);
+    }
+    if (my !== seq.current) return;
+    const a = el();
+    if (src && a) {
+      a.src = src;
+      try { await a.play(); return; } catch (e) { console.warn('[syafawi-voice] play', e?.message); }
+    }
+    if (speech.available) speech.speak(text);
+  };
+  return { speak, stop, unlock, loading, speaking: speaking || !!speech.speaking };
+};
 
 const MAX_SEC = 60;   // batas satu rekaman jawaban: sama dengan batas transkrip (60 detik audio)
 const AUTO_SEND_SEC = 4;
@@ -129,6 +179,7 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
   const [err, setErr] = useState('');
   const [secs, setSecs] = useState(0);
   const startedAt = useRef(0);
+  const voice = useDukturVoice(aiCall, speech);
   const turnsRef = useRef([]);
   turnsRef.current = turns;
 
@@ -149,7 +200,7 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
     },
   });
 
-  useEffect(() => () => speech.stop(), []);
+  useEffect(() => () => voice.stop(), []);
   // Hitung detik saat merekam.
   useEffect(() => {
     if (phase !== 'recording') return undefined;
@@ -177,18 +228,19 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
     setCur(p);
     if (p.final || !p.q) { finish(); return p; }
     setPhase('turn');
-    if (speech.available) { speech.unlock(); speech.speak(p.q); }
+    voice.speak(p.q);
     return p;
   };
 
   const begin = async () => {
+    voice.unlock(); // dalam ketukan pengguna: membuka izin putar audio untuk pertanyaan berikutnya
     // Sesi baru: percakapan syafawi lama dikosongkan supaya duktur mulai dari pertanyaan 1.
     try { await aiCall('clear-chat', { set_id: set.id, mode: 'syafawi' }); } catch {}
     setSet(s => ({ ...s, chat: (s.chat || []).filter(m => (m.mode || 'tutor') !== 'syafawi') }));
     setTurns([]); setReport(null);
     ask(START_MSG);
   };
-  const startRec = () => { setErr(''); speech.stop(); startedAt.current = Date.now(); setSecs(0); setPhase('recording'); recorder.start(); };
+  const startRec = () => { setErr(''); voice.stop(); startedAt.current = Date.now(); setSecs(0); setPhase('recording'); recorder.start(); };
   const stopRec = () => recorder.stop();
   const sendAnswer = async () => {
     if (!pending) return;
@@ -200,7 +252,7 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
     if (p && !p.final && next.length >= 5) finish(next);
   };
   const finish = async (list = turnsRef.current) => {
-    speech.stop();
+    voice.stop();
     if (!list.length) { onClose(); return; }
     setPhase('grading');
     const d = await aiCall('syafawi-report', { set_id: set.id, turns: list });
@@ -210,8 +262,8 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
   };
 
   const n = cur?.num || turns.length + 1;
-  const speaking = !!speech.speaking;
-  const close = () => { speech.stop(); recorder.stop(); onClose(); };
+  const speaking = voice.speaking;
+  const close = () => { voice.stop(); recorder.stop(); onClose(); };
 
   return createPortal(
     <div className="fixed inset-0 z-[90] overflow-y-auto" style={{ background: 'radial-gradient(900px 600px at 50% 0%, rgba(62,207,142,0.12), transparent 60%), #0b0e0c' }} data-syafawi-call>
@@ -232,15 +284,11 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center text-center max-w-2xl w-full mx-auto py-6">
             {/* Duktur */}
-            <div className="relative w-28 h-28 md:w-32 md:h-32">
-              {(speaking || phase === 'asking') && <span className="absolute inset-0 rounded-full animate-ping" style={{ background: 'rgba(201,168,106,0.25)' }}/>}
-              <div className="relative w-full h-full rounded-full flex items-center justify-center text-4xl font-bold"
-                style={{ background: 'linear-gradient(135deg, rgba(201,168,106,0.35), rgba(62,207,142,0.25))', border: '2px solid rgba(201,168,106,0.7)', color: '#f4f1ea', fontFamily: '"Noto Naskh Arabic", serif' }}>د</div>
-            </div>
+            <DukturMascot speaking={speaking} thinking={phase === 'asking' || phase === 'grading' || voice.loading} listening={phase === 'recording'} size={150}/>
             <div className="mt-3 text-sm text-ink-muted" data-syafawi-phase={phase}>
               {phase === 'intro' && 'Duktur AI siap menguji'}
               {phase === 'asking' && 'Duktur sedang berpikir…'}
-              {phase === 'turn' && (speaking ? 'Duktur sedang bertanya…' : 'Giliranmu menjawab')}
+              {phase === 'turn' && (speaking ? 'Duktur sedang bertanya…' : voice.loading ? 'Duktur bersiap bicara…' : 'Giliranmu menjawab')}
               {phase === 'recording' && 'Mendengarkan jawabanmu…'}
               {phase === 'processing' && 'Mengubah suaramu jadi teks…'}
               {phase === 'review' && 'Jawabanmu'}
@@ -252,8 +300,7 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
               <div className="mt-6 max-w-md">
                 <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink">Latihan syafawi lewat suara</h2>
                 <p className="text-sm text-ink-muted mt-2 leading-relaxed">Duktur membacakan 5 pertanyaan bahasa Arab dari materimu. Jawab dengan suara, seperti ujian lisan sungguhan. Di akhir kamu dapat laporan: nilai, kelancaran, jawaban ideal, dan ungkapan Arab yang perlu diperbaiki.</p>
-                {!speech.available && <p className="text-xs text-amber-300/90 mt-3">Perangkatmu belum punya suara bahasa Arab, jadi pertanyaan tampil sebagai teks saja.</p>}
-                {!recorder.supported && <p className="text-xs text-rose-300 mt-3">Browser ini belum bisa merekam suara. Coba Chrome atau Safari terbaru.</p>}
+                                {!recorder.supported && <p className="text-xs text-rose-300 mt-3">Browser ini belum bisa merekam suara. Coba Chrome atau Safari terbaru.</p>}
                 <button onClick={begin} disabled={!recorder.supported} className="btn btn-primary px-7 py-3 text-sm mt-5 disabled:opacity-50" data-syafawi-start>📞 Mulai panggilan</button>
               </div>
             )}
@@ -267,7 +314,7 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
                   <div className="rounded-2xl border border-gold-500/30 bg-gold-500/[0.06] px-4 py-4" data-syafawi-question>
                     <div dir="rtl" className="text-ink leading-loose" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 24 }}>{cur.q}</div>
                     {cur.tr && <div className="text-sm text-ink-muted mt-2">{cur.tr}</div>}
-                    {speech.available && phase === 'turn' && <button onClick={() => speech.speak(cur.q)} className="mt-2 text-xs text-gold-300 hover:text-gold-200">🔊 Dengar lagi</button>}
+                    {phase === 'turn' && <button onClick={() => voice.speak(cur.q)} disabled={voice.loading} className="mt-2 text-xs text-gold-300 hover:text-gold-200 disabled:opacity-50" data-syafawi-replay>{voice.loading ? 'Menyiapkan suara…' : '🔊 Dengar lagi'}</button>}
                   </div>
                 )}
               </div>

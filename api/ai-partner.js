@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { verifyToken } from './admin-auth.js';
 import { sbConfig, sbHeaders, normalizeCode, requireAiTier, requireMember, consumeQuota, isActiveMember } from './_lib/member.js';
-import { callAI, callAIJson, requestAI, streamAI, friendlyAiError, aiErrorDetail } from './_lib/ai.js';
+import { callAI, callAIJson, requestAI, streamAI, friendlyAiError, aiErrorDetail, requestSpeech } from './_lib/ai.js';
 import { resolveModels, isValidModelId, clearModelCache, TASK_THINKING, TASK_DEFAULTS } from './_lib/models.js';
 import {
   PROMPTS, SUMMARY_LANGS, summaryPrompt, weakPointsNote, GRADE_PROMPT, IRAB_PROMPT, TASYKIL_PROMPT, TERJEMAH_PROMPT,
@@ -30,7 +30,7 @@ import { handleMaterialDonation, manageMaterialSubmissions, findSharedTalkhis } 
 
 // Kategori biaya AI per action (cocok dengan kolom "Fitur" di analitik admin).
 const COST_KIND = {
-  ocr: 'ocr', transcribe: 'transcribe', 'live-caption': 'live', 'live-hear': 'live', 'live-translate': 'live', 'live-talkhis': 'generate', generate: 'generate', analyze: 'analyze', grade: 'grade',
+  ocr: 'ocr', transcribe: 'transcribe', speak: 'transcribe', 'live-caption': 'live', 'live-hear': 'live', 'live-translate': 'live', 'live-talkhis': 'generate', generate: 'generate', analyze: 'analyze', grade: 'grade',
   chat: 'chat', 'syafawi-report': 'chat', 'prompt-chat': 'prompt', talkhis: 'talkhis', 'battle-story': 'battle_story', 'battle-quiz': 'battle_quiz', 'battle-halaqah': 'battle_halaqah',
   ilmi: 'ilmi',
 };
@@ -66,7 +66,7 @@ const TRIAL_KINDS      = ['summary', 'flashcards', 'quiz', 'glossary'];
 // analyze & chat dibuka sedikit untuk coba gratis (lihat TRIAL_TASTE); sisanya khusus pelanggan.
 // 'ilmi-view' (membuka hasil Ilmi Index yang sudah tersimpan) sengaja tidak di sini: hasil milik member tetap bisa dibuka
 // walau langganannya habis; analisis baru & Tanya Muqarrar ('ilmi') khusus pelanggan.
-const PRO_ONLY_ACTIONS = ['transcribe', 'live-caption', 'live-hear', 'live-translate', 'live-talkhis', 'live-quota', 'grade', 'create-batch', 'talkhis', 'ilmi'];
+const PRO_ONLY_ACTIONS = ['transcribe', 'speak', 'live-caption', 'live-hear', 'live-translate', 'live-talkhis', 'live-quota', 'grade', 'create-batch', 'talkhis', 'ilmi'];
 const PRO_ONLY_MESSAGES = {
   ilmi: 'Talqeeh Ilmi Index khusus pelanggan AI Partner. Berlangganan untuk memetakan pembahasan dan menelusuri kutipan muqarrarmu per halaman.',
   'live-caption': 'Live Caption khusus pelanggan AI Partner. Berlangganan untuk mendengar terjemahan kuliah duktur secara langsung.',
@@ -625,6 +625,22 @@ async function handleOcrQuota(ctx, res) {
     }
   }
   return res.status(200).json({ ok: true, remaining, scope });
+}
+
+/* Suara duktur simulasi syafawi: pertanyaan (Arab, kadang bercampur) dibacakan model TTS lewat OpenRouter.
+   Hanya untuk pemegang akses syafawi; teks dibatasi supaya biaya per panggilan kecil. */
+const SPEAK_MAX_CHARS = 500;
+async function handleSpeak(ctx, body, res) {
+  if (!(await canSyafawi(ctx))) return upgradeRequired(res, 'syafawi', SYAFAWI_PAID_MSG);
+  const text = String(body.text || '').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim().slice(0, SPEAK_MAX_CHARS);
+  if (!text) return res.status(400).json({ ok: false, error: 'Teks kosong' });
+  try {
+    const { audio, mime } = await requestSpeech({ text, voice: 'onyx' });
+    return res.status(200).json({ ok: true, mime, audio_base64: audio.toString('base64') });
+  } catch (err) {
+    recordAiFailure(err);
+    return res.status(200).json({ ok: false, error: 'speech', message: 'Suara duktur belum bisa diputar.', detail: aiErrorDetail(err) });
+  }
 }
 
 async function handleTranscribe(ctx, body, res) {
@@ -1961,6 +1977,7 @@ export default async function handler(req, res) {
       case 'material-donate': return await handleMaterialDonation(ctx, body, res, { sbConfig, sbHeaders });
       case 'chat':          return await handleChat(ctx, body, res);
       case 'syafawi-report': return await handleSyafawiReport(ctx, body, res);
+      case 'speak':         return await handleSpeak(ctx, body, res);
       case 'clear-chat':    return await handleClearChat(ctx, body, res);
       case 'prompt-chat':   return await handlePromptChat(ctx, body, res);
       case 'stats':         return await handleStats(ctx, res);
