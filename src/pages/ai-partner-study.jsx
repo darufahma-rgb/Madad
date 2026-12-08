@@ -6,6 +6,7 @@ import { sourceIndex, bestPassage, normalizeText } from '../components/sourceMat
 import {
   MM_COLORS, mmChildren, mmText, MindDetail, mindmapToMarkdown, MapCanvas, useMapView, ZoomControl, MindFullscreen, useMindmapUi,
 } from '../components/MindMap.jsx';
+import SyafawiCall from './syafawi-call.jsx';
 import { downloadMindmapJpg } from '../mindmap-export.js';
 /* Talqeeh — AI Partner: tab-tab belajar di halaman materi */
 
@@ -1976,7 +1977,7 @@ const useArabicSpeech = () => {
   };
 };
 
-const useAnswerRecorder = ({ onDone, onError }) => {
+const useAnswerRecorder = ({ onDone, onError, maxSeconds = SYAFAWI_MAX_SECONDS }) => {
   const [state, setState] = useState('idle'); // idle | recording | processing
   const [seconds, setSeconds] = useState(0);
   const rec = useRef(null);
@@ -2012,7 +2013,7 @@ const useAnswerRecorder = ({ onDone, onError }) => {
     const timer = setInterval(() => {
       const s = Math.floor((Date.now() - startedAt) / 1000);
       setSeconds(s);
-      if (s >= SYAFAWI_MAX_SECONDS && mr.state === 'recording') mr.stop();
+      if (s >= maxSeconds && mr.state === 'recording') mr.stop();
     }, 250);
     rec.current = { mr, stream, timer };
     mr.start();
@@ -2047,6 +2048,7 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
   const cite = useCite(set);
   const chat = (set.chat || []).filter(m => (m.mode || 'tutor') === mode);
   const speech = useArabicSpeech();
+  const [callOpen, setCallOpen] = useState(false);
   const [voiceOn, setVoiceOn] = useState(() => { try { return localStorage.getItem(SYAFAWI_VOICE_KEY) !== 'off'; } catch { return true; } });
   const [guruOn, setGuruOn] = useState(() => { try { return localStorage.getItem(TUTOR_GURU_KEY) !== 'off'; } catch { return true; } });
   const toggleGuru = () => {
@@ -2139,6 +2141,10 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
 
   return (
     <div>
+      {callOpen && (
+        <SyafawiCall set={set} setSet={setSet} onClose={() => setCallOpen(false)}
+          deps={{ aiCall, aiStream, speech, toWav: recordingToWavBase64, useRecorder: (o) => useAnswerRecorder(o) }}/>
+      )}
       <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
         <div className="inline-flex rounded-xl border border-white/10 bg-white/4 p-1 gap-1">
           {[['tutor', 'Tanya Tutor'], ['syafawi', 'Simulasi Syafawi']].map(([id, label]) => (
@@ -2151,6 +2157,10 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
         <div className="flex items-center gap-2 flex-wrap">
           {mode === 'tutor' && (
             <ToolbarButton icon="lightbulb" onClick={toggleGuru}>{guruOn ? 'Mode guru: aktif' : 'Mode guru: mati'}</ToolbarButton>
+          )}
+          {mode === 'syafawi' && isPro && (
+            <button onClick={() => setCallOpen(true)} data-syafawi-call-open
+              className="text-xs font-semibold px-3.5 py-2 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-100 hover:bg-emerald-500/30 inline-flex items-center gap-1.5">📞 Mode panggilan</button>
           )}
           {mode === 'syafawi' && speech.supported && (
             <ToolbarButton icon={voiceOn ? 'volume' : 'volumeOff'} onClick={toggleVoice}>{voiceOn ? 'Suara duktur: aktif' : 'Suara duktur: mati'}</ToolbarButton>
@@ -2205,7 +2215,11 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
                 </p>
               )}
               {hasWeakPoints(set) && <p className="text-amber-200/90 text-xs mb-5">🎯 Duktur juga akan menguji ulang bagian yang masih sering kamu salahkan.</p>}
-              <button onClick={() => send(SYAFAWI_START)} className="btn btn-primary text-sm px-5 py-2.5">Mulai simulasi</button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <button onClick={() => (isPro ? setCallOpen(true) : openAiUpgrade('syafawi'))} className="btn btn-primary text-sm px-5 py-2.5">📞 Latihan lewat suara</button>
+                <button onClick={() => send(SYAFAWI_START)} className="btn btn-ghost text-sm px-5 py-2.5">Mulai lewat teks</button>
+              </div>
+              <p className="text-ink-soft text-[11px] mt-3">Lewat suara: seperti telepon dengan duktur, jawab lisan, dan dapat laporan nilai di akhir.</p>
             </div>
           )}
           {chat.map((m, i) => (

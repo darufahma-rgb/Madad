@@ -142,3 +142,23 @@ export const cleanProgressPatch = (raw) => {
   for (const k of PROGRESS_KEYS) if (raw[k] === true) out[k] = true;
   return out;
 };
+
+/* Laporan syafawi suara. Angka dijepit ke rentangnya, teks dipotong; null bila tidak layak ditampilkan. */
+const TAQDIR = ['ممتاز', 'جيد جدا', 'جيد', 'مقبول', 'ضعيف'];
+const taqdirOf = (skor) => (skor >= 85 ? 'ممتاز' : skor >= 75 ? 'جيد جدا' : skor >= 65 ? 'جيد' : skor >= 50 ? 'مقبول' : 'ضعيف');
+export const cleanSyafawiReport = (raw) => {
+  if (!raw || typeof raw !== 'object') return null;
+  const n = (v, max) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
+  const skor = n(raw.skor, 100);
+  const a = raw.aspek && typeof raw.aspek === 'object' ? raw.aspek : {};
+  const aspek = Object.fromEntries(['pemahaman', 'kelengkapan', 'istilah', 'bahasa_arab', 'kelancaran'].map(k => [k, n(a[k], 10)]));
+  const list = (v, max, f) => (Array.isArray(v) ? v : []).map(f).filter(Boolean).slice(0, max);
+  const per_soal = list(raw.per_soal, 10, x => (x && isStr(x.soal) ? { soal: str(x.soal, 300), skor: n(x.skor, 10), catatan: isStr(x.catatan) ? str(x.catatan, 300) : '', jawaban_ideal: isStr(x.jawaban_ideal) ? str(x.jawaban_ideal, 500) : '' } : null));
+  const perbaikan = list(raw.perbaikan, 6, x => (x && isStr(x.salah) && isStr(x.benar) ? { salah: str(x.salah, 160), benar: str(x.benar, 160), alasan: isStr(x.alasan) ? str(x.alasan, 200) : '' } : null));
+  const texts = (v) => list(v, 4, x => (isStr(x) ? str(x, 240) : null));
+  if (!per_soal.length) return null;
+  return {
+    skor, taqdir: TAQDIR.includes(raw.taqdir) ? raw.taqdir : taqdirOf(skor), aspek,
+    ringkasan: isStr(raw.ringkasan) ? str(raw.ringkasan, 400) : '', per_soal, perbaikan, kekuatan: texts(raw.kekuatan), saran: texts(raw.saran),
+  };
+};
