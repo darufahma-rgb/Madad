@@ -72,7 +72,26 @@ const errText = (step, d, fallback) => {
 
 const wordsOf = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const plain = (t) => String(t || '').replace(/[*_`#>]/g, '').replace(/^[-•]\s*/gm, '• ').trim();
+/* Penilaian duktur kadang berisi tabel markdown atau garis pemisah, padahal layar ini menampilkan teks biasa (muncul
+   mentah: "|-----|", "• --"). Tabel diubah jadi poin ("• Makna — Al-Mujmal: …; Az-Zahir: …"), garis pemisah dibuang. */
+const feedbackLines = (raw) => {
+  const rows = String(raw || '').replace(/[*_`#>]/g, '').split('\n').map(l => l.trim());
+  const out = [];
+  let header = null;
+  for (const l of rows) {
+    if (!l || /^[\s|:\-—–•]+$/.test(l)) { if (!l) header = null; continue; }
+    if (l.startsWith('|')) {
+      const cells = l.split('|').map(c => c.trim()).filter(Boolean);
+      if (!header) { header = cells; continue; }
+      const [label, ...rest] = cells;
+      out.push(`• ${label}${rest.length ? ' — ' : ''}${rest.map((c, i) => (header[i + 1] ? `${header[i + 1]}: ${c}` : c)).join(' · ')}`);
+      continue;
+    }
+    header = null;
+    out.push(l.replace(/^[-•]\s*/, '• ').replace(/^•\s*$/, ''));
+  }
+  return out.filter(Boolean);
+};
 
 const ASPEK = [['pemahaman', 'Pemahaman'], ['kelengkapan', 'Kelengkapan'], ['istilah', 'Istilah'], ['bahasa_arab', 'Bahasa Arab'], ['kelancaran', 'Kelancaran']];
 
@@ -282,7 +301,7 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
   /* Tata letak seperti layar telepon: kepala & tombol bawah tetap, isi di tengah yang bergulir. Di HP, tombol mikrofon
      selalu terlihat tanpa menggulir; maskot mengecil saat soal tampil supaya soal & jawaban muat di layar. */
   return createPortal(
-    <div className="fixed inset-0 z-[90] flex flex-col" style={{ height: '100dvh', background: 'radial-gradient(900px 600px at 50% 0%, rgba(62,207,142,0.12), transparent 60%), #0b0e0c' }} data-syafawi-call>
+    <div className="fixed inset-0 z-[130] flex flex-col" style={{ height: '100dvh', background: 'radial-gradient(900px 600px at 50% 0%, rgba(62,207,142,0.12), transparent 60%), #0b0e0c' }} data-syafawi-call>
       {/* Kepala */}
       <div className="shrink-0 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-2 md:pt-6">
         <div className="flex items-center justify-between gap-3 max-w-2xl w-full mx-auto">
@@ -330,7 +349,7 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
 
             {cur && inCall && (
               <div className="mt-3 md:mt-6 w-full">
-                {cur.feedback && phase !== 'asking' && <Feedback text={plain(cur.feedback).replace(/\n\s*\n+/g, '\n')}/>}
+                {cur.feedback && phase !== 'asking' && <Feedback lines={feedbackLines(cur.feedback)}/>}
                 {cur.q && (
                   <div className="rounded-2xl border border-gold-500/30 bg-gold-500/[0.06] px-4 py-3.5 md:py-4" data-syafawi-question>
                     <div dir="rtl" className="text-ink leading-[1.9] text-[20px] md:text-[24px]" style={{ fontFamily: '"Noto Naskh Arabic", serif' }}>{cur.q}</div>
@@ -392,12 +411,15 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
 };
 
 // Penilaian/salam duktur: dua baris dulu, bisa dibuka (dulu kotak tinggi yang mendorong tombol keluar layar di HP).
-const Feedback = ({ text }) => {
+const Feedback = ({ lines }) => {
   const [open, setOpen] = useState(false);
-  const long = text.length > 110 || text.split('\n').length > 2;
+  if (!lines.length) return null;
+  const long = lines.length > 2 || lines.join(' ').length > 120;
   return (
     <div className="text-left text-xs text-ink-muted rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 mb-3" data-syafawi-feedback>
-      <div className={`whitespace-pre-line leading-relaxed ${open ? 'max-h-56 overflow-y-auto' : 'line-clamp-2'}`}>{text}</div>
+      <div className={`space-y-1 leading-relaxed ${open ? 'max-h-64 overflow-y-auto' : 'max-h-[2.45rem] overflow-hidden'}`}>
+        {lines.map((l, i) => <div key={i} dir="auto" style={{ unicodeBidi: 'plaintext' }}>{l}</div>)}
+      </div>
       {long && <button onClick={() => setOpen(o => !o)} className="mt-1 text-[11px] text-gold-300 hover:text-gold-200">{open ? 'Tutup' : 'Selengkapnya'}</button>}
     </div>
   );
