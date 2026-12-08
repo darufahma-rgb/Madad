@@ -398,6 +398,17 @@ const OCR_BANK_DAYS = 3;
 // Cache OCR bersama dan tabungan jatah baca hanya untuk pelanggan AI berbayar (langganan AI Partner atau
 // Paket Imtihan) — bukan member trial, member Library tanpa AI, atau akun gratis.
 const isPayingAi = async (ctx) => ctx.tier === 'pro' && !(await isTrialMember(ctx));
+/* Simulasi syafawi khusus member AI Partner yang MEMBAYAR: akun bebas kuota (tim), pelanggan langganan lama, atau model token
+   yang pernah membeli token/paket. Akun yang tokennya hanya dari pemberian gratis (coba gratis, workshop, challenge,
+   testimoni) dan member trial tidak termasuk. */
+const canSyafawi = async (ctx) => {
+  if (ctx.tier !== 'pro') return false;
+  if ((await quotaOverride(ctx))?.noMonthly) return true;
+  if (await isTrialMember(ctx)) return false;
+  if (!(await tokenMode(ctx))) return true;
+  return hasPaidTokens(ctx.code);
+};
+const SYAFAWI_PAID_MSG = 'Simulasi syafawi khusus member AI Partner. Beli paket token untuk membukanya.';
 const bankedDailyLimit = async (ctx, kind) => {
   const base = await dailyLimit(ctx, kind);
   if (kind !== 'ocr' || !(base > 0) || !(await isPayingAi(ctx))) return base;
@@ -621,6 +632,7 @@ async function handleTranscribe(ctx, body, res) {
   // WAV selalu diawali "RIFF" → base64 "UklGR".
   if (!isStr(audio) || !audio.startsWith('UklGR')) return res.status(400).json({ ok: false, error: 'Potongan audio tidak valid' });
   if (audio.length > MAX_AUDIO_B64) return res.status(400).json({ ok: false, error: 'Potongan audio terlalu besar' });
+  if (body.purpose === 'syafawi' && !(await canSyafawi(ctx))) return upgradeRequired(res, 'syafawi', SYAFAWI_PAID_MSG);
   const overAudio = await takeQuota(ctx, 'transcribe');
   if (overAudio === 'daily') {
     return res.status(429).json({ ok: false, error: 'quota', message: `Batas transkripsi harian (${dailyLimitCache(ctx, 'transcribe')} menit) tercapai. Coba lagi besok.` });
@@ -1178,7 +1190,7 @@ async function handleGenerate(ctx, body, res) {
 /* Laporan akhir simulasi syafawi mode panggilan. turns = tanya-jawab sesi itu (dari perangkat), fluency = angka yang diukur
    di perangkat (kata per menit, detik bicara). Disimpan 10 terakhir di progress.syafawi_reports untuk riwayat. */
 async function handleSyafawiReport(ctx, body, res) {
-  if (ctx.tier !== 'pro') return upgradeRequired(res, 'syafawi', 'Simulasi syafawi khusus pelanggan AI Partner.');
+  if (!(await canSyafawi(ctx))) return upgradeRequired(res, 'syafawi', SYAFAWI_PAID_MSG);
   const turns = (Array.isArray(body.turns) ? body.turns : []).slice(0, 8)
     .map(t => ({ q: String(t?.q || '').slice(0, 600), a: String(t?.a || '').slice(0, 2000), sec: Math.max(0, Math.min(600, Number(t?.sec) || 0)), words: Math.max(0, Math.min(2000, Number(t?.words) || 0)) }))
     .filter(t => t.q && t.a);
@@ -1350,6 +1362,7 @@ async function handleChat(ctx, body, res) {
   const message = typeof body.message === 'string' ? body.message.trim() : '';
   if (!message || message.length > 2000) return res.status(400).json({ ok: false, error: 'Pesan kosong atau terlalu panjang' });
   const mode = body.mode === 'syafawi' ? 'syafawi' : 'tutor';
+  if (mode === 'syafawi' && !(await canSyafawi(ctx))) return upgradeRequired(res, 'syafawi', SYAFAWI_PAID_MSG);
   // Mode guru: tutor membimbing dulu, tidak langsung memberi jawaban (hanya untuk tanya tutor).
   const guru = mode === 'tutor' && body.guru === true;
   const set = await getOwnedSet(ctx.code, body.set_id, 'id,title,content,chat,quiz,flashcards,essays,essay_attempts,progress');
@@ -1861,6 +1874,7 @@ export default async function handler(req, res) {
           tokens: (await tokenMode(sctx)) ? await tokenInfo(access.code, access.tokens) : null,
           // Akun "Bebas kuota" (Admin → Settings → Akun khusus): tidak dipotong token, ditampilkan sebagai ∞.
           unlimited: !!(await quotaOverride(sctx))?.noMonthly,
+          syafawi: await canSyafawi(sctx),
         });
       }
       const [trial, promptUsed, irabUsed, tutorUsed] = await Promise.all([

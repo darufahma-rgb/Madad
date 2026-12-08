@@ -2054,7 +2054,7 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
     try {
       if (sessionStorage.getItem('talqeeh_syafawi_call') === String(set.id)) {
         sessionStorage.removeItem('talqeeh_syafawi_call');
-        if (access.tier === 'pro') { setMode('syafawi'); setCallOpen(true); }
+        if (access.syafawi ?? access.tier === 'pro') { setMode('syafawi'); setCallOpen(true); }
       }
     } catch {}
   }, [set.id]);
@@ -2105,6 +2105,7 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
   }, [initialAsk]);
 
   const isPro = access.tier === 'pro';
+  const canSyafawi = access.syafawi ?? isPro;   // khusus member AI Partner berbayar
   // Coba gratis: beberapa pesan tutor di materi coba gratis; simulasi syafawi tetap khusus pelanggan.
   const taste = trialTaste(access, 'tutor');
   if (!isPro && !access.isTrialSet) {
@@ -2115,7 +2116,8 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
   const send = async (text) => {
     const message = (text ?? input).trim();
     if (!message || sending) return;
-    if (!isPro && (mode === 'syafawi' || tasteOut)) { logFunnel('paywall', mode === 'syafawi' ? 'syafawi' : 'tutor'); openAiUpgrade(mode === 'syafawi' ? 'syafawi' : 'tutor'); return; }
+    if (mode === 'syafawi' && !canSyafawi) { logFunnel('paywall', 'syafawi'); openAiUpgrade('syafawi'); return; }
+    if (!isPro && tasteOut) { logFunnel('paywall', 'tutor'); openAiUpgrade('tutor'); return; }
     if (mode === 'syafawi' && voiceOn) { speech.stop(); speech.unlock(); }
     setInput('');
     setError('');
@@ -2157,9 +2159,9 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
       <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
         <div className="inline-flex rounded-xl border border-white/10 bg-white/4 p-1 gap-1">
           {[['tutor', 'Tanya Tutor'], ['syafawi', 'Simulasi Syafawi']].map(([id, label]) => (
-            <button key={id} onClick={() => { if (id === 'syafawi' && !isPro) { logFunnel('paywall', 'syafawi'); openAiUpgrade('syafawi'); return; } setMode(id); setError(''); }}
+            <button key={id} onClick={() => { if (id === 'syafawi' && !canSyafawi) { logFunnel('paywall', 'syafawi'); openAiUpgrade('syafawi'); return; } setMode(id); setError(''); }}
               className={`text-xs px-3 py-1.5 rounded-lg inline-flex items-center gap-1 ${mode === id ? 'bg-emerald-500/20 text-emerald-200' : 'text-ink-muted hover:text-ink'}`}>
-              {id === 'syafawi' && !isPro && <Icon name="crown" className="w-3 h-3 text-gold-300"/>}{label}
+              {id === 'syafawi' && !canSyafawi && <Icon name="crown" className="w-3 h-3 text-gold-300"/>}{label}
             </button>
           ))}
         </div>
@@ -2167,7 +2169,7 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
           {mode === 'tutor' && (
             <ToolbarButton icon="lightbulb" onClick={toggleGuru}>{guruOn ? 'Mode guru: aktif' : 'Mode guru: mati'}</ToolbarButton>
           )}
-          {mode === 'syafawi' && isPro && (
+          {mode === 'syafawi' && canSyafawi && (
             <button onClick={() => setCallOpen(true)} data-syafawi-call-open
               className="text-xs font-semibold px-3.5 py-2 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-100 hover:bg-emerald-500/30 inline-flex items-center gap-1.5">📞 Mode panggilan</button>
           )}
@@ -2225,7 +2227,7 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
               )}
               {hasWeakPoints(set) && <p className="text-amber-200/90 text-xs mb-5">🎯 Duktur juga akan menguji ulang bagian yang masih sering kamu salahkan.</p>}
               <div className="flex flex-wrap justify-center gap-2">
-                <button onClick={() => (isPro ? setCallOpen(true) : openAiUpgrade('syafawi'))} className="btn btn-primary text-sm px-5 py-2.5">📞 Latihan lewat suara</button>
+                <button onClick={() => (canSyafawi ? setCallOpen(true) : openAiUpgrade('syafawi'))} className="btn btn-primary text-sm px-5 py-2.5">📞 Latihan lewat suara</button>
                 <button onClick={() => send(SYAFAWI_START)} className="btn btn-ghost text-sm px-5 py-2.5">Mulai lewat teks</button>
               </div>
               <p className="text-ink-soft text-[11px] mt-3">Lewat suara: seperti telepon dengan duktur, jawab lisan, dan dapat laporan nilai di akhir.</p>

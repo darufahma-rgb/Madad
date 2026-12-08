@@ -11,7 +11,8 @@ const SyafawiHubPage = () => {
   const status = window.useAiStatus ? window.useAiStatus() : { tier: 'none' };
   const [sets, setSets] = useState(null);
   const [err, setErr] = useState('');
-  const isPro = status?.tier === 'pro';
+  // Khusus member AI Partner berbayar (penanda dari server); server lama tanpa penanda → ikut tier pro.
+  const isPro = status?.syafawi ?? status?.tier === 'pro';
 
   useEffect(() => {
     let live = true;
@@ -47,9 +48,9 @@ const SyafawiHubPage = () => {
           ))}
         </div>
 
-        {!isPro && status?.tier && status.tier !== 'none' && !status.loading && (
-          <div className="mt-6 rounded-2xl border border-gold-500/40 bg-gold-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-sm text-ink">Simulasi syafawi suara khusus pelanggan AI Partner.</span>
+        {!isPro && !status?.loading && (
+          <div className="mt-6 rounded-2xl border border-gold-500/40 bg-gold-500/10 p-4 flex flex-wrap items-center justify-between gap-3" data-syafawi-locked>
+            <span className="text-sm text-ink">Simulasi syafawi suara khusus member AI Partner. Token gratis belum bisa dipakai untuk fitur ini.</span>
             <button onClick={() => window.openAiUpgrade?.('syafawi')} className="btn btn-primary text-sm px-4 py-2">Lihat paket</button>
           </div>
         )}

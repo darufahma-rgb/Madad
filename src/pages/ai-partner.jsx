@@ -639,7 +639,9 @@ const AiPartnerDetail = ({ setId, status }) => {
   if (!set) return <GateLoading/>;
 
   const isPro = status.tier === 'pro';
-  const access = { tier: status.tier, isTrialSet: !isPro && status.trial?.set_id === set.id, trial: status.trial };
+  const access = { tier: status.tier, isTrialSet: !isPro && status.trial?.set_id === set.id, trial: status.trial,
+    // Simulasi syafawi: khusus member AI Partner berbayar (server: canSyafawi). Server lama tanpa penanda → ikut tier pro.
+    syafawi: status.syafawi ?? isPro };
   const extra = { quiz_done: set.quiz_best_score != null, chatted: (set.chat || []).length > 0 };
   const meta = SOURCE_META[set.source_type] || SOURCE_META.teks;
   const current = SUB_TABS[step].find(t => t.id === sub[step]) || SUB_TABS[step][0];
