@@ -303,9 +303,8 @@ const LandingHero = ({ onOpenLogin, onOpenJoin }) => (
         {/* Sub-headline */}
         <Reveal delay={180}>
           <p className="text-lg md:text-xl mb-10 max-w-xl" style={{ color:"rgba(var(--fg, 255,255,255),0.62)", lineHeight:1.65 }}>
-            Template prompt siap pakai untuk {CATALOG.maddah} maddah Al-Azhar, plus AI Partner yang
-            menerjemahkan kuliah duktur secara langsung dan mengubah diktat serta slide-mu jadi ringkasan, flashcard, kuis, dan i'rab.
-            Untuk Masisir dari Ma'had, Darul Lughoh (DL), sampai S2.
+            Unggah diktat atau rekaman kuliahmu, AI Partner mengubahnya jadi ringkasan, talkhis, flashcard, kuis, dan i'rab,
+            sampai latihan ujian lisan. Lahir dari Al-Azhar, untuk pelajar ilmu syar'i di mana pun.
           </p>
         </Reveal>
 
@@ -358,7 +357,7 @@ const LandingHero = ({ onOpenLogin, onOpenJoin }) => (
         {/* Trust row */}
         <Reveal delay={340}>
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 mb-2 md:mb-16">
-            {[`${CATALOG.maddah} maddah (S1 + Ma'had)`, `${CATALOG.prompts} template prompt`, "Library sekali bayar, selamanya", <AiTrustText key="ai"/>].map((t, i) => (
+            {[`${CATALOG.maddah} maddah Al-Azhar siap pakai`, `${CATALOG.prompts} template prompt`, "Library sekali bayar, selamanya", <AiTrustText key="ai"/>].map((t, i) => (
               <span key={i} className="flex items-center gap-2 text-xs" style={{ color:"rgba(var(--fg, 255,255,255),0.42)" }}>
                 <Icon name="check" className="w-3.5 h-3.5 text-gold-400 flex-shrink-0"/>{t}
               </span>
