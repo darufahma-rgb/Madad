@@ -20,7 +20,7 @@ import { parseTokenConfig, clearTokenCache, tokensOn, grantTokens, getTokenConfi
 import { QUOTA_KINDS, parseQuotaOverrides, MAX_LIVE_DAILY } from './_lib/ai-partner/limits.js';
 import { handleEmailAdmin } from './_lib/email.js';
 import { previewReminders, sendReminders } from './_lib/checkout-reminder.js';
-import { validateAffiliateProgram, readAffiliateProgram, slugAllowed, cleanSlug, summarizeSales, AFFILIATE_FIELDS, AFFILIATE_FIELDS_BASE, commissionLabel, affiliateDiscount } from './_lib/affiliates.js';
+import { validateAffiliateProgram, readAffiliateProgram, slugAllowed, cleanSlug, summarizeSales, AFFILIATE_FIELDS, AFFILIATE_FIELDS_BASE, commissionLabel, affiliateDiscount, commissionAmount } from './_lib/affiliates.js';
 
 const AFFILIATE_STATUSES = ['pending', 'approved', 'rejected', 'suspended'];
 const AFFILIATE_MIGRATION_ERROR = 'Program Mitra belum siap. Jalankan migrations/mitra.sql di Supabase SQL Editor.';
@@ -469,7 +469,7 @@ export default async function handler(req, res) {
         program,
         affiliates: (Array.isArray(list.data) ? list.data : []).map(a => {
           const s = summarizeSales(signups[a.slug] || 0, salesBySlug[a.slug] || []);
-          return { ...a, percent: a.commission_percent || program.percent, commission: commissionLabel(a, program), discount: affiliateDiscount(a, program), signups: s.signups, sold: s.sold, gross: (salesBySlug[a.slug] || []).reduce((n, r) => n + (Number(r.amount) || 0), 0), earned: s.earned, paid: s.paid, unpaid: s.unpaid };
+          return { ...a, amount: commissionAmount(a, program), commission: commissionLabel(a, program), discount: affiliateDiscount(a, program), signups: s.signups, sold: s.sold, gross: (salesBySlug[a.slug] || []).reduce((n, r) => n + (Number(r.amount) || 0), 0), earned: s.earned, paid: s.paid, unpaid: s.unpaid };
         }),
       } };
     } else if (action === 'affiliate-update') {
@@ -482,13 +482,8 @@ export default async function handler(req, res) {
         patch.status = row.status;
         if (row.status === 'approved') patch.approved_at = new Date().toISOString();
       }
-      if (row?.commission_percent !== undefined) {
-        const p = row.commission_percent === '' || row.commission_percent == null ? null : Number(row.commission_percent);
-        if (p !== null && !(Number.isInteger(p) && p >= 1 && p <= 50)) { res.status(400).json({ ok: false, error: 'Komisi khusus harus 1–50 persen, atau kosong untuk bawaan' }); return; }
-        patch.commission_percent = p;
-      }
       // Komisi tetap (rupiah) & potongan khusus pembeli per mitra; kosong = ikut program (migrations/mitra_custom.sql).
-      for (const [key, max, label] of [['commission_amount', 200000, 'Komisi tetap'], ['buyer_discount', 100000, 'Potongan pembeli']]) {
+      for (const [key, max, label] of [['commission_amount', 100000, 'Komisi'], ['buyer_discount', 100000, 'Potongan pembeli']]) {
         if (row?.[key] === undefined) continue;
         const v = row[key] === '' || row[key] == null ? null : Number(row[key]);
         if (v !== null && !(Number.isInteger(v) && v >= 0 && v <= max)) { res.status(400).json({ ok: false, error: `${label} harus 0–${max.toLocaleString('id-ID')} rupiah, atau kosong untuk bawaan` }); return; }

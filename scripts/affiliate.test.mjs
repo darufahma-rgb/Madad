@@ -2,16 +2,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  validateAffiliateProgram, AFFILIATE_DEFAULTS, slugFromName, slugAllowed, commissionFor, affiliatePrice,
-  canBeReferred, validateApplication, summarizeSales, commissionPercent,
+  validateAffiliateProgram, AFFILIATE_DEFAULTS, slugFromName, slugAllowed, affiliatePrice,
+  canBeReferred, validateApplication, summarizeSales, commissionAmount, commissionLabel, affiliateDiscount,
 } from '../api/_lib/affiliates.js';
 
 test('pengaturan program: kosong → bawaan, angka di luar batas ditolak', () => {
   assert.deepEqual(validateAffiliateProgram('').value, AFFILIATE_DEFAULTS);
-  assert.deepEqual(validateAffiliateProgram({ open: false, percent: '20', discount: '15400' }).value, { open: false, percent: 20, discount: 15000, amount: 0 });
-  assert.ok(validateAffiliateProgram({ percent: 0 }).error);
-  assert.ok(validateAffiliateProgram({ percent: 41 }).error);
-  assert.ok(validateAffiliateProgram({ percent: 10, discount: 60000 }).error);
+  assert.deepEqual(AFFILIATE_DEFAULTS, { open: true, amount: 20000, discount: 30000 });
+  assert.deepEqual(validateAffiliateProgram({ open: false, amount: '20400', discount: '30400' }).value, { open: false, amount: 20000, discount: 30000 });
+  // Pengaturan lama berbentuk persen: persennya diabaikan, komisi jadi rupiah bawaan.
+  assert.deepEqual(validateAffiliateProgram({ open: true, percent: 15, discount: 10000 }).value, { open: true, amount: 20000, discount: 10000 });
+  assert.ok(validateAffiliateProgram({ amount: 0 }).error);
+  assert.ok(validateAffiliateProgram({ amount: 150000 }).error);
+  assert.ok(validateAffiliateProgram({ discount: 150000 }).error);
   assert.ok(validateAffiliateProgram('{rusak').error);
 });
 
@@ -26,11 +29,12 @@ test('kode tautan dari nama, kode cadangan & bentuk aneh ditolak', () => {
   assert.ok(!slugAllowed('Ahmad'));
 });
 
-test('harga & komisi', () => {
-  assert.equal(affiliatePrice(199000, 10000), 189000);
-  assert.equal(commissionFor(189000, 15), 28350);
-  assert.equal(commissionPercent({ commission_percent: null }, { percent: 15 }), 15);
-  assert.equal(commissionPercent({ commission_percent: 25 }, { percent: 15 }), 25);
+test('harga & komisi: 199rb − 30rb = 169rb, mitra Rp20.000, Talqeeh Rp149.000', () => {
+  const program = { open: true, amount: 20000, discount: 30000 };
+  const price = affiliatePrice(199000, affiliateDiscount({}, program));
+  assert.equal(price, 169000);
+  assert.equal(price - commissionAmount({}, program), 149000);
+  assert.equal(commissionLabel({}, program), 'Rp20.000');
 });
 
 test('hanya akun yang belum membeli yang bisa diajak', () => {
@@ -65,21 +69,14 @@ test('ringkasan penjualan mitra', () => {
   assert.equal(s.sales[1].paidOut, false);
 });
 
-test('mitra khusus: komisi tetap rupiah dan potongan pembeli sendiri, kosong = ikut program', async () => {
-  const { affiliateDiscount, fixedCommission, commissionLabel, affiliatePrice, validateAffiliateProgram } = await import('../api/_lib/affiliates.js');
-  const program = { open: true, percent: 15, discount: 10000 };
-  const fairuz = { slug: 'fairuz', commission_percent: null, commission_amount: 20000, buyer_discount: 30000 };
-  const biasa = { slug: 'ahmad', commission_percent: null, commission_amount: null, buyer_discount: null };
-  assert.equal(affiliatePrice(199000, affiliateDiscount(fairuz, program)), 169000);
-  assert.equal(fixedCommission(fairuz), 20000);
-  assert.equal(commissionLabel(fairuz, program), 'Rp20.000');
-  assert.equal(affiliateDiscount(biasa, program), 10000);
-  assert.equal(fixedCommission(biasa), null);
-  assert.equal(fixedCommission(biasa, { ...program, amount: 20000 }), 20000);
-  assert.equal(commissionLabel(biasa, program), '15%');
-  assert.equal(fixedCommission({ ...biasa, commission_percent: 25 }, { ...program, amount: 20000 }), null);
-  assert.equal(validateAffiliateProgram({ percent: 15, discount: 30000, amount: 20000 }).value.amount, 20000);
-  assert.ok(validateAffiliateProgram({ percent: 15, amount: 300000 }).error);
+test('mitra khusus: komisi & potongan sendiri, kosong = ikut program', () => {
+  const program = { open: true, amount: 20000, discount: 30000 };
+  const khusus = { commission_amount: 25000, buyer_discount: 40000 };
+  const biasa = { commission_amount: null, buyer_discount: null };
+  assert.equal(commissionAmount(khusus, program), 25000);
+  assert.equal(affiliateDiscount(khusus, program), 40000);
+  assert.equal(commissionAmount(biasa, program), 20000);
+  assert.equal(affiliateDiscount(biasa, program), 30000);
   // Potongan 0 yang diatur sengaja tetap 0, bukan bawaan program.
   assert.equal(affiliateDiscount({ ...biasa, buyer_discount: 0 }, program), 0);
 });

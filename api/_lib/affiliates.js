@@ -1,16 +1,16 @@
 /* Program Mitra Talqeeh (migrations/mitra.sql).
    Alur: member mengajukan diri di #/mitra → admin menyetujui → mitra membagikan #/gabung?ref=<kode>.
    Pengunjung yang login lewat tautan itu ditandai ke mitranya (tautan pertama yang menang, hanya akun yang belum
-   membeli). Saat akun itu membeli Paket Imtihan, harganya dipotong `discount` dan komisi (`percent` dari harga yang
-   dibayar) dicatat di tagihannya. Admin mentransfer komisi sendiri lalu menandainya lunas di panel admin. */
+   membeli). Saat akun itu membeli Paket Imtihan, harganya dipotong `discount` dan komisi tetap (`amount` rupiah)
+   dicatat di tagihannya. Admin mentransfer komisi sendiri lalu menandainya lunas di panel admin. */
 import { sbConfig, sbHeaders } from './member.js';
 import { readSettings } from './settings.js';
 
-// amount = komisi tetap bawaan (rupiah) per penjualan Paket Imtihan; 0 = pakai persen.
-export const AFFILIATE_DEFAULTS = { open: true, percent: 15, discount: 10000, amount: 0 };
-const MAX_AMOUNT = 200000;
-const MAX_PERCENT = 40;
-const MAX_DISCOUNT = 50000;
+// Komisi mitra berbentuk rupiah tetap per penjualan Paket Imtihan (paket token tidak diberi komisi).
+// Bawaan: pembeli hemat Rp30.000 (199rb → 169rb), mitra dapat Rp20.000, Talqeeh terima Rp149.000.
+export const AFFILIATE_DEFAULTS = { open: true, amount: 20000, discount: 30000 };
+const MAX_AMOUNT = 100000;
+const MAX_DISCOUNT = 100000;
 
 export const AFFILIATE_SLUG_RE = /^[a-z0-9][a-z0-9-]{2,23}$/;
 // Kode yang bisa disangka resmi Talqeeh tidak boleh dipakai mitra.
@@ -31,39 +31,28 @@ export const validateAffiliateProgram = (raw) => {
     try { obj = JSON.parse(raw); } catch { return { error: 'Format pengaturan mitra tidak valid.' }; }
   }
   if (!obj || typeof obj !== 'object') return { value: { ...AFFILIATE_DEFAULTS } };
-  const percent = asInt(obj.percent ?? AFFILIATE_DEFAULTS.percent);
-  if (!(Number.isInteger(percent) && percent >= 1 && percent <= MAX_PERCENT)) return { error: `Komisi mitra harus 1 sampai ${MAX_PERCENT} persen.` };
+  const amount = asInt(obj.amount ?? AFFILIATE_DEFAULTS.amount);
+  if (!(Number.isInteger(amount) && amount >= 1000 && amount <= MAX_AMOUNT)) {
+    return { error: `Komisi mitra harus Rp1.000 sampai Rp${MAX_AMOUNT.toLocaleString('id-ID')}.` };
+  }
   const discount = asInt(obj.discount ?? 0);
   if (!(Number.isInteger(discount) && discount >= 0 && discount <= MAX_DISCOUNT)) {
     return { error: `Potongan pembeli harus 0 sampai ${MAX_DISCOUNT.toLocaleString('id-ID')} rupiah.` };
   }
-  const amount = asInt(obj.amount ?? 0);
-  if (!(Number.isInteger(amount) && amount >= 0 && amount <= MAX_AMOUNT)) {
-    return { error: `Komisi tetap harus 0 sampai ${MAX_AMOUNT.toLocaleString('id-ID')} rupiah.` };
-  }
-  return { value: { open: obj.open !== false, percent, discount: Math.round(discount / 1000) * 1000, amount } };
+  return { value: { open: obj.open !== false, amount: Math.round(amount / 1000) * 1000, discount: Math.round(discount / 1000) * 1000 } };
 };
 
 export const readAffiliateProgram = async () =>
   validateAffiliateProgram((await readSettings(['affiliateProgram']).catch(() => ({}))).affiliateProgram || '').value || { ...AFFILIATE_DEFAULTS };
 
-export const commissionPercent = (affiliate, program) => affiliate?.commission_percent || program.percent;
 /* Pengaturan khusus per mitra (migrations/mitra_custom.sql), kosong = ikut program:
-   commission_amount = komisi tetap (rupiah) per penjualan, menggantikan persen; buyer_discount = potongan Paket Imtihan. */
+   commission_amount = komisi rupiah per penjualan; buyer_discount = potongan Paket Imtihan untuk pembelinya. */
 export const affiliateDiscount = (affiliate, program) =>
   (affiliate && Number.isInteger(affiliate.buyer_discount) ? affiliate.buyer_discount : program.discount);
-// Komisi tetap Paket Imtihan: pengaturan mitra dulu, lalu bawaan program (amount > 0). null = pakai persen.
-export const fixedCommission = (affiliate, program) => {
-  if (affiliate && Number.isInteger(affiliate.commission_amount)) return affiliate.commission_amount;
-  if (affiliate?.commission_percent) return null; // persen khusus mitra mengalahkan komisi tetap bawaan
-  return program && program.amount > 0 ? program.amount : null;
-};
-// Teks komisi untuk dasbor/admin: "Rp20.000" (tetap) atau "15%".
-export const commissionLabel = (affiliate, program) => {
-  const fixed = fixedCommission(affiliate, program);
-  return fixed != null ? `Rp${fixed.toLocaleString('id-ID')}` : `${commissionPercent(affiliate, program)}%`;
-};
-export const commissionFor = (amount, percent) => Math.max(0, Math.round((Number(amount) || 0) * (Number(percent) || 0) / 100));
+export const commissionAmount = (affiliate, program) =>
+  (affiliate && Number.isInteger(affiliate.commission_amount) ? affiliate.commission_amount : program.amount);
+// Teks komisi untuk dasbor/admin, mis. "Rp20.000".
+export const commissionLabel = (affiliate, program) => `Rp${commissionAmount(affiliate, program).toLocaleString('id-ID')}`;
 // Harga Paket Imtihan untuk pembeli lewat tautan mitra (base = harga normal atau harga event yang berlaku).
 export const affiliatePrice = (base, discount) => Math.max(0, base - (discount || 0));
 

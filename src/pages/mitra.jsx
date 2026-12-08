@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 
 // Yang dihitung komisinya: Paket Imtihan, dan di model token juga paket token utama yang dibeli teman baru.
-const soldWhat = () => (window.getAppSettings?.()?.tokens ? 'Paket Imtihan atau paket token' : 'Paket Imtihan');
+const soldWhat = () => 'Paket Imtihan';
 /* Talqeeh — Program Mitra (#/mitra): daftar jadi mitra, lalu dasbor tautan ajakan & komisi.
    Server: action affiliate-* di api/login.js → api/_lib/affiliates.js. Harga & komisi selalu dihitung server. */
 
@@ -31,7 +31,7 @@ const MitraHero = ({ program }) => (
       </h1>
       <p className="text-ink-muted max-w-2xl mx-auto">
         Bagikan tautanmu ke teman serumah, angkatan, atau pengikutmu. Tiap {soldWhat()} yang dibeli lewat tautanmu
-        memberimu komisi {program ? `${program.percent}%` : ''} dari harga yang dibayar
+        memberimu komisi {program ? formatRupiah(program.amount) : ''}
         {program?.discount > 0 ? <>, dan temanmu hemat {formatRupiah(program.discount)}</> : null}.
       </p>
     </div>
@@ -42,7 +42,7 @@ const HowItWorks = ({ program }) => {
   const steps = [
     ['Daftar', 'Isi formulir singkat. Admin memeriksa lalu menyetujui, biasanya dalam 1–2 hari.'],
     ['Bagikan tautan', `Kamu dapat tautan sendiri.${program?.discount > 0 ? ` Teman yang mendaftar lewat tautanmu dapat potongan ${formatRupiah(program.discount)} untuk Paket Imtihan.` : ''}`],
-    ['Terima komisi', `${program ? `${program.percent}%` : 'Komisi'} dari tiap ${soldWhat()} yang lunas, ditransfer admin ke rekening atau e-wallet yang kamu isi.`],
+    ['Terima komisi', `${program ? formatRupiah(program.amount) : 'Komisi'} dari tiap ${soldWhat()} yang lunas, ditransfer admin ke rekening atau e-wallet yang kamu isi.`],
   ];
   return (
     <div className="grid md:grid-cols-3 gap-3 max-w-4xl mx-auto mt-8">
@@ -158,7 +158,7 @@ const MitraDashboard = ({ affiliate, stats, program }) => {
           <div>
             <div className="text-[11px] uppercase tracking-[0.16em]" style={{ color: MITRA_GOLD }}>Tautan ajakanmu</div>
             <div className="text-sm text-ink-muted mt-1">
-              Komisi {affiliate.commission || `${affiliate.percent}%`} per {soldWhat()}{(affiliate.discount ?? program.discount) > 0 ? ` · temanmu hemat ${formatRupiah(affiliate.discount ?? program.discount)}` : ''}
+              Komisi {affiliate.commission} per {soldWhat()}{(affiliate.discount ?? program.discount) > 0 ? ` · temanmu hemat ${formatRupiah(affiliate.discount ?? program.discount)}` : ''}
             </div>
           </div>
           <span className="text-[11px] px-2 py-0.5 rounded-full border border-emerald-400/30 text-emerald-200">{suspended ? 'Nonaktif' : 'Aktif'}</span>
