@@ -2798,6 +2798,12 @@ const AdminOnboarding = () => {
   const levelItems    = toItems(toCount(profiles, "level"),        levelLabels);
   const struggleItems = toItems(toCount(profiles, "struggle"),     struggleLabels);
   const styleItems    = toItems(toCount(profiles, "learningStyle"), styleLabels);
+  // Tempat belajar & negara (pertanyaan baru di onboarding; profil lama tanpa isian dihitung "Belum diisi").
+  const withDefault = (key) => profiles.map(p => ({ ...p, [key]: p[key] || '_none' }));
+  const schoolLabels  = { ...Object.fromEntries((window.SCHOOLS || []).map(x => [x.id, x.label])), _none: 'Belum diisi (pengguna lama)' };
+  const countryLabels = { ...Object.fromEntries((window.COUNTRIES || []).map(x => [x.id, `${x.emoji} ${x.label}`])), _none: 'Belum diisi (pengguna lama)' };
+  const schoolItems  = toItems(toCount(withDefault('school'), 'school'), schoolLabels);
+  const countryItems = toItems(toCount(withDefault('country'), 'country'), countryLabels);
 
   if (loading) return (
     <div>
@@ -2824,6 +2830,10 @@ const AdminOnboarding = () => {
         Data real dari <span className="text-ink font-medium">{total}</span> member yang sudah onboarding.
       </p>
 
+      <div className="grid lg:grid-cols-2 gap-5 mb-5" data-onb-school>
+        {schoolItems.length > 0 && <AggCard title="Tempat belajar" items={schoolItems}/>}
+        {countryItems.length > 0 && <AggCard title="Negara asal" items={countryItems}/>}
+      </div>
       <div className="grid lg:grid-cols-2 gap-5 mb-5">
         {facultyItems.length > 0 && <AggCard title="Fakultas" items={facultyItems}/>}
         {levelItems.length > 0 && <AggCard title="Tingkat" items={levelItems}/>}

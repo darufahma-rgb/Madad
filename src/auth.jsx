@@ -219,7 +219,8 @@ const migrateProfile = (profile) => {
     const map = { syariah: "syariah", bahasa: "lughah", ushuluddin: "ushuluddin", kedokteran: "umum", teknik: "umum", lainnya: "umum" };
     profile.faculty = map[profile.field] || "umum";
   }
-  if (!profile.level) profile.level = "1";
+  // Bawaan tingkat 1 hanya untuk pelajar Al-Azhar (profil lama tanpa "school" juga dianggap Al-Azhar).
+  if (!profile.level && (!profile.school || profile.school === "azhar")) profile.level = "1";
   return profile;
 };
 
