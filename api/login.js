@@ -660,7 +660,7 @@ async function handleAffiliateTag(req, user, res) {
 async function handleAffiliateMe(user, res) {
   const member = await resolveMember(user);
   if (!member) return res.status(200).json({ ok: false, status: 'not_member' });
-  const program = await readAffiliateProgram();
+  const [program, base] = await Promise.all([readAffiliateProgram(), imtihanPrice().catch(() => 199000)]);
   let affiliate;
   try { affiliate = await getAffiliateByMember(member.code); }
   catch (err) {
@@ -670,7 +670,7 @@ async function handleAffiliateMe(user, res) {
   const stats = affiliate?.status === 'approved' || affiliate?.status === 'suspended' ? await affiliateStats(affiliate.slug) : null;
   return res.status(200).json({
     ok: true,
-    program: { open: program.open, amount: program.amount, discount: program.discount },
+    program: { open: program.open, amount: program.amount, discount: program.discount, base },
     affiliate: affiliate ? { ...affiliate, amount: commissionAmount(affiliate, program), commission: commissionLabel(affiliate, program), discount: affiliateDiscount(affiliate, program) } : null,
     stats,
     suggestedName: member.name || user.name || '',

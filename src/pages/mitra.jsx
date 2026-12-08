@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { mitraCaptions, waLink } from '../mitra-messages.js';
 
 // Yang dihitung komisinya: Paket Imtihan, dan di model token juga paket token utama yang dibeli teman baru.
 const soldWhat = () => 'Paket Imtihan';
@@ -139,11 +140,41 @@ const StatTile = ({ label, value, color, sub }) => (
   </div>
 );
 
+// Caption siap kirim (src/mitra-messages.js): pilih gaya, salin, atau langsung buka WhatsApp.
+const CaptionCard = ({ captions }) => {
+  const toast = useToast();
+  const [pick, setPick] = useState(captions[0].id);
+  const c = captions.find(x => x.id === pick) || captions[0];
+  const copy = () => navigator.clipboard?.writeText(c.text).then(() => toast.push('Pesan disalin.')).catch(() => window.prompt('Salin pesan ini:', c.text));
+  return (
+    <div className="card-glass p-5 space-y-3" data-caption-card>
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div>
+          <div className="text-sm text-ink font-medium">Pesan siap kirim</div>
+          <div className="text-[11px] text-ink-soft mt-0.5">Boleh diubah sesuai gayamu. Biarkan tautannya di baris sendiri supaya gambar harga khususnya muncul di WhatsApp.</div>
+        </div>
+        <div className="flex gap-1.5 flex-wrap">
+          {captions.map(x => (
+            <button key={x.id} type="button" onClick={() => setPick(x.id)}
+              className={`text-xs px-3 py-1.5 rounded-full border ${x.id === pick ? 'border-gold-400/60 text-gold-200 bg-gold-500/10' : 'border-white/15 text-ink-muted hover:bg-white/5'}`}>{x.label}</button>
+          ))}
+        </div>
+      </div>
+      <div className="text-sm text-ink whitespace-pre-wrap bg-white/5 border border-white/10 rounded-xl px-4 py-3 leading-relaxed break-words">{c.text}</div>
+      <div className="flex gap-2 flex-wrap">
+        <button type="button" onClick={copy} className="btn btn-gold px-4 py-2 text-sm">Salin pesan</button>
+        <a href={waLink(c.text)} target="_blank" rel="noopener noreferrer" className="btn btn-primary px-4 py-2 text-sm">Kirim lewat WhatsApp</a>
+      </div>
+    </div>
+  );
+};
+
 const MitraDashboard = ({ affiliate, stats, program }) => {
   const toast = useToast();
   const url = shareUrlFor(affiliate.slug);
   const copy = () => navigator.clipboard?.writeText(url).then(() => toast.push('Tautan disalin.')).catch(() => toast.push('Gagal menyalin. Salin manual ya.'));
-  const shareText = `Aku pakai Talqeeh buat belajar muqarrar Azhar: maddah lengkap, bank soal imtihan, sama AI yang paham teks Arab.${program.discount > 0 ? ` Daftar lewat tautanku, Paket Imtihan-nya lebih hemat ${formatRupiah(program.discount)}:` : ' Coba lewat tautanku:'} ${url}`;
+  const captions = mitraCaptions({ url, discount: affiliate.discount ?? program.discount ?? 0, base: program.base || 199000 });
+  const shareText = captions[1].text;
   const suspended = affiliate.status === 'suspended';
   const s = stats || { signups: 0, sold: 0, earned: 0, paid: 0, unpaid: 0, sales: [] };
   return (
@@ -171,6 +202,8 @@ const MitraDashboard = ({ affiliate, stats, program }) => {
             className="btn btn-primary px-5 py-3 text-sm">Bagikan ke WhatsApp</a>
         </div>
       </div>
+
+      {!suspended && <CaptionCard captions={captions}/>}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
         <StatTile label="Akun diajak" value={s.signups} sub="login lewat tautanmu"/>

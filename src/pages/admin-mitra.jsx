@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { mitraWelcomeMessage, waLink } from '../mitra-messages.js';
 /* Talqeeh — Admin: Program Mitra. Atur komisi & potongan, setujui pendaftar, lihat penjualan per mitra, dan tandai
    komisi sudah ditransfer. Server: action affiliate-* & save-settings (affiliateProgram) di api/admin-members.js. */
 
@@ -80,7 +81,7 @@ const ProgramCard = ({ program, onSaved }) => {
 // Tautan pendek dengan pratinjau WhatsApp yang menyebut harga khusus (api/login.js → mitra-page).
 const linkFor = (slug) => `${window.location.origin}/ajak/${slug}`;
 
-const AffiliateRow = ({ a, onChanged }) => {
+const AffiliateRow = ({ a, program, onChanged }) => {
   const toast = useToast();
   const [open, setOpen] = useState(a.status === 'pending');
   const [edit, setEdit] = useState({ commission_amount: a.commission_amount == null ? '' : String(a.commission_amount), buyer_discount: a.buyer_discount == null ? '' : String(a.buyer_discount), admin_note: a.admin_note || '', slug: a.slug });
@@ -117,6 +118,15 @@ const AffiliateRow = ({ a, onChanged }) => {
     setCopied(true);
     toast.push('Tautan mitra disalin.');
     setTimeout(() => setCopied(false), 2000);
+  };
+  // Pesan pembuka ke mitra: tautan, hitungan komisi, dan contoh caption (src/mitra-messages.js).
+  const welcome = () => mitraWelcomeMessage({
+    name: a.name, url: linkFor(a.slug), discount: a.discount ?? program?.discount ?? 0,
+    base: program?.base || 199000, commission: a.amount ?? program?.amount ?? 0, payout: a.payout,
+  });
+  const copyWelcome = async () => {
+    try { await navigator.clipboard.writeText(welcome()); toast.push('Pesan untuk mitra disalin.'); }
+    catch { window.prompt('Salin pesan ini:', welcome()); }
   };
   const [label, tone] = STATUS_LABEL[a.status] || STATUS_LABEL.pending;
   const wa = String(a.whatsapp || '').replace(/\D/g, '');
@@ -156,6 +166,15 @@ const AffiliateRow = ({ a, onChanged }) => {
             {a.status !== 'approved' && <button onClick={() => update({ status: 'approved' }, 'Mitra disetujui.')} disabled={!!busy} className="btn btn-primary text-xs px-3 py-1.5">{a.status === 'suspended' ? 'Aktifkan lagi' : 'Setujui'}</button>}
             {a.status === 'pending' && <button onClick={() => update({ status: 'rejected' }, 'Pendaftaran ditolak.')} disabled={!!busy} className="text-xs px-3 py-1.5 rounded-lg border border-rose-400/40 text-rose-200 hover:bg-rose-500/10">Tolak</button>}
             {a.status === 'approved' && <button onClick={() => update({ status: 'suspended' }, 'Mitra dinonaktifkan.')} disabled={!!busy} className="text-xs px-3 py-1.5 rounded-lg border border-white/20 text-ink-muted hover:bg-white/5">Nonaktifkan</button>}
+            {a.status === 'approved' && wa && (
+              <a href={waLink(welcome(), wa)} target="_blank" rel="noopener noreferrer" data-wa-welcome
+                className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/10">
+                <Icon name="messageSquare" className="w-3.5 h-3.5"/>Kirim link ke WA {a.name.split(' ')[0]}
+              </a>
+            )}
+            {a.status === 'approved' && (
+              <button type="button" onClick={copyWelcome} className="text-xs px-3 py-1.5 rounded-lg border border-white/20 text-ink-muted hover:bg-white/5">Salin pesannya</button>
+            )}
             {a.unpaid > 0 && <button onClick={payout} disabled={!!busy} className="btn btn-gold text-xs px-3 py-1.5">Tandai {formatRupiah(a.unpaid)} sudah ditransfer</button>}
           </div>
           <div className="grid sm:grid-cols-3 gap-3">
@@ -203,7 +222,7 @@ const AdminMitra = () => {
           </div>
         </div>
         {!list.length && <p className="text-xs text-ink-muted">{data.affiliates.length ? 'Tidak ada mitra di filter ini.' : 'Belum ada yang mendaftar. Bagikan tautan talqeeh.id/#/mitra.'}</p>}
-        {list.map(a => <AffiliateRow key={`${a.member_code}:${a.status}:${a.unpaid}`} a={a} onChanged={load}/>)}
+        {list.map(a => <AffiliateRow key={`${a.member_code}:${a.status}:${a.unpaid}`} a={a} program={data.program} onChanged={load}/>)}
       </div>
     </div>
   );
