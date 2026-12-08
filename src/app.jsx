@@ -352,6 +352,7 @@ const App = () => {
       <TokenAnnouncement/>
       <WorkshopInvitePopup/>
       {session && <TokenNews/>}
+      {session && window.EventTestimonialPopup && <window.EventTestimonialPopup/>}
       {session && <WhatsappPrompt/>}
       {showQuickNote && <QuickNoteButton/>}
       {isMember && <SupportButton/>}

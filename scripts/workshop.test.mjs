@@ -220,3 +220,11 @@ test('nomor sertifikat tetap untuk tiap pendaftaran', async () => {
   assert.equal(certificateNumber('3f9a1c22-0000-4000-8000-000000000000'), 'AIGYPT/WS-IMT/XII/2026/3F9A1C');
   assert.equal(certificateNumber('3f9a1c22-0000-4000-8000-000000000000'), certificateNumber('3f9a1c22-0000-4000-8000-000000000000'));
 });
+
+test('testimoni: bintang dan panjang teks dicek sebelum menyentuh database', async () => {
+  const { submitTestimonial, WORKSHOP_TESTI_TOKENS } = await import('../api/_lib/workshop.js');
+  assert.equal(WORKSHOP_TESTI_TOKENS, 8000);
+  assert.match((await submitTestimonial('u1', { rating: 0, text: 'x'.repeat(40) })).error, /bintang/);
+  assert.match((await submitTestimonial('u1', { rating: 6, text: 'x'.repeat(40) })).error, /bintang/);
+  assert.match((await submitTestimonial('u1', { rating: 5, text: 'bagus' })).error, /minimal 20/);
+});
