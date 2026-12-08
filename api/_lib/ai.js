@@ -189,7 +189,7 @@ export const callAI = async (opts) => (await requestAI(opts)).text;
    pertanyaan Arab tetap terdengar di perangkat yang tidak punya suara bahasa Arab bawaan (mis. Chrome di Windows).
    Respons berupa audio mentah. Biaya ditaksir dari panjang teks (±$0,015 per menit audio, ±13 huruf Arab per detik). */
 export const SPEECH_MODEL = 'openai/gpt-4o-mini-tts';
-export const requestSpeech = async ({ text, voice = 'onyx', model = SPEECH_MODEL, timeLimitMs = 25000 }) => {
+export const requestSpeech = async ({ text, voice = 'onyx', model = SPEECH_MODEL, timeLimitMs = 15000 }) => {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) throw new Error('OPENROUTER_API_KEY belum diset');
   const res = await fetch('https://openrouter.ai/api/v1/audio/speech', {

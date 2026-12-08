@@ -40,7 +40,8 @@ const useDukturVoice = (aiCall, speech) => {
     let src = cache.current.get(text);
     if (!src) {
       setLoading(true);
-      const d = await aiCall('speak', { text, purpose: 'syafawi' }).catch(() => null);
+      // Suara tidak boleh menahan layar: lewat 12 detik, lanjut tanpa suara server (suara browser bila ada).
+      const d = await Promise.race([aiCall('speak', { text, purpose: 'syafawi' }).catch(() => null), new Promise(r => setTimeout(() => r(null), 12000))]);
       if (my !== seq.current) return;
       setLoading(false);
       if (d?.ok && d.audio_base64) { src = `data:${d.mime || 'audio/mpeg'};base64,${d.audio_base64}`; cache.current.set(text, src); }
@@ -245,7 +246,14 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
     setSet(s => ({ ...s, chat: [...(s.chat || []), { role: 'assistant', content: data.reply, mode: 'syafawi', model: data.model }] }));
     const p = parseDuktur(data.reply);
     setCur(p);
-    if (p.final || !p.q) { finish(); return p; }
+    if (p.final) { finish(); return p; }
+    // Balasan tanpa soal yang terbaca (format di luar dugaan): jangan menutup layar diam-diam, tampilkan kendala + cuplikan balasan.
+    if (!p.q) {
+      console.warn('[syafawi] soal tidak terbaca dari balasan duktur:', String(data.reply || '').slice(0, 400));
+      setErr(`[Duktur] Soal dari duktur belum terbaca. Ketuk "Coba lagi".${data.reply ? ` · balasan: "${String(data.reply).replace(/\s+/g, ' ').slice(0, 140)}…"` : ''}`);
+      setPhase('error');
+      return null;
+    }
     setPhase('turn');
     voice.speak(p.q);
     return p;
