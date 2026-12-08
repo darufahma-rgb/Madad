@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
 /* Talqeeh — AI Partner: wizard tambah materi (pilih file → diproses → cek & simpan) */
 
 // Batas panjang materi: pelanggan ±100 halaman, coba gratis lebih pendek (sama dengan server).
@@ -40,6 +40,30 @@ const pageRanges = (nums) => {
   return out.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(', ');
 };
 
+/* Saat AI membaca halaman scan/foto: tampilkan bahwa proses berjalan, berapa lama sudah, dan bahwa satu halaman bisa
+   sampai ±1 menit. Tanpa ini layar terlihat diam dan pengguna mengira macet. */
+const AiReadingHint = ({ since }) => {
+  const [, tick] = useState(0);
+  useEffect(() => { const t = setInterval(() => tick(x => x + 1), 1000); return () => clearInterval(t); }, []);
+  const secs = Math.max(0, Math.floor((Date.now() - since) / 1000));
+  return (
+    <div className="mt-2 rounded-lg border border-emerald-500/25 bg-emerald-500/[0.07] px-3 py-2 text-xs text-emerald-100" data-ai-reading role="status" aria-live="polite">
+      <div className="flex items-center gap-2">
+        <span className="flex gap-1" aria-hidden="true">
+          {[0, 1, 2].map(d => <span key={d} className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-bounce" style={{ animationDelay: `${d * 150}ms` }}/>)}
+        </span>
+        <span className="font-semibold">AI sedang membaca halaman ini</span>
+        <span className="tabular-nums text-emerald-300/80">· {secs} dtk</span>
+      </div>
+      <div className="text-emerald-100/70 mt-1 leading-relaxed">
+        {secs < 45
+          ? 'Satu halaman bisa butuh sampai ±1 menit. Proses tetap berjalan, jangan tutup atau pindah halaman.'
+          : 'Halaman ini agak lama (AI sedang sibuk atau halamannya padat). Tunggu sebentar lagi, prosesnya tetap berjalan.'}
+      </div>
+    </div>
+  );
+};
+
 const FileRow = ({ item, onContinue, busy }) => {
   const icon = { waiting: 'timer', working: 'refresh', done: 'check', partial: 'alert', error: 'alert', skipped: 'x' }[item.status];
   const color = { waiting: 'text-ink-soft', working: 'text-emerald-300 animate-spin', done: 'text-emerald-300', partial: 'text-amber-300', error: 'text-rose-400', skipped: 'text-ink-soft' }[item.status];
@@ -63,6 +87,7 @@ const FileRow = ({ item, onContinue, busy }) => {
             )}
           </div>
         )}
+        {item.status === 'working' && item.aiSince && <AiReadingHint since={item.aiSince}/>}
         {item.status === 'working' && item.progress != null && (
           <div className="h-1 rounded-full bg-white/8 mt-2 overflow-hidden">
             <div className="h-full bg-emerald-400 transition-all" style={{ width: `${Math.round(item.progress * 100)}%` }}/>
@@ -344,9 +369,10 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
     for (let k = 0; k < todo.length; k++) {
       if (cancelRef.current) { pending = [...todo.slice(k), ...pending]; reason = 'dihentikan'; break; }
       const n = todo[k];
-      patchItem(i, { note: `AI membaca halaman ${n} (${k + 1} dari ${todo.length})…`, progress: k / todo.length });
+      patchItem(i, { note: `AI membaca halaman ${n} (${k + 1} dari ${todo.length})…`, progress: Math.max(0.03, k / todo.length), aiSince: Date.now() });
       const img = await window.renderPdfPage(pdf, n);
       const d = await ocrImage(img, cache.hash ? { file_hash: cache.hash, page: n } : null);
+      patchItem(i, { aiSince: null });
       // Halaman kosong (sampul belakang, halaman gambar, pemisah bab): dilewati, jangan menghentikan 100 halaman lainnya.
       if (!d.ok && d.empty) { blank.push(n); continue; }
       if (!d.ok) {
@@ -499,8 +525,9 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
 
     if (kind === 'foto') {
       if (file.size > 15 * 1024 * 1024) fail('Foto terlalu besar (maks 15MB).');
-      patchItem(i, { note: 'AI membaca foto…' });
+      patchItem(i, { note: 'AI membaca foto…', aiSince: Date.now() });
       const d = await ocrImage(file);
+      patchItem(i, { aiSince: null });
       if (!d.ok) fail(d.error || 'Gagal membaca foto', d.upgrade);
       return d.teks;
     }
