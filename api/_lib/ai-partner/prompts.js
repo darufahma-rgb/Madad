@@ -235,6 +235,13 @@ Balas HANYA JSON: {"skor":7,"sudah_benar":["..."],"kurang":["..."],"koreksi_baha
 export const gradeUserPrompt = (essay, answer) =>
   `SOAL: ${essay.soal_ar}\n(${essay.soal_id || ''})\n\nPOIN KUNCI:\n${(essay.poin || []).map((p, i) => `${i + 1}. ${p}`).join('\n')}\n\nJAWABAN MODEL:\n${essay.jawaban_model || '-'}\n\nJAWABAN MAHASISWA:\n<<<\n${answer}\n>>>`;
 
+/* Soal dari Bank Soal (bukan dari materi): penilai yang sama (GRADE_PROMPT), tetapi acuannya jawaban resmi bank soal bila ada.
+   Tanpa jawaban resmi penilai memakai pengetahuan baku muqarrar Al-Azhar dan diminta jujur soal ketidakpastiannya. */
+export const gradeSoalUserPrompt = ({ soal_ar, soal_id, ref, maddah, tahun }, answer) =>
+  `MATA KULIAH: ${maddah || '-'}${tahun ? ` (${tahun})` : ''}\n\nSOAL: ${soal_ar}\n${soal_id ? `(${soal_id})\n` : ''}\n${ref
+    ? `JAWABAN RESMI BANK SOAL (acuan utama; poin-poin di dalamnya yang dinilai):\n${ref}`
+    : 'JAWABAN RESMI: tidak tersedia. Nilai berdasarkan pengetahuan baku ilmu ini menurut manhaj dan muqarrar Al-Azhar untuk mata kuliah di atas. Jangan mengarang rincian yang tidak kamu yakini; bila ragu, beri skor moderat dan tulis di "kurang" bagian yang perlu dicek ke muqarrar.'}\n\nJAWABAN MAHASISWA:\n<<<\n${answer}\n>>>`;
+
 export const IRAB_PROMPT =`Kamu ahli nahwu dan sharaf yang mengajar mahasiswa Indonesia di Al-Azhar.
 Sebelum menulis jawaban, analisis dulu (dalam pikiranmu, jangan ditulis): jenis tiap jumlah (ismiyyah/fi'liyyah, utama/shilah/sifat/hal/khabar), 'amil yang bekerja pada tiap kata, lalu kedudukan dan tanda i'rab-nya (zhahirah/muqaddarah, huruf/harakat, mabni). Periksa ulang kata yang kedudukannya bergantung pada kata lain (na'at, 'athaf, badal, idhafah, syibhul jumlah dan muta'allaq-nya).
 Lalu tulis:

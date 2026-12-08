@@ -43,6 +43,7 @@ const navGroups = (profile) => [
     { to: '/ilmi-index',      label: 'Ilmi Index',     icon: 'list' },
     { to: '/battle',          label: 'Arena Imtihan', icon: 'gamepad' },
     { to: '/syafawi',         label: 'Latihan Syafawi', icon: 'mic' },
+    { to: '/tahriri',         label: 'Simulasi Tahriri', icon: 'pen' },
     // Bank soal imtihan tahun-tahun lalu. Dulu hanya tersembunyi di dalam Siap Imtihan (terkunci untuk akun gratis).
     { to: '/bank-soal',       label: 'Bank Soal',      icon: 'clipboard' },
     { to: '/mawaris',         label: 'Majelis Waris',  icon: 'users' },

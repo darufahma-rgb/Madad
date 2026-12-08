@@ -1,21 +1,23 @@
 // Simulasi tahriri: pemilihan soal, paralel terbatas, dan pembersih laporan.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickQuestions, runLimited } from '../src/tahriri-utils.js';
+import { pickQuestions, runLimited, bankBlocks, bankQuestions, bankMaddahs, bankWeakness, isEssayLike, cleanSoalText } from '../src/tahriri-utils.js';
 import { cleanTahririReport, tahririTaqdir } from '../api/_lib/ai-partner/sanitize.js';
 
 const essays = Array.from({ length: 8 }, (_, i) => ({ soal_ar: `س${i}` }));
 
 test('soal yang belum pernah dikerjakan dan nilainya rendah diutamakan, tanpa duplikat', () => {
+  const pool = essays.map((e, i) => ({ ...e, index: i }));
   const attempts = [{ index: 0, skor: 9 }, { index: 1, skor: 4 }, { index: 2, skor: 8 }, { index: 3, skor: 6 }];
+  const best = (q) => attempts.filter(a => a.index === q.index).reduce((m, a) => Math.max(m, a.skor), -1);
   for (let k = 0; k < 20; k++) {
-    const picked = pickQuestions(essays, attempts, 3);
-    assert.equal(new Set(picked).size, 3);
-    for (const i of picked) assert.ok(i >= 4, `soal ${i} sudah bernilai bagus padahal ada yang belum dikerjakan`);
+    const picked = pickQuestions(pool, 3, best);
+    assert.equal(new Set(picked.map(q => q.index)).size, 3);
+    for (const q of picked) assert.ok(q.index >= 4, `soal ${q.index} sudah bernilai bagus padahal ada yang belum dikerjakan`);
   }
-  const five = pickQuestions(essays, attempts, 5);
-  assert.ok(five.includes(1), 'nilai terendah (4) ikut terpilih setelah yang belum dikerjakan habis');
-  assert.equal(pickQuestions(essays.slice(0, 2), [], 5).length, 2);
+  const five = pickQuestions(pool, 5, best);
+  assert.ok(five.some(q => q.index === 1), 'nilai terendah (4) ikut terpilih setelah yang belum dikerjakan habis');
+  assert.equal(pickQuestions(pool.slice(0, 2), 5, best).length, 2);
 });
 
 test('runLimited: paling banyak 3 sekaligus, hasil sesuai urutan masukan', async () => {
@@ -49,4 +51,41 @@ test('terjemah talkhis: prompt memuat aturan format yang menjaga keterbacaan, da
   for (const rule of ['JANGAN huruf kapital semua', 'HANYA terjemah Indonesia', 'Definisi, Masalah-masalah', '**Jumhur:**', 'tanpa pengantar']) {
     assert.ok(TRANSLATE_PROMPT.includes(rule), rule);
   }
+});
+
+const row = (over = {}) => ({
+  id: 'r1', maddah_nama: 'Ushul Fiqh', fakultas: 'Syariah', tahun: '2024', fashl: 'awwal',
+  soal: 'judul sisa\n[SOAL_ARAB]\n**عَرِّفِ** الْمُجْمَلَ اصْطِلَاحًا وَبَيِّنْ حُكْمَهُ\n[ARTI]\nDefinisikan al-mujmal dan jelaskan hukumnya.\n[SOAL_ARAB]\nاُذْكُرْ أَنْوَاعَ الْبَيَانِ مَعَ الدَّلِيلِ\n[SOAL_ARAB]\n1) أ\n',
+  arti_soal: ['Definisikan al-mujmal.', 'Sebutkan jenis bayan.'], jawaban: ['الْمُجْمَلُ مَا لَمْ تَتَّضِحْ دَلَالَتُهُ', ''], ...over,
+});
+
+test('bank soal: blok soal diurai, jawaban resmi & terjemah per nomor dipasangkan, markdown dibuang', () => {
+  const blocks = bankBlocks(row());
+  assert.equal(blocks.length, 3);
+  assert.equal(blocks[0].arab, 'عَرِّفِ الْمُجْمَلَ اصْطِلَاحًا وَبَيِّنْ حُكْمَهُ');
+  assert.equal(blocks[0].arti, 'Definisikan al-mujmal.');
+  assert.equal(blocks[0].jawaban, 'الْمُجْمَلُ مَا لَمْ تَتَّضِحْ دَلَالَتُهُ');
+  assert.equal(blocks[1].jawaban, '');
+  assert.deepEqual(bankBlocks({ soal: 'نص بلا علامة طويل بما يكفي' }).map(b => b.arab), ['نص بلا علامة طويل بما يكفي']);
+  assert.deepEqual(bankBlocks({}), []);
+  assert.equal(cleanSoalText('**a** [b]\n\n\n\nc'), 'a b\n\nc');
+});
+
+test('bank soal: hanya soal berteks Arab cukup yang jadi soal tahriri; kunci unik; pengelompokan mata kuliah', () => {
+  const qs = bankQuestions([row(), row({ id: 'r2', maddah_nama: 'Nahwu', tahun: '2023' })]);
+  assert.equal(qs.length, 4);               // blok "1) أ" (terlalu pendek) dibuang di tiap baris
+  assert.equal(new Set(qs.map(q => q.key)).size, 4);
+  assert.ok(!isEssayLike('1) أ'));
+  assert.ok(isEssayLike('اُذْكُرْ أَنْوَاعَ الْبَيَانِ'));
+  const groups = bankMaddahs(qs);
+  assert.deepEqual(groups.map(g => [g.maddah, g.count]), [['Nahwu', 2], ['Ushul Fiqh', 2]]);
+  assert.deepEqual(groups.find(g => g.maddah === 'Nahwu').years, ['2023']);
+});
+
+test('bank soal: yang ditandai "masih bingung" paling diutamakan, "paham" paling akhir', () => {
+  const qs = bankQuestions([row()]);
+  const weak = bankWeakness({ 'r1-0': 'paham', 'r1-1': 'belum' });
+  const picked = pickQuestions(qs, 1, weak);
+  assert.equal(picked[0].i, 1);
+  assert.ok(weak(qs[0]) > weak(qs[1]));
 });
