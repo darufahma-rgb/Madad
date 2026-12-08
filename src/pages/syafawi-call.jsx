@@ -12,6 +12,14 @@ const AUTO_SEND_SEC = 4;
 const ARABIC_RE = /[؀-ۿ]/;
 const START_MSG = 'Mulai simulasi syafawi. Silakan ajukan pertanyaan pertama.';
 
+// Pesan galat dengan langkahnya dan detail teknis dari server (kode/alasan), supaya kendala bisa dilacak.
+const errText = (step, d, fallback) => {
+  const msg = (d && (d.message || d.error)) || fallback;
+  const detail = d && d.detail && d.detail !== msg ? ` · ${String(d.detail).slice(0, 160)}` : '';
+  const code = d && d.httpStatus && d.httpStatus !== 200 ? ` · kode ${d.httpStatus}` : '';
+  return `[${step}] ${msg}${code}${detail}`;
+};
+
 const wordsOf = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const plain = (t) => String(t || '').replace(/[*_`#>]/g, '').replace(/^[-•]\s*/gm, '• ').trim();
@@ -134,7 +142,8 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
         const wav = await toWav(blob);
         if (wav.silent) { setErr('Suaramu tidak terdengar. Coba lagi lebih dekat ke mikrofon.'); setPhase('turn'); return; }
         const d = await aiCall('transcribe', { audio_base64: wav.base64, purpose: 'syafawi', question: cur?.q || '' });
-        if (!d.ok || !d.teks) { setErr(d.message || d.error || 'Ucapanmu belum tertangkap. Coba rekam lagi.'); setPhase('turn'); return; }
+        if (!d.ok) { setErr(errText('Transkrip suara', d, 'Gagal mengubah suara jadi teks.')); setPhase('turn'); return; }
+        if (!d.teks) { setErr('Ucapanmu belum tertangkap. Coba rekam lagi lebih dekat ke mikrofon.'); setPhase('turn'); return; }
         setPending({ text: d.teks, sec }); setCountdown(AUTO_SEND_SEC); setPhase('review');
       } catch (e) { setErr(e.message || 'Gagal memproses rekaman.'); setPhase('turn'); }
     },
@@ -161,7 +170,7 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
     const data = await aiStream('chat', { set_id: set.id, message, mode: 'syafawi' }, () => {});
     if (!data.ok) {
       setSet(s => ({ ...s, chat: (s.chat || []).slice(0, -1) }));
-      setErr(data.error || 'Duktur belum bisa menjawab. Coba lagi.'); setPhase('error'); return null;
+      setErr(errText('Duktur', data, 'Duktur belum bisa menjawab. Coba lagi.')); setPhase('error'); return null;
     }
     setSet(s => ({ ...s, chat: [...(s.chat || []), { role: 'assistant', content: data.reply, mode: 'syafawi', model: data.model }] }));
     const p = parseDuktur(data.reply);
@@ -195,7 +204,7 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
     if (!list.length) { onClose(); return; }
     setPhase('grading');
     const d = await aiCall('syafawi-report', { set_id: set.id, turns: list });
-    if (!d.ok) { setErr(d.error || 'Gagal membuat laporan. Coba lagi.'); setPhase('error'); return; }
+    if (!d.ok) { setErr(errText('Laporan', d, 'Gagal membuat laporan. Coba lagi.')); setPhase('error'); return; }
     setReport(d.report); setPhase('report');
     window.refreshAiStatus?.();
   };
