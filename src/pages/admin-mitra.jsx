@@ -77,7 +77,8 @@ const ProgramCard = ({ program, onSaved }) => {
   );
 };
 
-const linkFor = (slug) => `${window.location.origin}/#/gabung?ref=${slug}`;
+// Tautan pendek dengan pratinjau WhatsApp yang menyebut harga khusus (api/login.js → mitra-page).
+const linkFor = (slug) => `${window.location.origin}/ajak/${slug}`;
 
 const AffiliateRow = ({ a, onChanged }) => {
   const toast = useToast();

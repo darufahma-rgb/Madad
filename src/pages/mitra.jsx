@@ -14,7 +14,8 @@ const mitraCall = async (action, body = {}) => {
   return res.json().catch(() => ({ ok: false, status: 'error' }));
 };
 
-const shareUrlFor = (slug) => `${window.location.origin}/#/gabung?ref=${slug}`;
+// talqeeh.id/ajak/<kode>: pratinjau WhatsApp menyebut harga khusus, lalu diteruskan ke #/gabung?ref=<kode>.
+const shareUrlFor = (slug) => `${window.location.origin}/ajak/${slug}`;
 const formatDate = (iso) => (iso ? new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 
 const MitraHero = ({ program }) => (
