@@ -1,6 +1,7 @@
 import https from 'https';
 import { verifyToken } from './admin-auth.js';
 import { ADMIN_SETTING_KEYS, readSettings } from './_lib/settings.js';
+import { listChallenge, reviewChallenge } from './_lib/challenge.js';
 import { listRegistrations, setRegistrationStatus, setAttendance, listTestimonials } from './_lib/workshop.js';
 import { validateImtihanEvent, validateRombonganEvent, validatePartnerLinks, readPartnerLinks, clearSalesEventsCache, CLASS_TRIAL_PRODUCT } from './_lib/events.js';
 import { MODEL_SETTING_KEYS, isValidModelId } from './_lib/models.js';
@@ -400,6 +401,14 @@ export default async function handler(req, res) {
       const out = await setRegistrationStatus(p.id, p.status, p.note, !!p.free);
       if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }
       result = { status: 200, data: out.row };
+    } else if (action === 'challenge-list') {
+      const p = JSON.parse(body || '{}');
+      result = { status: 200, data: await listChallenge(p.status) };
+    } else if (action === 'challenge-review') {
+      const p = JSON.parse(body || '{}');
+      const out = await reviewChallenge(p.id, !!p.approve, p.reason);
+      if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }
+      result = { status: 200, data: out };
     } else if (action === 'event-testimonials') {
       const rows = await listTestimonials();
       result = { status: 200, data: { ready: rows !== null, rows: rows || [] } };

@@ -264,6 +264,11 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
         )}
         {balance != null && <TokenMeaning balance={balance} guide={g}/>}
         <p className="text-sm text-ink-muted mb-5">{TOKEN_RULES}</p>
+        <a href="/challenge" onClick={(e) => { e.preventDefault(); onClose(); window.navigate ? window.navigate('/challenge') : (window.location.href = '/challenge'); }}
+          className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm hover:bg-emerald-500/15" data-challenge-promo>
+          <span><b className="text-emerald-200">Dapat 25.000 token gratis:</b> <span className="text-ink-muted">upload story atau reels tentang Talqeeh.</span></span>
+          <span className="text-emerald-200 font-semibold whitespace-nowrap">Ikut →</span>
+        </a>
 
         {payOnline ? (
           <>

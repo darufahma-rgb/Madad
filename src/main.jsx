@@ -62,6 +62,7 @@ import './pages/admin.jsx';
 import './pages/admin-eval.jsx';
 import './pages/admin-seminar.jsx';
 import './pages/admin-workshop.jsx';
+import './pages/admin-challenge.jsx';
 import './pages/admin-email.jsx';
 import './pages/admin-ai-usage.jsx';
 import './pages/admin-reports.jsx';
@@ -102,6 +103,7 @@ import './pages/materi-imtihan.jsx';
 import './pages/panitia.jsx';
 import './pages/sertifikat.jsx';
 import './pages/event-testimonial.jsx';
+import './pages/challenge.jsx';
 import './pages/program30.jsx';
 
 // App shell — terakhir
