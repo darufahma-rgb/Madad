@@ -7,6 +7,7 @@ import {
   MM_COLORS, mmChildren, mmText, MindDetail, mindmapToMarkdown, MapCanvas, useMapView, ZoomControl, MindFullscreen, useMindmapUi,
 } from '../components/MindMap.jsx';
 import SyafawiCall from './syafawi-call.jsx';
+import { partialJson, partialString } from '../partial-json.js';
 import { downloadMindmapJpg } from '../mindmap-export.js';
 /* Talqeeh — AI Partner: tab-tab belajar di halaman materi */
 
@@ -1057,6 +1058,49 @@ const irabToMarkdown = (r) =>
   r.irab.map(w => `| ${w.kata} | ${w.irab} | ${w.penjelasan}${w.ragu ? ` (wajh lain: ${w.alternatif})` : ''} |`).join('\n') +
   (r.catatan ? `\n\n**Faedah:** ${r.catatan}` : '');
 
+/* Tampilan sementara selama i'rab mengalir: terjemah muncul lebih dulu, lalu kata demi kata. Model teliti (Sonnet)
+   butuh waktu, jadi pengguna melihat kemajuan, bukan kerangka abu-abu selama setengah menit. */
+const IrabLive = ({ text, live, secs }) => {
+  const hasAny = live && (live.terjemah_bebas || live.terjemah_harfiyah || live.irab.length);
+  const stage = !hasAny ? (secs < 6 ? 'Membaca teks…' : "Menganalisis 'amil dan kedudukan tiap kata…")
+    : live.irab.length ? `Menulis i'rab kata ke-${live.irab.length + 1}…` : 'Menulis terjemah…';
+  return (
+    <div data-irab-live>
+      <ArabicText size={24} className="mb-3">{(live && live.teks) || text}</ArabicText>
+      <div className="flex items-center gap-2 text-xs text-ink-soft mb-4">
+        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"/>
+        <span>{stage}</span>
+        <span className="tabular-nums ml-auto">{secs} dtk</span>
+      </div>
+      {!hasAny ? <Skeleton lines={6}/> : (
+        <div className="space-y-4">
+          <div className="grid md:grid-cols-2 gap-3">
+            {[['Terjemah harfiyah', live.terjemah_harfiyah, 'text-gold-400'], ['Terjemah bebas', live.terjemah_bebas, 'text-emerald-300']].map(([label, val, c]) => (
+              <div key={label} className="rounded-xl bg-white/4 border border-white/8 p-4">
+                <div className={`text-[11px] uppercase tracking-wider mb-1 ${c}`}>{label}</div>
+                {val ? <div className="text-sm text-ink leading-relaxed">{val}</div> : <div className="h-3 w-2/3 rounded bg-white/8 animate-pulse mt-1"/>}
+              </div>
+            ))}
+          </div>
+          {live.irab.length > 0 && (
+            <div className="rounded-xl border border-white/8 overflow-hidden">
+              {live.irab.map((w, i) => (
+                <div key={i} className="grid grid-cols-[minmax(70px,auto)_1fr] gap-3 px-4 py-3 border-b border-white/6 last:border-0 odd:bg-white/2">
+                  <div dir="rtl" className="text-gold-300 text-right" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 20 }}>{w.kata}</div>
+                  <div className="min-w-0">
+                    <div dir="rtl" className="text-ink text-right" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 16, lineHeight: 1.8 }}>{w.irab}</div>
+                    {w.penjelasan && <div className="text-xs text-ink-muted mt-0.5">{w.penjelasan}</div>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const IrabModal = ({ set, setSet, text, onClose }) => {
   const toast = useToast();
   const saveKurasah = useKurasahSave();
@@ -1066,11 +1110,26 @@ const IrabModal = ({ set, setSet, text, onClose }) => {
   const [cached, setCached] = useState(false);
   const [needUpgrade, setNeedUpgrade] = useState(false);
   const [run, setRun] = useState(0);   // > 0: analisis ulang (melewati hasil tersimpan)
+  const [live, setLive] = useState(null); // hasil yang sedang mengalir: terjemah dulu, lalu i'rab kata demi kata
+  const [secs, setSecs] = useState(0);
 
   useEffect(() => {
     let alive = true;
-    setResult(null); setError('');
-    aiCall('analyze', { set_id: set.id, mode: 'irab', text, ...(run > 0 ? { refresh: true } : {}) }).then(d => {
+    setResult(null); setError(''); setLive(null); setSecs(0);
+    const started = Date.now();
+    const tick = setInterval(() => alive && setSecs(Math.floor((Date.now() - started) / 1000)), 1000);
+    const onDelta = (_, full) => {
+      if (!alive) return;
+      const p = partialJson(full) || {};
+      setLive({
+        teks: typeof p.teks === 'string' ? p.teks : partialString(full, 'teks'),
+        terjemah_harfiyah: typeof p.terjemah_harfiyah === 'string' ? p.terjemah_harfiyah : partialString(full, 'terjemah_harfiyah'),
+        terjemah_bebas: typeof p.terjemah_bebas === 'string' ? p.terjemah_bebas : partialString(full, 'terjemah_bebas'),
+        irab: Array.isArray(p.irab) ? p.irab.filter(w => w && w.kata && w.irab) : [],
+      });
+    };
+    aiStream('analyze', { set_id: set.id, mode: 'irab', text, ...(run > 0 ? { refresh: true } : {}) }, onDelta).then(d => {
+      clearInterval(tick);
       if (!alive) return;
       if (!d.ok) { setError(d.error || 'Gagal menganalisis'); setNeedUpgrade(!!d.upgrade); if (d.upgrade) logFunnel('paywall', 'irab'); return; }
       setResult(d.data);
@@ -1082,7 +1141,7 @@ const IrabModal = ({ set, setSet, text, onClose }) => {
       }
       if (!d.cached) setSet(s => ({ ...s, analyses: [...(s.analyses || []).filter(a => !(a.mode === 'irab' && a.input === text)), { mode: 'irab', input: text, output: d.data, model: d.model }] }));
     });
-    return () => { alive = false; };
+    return () => { alive = false; clearInterval(tick); };
   }, [text, run]);
 
   const addCard = async () => {
@@ -1107,11 +1166,7 @@ const IrabModal = ({ set, setSet, text, onClose }) => {
             ? <UpgradeCard compact title="Jatah coba i'rab habis" message={error}/>
             : <div className="text-sm text-rose-400">{error}</div>
         ) : !result ? (
-          <div>
-            <ArabicText size={22} className="mb-4 opacity-70">{text}</ArabicText>
-            <div className="text-xs text-ink-soft mb-4">AI sedang menerjemahkan dan menganalisis i'rab…</div>
-            <Skeleton lines={7}/>
-          </div>
+          <IrabLive text={text} live={live} secs={secs}/>
         ) : (
           <>
             {cached && (

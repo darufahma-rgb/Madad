@@ -724,6 +724,7 @@ Format (markdown, wajib diikuti):
 ↳ terjemah Indonesia
 - Nilai akhir: baris "**Nilai akhir: X/10**", lalu daftar **Kekuatan** dan **Yang perlu dimuraja'ah**.
 - Kalimat pendek; tanpa basa-basi.
+- JANGAN memakai tabel markdown (| ... |) atau garis pemisah (---); layar pemakai menampilkan teks biasa. Perbandingan ditulis sebagai poin pendek, mis. "- **Al-Mujmal**: ..." lalu "- **Az-Zahir**: ...".
 
 MATERI (judul: ${title}):
 <<<

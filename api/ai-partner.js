@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { verifyToken } from './admin-auth.js';
 import { sbConfig, sbHeaders, normalizeCode, requireAiTier, requireMember, consumeQuota, isActiveMember } from './_lib/member.js';
-import { callAI, callAIJson, requestAI, streamAI, friendlyAiError, aiErrorDetail, requestSpeech } from './_lib/ai.js';
+import { callAI, callAIJson, requestAI, streamAI, friendlyAiError, aiErrorDetail, requestSpeech, parseJsonReply, salvageJson } from './_lib/ai.js';
 import { resolveModels, isValidModelId, clearModelCache, TASK_THINKING, TASK_DEFAULTS } from './_lib/models.js';
 import {
   PROMPTS, SUMMARY_LANGS, summaryPrompt, weakPointsNote, GRADE_PROMPT, IRAB_PROMPT, TASYKIL_PROMPT, TERJEMAH_PROMPT,
@@ -1309,9 +1309,26 @@ async function handleAnalyze(ctx, body, res) {
 
   const model = (await resolveModels()).arabic;
   let output;
+  let stream = null;
   if (mode === 'irab') {
-    output = cleanIrab(await callAIJson({ system: IRAB_PROMPT, messages: [{ role: 'user', content: text }], maxTokens: 3000, temperature: 0.1, model, thinking: TASK_THINKING.arabic }));
-    if (!output) throw new Error('AI gagal menganalisis teks');
+    /* Frasa pendek (≤ 8 kata, mis. judul) cukup berpikir singkat: jatah berpikir penuh membuat pengguna menunggu
+       ±30–40 detik tanpa melihat apa pun. Teks lebih panjang tetap mendapat jatah penuh demi ketelitian 'amil. */
+    const words = text.split(/\s+/).filter(Boolean).length;
+    const opts = { system: IRAB_PROMPT, messages: [{ role: 'user', content: text }], maxTokens: Math.min(3000, 700 + words * 160), temperature: 0.1, model, thinking: words <= 8 ? 0 : TASK_THINKING.arabic };
+    if (body.stream === true) {
+      // Bertahap: browser menampilkan terjemah & i'rab per kata begitu datang (src/partial-json.js).
+      const r = await runAI(body, res, { ...opts, timeLimitMs: 55000 });
+      if (r.failed) return;
+      stream = r.stream;
+      try { output = cleanIrab(parseJsonReply(r.out.text)); }
+      catch { output = cleanIrab(salvageJson(r.out.text)) || cleanIrab(await callAIJson({ ...opts, thinking: 0 }).catch(() => null)); }
+    } else {
+      output = cleanIrab(await callAIJson(opts));
+    }
+    if (!output) {
+      if (stream) { stream.fail('AI gagal menganalisis teks. Coba lagi.'); return; }
+      throw new Error('AI gagal menganalisis teks');
+    }
     // Teks bertanda harakat di hasil harus teks yang sama dengan yang dipilih pengguna; bila berbeda, jangan diam-diam disajikan.
     const same = tasykilIntegrity(text, output.teks);
     if (!same.ok) output.catatan = `⚠ Teks pada hasil berbeda dari teks yang kamu pilih (${same.why}). Periksa dulu sebelum dipakai, atau tekan "Analisis ulang".${output.catatan ? `\n${output.catatan}` : ''}`;
@@ -1340,7 +1357,9 @@ async function handleAnalyze(ctx, body, res) {
   const kept = refresh ? analyses.filter(a => !(a.mode === mode && a.input === text)) : analyses;
   const next = [...kept, { mode, input: text, output, model, at: new Date().toISOString() }].slice(-MAX_ANALYSES);
   await updateSet(ctx.code, set.id, { analyses: next });
-  return res.status(200).json({ ok: true, data: output, model, ...(trialLeft != null ? { trial_left: trialLeft } : {}) });
+  const payload = { ok: true, data: output, model, ...(trialLeft != null ? { trial_left: trialLeft } : {}) };
+  if (stream) return stream.done(payload);
+  return res.status(200).json(payload);
 }
 
 async function handleGrade(ctx, body, res) {
