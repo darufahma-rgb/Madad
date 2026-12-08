@@ -25,6 +25,13 @@ const runPromptInTalqeeh = (text, { title = '', source = '', autoSend = false, t
   navigate('/ai-partner/prompt');
 };
 const openPromptThread = (threadId) => runPromptInTalqeeh('', { threadId });
+/* Bank Soal → "Jawab di AI Partner": soal dikirim langsung ke Tanya AI dan jawabannya mulai ditulis. Yang belum masuk
+   diminta masuk dulu (halaman bank soal bisa dibuka tanpa akun). Mengembalikan false bila belum masuk. */
+const askAiForSoal = (text, opts = {}) => {
+  if (!window.getSession?.()) { window.dispatchEvent(new CustomEvent('talqeeh:open-login')); return false; }
+  runPromptInTalqeeh(text, { source: 'Bank Soal', ...opts, autoSend: true });
+  return true;
+};
 // Hapus percakapan dari perangkat ini (dipakai halaman Tanya AI dan kartu "Percakapan terakhir").
 const deletePromptThread = (threadId) => {
   const next = readThreads().filter(t => t.id !== threadId);
@@ -41,9 +48,10 @@ const takePending = () => {
 };
 
 // Tombol yang dipasang di samping "Salin Prompt". getText boleh fungsi supaya prompt dibaca saat diklik.
-const RunInTalqeehButton = ({ getText, title, source, className = 'btn-ghost text-xs px-4 py-2.5', label = 'Jalankan di Talqeeh' }) => (
+// autoSend: langsung dikirim ke AI (dipakai Bank Soal: "minta jawaban"); tanpa itu, prompt dimuat di kotak ketik untuk diedit dulu.
+const RunInTalqeehButton = ({ getText, title, source, className = 'btn-ghost text-xs px-4 py-2.5', label = 'Jalankan di Talqeeh', autoSend = false }) => (
   <button
-    onClick={() => runPromptInTalqeeh(typeof getText === 'function' ? getText() : getText, { title, source })}
+    onClick={() => (autoSend ? askAiForSoal : runPromptInTalqeeh)(typeof getText === 'function' ? getText() : getText, { title, source, autoSend })}
     className={`${className} inline-flex items-center gap-1.5`}
     style={{ minHeight: 40, borderColor: 'rgba(62,207,142,0.35)', color: 'var(--a-green, #a7f3d0)' }}>
     <Icon name="sparkles" className="w-3.5 h-3.5"/>
@@ -440,4 +448,4 @@ const AiPromptPage = () => {
   );
 };
 
-Object.assign(window, { AiPromptPage, runPromptInTalqeeh, openPromptThread, deletePromptThread, RunInTalqeehButton, readPromptThreads: readThreads, promptThreadTitle: threadTitle });
+Object.assign(window, { AiPromptPage, runPromptInTalqeeh, askAiForSoal, openPromptThread, deletePromptThread, RunInTalqeehButton, readPromptThreads: readThreads, promptThreadTitle: threadTitle });

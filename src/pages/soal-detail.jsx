@@ -480,11 +480,20 @@ const SoalDetailPage = () => {
                       EM={EM}
                       variant="solid"
                     />
-                    <RunInTalqeehButton
+                    <RunInTalqeehButton autoSend
                       getText={() => buildPromptJawaban(i + 1, block.arab, arti)}
                       title={`Jawaban Soal ${i + 1}`} source="Bank Soal"
-                      label={`Jawab Soal ${i + 1} di Talqeeh`}
+                      label={`✨ Jawab Soal ${i + 1} di AI Partner`}
                       className="text-xs px-3 py-2 rounded-lg border justify-center"/>
+                  </div>
+                )}
+
+                {jawaban && isMember && (
+                  <div style={{ marginTop: 12 }}>
+                    <RunInTalqeehButton autoSend
+                      getText={() => `${buildPromptJawaban(i + 1, block.arab, arti)}\n\nJawaban resmi dari bank soal (jadikan acuan, jelaskan lebih dalam bila perlu):\n${jawaban}`}
+                      title={`Tanya soal ${i + 1}`} source="Bank Soal"
+                      label="✨ Tanya AI Partner soal ini" className="text-xs px-3 py-2 rounded-lg border justify-center"/>
                   </div>
                 )}
 

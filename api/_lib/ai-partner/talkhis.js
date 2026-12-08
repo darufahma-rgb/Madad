@@ -188,12 +188,25 @@ Semua soal dan jawaban HANYA dari isi talkhis; jangan menambah informasi dari lu
 Balas HANYA JSON: {"tahriri":[{"q":"...","a":["...","..."]}],"tf":[{"s":"...","ok":true,"fix":""}]}`;
 
 /* Terjemah talkhis satu judul ke bahasa Indonesia (tab Talkhis → Terjemah). Model hemat; hasil disimpan per judul. */
-export const TRANSLATE_PROMPT = `Kamu penerjemah talkhis muqarrar Al-Azhar untuk mahasiswa Indonesia. Terjemahkan TALKHIS berbahasa Arab berikut ke bahasa Indonesia yang baku dan mudah dipahami.
-- Pertahankan struktur Markdown persis: judul (####), poin (-), cetak tebal, kutipan (>), tabel, dan urutan poin. Jangan menambah, membuang, atau meringkas isi.
-- Istilah fikih/ushul/nahwu yang penting: tulis terjemahannya lalu istilah Arabnya dalam kurung pada kemunculan pertama, mis. "qiyas (القِيَاس)".
-- Ayat Al-Qur'an dan hadits: biarkan teks Arabnya, lalu beri terjemahannya di baris berikutnya dalam tanda kutip.
-- Nama ulama, kitab, dan mazhab ditulis dengan ejaan Indonesia yang lazim (mis. Imam Syafi'i, Hanafiyah).
-Balas HANYA terjemahannya dalam Markdown, tanpa pengantar atau penutup.`;
+// Versi format terjemah. Terjemah lama (tanpa fmt / fmt lain) boleh diterjemahkan ulang tanpa memakai jatah ulang.
+export const TRANSLATE_FMT = 2;
+export const TRANSLATE_PROMPT = `Kamu penerjemah talkhis muqarrar Al-Azhar untuk mahasiswa Indonesia. Terjemahkan TALKHIS berbahasa Arab berikut ke bahasa Indonesia yang enak dibaca di HP dan mudah dipahami, tanpa mengurangi isinya.
+
+FORMAT (Markdown, wajib diikuti):
+- Bab (## ﴿ … ﴾) → "## " + nama bab. Judul mabhats (###) → "### " + judul Indonesia. Pakai huruf biasa (awal kata kapital), JANGAN huruf kapital semua, tanpa garis bawah atau hiasan.
+- Tiap bagian (التعريف، المسائل، الغريب، الفوائد، ما يتوقع في الامتحان, dan sejenisnya) → "#### " + nama bagian yang singkat dalam bahasa Indonesia, mis. Definisi, Masalah-masalah, Kosakata sulit, Faedah, Perkiraan soal imtihan.
+- Isi bagian berupa poin "- ": satu gagasan per poin, kalimat pendek (±25 kata). Pendapat ulama/mazhab: "- **Jumhur:** …", "- **Hanafiyah:** …". Perbedaan pendapat bernomor tetap "1.", "2.".
+- Kutipan (baris ">", biasanya ta'rif/nash) → tulis satu kutipan "> …" berisi HANYA terjemah Indonesia yang mengalir sebagai satu kalimat utuh. Jangan menyalin teks Arabnya dan jangan menyelipkan potongan Arab di dalamnya (teks Arabnya sudah ada di talkhis Arab).
+- Bagian perkiraan soal imtihan: tanda "←" di Arab dipisah jelas: "- **Soal:** … → Jawaban: …".
+- Cetak tebal hanya untuk istilah kunci atau label ("**Jumhur:**"), jangan satu kalimat penuh.
+- Mulai langsung dari judul pertama, tanpa pengantar seperti "Ringkasan:" atau "Pembahasan:".
+
+ISI:
+- Setia pada isi: jangan menambah, membuang, atau meringkas poin; urutan poin sama. Susun kalimat yang natural dalam bahasa Indonesia baku (bukan kata per kata) yang mudah dipahami mahasiswa.
+- Istilah penting: terjemah Indonesia dulu, lalu istilah Arabnya dalam kurung hanya pada kemunculan pertama, mis. "analogi (القياس)". Jangan menaruh teks Arab panjang di tengah kalimat.
+- Ayat Al-Qur'an dan hadits yang dikutip: biarkan teks Arabnya di baris sendiri, lalu terjemahannya di baris berikutnya dalam tanda kutip.
+- Nama ulama, kitab, dan mazhab ditulis dengan ejaan Indonesia yang lazim (mis. Imam Syafi'i, Hanafiyah, Jumhur).
+Balas HANYA terjemahannya dalam Markdown.`;
 export const MAX_TRANSLATES = 3;
 // Kunci isi: terjemah lama tidak berlaku bila talkhisnya ditulis ulang atau dilanjutkan.
 export const translationKey = (topic) => `${topic.writes || 0}.${topic.continues || 0}.${String(topic.text || '').length}`;
@@ -555,8 +568,11 @@ export async function handleTalkhis(ctx, body, res, deps) {
   if (op === 'translate') {
     if (!topic.text || topic.partial) return res.status(400).json({ ok: false, error: 'Selesaikan talkhis judul ini dulu.' });
     const key = translationKey(topic);
-    if (topic.translation?.key === key && topic.translation.text) return done({ topic_id: topic.id });
-    if ((topic.tr_count || 0) >= MAX_TRANSLATES) return res.status(429).json({ ok: false, error: 'Judul ini sudah diterjemahkan beberapa kali.' });
+    // Terjemah lama (format sebelum TRANSLATE_FMT) boleh dibuat ulang atas permintaan pemakai, tanpa menambah hitungan ulang.
+    const legacy = !!topic.translation?.text && topic.translation.fmt !== TRANSLATE_FMT;
+    const redo = body.refresh === true && legacy;
+    if (!redo && topic.translation?.key === key && topic.translation.text) return done({ topic_id: topic.id });
+    if (!redo && (topic.tr_count || 0) >= MAX_TRANSLATES) return res.status(429).json({ ok: false, error: 'Judul ini sudah diterjemahkan beberapa kali.' });
     if (trial && !(await trialGateOpen())) return trialGateClosed(res);
     if (!(await consumeQuota(ctx.code, 'talkhis_tr', 300))) return res.status(429).json({ ok: false, error: 'Batas wajar terjemah talkhis hari ini tercapai. Lanjutkan besok, ya.' });
     const out = await requestAI({
@@ -566,8 +582,8 @@ export async function handleTalkhis(ctx, body, res, deps) {
     });
     const text = String(out?.text || '').trim();
     if (!text) throw new Error('AI gagal menerjemahkan');
-    topic.translation = { text: text.slice(0, 40000), key, partial: !!out.truncated, model: out.model || null, at: new Date().toISOString() };
-    topic.tr_count = (topic.tr_count || 0) + 1;
+    topic.translation = { text: text.slice(0, 40000), key, fmt: TRANSLATE_FMT, partial: !!out.truncated, model: out.model || null, at: new Date().toISOString() };
+    if (!redo) topic.tr_count = (topic.tr_count || 0) + 1;
     await saveTalkhis(ctx.code, set.id, t);
     return done({ topic_id: topic.id });
   }

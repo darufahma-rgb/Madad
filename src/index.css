@@ -486,7 +486,7 @@ html.app-shell { --app-header-h: calc(57px + var(--safe-top)); }
 .ai-rich ul > li { position: relative; padding-inline-start: 1.15em; margin: 0.38em 0; }
 .ai-rich ul > li::before { content: ""; position: absolute; inset-inline-start: 0.2em; top: 0.72em; width: 0.38em; height: 0.38em; border-radius: 50%; background: #3ecf8e; }
 .ai-rich ul ul > li::before { background: transparent; border: 1.5px solid #c9a86a; }
-.ai-rich ol { padding-inline-start: 1.5em; }
+.ai-rich ol { padding-inline-start: 1.5em; list-style: decimal; }
 .ai-rich ol > li { margin: 0.4em 0; padding-inline-start: 0.2em; }
 .ai-rich ol > li::marker { color: #3ecf8e; font-weight: 700; }
 .ai-rich li > ul, .ai-rich li > ol { margin: 0.3em 0 0.4em; padding-inline-start: 0.85em; border-inline-start: 1px solid rgba(var(--fg, 255,255,255),0.1); }
@@ -725,3 +725,12 @@ html.app-shell { --app-header-h: calc(57px + var(--safe-top)); }
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 96px, #000 calc(100% - 96px), transparent);
   mask-image: linear-gradient(to bottom, transparent, #000 96px, #000 calc(100% - 96px), transparent);
 }
+
+/* Terjemah Indonesia talkhis (TranslationBox di ai-partner-talkhis.jsx): judul bab/mabhats/bagian yang jelas bertingkat,
+   bukan huruf kapital semua, dan kutipan ta'rif sebagai satu kotak emas yang mudah dibaca. */
+.ai-rich.tk-translation { font-size: 15.5px; line-height: 1.75; }
+.ai-rich.tk-translation h2 { text-align: center; font-size: 1.2em; color: #e3c88d; margin: 1.4em 0 0.6em; }
+.ai-rich.tk-translation h3 { font-size: 1.08em; color: #f2ead6; margin: 1.5em 0 0.5em; padding-bottom: 0.3em; border-bottom: 1px solid rgba(201,168,106,0.4); }
+.ai-rich.tk-translation h4 { font-size: 0.85em; font-weight: 700; letter-spacing: 0.02em; color: #9fd0ff; margin: 1.15em 0 0.35em; padding: 0.1em 0 0.1em 0.7em; border-inline-start: 3px solid rgba(125,190,255,0.6); text-transform: none; text-decoration: none; }
+.ai-rich.tk-translation blockquote { background: rgba(201,168,106,0.09); }
+.ai-rich.tk-translation strong { background: none; color: #fff; }

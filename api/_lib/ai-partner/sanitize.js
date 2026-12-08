@@ -162,3 +162,14 @@ export const cleanSyafawiReport = (raw) => {
     ringkasan: isStr(raw.ringkasan) ? str(raw.ringkasan, 400) : '', per_soal, perbaikan, kekuatan: texts(raw.kekuatan), saran: texts(raw.saran),
   };
 };
+
+// Laporan simulasi tahriri: skor & predikat dihitung dari skor tiap soal (bukan dari AI); AI hanya memberi aspek & narasi.
+export const tahririTaqdir = (skor) => taqdirOf(skor);
+export const cleanTahririReport = (raw) => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const n = (v) => Math.max(0, Math.min(10, Math.round(Number(v) || 0)));
+  const a = raw.aspek && typeof raw.aspek === 'object' ? raw.aspek : {};
+  const aspek = Object.fromEntries(['isi', 'istilah', 'dalil', 'sistematika', 'bahasa_arab'].map(k => [k, n(a[k])]));
+  const texts = (v) => (Array.isArray(v) ? v : []).filter(isStr).map(x => str(x, 240)).slice(0, 4);
+  return { aspek, ringkasan: isStr(raw.ringkasan) ? str(raw.ringkasan, 400) : '', pola: isStr(raw.pola) ? str(raw.pola, 300) : '', kekuatan: texts(raw.kekuatan), saran: texts(raw.saran) };
+};

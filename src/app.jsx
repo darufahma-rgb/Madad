@@ -170,7 +170,7 @@ const App = () => {
       "/dashboard", "/library", "/tools", "/paths", "/onboarding",
       "/kurasah", "/maddah", "/siap-imtihan",
       "/s2-maddah", "/mahad-maddah", "/prompt-library",
-      "/soal-detail", "/ai-partner", "/statistik", "/profil-belajar", "/ilmi-index", "/mulai", "/syafawi",
+      "/soal-detail", "/ai-partner", "/statistik", "/profil-belajar", "/ilmi-index", "/mulai", "/syafawi", "/tahriri",
     ];
     const isMemberRoute = memberOnly.some(r => path === r || path.startsWith(r + "?") || path.startsWith(r + "/"));
 
@@ -317,6 +317,7 @@ const App = () => {
   else if (path === "/sertifikat") { page = <SertifikatPage/>; routeLabel = "Sertifikat Workshop"; }
   else if (path === "/challenge") { page = <ChallengePage/>; routeLabel = "Challenge Story & Reels"; }
   else if (path === "/syafawi") { page = <SyafawiHubPage/>; routeLabel = "Latihan Syafawi"; }
+  else if (path === "/tahriri") { page = <TahririHubPage/>; routeLabel = "Simulasi Tahriri"; }
   else if (path === "/event-imtihan" || path.startsWith("/event-imtihan/")) { page = <EventImtihanRoute/>; routeLabel = "Materi per Sesi"; }
   else if (path === "/mulai") { page = <StarterPage/>; routeLabel = "Coba 1 Menit"; }
   else if (path === "/mawaris") { page = <MawarisPage/>; routeLabel = "Majelis Waris"; }

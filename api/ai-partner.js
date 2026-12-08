@@ -6,7 +6,7 @@ import { resolveModels, isValidModelId, clearModelCache, TASK_THINKING, TASK_DEF
 import {
   PROMPTS, SUMMARY_LANGS, summaryPrompt, weakPointsNote, GRADE_PROMPT, IRAB_PROMPT, TASYKIL_PROMPT, TERJEMAH_PROMPT,
   OCR_PROMPT, transcribePrompt, transcribeAnswerPrompt, TRANSCRIBE_DIALECTS,
-  lectureTalkhisPrompt, lectureTalkhisInput, LECTURE_TALKHIS_CONTINUE, tutorSystem, GURU_RULES, syafawiSystem, SYAFAWI_REPORT_PROMPT, learnerContext,
+  lectureTalkhisPrompt, lectureTalkhisInput, LECTURE_TALKHIS_CONTINUE, tutorSystem, GURU_RULES, syafawiSystem, SYAFAWI_REPORT_PROMPT, TAHRIRI_REPORT_PROMPT, gradeSoalUserPrompt, learnerContext,
   isHighStakesFiqh, FIQH_REMINDER,
   SUMMARY_MAP_NOTE, SUMMARY_REDUCE_NOTE, gradeUserPrompt, promptChatSystem,
 } from './_lib/ai-partner/prompts.js';
@@ -31,7 +31,7 @@ import { handleMaterialDonation, manageMaterialSubmissions, findSharedTalkhis } 
 // Kategori biaya AI per action (cocok dengan kolom "Fitur" di analitik admin).
 const COST_KIND = {
   ocr: 'ocr', transcribe: 'transcribe', speak: 'transcribe', 'live-caption': 'live', 'live-hear': 'live', 'live-translate': 'live', 'live-talkhis': 'generate', generate: 'generate', analyze: 'analyze', grade: 'grade',
-  chat: 'chat', 'syafawi-report': 'chat', 'prompt-chat': 'prompt', talkhis: 'talkhis', 'battle-story': 'battle_story', 'battle-quiz': 'battle_quiz', 'battle-halaqah': 'battle_halaqah',
+  chat: 'chat', 'syafawi-report': 'chat', 'tahriri-report': 'grade', 'grade-soal': 'grade', 'prompt-chat': 'prompt', talkhis: 'talkhis', 'battle-story': 'battle_story', 'battle-quiz': 'battle_quiz', 'battle-halaqah': 'battle_halaqah',
   ilmi: 'ilmi',
 };
 import { handlePromptFeedback, handlePromptQualityAdmin } from './_lib/prompt-quality.js';
@@ -39,7 +39,7 @@ import { getMonthlyLimits, cachedMonthlyLimits, getQuotaOverride, getLiveDailyLi
 import { splitChunks, spreadSample, stickyExcerpt } from './_lib/ai-partner/chunks.js';
 import {
   isStr, cleanFlashcards, cleanQuiz, shuffleQuizOptions, cleanGlossary, cleanMindmap, cleanEssays,
-  cleanGrade, cleanIrab, cleanProgressPatch, cleanSyafawiReport,
+  cleanGrade, cleanIrab, cleanProgressPatch, cleanSyafawiReport, cleanTahririReport, tahririTaqdir,
 } from './_lib/ai-partner/sanitize.js';
 
 // Kuota harian pelanggan. Pengguna coba gratis dibatasi per materi (lihat TRIAL_*), bukan per hari.
@@ -66,7 +66,7 @@ const TRIAL_KINDS      = ['summary', 'flashcards', 'quiz', 'glossary'];
 // analyze & chat dibuka sedikit untuk coba gratis (lihat TRIAL_TASTE); sisanya khusus pelanggan.
 // 'ilmi-view' (membuka hasil Ilmi Index yang sudah tersimpan) sengaja tidak di sini: hasil milik member tetap bisa dibuka
 // walau langganannya habis; analisis baru & Tanya Muqarrar ('ilmi') khusus pelanggan.
-const PRO_ONLY_ACTIONS = ['transcribe', 'speak', 'live-caption', 'live-hear', 'live-translate', 'live-talkhis', 'live-quota', 'grade', 'create-batch', 'talkhis', 'ilmi'];
+const PRO_ONLY_ACTIONS = ['transcribe', 'speak', 'tahriri-report', 'grade-soal', 'live-caption', 'live-hear', 'live-translate', 'live-talkhis', 'live-quota', 'grade', 'create-batch', 'talkhis', 'ilmi'];
 const PRO_ONLY_MESSAGES = {
   ilmi: 'Talqeeh Ilmi Index khusus pelanggan AI Partner. Berlangganan untuk memetakan pembahasan dan menelusuri kutipan muqarrarmu per halaman.',
   'live-caption': 'Live Caption khusus pelanggan AI Partner. Berlangganan untuk mendengar terjemahan kuliah duktur secara langsung.',
@@ -1235,6 +1235,71 @@ async function handleSyafawiReport(ctx, body, res) {
   return res.status(200).json({ ok: true, report: full });
 }
 
+/* Laporan simulasi tahriri. Tiap soal sudah dinilai lewat action 'grade' (hasilnya tersimpan di essay_attempts); di sini
+   skor total & predikat dihitung dari skor soal (tidak dari AI), lalu AI yang murah menyusun aspek, ringkasan, dan saran. */
+async function handleTahririReport(ctx, body, res) {
+  // Soal dari Bank Soal (bank: true): tidak ada materi; teks soal dibawa tiap hasil dan laporan tidak disimpan ke materi.
+  const bank = body.bank === true;
+  const set = bank ? null : await getOwnedSet(ctx.code, body.set_id, 'id,title,essays,progress');
+  if (!bank && !set) return res.status(404).json({ ok: false, error: 'Materi tidak ditemukan' });
+  const essays = Array.isArray(set?.essays) ? set.essays : [];
+  const title = bank ? String(body.title || 'Bank Soal').slice(0, 120) : set.title;
+  const num = (v, max) => Math.max(0, Math.min(max, Number(v) || 0));
+  const list = (v, n) => (Array.isArray(v) ? v : []).filter(x => typeof x === 'string').map(x => x.slice(0, 240)).slice(0, n);
+  const items = (Array.isArray(body.results) ? body.results : []).slice(0, 8).map(r => {
+    const essay = bank ? { soal_ar: String(r?.soal || '') } : essays[Number(r?.index)];
+    if (!essay || !essay.soal_ar) return null;
+    const answered = r.answered === true;
+    return {
+      soal: String(essay.soal_ar || '').slice(0, 300), answered,
+      skor: answered ? Math.round(num(r.skor, 10) * 2) / 2 : 0,
+      jawaban: answered ? String(r.answer || '').slice(0, 700) : '',
+      benar: answered ? list(r.sudah_benar, 5) : [], kurang: answered ? list(r.kurang, 5) : [],
+      bahasa: answered ? (Array.isArray(r.koreksi_bahasa) ? r.koreksi_bahasa : []).slice(0, 3).map(k => `${String(k?.salah || '').slice(0, 80)} → ${String(k?.benar || '').slice(0, 80)}`) : [],
+    };
+  }).filter(Boolean);
+  if (!items.length || !items.some(i => i.answered)) return res.status(400).json({ ok: false, error: 'Belum ada jawaban yang dinilai.' });
+  const skor = Math.round((items.reduce((n, i) => n + i.skor, 0) / items.length) * 10);
+  const seconds = Math.round(num(body.seconds, 6 * 3600));
+  const text = items.map((i, k) => i.answered
+    ? `SOAL ${k + 1}: ${i.soal}\nSkor: ${i.skor}/10\nSudah benar: ${i.benar.join('; ') || '-'}\nKurang: ${i.kurang.join('; ') || '-'}\nKoreksi bahasa: ${i.bahasa.join('; ') || '-'}\nCuplikan jawaban: ${i.jawaban}`
+    : `SOAL ${k + 1}: ${i.soal}\nTIDAK DIJAWAB (skor 0)`).join('\n\n');
+  const models = await resolveModels();
+  const raw = await callAIJson({
+    system: TAHRIRI_REPORT_PROMPT + learnerContext(body.learner),
+    messages: [{ role: 'user', content: `${bank ? 'SUMBER' : 'MATERI'}: ${title}\nJumlah soal: ${items.length}, dijawab: ${items.filter(i => i.answered).length}. Skor total (dihitung sistem): ${skor}/100.\n\n${text}` }],
+    maxTokens: 1400, temperature: 0.3, model: models.chat || models.default,
+  });
+  const narrative = cleanTahririReport(raw);
+  if (!narrative) throw new Error('AI gagal membuat laporan tahriri yang valid');
+  const report = { ...narrative, skor, taqdir: tahririTaqdir(skor), questions: items.length, answered: items.filter(i => i.answered).length, seconds, at: new Date().toISOString() };
+  if (set) {
+    const prev = Array.isArray(set.progress?.tahriri_reports) ? set.progress.tahriri_reports : [];
+    await updateSet(ctx.code, set.id, { progress: mergeProgress(set, { tahriri_done: true, tahriri_reports: [{ skor, taqdir: report.taqdir, answered: report.answered, questions: report.questions, at: report.at }, ...prev].slice(0, 10) }) });
+  }
+  return res.status(200).json({ ok: true, report });
+}
+
+/* Nilai satu jawaban untuk soal dari Bank Soal (simulasi tahriri sumber Bank Soal). Soal & jawaban resmi dibawa klien
+   (data bank soal memang bisa dibaca publik); tidak ada materi, jadi hasilnya tidak disimpan ke riwayat latihan materi. */
+async function handleGradeSoal(ctx, body, res) {
+  const answer = typeof body.answer === 'string' ? body.answer.trim() : '';
+  if (answer.length < 10) return res.status(400).json({ ok: false, error: 'Jawaban terlalu pendek' });
+  if (answer.length > 4000) return res.status(400).json({ ok: false, error: 'Jawaban terlalu panjang (maks 4000 karakter)' });
+  const soal_ar = String(body.soal_ar || '').trim().slice(0, 1200);
+  if (soal_ar.length < 5) return res.status(400).json({ ok: false, error: 'Soal tidak valid' });
+  const q = {
+    soal_ar, soal_id: String(body.soal_id || '').trim().slice(0, 800), ref: String(body.ref || '').trim().slice(0, 3000),
+    maddah: String(body.maddah || '').trim().slice(0, 120), tahun: String(body.tahun || '').trim().slice(0, 20),
+  };
+  const over = await takeQuota(ctx, 'grade');
+  if (over) return quotaExceeded(res, 'grade', over, ctx);
+  const model = (await resolveModels()).grade;
+  const result = cleanGrade(await callAIJson({ system: GRADE_PROMPT + learnerContext(body.learner), messages: [{ role: 'user', content: gradeSoalUserPrompt(q, answer) }], maxTokens: 2000, temperature: 0.2, model, thinking: TASK_THINKING.grade }));
+  if (!result) throw new Error('AI gagal menilai jawaban');
+  return res.status(200).json({ ok: true, data: { answer, ...result, model, at: new Date().toISOString() } });
+}
+
 async function handleSaveProgress(ctx, body, res) {
   const set = await getOwnedSet(ctx.code, body.set_id, 'id,flashcards,quiz,quiz_best_score,progress');
   if (!set) return res.status(404).json({ ok: false, error: 'Materi tidak ditemukan' });
@@ -1996,6 +2061,8 @@ export default async function handler(req, res) {
       case 'material-donate': return await handleMaterialDonation(ctx, body, res, { sbConfig, sbHeaders });
       case 'chat':          return await handleChat(ctx, body, res);
       case 'syafawi-report': return await handleSyafawiReport(ctx, body, res);
+      case 'tahriri-report': return await handleTahririReport(ctx, body, res);
+      case 'grade-soal':    return await handleGradeSoal(ctx, body, res);
       case 'speak':         return await handleSpeak(ctx, body, res);
       case 'clear-chat':    return await handleClearChat(ctx, body, res);
       case 'prompt-chat':   return await handlePromptChat(ctx, body, res);
