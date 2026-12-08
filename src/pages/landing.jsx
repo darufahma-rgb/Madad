@@ -956,6 +956,142 @@ const LiveCaptionSection = ({ onOpenJoin }) => { const tokens = useTokens(); ret
 ); };
 
 /* ══════════════════════════════════════════════════════════════
+   5d. SIMULASI SYAFAWI SUARA — latihan ujian lisan seperti telepon dengan duktur, lalu laporan nilai
+   Demo di kanan: ilustrasi alur (bukan hasil penilaian asli), berputar: duktur bertanya → mahasiswa menjawab → laporan.
+   ══════════════════════════════════════════════════════════════ */
+const SYAFAWI_POINTS = [
+  { icon: 'mic', title: 'Jawab dengan suara', text: 'Duktur AI membacakan pertanyaan bahasa Arab dari materimu. Kamu menjawab lisan, seperti ujian syafawi sungguhan.' },
+  { icon: 'messageSquare', title: 'Dinilai tiap jawaban', text: 'Setelah menjawab, duktur memberi penilaian singkat, menunjukkan yang kurang, lalu lanjut ke pertanyaan berikutnya.' },
+  { icon: 'chart', title: 'Laporan nilai di akhir', text: 'Skor dengan predikat ala Azhar, lima aspek penilaian, dan kecepatan bicaramu dalam kata per menit.' },
+  { icon: 'type', title: 'Belajar dari kesalahan', text: 'Ada jawaban ideal tiap soal dan ungkapan Arab yang perlu diperbaiki, jadi tahu persis apa yang harus dimuraja\'ah.' },
+];
+const SYAFAWI_ASPEK = [['Pemahaman', 8], ['Kelengkapan', 7], ['Istilah', 8], ['Bahasa Arab', 6], ['Kelancaran', 7]];
+
+const SyafawiVoiceDemo = () => {
+  // phase: 0 duktur bertanya · 1 mahasiswa menjawab · 2 laporan
+  const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const [phase, setPhase] = useState(reduce ? 2 : 0);
+  useEffect(() => {
+    if (reduce) return undefined;
+    const t = setTimeout(() => setPhase(p => (p + 1) % 3), phase === 2 ? 5200 : 3200);
+    return () => clearTimeout(t);
+  }, [phase]);
+  const ar = { fontFamily: '"Noto Naskh Arabic", serif' };
+  return (
+    <div className="relative mx-auto w-full max-w-[360px]">
+      <div className="absolute -inset-6 rounded-[44px] blur-3xl pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(201,168,106,0.16), transparent 70%)' }}/>
+      <div className="relative rounded-[32px] border border-white/12 bg-[#0d0f0e] p-3 shadow-2xl shadow-black/50">
+        <div className="rounded-[24px] border border-white/[0.06] bg-[#111312] px-4 pt-4 pb-4 min-h-[470px] flex flex-col">
+          <div className="flex items-center justify-between mb-4 px-0.5">
+            <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-gold-300"><Icon name="mic" className="w-3 h-3"/>Syafawi · suara</span>
+            <span className="text-[10px] text-ink-soft">{phase === 2 ? 'Laporan' : 'Soal 2/5'}</span>
+          </div>
+          {phase < 2 ? (
+            <div className="flex-1 flex flex-col items-center text-center" key="call" style={{ animation: 'card-in .45s ease both' }}>
+              <div className="relative w-20 h-20 mt-2">
+                {phase === 0 && <span className="absolute inset-0 rounded-full animate-ping" style={{ background: 'rgba(201,168,106,0.25)' }}/>}
+                <div className="relative w-full h-full rounded-full flex items-center justify-center text-3xl font-bold"
+                  style={{ ...ar, background: 'linear-gradient(135deg, rgba(201,168,106,0.35), rgba(62,207,142,0.25))', border: '2px solid rgba(201,168,106,0.7)', color: '#f4f1ea' }}>د</div>
+              </div>
+              <div className="text-[12px] text-ink-muted mt-2">{phase === 0 ? 'Duktur sedang bertanya…' : 'Mendengarkan jawabanmu…'}</div>
+              <div className="w-full rounded-2xl border border-gold-500/30 bg-gold-500/[0.06] px-3 py-3 mt-4">
+                <p dir="rtl" className="text-ink leading-loose" style={{ ...ar, fontSize: 18 }}>مَا شُرُوطُ وُجُوبِ الزَّكَاةِ؟</p>
+                <p className="text-[12px] text-ink-muted mt-1">Apa syarat wajib zakat?</p>
+              </div>
+              {phase === 1 && (
+                <div className="w-full rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] px-3 py-2.5 mt-3 text-right" style={{ animation: 'card-in .45s ease both' }}>
+                  <p dir="rtl" className="text-ink leading-relaxed" style={{ ...ar, fontSize: 15 }}>الإسلام والحرية والملك التام وبلوغ النصاب وحولان الحول</p>
+                </div>
+              )}
+              <div className="mt-auto pt-4 flex flex-col items-center">
+                <span className="w-16 h-16 rounded-full flex items-center justify-center shadow-xl" style={{ background: phase === 1 ? '#ef4444' : '#3ecf8e' }}>
+                  {phase === 1
+                    ? <span className="inline-flex items-end gap-[3px] h-5" aria-hidden="true">{[0.5, 0.9, 0.65, 1, 0.45].map((k, i) => <span key={i} className="w-[3px] rounded-full bg-white" style={{ height: `${k * 100}%` }}/>)}</span>
+                    : <Icon name="mic" className="w-6 h-6 text-[#0b0e0c]"/>}
+                </span>
+                <span className="text-[11px] text-ink-soft mt-2">{phase === 1 ? '0:14 · ketuk untuk selesai' : 'Ketuk untuk menjawab'}</span>
+              </div>
+            </div>
+          ) : (
+            <div className="flex-1" key="report" style={{ animation: 'card-in .45s ease both' }}>
+              <div className="flex items-center gap-4">
+                <div className="relative w-20 h-20 flex-shrink-0">
+                  <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="10"/><circle cx="60" cy="60" r="52" fill="none" stroke="#3ecf8e" strokeWidth="10" strokeLinecap="round" strokeDasharray="255 327"/></svg>
+                  <div className="absolute inset-0 flex items-center justify-center font-display text-2xl font-bold text-ink">78</div>
+                </div>
+                <div>
+                  <div className="text-xl text-gold-300" style={ar}>جيد جدا</div>
+                  <div className="text-[11px] text-ink-soft">5 soal · 84 kata/menit</div>
+                </div>
+              </div>
+              <div className="mt-4 space-y-2">
+                {SYAFAWI_ASPEK.map(([k, v]) => (
+                  <div key={k} className="flex items-center gap-2">
+                    <span className="w-20 text-[11px] text-ink-muted">{k}</span>
+                    <div className="flex-1 h-2 rounded-full bg-white/8 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${v * 10}%`, background: v >= 7 ? '#3ecf8e' : '#e8c46a' }}/></div>
+                    <span className="w-8 text-right text-[11px] text-ink">{v}/10</span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4 rounded-xl border border-gold-500/30 bg-gold-500/[0.06] px-3 py-2.5">
+                <div className="text-[11px] text-gold-200 mb-1">Perbaiki ungkapan Arab</div>
+                <div dir="rtl" className="flex justify-end items-center gap-2 text-[14px]" style={ar}>
+                  <span className="line-through text-rose-300/80">الزكاة هو</span><span className="text-ink-soft">←</span><span className="text-emerald-300">الزكاةُ هِيَ</span>
+                </div>
+              </div>
+              <div className="mt-3 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] px-3 py-2.5 text-[12px] text-ink-muted">Saran: hafalkan dalil tiap syarat, lalu latih menjawab dengan bahasa Arab penuh.</div>
+            </div>
+          )}
+        </div>
+      </div>
+      <p className="text-[11px] text-ink-soft text-center mt-3">Ilustrasi alur, bukan hasil penilaian asli.</p>
+    </div>
+  );
+};
+
+const SyafawiVoiceSection = ({ onOpenJoin }) => (
+  <section id="syafawi-suara" className="section pt-0">
+    <div className="container-x">
+      <div className="max-w-6xl mx-auto grid lg:grid-cols-[1fr_1.05fr] gap-y-8 lg:gap-x-14 lg:gap-y-0">
+        <Reveal className="lg:col-start-2 lg:row-start-1 lg:self-end">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold-500/10 border border-gold-500/30 text-xs text-gold-200 mb-5">
+            <Icon name="mic" className="w-3.5 h-3.5"/> Baru di AI Partner · Simulasi syafawi suara
+          </div>
+          <h2 className="font-display text-4xl md:text-5xl font-semibold text-ink leading-[1.08] mb-4">
+            Grogi ujian syafawi?<br/>
+            <span className="bg-gradient-to-br from-gold-300 to-emerald-300 bg-clip-text text-transparent">Latihan bicara dulu di sini.</span>
+          </h2>
+          <p className="text-ink-muted text-base md:text-lg leading-relaxed max-w-xl lg:mb-7">
+            Seperti telepon dengan duktur: pertanyaan dibacakan dalam bahasa Arab, kamu menjawab dengan suara, lalu dapat laporan nilai lengkap. Latihan sebanyak yang kamu mau sampai lancar, sebelum berhadapan dengan duktur sungguhan.
+          </p>
+        </Reveal>
+        <Reveal className="lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:self-center">
+          <SyafawiVoiceDemo/>
+        </Reveal>
+        <Reveal className="lg:col-start-2 lg:row-start-2 lg:self-start">
+          <div className="grid sm:grid-cols-2 gap-4 mb-8">
+            {SYAFAWI_POINTS.map(p => (
+              <div key={p.title} className="flex gap-3">
+                <span className="w-9 h-9 rounded-xl flex-shrink-0 flex items-center justify-center bg-gold-500/10 border border-gold-500/25">
+                  <Icon name={p.icon} className="w-4 h-4 text-gold-300"/>
+                </span>
+                <div>
+                  <div className="text-sm font-semibold text-ink mb-0.5">{p.title}</div>
+                  <div className="text-[13px] text-ink-muted leading-relaxed">{p.text}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <button onClick={() => onOpenJoin("imtihan")} className="btn btn-primary w-full sm:w-auto justify-center px-6 py-3.5 text-sm font-medium">
+            Coba simulasi syafawi <Icon name="arrowRight" className="w-4 h-4"/>
+          </button>
+        </Reveal>
+      </div>
+    </div>
+  </section>
+);
+
+/* ══════════════════════════════════════════════════════════════
    6. PRICING + FINAL CTA
    ══════════════════════════════════════════════════════════════ */
 const FeatureList = ({ items, color }) => (
@@ -1758,6 +1894,7 @@ const LandingPage = ({ onOpenLogin, onOpenJoin }) => (
     <MawarisSection/>
     <ReferenceLibrarySection/>
     <LiveCaptionSection onOpenJoin={onOpenJoin}/>
+    <SyafawiVoiceSection onOpenJoin={onOpenJoin}/>
     <TwoWaysSection/>
     <SampleMaddahSection/>
     <BankSoalPreview onOpenLogin={onOpenLogin}/>
