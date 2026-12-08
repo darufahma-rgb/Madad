@@ -635,8 +635,8 @@ const TalkhisanSection = ({ profile }) => {
                 <div style={{ fontSize: 14, color: 'var(--a-green, #3ecf8e)', fontWeight: 700 }}>
                   AI sedang membaca talkhisanmu...
                 </div>
-                <div style={{ fontSize: 12, color: 'var(--t-3, #888)', marginTop: 6 }}>
-                  Biasanya 10–20 detik
+                <div style={{ marginTop: 12, maxWidth: 320, marginInline: 'auto', textAlign: 'left' }}>
+                  <window.AiProgress compact kind="generic" eta={20} label="Membaca & mengubah foto jadi teks" />
                 </div>
               </div>
             ) : teksInput ? (
