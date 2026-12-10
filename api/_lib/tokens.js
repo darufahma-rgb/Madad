@@ -421,18 +421,19 @@ export const tokenNews = async (code) => {
    penjualan manual admin)? Token dari coba gratis, workshop, bonus panitia, hadiah, dan komunitas tidak dihitung.
    Dipakai untuk membatasi fitur mahal (baca halaman scan) bagi akun yang tokennya hanya dari pemberian gratis.
    Gagal membaca → dianggap berbayar (jangan menghalangi pelanggan karena database sedang bermasalah). */
-const PAID_REASON = /^(buy|month:|reset:|convert|admin:jual)/;
-export const isPaidReason = (reason) => PAID_REASON.test(String(reason || ''));
+const PAID_PREFIXES = ['buy', 'month:', 'reset:', 'convert', 'admin:jual'];
+export const isPaidReason = (reason) => PAID_PREFIXES.some(prefix => String(reason || '').startsWith(prefix));
 const paidCache = new Map();
 export const hasPaidTokens = async (code) => {
   const hit = paidCache.get(code);
   if (hit && Date.now() - hit.at < 5 * 60 * 1000) return hit.paid;
   try {
     const { url, key } = sbConfig();
-    const r = await fetch(`${url}/rest/v1/ai_token_ledger?member_code=eq.${encodeURIComponent(code)}&delta=gt.0&select=reason&limit=500`, { headers: sbHeaders(key) });
+    const filter = PAID_PREFIXES.map(prefix => `reason.like.${prefix}*`).join(',');
+    const r = await fetch(`${url}/rest/v1/ai_token_ledger?member_code=eq.${encodeURIComponent(code)}&delta=gt.0&or=(${encodeURIComponent(filter)})&select=reason&limit=1`, { headers: sbHeaders(key) });
     if (!r.ok) return true;
     const paid = ((await r.json()) || []).some(x => isPaidReason(x.reason));
-    paidCache.set(code, { at: Date.now(), paid });
+    if (paid) paidCache.set(code, { at: Date.now(), paid });
     return paid;
   } catch { return true; }
 };

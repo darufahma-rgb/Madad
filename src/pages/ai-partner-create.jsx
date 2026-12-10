@@ -356,7 +356,7 @@ const CreateWizard = ({ tier, onCancel, onCreated, continuation }) => {
     let upgrade = false;
     if (pending.length) {
       if (quota?.scope === 'free_tokens' && remaining < Math.min(maxScan, pageNums.length)) {
-        reason = `token gratis bisa membaca ${remaining ? `${remaining} halaman scan lagi` : '30 halaman scan dan sudah terpakai'}. Beli paket token untuk membaca kitab scan lebih banyak`;
+        reason = `jatah akun yang memakai token gratis atau bonus ${remaining ? `tersisa ${remaining} halaman scan` : 'sudah habis'}. Saldo token dan jatah scan dihitung terpisah. Kalau sudah beli paket, pastikan pembeliannya tercatat di akun ini`;
         upgrade = true;
       } else if (remaining < Math.min(maxScan, pageNums.length)) {
         reason = isTrial ? 'jatah baca halaman scan coba gratis hari ini habis'
@@ -792,7 +792,7 @@ const CreateWizard = ({ tier, onCancel, onCreated, continuation }) => {
           <div className="rounded-xl bg-white/3 border border-white/8 px-4 mb-5">
             {items.map((it, i) => <FileRow key={i} item={it} busy={processing} onContinue={it.pending ? () => continueFile(i) : null}/>)}
           </div>
-          {upgradeMsg && <div className="mb-4"><UpgradeCard compact title="Sebagian file butuh langganan" message={upgradeMsg}/></div>}
+          {upgradeMsg && <div className="mb-4"><UpgradeCard compact title="Batas akses pemrosesan file" message={upgradeMsg}/></div>}
           <div className="flex justify-end gap-2 flex-wrap">
             {processing ? (
               <button onClick={() => { cancelRef.current = true; rangeAsk?.resolve(null); }} className="btn btn-ghost text-sm px-4 py-2">Hentikan</button>

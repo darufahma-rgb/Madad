@@ -282,6 +282,21 @@ test('token berbayar vs gratis: hanya pembelian, jatah paket, konversi, dan penj
   for (const r of ['free', 'workshop', 'workshop-bonus', 'gift', 'admin', 'admin:hadiah', '', null]) assert.equal(isPaidReason(r), false, String(r));
 });
 
+test('paid OCR eligibility filters the ledger before limiting results and rechecks after a purchase', async (t) => {
+  const { hasPaidTokens } = await import('../api/_lib/tokens.js');
+  const ledger = Array.from({ length: 501 }, () => ({ reason: 'gift' }));
+  t.mock.method(globalThis, 'fetch', async input => {
+    const query = new URL(input).searchParams;
+    assert.equal(query.get('delta'), 'gt.0');
+    const filter = query.get('or');
+    const prefixes = [...filter.matchAll(/reason\.like\.([^*,]+)\*/g)].map(match => match[1]);
+    return Response.json(ledger.filter(row => prefixes.some(prefix => row.reason.startsWith(prefix))).slice(0, Number(query.get('limit'))));
+  });
+  assert.equal(await hasPaidTokens('test-ocr-paid-after-gifts'), false);
+  ledger.push({ reason: 'buy' });
+  assert.equal(await hasPaidTokens('test-ocr-paid-after-gifts'), true);
+});
+
 test('batas pemakaian harian: bawaan 25.000, bisa diatur, hari dihitung waktu Kairo', async () => {
   const { cairoDayStart } = await import('../api/_lib/tokens.js');
   assert.equal(parseTokenConfig({}).limits.dailySpend, 25000);
