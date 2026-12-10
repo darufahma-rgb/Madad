@@ -2116,7 +2116,7 @@ const GURU_ANSWER_REQUEST = 'Aku sudah mencoba, tolong berikan jawaban lengkapny
 const WEAK_SUGGESTION = 'Bantu aku memahami bagian yang masih sering kusalahkan di materi ini';
 const hasWeakPoints = (set) => weakList(set).length > 0;
 
-const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
+const TutorTab = ({ set, setSet, access, initialAsk, onAsked, paragraph }) => {
   const saveKurasahTutor = useKurasahSave();
   const toast = useToast();
   const [mode, setMode]       = useState('tutor');
@@ -2126,11 +2126,13 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
   const bottomRef = useRef(null);
   const [live, pushLive, resetLive] = useLiveText();
   const cite = useCite(set);
-  const chat = (set.chat || []).filter(m => (m.mode || 'tutor') === mode);
+  const [chatStart] = useState(() => paragraph ? (set.chat || []).length : 0);
+  const chat = (set.chat || []).slice(chatStart).filter(m => (m.mode || 'tutor') === mode);
   const speech = useArabicSpeech();
   const [callOpen, setCallOpen] = useState(false);
   // Dibuka dari halaman Latihan Syafawi (/syafawi): langsung masuk mode panggilan untuk materi ini.
   useEffect(() => {
+    if (paragraph) return;
     try {
       if (sessionStorage.getItem('talqeeh_syafawi_call') === String(set.id)) {
         sessionStorage.removeItem('talqeeh_syafawi_call');
@@ -2172,6 +2174,7 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
 
   // Ditunda sedikit supaya menang dari pengguliran "awal konten" saat pindah tab: chat dibuka di pesan terbaru.
   useEffect(() => {
+    if (paragraph) return;
     const t = setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 40);
     return () => clearTimeout(t);
   }, [chat.length, sending, mode, Math.floor(live.length / 300)]);
@@ -2194,8 +2197,11 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
   const tasteOut = !isPro && !taste.can;
 
   const send = async (text) => {
-    const message = (text ?? input).trim();
-    if (!message || sending) return;
+    const question = (text ?? input).trim();
+    if (!question || sending) return;
+    const message = paragraph && question.toLowerCase() !== 'lanjutkan'
+      ? `${question}\n\nParagraf muqarrar yang sedang dibaca:\n${paragraph.slice(0, Math.max(0, 1950 - question.length))}`
+      : question;
     if (mode === 'syafawi' && !canSyafawi) { logFunnel('paywall', 'syafawi'); openAiUpgrade('syafawi'); return; }
     if (!isPro && tasteOut) { logFunnel('paywall', 'tutor'); openAiUpgrade('tutor'); return; }
     if (mode === 'syafawi' && voiceOn) { speech.stop(); speech.unlock(); }
@@ -2204,7 +2210,7 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
     setSending(true);
     // Menjelaskan ulang (syafawi / ajakan Feynman) vs bertanya "mengapa" ke tutor.
     window.markMethod?.(mode === 'syafawi' || message.includes('teknik Feynman') ? 'feynman-technique' : 'elaborative-interrogation');
-    setSet(s => ({ ...s, chat: [...(s.chat || []), { role: 'user', content: message, mode }] }));
+    setSet(s => ({ ...s, chat: [...(s.chat || []), { role: 'user', content: paragraph ? question : message, mode }] }));
     resetLive();
     const guru = mode === 'tutor' && guruOn;
     const data = await aiStream('chat', { set_id: set.id, message, mode, ...(guru ? { guru: true } : {}) }, (_, full) => pushLive(full));
@@ -2213,7 +2219,7 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
     if (!data.ok) {
       setError(data.error || 'Gagal mengirim pesan');
       setSet(s => ({ ...s, chat: (s.chat || []).slice(0, -1) }));
-      setInput(message);
+      setInput(question);
       if (data.upgrade) { logFunnel('paywall', 'tutor'); refreshAiStatus(); }
       return;
     }
@@ -2236,7 +2242,7 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
         <SyafawiCall set={set} setSet={setSet} onClose={() => setCallOpen(false)}
           deps={{ aiCall, aiStream, speech, toWav: recordingToWavBase64, useRecorder: (o) => useAnswerRecorder(o) }}/>
       )}
-      <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
+      {!paragraph && <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
         <div className="inline-flex rounded-xl border border-white/10 bg-white/4 p-1 gap-1">
           {[['tutor', 'Tanya Tutor'], ['syafawi', 'Simulasi Syafawi']].map(([id, label]) => (
             <button key={id} onClick={() => { if (id === 'syafawi' && !canSyafawi) { logFunnel('paywall', 'syafawi'); openAiUpgrade('syafawi'); return; } setMode(id); setError(''); }}
@@ -2258,7 +2264,7 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
           )}
           {chat.length > 0 && <ToolbarButton icon="refresh" onClick={restart}>{mode === 'syafawi' ? 'Ulang simulasi' : 'Hapus percakapan'}</ToolbarButton>}
         </div>
-      </div>
+      </div>}
       {mode === 'syafawi' && voiceOn && speech.supported && !speech.available && (
         <p className="text-[11px] text-amber-300/90 mb-3">
           Perangkatmu belum punya suara bahasa Arab, jadi pertanyaan hanya tampil sebagai teks. Tambahkan lewat pengaturan Text-to-speech (Android) atau Pengaturan → Waktu & bahasa → Ucapan (Windows).
@@ -2274,9 +2280,9 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked }) => {
         </div>
       )}
 
-      <div className="card-glass p-4 md:p-6 flex flex-col md:min-h-[440px]">
+      <div className={paragraph ? 'space-y-2' : 'card-glass p-4 md:p-6 flex flex-col md:min-h-[440px]'}>
         <div className="flex-1 space-y-4 mb-4 md:overflow-y-auto md:max-h-[540px]">
-          {chat.length === 0 && mode === 'tutor' && (
+          {!paragraph && chat.length === 0 && mode === 'tutor' && (
             <div className="text-center py-6">
               <p className="text-ink-muted text-sm mb-4">{guruOn
                 ? 'Mode guru aktif: tutor menunjukkan bagian materinya dan memberi petunjuk dulu. Jawab dengan kata-katamu sendiri, lalu tutor menilai dan melengkapinya.'

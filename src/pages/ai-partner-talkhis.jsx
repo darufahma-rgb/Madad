@@ -593,7 +593,10 @@ const BUSY_LABEL = {
   exercise: ['AI menyusun latihan soal…', 25],
 };
 
-const GuidedReading = ({ guide, source, askTutor }) => (
+const GuidedReading = ({ guide, source, askTutor, set, setSet, access }) => {
+  const [openTutor, setOpenTutor] = useState(null);
+  const Tutor = window.TutorTab;
+  return (
   <section className="mx-auto max-w-[48rem] space-y-4 py-2 md:space-y-5 md:py-4" data-guided-reading>
     {guide.sections.map(s => <div key={s.start} className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
       {(s.page != null || s.status) && <div className="space-y-1 px-4 pt-4 md:px-7">
@@ -606,16 +609,20 @@ const GuidedReading = ({ guide, source, askTutor }) => (
         <div lang="id" dir="ltr" className="border-t border-emerald-500/15 bg-emerald-500/[0.055] px-4 py-4 md:px-7 md:py-5">
           <p className="mb-2 text-xs font-semibold text-emerald-300">Terjemahan</p>
           <AiRichText content={s.text} className="text-ink-muted [&>p:first-child]:mt-0 [&>p:last-child]:mb-0"/>
-          {askTutor && <button type="button"
-            onClick={() => askTutor(`Jelaskan paragraf muqarrar ini dengan bahasa Indonesia sederhana. Jelaskan istilah sulit dan gunakan contoh singkat jika membantu.\n\nTeks Arab:\n${source.slice(s.start, s.end).trim().slice(0, 2000)}`)}
+          {askTutor && Tutor && <button type="button" aria-expanded={openTutor === s.start}
+            onClick={() => setOpenTutor(openTutor === s.start ? null : s.start)}
             className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-xs font-medium text-emerald-200 hover:bg-white/5">
-            <Icon name="messageSquare" className="h-4 w-4"/> Tanya tutor tentang paragraf ini
+            <Icon name="messageSquare" className="h-4 w-4"/> {openTutor === s.start ? 'Tutup tutor' : 'Tanya tutor tentang paragraf ini'}
           </button>}
+          {askTutor && Tutor && openTutor === s.start && <div className="mt-4 border-t border-white/10 pt-4">
+            <Tutor set={set} setSet={setSet} access={access} paragraph={source.slice(s.start, s.end).trim()}/>
+          </div>}
         </div>
       </>}
     </div>)}
   </section>
-);
+  );
+};
 
 const TopicRow = ({ x, i, open, onToggle, live, busy, busyKind, running, canWrite, sourceNorm, onWrite, onCheck, onEdit, onCopy, onKurasah, onExercise, onTranslate, translating }) => {
   const st = live ? 'writing' : stateOf(x);
@@ -1213,7 +1220,7 @@ const TalkhisTab = ({ set, setSet, access, goTo, askTutor, reading = false }) =>
                     {!currentGuide && (busy === 'guided-reading'
                       ? <p role="status" className="text-sm text-ink-muted">Menyusun terjemahan sesuai urutan muqarrar…</p>
                       : <button disabled={!!busy || running || !!translatingId} onClick={() => makeGuide(x)} className="btn btn-primary text-xs px-4 py-2">{guide ? 'Sederhanakan terjemahan' : 'Buat terjemahan'}</button>)}
-                    {guide && <GuidedReading guide={guide} source={(set.content || '').slice(x.start, x.end)} askTutor={askTutor}/>}
+                    {guide && <GuidedReading key={x.id} guide={guide} source={(set.content || '').slice(x.start, x.end)} askTutor={askTutor} set={set} setSet={setSet} access={access}/>}
                   </div>}
                 </div>
               );
