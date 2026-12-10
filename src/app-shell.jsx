@@ -47,12 +47,10 @@ const navGroups = (profile) => [
     // Bank soal imtihan tahun-tahun lalu. Dulu hanya tersembunyi di dalam Siap Imtihan (terkunci untuk akun gratis).
     { to: '/bank-soal',       label: 'Bank Soal',      icon: 'clipboard' },
     { to: '/mawaris',         label: 'Majelis Waris',  icon: 'users' },
-    { to: '/siap-imtihan',    label: 'Siap Imtihan',   icon: 'target',  locked: true },
     { to: '/paths/muqaranah', label: 'Muqaranah',      icon: 'scale',   locked: true },
-    { to: '/paths',           label: 'Learning Path',  icon: 'compass', locked: true, exact: true },
-    { to: '/prompt-library',  label: 'Prompt Library', icon: 'copy',    locked: true },
   ]},
   { label: 'Progres', items: [
+    { to: '/progres-belajar', label: 'Progres Belajar', icon: 'target' },
     { to: '/statistik',      label: 'Statistik',      icon: 'chart' },
     { to: '/profil-belajar', label: 'Profil Belajar', icon: 'brain' },
   ]},

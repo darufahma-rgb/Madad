@@ -10,6 +10,7 @@
    sedang berjalan) disimpan di perangkat supaya bisa dilanjutkan. */
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { materialQuestion, recordTahriri } from '../study-progress.js';
 import { isTransientOcrError } from '../ocr-pool.js';
 import { pickQuestions, runLimited, bankQuestions, bankMaddahs, bankWeakness } from '../tahriri-utils.js';
 
@@ -158,6 +159,7 @@ const TahririReport = ({ report, rows, onAgain, onClose, onAsk, onAskIdeal }) =>
    initialSource: 'materi' | 'bank'. autoResume: langsung melanjutkan ujian yang tersimpan. onAsk: (teks) => buka tab tutor materi (opsional). */
 const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResume = false, onClose, onAsk }) => {
   const toast = useToast();
+  const { session } = useAuth();
   const draft0 = useRef(readDraft()).current;
   const [phase, setPhase] = useState('setup');   // setup | exam | grading | report | error
   const [showResume, setShowResume] = useState(!!draft0);
@@ -219,7 +221,7 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
     })();
   }, [source]);
 
-  const materiPool = (fullSet?.essays || []).map((e, i) => ({ key: `m:${fullSet.id}:${i}`, origin: 'materi', index: i, soal_ar: e.soal_ar, soal_id: e.soal_id || '', jenis: e.jenis, ref: e.jawaban_model || '' }));
+  const materiPool = (fullSet?.essays || []).map((essay, index) => materialQuestion(fullSet.id, essay, index));
   const allBank = useMemo(() => bankQuestions(bankRows), [bankRows]);
   const maddahs = useMemo(() => bankMaddahs(allBank), [allBank]);
   const years = maddahs.find(m => m.maddah === maddah)?.years || [];
@@ -324,10 +326,12 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
         ? { set_id: s.ctxId, results, seconds: secondsUsed, limit: s.limit }
         : { bank: true, title: s.ctxTitle, results, seconds: secondsUsed, limit: s.limit });
       if (!d.ok) throw new Error(d.error || 'Gagal membuat laporan');
-      setRows(s.questions.map(q => {
+      const gradedRows = s.questions.map(q => {
         const g = graded.current[q.key];
         return { key: q.key, origin: q.origin, q, soal_ar: q.soal_ar, soal_id: q.soal_id, jawaban_model: q.ref, answered: !!g, answer: answerOf(q).trim(), skor: g ? g.skor : 0, sudah_benar: g?.sudah_benar || [], kurang: g?.kurang || [], koreksi_bahasa: g?.koreksi_bahasa || [], tips: g?.tips || '' };
-      }));
+      });
+      setRows(gradedRows);
+      recordTahriri(session?.code, { at: d.report.at, title: s.ctxTitle, setId: s.source === 'materi' ? s.ctxId : null, questions: gradedRows, report: d.report });
       setReport(d.report); setPhase('report');
       clearDraft();
       if (s.source === 'materi' && setSetProp && setProp?.id === s.ctxId) {

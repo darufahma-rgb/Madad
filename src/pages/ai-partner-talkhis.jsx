@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import AiRichText from '../components/AiRichText.jsx';
 import { createPortal } from 'react-dom';
+import { updateStudyProgress } from '../study-progress.js';
 /* Talqeeh — AI Partner: Talkhis otomatis.
    Muqarrar dipetakan jadi daftar mabahits, tiap judul ditalkhis dalam bahasa Arab dari potongan sumbernya sendiri,
    lalu dicek kelengkapannya terhadap sumber itu. Logika & batasnya ada di api/_lib/ai-partner/talkhis.js. */
@@ -807,6 +808,11 @@ const TalkhisQuotaCard = ({ quota }) => {
 };
 
 const TalkhisTab = ({ set, setSet, access, goTo }) => {
+  const markStudied = () => {
+    const owner = window.getSession?.()?.code;
+    const now = new Date().toISOString();
+    updateStudyProgress(owner, state => ({ ...state, studied: { ...state.studied, [set.id]: now } }));
+  };
   const toast = useToast();
   const t = viewTalkhis(set.talkhis);
   const [pdfOpen, setPdfOpen] = useState(false);
@@ -1263,7 +1269,10 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
             )}
             <div className="space-y-2">
               {g.items.map(({ x, i }) => (
-                <TopicRow key={x.id} x={x} i={i} open={openId === x.id} onToggle={() => setOpenId(id => (id === x.id ? null : x.id))}
+                <TopicRow key={x.id} x={x} i={i} open={openId === x.id} onToggle={() => {
+                  if (openId !== x.id && x.text) markStudied();
+                  setOpenId(openId === x.id ? null : x.id);
+                }}
                   live={live && live.id === x.id ? live.text : null} busy={!!busy} busyKind={openId === x.id ? busy : ''} running={running}
                   canWrite={!isTrial || x.writes > 0 || trialLeft > 0} sourceNorm={srcNorms[x.id]}
                   onWrite={write} onCheck={check} onEdit={edit} onCopy={onCopy} onKurasah={onKurasah} onExercise={(x) => makeExercises([x])}

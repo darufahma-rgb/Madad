@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { ProgresBelajarPage, StudyTrends } from './progres-belajar.jsx';
 /* Talqeeh — Statistik Belajarku: ritme, Library, dan AI Partner milik member sendiri */
 
 const DAY_MS = 86400000;
@@ -143,6 +144,7 @@ const StatistikPage = () => {
       </section>
 
       <div className="container-x pb-24 space-y-8">
+        <StudyTrends key={session.code} owner={session.code}/>
         {/* Ritme */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <Tile value={streak} label="Hari beruntun" accent="text-emerald-300"/>
@@ -263,3 +265,4 @@ const StatistikPage = () => {
 };
 
 window.StatistikPage = StatistikPage;
+window.ProgresBelajarPage = ProgresBelajarPage;

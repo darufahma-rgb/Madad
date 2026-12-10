@@ -8,6 +8,7 @@ import {
 } from '../components/MindMap.jsx';
 import SyafawiCall from './syafawi-call.jsx';
 import TahririSim from './tahriri-sim.jsx';
+import { materialQuestion, recordTahriri } from '../study-progress.js';
 import { partialJson, partialString } from '../partial-json.js';
 import { downloadMindmapJpg } from '../mindmap-export.js';
 /* Talqeeh — AI Partner: tab-tab belajar di halaman materi */
@@ -1653,6 +1654,8 @@ const QuizTab = ({ set, setSet, access, askTutor }) => {
   const [picked, setPicked] = useState(null);
   const [score, setScore]   = useState(0);
   const [wrong, setWrong]   = useState([]);      // [{ i, picked }]
+  const savedWrong = [...new Set(set.progress?.quiz_wrong || [])].filter(i => Number.isInteger(i) && quiz[i]);
+  const reviewingSaved = savedWrong.length === order.length && savedWrong.every((value, index) => order[index] === value);
   const reset = (list = all()) => { setOrder(list); setIdx(0); setPicked(null); setScore(0); setWrong([]); };
   const actionsRef = useRef(null);
   useEffect(() => {
@@ -1765,6 +1768,9 @@ const QuizTab = ({ set, setSet, access, askTutor }) => {
   const q = quiz[qi];
   return (
     <div className="card-glass p-5 md:p-8">
+      {idx === 0 && picked === null && savedWrong.length > 0 && !reviewingSaved && (
+        <button className="btn btn-ghost text-sm mb-4" onClick={() => reset(savedWrong)}>Ulangi kesalahan dari sesi lalu ({savedWrong.length})</button>
+      )}
       <div className="flex items-center gap-3 mb-4">
         <div className="flex-1 h-1.5 rounded-full bg-white/8 overflow-hidden">
           <div className="h-full bg-emerald-400 transition-all" style={{ width: `${(idx / order.length) * 100}%` }}/>
@@ -1917,11 +1923,14 @@ const EssayTab = ({ set, setSet, access, askTutor }) => {
 
   const submit = async () => {
     setGrading(true);
+    const owner = window.getSession?.()?.code;
     window.markMethod?.('retrieval-practice');
     const d = await aiCall('grade', { set_id: set.id, index: active, answer });
     setGrading(false);
     if (!d.ok) { toast.push(d.error || 'Gagal menilai'); return; }
     setResult(d.data);
+    const q = materialQuestion(set.id, essays[active], active);
+    recordTahriri(owner, { at: d.data.at, title: set.title, setId: set.id, questions: [{ ...d.data, key: q.key, q, answered: true }] });
     setSet(s => ({ ...s, essay_attempts: [...(s.essay_attempts || []), d.data], progress: { ...(s.progress || {}), essays_done: true } }));
   };
 
