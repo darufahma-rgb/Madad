@@ -592,6 +592,7 @@ const AiPartnerPage = () => {
 
 const SUB_TABS = {
   pahami:   [{ id: 'summary', label: 'Ringkasan', icon: 'bookOpen', C: 'SummaryTab' },
+             { id: 'read-muqarrar', label: 'Baca Muqarrar', icon: 'bookOpen', C: 'TalkhisTab', pro: true },
              { id: 'talkhis', label: 'Talkhis', icon: 'list', C: 'TalkhisTab', pro: true },
              { id: 'mindmap', label: 'Peta Konsep', icon: 'network', C: 'MindmapTab', pro: true },
              { id: 'material', label: 'Materi & I\'rab', icon: 'type', C: 'MaterialTab' }],
@@ -749,7 +750,8 @@ const AiPartnerDetail = ({ setId, status }) => {
       )}
 
       <SpeechPlayer/>
-      <TabBody key={`${set.id}-${current.id}`} set={set} setSet={setSet} access={access}
+      <TabBody key={`${set.id}-${current.id === 'read-muqarrar' ? 'talkhis' : current.id}`} set={set} setSet={setSet} access={access}
+        reading={current.id === 'read-muqarrar'}
         askTutor={askTutor} goTo={goTo} initialAsk={current.id === 'tutor' ? pendingAsk : null} onAsked={() => setPendingAsk(null)}/>
     </div>
   );

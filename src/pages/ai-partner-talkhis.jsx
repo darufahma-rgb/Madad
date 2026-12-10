@@ -609,17 +609,11 @@ const GuidedReading = ({ guide, source }) => (
   </section>
 );
 
-const TopicRow = ({ x, i, open, onToggle, live, busy, busyKind, running, canWrite, sourceNorm, source, onGuide, onWrite, onCheck, onEdit, onCopy, onKurasah, onExercise, onTranslate, translating }) => {
+const TopicRow = ({ x, i, open, onToggle, live, busy, busyKind, running, canWrite, sourceNorm, onWrite, onCheck, onEdit, onCopy, onKurasah, onExercise, onTranslate, translating }) => {
   const st = live ? 'writing' : stateOf(x);
   const meta = STATE_META[st] || { label: 'Sedang ditulis…', dot: 'bg-emerald-400 animate-pulse', text: 'text-emerald-300' };
   const [renaming, setRenaming] = useState(false);
   const [showTr, setShowTr] = useState(false);
-  const [showGuide, setShowGuide] = useState(false);
-  const pairedGuide = x.reading_guide?.format === 'arab-id' ? x.reading_guide : null;
-  const toggleGuide = async () => {
-    if (pairedGuide) setShowGuide(value => !value);
-    else if (await onGuide(x)) setShowGuide(true);
-  };
   const trFresh = translationFresh(x);
   // Terjemah yang sudah ada cukup dibuka/ditutup; yang belum ada dibuat dulu lalu langsung dibuka.
   const toggleTr = async () => {
@@ -657,9 +651,6 @@ const TopicRow = ({ x, i, open, onToggle, live, busy, busyKind, running, canWrit
       {open && (
         <div className="px-3.5 pb-4">
           <div className="flex flex-wrap gap-1.5 mb-3">
-            {!x.skip && <button disabled={!pairedGuide && (disabled || translating)} onClick={toggleGuide} aria-expanded={showGuide && !!pairedGuide} className={btn}>
-              <Icon name="bookOpen" className="w-3.5 h-3.5"/> {showGuide && pairedGuide ? 'Tutup Baca Terarah' : 'Baca Terarah'}
-            </button>}
             {!x.skip && !x.text && <button disabled={disabled || !canWrite} onClick={() => onWrite(x, 'new')} className="btn btn-primary text-xs px-3.5 py-2"><Icon name="sparkles" className="w-3.5 h-3.5"/> Tulis talkhis</button>}
             {!x.skip && x.text && st === 'incomplete' && writesLeft > 0 && (
               <button disabled={disabled} onClick={() => onWrite(x, 'complete')} className="btn btn-primary text-xs px-3.5 py-2"><Icon name="sparkles" className="w-3.5 h-3.5"/> Lengkapi</button>
@@ -693,8 +684,6 @@ const TopicRow = ({ x, i, open, onToggle, live, busy, busyKind, running, canWrit
             <AiProgress compact kind="generic" label={BUSY_LABEL[busyKind][0]} eta={BUSY_LABEL[busyKind][1]} className="mb-3 max-w-md"/>
           )}
           {!live && translating && <AiProgress compact kind="terjemah" label="Menerjemahkan talkhis…" className="mb-3 max-w-md"/>}
-          {busyKind === 'guided-reading' && <p role="status" className="text-sm text-ink-muted mb-3">Menyusun penjelasan sesuai urutan muqarrar…</p>}
-          {!x.skip && showGuide && pairedGuide && <GuidedReading guide={pairedGuide} source={source}/>}
           {shown
             ? <TalkhisBody md={shown} sourceNorm={live ? null : sourceNorm}/>
             : !x.skip && <p className="text-xs text-ink-soft">Belum ditulis. AI hanya memakai teks muqarrar bagian ini (± {pages(x)} halaman).</p>}
@@ -834,7 +823,7 @@ const TalkhisQuotaCard = ({ quota }) => {
   );
 };
 
-const TalkhisTab = ({ set, setSet, access, goTo }) => {
+const TalkhisTab = ({ set, setSet, access, goTo, reading = false }) => {
   const markStudied = () => {
     const owner = window.getSession?.()?.code;
     const now = new Date().toISOString();
@@ -856,6 +845,7 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
   const perTopic = aiStatus?.unlimited ? 0 : (shop?.talkhisTopic || 0);       // token per judul (model token); 0 = tidak ada harga tetap
   const stopRef = useRef(false);
   const [openId, setOpenId] = useState(null);
+  const [readingId, setReadingId] = useState(null);
   const [upgrade, setUpgrade] = useState('');
   const [mapErr, setMapErr] = useState('');
   const [quota, setQuota] = useState(null);      // jatah talkhis habis (harian atau per paket): { scope, message, addon }
@@ -1020,7 +1010,7 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
   };
 
   const reset = async () => {
-    if (!window.confirm('Petakan ulang dari awal? Semua talkhis di materi ini dihapus (termasuk judul yang sudah dibayar tapi belum ditulis) dan pemetaan baru memakai 1 kuota talkhis.')) return;
+    if (!window.confirm('Petakan ulang dari awal? Talkhis dan terjemahan Baca Muqarrar di materi ini akan dihapus, termasuk judul yang sudah dibayar. Pemetaan baru memakai 1 kuota talkhis.')) return;
     setBusy('reset');
     const d = await aiCall('talkhis', { op: 'reset', set_id: set.id });
     setBusy('');
@@ -1114,7 +1104,13 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
     setPdfOpen(false);
   };
 
-  if (!canUse) return <TalkhisLocked/>;
+  if (!canUse) return reading ? (
+    <div className="card-glass p-6 space-y-3">
+      <h3 className="font-display text-xl font-semibold text-ink">Baca Terarah</h3>
+      <p className="text-sm text-ink-muted">Baca teks muqarrar dan terjemahan Indonesia sesuai urutan sumber dengan AI Partner.</p>
+      <button onClick={() => openAiUpgrade('talkhis')} className="btn btn-gold text-sm px-5 py-2.5">Lihat akses AI Partner</button>
+    </div>
+  ) : <TalkhisLocked/>;
 
   /* Belum ada talkhis / pemetaan terputus */
   if (!t || t.stage === 'map') {
@@ -1128,7 +1124,10 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
             <div className="w-14 h-14 rounded-2xl mx-auto mb-4 flex items-center justify-center bg-emerald-500/12 border border-emerald-500/25">
               <Icon name="list" className="w-6 h-6 text-emerald-300"/>
             </div>
-            <h3 className="font-display text-xl font-semibold text-ink mb-1">Talkhis otomatis</h3>
+            <h3 className="font-display text-xl font-semibold text-ink mb-1">{reading ? 'Baca Terarah' : 'Talkhis otomatis'}</h3>
+            {reading ? <p className="text-sm text-ink-muted leading-relaxed mb-5">
+              Petakan muqarrar, lalu pilih subbab untuk membaca teks asli dan terjemahannya. Peta yang sama juga dipakai di Talkhis.
+            </p> : <>
             <div dir="rtl" className="arabic text-gold-300/80 text-lg mb-3">تَلْخِيصُ الْمُقَرَّرِ</div>
             <p className="text-sm text-ink-muted leading-relaxed mb-5">
               Seluruh muqarrarmu dipetakan jadi daftar mabahits. Tiap judul ditalkhis dalam bahasa Arab gaya talkhisan Masisir,
@@ -1140,6 +1139,7 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
               <li><b className="text-ink">3.</b> Tiap judul ditalkhis lalu dicek kelengkapannya</li>
               <li><b className="text-ink">4.</b> Unduh PDF siap cetak</li>
             </ol>
+            </>}
             {mapping && busy === 'map' ? (
               <div className="max-w-sm mx-auto">
                 <div className="flex items-center justify-center gap-2 text-sm text-ink-muted mb-3">
@@ -1168,6 +1168,47 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
             )}
           </div>
         </div>
+      </div>
+    );
+  }
+
+  if (reading) {
+    const groups = groupByBab(t.topics.filter(x => !x.skip));
+    return (
+      <div className="space-y-4" data-read-muqarrar>
+        <header>
+          <h3 className="font-display text-xl font-semibold text-ink">Baca Terarah</h3>
+          <p className="text-sm text-ink-muted mt-1">Pilih subbab untuk membaca teks Arab diikuti terjemahan Indonesia.</p>
+        </header>
+        {upgrade && <UpgradeCard compact message={upgrade}/>}
+        {!groups.length && <p className="card-glass p-4 text-sm text-ink-muted">Aktifkan kembali judul di tab Talkhis untuk membacanya.</p>}
+        {groups.map(group => (
+          <section key={group.items[0].x.id} className="space-y-2">
+            {group.bab && <h4 dir="auto" className="arabic text-lg text-gold-300">{group.bab}</h4>}
+            {group.items.map(({ x }) => {
+              const open = readingId === x.id;
+              const guide = x.reading_guide?.format === 'arab-id' ? x.reading_guide : null;
+              return (
+                <div key={x.id} className="rounded-xl border border-white/10 bg-white/[0.03]">
+                  <button type="button" aria-expanded={open} className="w-full flex items-center gap-3 p-3.5 text-ink"
+                    onClick={() => {
+                      setReadingId(open ? null : x.id);
+                      if (!open && guide) markStudied();
+                    }}>
+                    <Icon name="bookOpen" className="w-4 h-4 shrink-0 text-emerald-300"/>
+                    <span dir="auto" className="arabic flex-1 text-start text-lg break-words">{x.title}</span>
+                    <Icon name={open ? 'chevronUp' : 'chevronDown'} className="w-4 h-4 shrink-0 text-ink-soft"/>
+                  </button>
+                  {open && <div className="px-3.5 pb-3.5">
+                    {guide ? <GuidedReading guide={guide} source={(set.content || '').slice(x.start, x.end)}/>
+                      : busy === 'guided-reading' ? <p role="status" className="text-sm text-ink-muted">Menyusun terjemahan sesuai urutan muqarrar…</p>
+                        : <button disabled={!!busy || running || !!translatingId} onClick={() => makeGuide(x)} className="btn btn-primary text-xs px-4 py-2">Buat terjemahan</button>}
+                  </div>}
+                </div>
+              );
+            })}
+          </section>
+        ))}
       </div>
     );
   }
@@ -1321,7 +1362,6 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
                   live={live && live.id === x.id ? live.text : null} busy={!!busy} busyKind={openId === x.id ? busy : ''} running={running}
                   canWrite={!isTrial || x.writes > 0 || trialLeft > 0} sourceNorm={srcNorms[x.id]}
                   onWrite={write} onCheck={check} onEdit={edit} onCopy={onCopy} onKurasah={onKurasah} onExercise={(x) => makeExercises([x])}
-                  source={(set.content || '').slice(x.start, x.end)} onGuide={makeGuide}
                   onTranslate={translate} translating={translatingId === x.id}/>
               ))}
             </div>
