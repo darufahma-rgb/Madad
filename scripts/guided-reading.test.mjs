@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildReadingGuide, readingSegments } from '../api/_lib/ai-partner/guided-reading.js';
+import { handleTalkhis } from '../api/_lib/ai-partner/talkhis.js';
+
+test('guided reading follows exact source offsets and retains unreadable pages in place', () => {
+  const source = 'Definisi\n[[PDF 8 | belum terbaca | upload-1]]\n\n[[PDF 9 | mungkin terpotong]]\nSyarat dan pengecualian';
+  const segments = readingSegments(source, '[[PDF 7]]\n');
+  assert.deepEqual(segments.map(s => s.page), [7, 8, 9]);
+  const [first, , last] = segments;
+  const guide = buildReadingGuide({ intro: 'Inti', sections: [
+    { id: last.start, text: 'Syarat dan pengecualian' }, { id: first.start, text: 'Definisi' },
+  ] }, segments);
+  assert.deepEqual(guide.sections.map(s => s.text), ['Definisi', '', 'Syarat dan pengecualian']);
+  assert.equal(source.slice(last.start, last.end).trim(), 'Syarat dan pengecualian');
+  assert.equal(guide.sections[1].status, 'belum terbaca');
+  assert.equal(guide.sections[2].status, 'mungkin terpotong');
+  assert.equal(buildReadingGuide({ intro: 'Inti', sections: [{ id: first.start, text: 'Definisi' }] }, segments), null);
+});
+
+test('the Talkhis endpoint generates from original source once and reuses the saved guide', async () => {
+  const content = 'Definisi dari muqarrar.';
+  const set = { id: 'set', content, talkhis: { stage: 'outline', topics: [{ id: 'topic', start: 0, end: content.length, text: '' }] } };
+  let calls = 0;
+  let quota = 0;
+  const deps = {
+    getOwnedSet: async () => structuredClone(set),
+    consumeQuota: async () => { quota++; return true; },
+    resolveModels: async () => ({ default: 'test' }),
+    callAIJson: async ({ messages }) => {
+      calls++;
+      assert.deepEqual(JSON.parse(messages[0].content), [{ id: 0, text: content }]);
+      return { intro: 'Inti', sections: [{ id: 0, text: 'Penjelasan' }] };
+    },
+    saveTalkhis: async (_, id, talkhis) => { assert.equal(id, set.id); set.talkhis = structuredClone(talkhis); },
+  };
+  const response = { status(code) { assert.equal(code, 200); return this; }, json: data => data };
+  const read = () => handleTalkhis({ code: 'member', tier: 'pro' }, { op: 'guided-reading', set_id: set.id, topic_id: 'topic' }, response, deps);
+  const first = await read();
+  assert.equal(first.talkhis.topics[0].reading_guide.sections[0].text, 'Penjelasan');
+  assert.deepEqual(await read(), first);
+  assert.equal(calls, 1);
+  assert.equal(quota, 1);
+});

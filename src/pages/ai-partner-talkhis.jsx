@@ -593,11 +593,33 @@ const BUSY_LABEL = {
   exercise: ['AI menyusun latihan soal…', 25],
 };
 
-const TopicRow = ({ x, i, open, onToggle, live, busy, busyKind, running, canWrite, sourceNorm, onWrite, onCheck, onEdit, onCopy, onKurasah, onExercise, onTranslate, translating }) => {
+const GuidedReading = ({ guide, source }) => (
+  <section className="mb-4 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.05] p-4 space-y-4" data-guided-reading>
+    <h3 className="font-semibold text-ink">Inti subbab</h3>
+    <AiRichText content={guide.intro}/>
+    {guide.sections.map(s => <div key={s.start} className="border-t border-white/10 pt-3 space-y-2">
+      {s.page != null && <p className="text-xs text-ink-soft">Halaman PDF {s.page}</p>}
+      {s.status === 'belum terbaca' && <p className="text-sm text-gold-400">Halaman ini belum terbaca.</p>}
+      {s.status === 'mungkin terpotong' && <p className="text-sm text-gold-400">Teks halaman ini mungkin terpotong.</p>}
+      {s.text && <><AiRichText content={s.text}/>
+        <details className="text-sm text-ink-muted"><summary className="cursor-pointer">Lihat teks asli</summary>
+          <p dir="auto" className="mt-2 whitespace-pre-wrap break-words">{source.slice(s.start, s.end).trim()}</p>
+        </details>
+      </>}
+    </div>)}
+  </section>
+);
+
+const TopicRow = ({ x, i, open, onToggle, live, busy, busyKind, running, canWrite, sourceNorm, source, onGuide, onWrite, onCheck, onEdit, onCopy, onKurasah, onExercise, onTranslate, translating }) => {
   const st = live ? 'writing' : stateOf(x);
   const meta = STATE_META[st] || { label: 'Sedang ditulis…', dot: 'bg-emerald-400 animate-pulse', text: 'text-emerald-300' };
   const [renaming, setRenaming] = useState(false);
   const [showTr, setShowTr] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
+  const toggleGuide = async () => {
+    if (x.reading_guide) setShowGuide(value => !value);
+    else if (await onGuide(x)) setShowGuide(true);
+  };
   const trFresh = translationFresh(x);
   // Terjemah yang sudah ada cukup dibuka/ditutup; yang belum ada dibuat dulu lalu langsung dibuka.
   const toggleTr = async () => {
@@ -635,6 +657,9 @@ const TopicRow = ({ x, i, open, onToggle, live, busy, busyKind, running, canWrit
       {open && (
         <div className="px-3.5 pb-4">
           <div className="flex flex-wrap gap-1.5 mb-3">
+            {!x.skip && <button disabled={!x.reading_guide && (disabled || translating)} onClick={toggleGuide} aria-expanded={showGuide && !!x.reading_guide} className={btn}>
+              <Icon name="bookOpen" className="w-3.5 h-3.5"/> {showGuide && x.reading_guide ? 'Tutup Baca Terarah' : 'Baca Terarah'}
+            </button>}
             {!x.skip && !x.text && <button disabled={disabled || !canWrite} onClick={() => onWrite(x, 'new')} className="btn btn-primary text-xs px-3.5 py-2"><Icon name="sparkles" className="w-3.5 h-3.5"/> Tulis talkhis</button>}
             {!x.skip && x.text && st === 'incomplete' && writesLeft > 0 && (
               <button disabled={disabled} onClick={() => onWrite(x, 'complete')} className="btn btn-primary text-xs px-3.5 py-2"><Icon name="sparkles" className="w-3.5 h-3.5"/> Lengkapi</button>
@@ -668,6 +693,8 @@ const TopicRow = ({ x, i, open, onToggle, live, busy, busyKind, running, canWrit
             <AiProgress compact kind="generic" label={BUSY_LABEL[busyKind][0]} eta={BUSY_LABEL[busyKind][1]} className="mb-3 max-w-md"/>
           )}
           {!live && translating && <AiProgress compact kind="terjemah" label="Menerjemahkan talkhis…" className="mb-3 max-w-md"/>}
+          {busyKind === 'guided-reading' && <p role="status" className="text-sm text-ink-muted mb-3">Menyusun penjelasan sesuai urutan muqarrar…</p>}
+          {!x.skip && showGuide && x.reading_guide && <GuidedReading guide={x.reading_guide} source={source}/>}
           {shown
             ? <TalkhisBody md={shown} sourceNorm={live ? null : sourceNorm}/>
             : !x.skip && <p className="text-xs text-ink-soft">Belum ditulis. AI hanya memakai teks muqarrar bagian ini (± {pages(x)} halaman).</p>}
@@ -1025,6 +1052,24 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
 
   /* Terjemah satu judul (tidak memblokir tombol lain; satu terjemah berjalan dalam satu waktu). */
   const [translatingId, setTranslatingId] = useState(null);
+  const guideRequest = useRef(false);
+  const makeGuide = async (x) => {
+    if (busy || running || translatingId || guideRequest.current) return false;
+    guideRequest.current = true;
+    setBusy('guided-reading');
+    try {
+      const d = await aiCall('talkhis', { op: 'guided-reading', set_id: set.id, topic_id: x.id });
+      if (!d.ok) return fail(d);
+      apply(d);
+      markStudied();
+      return true;
+    } catch {
+      return fail({ error: 'Baca Terarah gagal dimuat. Coba lagi.' });
+    } finally {
+      guideRequest.current = false;
+      setBusy('');
+    }
+  };
   const translate = async (x, refresh = false) => {
     if (translatingId) return false;
     setTranslatingId(x.id);
@@ -1276,6 +1321,7 @@ const TalkhisTab = ({ set, setSet, access, goTo }) => {
                   live={live && live.id === x.id ? live.text : null} busy={!!busy} busyKind={openId === x.id ? busy : ''} running={running}
                   canWrite={!isTrial || x.writes > 0 || trialLeft > 0} sourceNorm={srcNorms[x.id]}
                   onWrite={write} onCheck={check} onEdit={edit} onCopy={onCopy} onKurasah={onKurasah} onExercise={(x) => makeExercises([x])}
+                  source={(set.content || '').slice(x.start, x.end)} onGuide={makeGuide}
                   onTranslate={translate} translating={translatingId === x.id}/>
               ))}
             </div>

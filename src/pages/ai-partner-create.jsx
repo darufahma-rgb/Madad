@@ -398,7 +398,7 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
     return { texts, pending, reason, upgrade, truncated: r.truncated, fromCache, blank: r.blank };
   };
 
-  // Lanjutkan halaman PDF yang belum terbaca; hasilnya ditambahkan ke materi dengan penanda halaman.
+  // Halaman hasil baca lanjutan mengganti penanda di posisi asli.
   const continueFile = async (i) => {
     const item = items[i];
     if (!item?.pending) return;
@@ -406,10 +406,12 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
     patchItem(i, { status: 'working', note: 'Melanjutkan…', progress: null });
     const r = await ocrPdfPages(i, item.pending.pdf, item.pending.pages);
     const read = Object.keys(r.texts).map(Number).sort((a, b) => a - b);
-    if (read.length) {
-      const added = `— ${item.file.name} (hal. ${pageRanges(read)}) —\n` + read.map(n => r.texts[n]).join('\n\n');
-      setContent(prev => (prev ? `${prev}\n\n${added}` : added));
-    }
+    const resolved = [...read, ...(r.blank || [])];
+    if (resolved.length) setContent(prev => resolved.reduce((text, n) => {
+      const marker = `[[PDF ${n} | belum terbaca | ${item.pending.marker}]]`;
+      const page = r.texts[n] ? `[[PDF ${n}${r.truncated.includes(n) ? ' | mungkin terpotong' : ''}]]\n${r.texts[n]}` : '';
+      return text.replace(marker, () => page);
+    }, prev));
     if (r.upgrade) setUpgradeMsg(r.reason);
     // Keterangan dihitung dari catatan awal file supaya tidak menumpuk tiap kali dilanjutkan.
     const baseNote = item.baseNote || item.note;
@@ -422,7 +424,7 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
       status: r.pending.length ? 'partial' : 'done', progress: null,
       baseNote, addedPages: added, truncatedPages: truncated,
       note: [baseNote, ...extra].join(' · '),
-      pending: r.pending.length ? { pdf: item.pending.pdf, pages: r.pending, reason: r.reason } : null,
+      pending: r.pending.length ? { ...item.pending, pages: r.pending, reason: r.reason } : null,
     });
   };
 
@@ -462,7 +464,8 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
         if (done % 10 === 0 || done === totalPages) patchItem(i, { note: `Membaca ${split.length} bab… ${done}/${totalPages} halaman`, progress: done / totalPages });
       });
       scanned += pages.filter(p => p.status === 'empty' || p.status === 'garbled').length;
-      const text = pages.filter(p => p.status === 'ok' || p.status === 'fixed').map(p => p.text).join('\n\n').trim();
+      const valid = pages.filter(p => p.status === 'ok' || p.status === 'fixed');
+      const text = valid.length ? pages.map(p => valid.includes(p) ? `[[PDF ${p.n}]]\n${p.text}` : `[[PDF ${p.n} | belum terbaca]]`).join('\n\n') : '';
       chapters.push({ title: c.title.slice(0, 120), from: c.from, to: c.to, text });
     }
     const notes = [`${split.length} bab dari ${numPages} halaman`];
@@ -512,8 +515,12 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
       const needOcr = pages.filter(p => p.status === 'empty' || p.status === 'garbled').map(p => p.n);
       const r = needOcr.length ? await ocrPdfPages(i, pdf, needOcr) : { texts: {}, pending: [], truncated: [] };
       Object.assign(texts, r.texts);
-      const text = Object.keys(texts).map(Number).sort((a, b) => a - b).map(n => texts[n]).join('\n\n');
-      if (!text.trim() && r.pending.length) fail(r.reason.charAt(0).toUpperCase() + r.reason.slice(1) + '.', r.upgrade);
+      const marker = crypto.randomUUID();
+      if (!Object.keys(texts).length && r.pending.length) fail(r.reason.charAt(0).toUpperCase() + r.reason.slice(1) + '.', r.upgrade);
+      const text = pages.map(({ n }) => {
+        if (texts[n]) return `[[PDF ${n}${r.truncated.includes(n) ? ' | mungkin terpotong' : ''}]]\n${texts[n]}`;
+        return r.pending.includes(n) ? `[[PDF ${n} | belum terbaca | ${marker}]]` : '';
+      }).filter(Boolean).join('\n\n');
       const notes = [];
       if (ranged) notes.push(`hlm. ${from}–${to} dari ${numPages}`);
       if (fixedCount) notes.push(`teks Arab ${fixedCount} halaman dirapikan`);
@@ -526,7 +533,7 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
       // Judul bawaan: nama bab yang dipilih dari daftar isi, atau nama file + rentang halaman.
       const base = file.name.replace(/\.[^.]+$/, '');
       const suggest = label || (ranged ? `${base} (hlm. ${from}–${to})` : '');
-      return { text, notes, title: suggest, pending: r.pending.length ? { pdf, pages: r.pending, reason: r.reason } : null };
+      return { text, notes, title: suggest, pending: r.pending.length ? { pdf, pages: r.pending, reason: r.reason, marker } : null };
     }
 
     if (kind === 'docx') { patchItem(i, { note: 'Membaca dokumen Word…' }); return window.extractDocx(file); }

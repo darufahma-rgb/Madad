@@ -16,6 +16,7 @@
    tulis/cek per judul. Data disimpan di kolom study_sets.talkhis (jsonb). */
 import crypto from 'crypto';
 import { splitChunks } from './chunks.js';
+import { buildReadingGuide, GUIDED_READING_PROMPT, readingKey, readingSegments } from './guided-reading.js';
 import { planReservation } from './talkhis-fee.js';
 
 export const TALKHIS_MAP_CHUNK = 30000;    // karakter per langkah pemetaan
@@ -434,6 +435,7 @@ export async function handleTalkhis(ctx, body, res, deps) {
       if (topic.end - prev.start > TOPIC_MAX_CHARS * 1.6) return res.status(400).json({ ok: false, error: 'Gabungannya terlalu panjang untuk satu talkhis.' });
       // Talkhis yang sudah ada tidak berlaku lagi karena sumbernya berubah; jatah tulis tetap terhitung.
       prev.end = topic.end;
+      delete prev.reading_guide;
       prev.status = 'empty'; prev.text = ''; prev.coverage = null; prev.partial = false; prev.continues = 0; prev.translation = null;
       prev.writes = Math.max(prev.writes, topic.writes);
       prev.checks = Math.max(prev.checks, topic.checks);
@@ -454,6 +456,34 @@ export async function handleTalkhis(ctx, body, res, deps) {
   const topic = topicOf();
   if (!topic) return res.status(404).json({ ok: false, error: 'Judul tidak ditemukan' });
   const src = topicSource(set.content, topic);
+  if (op === 'guided-reading') {
+    const source = set.content.slice(topic.start, topic.end);
+    const key = readingKey(source);
+    if (topic.reading_guide?.key === key) return done({ topic_id: topic.id });
+    if (topic.skip) return res.status(400).json({ ok: false, error: 'Aktifkan kembali judul ini dulu.' });
+    const segments = readingSegments(source, set.content.slice(0, topic.start));
+    const readable = segments.filter(s => s.status !== 'belum terbaca');
+    if (!readable.length) return res.status(400).json({ ok: false, error: 'Teks sumber bagian ini belum terbaca.' });
+    if (trial && !(await trialGateOpen())) return trialGateClosed(res);
+    if (!(await consumeQuota(ctx.code, 'talkhis_guide', trial ? 2 : 40))) return res.status(429).json({ ok: false, error: 'Batas Baca Terarah hari ini tercapai.' });
+    const models = await resolveModels();
+    const input = readable.map(s => ({ id: s.start, text: source.slice(s.start, s.end) }));
+    const raw = await callAIJson({ system: GUIDED_READING_PROMPT,
+      messages: [{ role: 'user', content: JSON.stringify(input) }], model: models.default, maxTokens: 12000, temperature: 0.2 });
+    const guide = buildReadingGuide(raw, segments);
+    if (!guide) return res.status(502).json({ ok: false, error: 'Penjelasan belum mencakup semua bagian sumber. Coba lagi.' });
+    const fresh = await getOwnedSet(ctx.code, set.id, 'id,content,talkhis');
+    t = cleanTalkhis(fresh?.talkhis);
+    const current = topicOf();
+    if (!current || current.skip || current.start !== topic.start || current.end !== topic.end || readingKey(fresh.content.slice(current.start, current.end)) !== key) {
+      return res.status(409).json({ ok: false, error: 'Bagian muqarrar berubah. Buka ulang materi lalu coba lagi.' });
+    }
+    if (current.reading_guide?.key !== key) {
+      current.reading_guide = { ...guide, key };
+      await saveTalkhis(ctx.code, set.id, t);
+    }
+    return done({ topic_id: topic.id });
+  }
   const models = await resolveModels();
 
   /* Menulis: baru, melengkapi (pakai hasil cek), atau melanjutkan yang terpotong. */
