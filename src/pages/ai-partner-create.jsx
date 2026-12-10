@@ -1,5 +1,6 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { readPagesParallel, OCR_CONCURRENCY, ocrEstimateText } from '../ocr-pool.js';
+import { savePdfContinuation } from '../pdf-continuation.js';
 /* Talqeeh — AI Partner: wizard tambah materi (pilih file → diproses → cek & simpan) */
 
 // Batas panjang materi: pelanggan ±100 halaman, coba gratis lebih pendek (sama dengan server).
@@ -174,10 +175,19 @@ const ChapterSplitPicker = ({ info, onPick, onSkip }) => {
 };
 
 const PdfRangePicker = ({ info, onPick, onSkip }) => {
-  const { name, numPages, outline, canSplit, scan } = info;
+  const { name, numPages, outline, canSplit, scan, next } = info;
+  const first = next?.from || 1;
+  let last = Math.min(numPages, first + Math.min(next?.size || PDF_MAX_PAGES, PDF_MAX_PAGES) - 1);
+  if (scan) {
+    const cached = new Set(scan.cached);
+    let uncached = 0;
+    for (let n = first; n <= last; n++) {
+      if (!cached.has(n) && ++uncached > scan.cap) { last = Math.max(first, n - 1); break; }
+    }
+  }
   const [mode, setMode] = useState('one');   // one | split
-  const [from, setFrom] = useState('1');
-  const [to, setTo] = useState(String(Math.min(numPages, scan ? Math.max(1, scan.cap + scan.cached.filter(n => n <= scan.cap).length) : PDF_MAX_PAGES)));
+  const [from, setFrom] = useState(String(first));
+  const [to, setTo] = useState(String(last));
   const [chosen, setChosen] = useState(null);   // indeks bab dari daftar isi
   const a = parseInt(from, 10), b = parseInt(to, 10);
   const count = b - a + 1;
@@ -273,21 +283,23 @@ const PdfRangePicker = ({ info, onPick, onSkip }) => {
   );
 };
 
-const CreateWizard = ({ tier, onCancel, onCreated }) => {
+const CreateWizard = ({ tier, onCancel, onCreated, continuation }) => {
   const toast = useToast();
   const { profile, isFree } = useAuth();
   const [step, setStep]       = useState('pick'); // pick → process → review
   const [items, setItems]     = useState([]);
   const [content, setContent] = useState('');
   const [title, setTitle]     = useState('');
-  const [maddahId, setMaddahId] = useState('');
+  const [maddahId, setMaddahId] = useState(continuation?.maddahId || '');
   const [error, setError]     = useState('');
   const [upgradeMsg, setUpgradeMsg] = useState('');
   const [saving, setSaving]   = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [sourceKinds, setSourceKinds] = useState([]);
   const [rangeAsk, setRangeAsk] = useState(null);   // PDF tebal yang menunggu pilihan halaman
-  const [forceOcr, setForceOcr] = useState(false);  // PDF dibaca AI dari gambar halamannya, bukan dari lapisan teks (untuk PDF yang teksnya berantakan)
+  const [forceOcr, setForceOcr] = useState(!!continuation?.forceOcr);  // PDF dibaca AI dari gambar halamannya.
+  const autoPdf = useRef(continuation?.file);
+  const [pdfRange, setPdfRange] = useState(null);
   const [chapters, setChapters] = useState(null);   // hasil "pecah per bab": [{ title, from, to, text, keep }]
   const cancelRef = useRef(false);
   // Jeda pemrosesan sampai pengguna memilih halaman; null = file dilewati.
@@ -490,13 +502,14 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
       // PDF scan dibaca AI per halaman dan memakai jatah baca, jadi PDF scan yang lebih tebal dari sisa jatah
       // juga diminta memilih bagian (satu bab) — bukan dibaca dari halaman 1 sampai jatahnya habis di tengah.
       const scan = await detectScan(pdf, numPages, forceOcr);
-      if (numPages > PDF_ASK_PAGES || (scan && numPages - scan.cached.length > scan.cap)) {
+      if (continuation?.from > numPages) fail(`PDF ini hanya punya ${numPages} halaman. Pilih PDF yang sesuai atau kembali ke materi.`);
+      if (continuation || numPages > PDF_ASK_PAGES || (scan && numPages - scan.cached.length > scan.cap)) {
         patchItem(i, { note: `${numPages} halaman — pilih bagian yang mau dipelajari` });
         const outline = await window.readPdfOutline(pdf);
         // Pecah per bab: khusus pelanggan, PDF berdaftar isi, dan diunggah sendirian (hasilnya beberapa materi).
         // PDF scan tidak bisa dipecah (pecah per bab melewati halaman scan).
-        const canSplit = !scan && !isTrial && fileCount === 1 && outline.length >= 2;
-        const choice = await askRange({ name: file.name, numPages, outline, canSplit, scan });
+        const canSplit = !continuation && !scan && !isTrial && fileCount === 1 && outline.length >= 2;
+        const choice = await askRange({ name: file.name, numPages, outline, canSplit, scan, next: continuation });
         if (!choice) fail('Dilewati, tidak ada halaman yang dipilih.');
         if (choice.split) return readChapters(pdf, choice.split, i, numPages);
         ({ from, to, label } = choice);
@@ -533,7 +546,7 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
       // Judul bawaan: nama bab yang dipilih dari daftar isi, atau nama file + rentang halaman.
       const base = file.name.replace(/\.[^.]+$/, '');
       const suggest = label || (ranged ? `${base} (hlm. ${from}–${to})` : '');
-      return { text, notes, title: suggest, pending: r.pending.length ? { pdf, pages: r.pending, reason: r.reason, marker } : null };
+      return { text, notes, title: suggest, pdfRange: ranged ? { file, from: to + 1, size: to - from + 1, numPages, forceOcr } : null, pending: r.pending.length ? { pdf, pages: r.pending, reason: r.reason, marker } : null };
     }
 
     if (kind === 'docx') { patchItem(i, { note: 'Membaca dokumen Word…' }); return window.extractDocx(file); }
@@ -614,7 +627,7 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
           setStep('split');
           return;
         }
-        results.push({ name: list[i].file.name, kind: list[i].kind, text, title: res.title || '' });
+        results.push({ name: list[i].file.name, kind: list[i].kind, text, title: res.title || '', pdfRange: res.pdfRange });
         const note = [`${text.length.toLocaleString('id-ID')} karakter`, ...(res.notes || [])].join(' · ');
         patchItem(i, { status: res.pending ? 'partial' : 'done', note, progress: null, pending: res.pending || null });
       } catch (err) {
@@ -624,6 +637,7 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
     }
 
     if (results.length === 0) return;
+    setPdfRange(results.length === 1 && !content ? results[0].pdfRange || null : null);
     const combined = results.length === 1
       ? results[0].text
       : results.map(r => `— ${r.name} —\n${r.text}`).join('\n\n');
@@ -638,21 +652,37 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
 
   const handleFiles = (fileList) => {
     const files = [...(fileList || [])];
+    if (continuation && (files.length !== 1 || window.detectFileKind(files[0]).kind !== 'pdf')) {
+      if (files.length) setError('Pilih satu file PDF sumber untuk melanjutkan.');
+      return;
+    }
     if (files.length) startProcessing(files);
   };
+
+  useEffect(() => {
+    if (!autoPdf.current) return;
+    const file = autoPdf.current;
+    autoPdf.current = null;
+    startProcessing([file]);
+  }, []);
 
   const handleSave = async () => {
     if (content.trim().length < 50) { setError('Materi terlalu pendek (minimal 50 karakter).'); return; }
     setSaving(true);
     setError('');
+    const owner = window.getSession?.()?.code;
     const data = await aiCall('create', { title, maddah_id: maddahId || null, source_type: sourceType, content });
-    setSaving(false);
     if (!data.ok) {
+      setSaving(false);
       if (data.upgrade) setUpgradeMsg(data.error);
       else setError(data.error || 'Gagal menyimpan');
       return;
     }
     if (data.truncated) toast.push(`Materi dipotong ke ${(data.limit || MAX_CONTENT).toLocaleString('id-ID')} karakter pertama.`);
+    if (sourceType === 'pdf' && pdfRange) {
+      const file = pdfRange.from <= pdfRange.numPages ? pdfRange.file : null;
+      await savePdfContinuation(owner, data.id, { ...pdfRange, file });
+    }
     try { sessionStorage.setItem('talqeeh_new_set', String(data.id)); } catch {}
     navigate(`/ai-partner/${data.id}`);
   };
@@ -704,8 +734,9 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
     <div className="card-glass-strong p-5 md:p-7 mb-8">
       {step === 'pick' && (
         <>
-          <Header n={1} label="Tambah materi"/>
-          <input ref={fileRef} type="file" multiple className="hidden" accept={window.ACCEPTED_FILE_TYPES}
+          <Header n={1} label={continuation ? 'Lanjut halaman berikutnya' : 'Tambah materi'}/>
+          {continuation && <p className="mb-4 text-sm text-ink-muted">Pilih PDF sumber untuk melanjutkan. Halaman pilihanmu akan disimpan sebagai materi baru.</p>}
+          <input ref={fileRef} type="file" multiple={!continuation} className="hidden" accept={continuation ? '.pdf,application/pdf' : window.ACCEPTED_FILE_TYPES}
             onChange={e => { const f = e.target.files; handleFiles(f); e.target.value = ''; }}/>
           <button
             onClick={() => fileRef.current?.click()}
@@ -819,6 +850,7 @@ const CreateWizard = ({ tier, onCancel, onCreated }) => {
       {step === 'review' && (
         <>
           <Header n={3} label="Cek & simpan"/>
+          {pdfRange?.from <= pdfRange?.numPages && <p className="mb-3 text-sm text-ink-muted">PDF sumber disimpan di browser ini supaya kamu bisa lanjut dari halaman {pdfRange.from}.</p>}
           <div className="grid md:grid-cols-2 gap-3 mb-3">
             <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Judul materi (misal: Bab Thaharah)"
               className={aiInputClass} maxLength={120}/>

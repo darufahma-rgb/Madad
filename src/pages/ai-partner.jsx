@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ImtihanTools } from '../components/feature-guide.jsx';
+import { forgetPdfContinuation, getPdfContinuation, nextPdfRange } from '../pdf-continuation.js';
 /* Talqeeh — AI Partner Belajar Muqarrar: daftar materi & halaman belajar per materi.
    Helper di ai-partner-shared.jsx, wizard di ai-partner-create.jsx, tab di ai-partner-study.jsx. */
 
@@ -614,6 +615,18 @@ const AiPartnerDetail = ({ setId, status }) => {
   const [donation, setDonation] = useMaterialDonation(setId);
   const [donateOpen, setDonateOpen] = useState(false);
   const [pendingAsk, setPendingAsk] = useState(null);
+  const [pdfContinuation, setPdfContinuation] = useState(null);
+  const [checkingPdf, setCheckingPdf] = useState(false);
+  const openNextPages = async () => {
+    setCheckingPdf(true);
+    const saved = await getPdfContinuation(window.getSession?.()?.code, set.id);
+    setCheckingPdf(false);
+    if (saved?.from > saved?.numPages) {
+      toast.push('Materi ini sudah mencapai halaman terakhir PDF.');
+      return;
+    }
+    setPdfContinuation({ ...(saved || nextPdfRange(set.title)), maddahId: set.maddah_id });
+  };
   // Baru saja diunggah (ditandai CreateWizard) → tawarkan langsung uji di Arena Imtihan, sekali saja.
   const [isNew, setIsNew] = useState(() => { try { return sessionStorage.getItem('talqeeh_new_set') === String(setId); } catch { return false; } });
   const dismissNew = () => { setIsNew(false); try { sessionStorage.removeItem('talqeeh_new_set'); } catch {} };
@@ -634,10 +647,20 @@ const AiPartnerDetail = ({ setId, status }) => {
     });
   }, [setId]);
 
-  const handleDeleted = () => { toast.push('Materi dihapus.'); navigate('/ai-partner'); };
+  const handleDeleted = () => {
+    forgetPdfContinuation(window.getSession?.()?.code, setId);
+    toast.push('Materi dihapus.');
+    navigate('/ai-partner');
+  };
 
   if (error) return <div className="container-x pb-24 text-sm text-rose-400">{error}</div>;
   if (!set) return <GateLoading/>;
+
+  if (pdfContinuation) return (
+    <div className="container-x pb-24 max-w-5xl">
+      <CreateWizard tier={status.tier} continuation={pdfContinuation} onCancel={() => setPdfContinuation(null)}/>
+    </div>
+  );
 
   const isPro = status.tier === 'pro';
   const access = { tier: status.tier, isTrialSet: !isPro && status.trial?.set_id === set.id, trial: status.trial,
@@ -680,6 +703,10 @@ const AiPartnerDetail = ({ setId, status }) => {
           </div>
           <h1 className="font-display text-lg md:text-4xl font-semibold text-ink leading-tight" style={narrow ? { fontSize: 21 } : undefined}>{set.title}</h1>
           <div className="flex items-center gap-2 mt-2 flex-wrap">
+            {isPro && set.source_type === 'pdf' && <button type="button" onClick={openNextPages} disabled={checkingPdf}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10 disabled:opacity-50">
+              <Icon name="arrowRight" className="w-3.5 h-3.5"/> {checkingPdf ? 'Mencari PDF…' : 'Lanjut halaman berikutnya'}
+            </button>}
             <button
               onClick={() => window.launchBattleFromSet?.(set)}
               className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-white/15 bg-white/5 text-ink hover:bg-white/10 transition"
@@ -767,7 +794,7 @@ const AiPartnerDetailPage = ({ setId }) => {
           : accessProblem(status) ? <div className="container-x pb-24"><AccessProblem status={status}/></div>
           : status.tier === 'none'
             ? <div className="container-x pb-24"><UpgradeCard title="Khusus member Talqeeh"/></div>
-            : <AiPartnerDetail setId={setId} status={status}/>}
+            : <AiPartnerDetail key={setId} setId={setId} status={status}/>}
       </div>
     </div>
   );
