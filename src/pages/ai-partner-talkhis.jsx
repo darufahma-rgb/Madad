@@ -595,8 +595,6 @@ const BUSY_LABEL = {
 
 const GuidedReading = ({ guide, source }) => (
   <section className="mb-4 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.05] p-4 space-y-4" data-guided-reading>
-    <h3 className="font-semibold text-ink">Inti subbab</h3>
-    <AiRichText content={guide.intro}/>
     {guide.sections.map(s => <div key={s.start} className="border-t border-white/10 pt-3 space-y-2">
       {s.page != null && <p className="text-xs text-ink-soft">Halaman PDF {s.page}</p>}
       {s.status === 'belum terbaca' && <p className="text-sm text-gold-400">Halaman ini belum terbaca.</p>}
@@ -1187,7 +1185,7 @@ const TalkhisTab = ({ set, setSet, access, goTo, reading = false }) => {
             {group.bab && <h4 dir="auto" className="arabic text-lg text-gold-300">{group.bab}</h4>}
             {group.items.map(({ x }) => {
               const open = readingId === x.id;
-              const guide = x.reading_guide?.format === 'arab-id' ? x.reading_guide : null;
+              const guide = x.reading_guide?.format === 'arab-id-paragraph' ? x.reading_guide : null;
               return (
                 <div key={x.id} className="rounded-xl border border-white/10 bg-white/[0.03]">
                   <button type="button" aria-expanded={open} className="w-full flex items-center gap-3 p-3.5 text-ink"

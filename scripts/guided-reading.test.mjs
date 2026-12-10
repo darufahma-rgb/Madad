@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import { buildReadingGuide, readingSegments } from '../api/_lib/ai-partner/guided-reading.js';
 import { handleTalkhis } from '../api/_lib/ai-partner/talkhis.js';
 
+test('each source paragraph is paired separately while wrapped lines stay together', () => {
+  const source = 'الفقرة الأولى\r\nتكملة الفقرة\r\n \r\nالفقرة الثانية';
+  assert.deepEqual(readingSegments(source).map(s => source.slice(s.start, s.end)), ['الفقرة الأولى\r\nتكملة الفقرة', 'الفقرة الثانية']);
+});
+
 test('guided reading follows exact source offsets and retains unreadable pages in place', () => {
   const source = 'Definisi\n[[PDF 8 | belum terbaca | upload-1]]\n\n[[PDF 9 | mungkin terpotong]]\nSyarat dan pengecualian';
   const segments = readingSegments(source, '[[PDF 7]]\n');
@@ -38,7 +43,7 @@ test('the Talkhis endpoint generates from original source once and reuses the sa
   const read = () => handleTalkhis({ code: 'member', tier: 'pro' }, { op: 'guided-reading', set_id: set.id, topic_id: 'topic' }, response, deps);
   const first = await read();
   assert.equal(first.talkhis.topics[0].reading_guide.sections[0].text, 'Penjelasan');
-  assert.equal(first.talkhis.topics[0].reading_guide.format, 'arab-id');
+  assert.equal(first.talkhis.topics[0].reading_guide.format, 'arab-id-paragraph');
   assert.deepEqual(await read(), first);
   assert.equal(calls, 1);
   assert.equal(quota, 1);
