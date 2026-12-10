@@ -593,7 +593,7 @@ const BUSY_LABEL = {
   exercise: ['AI menyusun latihan soal…', 25],
 };
 
-const GuidedReading = ({ guide, source }) => (
+const GuidedReading = ({ guide, source, askTutor }) => (
   <section className="mx-auto max-w-[48rem] space-y-4 py-2 md:space-y-5 md:py-4" data-guided-reading>
     {guide.sections.map(s => <div key={s.start} className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
       {(s.page != null || s.status) && <div className="space-y-1 px-4 pt-4 md:px-7">
@@ -606,6 +606,11 @@ const GuidedReading = ({ guide, source }) => (
         <div lang="id" dir="ltr" className="border-t border-emerald-500/15 bg-emerald-500/[0.055] px-4 py-4 md:px-7 md:py-5">
           <p className="mb-2 text-xs font-semibold text-emerald-300">Terjemahan</p>
           <AiRichText content={s.text} className="text-ink-muted [&>p:first-child]:mt-0 [&>p:last-child]:mb-0"/>
+          {askTutor && <button type="button"
+            onClick={() => askTutor(`Jelaskan paragraf muqarrar ini dengan bahasa Indonesia sederhana. Jelaskan istilah sulit dan gunakan contoh singkat jika membantu.\n\nTeks Arab:\n${source.slice(s.start, s.end).trim().slice(0, 2000)}`)}
+            className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-xs font-medium text-emerald-200 hover:bg-white/5">
+            <Icon name="messageSquare" className="h-4 w-4"/> Tanya tutor tentang paragraf ini
+          </button>}
         </div>
       </>}
     </div>)}
@@ -826,7 +831,7 @@ const TalkhisQuotaCard = ({ quota }) => {
   );
 };
 
-const TalkhisTab = ({ set, setSet, access, goTo, reading = false }) => {
+const TalkhisTab = ({ set, setSet, access, goTo, askTutor, reading = false }) => {
   const markStudied = () => {
     const owner = window.getSession?.()?.code;
     const now = new Date().toISOString();
@@ -1208,7 +1213,7 @@ const TalkhisTab = ({ set, setSet, access, goTo, reading = false }) => {
                     {!currentGuide && (busy === 'guided-reading'
                       ? <p role="status" className="text-sm text-ink-muted">Menyusun terjemahan sesuai urutan muqarrar…</p>
                       : <button disabled={!!busy || running || !!translatingId} onClick={() => makeGuide(x)} className="btn btn-primary text-xs px-4 py-2">{guide ? 'Sederhanakan terjemahan' : 'Buat terjemahan'}</button>)}
-                    {guide && <GuidedReading guide={guide} source={(set.content || '').slice(x.start, x.end)}/>}
+                    {guide && <GuidedReading guide={guide} source={(set.content || '').slice(x.start, x.end)} askTutor={askTutor}/>}
                   </div>}
                 </div>
               );
