@@ -594,14 +594,19 @@ const BUSY_LABEL = {
 };
 
 const GuidedReading = ({ guide, source }) => (
-  <section className="mb-4 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.05] p-4 space-y-4" data-guided-reading>
-    {guide.sections.map(s => <div key={s.start} className="border-t border-white/10 pt-3 space-y-2">
-      {s.page != null && <p className="text-xs text-ink-soft">Halaman PDF {s.page}</p>}
-      {s.status === 'belum terbaca' && <p className="text-sm text-gold-400">Halaman ini belum terbaca.</p>}
-      {s.status === 'mungkin terpotong' && <p className="text-sm text-gold-400">Teks halaman ini mungkin terpotong.</p>}
+  <section className="mx-auto max-w-[48rem] space-y-4 py-2 md:space-y-5 md:py-4" data-guided-reading>
+    {guide.sections.map(s => <div key={s.start} className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
+      {(s.page != null || s.status) && <div className="space-y-1 px-4 pt-4 md:px-7">
+        {s.page != null && <p className="text-xs text-ink-soft">Halaman PDF {s.page}</p>}
+        {s.status === 'belum terbaca' && <p className="pb-4 text-sm text-gold-400">Halaman ini belum terbaca.</p>}
+        {s.status === 'mungkin terpotong' && <p className="text-sm text-gold-400">Teks halaman ini mungkin terpotong.</p>}
+      </div>}
       {s.text && <>
-        <p dir="auto" className="arabic text-lg leading-relaxed whitespace-pre-wrap break-words text-ink">{source.slice(s.start, s.end).trim()}</p>
-        <div className="pt-2" lang="id"><AiRichText content={s.text}/></div>
+        <p dir="rtl" lang="ar" className="arabic break-words px-4 py-4 text-xl leading-[1.9] text-ink md:px-7 md:py-5 md:text-2xl md:leading-[1.9]">{source.slice(s.start, s.end).trim()}</p>
+        <div lang="id" dir="ltr" className="border-t border-emerald-500/15 bg-emerald-500/[0.055] px-4 py-4 md:px-7 md:py-5">
+          <p className="mb-2 text-xs font-semibold text-emerald-300">Terjemahan</p>
+          <AiRichText content={s.text} className="text-ink-muted [&>p:first-child]:mt-0 [&>p:last-child]:mb-0"/>
+        </div>
       </>}
     </div>)}
   </section>
