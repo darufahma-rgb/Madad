@@ -16,7 +16,7 @@
    tulis/cek per judul. Data disimpan di kolom study_sets.talkhis (jsonb). */
 import crypto from 'crypto';
 import { splitChunks } from './chunks.js';
-import { buildReadingGuide, GUIDED_READING_PROMPT, readingKey, readingSegments } from './guided-reading.js';
+import { buildReadingGuide, GUIDED_READING_PROMPT, READING_FORMAT, readingKey, readingSegments } from './guided-reading.js';
 import { planReservation } from './talkhis-fee.js';
 
 export const TALKHIS_MAP_CHUNK = 30000;    // karakter per langkah pemetaan
@@ -479,7 +479,7 @@ export async function handleTalkhis(ctx, body, res, deps) {
       return res.status(409).json({ ok: false, error: 'Bagian muqarrar berubah. Buka ulang materi lalu coba lagi.' });
     }
     if (current.reading_guide?.key !== key) {
-      current.reading_guide = { ...guide, key };
+      current.reading_guide = { ...guide, key, format: READING_FORMAT };
       await saveTalkhis(ctx.code, set.id, t);
     }
     return done({ topic_id: topic.id });

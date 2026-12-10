@@ -20,7 +20,7 @@ test('guided reading follows exact source offsets and retains unreadable pages i
 
 test('the Talkhis endpoint generates from original source once and reuses the saved guide', async () => {
   const content = 'Definisi dari muqarrar.';
-  const set = { id: 'set', content, talkhis: { stage: 'outline', topics: [{ id: 'topic', start: 0, end: content.length, text: '' }] } };
+  const set = { id: 'set', content, talkhis: { stage: 'outline', topics: [{ id: 'topic', start: 0, end: content.length, text: '', reading_guide: { key: 'legacy', intro: 'Format lama' } }] } };
   let calls = 0;
   let quota = 0;
   const deps = {
@@ -38,6 +38,7 @@ test('the Talkhis endpoint generates from original source once and reuses the sa
   const read = () => handleTalkhis({ code: 'member', tier: 'pro' }, { op: 'guided-reading', set_id: set.id, topic_id: 'topic' }, response, deps);
   const first = await read();
   assert.equal(first.talkhis.topics[0].reading_guide.sections[0].text, 'Penjelasan');
+  assert.equal(first.talkhis.topics[0].reading_guide.format, 'arab-id');
   assert.deepEqual(await read(), first);
   assert.equal(calls, 1);
   assert.equal(quota, 1);
