@@ -43,7 +43,7 @@ test('the Talkhis endpoint generates from original source once and reuses the sa
   const read = () => handleTalkhis({ code: 'member', tier: 'pro' }, { op: 'guided-reading', set_id: set.id, topic_id: 'topic' }, response, deps);
   const first = await read();
   assert.equal(first.talkhis.topics[0].reading_guide.sections[0].text, 'Penjelasan');
-  assert.equal(first.talkhis.topics[0].reading_guide.format, 'arab-id-paragraph');
+  assert.equal(first.talkhis.topics[0].reading_guide.format, 'arab-id-paragraph-simple');
   assert.deepEqual(await read(), first);
   assert.equal(calls, 1);
   assert.equal(quota, 1);

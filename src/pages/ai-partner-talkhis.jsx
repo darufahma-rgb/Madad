@@ -1190,7 +1190,9 @@ const TalkhisTab = ({ set, setSet, access, goTo, reading = false }) => {
             {group.bab && <h4 dir="auto" className="arabic text-lg text-gold-300">{group.bab}</h4>}
             {group.items.map(({ x }) => {
               const open = readingId === x.id;
-              const guide = x.reading_guide?.format === 'arab-id-paragraph' ? x.reading_guide : null;
+              const format = x.reading_guide?.format;
+              const currentGuide = format === 'arab-id-paragraph-simple';
+              const guide = currentGuide || format === 'arab-id-paragraph' ? x.reading_guide : null;
               return (
                 <div key={x.id} className="rounded-xl border border-white/10 bg-white/[0.03]">
                   <button type="button" aria-expanded={open} className="w-full flex items-center gap-3 p-3.5 text-ink"
@@ -1203,9 +1205,10 @@ const TalkhisTab = ({ set, setSet, access, goTo, reading = false }) => {
                     <Icon name={open ? 'chevronUp' : 'chevronDown'} className="w-4 h-4 shrink-0 text-ink-soft"/>
                   </button>
                   {open && <div className="px-3.5 pb-3.5">
-                    {guide ? <GuidedReading guide={guide} source={(set.content || '').slice(x.start, x.end)}/>
-                      : busy === 'guided-reading' ? <p role="status" className="text-sm text-ink-muted">Menyusun terjemahan sesuai urutan muqarrar…</p>
-                        : <button disabled={!!busy || running || !!translatingId} onClick={() => makeGuide(x)} className="btn btn-primary text-xs px-4 py-2">Buat terjemahan</button>}
+                    {!currentGuide && (busy === 'guided-reading'
+                      ? <p role="status" className="text-sm text-ink-muted">Menyusun terjemahan sesuai urutan muqarrar…</p>
+                      : <button disabled={!!busy || running || !!translatingId} onClick={() => makeGuide(x)} className="btn btn-primary text-xs px-4 py-2">{guide ? 'Sederhanakan terjemahan' : 'Buat terjemahan'}</button>)}
+                    {guide && <GuidedReading guide={guide} source={(set.content || '').slice(x.start, x.end)}/>}
                   </div>}
                 </div>
               );
