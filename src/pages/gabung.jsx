@@ -558,6 +558,7 @@ const GabungPage = () => {
   const tokens = useTokens();
   const toast    = useToast();
   const panelRef = useRef(null);
+  const instagramPromo = new URLSearchParams(window.location.hash.split('?')[1]).get('promo') === 'instagram';
   useEffect(() => { window.logFunnel?.('view_gabung'); }, []);
   // Jumlah member live dari server (sudah dibulatkan ke bawah, sama dengan badge di landing). Kosong → tanpa angka.
   const memberCount = Number.isFinite(settings.userCount) && settings.userCount > 0 ? `${settings.userCount.toLocaleString('id-ID')}+` : null;
@@ -752,6 +753,25 @@ const GabungPage = () => {
 
   return (
     <div className="page-enter">
+      {instagramPromo && !waiting && (
+        <Section className="pt-6">
+          <div className="card-glass p-5 max-w-2xl mx-auto border border-emerald-400/30">
+            <h2 className="text-lg font-semibold text-ink">Promo Instagram · Paket Imtihan {formatRupiah(OFFER_COUPON_PRICE)}</h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              {paidMember
+                ? 'Akun ini sudah punya akses berbayar. Kupon Instagram tersedia untuk akun gratis yang memenuhi syarat.'
+                : offer?.code
+                  ? 'Kupon sudah aktif. Harga yang berlaku tampil di ringkasan pembayaran.'
+                  : 'Harga promo aktif otomatis setelah kamu masuk dengan akun gratis yang memenuhi syarat.'}
+            </p>
+            {signedOut && (
+              <button type="button" onClick={() => requireLogin('imtihan')} className="mt-3 font-semibold text-emerald-400 underline underline-offset-2">
+                Masuk untuk klaim kupon
+              </button>
+            )}
+          </div>
+        </Section>
+      )}
       {!paidMember && !waiting && !usePartner && affiliate && (
         <AffiliateInviteModal affiliate={affiliate} signedOut={signedOut} normal={affiliateOffer ? affiliateOffer.price + affiliate.discount : IMTIHAN_PRICE_IDR}
           onLogin={() => { window.logFunnel?.('click_pay', 'ref_invite_login'); requireLogin('imtihan'); }}
@@ -959,9 +979,9 @@ const GabungPage = () => {
           <div className="card-glass-strong p-6 md:p-8 max-w-2xl mx-auto">
             <h2 className="font-display text-2xl font-semibold text-ink mb-1">Bayar {payPlan === 'rombongan' ? `Paket Rombongan ${rombonganSize.seats} orang` : (/^paket/i.test(PLAN_LABELS[payPlan] || '') ? PLAN_LABELS[payPlan] : `paket ${PLAN_LABELS[payPlan]}`)}</h2>
             <p className="text-sm text-ink-muted mb-5">Tagihan dibuat langsung untuk akun <span className="text-ink">{email}</span> — tidak perlu isi data lagi.</p>
-            {payPlan === 'imtihan' && isFree && !usePartner && (
+            {payPlan === 'imtihan' && isFree && (instagramPromo || !usePartner) && (
               <div className="mb-5 empty:hidden">
-                <ImtihanCouponPanel autoApply={new URLSearchParams(window.location.hash.split('?')[1]).get('promo') === 'instagram'}/>
+                {instagramPromo ? <DirectImtihanPromo/> : <ImtihanCouponPanel/>}
               </div>
             )}
             <div className="card-glass p-4 mb-5 text-sm space-y-2">
@@ -995,7 +1015,7 @@ const GabungPage = () => {
             </div>
             {payOnline ? (
               <>
-                <button onClick={openPayment} disabled={checkout.status === 'creating'}
+                <button onClick={openPayment} disabled={checkout.status === 'creating' || (instagramPromo && payPlan === 'imtihan' && isFree && !offer)}
                   className={`btn btn-gold w-full text-base py-3.5 font-semibold ${checkout.status === 'creating' ? 'opacity-60 cursor-wait' : ''}`}>
                   {checkout.status === 'creating' ? 'Menyiapkan pembayaran…' : `Bayar ${formatRupiah(payTotal)}`}
                 </button>

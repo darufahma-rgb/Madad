@@ -13,7 +13,7 @@ import {
   readAffiliateProgram, resolveMemberAffiliate, getApprovedAffiliate, getAffiliateByMember, affiliatePrice, affiliateDiscount, commissionAmount, commissionLabel,
   validateApplication, isSlugTaken, cleanSlug, affiliateStats, AFFILIATE_FIELDS,
 } from './_lib/affiliates.js';
-import { WELCOME_OFFER, getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink, logCouponAttempt, COUPON_PROMPT } from './_lib/offer.js';
+import { WELCOME_OFFER, getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink, grantCouponManually, logCouponAttempt, COUPON_PROMPT } from './_lib/offer.js';
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
 import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
@@ -470,8 +470,25 @@ const COUPON_BACKUP_MODEL = 'google/gemini-3.7-flash';
 /* Gagal di luar isi screenshot (AI atau database) dilaporkan dengan status sendiri + detail teknis singkat, supaya
    pengguna tidak hanya melihat "gagal" dan penyebabnya terlihat tanpa membuka log server. */
 async function handleOfferCoupon(req, user, res) {
-  const { image, mime, link } = await parseBody(req);
+  const { image, mime, link, promo } = await parseBody(req);
   const member = await resolveMember(user);
+  if (promo === 'imtihan') {
+    if (member?.tier !== 'free' || member.status !== 'active') {
+      return res.status(200).json({ ok: false, status: 'not_eligible' });
+    }
+    const current = await getOfferState(member);
+    if (current.offer) return res.status(200).json({ ok: true, offer: current.offer });
+    if (!current.couponEligible) return res.status(200).json({ ok: false, status: 'coupon_used' });
+    const grant = await grantCouponManually(member.code);
+    if (grant.ok) {
+      const { code, price, endsAt } = grant;
+      return res.status(200).json({ ok: true, offer: { code, price, endsAt } });
+    }
+    const latest = await getOfferState(member);
+    return res.status(200).json(latest.offer
+      ? { ok: true, offer: latest.offer }
+      : { ok: false, status: 'unavailable' });
+  }
   if (link) {
     try {
       const out = await claimCouponByLink(member, link);

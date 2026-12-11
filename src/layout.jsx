@@ -735,8 +735,8 @@ const PromoPage = () => (
       <p className="mb-2 text-sm font-semibold text-ink-muted">Promo Paket Imtihan</p>
       <h1 className="text-3xl font-bold text-ink sm:text-4xl">Paket Imtihan Rp149.000</h1>
       <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-ink-muted">
-        Ikuti akun Talqeeh, lalu screenshot profilnya saat tombol sudah bertuliskan “Mengikuti”.
-        Masuk dan unggah screenshot lewat panel kupon. Harga promo otomatis aktif setelah screenshot terverifikasi.
+        Masuk dengan akun gratis yang memenuhi syarat untuk mengaktifkan harga promo otomatis.
+        Ikuti @talqeeh di Instagram untuk kabar dan tips belajar.
       </p>
       <div className="mt-7 grid gap-3">
         <a href={TALQEEH_INSTAGRAM} target="_blank" rel="noopener noreferrer"
@@ -961,6 +961,53 @@ const ImtihanCouponPanel = ({ autoApply = false }) => {
     );
   }
   return open ? <InstagramCouponCard compact autoApply={autoApply}/> : null;
+};
+
+const DirectImtihanPromo = () => {
+  const { session } = useAuth();
+  const [retry, setRetry] = useState(0);
+  const [status, setStatus] = useState('loading');
+  const code = session?.code;
+  useEffect(() => {
+    if (!code) return;
+    let cancelled = false;
+    setStatus('loading');
+    (async () => {
+      try {
+        await loadWelcomeOffer(code);
+        if (cancelled || offerStore.code !== code) return;
+        const response = await window.authFetch("/api/login?action=offer-coupon", {
+          method: "POST", body: JSON.stringify({ promo: "imtihan" }),
+        });
+        const result = await response.json();
+        if (cancelled || offerStore.code !== code) return;
+        if (!result.ok || !result.offer) {
+          setStatus(['coupon_used', 'not_eligible'].includes(result.status) ? 'ineligible' : 'error');
+          return;
+        }
+        offerStore.offer = result.offer;
+        offerStore.coupon = false;
+        if (result.offer.code) applyOfferCoupon(result.offer.code);
+        notifyOffer();
+        setStatus('active');
+      } catch {
+        if (!cancelled) setStatus('error');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [code, retry]);
+
+  return (
+    <div role="status" className="rounded-xl border border-emerald-400/30 p-4 text-sm text-ink">
+      {status === 'loading' && 'Mengaktifkan harga promo…'}
+      {status === 'active' && 'Promo aktif. Lihat harga akhir di ringkasan pembayaran.'}
+      {status === 'ineligible' && 'Akun ini sudah pernah menggunakan promo atau belum memenuhi syarat.'}
+      {status === 'error' && <>
+        Promo belum bisa diaktifkan.{' '}
+        <button type="button" className="underline" onClick={() => setRetry(value => value + 1)}>Coba lagi</button>
+      </>}
+    </div>
+  );
 };
 
 /* Kartu klaim kupon: tiga langkah, unggah screenshot, AI memeriksa, lalu kode kupon acak muncul.
@@ -2058,7 +2105,7 @@ Object.assign(window, {
   PLAN_LABELS, DEFAULT_ADMIN_WA, PAYMENT_WAIT_LIMIT_MS, aiBundle, AI_BUNDLE_FEATURES, AiBundleBreakdown,
   imtihanBundle, ImtihanBreakdown, IMTIHAN_PRICE_IDR, IMTIHAN_AI_DAYS, IMTIHAN_PROMO, imtihanPromoActive, EventBanner, usePromoCountdown,
   rombonganEvent,
-  useWelcomeOffer, OfferClock, WelcomeOfferPopup, useOfferCoupon, useCouponCode, InstagramCouponCard, ImtihanCouponPanel, PromoPage, OFFER_COUPON_PRICE, readAppliedCoupon,
+  useWelcomeOffer, OfferClock, WelcomeOfferPopup, useOfferCoupon, useCouponCode, InstagramCouponCard, ImtihanCouponPanel, DirectImtihanPromo, PromoPage, OFFER_COUPON_PRICE, readAppliedCoupon,
   useTokens, formatTokens, packText, packMonthly, tokenExamples, TOKEN_RULES, imtihanAi,
   useCheckout, CheckoutWaiting, CheckoutWatcher, CheckoutPayModal, readPendingCheckout, savePendingCheckout, formatRupiah, isTalkhisAddonPlan,
   LIBRARY_PRICE, LIBRARY_PRICE_IDR, AI_RENEW_PRICE_IDR, LIBRARY_PRICE_ORIGINAL, LIBRARY_FEATURES, AI_PARTNER_FEATURES, CATALOG,
