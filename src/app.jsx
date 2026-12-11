@@ -248,7 +248,7 @@ const App = () => {
   }, [session, authStatus, profile, isFree, canUpgrade]);
 
   const isAdmin = path === "/admin" || path.startsWith("/admin/");
-  const isPublic = path === "/" || path.startsWith("/gabung") || path === "/rombongan" || path === "/mitra" || path.startsWith("/mitra?") || path.startsWith("/sample/") || path === "/ethics" || path === "/event" || path.startsWith("/event/") || path.startsWith("/event?") || path === "/privacy" || path === "/developer" || path.split("?")[0] === "/presentasi" || path === "/seminar" || path.startsWith("/seminar/") || path.startsWith("/seminar?") || path === "/maddah-publik" || path.startsWith("/framework") || path === "/tutorial" || path === "/submit-soal" || path === "/bank-soal" || path === "/checklist-soal" || path === "/battle" || path.startsWith("/battle") || path === "/game" || path === "/mawaris" || path === "/materi-imtihan" || path === "/event-imtihan" || path.startsWith("/event-imtihan/") || path === "/panitia" || path === "/program-30-hari" || path === "/sertifikat" || path === "/challenge";
+  const isPublic = path === "/promo" || path === "/" || path.startsWith("/gabung") || path === "/rombongan" || path === "/mitra" || path.startsWith("/mitra?") || path.startsWith("/sample/") || path === "/ethics" || path === "/event" || path.startsWith("/event/") || path.startsWith("/event?") || path === "/privacy" || path === "/developer" || path.split("?")[0] === "/presentasi" || path === "/seminar" || path.startsWith("/seminar/") || path.startsWith("/seminar?") || path === "/maddah-publik" || path.startsWith("/framework") || path === "/tutorial" || path === "/submit-soal" || path === "/bank-soal" || path === "/checklist-soal" || path === "/battle" || path.startsWith("/battle") || path === "/game" || path === "/mawaris" || path === "/materi-imtihan" || path === "/event-imtihan" || path.startsWith("/event-imtihan/") || path === "/panitia" || path === "/program-30-hari" || path === "/sertifikat" || path === "/challenge";
 
   // Admin gets its own layout (no public nav/footer)
   if (isAdmin) {
@@ -264,6 +264,7 @@ const App = () => {
   let routeLabel = "Beranda";
   let page = <LandingPage onOpenLogin={openLogin} onOpenJoin={openJoin}/>;
   if (session && isFree && isFreeLocked(path))      { page = <FreeUpgradeWall path={path}/>; routeLabel = "Khusus Library"; }
+  else if (path === "/promo") { page = <PromoPage/>; routeLabel = "Promo Imtihan"; }
   else if (path === "/gabung" || path.startsWith("/gabung?")) { page = <GabungPage key={path}/>; routeLabel = "Gabung"; }
   else if (path === "/rombongan") { page = <RombonganPage/>; routeLabel = "Paket Rombongan"; }
   else if (path === "/mitra" || path.startsWith("/mitra?")) { page = <MitraPage/>; routeLabel = "Mitra Talqeeh"; }

@@ -728,6 +728,30 @@ const usePromoCountdown = () => {
 const offerEndLabel = (iso) => new Date(iso).toLocaleString("id-ID", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const OFFER_COUPON_PRICE = 149000; // = WELCOME_OFFER.price di api/_lib/offer.js
 const TALQEEH_INSTAGRAM = "https://instagram.com/talqeeh";
+const PromoPage = () => (
+  <section className="mx-auto w-full max-w-xl px-5 py-12 sm:py-20">
+    <div className="rounded-3xl border border-emerald-400/25 bg-emerald-400/5 px-6 py-9 text-center sm:px-10">
+      <img src="/assets/talqeeh-logo.png" alt="Talqeeh" className="brand-logo mx-auto mb-6 h-16 w-16 object-contain"/>
+      <p className="mb-2 text-sm font-semibold text-ink-muted">Promo Paket Imtihan</p>
+      <h1 className="text-3xl font-bold text-ink sm:text-4xl">Follow @talqeeh di Instagram</h1>
+      <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-ink-muted">
+        Ikuti akun Talqeeh, lalu screenshot profilnya saat tombol sudah bertuliskan “Mengikuti”.
+        Setelah itu, lanjut ke Paket Imtihan untuk masuk dan mengunggah screenshot lewat panel kupon.
+      </p>
+      <div className="mt-7 grid gap-3">
+        <a href={TALQEEH_INSTAGRAM} target="_blank" rel="noopener noreferrer"
+          className="rounded-xl bg-emerald-400 px-5 py-3 font-semibold text-emerald-950 hover:bg-emerald-300">
+          Buka Instagram @talqeeh
+        </a>
+        <a href="/#/gabung?plan=imtihan"
+          className="rounded-xl border border-emerald-400/30 px-5 py-3 font-semibold text-ink hover:bg-emerald-400/10">
+          Lanjut Klaim Kupon
+        </a>
+      </div>
+      <p className="mt-5 text-xs text-ink-muted">Kupon tersedia untuk akun gratis yang belum berlangganan dan memenuhi syarat.</p>
+    </div>
+  </section>
+);
 const offerStore = { code: null, offer: null, coupon: false, promise: null, listeners: new Set() };
 const notifyOffer = () => offerStore.listeners.forEach(f => f());
 const loadWelcomeOffer = (code) => {
@@ -2030,7 +2054,7 @@ Object.assign(window, {
   PLAN_LABELS, DEFAULT_ADMIN_WA, PAYMENT_WAIT_LIMIT_MS, aiBundle, AI_BUNDLE_FEATURES, AiBundleBreakdown,
   imtihanBundle, ImtihanBreakdown, IMTIHAN_PRICE_IDR, IMTIHAN_AI_DAYS, IMTIHAN_PROMO, imtihanPromoActive, EventBanner, usePromoCountdown,
   rombonganEvent,
-  useWelcomeOffer, OfferClock, WelcomeOfferPopup, useOfferCoupon, useCouponCode, InstagramCouponCard, ImtihanCouponPanel, OFFER_COUPON_PRICE, readAppliedCoupon,
+  useWelcomeOffer, OfferClock, WelcomeOfferPopup, useOfferCoupon, useCouponCode, InstagramCouponCard, ImtihanCouponPanel, PromoPage, OFFER_COUPON_PRICE, readAppliedCoupon,
   useTokens, formatTokens, packText, packMonthly, tokenExamples, TOKEN_RULES, imtihanAi,
   useCheckout, CheckoutWaiting, CheckoutWatcher, CheckoutPayModal, readPendingCheckout, savePendingCheckout, formatRupiah, isTalkhisAddonPlan,
   LIBRARY_PRICE, LIBRARY_PRICE_IDR, AI_RENEW_PRICE_IDR, LIBRARY_PRICE_ORIGINAL, LIBRARY_FEATURES, AI_PARTNER_FEATURES, CATALOG,
