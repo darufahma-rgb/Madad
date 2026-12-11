@@ -960,7 +960,9 @@ const GabungPage = () => {
             <h2 className="font-display text-2xl font-semibold text-ink mb-1">Bayar {payPlan === 'rombongan' ? `Paket Rombongan ${rombonganSize.seats} orang` : (/^paket/i.test(PLAN_LABELS[payPlan] || '') ? PLAN_LABELS[payPlan] : `paket ${PLAN_LABELS[payPlan]}`)}</h2>
             <p className="text-sm text-ink-muted mb-5">Tagihan dibuat langsung untuk akun <span className="text-ink">{email}</span> — tidak perlu isi data lagi.</p>
             {payPlan === 'imtihan' && isFree && !usePartner && (
-              <div className="mb-5 empty:hidden"><ImtihanCouponPanel/></div>
+              <div className="mb-5 empty:hidden">
+                <ImtihanCouponPanel autoApply={new URLSearchParams(window.location.hash.split('?')[1]).get('promo') === 'instagram'}/>
+              </div>
             )}
             <div className="card-glass p-4 mb-5 text-sm space-y-2">
               {payPlan === 'rombongan' ? (

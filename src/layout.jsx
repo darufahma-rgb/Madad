@@ -733,17 +733,17 @@ const PromoPage = () => (
     <div className="rounded-3xl border border-emerald-400/25 bg-emerald-400/5 px-6 py-9 text-center sm:px-10">
       <img src="/assets/talqeeh-logo.png" alt="Talqeeh" className="brand-logo mx-auto mb-6 h-16 w-16 object-contain"/>
       <p className="mb-2 text-sm font-semibold text-ink-muted">Promo Paket Imtihan</p>
-      <h1 className="text-3xl font-bold text-ink sm:text-4xl">Follow @talqeeh di Instagram</h1>
+      <h1 className="text-3xl font-bold text-ink sm:text-4xl">Paket Imtihan Rp149.000</h1>
       <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-ink-muted">
         Ikuti akun Talqeeh, lalu screenshot profilnya saat tombol sudah bertuliskan “Mengikuti”.
-        Setelah itu, lanjut ke Paket Imtihan untuk masuk dan mengunggah screenshot lewat panel kupon.
+        Masuk dan unggah screenshot lewat panel kupon. Harga promo otomatis aktif setelah screenshot terverifikasi.
       </p>
       <div className="mt-7 grid gap-3">
         <a href={TALQEEH_INSTAGRAM} target="_blank" rel="noopener noreferrer"
           className="rounded-xl bg-emerald-400 px-5 py-3 font-semibold text-emerald-950 hover:bg-emerald-300">
           Buka Instagram @talqeeh
         </a>
-        <a href="/#/gabung?plan=imtihan"
+        <a href="/#/gabung?plan=imtihan&promo=instagram"
           className="rounded-xl border border-emerald-400/30 px-5 py-3 font-semibold text-ink hover:bg-emerald-400/10">
           Lanjut Klaim Kupon
         </a>
@@ -939,7 +939,7 @@ const CouponCodeField = () => {
 };
 
 /* Panel kupon di halaman bayar Paket Imtihan: klaim (follow IG) → kode muncul → masukkan kode → harga turun. */
-const ImtihanCouponPanel = () => {
+const ImtihanCouponPanel = ({ autoApply = false }) => {
   const open = useOfferCoupon();
   const pending = useCouponCode();
   const offer = useWelcomeOffer();
@@ -960,12 +960,12 @@ const ImtihanCouponPanel = () => {
       </div>
     );
   }
-  return open ? <InstagramCouponCard compact/> : null;
+  return open ? <InstagramCouponCard compact autoApply={autoApply}/> : null;
 };
 
 /* Kartu klaim kupon: tiga langkah, unggah screenshot, AI memeriksa, lalu kode kupon acak muncul.
    compact = di panel bayar Gabung. */
-const InstagramCouponCard = ({ compact = false, onClaimed }) => {
+const InstagramCouponCard = ({ compact = false, autoApply = false, onClaimed }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [failCode, setFailCode] = useState("");
@@ -982,7 +982,11 @@ const InstagramCouponCard = ({ compact = false, onClaimed }) => {
     setBusy(true); setError("");
     try {
       const r = await claimOfferCoupon(file);
-      if (r.ok) { toast.push(`Terverifikasi! Kode kuponmu ${r.offer.code}.`); onClaimed?.(r.offer); }
+      if (r.ok) {
+        const applied = autoApply && applyOfferCoupon(r.offer.code).ok;
+        toast.push(applied ? `Kupon aktif! Paket Imtihan jadi ${formatRupiah(r.offer.price)}.` : `Terverifikasi! Kode kuponmu ${r.offer.code}.`);
+        onClaimed?.(r.offer);
+      }
       else { setError(r.message); setFailCode(String(r.status || "")); }
     } catch { setError("Gagal mengirim screenshot. Periksa koneksimu lalu coba lagi."); setFailCode("jaringan"); }
     setBusy(false);
