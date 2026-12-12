@@ -60,10 +60,15 @@ const aiCall = async (action, payload = {}) => {
       method: 'POST',
       body: JSON.stringify(body),
     });
-    data = await res.json();
-    if (data && !data.ok) data.httpStatus = res.status;
-  } catch {
-    data = { ok: false, error: 'Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.', httpStatus: 'jaringan' };
+    /* Server menjawab tapi bukan JSON (mis. halaman error Vercel saat fungsi kelamaan/macet, atau halaman login WiFi):
+       dulu ikut tercatat "jaringan" sehingga tidak bisa dibedakan dari internet putus. Sekarang kodenya status HTTP-nya. */
+    const text = await res.text();
+    try { data = JSON.parse(text); }
+    catch { data = { ok: false, error: 'Server sedang bermasalah. Coba lagi sebentar.', httpStatus: res.status || 'bukan-json', detail: text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) }; }
+    if (data && !data.ok && !data.httpStatus) data.httpStatus = res.status;
+  } catch (err) {
+    // Benar-benar tidak tersambung (internet putus, diblokir jaringan/VPN/pemblokir iklan). detail: pesan browser, mis. "Load failed".
+    data = { ok: false, error: 'Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.', httpStatus: 'jaringan', detail: String(err?.message || err || '').slice(0, 120) };
   }
   scheduleTokenRefresh(action, data);
   return normalizeAiError(data);
@@ -130,7 +135,7 @@ const fetchAiStatus = async (welcome) => {
     last = d;
   }
   // code: kode singkat untuk admin (status HTTP atau 'jaringan'), supaya penyebab terlihat dari screenshot keluhan.
-  return { loading: false, tier: 'error', reason: null, trial: null, tokens: null, code: last?.httpStatus || last?.status || 'tak-dikenal' };
+  return { loading: false, tier: 'error', reason: null, trial: null, tokens: null, code: last?.httpStatus || last?.status || 'tak-dikenal', detail: last?.detail || '' };
 };
 const loadAiStatus = ({ force = false, welcome = false } = {}) => {
   const st = aiStatusStore;
@@ -167,9 +172,21 @@ const AccessProblem = ({ status }) => {
     return (
       <div className="card-glass p-8 text-center max-w-xl mx-auto">
         <h3 className="font-display text-lg font-semibold text-ink mb-2">Status langgananmu belum termuat</h3>
-        <p className="text-sm text-ink-muted mb-5 leading-relaxed">Koneksi atau server sedang tersendat. Langgananmu aman, coba muat lagi sebentar.</p>
+        <p className="text-sm text-ink-muted mb-5 leading-relaxed">
+          {status.code === 'jaringan'
+            ? 'Perangkat ini tidak tersambung ke server Talqeeh. Langgananmu aman.'
+            : 'Server Talqeeh sedang tersendat. Langgananmu aman, coba muat lagi sebentar.'}
+        </p>
         <button onClick={() => window.location.reload()} className="btn btn-primary text-sm px-6 py-3">Muat ulang</button>
-        {status.code && <div className="text-[11px] text-ink-soft mt-4" data-status-code>kode {String(status.code)}</div>}
+        {status.code === 'jaringan' && (
+          <ul className="text-left text-[13px] text-ink-muted leading-relaxed mt-5 space-y-1 list-disc pl-5 max-w-sm mx-auto" data-network-tips>
+            <li>Ganti jaringan: WiFi ↔ data seluler.</li>
+            <li>Matikan VPN atau aplikasi pemblokir iklan sementara.</li>
+            <li>Buka talqeeh.id di browser lain (Chrome/Safari) atau tab baru.</li>
+            <li>Masih sama? Kirim screenshot ini ke admin Talqeeh.</li>
+          </ul>
+        )}
+        {status.code && <div className="text-[11px] text-ink-soft mt-4 break-words" data-status-code>kode {String(status.code)}{status.detail ? ` · ${status.detail}` : ''}</div>}
       </div>
     );
   }
