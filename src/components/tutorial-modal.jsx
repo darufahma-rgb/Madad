@@ -322,30 +322,16 @@ export default function TutorialModal() {
   };
 
   let isLoggedIn = false;
-  let onboarded = false;
-  try {
-    const s = JSON.parse(localStorage.getItem("madad_session") || "{}");
-    isLoggedIn = !!s.code;
-    onboarded = !!JSON.parse(localStorage.getItem("madad_profile") || "{}")?.onboarded;
-  } catch {}
+  try { isLoggedIn = !!JSON.parse(localStorage.getItem("madad_session") || "{}").code; } catch {}
 
+  /* Tidak lagi terbuka sendiri: pengguna baru sudah dipandu onboarding + tawaran paket, dan pop-up otomatis dibatasi
+     satu per kunjungan (popup-gate.js). Tutorial dibuka lewat tombol/menu "Tutorial". (Dulu, saat terbuka sendiri,
+     efek ini keluar lebih awal sehingga tombol Tutorial tidak berfungsi di kunjungan itu.) */
   useEffect(() => {
-    // Pengguna baru mendapat onboarding singkat + tawaran paket dulu; tutorial tidak ikut terbuka sendiri
-    // (tetap bisa dibuka lewat tombol Tutorial).
-    // Tidak membuka sendiri di halaman event: di sana pengunjung sedang mendaftar workshop.
-    const here = window.location.pathname + window.location.hash;
-    const onEventPage = here.includes("/event") || here.includes("/materi-imtihan");
-    if (isLoggedIn && onboarded && !onEventPage) {
-      const done = localStorage.getItem("talqeeh_tutorial_done");
-      if (!done) {
-        const t = setTimeout(() => setOpen(true), 800);
-        return () => clearTimeout(t);
-      }
-    }
     const handler = () => { setCurrent(0); setOpen(true); };
     window.addEventListener("talqeeh:open-tutorial", handler);
     return () => window.removeEventListener("talqeeh:open-tutorial", handler);
-  }, [isLoggedIn]);
+  }, []);
 
   const handleClose = () => {
     localStorage.setItem("talqeeh_tutorial_done", "1");

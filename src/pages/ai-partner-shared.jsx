@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useSyncExternalStore, useRef } from 'react';
 import { AI_PROGRESS, etaSeconds, estimatePct } from '../ai-progress.js';
+import { usePopupTurn } from '../popup-gate.js';
 /* Talqeeh — AI Partner: helper & komponen kecil yang dipakai halaman daftar, wizard, dan tab belajar */
 
 // Profil belajar (onboarding) → ringkas untuk server, supaya AI menyesuaikan gaya penyajian.
@@ -379,20 +380,22 @@ const tokenAnnounceSeen = () => { try { return !!localStorage.getItem(TOKEN_ANNO
 const TokenAnnouncement = () => {
   const shop = useTokens();
   const path = useRoute();
-  const [open, setOpen] = useState(false);
+  const auth = window.useAuth ? window.useAuth() : {};
+  const [dismissed, setDismissed] = useState(false);
   // Halaman yang punya tujuan sendiri (admin, event, seminar) tidak ditimpa pengumuman ini.
   // Pengumuman tetap muncul begitu pengunjung pindah ke halaman lain.
   // Halaman Gabung dari tautan mitra (?ref=) punya popup undangan harga khusus sendiri.
   const p = String(path || '');
   const quiet = ['/admin', '/panitia', '/event', '/seminar', '/materi-imtihan'].some(q => p.startsWith(q))
     || (p.startsWith('/gabung') && (/[?&]ref=/.test(p) || !!window.readAffiliateRef?.()));
-  useEffect(() => {
-    if (shop && !quiet && !tokenAnnounceSeen()) setOpen(true);
-    else if (quiet) setOpen(false);
-  }, [!!shop, quiet]);
+  /* Pengumuman perubahan ke model token ditujukan untuk MEMBER LAMA (Library/berbayar) yang perlu tahu paket lamanya
+     aman. Pengunjung dan akun gratis baru tidak perlu: harga sudah ada di landing & halaman paket, dan akun baru disambut
+     kabar token gratis. Lewat pengatur pop-up (popup-gate.js): maksimal satu pop-up otomatis per kunjungan. */
+  const oldMember = !!auth?.session && auth.session.tier && auth.session.tier !== 'free';
+  const open = usePopupTurn('tokenAnnounce', !!shop && !quiet && oldMember && !dismissed && !tokenAnnounceSeen());
   const close = () => {
     try { localStorage.setItem(TOKEN_ANNOUNCE_KEY, new Date().toISOString()); } catch {}
-    setOpen(false);
+    setDismissed(true);
     window.dispatchEvent(new Event('talqeeh:token-announce-closed'));
   };
   // Esc menutup; halaman di belakang tidak ikut bergulir selama pop-up terbuka.
@@ -510,18 +513,16 @@ const newsCopy = (n) => {
   return { icon: 'sparkles', title: `+${amount} token dari admin Talqeeh`, text: 'Token sudah masuk ke akunmu dan bisa langsung dipakai.' };
 };
 
+// Kabar token baru (token gratis akun baru, isi ulang, bonus). Lewat pengatur pop-up: satu pop-up otomatis per kunjungan.
 const TokenNews = () => {
   const status = useAiStatus();
-  const [announced, setAnnounced] = useState(tokenAnnounceSeen());
+  const path = useRoute();
   const [dismissed, setDismissed] = useState(false);
-  useEffect(() => {
-    const on = () => setAnnounced(true);
-    window.addEventListener('talqeeh:token-announce-closed', on);
-    return () => window.removeEventListener('talqeeh:token-announce-closed', on);
-  }, []);
   const seen = readSeenNews();
   const fresh = (status.tokens?.news || []).filter(n => n.amount > 0 && !seen.includes(n.id));
-  if (!announced || dismissed || !fresh.length) return null;
+  const quiet = /^\/(admin|onboarding|gabung|panitia|seminar)/.test(String(path || ''));
+  const turn = usePopupTurn('tokenNews', !dismissed && !quiet && fresh.length > 0);
+  if (!turn) return null;
   const main = newsCopy(fresh[0]);
   const close = () => { markNewsSeen(fresh.map(n => n.id)); setDismissed(true); };
   return (
