@@ -2,6 +2,7 @@
    Muncul sekali untuk peserta yang hadir (atau lunas dan tidak ditandai "tidak jadi") dan belum mengisi. "Nanti saja" menunda
    sehari. Mengisi → bonus token sekali (server yang memberi, tidak bisa dobel). */
 import React, { useState, useEffect } from 'react';
+import { usePopupTurn } from '../popup-gate.js';
 import { createPortal } from 'react-dom';
 
 const SNOOZE_KEY = 'talqeeh_testi_snooze_v1';
@@ -19,7 +20,7 @@ const STAR_HINT = ['', 'Kurang', 'Cukup', 'Baik', 'Bagus sekali', 'Luar biasa'];
 
 const EventTestimonialPopup = () => {
   const [state, setState] = useState(null);   // { show, name, bonus }
-  const [open, setOpen] = useState(false);
+  const [want, setWant] = useState(false);
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
   const [text, setText] = useState('');
@@ -27,6 +28,8 @@ const EventTestimonialPopup = () => {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [done, setDone] = useState(null);
+  // Lewat pengatur pop-up (popup-gate.js): satu pop-up otomatis per kunjungan.
+  const open = usePopupTurn('testimonial', want && !!state);
 
   useEffect(() => {
     if (snoozed()) return undefined;
@@ -34,13 +37,13 @@ const EventTestimonialPopup = () => {
     // Ditunda sebentar supaya tidak bertabrakan dengan pop-up lain saat halaman baru terbuka.
     const t = setTimeout(async () => {
       const d = await call('event-testimoni-status');
-      if (live && d?.ok && d.show) { setState(d); setOpen(true); }
+      if (live && d?.ok && d.show) { setState(d); setWant(true); }
     }, 5000);
     return () => { live = false; clearTimeout(t); };
   }, []);
 
   if (!open || !state) return null;
-  const close = () => { if (!done) snooze(24 * 3600 * 1000); setOpen(false); };
+  const close = () => { if (!done) snooze(24 * 3600 * 1000); setWant(false); };
   const bonus = Number(state.bonus || 8000).toLocaleString('id-ID');
   const submit = async () => {
     setErr('');
@@ -66,7 +69,7 @@ const EventTestimonialPopup = () => {
                 : done.already ? 'Bonus token untuk testimoni ini sudah pernah kamu terima.'
                 : done.note || 'Testimonimu sudah tersimpan.'}
             </p>
-            <button onClick={() => setOpen(false)} className="btn btn-primary px-6 py-2.5 text-sm mt-5">Tutup</button>
+            <button onClick={() => setWant(false)} className="btn btn-primary px-6 py-2.5 text-sm mt-5">Tutup</button>
           </div>
         ) : (
           <>

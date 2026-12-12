@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
+import { usePopupTurn, POPUP_PRIORITY } from './popup-gate.js';
 import { createPortal } from 'react-dom';
 import { openTutorial } from './components/tutorial-modal.jsx';
 /* Talqeeh — Navbar, Footer, Login Modal, Payment Modal, Router utils */
@@ -1121,7 +1122,9 @@ const CouponPopup = () => {
   const [seen, setSeen] = useState(true);
   useEffect(() => { if (key) { try { setSeen(localStorage.getItem(key) === "1"); } catch { setSeen(false); } } }, [key]);
   const blocked = !profile || /^\/(admin|seminar|gabung|onboarding)/.test(path) || !!window.readUpgradeOffer?.();
-  if (!(eligible || pending) || seen || blocked) return null;
+  // Lewat pengatur pop-up (popup-gate.js). Sudah punya kode kupon yang belum dipakai = selangkah lagi bayar → prioritas setara penawaran berjalan.
+  const turn = usePopupTurn('coupon', !!(eligible || pending) && !seen && !blocked, pending ? POPUP_PRIORITY.offer : POPUP_PRIORITY.coupon);
+  if (!turn) return null;
   const close = () => { setSeen(true); try { localStorage.setItem(key, "1"); } catch {} };
   const use = () => { close(); navigate("/gabung?plan=imtihan"); };
   return (
@@ -1168,7 +1171,8 @@ const RunningOfferPopup = ({ offer, profile, path }) => {
   useEffect(() => { if (key) { try { setSeen(localStorage.getItem(key) === "1"); } catch {} } }, [key]);
   // Pengguna baru: tunggu sampai onboarding selesai; tawaran paket setelah onboarding sudah memuat harga ini.
   const blocked = !profile || /^\/(admin|seminar|gabung|onboarding)/.test(path) || !!window.readUpgradeOffer?.();
-  if (!offer || seen || blocked) return null;
+  const turn = usePopupTurn('offer', !!offer && !seen && !blocked);
+  if (!turn) return null;
   const close = () => { setSeen(true); try { localStorage.setItem(key, "1"); } catch {} };
   const take = () => { window.logFunnel?.("click_pay", "offer_popup"); close(); navigate("/gabung?plan=imtihan"); };
   const saving = IMTIHAN_PRICE_IDR - offer.price;

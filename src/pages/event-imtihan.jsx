@@ -798,77 +798,6 @@ const WorkshopBanner = () => {
   );
 };
 
-/* Pop-up ajakan: muncul sekali per perangkat, hanya selama pendaftaran masih buka dan kursi masih ada.
-   Tidak muncul di halaman event, admin, seminar, dan pembayaran, dan menunggu pengumuman token ditutup dulu. */
-const EVENT_QUIET_PATHS = ['/event', '/panitia', '/admin', '/seminar', '/gabung', '/materi-imtihan'];
-const WorkshopInvitePopup = () => {
-  const path = useRoute();
-  const [open, setOpen] = useState(false);
-  const [left, setLeft] = useState(null);
-  const [tick, setTick] = useState(0);
-  const quiet = EVENT_QUIET_PATHS.some(q => String(path || '').startsWith(q));
-
-  useEffect(() => {
-    const on = () => setTick(t => t + 1);
-    window.addEventListener('talqeeh:token-announce-closed', on);
-    return () => window.removeEventListener('talqeeh:token-announce-closed', on);
-  }, []);
-
-  useEffect(() => {
-    if (quiet) { setOpen(false); return undefined; }
-    if (!eventPromoLive() || eventFlag(EVENT_INVITE_KEY) || eventFlag(EVENT_REGISTERED_KEY)) return undefined;
-    let cancelled = false;
-    const timer = setTimeout(async () => {
-      // Jangan menumpuk di atas pengumuman token: tunggu sampai itu ditutup.
-      if (document.getElementById('token-announce-title')) return;
-      const info = await eventCall('event-info');
-      if (cancelled || !info.ok || !info.ready || info.closed || info.full) return;
-      if (document.getElementById('token-announce-title')) return;
-      setLeft(info.left); setOpen(true);
-    }, 1800);
-    return () => { cancelled = true; clearTimeout(timer); };
-  }, [quiet, tick]);
-
-  const close = () => { setEventFlag(EVENT_INVITE_KEY); setOpen(false); };
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') close(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
-  if (!open) return null;
-
-  const go = () => { close(); navigate('/event'); };
-  return (
-    <div className="fixed inset-0 z-[170] flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="event-invite-title">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={close}/>
-      <div className="relative w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-white/12 overflow-hidden" style={{ background: 'var(--bg-1, #121212)' }}>
-        <div className="px-6 pt-7 pb-6" style={{ background: 'radial-gradient(120% 90% at 50% 0%, rgba(62,207,142,0.20), transparent 70%)' }}>
-          <button onClick={close} aria-label="Tutup" className="absolute top-4 right-4 w-9 h-9 rounded-full text-ink-muted hover:text-ink hover:bg-white/8 flex items-center justify-center">
-            <Icon name="x" className="w-4 h-4"/>
-          </button>
-          <div className="text-[11px] uppercase tracking-[0.2em] text-gold-400 mb-3">Workshop · AIGYPT × HPIM Mesir</div>
-          <h2 id="event-invite-title" className="font-display text-2xl font-semibold text-ink leading-tight">
-            Menuju Imtihan: <span className="text-emerald-300">Belajar Efektif dengan AI</span>
-          </h2>
-          <p className="text-sm text-ink-muted mt-2 leading-relaxed">
-            Tiga jam belajar strateginya, lalu langsung praktik di Talqeeh.id dengan materi kuliahmu sendiri.
-          </p>
-          <div className="mt-4 space-y-2 text-sm text-ink">
-            <div className="flex gap-2.5"><Icon name="timer" className="w-4 h-4 text-gold-400 mt-0.5 flex-shrink-0"/><span>{EVENT.day}, {EVENT.date} · {EVENT.time}</span></div>
-            <div className="flex gap-2.5"><Icon name="compass" className="w-4 h-4 text-gold-400 mt-0.5 flex-shrink-0"/><span>{EVENT.place}, dekat Wisma Nusantara, Kairo</span></div>
-            <div className="flex gap-2.5"><Icon name="bookmark" className="w-4 h-4 text-gold-400 mt-0.5 flex-shrink-0"/><span>{EVENT.priceIdr} atau {EVENT.priceEgp} per orang</span></div>
-            <div className="flex gap-2.5"><Icon name="users" className="w-4 h-4 text-gold-400 mt-0.5 flex-shrink-0"/><span>Kuota {EVENT.quota} peserta{left != null ? `, sisa ${left} kursi` : ''}</span></div>
-          </div>
-          <div className="mt-6 flex gap-2.5">
-            <button onClick={close} className="btn btn-ghost flex-1 py-3 text-sm">Nanti saja</button>
-            <button onClick={go} className="btn btn-primary flex-[1.4] py-3 text-sm">Lihat dan daftar <Icon name="arrowRight" className="w-4 h-4"/></button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 // Catatan: nama EventBanner sudah dipakai banner event penjualan di layout.jsx, jadi di sini memakai Workshop*.
 /* Tombol "Daftar" di header saat halaman event dibuka: langsung menggulir ke kotak pendaftaran. */
@@ -883,4 +812,4 @@ const WorkshopHeaderButton = ({ className = '' }) => {
   );
 };
 
-Object.assign(window, { EventImtihanPage, WorkshopBanner, WorkshopInvitePopup, WorkshopHeaderButton });
+Object.assign(window, { EventImtihanPage, WorkshopBanner, WorkshopHeaderButton });

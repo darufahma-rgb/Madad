@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useSyncExternalStore, useRef } from 'react';
 import { AI_PROGRESS, etaSeconds, estimatePct } from '../ai-progress.js';
+import { usePopupTurn } from '../popup-gate.js';
+import { nudgeKind, nudgeDue, readNudge, writeNudge } from '../token-nudge.js';
 /* Talqeeh — AI Partner: helper & komponen kecil yang dipakai halaman daftar, wizard, dan tab belajar */
 
 // Profil belajar (onboarding) → ringkas untuk server, supaya AI menyesuaikan gaya penyajian.
@@ -284,11 +286,6 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
         )}
         {balance != null && <TokenMeaning balance={balance} guide={g}/>}
         <p className="text-sm text-ink-muted mb-5">{TOKEN_RULES}</p>
-        <a href="/challenge" onClick={(e) => { e.preventDefault(); onClose(); window.navigate ? window.navigate('/challenge') : (window.location.href = '/challenge'); }}
-          className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm hover:bg-emerald-500/15" data-challenge-promo>
-          <span><b className="text-emerald-200">Dapat 25.000 token gratis:</b> <span className="text-ink-muted">upload story atau reels tentang Talqeeh.</span></span>
-          <span className="text-emerald-200 font-semibold whitespace-nowrap">Ikut →</span>
-        </a>
 
         {payOnline ? (
           <>
@@ -322,6 +319,7 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
             </div>
           </>
         ) : <div className="text-sm text-ink-muted mb-5">Pembayaran online belum dibuka. Hubungi admin untuk membeli token.</div>}
+        {/* Alternatif gratis (challenge) di bawah pilihan beli, supaya tidak menyaingi tombol isi token. */}
         {checkout.status === 'creating' && <div className="text-xs text-ink-muted mb-3">Menyiapkan tagihan…</div>}
         {checkout.status === 'error' && <div className="text-xs text-rose-300 mb-3">{checkout.error}</div>}
         {(checkout.status === 'waiting' || checkout.status === 'timeout') && (
@@ -332,6 +330,11 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
           </div>
         )}
 
+        <a href="/challenge" onClick={(e) => { e.preventDefault(); onClose(); window.navigate ? window.navigate('/challenge') : (window.location.href = '/challenge'); }}
+          className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm hover:bg-emerald-500/15" data-challenge-promo>
+          <span><b className="text-emerald-200">Dapat 25.000 token gratis:</b> <span className="text-ink-muted">upload story atau reels tentang Talqeeh.</span></span>
+          <span className="text-emerald-200 font-semibold whitespace-nowrap">Ikut →</span>
+        </a>
         <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
           <div className="text-xs text-ink-soft mb-2.5">Kira-kira pemakaian token</div>
           <div className="space-y-2">
@@ -379,20 +382,22 @@ const tokenAnnounceSeen = () => { try { return !!localStorage.getItem(TOKEN_ANNO
 const TokenAnnouncement = () => {
   const shop = useTokens();
   const path = useRoute();
-  const [open, setOpen] = useState(false);
+  const auth = window.useAuth ? window.useAuth() : {};
+  const [dismissed, setDismissed] = useState(false);
   // Halaman yang punya tujuan sendiri (admin, event, seminar) tidak ditimpa pengumuman ini.
   // Pengumuman tetap muncul begitu pengunjung pindah ke halaman lain.
   // Halaman Gabung dari tautan mitra (?ref=) punya popup undangan harga khusus sendiri.
   const p = String(path || '');
   const quiet = ['/admin', '/panitia', '/event', '/seminar', '/materi-imtihan'].some(q => p.startsWith(q))
     || (p.startsWith('/gabung') && (/[?&]ref=/.test(p) || !!window.readAffiliateRef?.()));
-  useEffect(() => {
-    if (shop && !quiet && !tokenAnnounceSeen()) setOpen(true);
-    else if (quiet) setOpen(false);
-  }, [!!shop, quiet]);
+  /* Pengumuman perubahan ke model token ditujukan untuk MEMBER LAMA (Library/berbayar) yang perlu tahu paket lamanya
+     aman. Pengunjung dan akun gratis baru tidak perlu: harga sudah ada di landing & halaman paket, dan akun baru disambut
+     kabar token gratis. Lewat pengatur pop-up (popup-gate.js): maksimal satu pop-up otomatis per kunjungan. */
+  const oldMember = !!auth?.session && auth.session.tier && auth.session.tier !== 'free';
+  const open = usePopupTurn('tokenAnnounce', !!shop && !quiet && oldMember && !dismissed && !tokenAnnounceSeen());
   const close = () => {
     try { localStorage.setItem(TOKEN_ANNOUNCE_KEY, new Date().toISOString()); } catch {}
-    setOpen(false);
+    setDismissed(true);
     window.dispatchEvent(new Event('talqeeh:token-announce-closed'));
   };
   // Esc menutup; halaman di belakang tidak ikut bergulir selama pop-up terbuka.
@@ -510,18 +515,78 @@ const newsCopy = (n) => {
   return { icon: 'sparkles', title: `+${amount} token dari admin Talqeeh`, text: 'Token sudah masuk ke akunmu dan bisa langsung dipakai.' };
 };
 
+/* ── Pengingat token: bawa ke pembelian ──
+   - Akun gratis (belum punya Library) yang token gratisnya hampir/sudah habis → ajak ambil Paket Imtihan (halaman Gabung,
+     tempat harga kupon/mitra/event dihitung).
+   - Pembeli (punya Library) yang tokennya menipis/habis → ajak isi ulang (TokenShopModal: Isi Ulang tanpa bayar Library lagi).
+   Muncul lebih awal daripada menunggu fitur ditolak, lewat pengatur pop-up (satu per kunjungan) dan dijeda per akun:
+   habis = sekali sehari, menipis = tiap 3 hari. Aturannya murni di src/token-nudge.js (dites). */
+const TokenNudge = () => {
+  const status = useAiStatus();
+  const { session } = useAuth();
+  const path = useRoute();
+  const shop = useTokens();
+  const [dismissed, setDismissed] = useState(false);
+  const [shopOpen, setShopOpen] = useState(false);
+  const t = status.tokens;
+  const kind = !status.unlimited && t && typeof t.balance === 'number' && session?.code
+    ? nudgeKind({ balance: t.balance, hasLibrary: session.tier !== 'free' }) : null;
+  const quiet = /^\/(admin|onboarding|gabung|panitia|seminar|event)/.test(String(path || ''));
+  const due = kind && nudgeDue(readNudge(session.code), kind);
+  const open = usePopupTurn('tokenNudge', !!due && !quiet && !dismissed && !shopOpen);
+  useEffect(() => { if (open) { writeNudge(session.code, kind); window.logFunnel?.('paywall', `nudge_${kind}`); } }, [open]);
+  if (shopOpen) return <TokenShopModal open onClose={() => setShopOpen(false)} tokens={t}/>;
+  if (!open) return null;
+  const balance = Math.max(0, t.balance);
+  const close = () => setDismissed(true);
+  const pack = shop?.imtihanPack || shop?.big;
+  const isFree = kind === 'free_low' || kind === 'free_empty';
+  const title = { free_empty: 'Token gratismu sudah habis', free_low: `Token gratismu tinggal ${formatTokens(balance)}`, paid_empty: 'Tokenmu habis', paid_low: `Tokenmu tinggal ${formatTokens(balance)}` }[kind];
+  const go = () => {
+    window.logFunnel?.('click_pay', `nudge_${kind}`);
+    setDismissed(true);
+    if (isFree) navigate('/gabung?plan=imtihan'); else setShopOpen(true);
+  };
+  return (
+    <Modal open onClose={close} size="md">
+      <div className="p-6 md:p-8" data-token-nudge={kind}>
+        <div className={`w-11 h-11 rounded-2xl mb-3 flex items-center justify-center border ${balance <= 0 ? 'bg-rose-500/12 border-rose-400/30' : 'bg-amber-400/12 border-amber-400/30'}`}>
+          <Icon name="sparkles" className="w-5 h-5" style={{ stroke: balance <= 0 ? '#fda4af' : '#fcd34d' }}/>
+        </div>
+        <h2 className="font-display text-xl font-semibold text-ink leading-snug mb-2">{title}</h2>
+        {isFree ? (
+          <>
+            <p className="text-sm text-ink-muted leading-relaxed">Kamu sudah merasakan AI Partner. Lanjutkan belajar tanpa terputus sampai imtihan dengan {pack?.name || 'Paket Imtihan'}:</p>
+            <ul className="mt-3 space-y-1.5 text-sm text-ink">
+              <li className="flex gap-2"><Icon name="check" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ stroke: '#6ee7b7' }}/>Library selamanya: semua maddah & bank soal</li>
+              {pack && <li className="flex gap-2"><Icon name="check" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ stroke: '#6ee7b7' }}/>{formatTokens(pack.tokens)} token AI{packMonthly(pack) ? ` + isi ulang ${formatTokens(pack.refill)} bulan depan` : ''}</li>}
+              <li className="flex gap-2"><Icon name="check" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ stroke: '#6ee7b7' }}/>Talkhis, simulasi syafawi & tahriri, i'rab, tutor</li>
+            </ul>
+          </>
+        ) : (
+          <p className="text-sm text-ink-muted leading-relaxed">{balance <= 0 ? 'Fitur AI berhenti sampai tokenmu diisi lagi.' : 'Isi sekarang supaya tidak terputus di tengah belajar.'} Isi ulang tanpa membayar Library lagi, dan token tidak hangus. Materi, flashcard, dan progresmu tetap tersimpan.</p>
+        )}
+        <div className="flex gap-3 mt-6">
+          <button onClick={go} className="btn btn-primary flex-1 justify-center text-sm py-3" data-token-nudge-go>
+            {isFree ? `Lihat ${pack?.name || 'paket'}${pack ? ` · ${formatRupiah(pack.price)}` : ''}` : 'Isi token'}
+          </button>
+          <button onClick={close} className="btn btn-ghost justify-center text-sm py-3 px-5">Nanti</button>
+        </div>
+      </div>
+    </Modal>
+  );
+};
+
+// Kabar token baru (token gratis akun baru, isi ulang, bonus). Lewat pengatur pop-up: satu pop-up otomatis per kunjungan.
 const TokenNews = () => {
   const status = useAiStatus();
-  const [announced, setAnnounced] = useState(tokenAnnounceSeen());
+  const path = useRoute();
   const [dismissed, setDismissed] = useState(false);
-  useEffect(() => {
-    const on = () => setAnnounced(true);
-    window.addEventListener('talqeeh:token-announce-closed', on);
-    return () => window.removeEventListener('talqeeh:token-announce-closed', on);
-  }, []);
   const seen = readSeenNews();
   const fresh = (status.tokens?.news || []).filter(n => n.amount > 0 && !seen.includes(n.id));
-  if (!announced || dismissed || !fresh.length) return null;
+  const quiet = /^\/(admin|onboarding|gabung|panitia|seminar)/.test(String(path || ''));
+  const turn = usePopupTurn('tokenNews', !dismissed && !quiet && fresh.length > 0);
+  if (!turn) return null;
   const main = newsCopy(fresh[0]);
   const close = () => { markNewsSeen(fresh.map(n => n.id)); setDismissed(true); };
   return (
@@ -1101,7 +1166,7 @@ const FeedbackBar = ({ setId, kind, refId, content, model, label = 'Hasil ini me
 };
 
 Object.assign(window, {
-  aiCall, aiStream, useAiStatus, loadAiStatus, AccessProblem, accessProblem, TokenBadge, TokenMeter, UnlimitedPill, TokenShopModal, TokenAnnouncement, TokenNews, FeedbackBar, openAiUpgrade, refreshAiStatus, trialTaste, learnerPayload, learnerSummary, maddahName, hasArabic, isMostlyArabic, speakArabic, saveToKurasah,
+  aiCall, aiStream, useAiStatus, loadAiStatus, AccessProblem, accessProblem, TokenBadge, TokenMeter, UnlimitedPill, TokenShopModal, TokenAnnouncement, TokenNews, TokenNudge, FeedbackBar, openAiUpgrade, refreshAiStatus, trialTaste, learnerPayload, learnerSummary, maddahName, hasArabic, isMostlyArabic, speakArabic, saveToKurasah,
   TTS, useTts, SpeechPlayer, segmentForSpeech,
   SOURCE_META, STUDY_STEPS, stepDone, studyPercent,
   ProgressRing, Skeleton, AiProgress, GeneratePanel, UpgradeCard, Pill, ArabicText, SpeakButton, aiInputClass,

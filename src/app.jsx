@@ -358,8 +358,8 @@ const App = () => {
       {session && <UpgradeWall/>}
       {session && <WelcomeOfferPopup/>}
       <TokenAnnouncement/>
-      <WorkshopInvitePopup/>
       {session && <TokenNews/>}
+      {session && <TokenNudge/>}
       {session && window.EventTestimonialPopup && <window.EventTestimonialPopup/>}
       {session && <WhatsappPrompt/>}
       {showQuickNote && <QuickNoteButton/>}

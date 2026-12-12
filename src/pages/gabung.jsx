@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { claimPopup } from '../popup-gate.js';
 import { WhyAiPartner } from '../components/feature-guide.jsx';
 /* Talqeeh — halaman Gabung: pilih Gratis / Library / Library + AI, bayar di Mayar, atau tukar PIN member lama */
 
@@ -298,7 +299,8 @@ const markInviteSeen = (slug, stage) => {
 const AffiliateInviteModal = ({ affiliate, signedOut, normal, onLogin, onPay }) => {
   const stage = signedOut ? 'out' : 'in';
   const [open, setOpen] = useState(false);
-  useEffect(() => { setOpen(!!affiliate?.slug && affiliate.discount > 0 && !inviteSeen(affiliate.slug, stage)); }, [affiliate?.slug, stage]);
+  // Pop-up otomatis dibatasi satu per kunjungan (popup-gate.js); undangan dari tautan mitra mengambil giliran itu.
+  useEffect(() => { const want = !!affiliate?.slug && affiliate.discount > 0 && !inviteSeen(affiliate.slug, stage); setOpen(want && claimPopup('mitra')); }, [affiliate?.slug, stage]);
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => { if (e.key === 'Escape') close(); };

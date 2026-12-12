@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { usePopupTurn } from '../popup-gate.js';
 /* Talqeeh — pop-up "Gabung komunitas Talqeeh, dapat 5.000 token".
    Untuk akun yang sudah masuk dan belum pernah mengklaim. Dua langkah: (1) buka grup WhatsApp, (2) isi nomor WhatsApp
    (kalau belum tersimpan) lalu klaim token. Klaim dicek di server (api/_lib/community.js): satu kali per akun dan per
@@ -26,16 +27,20 @@ const WhatsappPrompt = () => {
   const path = window.useRoute?.();
   const member = auth?.authStatus === 'member';
   const quiet = QUIET.some(q => String(path || '').startsWith(q));
-  const [open, setOpen] = useState(false);
+  const [want, setWant] = useState(false);       // memenuhi syarat & belum ditutup di kunjungan ini
   const [info, setInfo] = useState(null);       // { link, tokens, hasWhatsapp }
   const [joined, setJoined] = useState(false);  // sudah menekan tombol buka grup
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [reward, setReward] = useState(null);
+  // Lewat pengatur pop-up (popup-gate.js): tampil hanya bila tidak ada pop-up otomatis lain di kunjungan ini.
+  const open = usePopupTurn('community', want && !!info);
+  // Dihitung sebagai "sudah ditawarkan" hanya saat benar-benar tampil (bukan saat kalah giliran).
+  useEffect(() => { if (open) write({ asks: (read().asks || 0) + 1, lastAt: Date.now() }); }, [open]);
 
   useEffect(() => {
-    if (!member || quiet || !due(read())) { setOpen(false); return undefined; }
+    if (!member || quiet || !due(read())) { setWant(false); return undefined; }
     let cancelled = false;
     const timer = setTimeout(async () => {
       if (document.querySelector('[role="dialog"]')) return; // jangan menumpuk di atas pop-up lain
@@ -44,9 +49,7 @@ const WhatsappPrompt = () => {
         const d = await res.json();
         if (cancelled || !d.ok) return;
         if (d.claimed) { write({ done: true }); return; }
-        if (document.querySelector('[role="dialog"]')) return;
-        write({ asks: (read().asks || 0) + 1, lastAt: Date.now() });
-        setInfo(d); setOpen(true);
+        setInfo(d); setWant(true);
       } catch {}
     }, WAIT_MS);
     return () => { cancelled = true; clearTimeout(timer); };
@@ -54,7 +57,7 @@ const WhatsappPrompt = () => {
 
   useEffect(() => {
     if (!open) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setWant(false); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
@@ -69,7 +72,7 @@ const WhatsappPrompt = () => {
       if (d.ok) {
         write({ done: true }); setReward(d.status === 'already' ? 0 : d.tokens || info.tokens);
         window.loadAiStatus?.({ force: true });
-        setTimeout(() => setOpen(false), 2600);
+        setTimeout(() => setWant(false), 2600);
       } else setError(MESSAGES[d.status] || 'Belum berhasil. Coba lagi sebentar.');
     } catch { setError('Belum berhasil. Cek koneksimu lalu coba lagi.'); }
     setBusy(false);
@@ -81,9 +84,9 @@ const WhatsappPrompt = () => {
   const ready = joined && (!needNumber || value.replace(/\D/g, '').length >= 9);
   return (
     <div className="fixed inset-0 z-[170] flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="community-title" data-community>
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setOpen(false)}/>
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setWant(false)}/>
       <div className="relative w-full sm:max-w-md max-h-[92dvh] overflow-y-auto rounded-t-[24px] sm:rounded-[24px] border border-white/10 bg-[#0f1311] p-6 shadow-2xl">
-        <button onClick={() => setOpen(false)} aria-label="Tutup" className="absolute top-3 right-3 w-9 h-9 rounded-xl text-ink-muted hover:text-ink hover:bg-white/5 grid place-items-center">
+        <button onClick={() => setWant(false)} aria-label="Tutup" className="absolute top-3 right-3 w-9 h-9 rounded-xl text-ink-muted hover:text-ink hover:bg-white/5 grid place-items-center">
           <Icon name="x" className="w-4 h-4"/>
         </button>
         {reward != null ? (
@@ -127,7 +130,7 @@ const WhatsappPrompt = () => {
             <p className="text-[11px] text-ink-soft mt-4 leading-relaxed">
               Nomor WhatsApp dipakai tim untuk mencocokkan keanggotaan grup dan mengabari hal penting, tidak dibagikan ke pihak lain. Satu hadiah per akun dan per nomor.
             </p>
-            <button type="button" onClick={() => setOpen(false)} className="mt-2 text-xs text-ink-muted hover:text-ink" data-community-later>Nanti saja</button>
+            <button type="button" onClick={() => setWant(false)} className="mt-2 text-xs text-ink-muted hover:text-ink" data-community-later>Nanti saja</button>
           </form>
         )}
       </div>
