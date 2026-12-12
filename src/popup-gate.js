@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 export const POPUP_PRIORITY = {
   mitra: 100,          // undangan harga khusus dari tautan mitra (pengunjung datang karena tautan itu)
   offer: 90,           // harga khusus yang sedang berjalan (hitung mundur): paling dekat ke bayar
+  tokenNudge: 85,      // token hampir/sudah habis → ambil paket (akun gratis) / isi ulang (pembeli)
   tokenNews: 80,       // token baru masuk (token gratis akun baru → langsung coba AI; isi ulang; bonus)
   coupon: 70,          // kupon follow Instagram → harga khusus
   testimonial: 60,     // testimoni peserta workshop (+token), terbatas waktu
