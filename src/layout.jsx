@@ -1190,7 +1190,7 @@ const WelcomeOfferPopup = () => {
   return <RunningOfferPopup offer={offer} profile={profile} path={path}/>;
 };
 
-/* Promo Khusus 12.12 (promo kilat 5 menit, api/_lib/offer.js FLASH_OFFER). Hitung mundur dimulai di server saat pop-up ini
+/* Promo Akhir Tahun (promo kilat 5 menit, api/_lib/offer.js FLASH_OFFER). Hitung mundur dimulai di server saat pop-up ini
    tampil pertama kali, sekali per akun; memuat ulang halaman tidak mengulang waktunya. Membandingkan langsung dengan
    Paket Imtihan harga normal. */
 const FlashOfferPopup = ({ offer, info, profile, path }) => {
@@ -1238,7 +1238,7 @@ const FlashOfferPopup = ({ offer, info, profile, path }) => {
         <button onClick={close} aria-label="Tutup" className="absolute top-3 right-3 w-9 h-9 rounded-xl text-ink-muted hover:text-ink hover:bg-white/5 flex items-center justify-center">
           <Icon name="x" className="w-4 h-4"/>
         </button>
-        <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 bg-rose-500 text-white text-[11px] font-bold uppercase tracking-wider">⚡ {offer.name || "Promo Khusus 12.12"}</div>
+        <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 bg-rose-500 text-white text-[11px] font-bold uppercase tracking-wider">⚡ {offer.name || "Promo Akhir Tahun"}</div>
         <h2 id="flash-title" className="font-display text-[26px] font-semibold text-ink mt-3 leading-tight">Paket Imtihan cuma {formatRupiah(offer.price)}</h2>
         <p className="text-sm text-ink-muted mt-1.5">Lebih murah <b className="text-ink">{formatRupiah(normal - offer.price)}</b>{extra > 0 ? <> dan dapat <b className="text-emerald-200">{fmtT(extra)} token lebih banyak</b></> : ''} dari Paket Imtihan biasa. Khusus akun baru, sekali saja.</p>
         <div className="mt-3 flex flex-wrap justify-center gap-1.5" data-flash-perks>
@@ -1253,7 +1253,7 @@ const FlashOfferPopup = ({ offer, info, profile, path }) => {
         </div>
         <div className="mt-4 rounded-2xl border border-white/10 overflow-hidden text-[12.5px]" data-flash-compare>
           <div className="grid grid-cols-[0.95fr_0.9fr_1.15fr] bg-white/[0.04] text-[10.5px] uppercase tracking-wider">
-            <div className="px-2 py-2 text-left text-ink-soft"></div><div className="px-2 py-2 text-ink-soft">Paket biasa</div><div className="px-2 py-2 text-gold-100 font-bold bg-gold-500/[0.12]">⚡ Promo 12.12</div>
+            <div className="px-2 py-2 text-left text-ink-soft"></div><div className="px-2 py-2 text-ink-soft">Paket biasa</div><div className="px-2 py-2 text-gold-100 font-bold bg-gold-500/[0.12]">⚡ Promo Akhir Tahun</div>
           </div>
           {rows.map(([k, a, b]) => (
             <div key={k} className="grid grid-cols-[0.95fr_0.9fr_1.15fr] border-t border-white/[0.06]">
@@ -1326,7 +1326,7 @@ const EventBanner = () => {
     return (
       <div className="relative z-[5] border-b border-gold-500/30" style={{ background: "linear-gradient(90deg, rgba(201,168,106,0.22), rgba(62,207,142,0.12))" }}>
         <div className="container-x py-2.5 flex items-center gap-2.5 md:gap-3 text-[12.5px] md:text-[13px]">
-          <span className={`hidden sm:inline px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider flex-shrink-0 ${offer.flash ? 'bg-rose-500 text-white' : 'bg-gold-400 text-black'}`}>{offer.flash ? '⚡ 12.12' : 'Hadiah'}</span>
+          <span className={`hidden sm:inline px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider flex-shrink-0 ${offer.flash ? 'bg-rose-500 text-white' : 'bg-gold-400 text-black'}`}>{offer.flash ? '⚡ Akhir Tahun' : 'Hadiah'}</span>
           <span className="text-ink flex-1 min-w-0 leading-snug">
             Paket Imtihan <span className="line-through text-ink-soft whitespace-nowrap">{formatRupiah(IMTIHAN_PRICE_IDR)}</span>{" "}
             <b className="text-gold-200 whitespace-nowrap">{formatRupiah(offer.price)}</b>{offer.flash ? <> + {Number(offer.tokens).toLocaleString("id-ID")} token</> : " khusus untukmu"} · hangus dalam{" "}
