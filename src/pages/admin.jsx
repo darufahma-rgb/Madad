@@ -222,6 +222,7 @@ const PinModal = ({ member, onClose, onGenerated }) => {
 const ADMIN_TABS = [
   { id: "dashboard",  label: "Overview",          icon: "grid" },
   { id: "analytics",  label: "Analitik",          icon: "target" },
+  { id: "market",     label: "Peta Pasar",        icon: "compass" },
   { id: "ai-usage",   label: "Pemakaian AI",      icon: "brain" },
   { id: "finance",    label: "Keuangan & Pembeli", icon: "target" },
   { id: "issues",     label: "Kendala & Keluhan", icon: "alert" },
@@ -244,7 +245,7 @@ const ADMIN_TABS = [
 ];
 // Menu admin gaya ERP: modul dikelompokkan di sidebar.
 const ADMIN_GROUPS = [
-  ['Ringkasan', ['dashboard', 'analytics']],
+  ['Ringkasan', ['dashboard', 'analytics', 'market']],
   ['Penjualan', ['finance', 'ai-subs', 'mitra']],
   ['Pengguna', ['members', 'onboarding', 'issues']],
   ['AI', ['ai-usage', 'ai-eval', 'prompt-quality', 'reference-library']],
@@ -493,6 +494,7 @@ const AdminPage = () => {
       <main ref={contentRef} className="erp-main px-4 md:px-6 pt-5 pb-10 admin-cards max-w-[1600px]">
         {tab === "dashboard"  && <AdminDashboard/>}
         {tab === "analytics"  && <AdminAnalytics/>}
+        {tab === "market"     && <AdminMarketMap/>}
         {tab === "ai-usage"   && <AdminAiUsage/>}
         {tab === "finance"    && <AdminFinance/>}
         {tab === "issues"     && <AdminIssues/>}
@@ -931,7 +933,7 @@ const FunnelSection = ({ funnel }) => {
             {funnel.imtihan && (
               <div className="pt-3 border-t border-white/8" data-admin-imtihan>
                 <div className="text-[11px] uppercase tracking-wider text-ink-soft mb-2">Mode Imtihan (pintu masuk gratis)</div>
-                {[['view', 'Membuka Mode Imtihan'], ['schedule', 'Mengisi jadwal'], ['lib_use', 'Memakai jadwal dari pustaka'], ['lib_save', 'Mengunggah jadwal ke pustaka'], ['plan', 'Membuat rencana'], ['import', 'Memakai jadwal angkatan'], ['share', 'Membagikan jadwal angkatan'], ['task', 'Mulai tugas'], ['paywall', 'Kena kunci Paket Imtihan'], ['buy_click', 'Klik beli dari rencana'], ['score_share', 'Membagikan kartu nilai']].map(([k, label]) => (
+                {[['view', 'Membuka Mode Imtihan'], ['schedule', 'Mengisi jadwal'], ['lib_use', 'Memakai jadwal dari pustaka'], ['lib_save', 'Mengunggah jadwal ke pustaka'], ['plan', 'Membuat rencana'], ['import', 'Memakai jadwal angkatan'], ['share', 'Membagikan jadwal angkatan'], ['task', 'Mulai tugas'], ['paywall', 'Kena kunci Paket Imtihan'], ['buy_click', 'Klik beli dari rencana'], ['score_share', 'Membagikan kartu nilai'], ['landing_cta', 'Klik "Susun rencana" di landing']].map(([k, label]) => (
                   <div key={k} className="flex justify-between text-xs py-0.5"><span className="text-ink-muted">{label}</span><span className="text-ink">{funnel.imtihan[k] || 0}</span></div>
                 ))}
                 <div className="flex justify-between text-xs py-0.5 font-semibold"><span className="text-emerald-300">Pembuat rencana yang bayar</span><span className="text-emerald-300">{funnel.imtihan.paid || 0} dari {funnel.imtihan.plannersLoggedIn || 0}{funnel.imtihan.plannersLoggedIn ? ` (${Math.round((funnel.imtihan.paid / funnel.imtihan.plannersLoggedIn) * 100)}%)` : ''}</span></div>
@@ -973,6 +975,72 @@ const FunnelSection = ({ funnel }) => {
         )}
       </div>
     </Section>
+  );
+};
+
+/* Peta Pasar ("Crossing the Chasm"): pilih satu angkatan untuk dikuasai dulu (api/_lib/market-map.js). */
+const AdminMarketMap = () => {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [sort, setSort] = useState('score');
+  useEffect(() => { adminMembersAPI('market-map').then(setData).catch(e => setError(e.message || 'Gagal memuat peta pasar')); }, []);
+  const facLabel = (id) => (window.FACULTIES || []).find(f => f.id === id)?.label || id;
+  const rows = data ? [...data.rows].sort((a, b) => (b[sort] ?? 0) - (a[sort] ?? 0)) : [];
+  const top = data?.rows?.find(r => r.candidate === 1);
+  const th = (k, l) => <th className="text-left px-3 py-2"><button onClick={() => setSort(k)} className={sort === k ? 'text-emerald-200' : ''}>{l}{sort === k ? ' ↓' : ''}</button></th>;
+  return (
+    <div>
+      <div className="mb-6">
+        <h1 className="font-display text-4xl font-semibold text-ink mb-1">Peta Pasar</h1>
+        <p className="text-ink-muted">Kuasai satu angkatan dulu sampai mayoritas memakai Talqeeh, baru pindah ke angkatan sebelahnya. Data dari profil belajar, pembayaran lunas, Bank Soal, dan pustaka jadwal.</p>
+      </div>
+      {error && <div className="card-glass p-4 text-sm text-rose-300">{error}</div>}
+      {!data && !error && <div className="card-glass p-4 text-sm text-ink-muted">Memuat peta pasar…</div>}
+      {data && (
+        <>
+          <Section title="Kandidat pasar pertama">
+            {top ? (
+              <div className="card-glass p-5 border border-emerald-500/30" data-market-top>
+                <div className="text-[11px] uppercase tracking-wider text-emerald-300">Skor tertinggi</div>
+                <div className="text-2xl font-semibold text-ink mt-1">{facLabel(top.faculty)} · Tingkat {top.level}{top.gender ? ` · ${top.gender === 'banin' ? 'Banin' : 'Banat'}` : ''}</div>
+                <div className="text-sm text-ink-muted mt-2">{top.users} akun · {top.paid} sudah bayar ({top.conv}%) · Bank Soal {top.bankSheets} lembar dari {top.bankYears} tahun · jadwal imtihan {top.hasJadwal ? 'sudah ada' : 'belum ada'} di pustaka</div>
+                <ul className="text-[13px] text-ink mt-3 space-y-1 list-disc pl-5">
+                  {top.bankYears < 3 && <li>Lengkapi Bank Soal maddah tingkat ini sampai minimal 3 tahun supaya Pola Soal-nya bermakna.</li>}
+                  {!top.hasJadwal && <li>Unggah jadwal imtihan angkatan ini ke Mode Imtihan (pustaka jadwal), lalu bagikan tautannya ke grup angkatan.</li>}
+                  <li>Rekrut 2–3 mitra di angkatan ini (ketua angkatan / pengurus kekeluargaan) dan pakai paket rombongan.</li>
+                  <li>Target: lebih dari 40% angkatan ini memakai Talqeeh sebelum pindah ke angkatan berikutnya.</li>
+                </ul>
+              </div>
+            ) : <div className="card-glass p-4 text-sm text-ink-muted">Belum ada angkatan dengan minimal 5 akun yang profilnya lengkap.</div>}
+          </Section>
+          <Section title={`Semua angkatan (${data.rows.length}) · ${data.total} akun terpetakan, ${data.unmapped} tanpa fakultas/tingkat`}>
+            <div className="card-glass p-0 overflow-x-auto" data-market-table>
+              <table className="w-full text-sm">
+                <thead><tr className="text-[11px] uppercase text-ink-soft">
+                  <th className="text-left px-3 py-2">#</th><th className="text-left px-3 py-2">Angkatan</th>
+                  {th('users', 'Akun')}{th('paid', 'Bayar')}{th('conv', 'Konversi')}{th('bankYears', 'Bank soal')}<th className="text-left px-3 py-2">Jadwal</th>{th('score', 'Skor')}
+                </tr></thead>
+                <tbody>
+                  {rows.map((r, i) => (
+                    <tr key={`${r.faculty}|${r.level}|${r.gender}`} className="border-t border-white/[0.06]">
+                      <td className="px-3 py-2 text-ink-soft">{r.candidate ? <span className="text-emerald-300 font-semibold">★{r.candidate}</span> : i + 1}</td>
+                      <td className="px-3 py-2 text-ink">{facLabel(r.faculty)} · Tk {r.level}{r.gender ? ` · ${r.gender === 'banin' ? 'Banin' : 'Banat'}` : ''}</td>
+                      <td className="px-3 py-2 tabular-nums">{r.users}</td>
+                      <td className="px-3 py-2 tabular-nums">{r.paid}</td>
+                      <td className="px-3 py-2 tabular-nums">{r.conv}%</td>
+                      <td className="px-3 py-2 tabular-nums">{r.bankYears} thn · {r.bankSheets} lbr</td>
+                      <td className="px-3 py-2">{r.hasJadwal ? '✓' : '–'}</td>
+                      <td className="px-3 py-2 tabular-nums text-ink-soft">{r.score}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-[12px] text-ink-soft mt-2">Skor = jumlah akun × (0,3 + konversi) × kesiapan produk (Bank Soal ≥3 tahun penuh, ada sebagian 0,75, belum ada 0,5; +10% kalau jadwal sudah di pustaka). Akun dihitung dari profil belajar yang mengisi fakultas & tingkat.</p>
+          </Section>
+        </>
+      )}
+    </div>
   );
 };
 

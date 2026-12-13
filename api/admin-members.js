@@ -7,6 +7,7 @@ import { validateImtihanEvent, validateRombonganEvent, validatePartnerLinks, rea
 import { MODEL_SETTING_KEYS, isValidModelId } from './_lib/models.js';
 import { newActivationPin, PIN_TTL_DAYS } from './_lib/pin.js';
 import { buildAdminAnalytics } from './_lib/analytics.js';
+import { marketMap } from './_lib/market-map.js';
 import { buildAiUsage } from './_lib/ai-usage.js';
 import { recentCouponAttempts, grantCouponManually, couponLinkToken } from './_lib/offer.js';
 import { buildMemberHistory, buildTracking, recordPayments, MANUAL_PLANS } from './_lib/member-history.js';
@@ -419,6 +420,8 @@ export default async function handler(req, res) {
       result = { status: 200, data: out.row };
     } else if (action === 'mayar-qris-probe') {
       result = { status: 200, data: await probeMayarQris() };
+    } else if (action === 'market-map') {
+      result = { status: 200, data: await marketMap() };
     } else if (action === 'analytics') {
       result = { status: 200, data: await buildAdminAnalytics(Number(days)) };
     } else if (action === 'partner-report') {

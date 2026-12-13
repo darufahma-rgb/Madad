@@ -288,56 +288,37 @@ const LandingHero = ({ onOpenLogin, onOpenJoin }) => (
             lineHeight: 0.98,
             letterSpacing: "-0.04em",
           }}>
-            Paham{" "}
+            Masuk ruang imtihan{" "}
+            <br className="hidden sm:block"/>
             <span style={{
               background: "linear-gradient(135deg, #3ecf8e 0%, #4ade80 50%, #C9A86A 100%)",
               WebkitBackgroundClip: "text",
               WebkitTextFillColor: "transparent",
               backgroundClip: "text",
-            }}>Muqarrar</span>
-            <br/>
-            dengan AI.
+            }}>dengan siap.</span>
           </h1>
         </Reveal>
 
         {/* Sub-headline */}
         <Reveal delay={180}>
           <p className="text-lg md:text-xl mb-10 max-w-xl" style={{ color:"rgba(var(--fg, 255,255,255),0.62)", lineHeight:1.65 }}>
-            Unggah diktat atau rekaman kuliahmu, AI Partner mengubahnya jadi ringkasan, talkhis, flashcard, kuis, dan i'rab,
-            sampai latihan ujian lisan. Lahir dari Al-Azhar, untuk pelajar ilmu syar'i di mana pun.
+            Maddah numpuk, diktat Arab tebal, waktu mepet, dan bingung mulai dari mana? Talqeeh menyusun rencana belajar harian
+            sampai hari H, menunjukkan bab yang paling sering keluar, lalu menilai jawabanmu seperti duktur.
           </p>
         </Reveal>
 
         {/* CTA */}
         <Reveal delay={240}>
           <div className="flex flex-col sm:flex-row gap-3 items-center justify-center mb-5 w-full sm:w-auto px-4 sm:px-0">
-            {/* HP: satu tombol utama (Lihat Paket) di atas; di layar lebar tetap urutan semula */}
-            <div className="w-full sm:hidden">
-              <button onClick={() => { document.getElementById("paket")?.scrollIntoView({ behavior: "smooth" }); }}
-                className="btn-hero-gold w-full" style={{ justifyContent: "center" }}>
-                Lihat Paket <Icon name="arrowRight" className="w-4 h-4"/>
-              </button>
-            </div>
-            <button
-              onClick={() => navigate("/battle")}
-              className="btn-hero-dark w-full sm:w-auto flex items-center gap-2"
-              style={{ justifyContent: "center" }}
-            >
-              <Icon name="gamepad" className="w-4 h-4"/>
-              <span>Coba Arena Imtihan</span>
+            {/* StoryBrand: ajakan transisi (rencana gratis) + ajakan langsung (paket). */}
+            <button onClick={() => { window.logFunnel?.('imtihan', 'landing_cta'); navigate("/mode-imtihan"); }}
+              className="btn-hero-gold w-full sm:w-auto" style={{ justifyContent: "center" }} data-hero-plan>
+              Susun rencana imtihanku · gratis <Icon name="arrowRight" className="w-4 h-4"/>
             </button>
-            <button
-              onClick={() => navigate("/sample/nahwu")}
-              className="btn-hero-dark w-full sm:w-auto"
-              style={{ justifyContent: "center" }}
-            >
-              Sample Prompt Nahwu →
+            <button onClick={() => { document.getElementById("paket")?.scrollIntoView({ behavior: "smooth" }); }}
+              className="btn-hero-dark w-full sm:w-auto" style={{ justifyContent: "center" }} data-hero-paket>
+              Lihat Paket Imtihan
             </button>
-            <div className="hidden sm:block">
-              <button onClick={() => { document.getElementById("paket")?.scrollIntoView({ behavior: "smooth" }); }} className="btn-hero-dark" style={{justifyContent:"center"}}>
-                Lihat Paket
-              </button>
-            </div>
           </div>
         </Reveal>
 
@@ -369,6 +350,72 @@ const LandingHero = ({ onOpenLogin, onOpenJoin }) => (
     </div>
   </section>
 );
+
+/* ══════════════════════════════════════════════════════════════
+   1b. RENCANA 3 LANGKAH & DUA SKENARIO (StoryBrand: kamu pahlawannya, Talqeeh pemandunya)
+   ══════════════════════════════════════════════════════════════ */
+const StoryPlanSection = () => {
+  const steps = [
+    ['calendar', 'Masukkan jadwal imtihanmu', 'Foto jadwal dari kampus, atau pakai jadwal angkatanmu yang sudah diunggah teman. Pilih mau persiapan 1 bulan, 2 minggu, atau 1 minggu.'],
+    ['list', 'Kerjakan tugas harian', 'Tiap maddah dapat giliran: bab yang paling sering keluar dulu, pahami lewat talkhis, hafalkan dengan flashcard, uji diri dengan kuis.'],
+    ['pen', 'Latihan seperti ujian asli', 'Simulasi tahriri dan syafawi dari soal tahun-tahun lalu, dinilai seperti duktur, lengkap dengan jawaban ideal dan koreksi bahasa Arab.'],
+  ];
+  return (
+    <section className="section pt-4" data-story>
+      <div className="container-x max-w-5xl">
+        <Reveal className="text-center mb-10">
+          <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-3 inline-flex items-center gap-2"><span className="w-6 h-px bg-gold-500/70"/>CARANYA<span className="w-6 h-px bg-gold-500/70"/></div>
+          <h2 className="font-display text-4xl md:text-5xl font-semibold text-ink leading-[1.1]">Tiga langkah menuju hari H</h2>
+          <p className="text-ink-muted mt-3 max-w-2xl mx-auto">Kamu yang belajar, Talqeeh yang menyusun jalannya. Tidak ada maddah yang tertinggal, tidak ada malam kebut semalam.</p>
+        </Reveal>
+        <div className="grid md:grid-cols-3 gap-4">
+          {steps.map(([icon, t, d], i) => (
+            <Reveal key={t} delay={i * 80}>
+              <div className="card-glass p-6 h-full">
+                <div className="flex items-center gap-3">
+                  <span className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-gold-200" style={{ background: 'rgba(201,168,106,0.16)', border: '1px solid rgba(201,168,106,0.4)' }}>{i + 1}</span>
+                  <Icon name={icon} className="w-5 h-5 text-emerald-300"/>
+                </div>
+                <h3 className="text-lg font-semibold text-ink mt-4">{t}</h3>
+                <p className="text-sm text-ink-muted mt-1.5 leading-relaxed">{d}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+
+        <Reveal className="mt-12">
+          <h3 className="font-display text-2xl md:text-3xl font-semibold text-ink text-center">Bayangkan dua minggu sebelum imtihan</h3>
+        </Reveal>
+        <div className="grid md:grid-cols-2 gap-4 mt-6">
+          <Reveal>
+            <div className="rounded-2xl p-6 h-full" style={{ border: '1px solid rgba(248,113,113,0.3)', background: 'rgba(248,113,113,0.05)' }}>
+              <div className="text-xs uppercase tracking-wider text-rose-300 font-semibold">Tanpa rencana</div>
+              <ul className="mt-3 space-y-2 text-sm text-ink-muted">
+                {['Satu maddah dikebut berhari-hari, sisanya "nanti"', 'Baca diktat berulang, tapi belum pernah menguji diri', 'Tidak tahu bab mana yang biasanya ditanyakan', 'Malam sebelum ujian begadang, masuk ruangan dengan panik'].map(x => (
+                  <li key={x} className="flex gap-2"><span className="text-rose-300">✕</span>{x}</li>
+                ))}
+              </ul>
+            </div>
+          </Reveal>
+          <Reveal delay={80}>
+            <div className="rounded-2xl p-6 h-full" style={{ border: '1px solid rgba(62,207,142,0.35)', background: 'rgba(62,207,142,0.06)' }}>
+              <div className="text-xs uppercase tracking-wider text-emerald-300 font-semibold">Dengan Talqeeh</div>
+              <ul className="mt-3 space-y-2 text-sm text-ink">
+                {['Semua maddah kebagian giliran tiap hari sampai hari H', 'Bab yang paling sering keluar sudah dipahami dan dilatih', 'Jawaban tahriri & syafawi sudah pernah dinilai dan diperbaiki', "H-1 cukup muraja'ah ringan, lalu tidur cukup"].map(x => (
+                  <li key={x} className="flex gap-2"><span className="text-emerald-300">✓</span>{x}</li>
+                ))}
+              </ul>
+            </div>
+          </Reveal>
+        </div>
+        <Reveal className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
+          <button onClick={() => { window.logFunnel?.('imtihan', 'landing_cta'); navigate('/mode-imtihan'); }} className="btn-hero-gold" style={{ justifyContent: 'center' }} data-story-plan>Susun rencana imtihanku · gratis</button>
+          <button onClick={() => document.getElementById('paket')?.scrollIntoView({ behavior: 'smooth' })} className="btn-hero-dark" style={{ justifyContent: 'center' }}>Lihat Paket Imtihan</button>
+        </Reveal>
+      </div>
+    </section>
+  );
+};
 
 /* ══════════════════════════════════════════════════════════════
    2. SAMPLE MADDAH
@@ -1932,6 +1979,7 @@ const LandingPage = ({ onOpenLogin, onOpenJoin }) => (
     <StyleInject/>
     <WorkshopBanner/>
     <LandingHero onOpenLogin={onOpenLogin} onOpenJoin={onOpenJoin}/>
+    <StoryPlanSection/>
     <MawarisSection/>
     <ReferenceLibrarySection/>
     <LiveCaptionSection onOpenJoin={onOpenJoin}/>
