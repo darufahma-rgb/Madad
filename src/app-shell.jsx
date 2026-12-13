@@ -40,6 +40,8 @@ const navGroups = (profile) => [
   { label: 'Latihan', items: [
     // Workshop "Menuju Imtihan": hilang sendiri saat pendaftaran ditutup (7 Des 2026, 14.00 Kairo).
     ...(Date.now() < Date.parse('2026-12-07T12:00:00Z') ? [{ to: '/event', label: 'Workshop Imtihan', icon: 'sparkles' }] : []),
+    // Jadwal imtihan → rencana belajar harian sampai hari H (pages/mode-imtihan.jsx).
+    { to: '/mode-imtihan',    label: 'Mode Imtihan',   icon: 'calendar' },
     { to: '/ilmi-index',      label: 'Ilmi Index',     icon: 'list' },
     { to: '/battle',          label: 'Arena Imtihan', icon: 'gamepad' },
     { to: '/syafawi',         label: 'Latihan Syafawi', icon: 'mic' },
