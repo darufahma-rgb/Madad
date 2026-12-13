@@ -1,8 +1,0 @@
-# Header untuk Cloudflare Pages (sama dengan "headers" di vercel.json).
-/sw.js
-  Cache-Control: no-cache, no-store, must-revalidate
-  Service-Worker-Allowed: /
-
-/manifest.webmanifest
-  Content-Type: application/manifest+json
-  Cache-Control: no-cache
