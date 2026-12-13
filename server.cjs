@@ -2,7 +2,13 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const PORT = 5000;
+const crypto = require('crypto');
+// Render (dan host lain) memberi port lewat env PORT; Replit tetap 5000.
+const PORT = Number(process.env.PORT) || 5000;
+const API_DIR = path.join(__dirname, 'api');
+// Rahasia bersama dengan proxy Cloudflare Pages. Bila di-set, /api hanya menerima permintaan dari proxy itu,
+// dan IP/host asli pengunjung diambil dari header yang dipasang proxy (dipakai batas daftar per IP & link bayar).
+const PROXY_SECRET = process.env.PROXY_SECRET || '';
 const ROOT = path.join(__dirname, 'dist');
 
 const MIME = {
@@ -22,11 +28,6 @@ const MIME = {
   '.ttf': 'font/ttf',
 };
 
-const readBody = (req) => new Promise((resolve) => {
-  let d = '';
-  req.on('data', c => d += c);
-  req.on('end', () => resolve(d));
-});
 
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -59,6 +60,7 @@ const addSecurityHeaders = (res) => {
 };
 
 const json = (res, status, body) => {
+  if (res.headersSent) { try { res.end(); } catch {} return; }
   res.writeHead(status, {
     'Content-Type': 'application/json',
     'X-Content-Type-Options': 'nosniff',
@@ -67,40 +69,112 @@ const json = (res, status, body) => {
   res.end(JSON.stringify(body));
 };
 
+const readBody = (req) => new Promise((resolve, reject) => {
+  const chunks = [];
+  req.on('data', c => chunks.push(c));
+  req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+  req.on('error', reject);
+});
+
 const parseQuery = (url) => {
   const idx = url.indexOf('?');
   if (idx === -1) return {};
   return Object.fromEntries(new URLSearchParams(url.slice(idx + 1)));
 };
 
-const callApiHandler = async (handlerPath, req, res, rawBody) => {
-  const absPath = path.resolve(__dirname, handlerPath);
-  const mod = await import(`file://${absPath}`);
+// Semua file api/*.js otomatis jadi /api/<nama>, sama seperti di Vercel.
+const API_ROUTES = new Set(
+  fs.readdirSync(API_DIR).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3))
+);
+
+// Link khusus yang di Vercel di-rewrite ke /api/login (lihat vercel.json).
+const PAGE_REWRITES = {
+  ajak:   ['mitra-page', 's'],
+  kupon:  ['kupon-page', 'k'],
+  jadwal: ['jadwal-page', 'c'],
+};
+const rewritePageUrl = (url) => {
+  const m = url.split('?')[0].match(/^\/(ajak|kupon|jadwal)\/([^/]+)\/?$/);
+  if (!m) return null;
+  const [action, key] = PAGE_REWRITES[m[1]];
+  let value = m[2];
+  try { value = decodeURIComponent(value); } catch {}
+  return `/api/login?action=${action}&${key}=${encodeURIComponent(value)}`;
+};
+
+const sameSecret = (given) => {
+  const a = Buffer.from(String(given || ''));
+  const b = Buffer.from(PROXY_SECRET);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+};
+
+// Pengganti helper Vercel (res.status/json/send/redirect) di atas response Node asli,
+// jadi streaming (res.write / flushHeaders) tetap jalan.
+const enhanceRes = (res) => {
+  res.status = (code) => { res.statusCode = code; return res; };
+  res.json = (body) => {
+    if (!res.getHeader('Content-Type')) res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.end(JSON.stringify(body));
+    return res;
+  };
+  res.send = (body) => {
+    if (body !== null && typeof body === 'object' && !Buffer.isBuffer(body)) return res.json(body);
+    res.end(body == null ? '' : body);
+    return res;
+  };
+  res.redirect = (a, b) => {
+    const [code, location] = typeof a === 'number' ? [a, b] : [307, a];
+    res.statusCode = code;
+    res.setHeader('Location', location);
+    res.end();
+    return res;
+  };
+  return res;
+};
+
+const callApiHandler = async (name, req, res, rawBody) => {
+  const mod = await import(`file://${path.join(API_DIR, name + '.js')}`);
   const handler = mod.default || mod;
   let parsedBody = {};
   try { parsedBody = JSON.parse(rawBody || '{}'); } catch {}
+  // Body sudah dibaca; handler yang membaca req.on('data') mendapat isi yang sama.
   const wrappedReq = Object.assign(Object.create(req), {
-    method: req.method, headers: req.headers, _rawBody: rawBody,
+    method: req.method, headers: req.headers, url: req.url, socket: req.socket, _rawBody: rawBody,
     body: parsedBody,
     query: parseQuery(req.url),
     on(event, cb) {
-      if (event === 'data') { cb(rawBody); return this; }
+      if (event === 'data') { if (rawBody) cb(rawBody); return this; }
       if (event === 'end')  { cb();        return this; }
       return req.on(event, cb);
     },
-    status() { return this; },
   });
-  const wrappedRes = {
-    _status: 200, _headers: {},
-    status(code) { this._status = code; return this; },
-    setHeader(k, v) { this._headers[k] = v; return this; },
-    json(body) { json(res, this._status, body); },
-    end(body) { res.writeHead(this._status, this._headers); res.end(body || ''); },
-  };
-  await handler(wrappedReq, wrappedRes);
+  await handler(wrappedReq, enhanceRes(res));
 };
 
-http.createServer(async (req, res) => {
+const handleApi = async (name, urlPath, req, res) => {
+  if (PROXY_SECRET && urlPath !== '/api/health') {
+    if (!sameSecret(req.headers['x-proxy-secret'])) { json(res, 403, { ok: false, error: 'Forbidden' }); return; }
+    const clientIp = String(req.headers['x-talqeeh-client-ip'] || '').trim();
+    if (clientIp) { req.headers['x-real-ip'] = clientIp; req.headers['x-forwarded-for'] = clientIp; }
+    const host = String(req.headers['x-talqeeh-host'] || '').trim();
+    if (host) req.headers['x-forwarded-host'] = host;
+  }
+  // Header proxy tidak boleh ikut ke handler (mayar-webhook meneruskan header ke URL lain).
+  delete req.headers['x-proxy-secret'];
+  delete req.headers['x-talqeeh-client-ip'];
+  delete req.headers['x-talqeeh-host'];
+  try {
+    const rawBody = (req.method === 'GET' || req.method === 'HEAD') ? '' : await readBody(req);
+    await callApiHandler(name, req, res, rawBody);
+  } catch (err) {
+    console.error(`[${name}] Error:`, err && err.message);
+    json(res, 500, { ok: false, error: err && err.message });
+  }
+};
+
+const server = http.createServer(async (req, res) => {
+  const rewritten = rewritePageUrl(req.url);
+  if (rewritten) req.url = rewritten;
   let urlPath = req.url.split('?')[0];
 
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -111,132 +185,18 @@ http.createServer(async (req, res) => {
     return;
   }
 
-  // ── /api/config ──────────────────────────────────────────────────────
-  if (urlPath === '/api/config' && req.method === 'GET') {
-    try {
-      await callApiHandler('./api/config.js', req, res, '');
-    } catch (err) {
-      console.error('[config] Error:', err.message);
-      json(res, 500, { ok: false, error: err.message });
-    }
+  // ── /api/<nama> → api/<nama>.js ───────────────────────────────────────
+  const apiMatch = urlPath.match(/^\/api\/([a-z0-9-]+)(?:\.js)?\/?$/i);
+  if (apiMatch && API_ROUTES.has(apiMatch[1])) {
+    await handleApi(apiMatch[1], urlPath, req, res);
+    return;
+  }
+  if (urlPath.startsWith('/api/')) {
+    json(res, 404, { ok: false, error: 'Not found' });
     return;
   }
 
-  // ── /api/health ───────────────────────────────────────────────────────
-  if (urlPath === '/api/health' && req.method === 'GET') {
-    json(res, 200, { ok: true, supabase: true });
-    return;
-  }
-
-  // ── /api/login ────────────────────────────────────────────────────────
-  if (urlPath === '/api/login') {
-    try {
-      const rawBody = await readBody(req);
-      await callApiHandler('./api/login.js', req, res, rawBody);
-    } catch (err) {
-      console.error('[login] Error:', err.message);
-      json(res, 500, { ok: false, error: err.message });
-    }
-    return;
-  }
-
-  // ── /api/admin-auth ───────────────────────────────────────────────────
-  if (urlPath === '/api/admin-auth') {
-    try {
-      const rawBody = await readBody(req);
-      await callApiHandler('./api/admin-auth.js', req, res, rawBody);
-    } catch (err) {
-      console.error('[admin-auth] Error:', err.message);
-      json(res, 500, { ok: false, error: err.message });
-    }
-    return;
-  }
-
-  // ── /api/admin-members ────────────────────────────────────────────────
-  if (urlPath === '/api/admin-members') {
-    try {
-      const rawBody = await readBody(req);
-      await callApiHandler('./api/admin-members.js', req, res, rawBody);
-    } catch (err) {
-      console.error('[admin-members] Error:', err.message);
-      json(res, 500, { ok: false, error: err.message });
-    }
-    return;
-  }
-
-  // ── /api/send-wa ─────────────────────────────────────────────────────
-  if (urlPath === '/api/send-wa') {
-    try {
-      const rawBody = await readBody(req);
-      await callApiHandler('./api/send-wa.js', req, res, rawBody);
-    } catch (err) {
-      console.error('[send-wa] Error:', err.message);
-      json(res, 500, { ok: false, error: err.message });
-    }
-    return;
-  }
-
-  // ── /api/bank-soal (submit, approve, update-jawaban, foto) ───────────
-  if (urlPath === '/api/bank-soal') {
-    try {
-      const rawBody = await readBody(req);
-      await callApiHandler('./api/bank-soal.js', req, res, rawBody);
-    } catch (err) {
-      console.error('[bank-soal] Error:', err.message);
-      json(res, 500, { ok: false, error: err.message });
-    }
-    return;
-  }
-
-  // ── /api/parse (soal OCR, talkhisan) ──────────────────────────────────
-  if (urlPath === '/api/parse') {
-    try {
-      const rawBody = await readBody(req);
-      await callApiHandler('./api/parse.js', req, res, rawBody);
-    } catch (err) {
-      console.error('[parse] Error:', err.message);
-      json(res, 500, { ok: false, error: err.message });
-    }
-    return;
-  }
-
-  // ── /api/admin-bank-soal ──────────────────────────────────────────────
-  if (urlPath === '/api/admin-bank-soal') {
-    try {
-      const rawBody = await readBody(req);
-      await callApiHandler('./api/admin-bank-soal.js', req, res, rawBody);
-    } catch (err) {
-      console.error('[admin-bank-soal] Error:', err.message);
-      json(res, 500, { ok: false, error: err.message });
-    }
-    return;
-  }
-
-  // ── /api/mayar-webhook (AI add-on subscription events) ────────────────
-  if (urlPath === '/api/mayar-webhook') {
-    try {
-      const rawBody = await readBody(req);
-      await callApiHandler('./api/mayar-webhook.js', req, res, rawBody);
-    } catch (err) {
-      console.error('[mayar-webhook] Error:', err.message);
-      json(res, 500, { ok: false, error: err.message });
-    }
-    return;
-  }
-
-  // ── /api/ai-partner (AI study partner + subscription status/admin) ─────
-  if (urlPath === '/api/ai-partner') {
-    try {
-      const rawBody = await readBody(req);
-      await callApiHandler('./api/ai-partner.js', req, res, rawBody);
-    } catch (err) {
-      console.error('[ai-partner] Error:', err.message);
-      json(res, 500, { ok: false, error: err.message });
-    }
-    return;
-  }
-
-  // ── Static files ──────────────────────────────────────────────────────
+  // ── Static files (Replit; di Render & Cloudflare tampilan dilayani Cloudflare Pages) ──
   if (urlPath === '/') urlPath = '/index.html';
 
   const filePath = path.join(ROOT, urlPath);
@@ -270,6 +230,10 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': getCacheHeader(ext) });
     res.end(data);
   });
-}).listen(PORT, '0.0.0.0', () => {
+});
+
+// Panggilan AI bisa lama (Vercel memberi sampai 60 detik); jangan diputus duluan oleh Node.
+server.requestTimeout = 0;
+server.listen(PORT, '0.0.0.0', () => {
   console.log(`Talqee server running on port ${PORT}`);
 });
