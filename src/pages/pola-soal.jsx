@@ -6,20 +6,26 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import TahririSim from './tahriri-sim.jsx';
 import { bankQuestions, bankMaddahs } from '../tahriri-utils.js';
-import { patternStats, typeLabel } from '../soal-pattern.js';
+import { patternStats, typeLabel, withMatch, missingHot } from '../soal-pattern.js';
 
 const FREE_TOPICS = 3;
 const AR = { fontFamily: '"Noto Naskh Arabic", "Amiri", serif' };
 const selectCls = 'w-full rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2.5 text-sm text-ink';
 
-const loadMaddahs = async () => {
+let bankCache = null;
+const loadBank = () => (bankCache ||= (async () => {
   const cfg = await fetch('/api/config').then(r => r.json());
-  const r = await fetch(`${cfg.supabaseUrl}/rest/v1/bank_soal?status=eq.approved&select=id,maddah_nama,tahun,soal&order=approved_at.desc&limit=600`,
+  const r = await fetch(`${cfg.supabaseUrl}/rest/v1/bank_soal?status=eq.approved&select=id,maddah_id,maddah_nama,tahun,soal&order=approved_at.desc&limit=600`,
     { headers: { apikey: cfg.supabaseAnonKey, Authorization: `Bearer ${cfg.supabaseAnonKey}` } });
   const rows = await r.json();
   if (!Array.isArray(rows)) throw new Error('bad');
-  return bankMaddahs(bankQuestions(rows)).filter(m => m.count >= 3);
-};
+  const list = bankMaddahs(bankQuestions(rows)).filter(m => m.count >= 3);
+  // maddah_id katalog Talqeeh → nama mata kuliah di Bank Soal (untuk memilih otomatis di halaman materi).
+  const byId = {};
+  for (const row of rows) if (row.maddah_id && row.maddah_nama && !byId[row.maddah_id] && list.some(m => m.maddah === row.maddah_nama)) byId[row.maddah_id] = row.maddah_nama;
+  return { list, byId };
+})().catch(e => { bankCache = null; throw e; }));
+const loadMaddahs = () => loadBank().then(b => b.list);
 
 const askSoal = (q) => {
   const text = window.buildJawabanPrompt
@@ -209,5 +215,169 @@ const PolaSoalPage = () => {
   );
 };
 
-Object.assign(window, { PolaSoalPage });
+/* ── Tab "Pola Soal" di halaman materi AI Partner (tahap Uji): pola Bank Soal × materi yang diunggah ──
+   Tiap topik yang sering keluar diberi status: ada di materimu / sebagian / belum ada, beserta letaknya.
+   Urutan = prioritas belajar (paling sering keluar dulu). Pencocokan disimpan di progress.pola materi. */
+const STATUS = {
+  ada:      { label: '✓ Ada di materimu', cls: 'border-emerald-400/40 bg-emerald-500/12 text-emerald-200' },
+  sebagian: { label: '◐ Baru sebagian', cls: 'border-amber-400/40 bg-amber-500/12 text-amber-200' },
+  tidak:    { label: '⚠ Belum ada di materimu', cls: 'border-rose-400/40 bg-rose-500/12 text-rose-200' },
+};
+
+const PriorityRow = ({ t, rank, years, onPractice, onTutor }) => {
+  const [open, setOpen] = useState(false);
+  const st = STATUS[t.match.status] || STATUS.tidak;
+  return (
+    <div className={`rounded-2xl border p-4 ${t.hot ? 'border-gold-500/35 bg-gold-500/[0.04]' : 'border-white/10 bg-white/[0.03]'}`} data-prio={rank}>
+      <div className="flex items-start gap-3">
+        <span className={`w-7 h-7 shrink-0 rounded-lg flex items-center justify-center text-[13px] font-bold tabular-nums ${t.hot ? 'bg-gold-500/20 text-gold-200' : 'bg-white/5 text-ink-muted'}`}>{rank}</span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="text-[15px] font-semibold text-ink">{t.name}</span>
+            {t.hot && <span className="text-[10px] font-semibold uppercase tracking-wider rounded-full px-2 py-0.5 bg-rose-500/15 text-rose-300 border border-rose-400/30">🔥 Sering keluar</span>}
+          </div>
+          {t.name_ar && <div className="text-[14px] text-gold-200/90 mt-0.5" dir="rtl" style={AR}>{t.name_ar}</div>}
+          <div className="text-[12px] text-ink-soft mt-1">keluar di <b className="text-ink">{t.yearCount} dari {years.length} tahun</b> · {t.count} soal · paling sering: {typeLabel(t.mainType).toLowerCase()}</div>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span className={`text-[11.5px] font-medium rounded-full border px-2.5 py-0.5 ${st.cls}`} data-prio-status={t.match.status}>{st.label}</span>
+            {t.match.where && <span className="text-[12.5px] text-ink-muted min-w-0"><bdi dir="auto" style={AR}>{t.match.where}</bdi></span>}
+          </div>
+          {t.match.status === 'tidak' && <p className="text-[12px] text-rose-200/80 mt-1.5 leading-relaxed">Topik ini belum ketemu di materi ini. Cek apakah ada di muqarrar/diktat bagian lain, atau tanya duktur.</p>}
+          <div className="flex flex-wrap gap-2 mt-3">
+            <button onClick={() => onPractice(t)} className="btn btn-primary text-[12.5px] px-3 py-1.5" data-prio-practice>✍️ Latihan tahriri</button>
+            {onTutor && <button onClick={() => onTutor(t)} className="btn btn-ghost text-[12.5px] px-3 py-1.5" data-prio-tutor>💬 Tanya tutor bab ini</button>}
+            <button onClick={() => setOpen(o => !o)} className="btn btn-ghost text-[12.5px] px-3 py-1.5" aria-expanded={open}>{open ? 'Tutup soal' : `Lihat ${t.count} soal`}</button>
+          </div>
+        </div>
+      </div>
+      {open && (
+        <div className="mt-3 space-y-2 md:pl-10">
+          {t.questions.map(q => (
+            <div key={q.key} className="rounded-xl border border-white/10 bg-black/20 p-3">
+              <div className="text-[11px] text-ink-soft">{[q.tahun, q.fashl].filter(Boolean).join(' · ')}</div>
+              <p className="text-[15px] leading-loose text-ink mt-1 whitespace-pre-line" dir="rtl" style={AR}>{q.soal_ar}</p>
+              {q.soal_id && <p className="text-[12.5px] text-ink-muted mt-1 whitespace-pre-line">{q.soal_id}</p>}
+              <button onClick={() => askSoal(q)} className="mt-2 text-[12.5px] font-medium text-emerald-300 hover:text-emerald-200">✨ Jawab di AI Partner</button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+const PolaMateriTab = ({ set, setSet, access, askTutor }) => {
+  const isPro = access?.tier === 'pro';
+  const [bank, setBank] = useState(null);
+  const [listErr, setListErr] = useState('');
+  const [maddah, setMaddah] = useState(set.progress?.pola?.maddah || '');
+  const [data, setData] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [since, setSince] = useState(0);
+  const [err, setErr] = useState(null);
+  const [practice, setPractice] = useState(null);
+
+  useEffect(() => {
+    loadBank().then(b => {
+      setBank(b);
+      setMaddah(m => (m && b.list.some(x => x.maddah === m)) ? m : (b.byId[set.maddah_id] || ''));
+    }).catch(() => { setBank({ list: [], byId: {} }); setListErr('Daftar mata kuliah Bank Soal belum bisa dimuat. Cek koneksi lalu buka lagi tab ini.'); });
+  }, []);
+
+  const run = async (m, refresh = false) => {
+    if (!m || !isPro) return;
+    setBusy(true); setErr(null); setData(null); setSince(Date.now());
+    // Dua langkah supaya masing-masing muat dalam batas waktu server: (1) pola maddah (langsung dari cache bila sudah ada),
+    // (2) pencocokan dengan materi ini.
+    const p = await window.aiCall('soal-pattern', { maddah: m });
+    const d = !p?.ok || p.data?.few ? p : await window.aiCall('soal-pattern', { op: 'match', maddah: m, set_id: set.id, ...(refresh ? { refresh: true } : {}) });
+    setBusy(false);
+    if (!d?.ok) { if (d?.error === 'upgrade') window.openAiUpgrade?.('pola_materi'); setErr(d || {}); return; }
+    setData(d.data);
+    if (d.data.match && d.data.pattern) setSet?.(x => ({ ...x, progress: { ...(x.progress || {}), pola: { maddah: m, sig: d.data.pattern.sig, match: d.data.match } } }));
+  };
+  useEffect(() => { if (bank && maddah) run(maddah); }, [maddah, bank]);
+
+  const stats = useMemo(() => (data?.pattern ? patternStats(data.pattern, data.questions || []) : null), [data]);
+  const rows = useMemo(() => (stats ? withMatch(stats.topics, data.match) : []), [stats]);
+  const missing = missingHot(rows);
+  const tally = (k) => rows.filter(r => r.match.status === k).length;
+  const onPractice = (t) => setPractice({ title: `${data.maddah} · ${t.name}`, questions: t.questions });
+  const onTutor = askTutor ? (t) => askTutor(`Jelaskan topik "${t.name}"${t.name_ar ? ` (${t.name_ar})` : ''} dari materi ini dengan fokus pada yang biasa ditanyakan di imtihan${t.note ? ` (${t.note})` : ''}. Sertakan ta'rif, pembagian, dan dalil pentingnya, lalu beri 2 contoh soal tahriri.`) : null;
+
+  if (!isPro) return (
+    <div className="rounded-2xl border border-gold-500/35 bg-gold-500/[0.06] p-5" data-pola-materi-locked>
+      <div className="text-xs uppercase tracking-[0.2em] text-gold-400">Pola Soal × materimu</div>
+      <h3 className="font-display text-xl font-semibold text-ink mt-1">Bab mana di materimu yang paling sering keluar?</h3>
+      <p className="text-sm text-ink-muted mt-2 leading-relaxed">Topik yang sering keluar di imtihan tahun-tahun lalu dicocokkan dengan materi ini: mana yang sudah ada, mana yang belum, lalu diurutkan jadi prioritas belajar. Khusus member AI Partner.</p>
+      <div className="flex flex-wrap gap-2 mt-4">
+        <button onClick={() => window.openAiUpgrade?.('pola_materi')} className="btn btn-primary text-sm px-4 py-2">Lihat paket</button>
+        <button onClick={() => window.navigate?.('/pola-soal')} className="btn btn-ghost text-sm px-4 py-2">Lihat Pola Soal Imtihan</button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div data-pola-materi>
+      <div className="text-xs uppercase tracking-[0.2em] text-gold-400">Pola Soal × materimu</div>
+      <h3 className="font-display text-xl md:text-2xl font-semibold text-ink mt-1">Prioritas belajar dari soal imtihan tahun lalu</h3>
+      <p className="text-sm text-ink-muted mt-1.5 leading-relaxed">Topik yang sering keluar dicocokkan dengan materi ini. Kerjakan dari nomor 1.</p>
+
+      <div className="mt-4 max-w-md">
+        <div className="text-xs uppercase tracking-wider text-ink-soft mb-2">Mata kuliah di Bank Soal</div>
+        {bank === null ? <p className="text-sm text-ink-muted">Memuat daftar mata kuliah…</p>
+          : listErr ? <p className="text-sm text-rose-300" role="alert">{listErr}</p>
+          : bank.list.length === 0 ? <p className="text-sm text-amber-200">Bank Soal belum punya cukup soal untuk dibaca polanya.</p>
+          : (
+            <select value={maddah} onChange={e => setMaddah(e.target.value)} className={selectCls} data-pola-materi-maddah>
+              <option value="">— Pilih mata kuliah materi ini —</option>
+              {bank.list.map(m => <option key={m.maddah} value={m.maddah}>{m.maddah} ({m.count} soal · {m.years.length} tahun)</option>)}
+            </select>
+          )}
+        {bank && !maddah && bank.list.length > 0 && <p className="text-[12px] text-ink-soft mt-2">Pilih mata kuliah yang sama dengan materi ini. Pilihanmu diingat untuk materi ini.</p>}
+      </div>
+
+      {busy && <div className="mt-5 max-w-xl">{window.AiProgress ? <window.AiProgress kind="pola" since={since} label="Mencocokkan pola soal dengan materimu…" eta={45}/> : <p className="text-sm text-ink-muted">Mencocokkan…</p>}</div>}
+
+      {err && !busy && err.error !== 'upgrade' && (
+        <div className="mt-5 rounded-2xl border border-rose-400/30 bg-rose-500/[0.07] p-4" role="alert">
+          <p className="text-sm text-rose-200">{err.message || err.error || 'Gagal mencocokkan pola soal.'}</p>
+          <button onClick={() => run(maddah)} className="btn btn-ghost text-sm px-4 py-2 mt-3">Coba lagi</button>
+        </div>
+      )}
+
+      {data?.few && !busy && <p className="mt-5 text-sm text-amber-200">Soal mata kuliah ini di Bank Soal masih terlalu sedikit untuk dibaca polanya.</p>}
+
+      {stats && !busy && (
+        <div className="mt-6 space-y-4">
+          <div className="grid grid-cols-3 gap-2" data-pola-tally>
+            {[['ada', 'ada di materimu', 'text-emerald-300'], ['sebagian', 'baru sebagian', 'text-amber-300'], ['tidak', 'belum ada', 'text-rose-300']].map(([k, l, c]) => (
+              <div key={k} className="rounded-xl border border-white/10 bg-white/[0.03] px-2 py-2.5 text-center">
+                <div className={`text-xl font-bold tabular-nums ${c}`}>{tally(k)}</div>
+                <div className="text-[11px] text-ink-soft">{l}</div>
+              </div>
+            ))}
+          </div>
+          {missing.length > 0 && (
+            <div className="rounded-2xl border border-rose-400/35 bg-rose-500/[0.07] p-4" data-pola-missing>
+              <div className="text-sm font-semibold text-rose-200">⚠ {missing.length} topik yang sering keluar belum ada di materi ini</div>
+              <p className="text-[12.5px] text-ink-muted mt-1 leading-relaxed">{missing.map(t => t.name).join(', ')}. Cari di bagian muqarrar lain dan unggah juga, atau pastikan ke duktur apakah masuk bahan imtihan.</p>
+            </div>
+          )}
+          <div className="space-y-2.5">
+            {rows.map((t, n) => <PriorityRow key={t.name} t={t} rank={n + 1} years={stats.years} onPractice={onPractice} onTutor={onTutor}/>)}
+          </div>
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <button onClick={() => run(maddah, true)} className="text-[12.5px] text-ink-muted underline hover:text-ink" data-pola-rematch>Cocokkan ulang</button>
+            <button onClick={() => window.navigate?.('/pola-soal')} className="text-[12.5px] text-gold-300 underline">Buka Pola Soal Imtihan lengkap</button>
+          </div>
+          <p className="text-[11px] text-ink-soft leading-relaxed border-t border-white/10 pt-3">Pola dari soal imtihan tahun-tahun lalu di Bank Soal, <b>bukan bocoran</b>. Status "ada/belum ada" dibaca AI dari materi ini dan bisa sesekali keliru; jumlah soal dan tahunnya dihitung dari soal asli.</p>
+        </div>
+      )}
+      {practice && <TahririSim preset={practice} onClose={() => setPractice(null)}/>}
+    </div>
+  );
+};
+
+Object.assign(window, { PolaSoalPage, PolaMateriTab });
 export default PolaSoalPage;

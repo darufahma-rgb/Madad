@@ -601,6 +601,8 @@ const SUB_TABS = {
              { id: 'glossary', label: 'Mufradat', icon: 'type', C: 'GlossaryTab' }],
   uji:      [{ id: 'quiz', label: 'Kuis', icon: 'target', C: 'QuizTab' },
              { id: 'essay', label: 'Latihan Tahriri', icon: 'pen', C: 'EssayTab', pro: true },
+             // Pola Soal × materi: topik yang sering keluar di imtihan dicocokkan dengan materi ini (pages/pola-soal.jsx).
+             { id: 'pola', label: 'Pola Soal', icon: 'chart', C: 'PolaMateriTab', pro: true },
              { id: 'battle', label: 'Arena Imtihan', icon: 'gamepad', C: 'BattleTab' }],
   tanya:    [{ id: 'tutor', label: 'Tutor & Syafawi', icon: 'messageSquare', C: 'TutorTab', pro: true }],
 };

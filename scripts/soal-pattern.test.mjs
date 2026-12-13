@@ -68,3 +68,27 @@ test('topik yang soalnya sudah hilang dari bank dibuang', () => {
   const s = patternStats(p, qs.slice(1));
   assert.ok(!s.topics.some(t => t.name === 'Hukum'));
 });
+
+import { withMatch, missingHot } from '../src/soal-pattern.js';
+import { cleanMatches } from '../api/_lib/ai-partner/soal-pattern.js';
+
+test('cleanMatches: id t1.., status asal jadi tidak, letak dikosongkan bila tidak ada', () => {
+  const m = cleanMatches({ matches: [
+    { id: 't1', status: 'ada', where: 'الباب الأول: الحكم' },
+    { id: 't2', status: 'mungkin', where: 'x' },
+    { id: 't9', status: 'ada' }, { id: 't1', status: 'tidak' },
+    { id: 't3', status: 'tidak', where: 'karangan' },
+  ] }, 3);
+  assert.deepEqual(m[0], { status: 'ada', where: 'الباب الأول: الحكم' });
+  assert.deepEqual(m[1], { status: 'tidak', where: '' });
+  assert.deepEqual(m[2], { status: 'tidak', where: '' });
+  assert.equal(Object.keys(m).length, 3);
+});
+
+test('withMatch & missingHot', () => {
+  const p = buildPattern(qs, { topics: [{ name: 'Hukum', ids: ['q1', 'q3'] }, { name: 'Qiyas', ids: ['q5'] }] });
+  const rows = withMatch(patternStats(p, qs).topics, { Hukum: { status: 'tidak', where: '' }, Qiyas: { status: 'ada', where: 'القياس' } });
+  assert.deepEqual(rows.map(r => r.name), ['Hukum', 'Qiyas']);
+  assert.equal(rows[1].match.where, 'القياس');
+  assert.deepEqual(missingHot(rows).map(r => r.name), ['Hukum']);
+});

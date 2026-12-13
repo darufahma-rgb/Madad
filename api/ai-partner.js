@@ -33,7 +33,7 @@ import { handleMaterialDonation, manageMaterialSubmissions, findSharedTalkhis } 
 const COST_KIND = {
   ocr: 'ocr', transcribe: 'transcribe', speak: 'transcribe', 'live-caption': 'live', 'live-hear': 'live', 'live-translate': 'live', 'live-talkhis': 'generate', generate: 'generate', analyze: 'analyze', grade: 'grade',
   chat: 'chat', 'syafawi-report': 'chat', 'tahriri-report': 'grade', 'grade-soal': 'grade', 'prompt-chat': 'prompt', talkhis: 'talkhis', 'battle-story': 'battle_story', 'battle-quiz': 'battle_quiz', 'battle-halaqah': 'battle_halaqah',
-  ilmi: 'ilmi',
+  ilmi: 'ilmi', 'soal-pattern': 'generate',
 };
 import { handlePromptFeedback, handlePromptQualityAdmin } from './_lib/prompt-quality.js';
 import { getMonthlyLimits, cachedMonthlyLimits, getQuotaOverride, getLiveDailyLimit, cachedLiveDailyLimit, DEFAULT_LIVE_DAILY } from './_lib/ai-partner/limits.js';
@@ -2027,7 +2027,7 @@ export default async function handler(req, res) {
     if (ctx.tier !== 'pro' && /^battle-(story|quiz|halaqah)$/.test(action) && (await tokensOn())) {
       return upgradeRequired(res, 'battle_tokens', 'Fitur AI di Arena Imtihan memakai token. Isi token dulu di paket Talqeeh, lalu coba lagi.');
     }
-    const aiOps = { talkhis: ['map', 'write', 'exercise', 'translate', 'check'], ilmi: ['start', 'chunk', 'finalize', 'ask'] }[action];
+    const aiOps = { talkhis: ['map', 'write', 'exercise', 'translate', 'check'], ilmi: ['start', 'chunk', 'finalize', 'ask'], 'soal-pattern': ['match'] }[action];
     if (metered && COST_KIND[action] && (!aiOps || aiOps.includes(String(body.op || '')))) {
       ctx.tokens = access.tokens || await tokenState(ctx.code);
       if (!ctx.tokens) return quotaExceeded(res, COST_KIND[action], 'unavailable', ctx);
@@ -2064,7 +2064,7 @@ export default async function handler(req, res) {
       case 'syafawi-report': return await handleSyafawiReport(ctx, body, res);
       case 'tahriri-report': return await handleTahririReport(ctx, body, res);
       case 'grade-soal':    return await handleGradeSoal(ctx, body, res);
-      case 'soal-pattern':  return await handleSoalPattern(ctx, body, res);
+      case 'soal-pattern':  return await handleSoalPattern(ctx, body, res, { getOwnedSet, updateSet, sample: (t) => (t.length > SINGLE_PASS_CHARS ? spreadSample(t, SINGLE_PASS_CHARS) : t) });
       case 'speak':         return await handleSpeak(ctx, body, res);
       case 'clear-chat':    return await handleClearChat(ctx, body, res);
       case 'prompt-chat':   return await handlePromptChat(ctx, body, res);
