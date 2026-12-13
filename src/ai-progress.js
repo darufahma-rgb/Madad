@@ -14,6 +14,7 @@ export const AI_PROGRESS = {
   duktur:     { eta: 12, stages: ['Membaca jawabanmu', 'Menilai & memilih soal'] },
   transcribe: { eta: 10, stages: ['Mendengarkan rekamanmu', 'Mengubah jadi teks'] },
   report:     { eta: 30, stages: ['Membaca semua jawabanmu', 'Menilai tiap aspek', 'Menyusun laporan'] },
+  pola:       { eta: 35, stages: ['Membaca soal imtihan tahun-tahun lalu', 'Mengelompokkan per bab', 'Menghitung frekuensi'] },
   generic:    { eta: 30, stages: ['Membaca materimu', 'Menyusun hasil', 'Merapikan hasil'] },
 };
 // "20–40 detik" → 40 (batas atas); angka → angka.

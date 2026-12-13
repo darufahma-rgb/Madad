@@ -106,6 +106,7 @@ import './pages/event-testimonial.jsx';
 import './pages/challenge.jsx';
 import './pages/syafawi-hub.jsx';
 import './pages/tahriri-hub.jsx';
+import './pages/pola-soal.jsx';
 import './pages/program30.jsx';
 
 // App shell — terakhir
