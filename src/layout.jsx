@@ -1190,7 +1190,7 @@ const WelcomeOfferPopup = () => {
   return <RunningOfferPopup offer={offer} profile={profile} path={path}/>;
 };
 
-/* Promo Akhir Tahun (promo kilat 5 menit, api/_lib/offer.js FLASH_OFFER). Hitung mundur dimulai di server saat pop-up ini
+/* Promo Akhir Tahun (promo kilat 1 jam, api/_lib/offer.js FLASH_OFFER). Hitung mundur dimulai di server saat pop-up ini
    tampil pertama kali, sekali per akun; memuat ulang halaman tidak mengulang waktunya. Membandingkan langsung dengan
    Paket Imtihan harga normal. */
 const FlashOfferPopup = ({ offer, info, profile, path }) => {
@@ -1256,7 +1256,7 @@ const FlashOfferPopup = ({ offer, info, profile, path }) => {
         <div className={`mt-3 rounded-2xl border py-2.5 ${clockLeft < 60e3 ? 'border-rose-400/60 bg-rose-500/15' : 'border-rose-400/30 bg-black/30'}`}>
           <div className="text-[10px] uppercase tracking-wider text-rose-200 mb-0.5">Promo hangus dalam</div>
           <OfferClock endsAt={offer.endsAt} className="text-5xl font-bold text-rose-100"/>
-          <div className="text-[10.5px] text-ink-soft mt-0.5">menit : detik · sekali seumur akun</div>
+          <div className="text-[10.5px] text-ink-soft mt-0.5">berlaku 1 jam · sekali seumur akun</div>
         </div>
         <div className="mt-4 rounded-2xl border border-white/10 overflow-hidden text-[12.5px]" data-flash-compare>
           <div className="grid grid-cols-[0.95fr_0.9fr_1.15fr] bg-white/[0.04] text-[10.5px] uppercase tracking-wider">

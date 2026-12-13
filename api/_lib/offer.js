@@ -19,7 +19,7 @@ export const WELCOME_OFFER = {
 /* Promo kilat untuk akun gratis yang belum pernah mendapatkannya: harga & token khusus berlaku FLASH_OFFER.minutes menit
    sejak pertama kali ditampilkan (members.offer_started_at, kolom penawaran otomatis lama dipakai ulang). Waktunya dicatat
    di server, jadi hitung mundurnya tidak bisa diulang dengan memuat ulang halaman, dan harganya ditagih apa adanya. */
-export const FLASH_OFFER = { name: 'Promo Akhir Tahun', price: 149000, normal: 199000, minutes: 5, tokens: 100000, refill: 20000, months: 2 };
+export const FLASH_OFFER = { name: 'Promo Akhir Tahun', price: 149000, normal: 199000, minutes: 60, tokens: 100000, refill: 20000, months: 2 };
 export const flashEndsAt = (startedAt) => Date.parse(startedAt) + FLASH_OFFER.minutes * 60e3;
 export const flashFields = () => ({ flash: true, name: FLASH_OFFER.name, normal: FLASH_OFFER.normal, tokens: FLASH_OFFER.tokens, refill: FLASH_OFFER.refill, months: FLASH_OFFER.months });
 
