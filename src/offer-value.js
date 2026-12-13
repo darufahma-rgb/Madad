@@ -1,0 +1,38 @@
+/* Tawaran Paket Imtihan ala "$100M Offers": tumpukan nilai dengan harga ASLI Talqeeh kalau dibeli terpisah
+   (Library + isi ulang token di katalog), dan Garansi Siap Imtihan. Tidak ada angka karangan: tiap baris memakai harga
+   produk yang memang dijual; kalau harganya tidak ada di katalog, baris itu tidak diberi harga. */
+
+// Harga token sebanyak n kalau dibeli lewat isi ulang: paket isi ulang yang jumlahnya persis sama, atau tarif isi ulang terdekat.
+export const tokenPrice = (n, addons = []) => {
+  const list = (addons || []).filter(a => a && a.tokens > 0 && a.price > 0);
+  if (!n || !list.length) return null;
+  const exact = list.find(a => a.tokens === n);
+  if (exact) return { price: exact.price, via: exact.name };
+  const near = [...list].sort((a, b) => Math.abs(a.tokens - n) - Math.abs(b.tokens - n))[0];
+  return { price: Math.round((near.price / near.tokens) * n / 1000) * 1000, via: near.name };
+};
+
+export const valueStack = ({ pack, addons, libraryPrice, price }) => {
+  const rows = [{ id: 'library', label: 'Library semua maddah + bank soal, selamanya', price: libraryPrice || null }];
+  if (pack?.tokens) { const t = tokenPrice(pack.tokens, addons); rows.push({ id: 'tokens', label: `${Number(pack.tokens).toLocaleString('id-ID')} token AI bulan ini`, price: t?.price || null, via: t?.via }); }
+  if (pack?.refill && (pack.months || 1) > 1) { const t = tokenPrice(pack.refill, addons); rows.push({ id: 'refill', label: `Bulan depan diisi ulang jadi ${Number(pack.refill).toLocaleString('id-ID')} token`, price: t?.price || null, via: t?.via }); }
+  const priced = rows.filter(r => r.price);
+  const separate = priced.length === rows.length ? priced.reduce((s, r) => s + r.price, 0) : null;
+  return { rows, separate, saving: separate && price && separate > price ? separate - price : null };
+};
+
+/* Garansi Siap Imtihan: selesaikan ≥80% tugas rencana Mode Imtihan sebelum imtihan terakhir; kalau tetap merasa tidak
+   terbantu, token sebanyak yang didapat saat membeli diberikan lagi. Klaim paling lambat 7 hari setelah imtihan terakhir. */
+export const GUARANTEE = { minPct: 80, claimDays: 7 };
+const addDaysIso = (iso, n) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+export const guaranteeStatus = (m, today) => {
+  if (!m?.tasks?.length || !m.exams?.length) return null;
+  const done = m.done || {};
+  // Tugas di hari imtihan/sesudahnya tidak ikut dihitung setelah imtihan berakhir; yang dihitung tugas sampai imtihan terakhir.
+  const last = [...m.exams].map(e => e.date).sort().at(-1);
+  const tasks = m.tasks.filter(t => t.date < last);
+  const pct = Math.round((tasks.filter(t => done[t.id]).length / Math.max(1, tasks.length)) * 100);
+  const deadline = addDaysIso(last, GUARANTEE.claimDays);
+  const ended = today >= last;
+  return { pct, met: pct >= GUARANTEE.minPct, ended, deadline, canClaim: ended && pct >= GUARANTEE.minPct && today <= deadline, expired: today > deadline };
+};

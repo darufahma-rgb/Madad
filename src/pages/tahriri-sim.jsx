@@ -8,6 +8,7 @@
    nilai & koreksi tiap soal, jawaban model/resmi, saran (action 'tahriri-report').
    Soal yang belum pernah dikerjakan / nilainya rendah / ditandai "masih bingung" diutamakan. Draf jawaban (satu ujian yang
    sedang berjalan) disimpan di perangkat supaya bisa dilanjutkan. */
+import { ShareScoreButton } from '../score-card.jsx';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { materialQuestion, recordTahriri } from '../study-progress.js';
@@ -35,7 +36,7 @@ const clearDraft = () => { try { localStorage.removeItem(DRAFT_KEY); } catch {} 
 const taqdirColor = (skor) => (skor >= 75 ? '#3ecf8e' : skor >= 50 ? '#e8c46a' : '#f87171');
 const bestOf = (attempts, index) => (attempts || []).filter(a => a.index === index).reduce((m, a) => Math.max(m, a.skor), -1);
 
-const TahririReport = ({ report, rows, onAgain, onClose, onAsk, onAskIdeal }) => {
+const TahririReport = ({ report, rows, onAgain, onClose, onAsk, onAskIdeal, title }) => {
   const [open, setOpen] = useState(0);
   const color = taqdirColor(report.skor);
   // Koreksi bahasa dari semua soal, tanpa duplikat.
@@ -57,6 +58,7 @@ const TahririReport = ({ report, rows, onAgain, onClose, onAsk, onAskIdeal }) =>
           </div>
         </div>
         {report.ringkasan && <p className="text-sm text-ink-muted mt-3 max-w-md mx-auto">{report.ringkasan}</p>}
+        <div className="mt-4 flex justify-center"><ShareScoreButton kind="tahriri" report={report} title={report.title || title} aspek={[['isi', 'Isi'], ['istilah', 'Istilah'], ['dalil', 'Dalil'], ['sistematika', 'Sistematika'], ['bahasa_arab', 'B. Arab']].map(([k, l]) => [l, report.aspek?.[k] ?? 0])}/></div>
         <div className="flex justify-center gap-2 mt-3 text-xs text-ink-soft flex-wrap">
           <span className="rounded-full border border-white/10 px-2.5 py-1">{report.answered} dari {report.questions} soal dijawab</span>
           {report.seconds > 0 && <span className="rounded-full border border-white/10 px-2.5 py-1">{mmss(report.seconds)} menit mengerjakan</span>}
@@ -556,7 +558,7 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
           )}
 
           {phase === 'report' && report && (
-            <TahririReport report={report} rows={rows} onAsk={onAsk ? (t) => { onClose(); onAsk(t); } : null} onAskIdeal={askIdeal}
+            <TahririReport title={sess?.ctxTitle} report={report} rows={rows} onAsk={onAsk ? (t) => { onClose(); onAsk(t); } : null} onAskIdeal={askIdeal}
               onAgain={() => { setReport(null); setRows([]); setSess(null); setShowResume(false); setPhase('setup'); }} onClose={onClose}/>
           )}
         </div>

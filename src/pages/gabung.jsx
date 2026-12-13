@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { claimPopup } from '../popup-gate.js';
 import { WhyAiPartner } from '../components/feature-guide.jsx';
+import { valueStack, GUARANTEE } from '../offer-value.js';
 /* Talqeeh — halaman Gabung: pilih Gratis / Library / Library + AI, bayar di Mayar, atau tukar PIN member lama */
 
 const JOIN_PLAN_KEY = 'talqeeh_join_plan';
@@ -595,7 +596,65 @@ const GabungPage = () => {
   const bestOffer    = [offer, affiliateOffer].filter(Boolean).sort((a, b) => a.price - b.price)[0] || null;
   const usePartner   = !!partner?.priceLive && (!bestOffer || partner.price <= bestOffer.price);
   const imtihan      = imtihanBundle(settings, usePartner ? { price: partner.price, endsAt: partner.endsAt, name: `Kelas ${partner.name}`, partner: true } : bestOffer);
-  // Promo kilat (Promo Akhir Tahun): tagihannya memakai token promo, jadi yang tampil juga token promo.
+  /* Tawaran Paket Imtihan ala "$100M Offers": hasil yang dijual, tumpukan nilai dengan harga asli kalau dibeli terpisah,
+   bonus yang memang termasuk, dan Garansi Siap Imtihan (token kembali). */
+const OfferStack = ({ pack, addons, price, onTake }) => {
+  const [terms, setTerms] = useState(false);
+  const v = valueStack({ pack, addons, libraryPrice: LIBRARY_PRICE_IDR, price });
+  const BONUS = ['Mode Imtihan: rencana harian tiap maddah sampai hari H', 'Pola Soal Imtihan semua maddah + cocokkan dengan materimu', 'Simulasi tahriri & syafawi yang dinilai seperti duktur', 'Jadwal imtihan angkatan & kartu nilai untuk dibagikan'];
+  return (
+    <div className="max-w-3xl mx-auto mb-6 rounded-3xl border border-gold-500/35 overflow-hidden" style={{ background: 'linear-gradient(160deg, rgba(201,168,106,0.12), rgba(16,185,129,0.05) 60%, rgba(11,14,12,0))' }} data-offer-stack>
+      <div className="p-5 md:p-6">
+        <div className="text-[11px] uppercase tracking-[0.2em] text-gold-300">Paket Imtihan</div>
+        <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink leading-tight mt-1">Siap semua maddah sebelum hari H</h2>
+        <p className="text-sm text-ink-muted mt-1.5">Bukan sekadar akses AI: rencana harian, latihan yang dinilai, dan bab yang paling sering keluar, dalam sekali bayar.</p>
+        <div className="mt-4 rounded-2xl border border-white/10 bg-black/25 divide-y divide-white/[0.06]">
+          {v.rows.map(r => (
+            <div key={r.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13.5px]">
+              <span className="text-ink"><span className="text-emerald-300 mr-1.5">✓</span>{r.label}</span>
+              {r.price ? <span className="text-ink-soft tabular-nums whitespace-nowrap">{formatRupiah(r.price)}</span> : null}
+            </div>
+          ))}
+          {BONUS.map(b => (
+            <div key={b} className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13.5px]">
+              <span className="text-ink"><span className="text-gold-300 mr-1.5">🎁</span>{b}</span>
+              <span className="text-[11px] font-semibold text-gold-200 whitespace-nowrap">termasuk</span>
+            </div>
+          ))}
+          {v.separate && (
+            <div className="flex items-center justify-between gap-3 px-4 py-3 bg-white/[0.03]">
+              <span className="text-[13px] text-ink-muted">Kalau dibeli terpisah di Talqeeh</span>
+              <span className="text-[14px] text-ink-soft line-through tabular-nums">{formatRupiah(v.separate)}</span>
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-3 px-4 py-3">
+            <span className="text-[14px] font-semibold text-ink">Harga Paket Imtihan</span>
+            <span className="text-right"><b className="text-xl text-gold-100 tabular-nums">{formatRupiah(price)}</b>{v.separate && v.separate > price && <span className="block text-[11.5px] text-emerald-300">hemat {formatRupiah(v.separate - price)}</span>}</span>
+          </div>
+        </div>
+        <div className="mt-4 rounded-2xl border border-emerald-500/35 bg-emerald-500/[0.07] p-4 flex gap-3" data-guarantee>
+          <span className="text-2xl" aria-hidden>🛡️</span>
+          <div className="min-w-0">
+            <div className="text-[14px] font-semibold text-ink">Garansi Siap Imtihan</div>
+            <p className="text-[12.5px] text-ink-muted leading-relaxed mt-0.5">Ikuti rencana Mode Imtihan sampai minimal {GUARANTEE.minPct}% tugasnya selesai. Kalau tetap merasa tidak terbantu, <b className="text-ink">token sebanyak yang kamu dapat saat membeli kami berikan lagi</b>.</p>
+            <button onClick={() => setTerms(t => !t)} className="text-[12px] text-emerald-300 underline mt-1.5">{terms ? 'Tutup syarat' : 'Lihat syaratnya'}</button>
+            {terms && (
+              <ul className="mt-2 text-[12px] text-ink-muted space-y-1 list-disc pl-4" data-guarantee-terms>
+                <li>Berlaku untuk pembelian Paket Imtihan (harga normal, promo, atau mitra).</li>
+                <li>Buat rencana di Mode Imtihan setelah membeli, lalu centang minimal {GUARANTEE.minPct}% tugas sampai imtihan terakhir.</li>
+                <li>Klaim lewat tombol di Mode Imtihan, paling lambat {GUARANTEE.claimDays} hari setelah imtihan terakhir. Admin mengecek centangan tugasmu.</li>
+                <li>Yang diberikan berupa token Talqeeh (bukan uang), sebanyak token Paket Imtihan yang kamu dapat saat membeli. Satu kali per akun.</li>
+              </ul>
+            )}
+          </div>
+        </div>
+        {onTake && <button onClick={onTake} className="btn btn-primary w-full py-3 mt-4" data-offer-take>Ambil Paket Imtihan · {formatRupiah(price)}</button>}
+      </div>
+    </div>
+  );
+};
+
+// Promo kilat (Promo Akhir Tahun): tagihannya memakai token promo, jadi yang tampil juga token promo.
   const flashPack    = tokens && !usePartner && offer?.flash && bestOffer === offer
     ? { ...tokens.imtihanPack, name: 'Paket Imtihan · Promo Akhir Tahun', tokens: offer.tokens, refill: offer.refill, months: offer.months } : null;
   const imtihanPack  = flashPack || tokens?.imtihanPack;
@@ -874,6 +933,8 @@ const GabungPage = () => {
         )}
         {tokens && !paidMember && <HowToJoin step={signedOut ? 1 : 3} adminWa={adminWa}/>}
         {tokens && <WhyAiPartner tokens={tokens}/>}
+        {!paidMember && window.SocialProof && <window.SocialProof compact className="max-w-3xl mx-auto mb-4"/>}
+        {!paidMember && tokens && imtihanPack && !step && <OfferStack pack={imtihanPack} addons={tokens.addons} price={imtihan.total} onTake={() => choosePaid('imtihan')}/>}
         <div className="grid md:grid-cols-3 gap-5 md:gap-4 max-w-6xl mx-auto items-stretch md:pt-4">
           <PlanCard color={SKY} icon="leaf" title={tokens?.freeName || 'Gratis'} tagline="Coba dulu, rasakan bedanya"
             price="Rp 0" sub="Tanpa kartu · tanpa pembayaran" items={freeItems(tokens)}

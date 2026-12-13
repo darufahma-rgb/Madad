@@ -394,7 +394,7 @@ export async function buildAdminAnalytics(days) {
     const planners = new Set(im.filter(r => (r.detail === 'plan' || r.detail === 'import') && r.member_code).map(r => r.member_code));
     const paid = new Set(checkouts.filter(c => c.status === 'paid' && c.member_code).map(c => c.member_code));
     return {
-      ...Object.fromEntries(['view', 'schedule', 'lib_use', 'lib_save', 'plan', 'import', 'share', 'task', 'paywall', 'buy_click'].map(d => [d, uniq(d)])),
+      ...Object.fromEntries(['view', 'schedule', 'lib_use', 'lib_save', 'plan', 'import', 'share', 'task', 'paywall', 'buy_click', 'score_share'].map(d => [d, uniq(d)])),
       plannersLoggedIn: planners.size,
       paid: [...planners].filter(c => paid.has(c)).length,
     };
