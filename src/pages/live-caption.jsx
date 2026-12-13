@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 /* Talqeeh — Live Caption: dengar kuliah duktur, tampilkan transkrip Arab + terjemah Indonesia secara langsung.
    Mikrofon dibaca sebagai sampel mentah (bukan MediaRecorder) supaya tiap potongan bisa dipotong di jeda bicara
-   dan dikirim sebagai WAV utuh ke action "live-caption" (transkrip + terjemah dalam satu panggilan). */
+   dan dikirim sebagai MP3 (dulu WAV) ke action "live-caption" (transkrip + terjemah dalam satu panggilan). */
 
 /* Dua mode saja: duktur berbahasa Arab (fushah, 'ammiyah Mesir, atau campuran — dikenali otomatis lewat dialek
    "campur") atau kuliah berbahasa Indonesia (kutipan Arabnya tetap diterjemahkan). */

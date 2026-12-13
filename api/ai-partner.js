@@ -16,6 +16,7 @@ import { makeRunContinued, isContinueAfterCut, chatTimeLeft, withinBudget, LIBRA
 import { handleEvalAdmin } from './_lib/ai-partner/eval.js';
 import { handleTalkhis } from './_lib/ai-partner/talkhis.js';
 import { runLiveCaption, liveHear, liveTranslate } from './_lib/ai-partner/live-caption.js';
+import { parseAudio } from './_lib/audio.js';
 import { handleBattleStory, handleBattleHalaqah } from './_lib/ai-partner/battle-story.js';
 import { handleBattleQuiz } from './_lib/ai-partner/battle-quiz.js';
 import { tasykilIntegrity, terjemahCheck, cleanOcrText, isOcrRefusal } from './_lib/ai-partner/quality.js';
@@ -122,7 +123,8 @@ const CHAT_MAX_STORED = 60;
 const MAX_ANALYSES    = 200; // i'rab + harakat + terjemah per paragraf; 40 terlalu sedikit untuk 'Harakatin/Terjemahkan semua'
 const MAX_ATTEMPTS    = 30;
 const MAX_CARDS       = 80;
-const MAX_AUDIO_B64   = 2_800_000; // ±60 detik WAV 16kHz mono
+const MAX_AUDIO_B64   = 2_800_000; // ±60 detik WAV 16kHz mono (MP3 dari klien baru jauh lebih kecil)
+const TRANSCRIBE_MAX_SECONDS = 66; // potongan 60 detik + kelonggaran; WAV sebesar MAX_AUDIO_B64 ±65 detik
 const SOURCE_TYPES = ['pdf', 'foto', 'teks', 'docx', 'pptx', 'xlsx', 'txt', 'audio', 'video', 'campuran'];
 const GENERATE_KINDS = ['summary', 'flashcards', 'quiz', 'glossary', 'mindmap', 'essays'];
 // Memakai setelan "model belajar" (aiModelStudy); jenis lain memakai model utama.
@@ -647,9 +649,11 @@ async function handleSpeak(ctx, body, res) {
 
 async function handleTranscribe(ctx, body, res) {
   const audio = body.audio_base64;
-  // WAV selalu diawali "RIFF" → base64 "UklGR".
-  if (!isStr(audio) || !audio.startsWith('UklGR')) return res.status(400).json({ ok: false, error: 'Potongan audio tidak valid' });
+  // MP3 (klien baru) atau WAV (klien lama); durasi dicek supaya satu potongan tetap ±1 menit jatah.
+  const parsed = parseAudio(audio);
+  if (!parsed) return res.status(400).json({ ok: false, error: 'Potongan audio tidak valid' });
   if (audio.length > MAX_AUDIO_B64) return res.status(400).json({ ok: false, error: 'Potongan audio terlalu besar' });
+  if (parsed.seconds > TRANSCRIBE_MAX_SECONDS) return res.status(400).json({ ok: false, error: 'Potongan audio terlalu panjang' });
   if (body.purpose === 'syafawi' && !(await canSyafawi(ctx))) return upgradeRequired(res, 'syafawi', SYAFAWI_PAID_MSG);
   const overAudio = await takeQuota(ctx, 'transcribe');
   if (overAudio === 'daily') {
@@ -668,7 +672,7 @@ async function handleTranscribe(ctx, body, res) {
     messages: [{
       role: 'user',
       content: [
-        { type: 'input_audio', input_audio: { data: audio, format: 'wav' } },
+        { type: 'input_audio', input_audio: { data: audio, format: parsed.format } },
         // Simulasi syafawi mengirim jawaban lisan mahasiswa, bukan potongan kuliah.
         { type: 'text', text: body.purpose === 'syafawi'
           ? transcribeAnswerPrompt({ question: body.question })
@@ -744,9 +748,10 @@ async function handleLiveQuota(ctx, res) {
    potongan ini), atau null bila respons (error/kuota) sudah dikirim. */
 async function chargeLive(ctx, body, res) {
   const audio = body.audio_base64;
-  if (!isStr(audio) || !audio.startsWith('UklGR')) { res.status(400).json({ ok: false, error: 'Potongan audio tidak valid' }); return null; }
-  // WAV 16kHz mono 16-bit = 32.000 byte per detik (+44 byte header).
-  const seconds = Math.max(0, (Math.floor(audio.length * 3 / 4) - 44) / 32000);
+  const parsed = parseAudio(audio);
+  if (!parsed) { res.status(400).json({ ok: false, error: 'Potongan audio tidak valid' }); return null; }
+  if (audio.length > MAX_AUDIO_B64) { res.status(400).json({ ok: false, error: 'Potongan audio terlalu besar' }); return null; }
+  const seconds = parsed.seconds;
   if (seconds > LIVE_MAX_SECONDS + 1) { res.status(400).json({ ok: false, error: 'Potongan audio terlalu panjang' }); return null; }
 
   let credit = liveCredit(body.credit, ctx.code);
@@ -771,7 +776,7 @@ async function chargeLive(ctx, body, res) {
     }
     credit += 60_000;
   }
-  return { audio, credit: Math.max(0, credit - cost) };
+  return { audio, format: parsed.format, credit: Math.max(0, credit - cost) };
 }
 
 // Live caption hanya dua mode: Arab (fushah/'ammiyah dikenali otomatis) atau kuliah berbahasa Indonesia.
@@ -811,7 +816,7 @@ const liveTranslateModel = (models, mode) => (mode === 'akurat' ? models.liveTra
 async function handleLiveHear(ctx, body, res) {
   const charged = await chargeLive(ctx, body, res);
   if (!charged) return;
-  const ar = await liveHear({ audio: charged.audio, dialect: liveDialect(body), model: liveHearModel(await resolveModels(), body) });
+  const ar = await liveHear({ audio: charged.audio, format: charged.format, dialect: liveDialect(body), model: liveHearModel(await resolveModels(), body) });
   return res.status(200).json({ ok: true, ar, heard: ar ? heardToken(ctx.code, ar, body.mode) : null, credit: liveToken(ctx.code, charged.credit) });
 }
 
@@ -866,7 +871,7 @@ async function handleLiveCaption(ctx, body, res) {
   if (!charged) return;
   const models = await resolveModels();
   const result = await runLiveCaption({
-    audio: charged.audio, dialect: liveDialect(body), model: liveHearModel(models, body), translateModel: liveTranslateModel(models, body.mode), context: liveContext(body),
+    audio: charged.audio, format: charged.format, dialect: liveDialect(body), model: liveHearModel(models, body), translateModel: liveTranslateModel(models, body.mode), context: liveContext(body),
   });
   return res.status(200).json({ ok: true, ...result, credit: liveToken(ctx.code, charged.credit) });
 }

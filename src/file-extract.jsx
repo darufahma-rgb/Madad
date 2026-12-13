@@ -496,7 +496,7 @@ const extractXlsx = async (file) => {
   return out.join('\n\n');
 };
 
-/* ── Audio & video → potongan WAV 16kHz mono 60 detik untuk ditranskrip ── */
+/* ── Audio & video → potongan MP3 16kHz mono 60 detik untuk ditranskrip ── */
 
 const AUDIO_RATE    = 16000;
 const CHUNK_SECONDS = 60;
@@ -526,6 +526,41 @@ const encodeWav = (samples) => {
     view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
   }
   return new File([buffer], 'chunk.wav', { type: 'audio/wav' });
+};
+
+/* MP3 32 kbps mono ±8× lebih kecil dari WAV 16-bit, jadi upload ke server (dan kuota transfer Vercel) jauh lebih hemat.
+   Encoder (lamejs) baru dimuat saat audio pertama diproses. Bila gagal dimuat, kembali ke WAV seperti dulu;
+   server menerima keduanya. */
+const MP3_KBPS = 32;
+let lamePromise = null;
+const loadLame = () => (lamePromise ||= import('@breezystack/lamejs').catch((err) => { lamePromise = null; throw err; }));
+
+const encodeMp3 = async (samples) => {
+  const { Mp3Encoder } = await loadLame();
+  const encoder = new Mp3Encoder(1, AUDIO_RATE, MP3_KBPS);
+  const pcm = new Int16Array(samples.length);
+  for (let i = 0; i < samples.length; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    pcm[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+  }
+  const parts = [];
+  for (let i = 0; i < pcm.length; i += 1152) {
+    const out = encoder.encodeBuffer(pcm.subarray(i, i + 1152));
+    if (out.length) parts.push(out);
+  }
+  const end = encoder.flush();
+  if (end.length) parts.push(end);
+  if (!parts.length) throw new Error('MP3 kosong');
+  return new File(parts, 'chunk.mp3', { type: 'audio/mpeg' });
+};
+
+const encodeAudio = async (samples) => {
+  try {
+    return await encodeMp3(samples);
+  } catch (err) {
+    console.warn('Encoder MP3 gagal, pakai WAV:', err);
+    return encodeWav(samples);
+  }
 };
 
 // Mengembalikan { duration, count, getChunk(i) → { base64, silent } }.
@@ -571,13 +606,13 @@ const prepareMediaChunks = async (file) => {
       for (let j = 0; j < out.length; j++) out[j] = slice[Math.floor(j * ratio)];
       slice = out;
     }
-    return { base64: await fileToBase64(encodeWav(slice)), silent: false };
+    return { base64: await fileToBase64(await encodeAudio(slice)), silent: false };
   };
 
   return { duration: decoded.duration, count, getChunk };
 };
 
-// Rekaman mikrofon (webm/mp4 dari MediaRecorder) → WAV 16kHz mono base64, siap untuk action "transcribe".
+// Rekaman mikrofon (webm/mp4 dari MediaRecorder) → MP3 16kHz mono base64 (nama fungsi lama dipertahankan), siap untuk action "transcribe".
 const recordingToWavBase64 = async (blob) => {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) throw new Error('Browser ini tidak bisa memproses audio. Coba pakai Chrome terbaru.');
@@ -605,10 +640,10 @@ const recordingToWavBase64 = async (blob) => {
     for (let j = 0; j < out.length; j++) out[j] = samples[Math.floor(j * ratio)];
     samples = out;
   }
-  return { base64: await fileToBase64(encodeWav(samples)), silent: false, duration: decoded.duration };
+  return { base64: await fileToBase64(await encodeAudio(samples)), silent: false, duration: decoded.duration };
 };
 
-// Sampel mentah dari mikrofon (Float32, sample rate perangkat) → WAV 16kHz mono base64, untuk action "live-caption".
+// Sampel mentah dari mikrofon (Float32, sample rate perangkat) → MP3 16kHz mono base64 (nama fungsi lama dipertahankan), untuk action "live-caption".
 const pcmToWavBase64 = async (samples, rate) => {
   let out = samples;
   if (rate !== AUDIO_RATE) {
@@ -616,7 +651,7 @@ const pcmToWavBase64 = async (samples, rate) => {
     out = new Float32Array(Math.floor(samples.length / ratio));
     for (let j = 0; j < out.length; j++) out[j] = samples[Math.floor(j * ratio)];
   }
-  return fileToBase64(encodeWav(out));
+  return fileToBase64(await encodeAudio(out));
 };
 
 /* ── Deteksi jenis file ── */
