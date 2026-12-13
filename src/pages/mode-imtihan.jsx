@@ -4,6 +4,7 @@
    Tiap tugas membuka fitur yang pas (Pola Soal, talkhis, flashcard, kuis, simulasi tahriri/syafawi).
    Disimpan di profil (ikut tersinkron antar perangkat) dan di perangkat. Kartu ringkas tampil di Beranda (ImtihanModeCard). */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { currentTerm, tahunOptions, cleanSlot, slotComplete, facultiesFor, majorsFor, slotLabel, examsSig, FASHL, GENDERS, LEVELS } from '../jadwal-lib.js';
 import { MODES, buildPlan, readiness, doneCounts, overdue, cleanExams, daysBetween, validDate, isTaskFree } from '../imtihan-plan.js';
 
 // Corong Mode Imtihan (admin → analitik): view, schedule, plan, import, share, task, paywall, buy_click.
@@ -131,7 +132,7 @@ const SectionTitle = ({ n, children, sub }) => (
 );
 
 /* ── Langkah 1: jadwal ── */
-const ScheduleEditor = ({ exams, setExams, sets, bankList }) => {
+const ScheduleEditor = ({ exams, setExams, sets, bankList, onPhoto }) => {
   const toast = window.useToast ? window.useToast() : { push: () => {} };
   const [busy, setBusy] = useState(false);
   const [since, setSince] = useState(0);
@@ -165,7 +166,9 @@ const ScheduleEditor = ({ exams, setExams, sets, bankList }) => {
       let img = f;
       if (f.type === 'application/pdf') { const pdf = await window.openPdf(f); img = await window.renderPdfPage(pdf, 1); }
       const small = await window.compressImage(img);
-      await parse({ foto_base64: await window.fileToBase64(small), mime_type: small.type || 'image/jpeg' });
+      const b64 = await window.fileToBase64(small), mime = small.type || 'image/jpeg';
+      onPhoto?.({ base64: b64, mime });   // foto asli ikut disimpan ke pustaka jadwal saat rencana disusun
+      await parse({ foto_base64: b64, mime_type: mime });
     } catch { toast.push('File jadwal belum bisa dibuka. Coba foto (JPG/PNG) atau isi manual.'); }
   };
   const sorted = exams.map((e, i) => ({ e, i })).sort((a, b) => (a.e.date || '9').localeCompare(b.e.date || '9'));
@@ -549,6 +552,104 @@ const PlanView = ({ m, save, onEdit }) => {
   );
 };
 
+/* ── Langkah 1: identitas jadwal (tahun ajaran, fashl, banin/banat, fakultas, tingkat, jurusan) ── */
+const SlotPicker = ({ slot, setSlot }) => {
+  const all = window.FACULTIES || [];
+  const facs = facultiesFor(all, slot.gender);
+  const fac = all.find(f => f.id === slot.faculty);
+  const majors = majorsFor(fac, slot.level);
+  const set = (patch) => setSlot(cleanSlot({ ...slot, ...patch }));
+  const Seg = ({ value, options, onPick, name }) => (
+    <div className="grid gap-1.5 p-1 rounded-2xl bg-white/[0.04] border border-white/10" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0,1fr))` }} data-im-seg={name}>
+      {options.map(([v, l]) => (
+        <button key={v} onClick={() => onPick(v)} aria-pressed={value === v} data-im-opt={v}
+          className={`rounded-xl py-2.5 text-[14px] font-semibold transition ${value === v ? 'bg-gold-500/20 text-gold-100 shadow-[inset_0_0_0_1px_rgba(232,196,106,0.5)]' : 'text-ink-muted hover:text-ink'}`}>{l}</button>
+      ))}
+    </div>
+  );
+  return (
+    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 space-y-3.5" data-im-slot>
+      <div className="grid grid-cols-2 gap-2">
+        <select value={slot.tahun} onChange={e => set({ tahun: e.target.value })} className={inputCls} data-im-tahun>
+          {tahunOptions().map(t => <option key={t} value={t}>{t}</option>)}
+        </select>
+        <select value={slot.fashl} onChange={e => set({ fashl: e.target.value })} className={inputCls} data-im-fashl>
+          {Object.entries(FASHL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+      </div>
+      <Seg name="gender" value={slot.gender} options={Object.entries(GENDERS)} onPick={(g) => set({ gender: g, faculty: facultiesFor(all, g).some(f => f.id === slot.faculty) ? slot.faculty : '', major: '' })}/>
+      {slot.gender && (
+        <select value={slot.faculty} onChange={e => set({ faculty: e.target.value, major: '' })} className={inputCls} data-im-faculty>
+          <option value="">Pilih fakultas</option>
+          {facs.filter(f => f.id !== 'umum').map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+        </select>
+      )}
+      {slot.faculty && <Seg name="level" value={slot.level} options={LEVELS.map(l => [l, `Tk ${l}`])} onPick={(l) => set({ level: l, major: majorsFor(fac, l).some(m => m.id === slot.major) ? slot.major : '' })}/>}
+      {majors.length > 0 && (
+        <select value={slot.major} onChange={e => set({ major: e.target.value })} className={inputCls} data-im-major>
+          <option value="">Jurusan: semua / belum tahu</option>
+          {majors.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
+        </select>
+      )}
+    </div>
+  );
+};
+
+/* Jadwal yang sudah diunggah orang lain untuk slot ini (atau ajakan mengunggah bila belum ada). */
+const LibResult = ({ state, slot, onUse, onUpload, used }) => {
+  const [zoom, setZoom] = useState(false);
+  const label = slotLabel(slot, window.FACULTIES || []);
+  if (state.loading) return <div className="mt-3 rounded-2xl border border-white/10 p-4 text-sm text-ink-muted animate-pulse" data-im-lib-loading>Mencari jadwal {label}…</div>;
+  if (state.error) return <p className="mt-3 text-sm text-amber-200">{state.error}</p>;
+  const j = state.jadwal;
+  if (!j) return (
+    <div className="mt-3 rounded-2xl border border-gold-500/35 bg-gold-500/[0.07] p-4" data-im-lib-empty>
+      <div className="text-[15px] font-semibold text-ink">Belum ada yang mengunggah jadwal ini</div>
+      <div className="text-[12.5px] text-ink-muted mt-1 leading-relaxed"><bdi>{label}</bdi>. Jadi yang pertama: foto jadwal imtihan dari kampus di bawah. Setelah rencanamu disusun, jadwalnya tersimpan dan teman se-fakultas & se-tingkatmu langsung bisa memakainya.</div>
+    </div>
+  );
+  const sorted = [...j.exams].sort((a, b) => a.date.localeCompare(b.date));
+  const ago = (() => { const d = Math.max(0, Math.round((Date.now() - Date.parse(j.at)) / 86400000)); return d === 0 ? 'hari ini' : `${d} hari lalu`; })();
+  return (
+    <div className="mt-3 rounded-2xl border border-emerald-500/35 overflow-hidden" style={{ background: 'linear-gradient(160deg, rgba(16,185,129,0.10), rgba(16,185,129,0.02))' }} data-im-lib-found>
+      <div className="p-4 flex gap-3.5">
+        {j.photo ? (
+          <button onClick={() => setZoom(true)} className="w-20 h-24 shrink-0 rounded-xl overflow-hidden border border-white/15 bg-black/30" aria-label="Lihat foto jadwal asli" data-im-lib-photo>
+            <img src={j.photo} alt="Foto jadwal imtihan" className="w-full h-full object-cover"/>
+          </button>
+        ) : <span className="w-14 h-14 shrink-0 rounded-xl bg-emerald-500/15 flex items-center justify-center text-2xl">📅</span>}
+        <div className="min-w-0 flex-1">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">✓ Jadwal sudah tersedia</div>
+          <div className="text-[14px] font-semibold text-ink mt-0.5 leading-snug"><bdi>{label}</bdi></div>
+          <div className="text-[12px] text-ink-muted mt-1">{sorted.length} maddah · mulai {fmt(sorted[0].date, { day: 'numeric', month: 'long' })} · diunggah {ago}{j.uses > 1 ? ` · dipakai ${j.uses} orang` : ''}</div>
+        </div>
+      </div>
+      <div className="px-4 pb-3 flex flex-wrap gap-1.5">
+        {sorted.slice(0, 8).map(e => <span key={e.maddah + e.date} className="text-[11.5px] rounded-full px-2.5 py-1 bg-black/25 border border-white/10 text-ink-muted"><span className="tabular-nums text-ink-soft">{fmt(e.date, { day: 'numeric', month: 'short' })}</span> · <bdi>{e.maddah}</bdi></span>)}
+        {sorted.length > 8 && <span className="text-[11.5px] text-ink-soft px-1 py-1">+{sorted.length - 8} lagi</span>}
+      </div>
+      <div className="px-4 pb-4 flex flex-wrap gap-2">
+        {used ? <span className="text-[13px] font-semibold text-emerald-300 py-2">✓ Dipakai. Cek daftarnya di bawah.</span>
+          : <button onClick={onUse} className="btn btn-primary text-sm px-5 py-2.5" data-im-lib-use>Pakai jadwal ini</button>}
+        <button onClick={onUpload} className="text-[12.5px] text-ink-muted underline hover:text-ink py-2" data-im-lib-upload>Jadwalku beda / ada revisi? Unggah yang terbaru</button>
+      </div>
+      {zoom && (
+        <div className="fixed inset-0 z-[150] bg-black/90 flex items-center justify-center p-3" onClick={() => setZoom(false)}>
+          <img src={j.photo} alt="Foto jadwal imtihan" className="max-w-full max-h-full rounded-xl"/>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const initialSlot = (m) => {
+  if (m?.slot) return cleanSlot(m.slot);
+  let p = {};
+  try { p = window.getProfile?.() || {}; } catch {}
+  const t = currentTerm();
+  return cleanSlot({ ...t, gender: p.gender, faculty: p.faculty, level: p.level, major: p.major });
+};
+
 const ModeImtihanPage = () => {
   const [m, save] = useImtihanMode();
   const [editing, setEditing] = useState(!m);
@@ -557,6 +658,11 @@ const ModeImtihanPage = () => {
   const [sets, setSets] = useState(null);
   const [bankList, setBankList] = useState([]);
   const [imported, setImported] = useState(null);   // { code, title } — jadwal angkatan dari tautan /jadwal/<KODE>
+  const [slot, setSlot] = useState(() => initialSlot(m));
+  const [lib, setLib] = useState({});                // { loading, jadwal, error } untuk slot terpilih
+  const [libSig, setLibSig] = useState('');          // sidik jari jadwal pustaka yang dipakai (tidak diunggah ulang bila tidak diubah)
+  const [uploadMode, setUploadMode] = useState(false);
+  const [photo, setPhoto] = useState(null);          // foto jadwal yang dibaca AI → ikut disimpan ke pustaka
   const [importErr, setImportErr] = useState('');
   const { loggedIn } = useAccess();
   useEffect(() => {
@@ -577,10 +683,27 @@ const ModeImtihanPage = () => {
     }
   }, [loggedIn]);
   useEffect(() => { if (!m) setEditing(true); }, [m]);
+  // Cari jadwal di pustaka begitu identitas jadwal lengkap.
+  const slotStr = JSON.stringify(slot);
+  useEffect(() => {
+    if (!slotComplete(slot)) { setLib({}); return undefined; }
+    let alive = true;
+    setLib({ loading: true }); setUploadMode(false);
+    fetch('/api/login?action=jadwal-lib-get', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slot }) })
+      .then(r => r.json()).then(d => { if (alive) setLib(d?.ok ? { jadwal: d.jadwal } : { error: d?.error || 'Pustaka jadwal belum bisa dimuat.' }); })
+      .catch(() => alive && setLib({ error: 'Pustaka jadwal belum bisa dimuat. Kamu tetap bisa mengunggah atau mengisi sendiri.' }));
+    return () => { alive = false; };
+  }, [slotStr]);
+  const useLib = () => {
+    const xs = cleanExams(lib.jadwal.exams);
+    setExams(xs); setLibSig(examsSig(xs)); setUploadMode(false);
+    track('lib_use');
+  };
   // Rencana yang disusun sebelum masuk (tersimpan di perangkat) ikut disimpan ke akun begitu pengguna masuk.
   useEffect(() => {
     if (!loggedIn || !m) return;
     try { const p = window.getProfile?.(); if (p && !p.imtihanMode) save(m); } catch {}
+    if (m.contribPending && slotComplete(cleanSlot(m.slot))) { contribute(m.exams, cleanSlot(m.slot)); save({ ...m, contribPending: false }); }
   }, [loggedIn]);
   const scheduled = exams.some(e => e.maddah.trim() && validDate(e.date));
   useEffect(() => { if (scheduled) track('schedule'); }, [scheduled]);
@@ -588,6 +711,13 @@ const ModeImtihanPage = () => {
   const valid = exams.filter(e => e.maddah.trim() && validDate(e.date));
   const future = valid.filter(e => e.date >= todayIso());
   const firstDate = [...future].sort((a, b) => a.date.localeCompare(b.date))[0]?.date;
+  const toast = window.useToast ? window.useToast() : { push: () => {} };
+  const contribute = (exs, s = slot) => {
+    (window.authFetch || fetch)('/api/login?action=jadwal-lib-save', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slot: s, exams: exs, ...(photo ? { photo_base64: photo.base64, mime_type: photo.mime } : {}) }) })
+      .then(r => r.json()).then(d => { if (d?.saved) { track('lib_save'); toast.push('Jazakallah khair! Jadwalmu disimpan, teman se-fakultas & se-tingkatmu tinggal pakai.'); } })
+      .catch(() => {});
+  };
   const create = () => {
     const clean = cleanExams(valid);
     const p = buildPlan(clean, mode, todayIso());
@@ -595,11 +725,18 @@ const ModeImtihanPage = () => {
     const keepDone = Object.fromEntries(Object.entries(m?.done || {}).filter(([id, v]) => v && p.tasks.some(t => t.id === id)));
     const sig = (xs) => JSON.stringify((xs || []).map(e => [e.maddah, e.date, e.kind]).sort());
     const sameExams = m && sig(m.exams) === sig(clean);
-    save({ exams: clean, mode, start: p.start, tasks: p.tasks, done: keepDone, createdAt: m?.createdAt || new Date().toISOString(),
+    save({ exams: clean, mode, start: p.start, tasks: p.tasks, done: keepDone, createdAt: m?.createdAt || new Date().toISOString(), slot,
+      contribPending: !loggedIn && slotComplete(slot) && !(libSig && examsSig(clean) === libSig),
       source: imported ? 'angkatan' : (m?.source || 'sendiri'), jadwalCode: imported?.code || m?.jadwalCode || '',
       shareCode: imported ? imported.code : (sameExams ? m?.shareCode : ''), shareTitle: imported ? imported.title : (sameExams ? m?.shareTitle : '') });
     track(imported ? 'import' : 'plan');
     setImported(null);
+    // Pustaka jadwal: jadwal yang diunggah/diisi sendiri disimpan untuk slot ini; yang dipakai apa adanya cukup dihitung.
+    if (slotComplete(slot)) {
+      const fromLib = libSig && examsSig(clean) === libSig;
+      if (fromLib) fetch('/api/login?action=jadwal-lib-use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slot }) }).catch(() => {});
+      else if (loggedIn) contribute(clean);
+    }
     setEditing(false);
     window.scrollTo?.({ top: 0 });
   };
@@ -627,10 +764,18 @@ const ModeImtihanPage = () => {
               </div>
             )}
             {importErr && <p className="mt-5 text-sm text-amber-200" role="alert">{importErr}</p>}
-            <SectionTitle n="1" sub="Foto jadwal dari kampus paling cepat. Bisa juga tempel teks atau isi sendiri.">Jadwal imtihan</SectionTitle>
-            <ScheduleEditor exams={exams} setExams={setExams} sets={sets} bankList={bankList}/>
+            <SectionTitle n="1" sub="Jadwal imtihan tiap fakultas & tingkat sama. Kalau temanmu sudah mengunggahnya, kamu tinggal pakai.">Imtihan kamu yang mana?</SectionTitle>
+            <SlotPicker slot={slot} setSlot={(s) => { setSlot(s); setLibSig(''); }}/>
+            {slotComplete(slot) && !imported && <LibResult state={lib} slot={slot} used={!!libSig && examsSig(exams) === libSig} onUse={useLib} onUpload={() => setUploadMode(true)}/>}
 
-            <SectionTitle n="2" sub="Dihitung mundur dari imtihan pertamamu.">Mulai persiapan berapa lama sebelumnya?</SectionTitle>
+            {(imported || exams.length > 0 || uploadMode || (slotComplete(slot) && !lib.loading && !lib.jadwal) || !slotComplete(slot)) && (
+              <>
+                <SectionTitle n="2" sub={slotComplete(slot) ? 'Foto jadwal dari kampus paling cepat. Bisa juga tempel teks atau isi sendiri.' : 'Pilih fakultas & tingkat di atas supaya jadwalmu bisa dipakai teman se-angkatan. Atau langsung isi di sini.'}>{exams.length && libSig ? 'Cek jadwalnya' : 'Jadwal imtihan'}</SectionTitle>
+                <ScheduleEditor exams={exams} setExams={(v) => setExams(v)} sets={sets} bankList={bankList} onPhoto={setPhoto}/>
+              </>
+            )}
+
+            <SectionTitle n="3" sub="Dihitung mundur dari imtihan pertamamu.">Mulai persiapan berapa lama sebelumnya?</SectionTitle>
             <ModePicker mode={mode} setMode={setMode} firstDate={firstDate} count={future.length}/>
 
             <div className={`${future.length ? 'sticky bottom-20 md:bottom-4' : ''} z-10 mt-8`}>
@@ -641,7 +786,7 @@ const ModeImtihanPage = () => {
               </div>
             </div>
           </>
-        ) : m && <PlanView m={m} save={save} onEdit={() => { setExams(m.exams); setMode(m.mode); setEditing(true); }}/>}
+        ) : m && <PlanView m={m} save={save} onEdit={() => { setExams(m.exams); setMode(m.mode); if (m.slot) setSlot(cleanSlot(m.slot)); setLibSig(''); setEditing(true); }}/>}
       </div>
     </div>
   );
