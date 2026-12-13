@@ -210,7 +210,7 @@ export function checkoutBlockReason(plan, member) {
 
 // partnerSlug: tagihan dicatat ke tautan kerja sama itu (dasar hitungan kas kekeluargaan). imtihanAmount sudah harga tautannya.
 // affiliate: { slug, amount } dari Program Mitra (api/_lib/affiliates.js); komisinya dihitung dari harga yang ditagih.
-export async function createCheckout({ user, member, plan, appOrigin, imtihanAmount, seats, partnerSlug, affiliate, pack }) {
+export async function createCheckout({ user, member, plan, appOrigin, imtihanAmount, seats, partnerSlug, affiliate, pack, tokenGrant }) {
   const [prices, rombongan] = await Promise.all([getPrices(), plan === 'rombongan' ? rombonganSize(seats) : null]);
   // pack: { id, tokens, price } untuk plan 'token' (sudah divalidasi pemanggil dari setting aiTokens).
   if (plan === 'token' && !pack) return { ok: false, status: 'invalid_pack' };
@@ -240,6 +240,8 @@ export async function createCheckout({ user, member, plan, appOrigin, imtihanAmo
   else if (plan === 'imtihan' && (await tokensOn())) {
     const g = (await getTokenConfig()).grants;
     tokenFields = { tokens: g.imtihan, token_months: Math.max(1, g.imtihanMonths || 1), token_refill: g.imtihanRefill || 0 };
+    // Promo kilat (api/_lib/offer.js FLASH_OFFER): token khusus promo menggantikan token Paket Imtihan biasa.
+    if (tokenGrant) tokenFields = { tokens: tokenGrant.tokens, token_months: Math.max(1, tokenGrant.months || 1), token_refill: tokenGrant.refill || 0 };
   }
   const insert = (extra) => fetch(`${url}/rest/v1/payment_checkouts?select=${CHECKOUT_FIELDS}`, {
     method: 'POST',
