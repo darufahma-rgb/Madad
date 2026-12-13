@@ -4,7 +4,20 @@
    Tiap tugas membuka fitur yang pas (Pola Soal, talkhis, flashcard, kuis, simulasi tahriri/syafawi).
    Disimpan di profil (ikut tersinkron antar perangkat) dan di perangkat. Kartu ringkas tampil di Beranda (ImtihanModeCard). */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { MODES, buildPlan, readiness, doneCounts, overdue, cleanExams, daysBetween, validDate } from '../imtihan-plan.js';
+import { MODES, buildPlan, readiness, doneCounts, overdue, cleanExams, daysBetween, validDate, isTaskFree } from '../imtihan-plan.js';
+
+// Corong Mode Imtihan (admin → analitik): view, schedule, plan, import, share, task, paywall, buy_click.
+const track = (d) => window.logFunnel?.('imtihan', d);
+// Masuk dengan Google lalu kembali ke halaman ini (postLoginPath di app.jsx membaca talqeeh_return_to).
+const loginFirst = () => {
+  try { sessionStorage.setItem('talqeeh_return_to', JSON.stringify({ path: '/mode-imtihan', at: Date.now() })); } catch {}
+  window.dispatchEvent(new CustomEvent('talqeeh:open-login'));
+};
+const useAccess = () => {
+  const auth = window.useAuth ? window.useAuth() : {};
+  const session = auth?.session || null;
+  return { loggedIn: !!session, free: !session || session.tier === 'free' };
+};
 
 const LS_KEY = 'talqeeh_imtihan_mode';
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -133,7 +146,9 @@ const ScheduleEditor = ({ exams, setExams, sets, bankList }) => {
     const set = e.setId || (sets || []).find(s => s.title?.toLowerCase().includes(low))?.id || '';
     return { ...e, bankMaddah: bank, setId: set };
   });
+  const { loggedIn } = useAccess();
   const parse = async (payload) => {
+    if (!loggedIn) { toast.push('Masuk dengan Google dulu (gratis) supaya AI bisa membaca jadwalmu. Isi manual tetap bisa tanpa masuk.'); loginFirst(); return; }
     setBusy(true); setSince(Date.now());
     const d = await window.aiCall('imtihan-parse', { ...payload, today: todayIso() });
     setBusy(false);
@@ -145,6 +160,7 @@ const ScheduleEditor = ({ exams, setExams, sets, bankList }) => {
   };
   const onFile = async (f) => {
     if (!f) return;
+    if (!loggedIn) { toast.push('Masuk dengan Google dulu (gratis) supaya AI bisa membaca jadwalmu.'); loginFirst(); return; }
     try {
       let img = f;
       if (f.type === 'application/pdf') { const pdf = await window.openPdf(f); img = await window.renderPdfPage(pdf, 1); }
@@ -154,7 +170,7 @@ const ScheduleEditor = ({ exams, setExams, sets, bankList }) => {
   };
   const sorted = exams.map((e, i) => ({ e, i })).sort((a, b) => (a.e.date || '9').localeCompare(b.e.date || '9'));
   const tiles = [
-    { id: 'upload', icon: 'upload', title: 'Foto / PDF jadwal', desc: 'AI membaca jadwal kampus, termasuk tulisan Arab & tanggal Hijriah.', on: () => fileRef.current?.click(), main: true },
+    { id: 'upload', icon: 'upload', title: 'Foto / PDF jadwal', desc: 'AI membaca jadwal kampus, termasuk tulisan Arab & tanggal Hijriah.', on: () => (loggedIn ? fileRef.current?.click() : (toast.push('Masuk dengan Google dulu (gratis) supaya AI bisa membaca jadwalmu.'), loginFirst())), main: true },
     { id: 'paste', icon: 'clipboard', title: 'Tempel teks', desc: 'Dari grup WA angkatan atau situs kampus.', on: () => setPaste('') },
     { id: 'manual', icon: 'pen', title: 'Isi manual', desc: 'Tambah mata kuliah satu per satu.', on: add },
   ];
@@ -275,7 +291,7 @@ const ModePicker = ({ mode, setMode, firstDate, count }) => {
 };
 
 /* ── Rencana berjalan ── */
-const TaskRow = ({ t, exam, done, onToggle, compact = false }) => {
+const TaskRow = ({ t, exam, done, onToggle, onStart, locked = false, compact = false }) => {
   const st = stepStyle(t.step);
   const needSet = !exam?.setId && ['pahami', 'hafal', 'uji', 'ringan'].includes(t.step);
   return (
@@ -289,9 +305,15 @@ const TaskRow = ({ t, exam, done, onToggle, compact = false }) => {
         <div className={`text-[15px] font-semibold leading-snug mt-0.5 text-left ${done ? 'text-ink-muted line-through' : 'text-ink'}`}><bdi>{t.maddah}</bdi></div>
         {!compact && !done && <p className="text-[12.5px] text-ink-muted leading-relaxed mt-1">{t.desc}</p>}
         {!done && (
-          <button onClick={() => openImtihanTask(t, exam)} className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-semibold rounded-lg px-3 py-1.5 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25" data-im-go>
-            {needSet ? 'Unggah materinya' : 'Mulai'} <Icon name="arrowRight" className="w-3.5 h-3.5" style={{ stroke: 'currentColor' }}/>
-          </button>
+          locked ? (
+            <button onClick={() => onStart(t, exam)} className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-semibold rounded-lg px-3 py-1.5 bg-gold-500/15 text-gold-200 hover:bg-gold-500/25 border border-gold-500/30" data-im-go data-im-locked>
+              <Icon name="crown" className="w-3.5 h-3.5" style={{ stroke: 'currentColor' }}/> Buka dengan Paket Imtihan
+            </button>
+          ) : (
+            <button onClick={() => onStart(t, exam)} className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-semibold rounded-lg px-3 py-1.5 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25" data-im-go>
+              {needSet ? 'Unggah materinya' : 'Mulai'} <Icon name="arrowRight" className="w-3.5 h-3.5" style={{ stroke: 'currentColor' }}/>
+            </button>
+          )
         )}
       </div>
       <button onClick={onToggle} aria-label={done ? 'Tandai belum' : 'Tandai selesai'} aria-pressed={done} data-im-check
@@ -302,8 +324,75 @@ const TaskRow = ({ t, exam, done, onToggle, compact = false }) => {
   );
 };
 
+/* Kunci Paket Imtihan: muncul saat akun gratis membuka tugas yang alat AI-nya berbayar. Menyebut maddah & H-nya. */
+const Paywall = ({ info, onClose }) => {
+  if (!info) return null;
+  const { t, next, total, today } = info;
+  const days = next ? daysBetween(today, next.date) : null;
+  return (
+    <div className="fixed inset-0 z-[140] flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4" onClick={onClose} data-im-paywall>
+      <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-gold-500/35 p-6 pb-[max(24px,env(safe-area-inset-bottom))]" style={{ background: 'linear-gradient(160deg, #1a170f, #0d100e)' }} onClick={e => e.stopPropagation()}>
+        <div className="w-12 h-12 rounded-2xl bg-gold-500/20 border border-gold-400/40 flex items-center justify-center"><Icon name="crown" className="w-6 h-6" style={{ stroke: '#f3d98b' }}/></div>
+        <h3 className="font-display text-2xl font-semibold text-ink mt-4 leading-tight">{days != null ? <>Imtihan <bdi>{next.maddah}</bdi> {days === 0 ? 'hari ini' : `${days} hari lagi`}</> : 'Buka semua tugasmu'}</h3>
+        <p className="text-[14px] text-ink-muted mt-2 leading-relaxed">Rencanamu punya <b className="text-ink">{total} tugas</b> sampai hari H. Tugas "<bdi>{t.maddah}</bdi> · {t.title}" memakai alat AI Talqeeh. Dengan Paket Imtihan semua tugas langsung bisa dikerjakan:</p>
+        <ul className="mt-3 space-y-1.5 text-[13.5px] text-ink">
+          {['Talkhis & ringkasan dari diktat/muqarrarmu', 'Flashcard, kuis, dan i\'rab', 'Simulasi tahriri & syafawi yang dinilai seperti duktur', 'Pola Soal lengkap semua bab'].map(x => <li key={x} className="flex gap-2"><span className="text-emerald-300">✓</span>{x}</li>)}
+        </ul>
+        <button onClick={() => { track('buy_click'); onClose(); window.dispatchEvent(new CustomEvent('talqeeh:open-join', { detail: { plan: 'imtihan' } })); }} className="btn btn-primary w-full py-3 mt-5" data-im-buy>Lihat Paket Imtihan</button>
+        <button onClick={onClose} className="w-full text-sm text-ink-muted mt-3 py-1">Nanti dulu</button>
+        <p className="text-[11.5px] text-ink-soft mt-2 text-center">Rencana, hitung mundur, dan centang tetap gratis.</p>
+      </div>
+    </div>
+  );
+};
+
+/* Bagikan jadwal ke angkatan: tautan talqeeh.id/jadwal/<KODE> berisi maddah & tanggal (tanpa materi/centangan). */
+const ShareCard = ({ m, save, loggedIn }) => {
+  const toast = window.useToast ? window.useToast() : { push: () => {} };
+  const [title, setTitle] = useState(() => { try { const p = window.getProfile?.() || {}; return m.shareTitle || [p.faculty && p.faculty !== 'umum' ? p.faculty[0].toUpperCase() + p.faculty.slice(1) : '', p.level ? `Tingkat ${p.level}` : ''].filter(Boolean).join(' · '); } catch { return ''; } });
+  const [busy, setBusy] = useState(false);
+  const link = m.shareCode ? `https://talqeeh.id/jadwal/${m.shareCode}` : '';
+  const make = async () => {
+    if (!loggedIn) { loginFirst(); return; }
+    setBusy(true);
+    const r = await (window.authFetch || fetch)('/api/login?action=jadwal-share', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, exams: m.exams }) }).then(x => x.json()).catch(() => null);
+    setBusy(false);
+    if (!r?.ok) { toast.push(r?.error || 'Jadwal belum bisa dibagikan. Coba lagi.'); return; }
+    track('share');
+    save({ ...m, shareCode: r.code, shareTitle: title });
+  };
+  const msg = link ? `Jadwal imtihan${title ? ` ${title}` : ''} udah aku masukin ke Talqeeh 📅\nKlik ini, langsung dapet rencana belajar harian tiap maddah sampai hari H (gratis):\n${link}` : '';
+  return (
+    <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] p-4 md:p-5" data-im-share>
+      <div className="flex items-start gap-3">
+        <span className="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center shrink-0"><Icon name="users" className="w-5 h-5" style={{ stroke: '#86efc0' }}/></span>
+        <div className="min-w-0 flex-1">
+          <div className="text-[15px] font-semibold text-ink">Bagikan jadwal ke angkatan</div>
+          <div className="text-[12.5px] text-ink-muted leading-snug mt-0.5">Jadwal imtihan satu angkatan itu sama. Teman yang buka tautannya langsung dapat rencananya sendiri, tanpa foto ulang.</div>
+        </div>
+      </div>
+      {!link ? (
+        <div className="mt-3 flex flex-col sm:flex-row gap-2">
+          <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Fakultas · tingkat (opsional)" className={inputCls} data-im-share-title/>
+          <button onClick={make} disabled={busy} className="btn btn-primary text-sm px-4 py-2.5 shrink-0" data-im-share-make>{busy ? 'Membuat tautan…' : 'Buat tautan'}</button>
+        </div>
+      ) : (
+        <div className="mt-3">
+          <div className="rounded-xl bg-black/30 border border-white/10 px-3 py-2.5 text-sm text-ink font-mono truncate" data-im-share-link>{link.replace('https://', '')}</div>
+          <div className="grid grid-cols-2 gap-2 mt-2">
+            <a href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer" onClick={() => track('share')} className="btn btn-primary text-sm py-2.5 text-center">Kirim ke WA</a>
+            <button onClick={() => { navigator.clipboard?.writeText(msg).then(() => toast.push('Pesan & tautan disalin.')).catch(() => toast.push(link)); }} className="btn btn-ghost text-sm py-2.5">Salin pesan</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const PlanView = ({ m, save, onEdit }) => {
   const today = todayIso();
+  const access = useAccess();
+  const [paywall, setPaywall] = useState(null);
   const done = m.done || {};
   const toggle = (id) => save({ ...m, done: { ...done, [id]: !done[id] } });
   const examById = Object.fromEntries(m.exams.map(e => [e.id, e]));
@@ -327,6 +416,12 @@ const PlanView = ({ m, save, onEdit }) => {
     save({ ...m, tasks: [...m.tasks.filter(t => done[t.id] && t.date < today), ...p.tasks], done: keep, start: p.start });
   };
   const finished = !upcoming.length;
+  const lockedOf = (t) => access.free && !isTaskFree(t, m.start);
+  const onStart = (t, exam) => {
+    if (!access.loggedIn) { loginFirst(); return; }
+    if (lockedOf(t)) { track('paywall'); window.logFunnel?.('paywall', 'imtihan_mode'); setPaywall({ t, next, total, today }); return; }
+    track('task'); openImtihanTask(t, exam);
+  };
   const todayLeft = (byDate[today] || []).filter(t => !done[t.id]).length;
 
   if (finished) return (
@@ -340,6 +435,12 @@ const PlanView = ({ m, save, onEdit }) => {
 
   return (
     <div className="space-y-7" data-im-plan>
+      {!access.loggedIn && (
+        <div className="rounded-2xl border border-gold-500/40 bg-gold-500/[0.08] p-4 flex flex-wrap items-center gap-3" data-im-guest>
+          <div className="min-w-0 flex-1"><div className="text-sm font-semibold text-ink">Rencanamu baru tersimpan di perangkat ini</div><div className="text-[12.5px] text-ink-muted">Masuk dengan Google (gratis) supaya tersimpan di akun dan tugasnya bisa langsung dibuka.</div></div>
+          <button onClick={loginFirst} className="btn btn-primary text-sm px-4 py-2" data-im-guest-login>Masuk & simpan</button>
+        </div>
+      )}
       {/* Hero */}
       <div className="relative overflow-hidden rounded-3xl border border-gold-500/30 p-5 md:p-7" style={{ background: GOLD }}>
         <div className="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-gold-400/10 blur-2xl" aria-hidden/>
@@ -424,10 +525,12 @@ const PlanView = ({ m, save, onEdit }) => {
               <div><div className="text-[11px] uppercase tracking-wider text-rose-300 font-semibold">Hari imtihan</div><div className="text-[15px] font-semibold text-ink"><bdi>{e.maddah}</bdi></div><div className="text-[12px] text-ink-muted">Bismillah. Datang lebih awal, baca doa, tenang.</div></div>
             </div>
           ))}
-          {dayTasks.length ? dayTasks.map(t => <TaskRow key={t.id} t={t} exam={examById[t.examId]} done={!!done[t.id]} onToggle={() => toggle(t.id)}/>)
+          {dayTasks.length ? dayTasks.map(t => <TaskRow key={t.id} t={t} exam={examById[t.examId]} done={!!done[t.id]} onToggle={() => toggle(t.id)} onStart={onStart} locked={lockedOf(t)}/>)
             : !dayExam.length && <p className="text-sm text-ink-muted rounded-2xl border border-white/10 p-4">{day < m.start ? 'Rencana belum dimulai. Unggah materi tiap mata kuliah ke AI Partner dulu supaya tugasnya bisa langsung dibuka.' : 'Tidak ada tugas di hari ini. Istirahat atau ulang flashcard sebentar.'}</p>}
         </div>
       </div>
+
+      <ShareCard m={m} save={save} loggedIn={access.loggedIn}/>
 
       {/* Legenda */}
       <div className="flex flex-wrap gap-x-3.5 gap-y-1.5" aria-label="Jenis tugas">
@@ -441,6 +544,7 @@ const PlanView = ({ m, save, onEdit }) => {
         <button onClick={() => { if (confirm('Hapus Mode Imtihan dan semua centangannya?')) save(null); }} className="text-sm text-ink-soft hover:text-rose-300">Matikan Mode Imtihan</button>
       </div>
       <p className="text-[11.5px] text-ink-soft leading-relaxed">Rencana disusun otomatis dari jadwalmu, bukan jadwal resmi kampus. Ikuti arahan duktur soal bab yang diujikan. Centangan tersimpan di akunmu.</p>
+      <Paywall info={paywall} onClose={() => setPaywall(null)}/>
     </div>
   );
 };
@@ -452,11 +556,34 @@ const ModeImtihanPage = () => {
   const [mode, setMode] = useState(m?.mode || 14);
   const [sets, setSets] = useState(null);
   const [bankList, setBankList] = useState([]);
+  const [imported, setImported] = useState(null);   // { code, title } — jadwal angkatan dari tautan /jadwal/<KODE>
+  const [importErr, setImportErr] = useState('');
+  const { loggedIn } = useAccess();
   useEffect(() => {
-    window.aiCall?.('list', {}).then(d => setSets(d?.ok && Array.isArray(d.data) ? d.data : []));
+    track('view');
+    if (loggedIn) window.aiCall?.('list', {}).then(d => setSets(d?.ok && Array.isArray(d.data) ? d.data : []));
+    else setSets([]);
     window.loadPolaBank?.().then(b => setBankList(b.list)).catch(() => {});
-  }, []);
+    // Dibuka dari tautan jadwal angkatan (#/mode-imtihan?j=KODE): isi jadwalnya, lalu tinggal pilih lama persiapan.
+    const code = new URLSearchParams(window.location.hash.split('?')[1] || '').get('j');
+    if (code) {
+      fetch('/api/login?action=jadwal-get', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) })
+        .then(r => r.json()).then(d => {
+          if (!d?.ok) { setImportErr(d?.error || 'Jadwal tidak ditemukan.'); return; }
+          setExams(cleanExams(d.jadwal.exams));
+          setImported({ code: d.jadwal.code, title: d.jadwal.title });
+          setEditing(true);
+        }).catch(() => setImportErr('Jadwal angkatan belum bisa dimuat. Cek koneksi lalu muat ulang.'));
+    }
+  }, [loggedIn]);
   useEffect(() => { if (!m) setEditing(true); }, [m]);
+  // Rencana yang disusun sebelum masuk (tersimpan di perangkat) ikut disimpan ke akun begitu pengguna masuk.
+  useEffect(() => {
+    if (!loggedIn || !m) return;
+    try { const p = window.getProfile?.(); if (p && !p.imtihanMode) save(m); } catch {}
+  }, [loggedIn]);
+  const scheduled = exams.some(e => e.maddah.trim() && validDate(e.date));
+  useEffect(() => { if (scheduled) track('schedule'); }, [scheduled]);
 
   const valid = exams.filter(e => e.maddah.trim() && validDate(e.date));
   const future = valid.filter(e => e.date >= todayIso());
@@ -466,8 +593,13 @@ const ModeImtihanPage = () => {
     const p = buildPlan(clean, mode, todayIso());
     // Centangan lama dipertahankan untuk tugas yang id-nya sama (mis. hanya menambah satu mata kuliah).
     const keepDone = Object.fromEntries(Object.entries(m?.done || {}).filter(([id, v]) => v && p.tasks.some(t => t.id === id)));
-    save({ exams: clean, mode, start: p.start, tasks: p.tasks, done: keepDone, createdAt: m?.createdAt || new Date().toISOString() });
-    window.logFunnel?.('feature', { source: 'imtihan_mode', mode, exams: clean.length });
+    const sig = (xs) => JSON.stringify((xs || []).map(e => [e.maddah, e.date, e.kind]).sort());
+    const sameExams = m && sig(m.exams) === sig(clean);
+    save({ exams: clean, mode, start: p.start, tasks: p.tasks, done: keepDone, createdAt: m?.createdAt || new Date().toISOString(),
+      source: imported ? 'angkatan' : (m?.source || 'sendiri'), jadwalCode: imported?.code || m?.jadwalCode || '',
+      shareCode: imported ? imported.code : (sameExams ? m?.shareCode : ''), shareTitle: imported ? imported.title : (sameExams ? m?.shareTitle : '') });
+    track(imported ? 'import' : 'plan');
+    setImported(null);
     setEditing(false);
     window.scrollTo?.({ top: 0 });
   };
@@ -487,6 +619,14 @@ const ModeImtihanPage = () => {
               </div>
             </div>
 
+            {imported && (
+              <div className="mt-5 rounded-2xl border border-emerald-500/35 bg-emerald-500/[0.08] p-4 flex gap-3" data-im-imported>
+                <span className="text-2xl">📅</span>
+                <div><div className="text-sm font-semibold text-ink">Jadwal angkatan dari temanmu{imported.title ? <>: <bdi>{imported.title}</bdi></> : ''}</div>
+                  <div className="text-[12.5px] text-ink-muted mt-0.5">{exams.length} mata kuliah sudah terisi. Cek sebentar, pilih lama persiapan, lalu susun rencanamu.</div></div>
+              </div>
+            )}
+            {importErr && <p className="mt-5 text-sm text-amber-200" role="alert">{importErr}</p>}
             <SectionTitle n="1" sub="Foto jadwal dari kampus paling cepat. Bisa juga tempel teks atau isi sendiri.">Jadwal imtihan</SectionTitle>
             <ScheduleEditor exams={exams} setExams={setExams} sets={sets} bankList={bankList}/>
 

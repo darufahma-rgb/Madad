@@ -780,6 +780,15 @@ const FunnelSection = ({ funnel }) => {
                 ))}
               </div>
             )}
+            {funnel.imtihan && (
+              <div className="pt-3 border-t border-white/8" data-admin-imtihan>
+                <div className="text-[11px] uppercase tracking-wider text-ink-soft mb-2">Mode Imtihan (pintu masuk gratis)</div>
+                {[['view', 'Membuka Mode Imtihan'], ['schedule', 'Mengisi jadwal'], ['plan', 'Membuat rencana'], ['import', 'Memakai jadwal angkatan'], ['share', 'Membagikan jadwal angkatan'], ['task', 'Mulai tugas'], ['paywall', 'Kena kunci Paket Imtihan'], ['buy_click', 'Klik beli dari rencana']].map(([k, label]) => (
+                  <div key={k} className="flex justify-between text-xs py-0.5"><span className="text-ink-muted">{label}</span><span className="text-ink">{funnel.imtihan[k] || 0}</span></div>
+                ))}
+                <div className="flex justify-between text-xs py-0.5 font-semibold"><span className="text-emerald-300">Pembuat rencana yang bayar</span><span className="text-emerald-300">{funnel.imtihan.paid || 0} dari {funnel.imtihan.plannersLoggedIn || 0}{funnel.imtihan.plannersLoggedIn ? ` (${Math.round((funnel.imtihan.paid / funnel.imtihan.plannersLoggedIn) * 100)}%)` : ''}</span></div>
+              </div>
+            )}
             {Object.keys(funnel.paywallBy || {}).length > 0 && (
               <div className="pt-3 border-t border-white/8">
                 <div className="text-[11px] uppercase tracking-wider text-ink-soft mb-2">Batas gratis yang dikenai</div>

@@ -166,3 +166,8 @@ export const cleanExams = (raw) => (Array.isArray(raw) ? raw : []).map((e, i) =>
   setId: e?.setId ? String(e.setId) : '',
   bankMaddah: e?.bankMaddah ? String(e.bankMaddah).slice(0, 160) : '',
 })).filter(e => e.maddah).slice(0, 20);
+
+/* Akun gratis: rencana & centang tetap gratis, tapi alat AI di balik tugasnya terbuka bertahap. Peta prioritas selalu terbuka,
+   dan semua tugas di 2 hari pertama rencana terbuka supaya hasilnya terasa dulu. Sisanya dibuka dengan Paket Imtihan. */
+export const FREE_DAYS = 2;
+export const isTaskFree = (task, start) => task.step === 'peta' || (validDate(start) && task.date < addDays(start, FREE_DAYS));

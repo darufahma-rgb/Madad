@@ -385,13 +385,28 @@ export async function buildAdminAnalytics(days) {
     })),
   };
 
+  /* Mode Imtihan sebagai pintu masuk gratis: berapa orang membuka, mengisi jadwal, membuat rencana (sendiri atau dari
+     jadwal angkatan), membagikan jadwal, mulai tugas, kena kunci paket, dan akhirnya membayar. "Bayar" = akun pembuat
+     rencana (yang sudah login saat tercatat) yang punya pembayaran lunas di periode ini. */
+  const imtihanFunnel = (rows, checkouts) => {
+    const im = rows.filter(r => r.event === 'imtihan');
+    const uniq = (d) => new Set(im.filter(r => r.detail === d).map(r => r.visitor)).size;
+    const planners = new Set(im.filter(r => (r.detail === 'plan' || r.detail === 'import') && r.member_code).map(r => r.member_code));
+    const paid = new Set(checkouts.filter(c => c.status === 'paid' && c.member_code).map(c => c.member_code));
+    return {
+      ...Object.fromEntries(['view', 'schedule', 'plan', 'import', 'share', 'task', 'paywall', 'buy_click'].map(d => [d, uniq(d)])),
+      plannersLoggedIn: planners.size,
+      paid: [...planners].filter(c => paid.has(c)).length,
+    };
+  };
+
   /* ── Corong konversi ──
      Jumlah orang unik per tahap dalam periode ini. Kunjungan, buka Gabung, dan kena batas gratis dari funnel_events
      (ID pengunjung acak); daftar, profil, coba AI dari members & user_profiles (pendaftar periode ini); mulai bayar &
      bayar dari payment_checkouts. Tiap tahap bisa berasal dari sumber berbeda, jadi ini corong per periode, bukan
      kohort yang dilacak orang per orang. */
   const [fev, chk, prof, paidHistory] = await Promise.all([
-    fetchAll(`funnel_events?select=event,detail,visitor&day=gte.${from}&day=lte.${to}`),
+    fetchAll(`funnel_events?select=event,detail,visitor,member_code&day=gte.${from}&day=lte.${to}`),
     fetchAll(`payment_checkouts?select=created_at,email,member_code,status&created_at=gte.${from}T00:00:00Z`),
     fetchAll('user_profiles?select=member_code,profile'),
     fetchAll('payment_checkouts?select=id,member_code,amount,paid_at&status=eq.paid&order=paid_at.asc,id.asc'),
@@ -432,6 +447,7 @@ export async function buildAdminAnalytics(days) {
     // "Coba dalam 1 menit" (/mulai): berapa orang yang membuka, menyelesaikan latihan, lalu memilih AI atau unggah materi sendiri.
     starter: Object.fromEntries(['view', 'quiz_done', 'ai_click', 'ai_created', 'no_token', 'upload_click'].map(d => [d, new Set(fev.rows.filter(r => r.event === 'starter' && r.detail === d).map(r => r.visitor)).size])),
     paywallBy: Object.fromEntries(Object.entries(paywallBy).map(([k, v]) => [k, v.size])),
+    imtihan: imtihanFunnel(fev.rows, chkRows),
   };
 
   return { range: { days: span, from, to }, revenue, members: membersOut, ai: aiOut, library: libraryOut, quality: qualityOut, costTable: AI_COST_USD, funnel, health };
