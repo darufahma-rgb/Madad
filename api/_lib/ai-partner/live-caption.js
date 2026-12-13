@@ -13,14 +13,14 @@ const SILENT = /^\[?\s*(HENING|NONE)\s*\]?\.?$/i;
 const FATAL = /credit|insufficient|402|403|401|key limit/i;
 
 // Mengembalikan transkrip ('' = tidak ada ucapan). Gangguan sesaat dicoba ulang sekali.
-export const liveHear = async ({ audio, dialect = 'campur', model }) => {
+export const liveHear = async ({ audio, format = 'wav', dialect = 'campur', model }) => {
   let heard = '';
   for (let attempt = 0; ; attempt++) {
     try {
       heard = (await callAI({
         model, maxTokens: 1200, temperature: 0, thinking: 'off',
         messages: [{ role: 'user', content: [
-          { type: 'input_audio', input_audio: { data: audio, format: 'wav' } },
+          { type: 'input_audio', input_audio: { data: audio, format } },
           { type: 'text', text: liveTranscribePrompt({ dialect }) },
         ] }],
       })).trim();
@@ -61,8 +61,8 @@ export const liveTranslate = async ({ heard, dialect = 'campur', model, context 
 };
 
 // Satu panggilan untuk keduanya (dipakai action "live-caption" lama dan skrip uji).
-export const runLiveCaption = async ({ audio, dialect = 'campur', model, translateModel, context = {} }) => {
-  const heard = await liveHear({ audio, dialect, model });
+export const runLiveCaption = async ({ audio, format = 'wav', dialect = 'campur', model, translateModel, context = {} }) => {
+  const heard = await liveHear({ audio, format, dialect, model });
   if (!heard) return { ar: '', id: '', istilah: [], penting: false, partial: false };
   return liveTranslate({ heard, dialect, model: translateModel || model, context });
 };
