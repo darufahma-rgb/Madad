@@ -49,8 +49,14 @@ const TypeBars = ({ types, total }) => (
   </div>
 );
 
-const TopicCard = ({ t, rank, years, onPractice, locked }) => {
+const MATCH_PILL = {
+  ada:      ['✓ Ada di materimu', 'border-emerald-400/40 bg-emerald-500/12 text-emerald-200'],
+  sebagian: ['◐ Baru sebagian', 'border-amber-400/40 bg-amber-500/12 text-amber-200'],
+  tidak:    ['⚠ Belum ada di materimu', 'border-rose-400/40 bg-rose-500/12 text-rose-200'],
+};
+const TopicCard = ({ t, rank, years, onPractice, locked, match }) => {
   const [open, setOpen] = useState(false);
+  const pill = match && !t.other ? MATCH_PILL[match.status] || MATCH_PILL.tidak : null;
   return (
     <div className={`rounded-2xl border p-4 md:p-5 ${t.hot ? 'border-gold-500/40 bg-gold-500/[0.05]' : 'border-white/10 bg-white/[0.03]'}`} data-pola-topic={rank}>
       <div className="flex items-start gap-3">
@@ -65,6 +71,12 @@ const TopicCard = ({ t, rank, years, onPractice, locked }) => {
           <div className="text-[12px] text-ink-soft mt-2">
             <b className="text-ink">{t.count} soal</b> · keluar di <b className="text-ink">{t.yearCount} dari {years.length} tahun</b> · paling sering: {typeLabel(t.mainType).toLowerCase()}
           </div>
+          {pill && (
+            <div className="mt-2 flex flex-wrap items-center gap-2" data-pola-match={match.status}>
+              <span className={`text-[11.5px] font-medium rounded-full border px-2.5 py-0.5 ${pill[1]}`}>{pill[0]}</span>
+              {match.where && <span className="text-[12.5px] text-ink-muted"><bdi dir="auto" style={AR}>{match.where}</bdi></span>}
+            </div>
+          )}
           <div className="flex flex-wrap gap-1 mt-2">
             {years.map(y => (
               <span key={y} className={`text-[11px] tabular-nums rounded-md px-1.5 py-0.5 border ${t.years.includes(y) ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200' : 'border-white/8 text-ink-soft/50'}`}>{y}</span>
@@ -103,6 +115,31 @@ const PolaSoalPage = () => {
   const [since, setSince] = useState(0);
   const [err, setErr] = useState(null);
   const [practice, setPractice] = useState(null);
+  // Cocokkan dengan materi sendiri (materi AI Partner): topik ditandai ada / sebagian / belum ada di materi itu.
+  const [sets, setSets] = useState(null);
+  const [setId, setSetId] = useState('');
+  const [match, setMatch] = useState(null);         // { [nama topik]: { status, where } }
+  const [matchBusy, setMatchBusy] = useState(false);
+  const [matchSince, setMatchSince] = useState(0);
+  const [matchErr, setMatchErr] = useState('');
+  useEffect(() => { window.aiCall?.('list', {}).then(d => setSets(d?.ok && Array.isArray(d.data) ? d.data : [])).catch(() => setSets([])); }, []);
+  // Materi yang terakhir dicocokkan untuk mata kuliah ini dipilih lagi (tanpa langsung memanggil AI).
+  useEffect(() => {
+    setMatch(null); setMatchErr('');
+    let saved = '';
+    try { saved = JSON.parse(localStorage.getItem('talqeeh_pola_set') || '{}')[maddah] || ''; } catch {}
+    setSetId(saved);
+  }, [maddah]);
+  const runMatch = async (id = setId, refresh = false) => {
+    if (!id || !maddah) return;
+    if (data?.locked) { window.openAiUpgrade?.('pola_materi'); return; }
+    try { const m = JSON.parse(localStorage.getItem('talqeeh_pola_set') || '{}'); m[maddah] = id; localStorage.setItem('talqeeh_pola_set', JSON.stringify(m)); } catch {}
+    setMatchBusy(true); setMatchErr(''); setMatch(null); setMatchSince(Date.now());
+    const d = await window.aiCall('soal-pattern', { op: 'match', maddah, set_id: id, ...(refresh ? { refresh: true } : {}) });
+    setMatchBusy(false);
+    if (!d?.ok) { if (d?.error === 'upgrade') window.openAiUpgrade?.('pola_materi'); setMatchErr(d?.message || d?.error || 'Belum bisa mencocokkan dengan materi ini.'); return; }
+    setMatch(d.data.match || {});
+  };
 
   useEffect(() => { loadMaddahs().then(setMaddahs).catch(() => { setMaddahs([]); setListErr('Daftar mata kuliah belum bisa dimuat. Cek koneksi lalu muat ulang.'); }); }, []);
 
@@ -181,6 +218,48 @@ const PolaSoalPage = () => {
               <TypeBars types={stats.types} total={stats.total}/>
             </div>
 
+            <div className="rounded-2xl border border-emerald-500/30 p-4 md:p-5" style={{ background: 'linear-gradient(160deg, rgba(16,185,129,0.09), rgba(16,185,129,0.02))' }} data-pola-mine>
+              <div className="flex items-start gap-3">
+                <span className="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center shrink-0"><Icon name="bookOpen" className="w-5 h-5" style={{ stroke: '#86efc0' }}/></span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-[16px] font-semibold text-ink">Cocokkan dengan materimu sendiri</h2>
+                  <p className="text-[12.5px] text-ink-muted leading-relaxed mt-0.5">Pilih diktat/muqarrar yang sudah kamu unggah, atau unggah yang baru. Tiap topik di bawah ditandai: sudah ada di materimu, baru sebagian, atau belum ada, plus letaknya.</p>
+                </div>
+              </div>
+              {locked ? (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className="text-[12.5px] text-ink-muted">Khusus member AI Partner.</span>
+                  <button onClick={() => window.openAiUpgrade?.('pola_materi')} className="btn btn-primary text-sm px-4 py-2">Lihat paket</button>
+                </div>
+              ) : (
+                <div className="mt-3 flex flex-col sm:flex-row gap-2">
+                  <select value={setId} onChange={e => { setSetId(e.target.value); setMatch(null); if (e.target.value) runMatch(e.target.value); }} className={selectCls} data-pola-set>
+                    <option value="">{sets === null ? 'Memuat materimu…' : sets.length ? '— Pilih materimu —' : 'Belum ada materi yang diunggah'}</option>
+                    {(sets || []).map(x => <option key={x.id} value={x.id}>{x.title}</option>)}
+                  </select>
+                  <button onClick={() => window.navigate?.('/ai-partner')} className="btn btn-ghost text-sm px-4 py-2.5 shrink-0" data-pola-upload>+ Unggah materi baru</button>
+                </div>
+              )}
+              {matchBusy && <div className="mt-3">{window.AiProgress ? <window.AiProgress kind="pola" since={matchSince} eta={45} label="Mencocokkan pola soal dengan materimu…"/> : <p className="text-sm text-ink-muted">Mencocokkan…</p>}</div>}
+              {matchErr && !matchBusy && <p className="mt-3 text-sm text-rose-300" role="alert">{matchErr}</p>}
+              {match && !matchBusy && (() => {
+                const rows = realTopics.map(t => match[t.name] || { status: 'tidak' });
+                const n = (k) => rows.filter(r => r.status === k).length;
+                const missing = realTopics.filter(t => t.hot && (match[t.name]?.status || 'tidak') === 'tidak');
+                return (
+                  <div className="mt-3 space-y-2.5" data-pola-tally>
+                    <div className="grid grid-cols-3 gap-2">
+                      {[['ada', 'ada di materimu', 'text-emerald-300'], ['sebagian', 'baru sebagian', 'text-amber-300'], ['tidak', 'belum ada', 'text-rose-300']].map(([k, l, c]) => (
+                        <div key={k} className="rounded-xl border border-white/10 bg-black/20 px-2 py-2 text-center"><div className={`text-xl font-bold tabular-nums ${c}`}>{n(k)}</div><div className="text-[11px] text-ink-soft">{l}</div></div>
+                      ))}
+                    </div>
+                    {missing.length > 0 && <p className="text-[12.5px] text-rose-200 leading-relaxed">⚠ Sering keluar tapi belum ada di materi ini: <b>{missing.map(t => t.name).join(', ')}</b>. Cari di muqarrar/diktat bagian lain dan unggah juga.</p>}
+                    <button onClick={() => runMatch(setId, true)} className="text-[12px] text-ink-muted underline">Cocokkan ulang</button>
+                  </div>
+                );
+              })()}
+            </div>
+
             <div>
               <h2 className="font-display text-xl font-semibold text-ink mb-1">Topik, dari yang paling sering keluar</h2>
               <p className="text-[12.5px] text-ink-soft mb-3">Kotak hijau = tahun topik itu keluar. Urutan: paling banyak tahun → paling banyak soal.</p>
@@ -190,7 +269,7 @@ const PolaSoalPage = () => {
                   return (
                     <div key={t.name + n} className="relative">
                       <div className={lockedTopic ? 'blur-[5px] select-none pointer-events-none' : ''} aria-hidden={lockedTopic}>
-                        <TopicCard t={t} rank={n + 1} years={stats.years} onPractice={onPractice} locked={lockedTopic}/>
+                        <TopicCard t={t} rank={n + 1} years={stats.years} onPractice={onPractice} locked={lockedTopic} match={match ? (match[t.name] || { status: 'tidak', where: '' }) : null}/>
                       </div>
                     </div>
                   );
