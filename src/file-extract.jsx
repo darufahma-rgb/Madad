@@ -363,19 +363,22 @@ const readPdfOutline = async (pdf) => {
   });
 };
 
-// Satu halaman → JPEG untuk dibaca OCR. Lebar ±2000 px supaya harakat kecil di kitab padat tetap terbaca.
+// Satu halaman → JPEG untuk dibaca OCR. Lebar ±1500 px (±180 dpi untuk A4): harakat masih terbaca, dan unggahannya
+// jauh lebih kecil. Gambar ini diunggah ke server, jadi ukurannya memakan kuota transfer Vercel (Fast Origin Transfer).
+const OCR_PAGE_WIDTH = 1500;
+const OCR_JPEG_QUALITY = 0.75;
 const renderPdfPage = async (pdf, n) => {
   const page = await pdf.getPage(n);
   const base = page.getViewport({ scale: 1 });
-  const viewport = page.getViewport({ scale: Math.min(3, 2000 / base.width) });
+  const viewport = page.getViewport({ scale: Math.min(3, OCR_PAGE_WIDTH / base.width) });
   const canvas = document.createElement('canvas');
   canvas.width = viewport.width;
   canvas.height = viewport.height;
   await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
   const toJpeg = (q) => new Promise(r => canvas.toBlob(r, 'image/jpeg', q));
   // Batas unggah foto di server ±2,6 MB (base64 3,5 juta karakter): halaman yang sangat padat dikompres lagi.
-  let blob = await toJpeg(0.85);
-  if (blob.size > 2_300_000) blob = await toJpeg(0.7);
+  let blob = await toJpeg(OCR_JPEG_QUALITY);
+  if (blob.size > 2_300_000) blob = await toJpeg(0.6);
   return new File([blob], `hal-${n}.jpg`, { type: 'image/jpeg' });
 };
 
@@ -395,24 +398,32 @@ const renderPdfPagesAsImages = async (file, maxPages = 20) => {
   return { numPages: pdf.numPages, images };
 };
 
-const compressImage = (file, maxSizeMB = 1.5) => new Promise((resolve) => {
+// Foto di atas maxSizeMB diperkecil: sisi terpanjang 2200 px (halaman dari renderPdfPage tidak diperkecil lagi).
+// Kalau hasilnya tidak lebih kecil, atau gambarnya tidak bisa dibuka, berkas asli yang dipakai.
+const OCR_PHOTO_MAX_SIDE = 2200;
+const compressImage = (file, maxSizeMB = 0.45) => new Promise((resolve) => {
   if (file.size <= maxSizeMB * 1024 * 1024) { resolve(file); return; }
   const reader = new FileReader();
   reader.onload = (e) => {
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement('canvas');
-      const ratio = Math.sqrt((maxSizeMB * 1024 * 1024) / file.size);
+      const ratio = Math.min(1, OCR_PHOTO_MAX_SIDE / Math.max(img.width, img.height));
       canvas.width  = Math.floor(img.width  * ratio);
       canvas.height = Math.floor(img.height * ratio);
-      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff'; // PNG transparan jangan jadi hitam di JPEG
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       canvas.toBlob(
-        blob => resolve(new File([blob], file.name, { type: 'image/jpeg' })),
-        'image/jpeg', 0.85
+        blob => resolve(blob && blob.size < file.size ? new File([blob], file.name, { type: 'image/jpeg' }) : file),
+        'image/jpeg', OCR_JPEG_QUALITY
       );
     };
+    img.onerror = () => resolve(file);
     img.src = e.target.result;
   };
+  reader.onerror = () => resolve(file);
   reader.readAsDataURL(file);
 });
 
