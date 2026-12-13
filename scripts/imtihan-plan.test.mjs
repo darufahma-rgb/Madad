@@ -81,3 +81,12 @@ test('cleanExams & jadwal kosong/lewat', () => {
   assert.equal(buildPlan([{ id: 'x', maddah: 'Lama', date: '2026-12-01' }], 14, today).tasks.length, 0);
   assert.equal(daysBetween('2027-01-01', '2027-01-31'), 30);
 });
+
+import { isTaskFree } from '../src/imtihan-plan.js';
+test('akun gratis: peta selalu terbuka, 2 hari pertama terbuka, sisanya terkunci', () => {
+  const p = buildPlan(ex, 14, today);
+  const free = p.tasks.filter(t => isTaskFree(t, p.start));
+  assert.ok(free.length > 0 && free.length < p.tasks.length);
+  assert.ok(p.tasks.filter(t => t.step === 'peta').every(t => isTaskFree(t, p.start)));
+  assert.ok(p.tasks.filter(t => t.date >= addDays(p.start, 2) && t.step !== 'peta').every(t => !isTaskFree(t, p.start)));
+});
