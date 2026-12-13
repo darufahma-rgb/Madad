@@ -16,10 +16,13 @@ export const WELCOME_OFFER = {
   guardPerDay: 25,     // batas kasar semua unggahan per hari (melindungi biaya AI dari pengunggahan beruntun)
 };
 
-/* Promo kilat untuk akun gratis yang belum pernah mendapatkannya: harga & token khusus berlaku FLASH_OFFER.minutes menit
-   sejak pertama kali ditampilkan (members.offer_started_at, kolom penawaran otomatis lama dipakai ulang). Waktunya dicatat
-   di server, jadi hitung mundurnya tidak bisa diulang dengan memuat ulang halaman, dan harganya ditagih apa adanya. */
-export const FLASH_OFFER = { name: 'Promo Akhir Tahun', price: 149000, normal: 199000, minutes: 60, tokens: 100000, refill: 20000, months: 2 };
+/* Promo kilat untuk semua akun gratis yang belum pernah membeli Paket Imtihan: harga & token khusus berlaku
+   FLASH_OFFER.minutes menit sejak pertama kali ditampilkan, sekali per akun per kampanye. Waktu mulainya dicatat di
+   members.offer_started_at (kolom penawaran otomatis lama dipakai ulang); nilai yang lebih tua dari FLASH_OFFER.since
+   (sisa penawaran lama / kampanye sebelumnya) tidak dihitung, jadi akun itu tetap berhak. Hitung mundur tidak bisa diulang
+   dengan memuat ulang halaman, dan harganya ditagih apa adanya. */
+export const FLASH_OFFER = { name: 'Promo Akhir Tahun', price: 149000, normal: 199000, minutes: 60, tokens: 100000, refill: 20000, months: 2, since: '2026-12-13T00:00:00Z' };
+const inCampaign = (startedAt) => !!startedAt && Date.parse(startedAt) >= Date.parse(FLASH_OFFER.since);
 export const flashEndsAt = (startedAt) => Date.parse(startedAt) + FLASH_OFFER.minutes * 60e3;
 export const flashFields = () => ({ flash: true, name: FLASH_OFFER.name, normal: FLASH_OFFER.normal, tokens: FLASH_OFFER.tokens, refill: FLASH_OFFER.refill, months: FLASH_OFFER.months });
 
@@ -47,7 +50,7 @@ export const newCouponCode = () => `TQ-${Array.from(crypto.randomBytes(6), b => 
 export const normalizeCoupon = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 export const couponMatches = (entered, code) => !!code && normalizeCoupon(entered) === normalizeCoupon(code);
 const running = (startedAt, now = Date.now()) => !!startedAt && offerEndsAt(startedAt) > now;
-const flashRunning = (startedAt, now = Date.now()) => !!startedAt && flashEndsAt(startedAt) > now;
+const flashRunning = (startedAt, now = Date.now()) => inCampaign(startedAt) && flashEndsAt(startedAt) > now;
 
 const fetchOfferRow = async (code) => {
   const { url, key } = sbConfig();
@@ -58,12 +61,12 @@ const fetchOfferRow = async (code) => {
 
 const isFreeMember = (member) => !!member?.code && member.status === 'active' && member.tier === 'free';
 
-/* Promo kilat hanya untuk yang belum pernah berlangganan/membayar Talqeeh sama sekali: akun gratis yang punya tagihan
-   lunas apa pun (Library, Paket Imtihan, token, rombongan…) tidak ditawari. Gagal membaca → dianggap pernah bayar (aman). */
-const everPaid = async (member) => {
+/* Promo kilat tidak ditawarkan ke akun yang pernah membeli Paket Imtihan (atau rombongan), walau akunnya kini gratis.
+   Gagal membaca → dianggap pernah membeli (aman). */
+const boughtImtihan = async (member) => {
   try {
     const { url, key } = sbConfig();
-    const r = await fetch(`${url}/rest/v1/payment_checkouts?member_code=eq.${encodeURIComponent(member.code)}&status=eq.paid&select=id&limit=1`, { headers: sbHeaders(key) });
+    const r = await fetch(`${url}/rest/v1/payment_checkouts?member_code=eq.${encodeURIComponent(member.code)}&status=eq.paid&plan=in.(imtihan,rombongan)&select=id&limit=1`, { headers: sbHeaders(key) });
     if (!r.ok) return true;
     return ((await r.json()) || []).length > 0;
   } catch { return true; }
@@ -79,15 +82,18 @@ export const offerFromRow = (row, now = Date.now()) => {
     price: WELCOME_OFFER.price, endsAt: new Date(offerEndsAt(row.offer_coupon_at)).toISOString(),
     ...(row.offer_coupon_code ? { code: row.offer_coupon_code } : {}),
   } : flash ? { price: FLASH_OFFER.price, endsAt: new Date(flashEndsAt(row.offer_started_at)).toISOString(), ...flashFields() } : null;
-  return { offer, couponEligible: !row.offer_coupon_at && !offer, flashEligible: !row.offer_started_at && !row.offer_coupon_at };
+  return { offer, couponEligible: !row.offer_coupon_at && !offer, flashEligible: !offer && !inCampaign(row.offer_started_at) };
 };
 
 /* Mulai promo kilat (dipanggil saat pop-up promo benar-benar tampil). Hanya sekali per akun: baris yang offer_started_at-nya
    sudah terisi tidak diubah, jadi memanggil ulang tidak memperpanjang waktunya. */
 export async function startFlashOffer(member) {
-  if (!isFreeMember(member) || (await everPaid(member))) return { ok: false, status: 'not_eligible' };
+  if (!isFreeMember(member) || (await boughtImtihan(member))) return { ok: false, status: 'not_eligible' };
   const { url, key } = sbConfig();
-  await fetch(`${url}/rest/v1/members?code=eq.${encodeURIComponent(member.code)}&offer_started_at=is.null&offer_coupon_at=is.null`, {
+  // Hanya kalau belum ada promo kampanye ini (kosong, atau sisa penawaran lama sebelum FLASH_OFFER.since) dan tidak ada kupon berjalan.
+  const before = offerFromRow(await fetchOfferRow(member.code));
+  if (!before.flashEligible) return before.offer?.flash ? { ok: true, offer: await withTerms(before.offer) } : { ok: false, status: 'used' };
+  await fetch(`${url}/rest/v1/members?code=eq.${encodeURIComponent(member.code)}&or=(offer_started_at.is.null,offer_started_at.lt.${encodeURIComponent(FLASH_OFFER.since)})`, {
     method: 'PATCH', headers: sbHeaders(key, { Prefer: 'return=minimal' }), body: JSON.stringify({ offer_started_at: new Date().toISOString() }),
   }).catch(() => null);
   const { offer } = offerFromRow(await fetchOfferRow(member.code));
@@ -107,7 +113,7 @@ export async function getOfferState(member) {
   try {
     if (!isFreeMember(member)) return { offer: null, couponEligible: false, flashEligible: false };
     const st = offerFromRow(await fetchOfferRow(member.code));
-    if (st.flashEligible && (await everPaid(member))) st.flashEligible = false;
+    if (st.flashEligible && (await boughtImtihan(member))) st.flashEligible = false;
     return { ...st, offer: await withTerms(st.offer), ...(st.flashEligible ? { flashTerms: await loadPromoTerms() } : {}) };
   } catch {
     return { offer: null, couponEligible: false, flashEligible: false };
