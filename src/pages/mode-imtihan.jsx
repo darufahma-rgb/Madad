@@ -10,7 +10,19 @@ const LS_KEY = 'talqeeh_imtihan_mode';
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const fmt = (iso, opt = { weekday: 'short', day: 'numeric', month: 'short' }) => { try { return new Date(`${iso}T00:00:00`).toLocaleDateString('id-ID', opt); } catch { return iso; } };
 const KINDS = [['tahriri', 'Tahriri'], ['syafawi', 'Syafawi'], ['keduanya', 'Keduanya']];
-const STEP_ICON = { peta: 'chart', pahami: 'bookOpen', hafal: 'layers', uji: 'target', simulasi: 'pen', murajaah: 'refresh', ringan: 'refresh' };
+// Warna & ikon tiap jenis tugas (dipakai di kartu tugas, legenda, dan titik kalender).
+const STEP_STYLE = {
+  peta:     { icon: 'chart',    color: '#a78bfa', label: 'Peta prioritas' },
+  pahami:   { icon: 'bookOpen', color: '#60a5fa', label: 'Pahami' },
+  hafal:    { icon: 'layers',   color: '#e8c46a', label: 'Hafalkan' },
+  uji:      { icon: 'target',   color: '#f472b6', label: 'Uji diri' },
+  simulasi: { icon: 'pen',      color: '#34d399', label: 'Simulasi' },
+  murajaah: { icon: 'refresh',  color: '#fb7185', label: "Muraja'ah H-1" },
+  ringan:   { icon: 'refresh',  color: '#94a3b8', label: "Muraja'ah ringan" },
+};
+const stepStyle = (k) => STEP_STYLE[k] || STEP_STYLE.pahami;
+const KIND_CHIP = { tahriri: ['Tahriri', '#e8c46a'], syafawi: ['Syafawi', '#60a5fa'], keduanya: ['Tahriri + Syafawi', '#34d399'] };
+const GOLD = 'linear-gradient(135deg, rgba(201,168,106,0.16), rgba(16,185,129,0.07) 60%, rgba(11,14,12,0))';
 const inputCls = 'w-full rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2.5 text-sm text-ink';
 
 export const readImtihanMode = () => {
@@ -53,15 +65,68 @@ export const openImtihanTask = (t, exam) => {
   }
 };
 
+/* ── potongan tampilan ── */
+const Ring = ({ pct, size = 64, stroke = 6, color = '#3ecf8e', children }) => {
+  const r = (size - stroke) / 2, c = 2 * Math.PI * r;
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={stroke}/>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round"
+          strokeDasharray={c} strokeDashoffset={c * (1 - Math.max(0, Math.min(100, pct)) / 100)} style={{ transition: 'stroke-dashoffset .6s ease' }}/>
+      </svg>
+      <div className="absolute inset-0 flex items-center justify-center">{children}</div>
+    </div>
+  );
+};
+const DateBadge = ({ iso, tone = '#e8c46a' }) => {
+  const ok = validDate(iso);
+  return (
+    <div className="w-14 shrink-0 rounded-xl border text-center py-1.5" style={{ borderColor: ok ? `${tone}66` : 'rgba(251,191,36,0.5)', background: ok ? `${tone}14` : 'rgba(251,191,36,0.08)' }}>
+      {ok ? <>
+        <div className="text-[10px] uppercase tracking-wider" style={{ color: tone }}>{fmt(iso, { month: 'short' })}</div>
+        <div className="text-xl font-bold text-ink leading-none tabular-nums">{Number(iso.slice(8))}</div>
+        <div className="text-[10px] text-ink-soft mt-0.5">{fmt(iso, { weekday: 'short' })}</div>
+      </> : <div className="text-[11px] text-amber-200 leading-tight py-1.5">isi<br/>tanggal</div>}
+    </div>
+  );
+};
+const KindChip = ({ kind }) => {
+  const [l, c] = KIND_CHIP[kind] || KIND_CHIP.tahriri;
+  return <span className="text-[10.5px] font-semibold rounded-full px-2 py-0.5 border" style={{ color: c, borderColor: `${c}55`, background: `${c}14` }}>{l}</span>;
+};
+const StepTrail = ({ at }) => (
+  <div className="flex items-center gap-2 text-[12px]" data-im-steps>
+    {['Jadwal', 'Persiapan', 'Rencana'].map((l, i) => (
+      <React.Fragment key={l}>
+        {i > 0 && <span className="w-5 h-px bg-white/15"/>}
+        <span className={`inline-flex items-center gap-1.5 ${i <= at ? 'text-gold-200' : 'text-ink-soft'}`}>
+          <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${i < at ? 'bg-emerald-500 text-[#06140d]' : i === at ? 'bg-gold-500/25 border border-gold-400/60' : 'border border-white/15'}`}>{i < at ? '✓' : i + 1}</span>{l}
+        </span>
+      </React.Fragment>
+    ))}
+  </div>
+);
+const SectionTitle = ({ n, children, sub }) => (
+  <div className="mt-9 mb-3.5">
+    <div className="flex items-center gap-2.5">
+      {n && <span className="w-7 h-7 rounded-lg bg-gold-500/15 border border-gold-500/35 text-gold-200 text-sm font-bold flex items-center justify-center">{n}</span>}
+      <h2 className="font-display text-xl md:text-2xl font-semibold text-ink">{children}</h2>
+    </div>
+    {sub && <p className="text-[13px] text-ink-muted mt-1.5">{sub}</p>}
+  </div>
+);
+
 /* ── Langkah 1: jadwal ── */
 const ScheduleEditor = ({ exams, setExams, sets, bankList }) => {
   const toast = window.useToast ? window.useToast() : { push: () => {} };
   const [busy, setBusy] = useState(false);
   const [since, setSince] = useState(0);
   const [paste, setPaste] = useState(null);   // null = tertutup
+  const [openRow, setOpenRow] = useState(null);
   const fileRef = useRef(null);
   const upd = (i, patch) => setExams(xs => xs.map((x, k) => (k === i ? { ...x, ...patch } : x)));
-  const add = () => setExams(xs => [...xs, { id: `e${Date.now().toString(36)}`, maddah: '', date: '', kind: 'tahriri', setId: '', bankMaddah: '' }]);
+  const add = () => { setExams(xs => [...xs, { id: `e${Date.now().toString(36)}`, maddah: '', date: '', kind: 'tahriri', setId: '', bankMaddah: '' }]); setOpenRow(exams.length); };
   const autoLink = (list) => list.map(e => {
     const low = e.maddah.toLowerCase();
     const bank = e.bankMaddah || bankList.find(b => b.maddah.toLowerCase() === low || low.includes(b.maddah.toLowerCase()) || b.maddah.toLowerCase().includes(low))?.maddah || '';
@@ -87,28 +152,31 @@ const ScheduleEditor = ({ exams, setExams, sets, bankList }) => {
       await parse({ foto_base64: await window.fileToBase64(small), mime_type: small.type || 'image/jpeg' });
     } catch { toast.push('File jadwal belum bisa dibuka. Coba foto (JPG/PNG) atau isi manual.'); }
   };
+  const sorted = exams.map((e, i) => ({ e, i })).sort((a, b) => (a.e.date || '9').localeCompare(b.e.date || '9'));
+  const tiles = [
+    { id: 'upload', icon: 'upload', title: 'Foto / PDF jadwal', desc: 'AI membaca jadwal kampus, termasuk tulisan Arab & tanggal Hijriah.', on: () => fileRef.current?.click(), main: true },
+    { id: 'paste', icon: 'clipboard', title: 'Tempel teks', desc: 'Dari grup WA angkatan atau situs kampus.', on: () => setPaste('') },
+    { id: 'manual', icon: 'pen', title: 'Isi manual', desc: 'Tambah mata kuliah satu per satu.', on: add },
+  ];
   return (
     <div data-im-schedule>
-      <div className="grid sm:grid-cols-3 gap-2.5">
-        <button onClick={() => fileRef.current?.click()} disabled={busy} className="rounded-2xl border border-gold-500/40 bg-gold-500/[0.07] p-4 text-left hover:bg-gold-500/10" data-im-upload>
-          <Icon name="upload" className="w-5 h-5" style={{ stroke: '#e8c46a' }}/>
-          <div className="text-sm font-semibold text-ink mt-2">Foto / PDF jadwal</div>
-          <div className="text-[12px] text-ink-muted mt-0.5">AI membaca jadwal dari kampus, termasuk tulisan Arab.</div>
-        </button>
-        <button onClick={() => setPaste('')} disabled={busy} className="rounded-2xl border border-white/12 p-4 text-left hover:bg-white/5" data-im-paste>
-          <Icon name="clipboard" className="w-5 h-5" style={{ stroke: '#9ca3af' }}/>
-          <div className="text-sm font-semibold text-ink mt-2">Tempel teks jadwal</div>
-          <div className="text-[12px] text-ink-muted mt-0.5">Dari grup WA angkatan atau situs kampus.</div>
-        </button>
-        <button onClick={add} disabled={busy} className="rounded-2xl border border-white/12 p-4 text-left hover:bg-white/5" data-im-manual>
-          <Icon name="pen" className="w-5 h-5" style={{ stroke: '#9ca3af' }}/>
-          <div className="text-sm font-semibold text-ink mt-2">Isi manual</div>
-          <div className="text-[12px] text-ink-muted mt-0.5">Tambah mata kuliah satu per satu.</div>
-        </button>
+      <div className="grid grid-cols-3 gap-2 md:gap-3">
+        {tiles.map(t => (
+          <button key={t.id} onClick={t.on} disabled={busy} data-im-upload={t.id === 'upload' || undefined} data-im-paste={t.id === 'paste' || undefined} data-im-manual={t.id === 'manual' || undefined}
+            className={`group rounded-2xl border p-3 md:p-4 text-left transition hover:-translate-y-0.5 disabled:opacity-50 ${t.main ? 'border-gold-400/50' : 'border-white/12 hover:border-white/25'}`}
+            style={{ background: t.main ? 'linear-gradient(160deg, rgba(201,168,106,0.18), rgba(201,168,106,0.04))' : 'rgba(255,255,255,0.03)' }}>
+            <span className={`w-9 h-9 md:w-10 md:h-10 rounded-xl flex items-center justify-center ${t.main ? 'bg-gold-500/25' : 'bg-white/[0.06]'}`}>
+              <Icon name={t.icon} className="w-[18px] h-[18px]" style={{ stroke: t.main ? '#f3d98b' : '#cbd5e1' }}/>
+            </span>
+            <div className="text-[13px] md:text-sm font-semibold text-ink mt-2.5 leading-tight">{t.title}</div>
+            <div className="hidden sm:block text-[12px] text-ink-muted mt-1 leading-snug">{t.desc}</div>
+          </button>
+        ))}
       </div>
+      <p className="sm:hidden text-[11.5px] text-ink-soft mt-2">Foto jadwal dari kampus paling cepat: AI membacanya, termasuk tulisan Arab.</p>
       <input ref={fileRef} type="file" accept="image/*,application/pdf" className="hidden" onChange={e => { onFile(e.target.files?.[0]); e.target.value = ''; }}/>
       {paste !== null && (
-        <div className="mt-3">
+        <div className="mt-3 rounded-2xl border border-white/12 bg-white/[0.03] p-3">
           <textarea value={paste} onChange={e => setPaste(e.target.value)} rows={5} placeholder={'Contoh:\nالسبت 10/1 أصول الفقه\nالثلاثاء 13/1 النحو (شفوي)'} className={inputCls} dir="auto" data-im-paste-text/>
           <div className="flex gap-2 mt-2">
             <button onClick={() => parse({ text: paste })} disabled={busy || paste.trim().length < 5} className="btn btn-primary text-sm px-4 py-2" data-im-paste-go>Baca jadwal</button>
@@ -119,34 +187,56 @@ const ScheduleEditor = ({ exams, setExams, sets, bankList }) => {
       {busy && <div className="mt-4">{window.AiProgress ? <window.AiProgress kind="transcribe" since={since} eta={20} label="AI membaca jadwal imtihanmu…"/> : <p className="text-sm text-ink-muted">Membaca jadwal…</p>}</div>}
 
       {exams.length > 0 && (
-        <div className="mt-5 space-y-2.5" data-im-rows>
-          {exams.map((e, i) => (
-            <div key={e.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5" data-im-row={i}>
-              <div className="grid grid-cols-[1fr_auto] gap-2">
-                <input value={e.maddah} onChange={ev => upd(i, { maddah: ev.target.value })} placeholder="Nama mata kuliah" className={inputCls} dir="auto" data-im-maddah/>
-                <button onClick={() => setExams(xs => xs.filter((_, k) => k !== i))} aria-label="Hapus" className="w-10 rounded-xl border border-white/10 text-ink-soft hover:text-rose-300">✕</button>
-              </div>
-              <div className="grid grid-cols-2 gap-2 mt-2">
-                <input type="date" value={e.date} onChange={ev => upd(i, { date: ev.target.value })} className={`${inputCls} ${!validDate(e.date) ? 'border-amber-400/60' : ''}`} data-im-date/>
-                <select value={e.kind} onChange={ev => upd(i, { kind: ev.target.value })} className={inputCls}>
-                  {KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                </select>
-              </div>
-              <div className="grid sm:grid-cols-2 gap-2 mt-2">
-                <select value={e.setId} onChange={ev => upd(i, { setId: ev.target.value })} className={inputCls} data-im-set>
-                  <option value="">Materi AI Partner: belum ada</option>
-                  {(sets || []).map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
-                </select>
-                <select value={e.bankMaddah} onChange={ev => upd(i, { bankMaddah: ev.target.value })} className={inputCls}>
-                  <option value="">Bank Soal: tidak dipilih</option>
-                  {bankList.map(b => <option key={b.maddah} value={b.maddah}>{b.maddah} ({b.count} soal)</option>)}
-                </select>
-              </div>
-              {!validDate(e.date) && <p className="text-[12px] text-amber-200 mt-1.5">Isi tanggal imtihannya.</p>}
-            </div>
-          ))}
-          <button onClick={add} className="text-sm text-gold-300 underline">+ Tambah mata kuliah</button>
-          <p className="text-[11.5px] text-ink-soft leading-relaxed">Hubungkan ke materi AI Partner supaya tiap tugas langsung membuka talkhis, flashcard, dan kuis materi itu. Bank Soal dipakai untuk Pola Soal dan simulasi.</p>
+        <div className="mt-5" data-im-rows>
+          <div className="flex items-center justify-between mb-2">
+            <div className="text-[12px] uppercase tracking-wider text-ink-soft">{exams.length} mata kuliah</div>
+            <button onClick={add} className="text-[13px] font-medium text-gold-300 hover:text-gold-200">+ Tambah</button>
+          </div>
+          <div className="space-y-2">
+            {sorted.map(({ e, i }) => {
+              const open = openRow === i || !e.maddah.trim() || !validDate(e.date);
+              const linked = (sets || []).find(s => s.id === e.setId);
+              return (
+                <div key={e.id} className={`rounded-2xl border transition ${open ? 'border-gold-500/35 bg-white/[0.04]' : 'border-white/10 bg-white/[0.025]'}`} data-im-row={i}>
+                  <div className="flex items-center gap-3 p-3">
+                    <DateBadge iso={e.date} tone={(KIND_CHIP[e.kind] || KIND_CHIP.tahriri)[1]}/>
+                    <button onClick={() => setOpenRow(open && openRow === i ? null : i)} className="min-w-0 flex-1 text-left">
+                      <div className="text-[15px] font-semibold text-ink truncate"><bdi>{e.maddah || <span className="text-ink-soft font-normal">Nama mata kuliah</span>}</bdi></div>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                        <KindChip kind={e.kind}/>
+                        {linked ? <span className="text-[10.5px] rounded-full px-2 py-0.5 border border-emerald-400/35 text-emerald-200 bg-emerald-500/10">✓ materi terhubung</span>
+                          : <span className="text-[10.5px] rounded-full px-2 py-0.5 border border-white/12 text-ink-soft">belum ada materi</span>}
+                        {e.bankMaddah && <span className="text-[10.5px] rounded-full px-2 py-0.5 border border-white/12 text-ink-muted">Bank Soal</span>}
+                      </div>
+                    </button>
+                    <button onClick={() => setExams(xs => xs.filter((_, k) => k !== i))} aria-label="Hapus" className="w-8 h-8 shrink-0 rounded-lg text-ink-soft hover:text-rose-300 hover:bg-rose-500/10">✕</button>
+                  </div>
+                  {open && (
+                    <div className="px-3 pb-3 grid gap-2">
+                      <input value={e.maddah} onChange={ev => upd(i, { maddah: ev.target.value })} placeholder="Nama mata kuliah" className={inputCls} dir="auto" data-im-maddah/>
+                      <div className="grid grid-cols-2 gap-2">
+                        <input type="date" value={e.date} onChange={ev => upd(i, { date: ev.target.value })} className={`${inputCls} ${!validDate(e.date) ? 'border-amber-400/60' : ''}`} data-im-date/>
+                        <select value={e.kind} onChange={ev => upd(i, { kind: ev.target.value })} className={inputCls}>
+                          {KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                        </select>
+                      </div>
+                      <div className="grid sm:grid-cols-2 gap-2">
+                        <select value={e.setId} onChange={ev => upd(i, { setId: ev.target.value })} className={inputCls} data-im-set>
+                          <option value="">Materi AI Partner: belum ada</option>
+                          {(sets || []).map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
+                        </select>
+                        <select value={e.bankMaddah} onChange={ev => upd(i, { bankMaddah: ev.target.value })} className={inputCls}>
+                          <option value="">Bank Soal: tidak dipilih</option>
+                          {bankList.map(b => <option key={b.maddah} value={b.maddah}>{b.maddah} ({b.count} soal)</option>)}
+                        </select>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <p className="text-[11.5px] text-ink-soft leading-relaxed mt-2.5">Ketuk mata kuliah untuk mengubahnya. Hubungkan ke materi AI Partner supaya tiap tugas langsung membuka talkhis, flashcard, dan kuisnya.</p>
         </div>
       )}
     </div>
@@ -154,20 +244,29 @@ const ScheduleEditor = ({ exams, setExams, sets, bankList }) => {
 };
 
 /* ── Langkah 2: lama persiapan ── */
-const ModePicker = ({ mode, setMode, firstDate }) => {
+const ModePicker = ({ mode, setMode, firstDate, count }) => {
   const left = firstDate ? daysBetween(todayIso(), firstDate) : null;
+  const best = left == null ? null : left >= 30 ? 30 : left >= 14 ? 14 : 7;
   return (
     <div className="grid sm:grid-cols-3 gap-2.5" data-im-modes>
-      {[30, 14, 7].map(id => {
-        const m = MODES[id];
+      {[30, 14, 7].map((id, k) => {
+        const m = MODES[id], on = mode === id;
         return (
-          <button key={id} onClick={() => setMode(id)} aria-pressed={mode === id} data-im-mode={id}
-            className={`text-left rounded-2xl border p-4 ${mode === id ? 'border-gold-400/60 bg-gold-500/10' : 'border-white/12 hover:bg-white/5'}`}>
-            <div className="text-[11px] uppercase tracking-wider text-gold-300">{m.name}</div>
-            <div className="text-lg font-semibold text-ink">{m.label}</div>
+          <button key={id} onClick={() => setMode(id)} aria-pressed={on} data-im-mode={id}
+            className={`relative text-left rounded-2xl border p-4 transition ${on ? 'border-gold-400/70 shadow-[0_0_0_1px_rgba(232,196,106,0.25)]' : 'border-white/12 hover:border-white/25'}`}
+            style={{ background: on ? 'linear-gradient(160deg, rgba(201,168,106,0.16), rgba(201,168,106,0.03))' : 'rgba(255,255,255,0.025)' }}>
+            {best === id && <span className="absolute -top-2.5 right-3 text-[10px] font-bold uppercase tracking-wider rounded-full px-2 py-0.5 bg-emerald-500 text-[#06140d]">Pas untukmu</span>}
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] uppercase tracking-[0.18em]" style={{ color: on ? '#f3d98b' : '#9ca3af' }}>{m.name}</span>
+              <span className="flex gap-0.5" aria-hidden>{[0, 1, 2].map(j => <span key={j} className="w-1.5 h-3.5 rounded-sm" style={{ background: j <= k ? (on ? '#e8c46a' : 'rgba(232,196,106,0.45)') : 'rgba(255,255,255,0.1)' }}/>)}</span>
+            </div>
+            <div className="font-display text-2xl font-semibold text-ink mt-1">{m.label}</div>
             <div className="text-[12.5px] text-ink-muted mt-1 leading-relaxed">{m.desc}</div>
-            <div className="text-[11.5px] text-ink-soft mt-2">±{m.perDay} sesi per hari</div>
-            {left != null && left < id && <div className="text-[11.5px] text-amber-200 mt-1">Imtihan pertama tinggal {left} hari: rencana dimulai hari ini dan dipadatkan.</div>}
+            <div className="flex flex-wrap gap-x-3 gap-y-1 mt-3 text-[11.5px] text-ink-soft">
+              <span>≈{m.sessions} sesi / mata kuliah</span><span>{m.perDay} sesi / hari</span>
+              {count > 0 && <span>±{Math.round((m.sessions * count) / m.perDay)} hari belajar</span>}
+            </div>
+            {left != null && left < id && <div className="text-[11.5px] text-amber-200 mt-2 leading-snug">Imtihan pertama tinggal {left} hari: dimulai hari ini dan dipadatkan.</div>}
           </button>
         );
       })}
@@ -176,136 +275,172 @@ const ModePicker = ({ mode, setMode, firstDate }) => {
 };
 
 /* ── Rencana berjalan ── */
-const TaskRow = ({ t, exam, done, onToggle }) => (
-  <div className={`rounded-xl border px-3.5 py-3 flex items-start gap-3 ${done ? 'border-emerald-500/25 bg-emerald-500/[0.05]' : 'border-white/10 bg-white/[0.03]'}`} data-im-task={t.id}>
-    <button onClick={onToggle} aria-label={done ? 'Tandai belum' : 'Tandai selesai'} aria-pressed={done} data-im-check
-      className={`mt-0.5 w-6 h-6 shrink-0 rounded-md border flex items-center justify-center ${done ? 'bg-emerald-500 border-emerald-400' : 'border-white/25 hover:border-gold-300'}`}>
-      {done && <Icon name="check" className="w-4 h-4" style={{ stroke: '#06140d' }}/>}
-    </button>
-    <div className="min-w-0 flex-1">
-      <div className="flex flex-wrap items-center gap-x-2">
-        <span className={`text-sm font-semibold ${done ? 'text-ink-muted line-through' : 'text-ink'}`}><bdi>{t.maddah}</bdi> · {t.title}</span>
-        <span className="text-[11px] text-ink-soft">±{t.minutes} mnt</span>
+const TaskRow = ({ t, exam, done, onToggle, compact = false }) => {
+  const st = stepStyle(t.step);
+  const needSet = !exam?.setId && ['pahami', 'hafal', 'uji', 'ringan'].includes(t.step);
+  return (
+    <div className={`relative overflow-hidden rounded-2xl border flex items-start gap-3 ${compact ? 'p-3' : 'p-3.5 md:p-4'} transition ${done ? 'border-emerald-500/25 bg-emerald-500/[0.05]' : 'border-white/10 bg-white/[0.035]'}`} data-im-task={t.id}>
+      <span className="absolute left-0 top-0 bottom-0 w-1" style={{ background: done ? '#34d39988' : st.color }}/>
+      <span className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center ml-1" style={{ background: `${st.color}1f` }}>
+        <Icon name={st.icon} className="w-[18px] h-[18px]" style={{ stroke: st.color }}/>
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: st.color }}>{t.title} · ±{t.minutes} mnt</div>
+        <div className={`text-[15px] font-semibold leading-snug mt-0.5 text-left ${done ? 'text-ink-muted line-through' : 'text-ink'}`}><bdi>{t.maddah}</bdi></div>
+        {!compact && !done && <p className="text-[12.5px] text-ink-muted leading-relaxed mt-1">{t.desc}</p>}
+        {!done && (
+          <button onClick={() => openImtihanTask(t, exam)} className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-semibold rounded-lg px-3 py-1.5 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25" data-im-go>
+            {needSet ? 'Unggah materinya' : 'Mulai'} <Icon name="arrowRight" className="w-3.5 h-3.5" style={{ stroke: 'currentColor' }}/>
+          </button>
+        )}
       </div>
-      <p className="text-[12.5px] text-ink-muted leading-relaxed mt-0.5">{t.desc}</p>
-      {!done && <button onClick={() => openImtihanTask(t, exam)} className="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-emerald-300 hover:text-emerald-200" data-im-go>
-        <Icon name={STEP_ICON[t.step] || 'arrowRight'} className="w-3.5 h-3.5" style={{ stroke: 'currentColor' }}/> Mulai{!exam?.setId && ['pahami', 'hafal', 'uji', 'ringan'].includes(t.step) ? ' (unggah materinya dulu)' : ''}
-      </button>}
+      <button onClick={onToggle} aria-label={done ? 'Tandai belum' : 'Tandai selesai'} aria-pressed={done} data-im-check
+        className={`w-7 h-7 shrink-0 rounded-full border-2 flex items-center justify-center transition ${done ? 'bg-emerald-500 border-emerald-400' : 'border-white/25 hover:border-emerald-300'}`}>
+        {done && <Icon name="check" className="w-4 h-4" style={{ stroke: '#06140d' }}/>}
+      </button>
     </div>
-  </div>
-);
+  );
+};
 
 const PlanView = ({ m, save, onEdit }) => {
   const today = todayIso();
   const done = m.done || {};
   const toggle = (id) => save({ ...m, done: { ...done, [id]: !done[id] } });
   const examById = Object.fromEntries(m.exams.map(e => [e.id, e]));
-  const upcoming = m.exams.filter(e => e.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+  const exams = [...m.exams].sort((a, b) => a.date.localeCompare(b.date));
+  const upcoming = exams.filter(e => e.date >= today);
   const next = upcoming[0];
   const ready = readiness(m.tasks, done);
   const total = m.tasks.length, doneN = m.tasks.filter(t => done[t.id]).length;
-  const todays = m.tasks.filter(t => t.date === today);
+  const pct = Math.round((doneN / Math.max(1, total)) * 100);
   const late = overdue(m.tasks, done, today);
-  const byDate = useMemo(() => {
-    const g = {};
-    for (const t of m.tasks) if (t.date > today) (g[t.date] ||= []).push(t);
-    return Object.entries(g).sort((a, b) => a[0].localeCompare(b[0]));
-  }, [m.tasks, today]);
-  const [showAll, setShowAll] = useState(false);
+  const byDate = useMemo(() => { const g = {}; for (const t of m.tasks) (g[t.date] ||= []).push(t); return g; }, [m.tasks]);
+  // Kalender: 14 hari mulai hari ini (atau mulai rencana kalau belum mulai).
+  const from = m.start > today ? m.start : today;
+  const strip = useMemo(() => Array.from({ length: 14 }, (_, i) => { const d = new Date(`${from}T00:00:00`); d.setDate(d.getDate() + i); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }).filter(d => d <= (exams.at(-1)?.date || d)), [from]);
+  const [day, setDay] = useState(from);
+  const dayTasks = byDate[day] || [];
+  const dayExam = exams.filter(e => e.date === day);
   const replan = () => {
     const p = buildPlan(m.exams, m.mode, today, doneCounts(m.tasks, done));
     const keep = Object.fromEntries(m.tasks.filter(t => done[t.id] && t.date < today).map(t => [t.id, true]));
     save({ ...m, tasks: [...m.tasks.filter(t => done[t.id] && t.date < today), ...p.tasks], done: keep, start: p.start });
   };
-  const notStarted = m.start > today;
   const finished = !upcoming.length;
+  const todayLeft = (byDate[today] || []).filter(t => !done[t.id]).length;
+
+  if (finished) return (
+    <div className="rounded-3xl border border-gold-500/30 p-6 md:p-8 text-center" style={{ background: GOLD }} data-im-plan>
+      <div className="text-5xl">🎓</div>
+      <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink mt-3">Semua imtihan sudah lewat. Alhamdulillah!</h2>
+      <p className="text-sm text-ink-muted mt-2">Kamu menyelesaikan {doneN} dari {total} tugas. Semoga hasilnya mumtaz.</p>
+      <button onClick={() => save(null)} className="btn btn-primary px-5 py-2.5 mt-5">Buat jadwal fashl berikutnya</button>
+    </div>
+  );
 
   return (
-    <div className="space-y-6" data-im-plan>
-      <div className="rounded-3xl border border-gold-500/30 p-5 md:p-6" style={{ background: 'linear-gradient(135deg, rgba(201,168,106,0.12), rgba(16,185,129,0.06))' }}>
-        {finished ? (
-          <>
-            <div className="text-xs uppercase tracking-[0.2em] text-gold-300">Mode Imtihan · selesai</div>
-            <h2 className="font-display text-2xl font-semibold text-ink mt-1">Semua imtihan sudah lewat. Alhamdulillah!</h2>
-            <p className="text-sm text-ink-muted mt-1">Semoga hasilnya mumtaz. Buat jadwal baru untuk fashl berikutnya kapan saja.</p>
-          </>
-        ) : (
-          <>
-            <div className="text-xs uppercase tracking-[0.2em] text-gold-300">Mode Imtihan · {MODES[m.mode]?.name} {MODES[m.mode]?.label}</div>
-            <div className="flex items-end gap-3 mt-1 flex-wrap">
-              <div className="font-display text-4xl md:text-5xl font-bold text-ink tabular-nums" data-im-countdown>H-{daysBetween(today, next.date)}</div>
-              <div className="text-sm text-ink-muted pb-1.5">menuju imtihan <b className="text-ink"><bdi>{next.maddah}</bdi></b> · {fmt(next.date, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+    <div className="space-y-7" data-im-plan>
+      {/* Hero */}
+      <div className="relative overflow-hidden rounded-3xl border border-gold-500/30 p-5 md:p-7" style={{ background: GOLD }}>
+        <div className="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-gold-400/10 blur-2xl" aria-hidden/>
+        <div className="relative flex items-center gap-4 md:gap-6">
+          <Ring pct={pct} size={96} stroke={8} color="#3ecf8e">
+            <div className="text-center leading-none"><div className="text-xl font-bold text-ink tabular-nums">{pct}%</div><div className="text-[9.5px] text-ink-soft mt-1">rencana</div></div>
+          </Ring>
+          <div className="min-w-0">
+            <div className="text-[11px] uppercase tracking-[0.2em] text-gold-300">{MODES[m.mode]?.name} · {MODES[m.mode]?.label}</div>
+            <div className="flex items-baseline gap-2 mt-0.5">
+              <span className="font-display text-5xl md:text-6xl font-bold text-ink tabular-nums leading-none" data-im-countdown>H-{daysBetween(today, next.date)}</span>
             </div>
-            <div className="mt-4">
-              <div className="flex justify-between text-[12px] text-ink-soft mb-1"><span>Kemajuan rencana</span><span className="tabular-nums">{doneN}/{total} tugas</span></div>
-              <div className="h-2.5 rounded-full bg-white/[0.08] overflow-hidden"><div className="h-full rounded-full bg-emerald-400" style={{ width: `${Math.round((doneN / Math.max(1, total)) * 100)}%` }}/></div>
+            <div className="text-[13px] text-ink-muted mt-1.5 leading-snug">menuju <b className="text-ink" dir="auto">{next.maddah}</b><br className="sm:hidden"/><span className="hidden sm:inline"> · </span>{fmt(next.date, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+          </div>
+        </div>
+        <div className="relative grid grid-cols-3 gap-2 mt-5">
+          {[[`${doneN}/${total}`, 'tugas selesai'], [todayLeft, 'tugas hari ini'], [upcoming.length, 'imtihan lagi']].map(([v, l]) => (
+            <div key={l} className="rounded-xl bg-black/25 border border-white/[0.07] px-2 py-2 text-center">
+              <div className="text-lg font-bold text-ink tabular-nums">{v}</div><div className="text-[10.5px] text-ink-soft">{l}</div>
             </div>
-          </>
-        )}
+          ))}
+        </div>
       </div>
 
+      {/* Timeline imtihan */}
       <div>
-        <h3 className="font-display text-lg font-semibold text-ink mb-2.5">Kesiapan per mata kuliah</h3>
-        <div className="grid sm:grid-cols-2 gap-2">
-          {[...m.exams].sort((a, b) => a.date.localeCompare(b.date)).map(e => {
-            const r = ready[e.id] ?? 0, past = e.date < today;
+        <h3 className="font-display text-lg font-semibold text-ink mb-3">Jadwal & kesiapan</h3>
+        <div className="flex gap-2.5 overflow-x-auto pb-2 -mx-4 px-4 snap-x" data-im-timeline>
+          {exams.map(e => {
+            const r = ready[e.id] ?? 0, past = e.date < today, isNext = e.id === next.id;
+            const col = r >= 75 ? '#3ecf8e' : r >= 40 ? '#e8c46a' : '#fb7185';
             return (
-              <div key={e.id} className={`rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 ${past ? 'opacity-50' : ''}`} data-im-ready={e.id}>
-                <div className="flex justify-between gap-2 text-sm"><span className="text-ink truncate"><bdi>{e.maddah}</bdi></span><span className="text-ink-soft text-[12px] shrink-0">{past ? 'selesai' : fmt(e.date)}</span></div>
-                <div className="flex items-center gap-2 mt-1.5">
-                  <div className="flex-1 h-1.5 rounded-full bg-white/[0.08] overflow-hidden"><div className="h-full rounded-full" style={{ width: `${r}%`, background: r >= 75 ? '#3ecf8e' : r >= 40 ? '#e8c46a' : '#f87171' }}/></div>
-                  <span className="text-[12px] tabular-nums text-ink-muted w-9 text-right">{r}%</span>
+              <div key={e.id} className={`snap-start shrink-0 w-[150px] rounded-2xl border p-3 ${isNext ? 'border-gold-400/60 bg-gold-500/[0.08]' : 'border-white/10 bg-white/[0.03]'} ${past ? 'opacity-45' : ''}`} data-im-ready={e.id}>
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-ink-muted">{fmt(e.date, { day: 'numeric', month: 'short' })}</span>
+                  {isNext ? <span className="text-[9.5px] font-bold uppercase tracking-wider text-gold-200">berikutnya</span> : past ? <span className="text-[9.5px] text-ink-soft">selesai</span> : <span className="text-[10.5px] text-ink-soft tabular-nums">H-{daysBetween(today, e.date)}</span>}
                 </div>
+                <div className="flex items-center gap-2.5 mt-2.5">
+                  <Ring pct={r} size={44} stroke={5} color={col}><span className="text-[11px] font-bold text-ink tabular-nums">{r}</span></Ring>
+                  <div className="min-w-0 text-[13.5px] font-semibold text-ink leading-tight line-clamp-2"><bdi>{e.maddah}</bdi></div>
+                </div>
+                <div className="mt-2.5"><KindChip kind={e.kind}/></div>
               </div>
             );
           })}
         </div>
       </div>
 
-      {late.length > 0 && !finished && (
-        <div className="rounded-2xl border border-amber-400/35 bg-amber-500/[0.07] p-4" data-im-late>
-          <div className="text-sm font-semibold text-amber-200">{late.length} tugas tertinggal</div>
-          <p className="text-[12.5px] text-ink-muted mt-1">Tidak apa-apa. Susun ulang supaya sisanya dibagi lagi ke hari-hari yang tersisa (yang sudah dikerjakan tidak diulang).</p>
-          <button onClick={replan} className="btn btn-primary text-sm px-4 py-2 mt-3" data-im-replan>Susun ulang jadwal</button>
+      {late.length > 0 && (
+        <div className="rounded-2xl border border-amber-400/35 bg-amber-500/[0.07] p-4 flex flex-wrap items-center gap-3" data-im-late>
+          <span className="w-10 h-10 rounded-xl bg-amber-500/15 flex items-center justify-center shrink-0"><Icon name="alert" className="w-5 h-5" style={{ stroke: '#fcd34d' }}/></span>
+          <div className="min-w-0 flex-1"><div className="text-sm font-semibold text-amber-100">{late.length} tugas tertinggal</div><div className="text-[12.5px] text-ink-muted">Susun ulang: sisanya dibagi ke hari yang tersisa, yang sudah dikerjakan tidak diulang.</div></div>
+          <button onClick={replan} className="btn btn-primary text-sm px-4 py-2" data-im-replan>Susun ulang</button>
         </div>
       )}
 
-      {!finished && (
-        <div>
-          <h3 className="font-display text-lg font-semibold text-ink mb-2.5">Hari ini · {fmt(today, { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
-          {notStarted ? (
-            <p className="text-sm text-ink-muted" data-im-notstarted>Rencanamu mulai {fmt(m.start, { weekday: 'long', day: 'numeric', month: 'long' })}. Sambil menunggu, unggah materi tiap mata kuliah ke AI Partner supaya semua tugas bisa langsung dibuka.</p>
-          ) : todays.length ? (
-            <div className="space-y-2" data-im-today>{todays.map(t => <TaskRow key={t.id} t={t} exam={examById[t.examId]} done={!!done[t.id]} onToggle={() => toggle(t.id)}/>)}</div>
-          ) : (
-            <p className="text-sm text-ink-muted">Tidak ada tugas hari ini. Istirahat atau ulang flashcard sebentar.</p>
-          )}
-        </div>
-      )}
-
-      {byDate.length > 0 && (
-        <div>
-          <h3 className="font-display text-lg font-semibold text-ink mb-2.5">Hari-hari berikutnya</h3>
-          <div className="space-y-4">
-            {(showAll ? byDate : byDate.slice(0, 4)).map(([d, ts]) => {
-              const exam = m.exams.find(e => e.date === d);
-              return (
-                <div key={d}>
-                  <div className="text-[12px] uppercase tracking-wider text-ink-soft mb-1.5">{fmt(d, { weekday: 'long', day: 'numeric', month: 'short' })}{exam ? <span className="text-rose-300"> · imtihan <bdi>{exam.maddah}</bdi></span> : ''}</div>
-                  <div className="space-y-2">{ts.map(t => <TaskRow key={t.id} t={t} exam={examById[t.examId]} done={!!done[t.id]} onToggle={() => toggle(t.id)}/>)}</div>
+      {/* Kalender 14 hari + tugas hari terpilih */}
+      <div>
+        <h3 className="font-display text-lg font-semibold text-ink mb-3">{m.start > today ? `Rencana mulai ${fmt(m.start, { day: 'numeric', month: 'long' })}` : 'Tugas harian'}</h3>
+        <div className="flex gap-1.5 overflow-x-auto pb-2 -mx-4 px-4" data-im-strip>
+          {strip.map(d => {
+            const ts = byDate[d] || [], ex = exams.some(e => e.date === d), on = d === day;
+            const allDone = ts.length > 0 && ts.every(t => done[t.id]);
+            return (
+              <button key={d} onClick={() => setDay(d)} aria-pressed={on} data-im-day={d}
+                className={`shrink-0 w-[52px] rounded-2xl border py-2 text-center transition ${on ? 'border-gold-400/70 bg-gold-500/15' : ex ? 'border-rose-400/40 bg-rose-500/[0.08]' : 'border-white/10 bg-white/[0.025] hover:border-white/25'}`}>
+                <div className={`text-[10px] uppercase ${d === today ? 'text-emerald-300 font-bold' : 'text-ink-soft'}`}>{d === today ? 'Ini' : fmt(d, { weekday: 'short' })}</div>
+                <div className="text-lg font-bold text-ink tabular-nums leading-tight">{Number(d.slice(8))}</div>
+                <div className="flex justify-center gap-0.5 mt-1 h-1.5">
+                  {ex ? <span className="text-[9px] leading-none text-rose-300 font-bold">UJIAN</span>
+                    : allDone ? <span className="text-[10px] leading-none text-emerald-300">✓</span>
+                    : ts.slice(0, 4).map(t => <span key={t.id} className="w-1.5 h-1.5 rounded-full" style={{ background: done[t.id] ? 'rgba(255,255,255,0.2)' : stepStyle(t.step).color }}/>)}
                 </div>
-              );
-            })}
-          </div>
-          {byDate.length > 4 && <button onClick={() => setShowAll(v => !v)} className="mt-3 text-sm text-gold-300 underline" data-im-showall>{showAll ? 'Ringkas' : `Lihat ${byDate.length - 4} hari lagi`}</button>}
+              </button>
+            );
+          })}
         </div>
-      )}
+        <div className="mt-3 space-y-2.5" data-im-today={day === today || undefined}>
+          {dayExam.map(e => (
+            <div key={e.id} className="rounded-2xl border border-rose-400/40 bg-rose-500/[0.08] p-4 flex items-center gap-3">
+              <span className="text-2xl">📝</span>
+              <div><div className="text-[11px] uppercase tracking-wider text-rose-300 font-semibold">Hari imtihan</div><div className="text-[15px] font-semibold text-ink"><bdi>{e.maddah}</bdi></div><div className="text-[12px] text-ink-muted">Bismillah. Datang lebih awal, baca doa, tenang.</div></div>
+            </div>
+          ))}
+          {dayTasks.length ? dayTasks.map(t => <TaskRow key={t.id} t={t} exam={examById[t.examId]} done={!!done[t.id]} onToggle={() => toggle(t.id)}/>)
+            : !dayExam.length && <p className="text-sm text-ink-muted rounded-2xl border border-white/10 p-4">{day < m.start ? 'Rencana belum dimulai. Unggah materi tiap mata kuliah ke AI Partner dulu supaya tugasnya bisa langsung dibuka.' : 'Tidak ada tugas di hari ini. Istirahat atau ulang flashcard sebentar.'}</p>}
+        </div>
+      </div>
 
-      <div className="flex flex-wrap gap-3 border-t border-white/10 pt-4">
+      {/* Legenda */}
+      <div className="flex flex-wrap gap-x-3.5 gap-y-1.5" aria-label="Jenis tugas">
+        {['peta', 'pahami', 'hafal', 'uji', 'simulasi', 'murajaah'].map(k => (
+          <span key={k} className="inline-flex items-center gap-1.5 text-[11.5px] text-ink-soft"><span className="w-2 h-2 rounded-full" style={{ background: stepStyle(k).color }}/>{stepStyle(k).label}</span>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3 border-t border-white/10 pt-5">
         <button onClick={onEdit} className="btn btn-ghost text-sm px-4 py-2" data-im-edit>Ubah jadwal / lama persiapan</button>
         <button onClick={() => { if (confirm('Hapus Mode Imtihan dan semua centangannya?')) save(null); }} className="text-sm text-ink-soft hover:text-rose-300">Matikan Mode Imtihan</button>
       </div>
-      <p className="text-[11.5px] text-ink-soft leading-relaxed">Rencana ini disusun otomatis dari jadwalmu, bukan jadwal resmi kampus. Ikuti arahan duktur soal bab yang diujikan. Centangan tersimpan di akunmu.</p>
+      <p className="text-[11.5px] text-ink-soft leading-relaxed">Rencana disusun otomatis dari jadwalmu, bukan jadwal resmi kampus. Ikuti arahan duktur soal bab yang diujikan. Centangan tersimpan di akunmu.</p>
     </div>
   );
 };
@@ -321,6 +456,7 @@ const ModeImtihanPage = () => {
     window.aiCall?.('list', {}).then(d => setSets(d?.ok && Array.isArray(d.data) ? d.data : []));
     window.loadPolaBank?.().then(b => setBankList(b.list)).catch(() => {});
   }, []);
+  useEffect(() => { if (!m) setEditing(true); }, [m]);
 
   const valid = exams.filter(e => e.maddah.trim() && validDate(e.date));
   const future = valid.filter(e => e.date >= todayIso());
@@ -337,32 +473,35 @@ const ModeImtihanPage = () => {
   };
 
   return (
-    <div className="container-x py-8 md:py-12" data-im-page>
+    <div className="container-x py-6 md:py-12" data-im-page>
       <div className="max-w-3xl mx-auto">
-        <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-2">Mode Imtihan</div>
         {editing ? (
           <>
-            <h1 className="font-display text-3xl md:text-4xl font-semibold text-ink leading-tight">Siap semua maddah sebelum imtihan</h1>
-            <p className="text-ink-muted mt-2">Masukkan jadwal imtihanmu, pilih mau persiapan berapa lama, lalu Talqeeh menyusun tugas harian untuk tiap mata kuliah sampai hari H.</p>
+            <div className="relative overflow-hidden rounded-3xl border border-gold-500/30 p-5 md:p-8" style={{ background: GOLD }}>
+              <div className="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-emerald-400/10 blur-3xl" aria-hidden/>
+              <div className="relative">
+                <div className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.22em] text-gold-300"><Icon name="calendar" className="w-4 h-4" style={{ stroke: '#e8c46a' }}/>Mode Imtihan</div>
+                <h1 className="font-display text-[28px] md:text-4xl font-semibold text-ink leading-tight mt-2">Siap semua maddah<br className="md:hidden"/> sebelum hari H</h1>
+                <p className="text-[14px] text-ink-muted mt-2 max-w-xl leading-relaxed">Masukkan jadwal imtihanmu, pilih lama persiapan, lalu Talqeeh menyusun tugas harian tiap mata kuliah: pahami, hafalkan, uji, sampai muraja'ah akhir.</p>
+                <div className="mt-5"><StepTrail at={future.length ? 1 : 0}/></div>
+              </div>
+            </div>
 
-            <h2 className="font-display text-xl font-semibold text-ink mt-8 mb-3">1. Jadwal imtihan</h2>
+            <SectionTitle n="1" sub="Foto jadwal dari kampus paling cepat. Bisa juga tempel teks atau isi sendiri.">Jadwal imtihan</SectionTitle>
             <ScheduleEditor exams={exams} setExams={setExams} sets={sets} bankList={bankList}/>
 
-            <h2 className="font-display text-xl font-semibold text-ink mt-8 mb-3">2. Mulai persiapan berapa lama sebelum imtihan?</h2>
-            <ModePicker mode={mode} setMode={setMode} firstDate={firstDate}/>
+            <SectionTitle n="2" sub="Dihitung mundur dari imtihan pertamamu.">Mulai persiapan berapa lama sebelumnya?</SectionTitle>
+            <ModePicker mode={mode} setMode={setMode} firstDate={firstDate} count={future.length}/>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <button onClick={create} disabled={!future.length} className="btn btn-primary px-6 py-3" data-im-create>{m ? 'Simpan & susun ulang rencana' : 'Susun rencanaku'}</button>
-              {m && <button onClick={() => setEditing(false)} className="btn btn-ghost px-5 py-3">Batal</button>}
-              {!future.length && <span className="text-[12.5px] text-ink-soft">Isi minimal satu mata kuliah dengan tanggal imtihan yang belum lewat.</span>}
+            <div className={`${future.length ? 'sticky bottom-20 md:bottom-4' : ''} z-10 mt-8`}>
+              <div className="rounded-2xl border border-white/10 bg-[#0f1311]/95 backdrop-blur p-3 flex flex-wrap items-center gap-3 shadow-2xl">
+                <button onClick={create} disabled={!future.length} className="btn btn-primary px-6 py-3 flex-1 sm:flex-none" data-im-create>{m ? 'Simpan & susun ulang' : `Susun rencanaku${future.length ? ` · ${future.length} mata kuliah` : ''}`}</button>
+                {m && <button onClick={() => setEditing(false)} className="btn btn-ghost px-5 py-3">Batal</button>}
+                {!future.length && <span className="text-[12px] text-ink-soft">Isi minimal satu mata kuliah dengan tanggal yang belum lewat.</span>}
+              </div>
             </div>
           </>
-        ) : m && (
-          <>
-            <h1 className="font-display text-3xl md:text-4xl font-semibold text-ink leading-tight mb-6">Rencana menuju imtihan</h1>
-            <PlanView m={m} save={save} onEdit={() => { setExams(m.exams); setMode(m.mode); setEditing(true); }}/>
-          </>
-        )}
+        ) : m && <PlanView m={m} save={save} onEdit={() => { setExams(m.exams); setMode(m.mode); setEditing(true); }}/>}
       </div>
     </div>
   );
@@ -374,10 +513,11 @@ const ImtihanModeCard = () => {
   const today = todayIso();
   if (!m) return (
     <div className="container-x mb-6">
-      <div className="rounded-2xl border border-gold-500/30 bg-gold-500/[0.06] p-4 flex flex-wrap items-center justify-between gap-3" data-im-card-cta>
-        <div className="min-w-0"><div className="text-sm font-semibold text-ink">📅 Mode Imtihan</div><div className="text-[12.5px] text-ink-muted">Masukkan jadwal imtihanmu, Talqeeh susun rencana belajar harian sampai hari H.</div></div>
-        <button onClick={() => window.navigate?.('/mode-imtihan')} className="btn btn-primary text-sm px-4 py-2">Aktifkan</button>
-      </div>
+      <button onClick={() => window.navigate?.('/mode-imtihan')} className="w-full text-left relative overflow-hidden rounded-2xl border border-gold-500/35 p-4 md:p-5 flex items-center gap-4 hover:-translate-y-0.5 transition" style={{ background: GOLD }} data-im-card-cta>
+        <span className="w-12 h-12 rounded-2xl bg-gold-500/20 border border-gold-400/40 flex items-center justify-center shrink-0"><Icon name="calendar" className="w-6 h-6" style={{ stroke: '#f3d98b' }}/></span>
+        <div className="min-w-0 flex-1"><div className="text-[15px] font-semibold text-ink">Aktifkan Mode Imtihan</div><div className="text-[12.5px] text-ink-muted leading-snug mt-0.5">Foto jadwal imtihanmu, Talqeeh susun tugas harian sampai hari H.</div></div>
+        <Icon name="arrowRight" className="w-5 h-5 shrink-0" style={{ stroke: '#e8c46a' }}/>
+      </button>
     </div>
   );
   const upcoming = m.exams.filter(e => e.date >= today).sort((a, b) => a.date.localeCompare(b.date));
@@ -386,26 +526,36 @@ const ImtihanModeCard = () => {
   const todays = m.tasks.filter(t => t.date === today);
   const left = todays.filter(t => !done[t.id]);
   const examById = Object.fromEntries(m.exams.map(e => [e.id, e]));
+  const pct = todays.length ? Math.round(((todays.length - left.length) / todays.length) * 100) : 0;
   return (
     <div className="container-x mb-6">
-      <div className="rounded-2xl border border-gold-500/30 p-4 md:p-5" style={{ background: 'linear-gradient(135deg, rgba(201,168,106,0.10), rgba(16,185,129,0.05))' }} data-im-card>
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0"><div className="text-[11px] uppercase tracking-[0.2em] text-gold-300">Mode Imtihan</div>
-            <div className="text-sm text-ink mt-0.5"><b className="text-lg tabular-nums">H-{daysBetween(today, next.date)}</b> menuju <bdi>{next.maddah}</bdi></div></div>
-          <button onClick={() => window.navigate?.('/mode-imtihan')} className="text-[12.5px] text-gold-300 underline shrink-0">Lihat rencana</button>
+      <div className="rounded-2xl border border-gold-500/30 p-4 md:p-5" style={{ background: GOLD }} data-im-card>
+        <div className="flex items-center gap-3.5">
+          <Ring pct={pct} size={56} stroke={5} color="#3ecf8e"><span className="text-[12px] font-bold text-ink tabular-nums">{todays.length - left.length}/{todays.length || 0}</span></Ring>
+          <div className="min-w-0 flex-1">
+            <div className="text-[10.5px] uppercase tracking-[0.2em] text-gold-300">Mode Imtihan · hari ini</div>
+            <div className="text-[14px] text-ink mt-0.5"><b className="font-display text-xl tabular-nums">H-{daysBetween(today, next.date)}</b> menuju <b dir="auto">{next.maddah}</b></div>
+          </div>
+          <button onClick={() => window.navigate?.('/mode-imtihan')} aria-label="Lihat rencana" className="w-9 h-9 rounded-full border border-white/15 flex items-center justify-center shrink-0 hover:bg-white/5"><Icon name="arrowRight" className="w-4 h-4" style={{ stroke: '#e8c46a' }}/></button>
         </div>
-        {m.start > today ? <p className="text-[12.5px] text-ink-muted mt-2">Rencana mulai {fmt(m.start)}.</p>
-          : todays.length === 0 ? <p className="text-[12.5px] text-ink-muted mt-2">Tidak ada tugas hari ini.</p>
-          : left.length === 0 ? <p className="text-[12.5px] text-emerald-300 mt-2">✓ Semua tugas hari ini selesai. Barakallahu fiik!</p>
+        {m.start > today ? <p className="text-[12.5px] text-ink-muted mt-3">Rencana mulai {fmt(m.start, { day: 'numeric', month: 'long' })}. Unggah materinya dulu, yuk.</p>
+          : todays.length === 0 ? <p className="text-[12.5px] text-ink-muted mt-3">Tidak ada tugas hari ini.</p>
+          : left.length === 0 ? <p className="text-[13px] text-emerald-300 mt-3 font-medium">✓ Semua tugas hari ini selesai. Barakallahu fiik!</p>
           : (
-            <div className="mt-3 space-y-1.5">
-              {left.slice(0, 3).map(t => (
-                <div key={t.id} className="flex items-center gap-2.5 text-sm">
-                  <button onClick={() => save({ ...m, done: { ...done, [t.id]: true } })} aria-label="Tandai selesai" className="w-5 h-5 shrink-0 rounded border border-white/25 hover:border-gold-300"/>
-                  <button onClick={() => openImtihanTask(t, examById[t.examId])} className="text-left text-ink hover:text-gold-200 min-w-0 truncate"><bdi>{t.maddah}</bdi> · {t.title}</button>
-                </div>
-              ))}
-              <div className="text-[11.5px] text-ink-soft">{todays.length - left.length}/{todays.length} tugas hari ini selesai</div>
+            <div className="mt-3.5 space-y-2">
+              {left.slice(0, 3).map(t => {
+                const st = stepStyle(t.step);
+                return (
+                  <div key={t.id} className="flex items-center gap-2.5 rounded-xl bg-black/25 border border-white/[0.07] px-3 py-2">
+                    <span className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ background: `${st.color}22` }}><Icon name={st.icon} className="w-3.5 h-3.5" style={{ stroke: st.color }}/></span>
+                    <button onClick={() => openImtihanTask(t, examById[t.examId])} className="text-left min-w-0 flex-1">
+                      <div className="text-[13.5px] text-ink truncate"><bdi>{t.maddah}</bdi></div>
+                      <div className="text-[11px]" style={{ color: st.color }}>{t.title} · ±{t.minutes} mnt</div>
+                    </button>
+                    <button onClick={() => save({ ...m, done: { ...done, [t.id]: true } })} aria-label="Tandai selesai" className="w-6 h-6 shrink-0 rounded-full border-2 border-white/25 hover:border-emerald-300"/>
+                  </div>
+                );
+              })}
             </div>
           )}
       </div>
