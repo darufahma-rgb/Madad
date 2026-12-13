@@ -142,7 +142,7 @@ test('galat AI tidak menghabiskan jatah percobaan; jatah dihitung setelah AI men
 });
 
 import { promoTerms } from '../api/_lib/offer.js';
-test('promo 12.12 tidak pernah kalah dari Paket Imtihan normal', () => {
+test('promo akhir tahun tidak pernah kalah dari Paket Imtihan normal', () => {
   const a = promoTerms({ imtihan: 75000, imtihanRefill: 35000, imtihanMonths: 2 });
   assert.deepEqual([a.tokens, a.refill, a.months], [100000, 35000, 2]);
   const b = promoTerms({ imtihan: 110000, imtihanRefill: 50000, imtihanMonths: 3 });

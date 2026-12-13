@@ -1190,7 +1190,7 @@ const WelcomeOfferPopup = () => {
   return <RunningOfferPopup offer={offer} profile={profile} path={path}/>;
 };
 
-/* Promo Khusus 12.12 (promo kilat 5 menit, api/_lib/offer.js FLASH_OFFER). Hitung mundur dimulai di server saat pop-up ini
+/* Promo Akhir Tahun (promo kilat 5 menit, api/_lib/offer.js FLASH_OFFER). Hitung mundur dimulai di server saat pop-up ini
    tampil pertama kali, sekali per akun; memuat ulang halaman tidak mengulang waktunya. Membandingkan langsung dengan
    Paket Imtihan harga normal. */
 const FlashOfferPopup = ({ offer, info, profile, path }) => {
@@ -1200,10 +1200,14 @@ const FlashOfferPopup = ({ offer, info, profile, path }) => {
   const startedRef = useRef(false);
   useEffect(() => { if (key) { try { setSeen(localStorage.getItem(key) === "1"); } catch {} } }, [key]);
   const blocked = !profile || !profile.onboarded || /^\/(admin|seminar|gabung|onboarding)/.test(path) || !!window.readUpgradeOffer?.();
-  const turn = usePopupTurn('flash', (!!offer || !!info) && !seen && !blocked);
+  /* Sekali per akun: pop-up hanya tampil untuk akun yang promonya belum dimulai (info), lalu tetap terbuka setelah
+     promonya dimulai oleh pop-up ini. Promo yang sudah berjalan (muat ulang / perangkat lain) tidak memunculkan pop-up lagi;
+     cukup banner hitung mundur di atas. */
+  const [mine, setMine] = useState(false);
+  const turn = usePopupTurn('flash', (mine ? !!offer : !offer && !!info) && !seen && !blocked);
   useEffect(() => {
     if (!turn || offer || startedRef.current) return;
-    startedRef.current = true; setStarting(true);
+    startedRef.current = true; setStarting(true); setMine(true);
     window.logFunnel?.("paywall", "flash_offer");
     startFlashOffer().finally(() => setStarting(false));
   }, [turn, offer]);
@@ -1238,22 +1242,25 @@ const FlashOfferPopup = ({ offer, info, profile, path }) => {
         <button onClick={close} aria-label="Tutup" className="absolute top-3 right-3 w-9 h-9 rounded-xl text-ink-muted hover:text-ink hover:bg-white/5 flex items-center justify-center">
           <Icon name="x" className="w-4 h-4"/>
         </button>
-        <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 bg-rose-500 text-white text-[11px] font-bold uppercase tracking-wider">⚡ {offer.name || "Promo Khusus 12.12"}</div>
+        <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 bg-rose-500 text-white text-[11px] font-bold uppercase tracking-wider">⚡ {offer.name || "Promo Akhir Tahun"}</div>
         <h2 id="flash-title" className="font-display text-[26px] font-semibold text-ink mt-3 leading-tight">Paket Imtihan cuma {formatRupiah(offer.price)}</h2>
-        <p className="text-sm text-ink-muted mt-1.5">Lebih murah <b className="text-ink">{formatRupiah(normal - offer.price)}</b>{extra > 0 ? <> dan dapat <b className="text-emerald-200">{fmtT(extra)} token lebih banyak</b></> : ''} dari Paket Imtihan biasa. Khusus akun baru, sekali saja.</p>
+        <p className="text-sm text-ink-muted mt-1.5">Lebih murah <b className="text-ink">{formatRupiah(normal - offer.price)}</b>{extra > 0 ? <> dan dapat <b className="text-emerald-200">{fmtT(extra)} token lebih banyak</b></> : ''} dari Paket Imtihan biasa.</p>
         <div className="mt-3 flex flex-wrap justify-center gap-1.5" data-flash-perks>
           <span className="text-[11.5px] font-semibold rounded-full px-2.5 py-1 bg-gold-500/15 text-gold-100 border border-gold-500/30">💸 Hemat {formatRupiah(normal - offer.price)}</span>
           {extra > 0 && <span className="text-[11.5px] font-semibold rounded-full px-2.5 py-1 bg-emerald-500/15 text-emerald-100 border border-emerald-500/30">🎁 +{fmtT(extra)} token</span>}
           {cheaperPct > 0 && <span className="text-[11.5px] font-semibold rounded-full px-2.5 py-1 bg-emerald-500/15 text-emerald-100 border border-emerald-500/30">⚡ {cheaperPct}% lebih murah per token</span>}
         </div>
+        <div className="mt-3 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-[12.5px] text-amber-100 leading-snug" data-flash-once>
+          ⚠️ Promo ini <b>cuma muncul sekali</b> untuk akunmu. Setelah waktunya habis, promo hilang dan <b>tidak akan ditawarkan lagi</b>.
+        </div>
         <div className={`mt-3 rounded-2xl border py-2.5 ${clockLeft < 60e3 ? 'border-rose-400/60 bg-rose-500/15' : 'border-rose-400/30 bg-black/30'}`}>
           <div className="text-[10px] uppercase tracking-wider text-rose-200 mb-0.5">Promo hangus dalam</div>
           <OfferClock endsAt={offer.endsAt} className="text-5xl font-bold text-rose-100"/>
-          <div className="text-[10.5px] text-ink-soft mt-0.5">menit : detik · tidak muncul lagi setelah habis</div>
+          <div className="text-[10.5px] text-ink-soft mt-0.5">menit : detik · sekali seumur akun</div>
         </div>
         <div className="mt-4 rounded-2xl border border-white/10 overflow-hidden text-[12.5px]" data-flash-compare>
           <div className="grid grid-cols-[0.95fr_0.9fr_1.15fr] bg-white/[0.04] text-[10.5px] uppercase tracking-wider">
-            <div className="px-2 py-2 text-left text-ink-soft"></div><div className="px-2 py-2 text-ink-soft">Paket biasa</div><div className="px-2 py-2 text-gold-100 font-bold bg-gold-500/[0.12]">⚡ Promo 12.12</div>
+            <div className="px-2 py-2 text-left text-ink-soft"></div><div className="px-2 py-2 text-ink-soft">Paket biasa</div><div className="px-2 py-2 text-gold-100 font-bold bg-gold-500/[0.12]">⚡ Promo Akhir Tahun</div>
           </div>
           {rows.map(([k, a, b]) => (
             <div key={k} className="grid grid-cols-[0.95fr_0.9fr_1.15fr] border-t border-white/[0.06]">
@@ -1263,7 +1270,7 @@ const FlashOfferPopup = ({ offer, info, profile, path }) => {
         </div>
         <div className="sticky -bottom-5 sm:-bottom-6 -mx-5 sm:-mx-6 px-5 sm:px-6 pt-3 pb-1 mt-3" style={{ background: "linear-gradient(transparent, var(--bg-1, #121614) 30%)" }}>
           <button onClick={take} className="btn btn-gold w-full justify-center text-sm py-3.5" data-flash-take>Ambil Promo · {formatRupiah(offer.price)} · <OfferClock endsAt={offer.endsAt}/></button>
-          <button onClick={close} className="text-xs text-ink-soft hover:text-ink-muted mt-2.5 mb-1">Nanti saja (promo tetap jalan sampai waktunya habis)</button>
+          <button onClick={close} className="text-xs text-ink-soft hover:text-ink-muted mt-2.5 mb-1">Lewati promo (tidak akan muncul lagi setelah waktunya habis)</button>
         </div>
       </div>
     </div>
@@ -1326,10 +1333,10 @@ const EventBanner = () => {
     return (
       <div className="relative z-[5] border-b border-gold-500/30" style={{ background: "linear-gradient(90deg, rgba(201,168,106,0.22), rgba(62,207,142,0.12))" }}>
         <div className="container-x py-2.5 flex items-center gap-2.5 md:gap-3 text-[12.5px] md:text-[13px]">
-          <span className={`hidden sm:inline px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider flex-shrink-0 ${offer.flash ? 'bg-rose-500 text-white' : 'bg-gold-400 text-black'}`}>{offer.flash ? '⚡ 12.12' : 'Hadiah'}</span>
+          <span className={`hidden sm:inline px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider flex-shrink-0 ${offer.flash ? 'bg-rose-500 text-white' : 'bg-gold-400 text-black'}`}>{offer.flash ? '⚡ Akhir Tahun' : 'Hadiah'}</span>
           <span className="text-ink flex-1 min-w-0 leading-snug">
             Paket Imtihan <span className="line-through text-ink-soft whitespace-nowrap">{formatRupiah(IMTIHAN_PRICE_IDR)}</span>{" "}
-            <b className="text-gold-200 whitespace-nowrap">{formatRupiah(offer.price)}</b>{offer.flash ? <> + {Number(offer.tokens).toLocaleString("id-ID")} token</> : " khusus untukmu"} · hangus dalam{" "}
+            <b className="text-gold-200 whitespace-nowrap">{formatRupiah(offer.price)}</b>{offer.flash ? <> + {Number(offer.tokens).toLocaleString("id-ID")} token · cuma sekali</> : " khusus untukmu"} · hangus dalam{" "}
             <b className="whitespace-nowrap"><OfferClock endsAt={offer.endsAt}/></b>
           </span>
           <button onClick={() => { window.logFunnel?.("view_join", "offer_banner"); navigate("/gabung?plan=imtihan"); }}
