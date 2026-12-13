@@ -1215,41 +1215,56 @@ const FlashOfferPopup = ({ offer, info, profile, path }) => {
   const take = () => { window.logFunnel?.("click_pay", "flash_popup"); close(); navigate("/gabung?plan=imtihan"); };
   const normal = offer.normal || IMTIHAN_PRICE_IDR;
   const pack = tokens?.imtihanPack;
-  const fmtT = (n) => `${Number(n || 0).toLocaleString("id-ID")} token`;
+  // Angka paket normal dari server (sama dengan yang dipakai saat menagih); cadangan: setting token di browser.
+  const nTok = offer.normalTokens || pack?.tokens || 0, nRef = offer.normalRefill ?? pack?.refill ?? 0;
+  const fmtT = (n) => `${Number(n || 0).toLocaleString("id-ID")}`;
+  const per1k = (price, tok) => (tok ? Math.round(price / tok * 1000) : 0);
+  const nPer = per1k(normal, nTok), pPer = per1k(offer.price, offer.tokens);
+  const cheaperPct = nPer && pPer ? Math.round((1 - pPer / nPer) * 100) : 0;
+  const extra = nTok ? offer.tokens - nTok : 0;
+  const Up = ({ children }) => <span className="ml-1 inline-block text-[10px] font-bold rounded px-1 py-px bg-emerald-500/20 text-emerald-200 align-middle">{children}</span>;
   const rows = [
-    ["Harga", <span className="line-through">{formatRupiah(normal)}</span>, <b className="text-gold-100">{formatRupiah(offer.price)}</b>],
-    ["Token AI", pack ? fmtT(pack.tokens) : "—", <b className="text-emerald-200">{fmtT(offer.tokens)}</b>],
-    ["Bulan depan", pack && pack.refill ? `isi ulang jadi ${fmtT(pack.refill)}` : "—", <b className="text-emerald-200">isi ulang jadi {fmtT(offer.refill)}</b>],
-    ["Library & bank soal", "selamanya", "selamanya"],
+    ["Harga", <span className="line-through">{formatRupiah(normal)}</span>, <><b className="text-gold-100">{formatRupiah(offer.price)}</b><Up>-{formatRupiah(normal - offer.price).replace('Rp', '').trim()}</Up></>],
+    ["Token bulan ini", nTok ? fmtT(nTok) : "—", <><b className="text-emerald-200">{fmtT(offer.tokens)}</b>{extra > 0 && <Up>+{fmtT(extra)}</Up>}</>],
+    ["Harga per 1.000 token", nPer ? formatRupiah(nPer) : "—", <><b className="text-emerald-200">{formatRupiah(pPer)}</b>{cheaperPct > 0 && <Up>{cheaperPct}% lebih murah</Up>}</>],
+    ["Bulan depan", nRef ? `isi ulang jadi ${fmtT(nRef)}` : "—", <b className="text-emerald-200">isi ulang jadi {fmtT(offer.refill)}</b>],
+    ["Library & bank soal", "selamanya", <b className="text-ink">selamanya</b>],
   ];
   return (
     <div className="fixed inset-0 z-[135] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="flash-title" data-flash-popup>
       <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={close}/>
-      <div className="relative w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-rose-400/40 p-6 text-center shadow-2xl"
+      <div className="relative w-full sm:max-w-md max-h-[100dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl border border-rose-400/40 p-5 sm:p-6 pb-[max(20px,env(safe-area-inset-bottom))] text-center shadow-2xl"
         style={{ background: "radial-gradient(120% 70% at 50% 0%, rgba(244,63,94,0.22), transparent 60%), radial-gradient(90% 60% at 50% 100%, rgba(201,168,106,0.16), transparent 60%), var(--bg-1, #121614)" }}>
         <button onClick={close} aria-label="Tutup" className="absolute top-3 right-3 w-9 h-9 rounded-xl text-ink-muted hover:text-ink hover:bg-white/5 flex items-center justify-center">
           <Icon name="x" className="w-4 h-4"/>
         </button>
         <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 bg-rose-500 text-white text-[11px] font-bold uppercase tracking-wider">⚡ {offer.name || "Promo Khusus 12.12"}</div>
         <h2 id="flash-title" className="font-display text-[26px] font-semibold text-ink mt-3 leading-tight">Paket Imtihan cuma {formatRupiah(offer.price)}</h2>
-        <p className="text-sm text-ink-muted mt-1.5">Hemat <b className="text-ink">{formatRupiah(normal - offer.price)}</b> + token lebih banyak. Khusus akun baru, sekali saja.</p>
-        <div className={`mt-4 rounded-2xl border py-3 ${clockLeft < 60e3 ? 'border-rose-400/60 bg-rose-500/15' : 'border-rose-400/30 bg-black/30'}`}>
+        <p className="text-sm text-ink-muted mt-1.5">Lebih murah <b className="text-ink">{formatRupiah(normal - offer.price)}</b>{extra > 0 ? <> dan dapat <b className="text-emerald-200">{fmtT(extra)} token lebih banyak</b></> : ''} dari Paket Imtihan biasa. Khusus akun baru, sekali saja.</p>
+        <div className="mt-3 flex flex-wrap justify-center gap-1.5" data-flash-perks>
+          <span className="text-[11.5px] font-semibold rounded-full px-2.5 py-1 bg-gold-500/15 text-gold-100 border border-gold-500/30">💸 Hemat {formatRupiah(normal - offer.price)}</span>
+          {extra > 0 && <span className="text-[11.5px] font-semibold rounded-full px-2.5 py-1 bg-emerald-500/15 text-emerald-100 border border-emerald-500/30">🎁 +{fmtT(extra)} token</span>}
+          {cheaperPct > 0 && <span className="text-[11.5px] font-semibold rounded-full px-2.5 py-1 bg-emerald-500/15 text-emerald-100 border border-emerald-500/30">⚡ {cheaperPct}% lebih murah per token</span>}
+        </div>
+        <div className={`mt-3 rounded-2xl border py-2.5 ${clockLeft < 60e3 ? 'border-rose-400/60 bg-rose-500/15' : 'border-rose-400/30 bg-black/30'}`}>
           <div className="text-[10px] uppercase tracking-wider text-rose-200 mb-0.5">Promo hangus dalam</div>
           <OfferClock endsAt={offer.endsAt} className="text-5xl font-bold text-rose-100"/>
           <div className="text-[10.5px] text-ink-soft mt-0.5">menit : detik · tidak muncul lagi setelah habis</div>
         </div>
         <div className="mt-4 rounded-2xl border border-white/10 overflow-hidden text-[12.5px]" data-flash-compare>
-          <div className="grid grid-cols-[1fr_1fr_1fr] bg-white/[0.04] text-[10.5px] uppercase tracking-wider">
-            <div className="px-2 py-2 text-left text-ink-soft"></div><div className="px-2 py-2 text-ink-soft">Normal</div><div className="px-2 py-2 text-gold-200 font-bold">Promo 12.12</div>
+          <div className="grid grid-cols-[0.95fr_0.9fr_1.15fr] bg-white/[0.04] text-[10.5px] uppercase tracking-wider">
+            <div className="px-2 py-2 text-left text-ink-soft"></div><div className="px-2 py-2 text-ink-soft">Paket biasa</div><div className="px-2 py-2 text-gold-100 font-bold bg-gold-500/[0.12]">⚡ Promo 12.12</div>
           </div>
           {rows.map(([k, a, b]) => (
-            <div key={k} className="grid grid-cols-[1fr_1fr_1fr] border-t border-white/[0.06]">
+            <div key={k} className="grid grid-cols-[0.95fr_0.9fr_1.15fr] border-t border-white/[0.06]">
               <div className="px-2 py-2 text-left text-ink-muted">{k}</div><div className="px-2 py-2 text-ink-soft">{a}</div><div className="px-2 py-2 bg-gold-500/[0.07]">{b}</div>
             </div>
           ))}
         </div>
-        <button onClick={take} className="btn btn-gold w-full justify-center text-sm py-3.5 mt-5" data-flash-take>Ambil Promo · {formatRupiah(offer.price)}</button>
-        <button onClick={close} className="text-xs text-ink-soft hover:text-ink-muted mt-3">Nanti saja (promo tetap jalan sampai waktunya habis)</button>
+        <div className="sticky -bottom-5 sm:-bottom-6 -mx-5 sm:-mx-6 px-5 sm:px-6 pt-3 pb-1 mt-3" style={{ background: "linear-gradient(transparent, var(--bg-1, #121614) 30%)" }}>
+          <button onClick={take} className="btn btn-gold w-full justify-center text-sm py-3.5" data-flash-take>Ambil Promo · {formatRupiah(offer.price)} · <OfferClock endsAt={offer.endsAt}/></button>
+          <button onClick={close} className="text-xs text-ink-soft hover:text-ink-muted mt-2.5 mb-1">Nanti saja (promo tetap jalan sampai waktunya habis)</button>
+        </div>
       </div>
     </div>
   );

@@ -6,6 +6,7 @@
    mundurnya masih berjalan tetap dihormati sampai habis. */
 import crypto from 'crypto';
 import { sbConfig, sbHeaders, consumeQuota } from './member.js';
+import { getTokenConfig } from './tokens.js';
 
 export const WELCOME_OFFER = {
   price: 149000,
@@ -21,6 +22,21 @@ export const WELCOME_OFFER = {
 export const FLASH_OFFER = { name: 'Promo Khusus 12.12', price: 149000, normal: 199000, minutes: 5, tokens: 100000, refill: 20000, months: 2 };
 export const flashEndsAt = (startedAt) => Date.parse(startedAt) + FLASH_OFFER.minutes * 60e3;
 export const flashFields = () => ({ flash: true, name: FLASH_OFFER.name, normal: FLASH_OFFER.normal, tokens: FLASH_OFFER.tokens, refill: FLASH_OFFER.refill, months: FLASH_OFFER.months });
+
+/* Isi promo dibandingkan Paket Imtihan harga normal (setting token di Admin): promo tidak boleh kalah di baris mana pun.
+   Token bulan pertama minimal 100rb dan selalu lebih banyak dari paket normal; isi ulang bulan berikutnya minimal sama
+   dengan paket normal. normalTokens/normalRefill ikut dikirim supaya tabel perbandingan memakai angka yang sama dengan server. */
+export const promoTerms = (g = {}) => {
+  const nTok = Number(g.imtihan) || 75000, nRef = Number(g.imtihanRefill) || 0, nMon = Math.max(1, Number(g.imtihanMonths) || 1);
+  return {
+    tokens: Math.max(FLASH_OFFER.tokens, nTok + 25000),
+    refill: Math.max(FLASH_OFFER.refill, nRef),
+    months: Math.max(FLASH_OFFER.months, nMon),
+    normalTokens: nTok, normalRefill: nRef, normalMonths: nMon,
+  };
+};
+const loadPromoTerms = async () => promoTerms(await getTokenConfig().then(c => c?.grants).catch(() => null) || {});
+const withTerms = async (offer) => (offer?.flash ? { ...offer, ...(await loadPromoTerms()) } : offer);
 
 export const offerEndsAt = (startedAt) => Date.parse(startedAt) + WELCOME_OFFER.hours * 3600e3;
 
@@ -64,7 +80,7 @@ export async function startFlashOffer(member) {
     method: 'PATCH', headers: sbHeaders(key, { Prefer: 'return=minimal' }), body: JSON.stringify({ offer_started_at: new Date().toISOString() }),
   }).catch(() => null);
   const { offer } = offerFromRow(await fetchOfferRow(member.code));
-  return offer?.flash ? { ok: true, offer } : { ok: false, status: 'used' };
+  return offer?.flash ? { ok: true, offer: await withTerms(offer) } : { ok: false, status: 'used' };
 }
 
 /* Harga khusus yang berlaku untuk tagihan ini ({ price, endsAt }) atau null. Penawaran dari kupon hanya berlaku kalau
@@ -79,7 +95,8 @@ export async function getWelcomeOffer(member, { coupon } = {}) {
 export async function getOfferState(member) {
   try {
     if (!isFreeMember(member)) return { offer: null, couponEligible: false, flashEligible: false };
-    return offerFromRow(await fetchOfferRow(member.code));
+    const st = offerFromRow(await fetchOfferRow(member.code));
+    return { ...st, offer: await withTerms(st.offer), ...(st.flashEligible ? { flashTerms: await loadPromoTerms() } : {}) };
   } catch {
     return { offer: null, couponEligible: false, flashEligible: false };
   }
