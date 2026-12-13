@@ -13,22 +13,28 @@ test('akun baru belum punya harga khusus, tapi berhak promo kilat & kupon', () =
   assert.deepEqual(offerFromRow({ offer_started_at: null, offer_coupon_at: null }, NOW), { offer: null, couponEligible: true, flashEligible: true });
 });
 
-test('promo kilat: 1 jam sejak dimulai, harga & token khusus, sekali per akun', () => {
-  const live = offerFromRow({ offer_started_at: '2026-11-12T09:20:00Z' }, NOW);
+test('promo kilat: 1 jam sejak dimulai, harga & token khusus, sekali per akun per kampanye', () => {
+  const NOW = Date.parse('2026-12-20T10:00:00Z');
+  const live = offerFromRow({ offer_started_at: '2026-12-20T09:20:00Z' }, NOW);
   assert.equal(live.offer.price, FLASH_OFFER.price);
   assert.equal(live.offer.flash, true);
   assert.equal(live.offer.tokens, 100000);
   assert.equal(live.offer.refill, 20000);
-  assert.equal(live.offer.endsAt, '2026-11-12T10:20:00.000Z');
+  assert.equal(live.offer.endsAt, '2026-12-20T10:20:00.000Z');
   assert.equal(live.flashEligible, false);
-  const done = offerFromRow({ offer_started_at: '2026-11-12T08:59:59Z' }, NOW);
+  const done = offerFromRow({ offer_started_at: '2026-12-20T08:59:59Z' }, NOW);
   assert.deepEqual(done, { offer: null, couponEligible: true, flashEligible: false });
+  // sisa penawaran otomatis lama (sebelum kampanye) tidak menghalangi promo ini
+  assert.deepEqual(offerFromRow({ offer_started_at: '2026-11-01T01:00:00Z' }, NOW), { offer: null, couponEligible: true, flashEligible: true });
+  // kupon IG yang pernah diklaim tidak menghalangi; kupon yang sedang berjalan didahulukan
+  assert.equal(offerFromRow({ offer_coupon_at: '2026-12-01T08:00:00Z' }, NOW).flashEligible, true);
+  assert.equal(offerFromRow({ offer_coupon_at: '2026-12-20T08:00:00Z' }, NOW).flashEligible, false);
 });
 
 test('kupon hanya sekali per akun', () => {
   const live = offerFromRow({ offer_coupon_at: '2026-11-12T08:00:00Z' }, NOW);
   assert.equal(live.offer.endsAt, '2026-11-13T08:00:00.000Z');
-  assert.deepEqual(offerFromRow({ offer_coupon_at: '2026-11-10T08:00:00Z' }, NOW), { offer: null, couponEligible: false, flashEligible: false });
+  assert.deepEqual(offerFromRow({ offer_coupon_at: '2026-11-10T08:00:00Z' }, NOW), { offer: null, couponEligible: false, flashEligible: true });
 });
 
 test('kode kupon acak per klaim, mudah diketik, cocok tanpa peduli huruf besar/tanda hubung', () => {
@@ -152,7 +158,7 @@ test('promo akhir tahun tidak pernah kalah dari Paket Imtihan normal', () => {
 });
 
 import { getOfferState, startFlashOffer } from '../api/_lib/offer.js';
-test('promo kilat tidak ditawarkan ke akun gratis yang pernah membayar', async t => {
+test('promo kilat tidak ditawarkan ke akun gratis yang pernah membeli Paket Imtihan', async t => {
   process.env.SUPABASE_URL = 'https://db.invalid';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only';
   const member = { code: 'TQ1', status: 'active', tier: 'free' };

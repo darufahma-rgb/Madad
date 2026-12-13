@@ -17,7 +17,7 @@ test('Paket Imtihan baru 60 hari, tagihan dan kode rombongan lama tetap 120 hari
 test('harga khusus satu-satunya Rp 149.000, harga lama 139rb tidak ada lagi', () => {
   assert.equal(WELCOME_OFFER.price, 149000);
   const now = Date.parse('2026-11-12T10:00:00Z');
-  assert.equal(offerFromRow({ offer_started_at: '2026-11-04T10:00:00Z' }, Date.parse('2026-11-04T10:03:00Z')).offer.price, 149000);
+  assert.equal(offerFromRow({ offer_started_at: '2026-12-14T10:00:00Z' }, Date.parse('2026-12-14T10:03:00Z')).offer.price, 149000);
   assert.equal(offerFromRow({ offer_coupon_at: '2026-11-12T09:00:00Z' }, now).offer.price, 149000);
 });
 
