@@ -58,6 +58,17 @@ const fetchOfferRow = async (code) => {
 
 const isFreeMember = (member) => !!member?.code && member.status === 'active' && member.tier === 'free';
 
+/* Promo kilat hanya untuk yang belum pernah berlangganan/membayar Talqeeh sama sekali: akun gratis yang punya tagihan
+   lunas apa pun (Library, Paket Imtihan, token, rombongan…) tidak ditawari. Gagal membaca → dianggap pernah bayar (aman). */
+const everPaid = async (member) => {
+  try {
+    const { url, key } = sbConfig();
+    const r = await fetch(`${url}/rest/v1/payment_checkouts?member_code=eq.${encodeURIComponent(member.code)}&status=eq.paid&select=id&limit=1`, { headers: sbHeaders(key) });
+    if (!r.ok) return true;
+    return ((await r.json()) || []).length > 0;
+  } catch { return true; }
+};
+
 /* Keadaan penawaran dari satu baris members: { offer: { price, endsAt, code? } | null, couponEligible }.
    code ada kalau penawarannya dari kupon: harga baru berlaku setelah kode itu dimasukkan. */
 export const offerFromRow = (row, now = Date.now()) => {
@@ -74,7 +85,7 @@ export const offerFromRow = (row, now = Date.now()) => {
 /* Mulai promo kilat (dipanggil saat pop-up promo benar-benar tampil). Hanya sekali per akun: baris yang offer_started_at-nya
    sudah terisi tidak diubah, jadi memanggil ulang tidak memperpanjang waktunya. */
 export async function startFlashOffer(member) {
-  if (!isFreeMember(member)) return { ok: false, status: 'not_eligible' };
+  if (!isFreeMember(member) || (await everPaid(member))) return { ok: false, status: 'not_eligible' };
   const { url, key } = sbConfig();
   await fetch(`${url}/rest/v1/members?code=eq.${encodeURIComponent(member.code)}&offer_started_at=is.null&offer_coupon_at=is.null`, {
     method: 'PATCH', headers: sbHeaders(key, { Prefer: 'return=minimal' }), body: JSON.stringify({ offer_started_at: new Date().toISOString() }),
@@ -96,6 +107,7 @@ export async function getOfferState(member) {
   try {
     if (!isFreeMember(member)) return { offer: null, couponEligible: false, flashEligible: false };
     const st = offerFromRow(await fetchOfferRow(member.code));
+    if (st.flashEligible && (await everPaid(member))) st.flashEligible = false;
     return { ...st, offer: await withTerms(st.offer), ...(st.flashEligible ? { flashTerms: await loadPromoTerms() } : {}) };
   } catch {
     return { offer: null, couponEligible: false, flashEligible: false };

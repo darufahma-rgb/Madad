@@ -150,3 +150,18 @@ test('promo akhir tahun tidak pernah kalah dari Paket Imtihan normal', () => {
   const c = promoTerms({});
   assert.deepEqual([c.tokens, c.refill], [100000, 20000]);
 });
+
+import { getOfferState, startFlashOffer } from '../api/_lib/offer.js';
+test('promo kilat tidak ditawarkan ke akun gratis yang pernah membayar', async t => {
+  process.env.SUPABASE_URL = 'https://db.invalid';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only';
+  const member = { code: 'TQ1', status: 'active', tier: 'free' };
+  const mock = (paid) => t.mock.method(globalThis, 'fetch', async (u) => new Response(JSON.stringify(
+    String(u).includes('payment_checkouts') ? (paid ? [{ id: 'x' }] : []) : [{ offer_started_at: null, offer_coupon_at: null }])));
+  mock(true);
+  assert.equal((await getOfferState(member)).flashEligible, false);
+  assert.equal((await startFlashOffer(member)).ok, false);
+  t.mock.restoreAll(); mock(false);
+  assert.equal((await getOfferState(member)).flashEligible, true);
+  assert.equal((await getOfferState({ ...member, tier: 'library' })).flashEligible, false);
+});
