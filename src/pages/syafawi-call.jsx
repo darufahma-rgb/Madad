@@ -3,6 +3,7 @@
    terkirim otomatis (bisa direkam ulang), 5 pertanyaan per sesi, lalu laporan skor (api action 'syafawi-report'):
    nilai gaya Azhar, lima aspek, kecepatan bicara, catatan & jawaban ideal tiap soal, dan perbaikan ungkapan Arab.
    Memakai percakapan syafawi yang sama dengan tab Tutor (set.chat mode 'syafawi'). */
+import { ShareScoreButton } from '../score-card.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { parseDuktur } from '../syafawi-parse.js';
@@ -96,7 +97,7 @@ const feedbackLines = (raw) => {
 
 const ASPEK = [['pemahaman', 'Pemahaman'], ['kelengkapan', 'Kelengkapan'], ['istilah', 'Istilah'], ['bahasa_arab', 'Bahasa Arab'], ['kelancaran', 'Kelancaran']];
 
-const SyafawiReport = ({ report, onAgain, onClose }) => {
+const SyafawiReport = ({ report, onAgain, onClose, title }) => {
   const [open, setOpen] = useState(0);
   const color = report.skor >= 75 ? '#3ecf8e' : report.skor >= 50 ? '#e8c46a' : '#f87171';
   return (
@@ -114,6 +115,7 @@ const SyafawiReport = ({ report, onAgain, onClose }) => {
           </div>
         </div>
         {report.ringkasan && <p className="text-sm text-ink-muted mt-3 max-w-md mx-auto">{report.ringkasan}</p>}
+        <div className="mt-4 flex justify-center"><ShareScoreButton kind="syafawi" report={report} title={report.title || title} aspek={[['pemahaman', 'Paham'], ['kelengkapan', 'Lengkap'], ['istilah', 'Istilah'], ['bahasa_arab', 'B. Arab'], ['kelancaran', 'Lancar']].map(([k, l]) => [l, report.aspek?.[k] ?? 0])}/></div>
         <div className="flex justify-center gap-2 mt-3 text-xs text-ink-soft flex-wrap">
           <span className="rounded-full border border-white/10 px-2.5 py-1">{report.questions} pertanyaan</span>
           <span className="rounded-full border border-white/10 px-2.5 py-1">{mmss(report.seconds || 0)} bicara</span>
@@ -327,7 +329,7 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
       {/* Isi */}
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4" data-syafawi-body>
         {phase === 'report' && report ? (
-          <div className="pt-4 pb-[max(24px,env(safe-area-inset-bottom))] md:py-6"><SyafawiReport report={report} onAgain={begin} onClose={close}/></div>
+          <div className="pt-4 pb-[max(24px,env(safe-area-inset-bottom))] md:py-6"><SyafawiReport title={set?.title} report={report} onAgain={begin} onClose={close}/></div>
         ) : (
           <div className={`min-h-full flex flex-col items-center text-center max-w-2xl w-full mx-auto ${inCall ? 'justify-start pt-2 pb-4 md:justify-center md:py-6' : 'justify-center py-6'}`}>
             {/* Duktur: di HP saat soal tampil, maskot kecil di samping status */}

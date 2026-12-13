@@ -874,6 +874,7 @@ const GabungPage = () => {
         )}
         {tokens && !paidMember && <HowToJoin step={signedOut ? 1 : 3} adminWa={adminWa}/>}
         {tokens && <WhyAiPartner tokens={tokens}/>}
+        {!paidMember && window.SocialProof && <window.SocialProof compact className="max-w-3xl mx-auto mb-4"/>}
         <div className="grid md:grid-cols-3 gap-5 md:gap-4 max-w-6xl mx-auto items-stretch md:pt-4">
           <PlanCard color={SKY} icon="leaf" title={tokens?.freeName || 'Gratis'} tagline="Coba dulu, rasakan bedanya"
             price="Rp 0" sub="Tanpa kartu · tanpa pembayaran" items={freeItems(tokens)}

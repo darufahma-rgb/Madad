@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
 import { usePopupTurn, POPUP_PRIORITY } from './popup-gate.js';
+import { proofLines } from './social-proof.js';
 import { createPortal } from 'react-dom';
 import { openTutorial } from './components/tutorial-modal.jsx';
 /* Talqeeh — Navbar, Footer, Login Modal, Payment Modal, Router utils */
@@ -1190,6 +1191,39 @@ const WelcomeOfferPopup = () => {
   return <RunningOfferPopup offer={offer} profile={profile} path={path}/>;
 };
 
+/* Bukti sosial dengan angka asli (api/_lib/social-proof.js): mahasiswa satu fakultas & tingkat (dari profil pengunjung)
+   dan pembelian 30 hari. Sekali dimuat per sesi; tidak tampil kalau angkanya masih kecil. */
+const proofStore = { key: null, data: null, promise: null, listeners: new Set() };
+const loadProof = (faculty, level) => {
+  const key = `${faculty || ''}:${level || ''}`;
+  if (proofStore.key === key && proofStore.promise) return proofStore.promise;
+  proofStore.key = key;
+  proofStore.promise = fetch('/api/login?action=social-proof', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ faculty, level }) })
+    .then(r => r.json()).then(d => { proofStore.data = d?.ok ? d : null; }).catch(() => {}).finally(() => proofStore.listeners.forEach(f => f()));
+  return proofStore.promise;
+};
+const SocialProof = ({ className = '', compact = false }) => {
+  const { profile } = useAuth();
+  const [, rerender] = useState(0);
+  const faculty = profile?.faculty && profile.faculty !== 'umum' ? profile.faculty : '';
+  const level = /^[1-5]$/.test(String(profile?.level || '')) ? String(profile.level) : '';
+  useEffect(() => {
+    const f = () => rerender(x => x + 1);
+    proofStore.listeners.add(f);
+    loadProof(faculty, level);
+    return () => proofStore.listeners.delete(f);
+  }, [faculty, level]);
+  const d = proofStore.key === `${faculty}:${level}` ? proofStore.data : null;
+  const facultyLabel = (window.FACULTIES || []).find(f => f.id === faculty)?.label;
+  const lines = d ? proofLines({ ...d, facultyLabel, level }) : [];
+  if (!lines.length) return null;
+  return (
+    <div className={`flex flex-wrap items-center gap-x-4 gap-y-1.5 ${compact ? 'justify-center' : ''} ${className}`} data-social-proof>
+      {lines.map(l => <span key={l.id} className="inline-flex items-center gap-1.5 text-[12.5px] text-ink-muted"><span aria-hidden>{l.icon}</span><span>{l.text}</span></span>)}
+    </div>
+  );
+};
+
 /* Promo Akhir Tahun (promo kilat 1 jam, api/_lib/offer.js FLASH_OFFER). Hitung mundur dimulai di server saat pop-up ini
    tampil pertama kali, sekali per akun; memuat ulang halaman tidak mengulang waktunya. Membandingkan langsung dengan
    Paket Imtihan harga normal. */
@@ -1250,6 +1284,7 @@ const FlashOfferPopup = ({ offer, info, profile, path }) => {
           {extra > 0 && <span className="text-[11.5px] font-semibold rounded-full px-2.5 py-1 bg-emerald-500/15 text-emerald-100 border border-emerald-500/30">🎁 +{fmtT(extra)} token</span>}
           {cheaperPct > 0 && <span className="text-[11.5px] font-semibold rounded-full px-2.5 py-1 bg-emerald-500/15 text-emerald-100 border border-emerald-500/30">⚡ {cheaperPct}% lebih murah per token</span>}
         </div>
+        <SocialProof compact className="mt-3"/>
         <div className="mt-3 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-[12.5px] text-amber-100 leading-snug" data-flash-once>
           ⚠️ Promo ini <b>cuma muncul sekali</b> untuk akunmu. Setelah waktunya habis, promo hilang dan <b>tidak akan ditawarkan lagi</b>.
         </div>
@@ -2220,7 +2255,7 @@ Object.assign(window, {
   PLAN_LABELS, DEFAULT_ADMIN_WA, PAYMENT_WAIT_LIMIT_MS, aiBundle, AI_BUNDLE_FEATURES, AiBundleBreakdown,
   imtihanBundle, ImtihanBreakdown, IMTIHAN_PRICE_IDR, IMTIHAN_AI_DAYS, IMTIHAN_PROMO, imtihanPromoActive, EventBanner, usePromoCountdown,
   rombonganEvent,
-  useWelcomeOffer, OfferClock, WelcomeOfferPopup, useOfferCoupon, useCouponCode, InstagramCouponCard, ImtihanCouponPanel, DirectImtihanPromo, PromoPage, OFFER_COUPON_PRICE, readAppliedCoupon,
+  useWelcomeOffer, OfferClock, WelcomeOfferPopup, SocialProof, useOfferCoupon, useCouponCode, InstagramCouponCard, ImtihanCouponPanel, DirectImtihanPromo, PromoPage, OFFER_COUPON_PRICE, readAppliedCoupon,
   useTokens, formatTokens, packText, packMonthly, tokenExamples, TOKEN_RULES, imtihanAi,
   useCheckout, CheckoutWaiting, CheckoutWatcher, CheckoutPayModal, readPendingCheckout, savePendingCheckout, formatRupiah, isTalkhisAddonPlan,
   LIBRARY_PRICE, LIBRARY_PRICE_IDR, AI_RENEW_PRICE_IDR, LIBRARY_PRICE_ORIGINAL, LIBRARY_FEATURES, AI_PARTNER_FEATURES, CATALOG,

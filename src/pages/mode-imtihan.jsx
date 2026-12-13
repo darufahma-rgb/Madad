@@ -753,6 +753,7 @@ const ModeImtihanPage = () => {
                 <h1 className="font-display text-[28px] md:text-4xl font-semibold text-ink leading-tight mt-2">Siap semua maddah<br className="md:hidden"/> sebelum hari H</h1>
                 <p className="text-[14px] text-ink-muted mt-2 max-w-xl leading-relaxed">Masukkan jadwal imtihanmu, pilih lama persiapan, lalu Talqeeh menyusun tugas harian tiap mata kuliah: pahami, hafalkan, uji, sampai muraja'ah akhir.</p>
                 <div className="mt-5"><StepTrail at={future.length ? 1 : 0}/></div>
+                {window.SocialProof && <window.SocialProof className="mt-4"/>}
               </div>
             </div>
 
