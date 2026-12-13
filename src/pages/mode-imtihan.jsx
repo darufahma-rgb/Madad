@@ -4,6 +4,7 @@
    Tiap tugas membuka fitur yang pas (Pola Soal, talkhis, flashcard, kuis, simulasi tahriri/syafawi).
    Disimpan di profil (ikut tersinkron antar perangkat) dan di perangkat. Kartu ringkas tampil di Beranda (ImtihanModeCard). */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { guaranteeStatus, GUARANTEE } from '../offer-value.js';
 import { currentTerm, tahunOptions, cleanSlot, slotComplete, facultiesFor, majorsFor, slotLabel, examsSig, FASHL, GENDERS, LEVELS } from '../jadwal-lib.js';
 import { MODES, buildPlan, readiness, doneCounts, overdue, cleanExams, daysBetween, validDate, isTaskFree } from '../imtihan-plan.js';
 
@@ -349,6 +350,40 @@ const Paywall = ({ info, onClose }) => {
   );
 };
 
+/* Garansi Siap Imtihan (pembeli Paket Imtihan): kemajuan menuju 80% tugas, lalu tombol klaim ke WA admin setelah
+   imtihan terakhir. Admin memeriksa centangan & memberi token lewat Admin → Langganan. */
+const GuaranteeCard = ({ m, today }) => {
+  const g = guaranteeStatus(m, today);
+  if (!g) return null;
+  const wa = (() => { try { return (window.getAppSettings?.()?.whatsapp || '').replace(/\D/g, '') || window.DEFAULT_ADMIN_WA || '6281311506025'; } catch { return '6281311506025'; } })();
+  const code = (() => { try { return window.getSession?.()?.code || ''; } catch { return ''; } })();
+  const msg = `Assalamu'alaikum admin, saya mau klaim Garansi Siap Imtihan.\nKode akun: ${code}\nTugas Mode Imtihan selesai: ${g.pct}%\nImtihan terakhir sudah lewat. Saya merasa belum terbantu karena: `;
+  return (
+    <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] p-4" data-im-guarantee>
+      <div className="flex items-start gap-3">
+        <span className="text-2xl" aria-hidden>🛡️</span>
+        <div className="min-w-0 flex-1">
+          <div className="text-[15px] font-semibold text-ink">Garansi Siap Imtihan</div>
+          <p className="text-[12.5px] text-ink-muted leading-snug mt-0.5">
+            {g.expired ? `Masa klaim sudah lewat (${g.deadline}).`
+              : g.canClaim ? 'Kamu memenuhi syarat. Kalau merasa tidak terbantu, klaim token penggantimu ke admin.'
+              : g.ended ? `Tugas yang selesai ${g.pct}% (butuh ${GUARANTEE.minPct}%).`
+              : `Selesaikan minimal ${GUARANTEE.minPct}% tugas sebelum imtihan terakhir supaya berhak garansi: token kembali kalau tetap merasa tidak terbantu.`}
+          </p>
+          <div className="mt-2.5 flex items-center gap-2">
+            <div className="flex-1 h-2 rounded-full bg-white/[0.08] overflow-hidden relative">
+              <div className="h-full rounded-full" style={{ width: `${Math.min(100, g.pct)}%`, background: g.met ? '#3ecf8e' : '#e8c46a' }}/>
+              <span className="absolute top-0 bottom-0 w-0.5 bg-white/40" style={{ left: `${GUARANTEE.minPct}%` }}/>
+            </div>
+            <span className="text-[12px] tabular-nums text-ink-muted w-10 text-right">{g.pct}%</span>
+          </div>
+          {g.canClaim && <a href={`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer" className="btn btn-primary text-sm px-4 py-2 mt-3 inline-flex" data-im-guarantee-claim>Klaim garansi lewat WA</a>}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 /* Bagikan jadwal ke angkatan: tautan talqeeh.id/jadwal/<KODE> berisi maddah & tanggal (tanpa materi/centangan). */
 const ShareCard = ({ m, save, loggedIn }) => {
   const toast = window.useToast ? window.useToast() : { push: () => {} };
@@ -533,6 +568,7 @@ const PlanView = ({ m, save, onEdit }) => {
         </div>
       </div>
 
+      {access.loggedIn && !access.free && <GuaranteeCard m={m} today={today}/>}
       <ShareCard m={m} save={save} loggedIn={access.loggedIn}/>
 
       {/* Legenda */}

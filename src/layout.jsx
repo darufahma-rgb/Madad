@@ -1285,6 +1285,7 @@ const FlashOfferPopup = ({ offer, info, profile, path }) => {
           {cheaperPct > 0 && <span className="text-[11.5px] font-semibold rounded-full px-2.5 py-1 bg-emerald-500/15 text-emerald-100 border border-emerald-500/30">⚡ {cheaperPct}% lebih murah per token</span>}
         </div>
         <SocialProof compact className="mt-3"/>
+        <div className="mt-2 text-[12px] text-emerald-200">🛡️ Termasuk Garansi Siap Imtihan: ikuti rencananya, tidak terbantu = token kembali.</div>
         <div className="mt-3 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-[12.5px] text-amber-100 leading-snug" data-flash-once>
           ⚠️ Promo ini <b>cuma muncul sekali</b> untuk akunmu. Setelah waktunya habis, promo hilang dan <b>tidak akan ditawarkan lagi</b>.
         </div>
