@@ -24,6 +24,7 @@ import { withAiContext, recordAiFailure } from './_lib/ai-cost.js';
 import { recordFailure, classifyFailure } from './_lib/ai-failures.js';
 import { tokensOn, getTokenConfig, tokenState, chargeTokens, grantTokens, ensureGrants, tokenNews, tokenGuide, legacySchedules, hasPaidTokens, dailyLeft as tokensLeftToday } from './_lib/tokens.js';
 import { handleIlmi, handleIlmiView } from './_lib/ai-partner/ilmi-index.js';
+import { handleSoalPattern } from './_lib/ai-partner/soal-pattern.js';
 import { answerFromLibrary, manageReferenceBook, readReferencePage, LIBRARY_OWNER } from './_lib/ai-partner/reference-library.js';
 import { handleReferenceDonation, manageSubmissions } from './_lib/ai-partner/reference-donation.js';
 import { handleMaterialDonation, manageMaterialSubmissions, findSharedTalkhis } from './_lib/ai-partner/material-donation.js';
@@ -2063,6 +2064,7 @@ export default async function handler(req, res) {
       case 'syafawi-report': return await handleSyafawiReport(ctx, body, res);
       case 'tahriri-report': return await handleTahririReport(ctx, body, res);
       case 'grade-soal':    return await handleGradeSoal(ctx, body, res);
+      case 'soal-pattern':  return await handleSoalPattern(ctx, body, res);
       case 'speak':         return await handleSpeak(ctx, body, res);
       case 'clear-chat':    return await handleClearChat(ctx, body, res);
       case 'prompt-chat':   return await handlePromptChat(ctx, body, res);

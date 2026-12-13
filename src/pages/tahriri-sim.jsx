@@ -157,13 +157,13 @@ const TahririReport = ({ report, rows, onAgain, onClose, onAsk, onAskIdeal }) =>
 /* Props:
    set / setSet: materi yang sedang dibuka (opsional). Dari halaman Simulasi Tahriri (sidebar) tidak ada: materi dipilih di sini.
    initialSource: 'materi' | 'bank'. autoResume: langsung melanjutkan ujian yang tersimpan. onAsk: (teks) => buka tab tutor materi (opsional). */
-const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResume = false, onClose, onAsk }) => {
+const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResume = false, onClose, onAsk, preset }) => {
   const toast = useToast();
   const { session } = useAuth();
   const draft0 = useRef(readDraft()).current;
   const [phase, setPhase] = useState('setup');   // setup | exam | grading | report | error
   const [showResume, setShowResume] = useState(!!draft0);
-  const [source, setSource] = useState(initialSource || (setProp && !(setProp.essays || []).length ? 'bank' : 'materi'));
+  const [source, setSource] = useState(preset ? 'bank' : initialSource || (setProp && !(setProp.essays || []).length ? 'bank' : 'materi'));
   // sumber materi
   const [sets, setSets] = useState(null);
   const [setId, setSetId] = useState(setProp?.id || '');
@@ -208,6 +208,7 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
   }, [setId]);
   useEffect(() => {
     if (source !== 'bank' || bankRows !== null) return;
+    if (preset) { window.sbLoadSoalProgress?.().then(m => m && setBankProgress(m)).catch(() => {}); return; }
     (async () => {
       try {
         const cfg = await fetch('/api/config').then(r => r.json());
@@ -226,7 +227,8 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
   const maddahs = useMemo(() => bankMaddahs(allBank), [allBank]);
   const years = maddahs.find(m => m.maddah === maddah)?.years || [];
   const bankPool = allBank.filter(q => q.maddah === maddah && (!tahun || q.tahun === tahun));
-  const pool = source === 'materi' ? materiPool : bankPool;
+  // preset: soal dari satu topik Pola Soal Imtihan ({ title, questions }) — langsung jadi kumpulan soal, tanpa pilih sumber.
+  const pool = preset ? (preset.questions || []) : source === 'materi' ? materiPool : bankPool;
   const counts = [...new Set([...COUNTS.filter(n => n <= pool.length), ...(pool.length && pool.length < 5 ? [pool.length] : [])])].sort((a, b) => a - b);
   const effCount = counts.includes(count) ? count : (counts[0] || 0);
 
@@ -261,8 +263,8 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
     const questions = pickQuestions(pool, effCount, weak);
     begin({
       source, limit: minutes, questions,
-      ctxId: source === 'materi' ? fullSet.id : `bank:${maddah}`,
-      ctxTitle: source === 'materi' ? fullSet.title : `${maddah}${tahun ? ` · ${tahun}` : ''}`,
+      ctxId: preset ? `pola:${preset.title}` : source === 'materi' ? fullSet.id : `bank:${maddah}`,
+      ctxTitle: preset ? preset.title : source === 'materi' ? fullSet.title : `${maddah}${tahun ? ` · ${tahun}` : ''}`,
     });
     window.markMethod?.('retrieval-practice');
   };
@@ -365,7 +367,7 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
   const answeredCount = questions.filter(isAnswered).length;
   const low = left != null && left <= 300;
   const inExam = phase === 'exam';
-  const headTitle = sess ? sess.ctxTitle : (source === 'materi' ? (fullSet?.title || 'Simulasi tahriri') : 'Bank Soal imtihan');
+  const headTitle = sess ? sess.ctxTitle : preset ? preset.title : (source === 'materi' ? (fullSet?.title || 'Simulasi tahriri') : 'Bank Soal imtihan');
   const ready = pool.length > 0 && effCount > 0;
 
   return createPortal(
@@ -408,7 +410,14 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
               </div>
 
               <div className="mt-6 space-y-5">
-                <div>
+                {preset && (
+                  <div className="rounded-2xl border border-gold-500/30 bg-gold-500/[0.06] p-4" data-preset>
+                    <div className="text-xs uppercase tracking-wider text-gold-300">Topik dari Pola Soal Imtihan</div>
+                    <div className="text-base font-semibold text-ink mt-1"><bdi>{preset.title}</bdi></div>
+                    <p className="text-[12.5px] text-ink-muted mt-1">{(preset.questions || []).length} soal asli dari imtihan tahun-tahun lalu. Dinilai dengan jawaban resmi bank soal kalau ada.</p>
+                  </div>
+                )}
+                {!preset && <div>
                   <div className="text-xs uppercase tracking-wider text-ink-soft mb-2">Sumber soal</div>
                   <div className="grid sm:grid-cols-2 gap-3">
                     {SOURCES.map(([id, icon, title, desc]) => (
@@ -419,9 +428,9 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
                       </button>
                     ))}
                   </div>
-                </div>
+                </div>}
 
-                {source === 'materi' && (
+                {!preset && source === 'materi' && (
                   <div data-source-panel="materi">
                     {setProp ? (
                       <p className="text-sm text-ink-muted">Materi: <b className="text-ink"><bdi>{setProp.title}</bdi></b> · {(setProp.essays || []).length} soal tahriri</p>
@@ -447,7 +456,7 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
                   </div>
                 )}
 
-                {source === 'bank' && (
+                {!preset && source === 'bank' && (
                   <div data-source-panel="bank" className="space-y-3">
                     {bankRows === null ? <p className="text-sm text-ink-muted">Memuat Bank Soal…</p>
                       : bankErr ? <p className="text-sm text-rose-300" role="alert">{bankErr}</p>
