@@ -1063,6 +1063,9 @@ const LibraryPage = () => {
 
       {canUpgrade && <div className="container-x mb-6"><FreeTierBanner compact/></div>}
 
+      {/* 1b. MODE IMTIHAN: tugas hari ini / ajakan mengaktifkan */}
+      {window.ImtihanModeCard && <window.ImtihanModeCard/>}
+
       {/* 2. STARTER PACK */}
       <StarterPackCard profile={profile} session={session}/>
 

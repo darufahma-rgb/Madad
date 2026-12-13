@@ -379,5 +379,5 @@ const PolaMateriTab = ({ set, setSet, access, askTutor }) => {
   );
 };
 
-Object.assign(window, { PolaSoalPage, PolaMateriTab });
+Object.assign(window, { PolaSoalPage, PolaMateriTab, loadPolaBank: loadBank });
 export default PolaSoalPage;
