@@ -739,6 +739,7 @@ html.app-shell { --app-header-h: calc(57px + var(--safe-top)); }
 .erp { background: #0b0d0c; font-size: 14px; }
 .erp-side { background: #0f1210; border-right: 1px solid rgba(255,255,255,0.07); }
 .erp-top { background: rgba(11,13,12,0.92); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(255,255,255,0.07); }
+.erp-subbar { background: rgba(13,16,14,0.95); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(255,255,255,0.06); }
 .erp .erp-main .card-glass { border-radius: 10px; background: #121513; border: 1px solid rgba(255,255,255,0.075); box-shadow: none; backdrop-filter: none; }
 .erp .erp-main .card-glass.p-5, .erp .erp-main .card-glass.p-6 { padding: 16px 18px; }
 @media (min-width: 768px) { .erp .erp-main .card-glass.md\:p-6, .erp .erp-main .card-glass.md\:p-8 { padding: 18px 20px; } }
@@ -749,7 +750,7 @@ html.app-shell { --app-header-h: calc(57px + var(--safe-top)); }
 .erp .erp-main .text-4xl, .erp .erp-main .text-5xl { font-size: 1.75rem; line-height: 1.15; }
 @media (min-width: 768px) {
   .erp .erp-main table { font-size: 13px; border-collapse: separate; border-spacing: 0; }
-  .erp .erp-main thead th { background: #161a17; color: #9ca3af; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; padding-top: 9px; padding-bottom: 9px; border-bottom: 1px solid rgba(255,255,255,0.08); position: sticky; top: 56px; z-index: 1; }
+  .erp .erp-main thead th { background: #161a17; color: #9ca3af; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; padding-top: 9px; padding-bottom: 9px; border-bottom: 1px solid rgba(255,255,255,0.08); position: sticky; top: 100px; z-index: 1; }
   .erp .erp-main tbody tr:nth-child(even) { background: rgba(255,255,255,0.018); }
   .erp .erp-main tbody tr:hover { background: rgba(62,207,142,0.055); }
   .erp .erp-main tbody td { border-bottom: 1px solid rgba(255,255,255,0.045); }

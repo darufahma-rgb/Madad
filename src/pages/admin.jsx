@@ -254,7 +254,7 @@ const ADMIN_GROUPS = [
 ];
 const groupOf = (id) => ADMIN_GROUPS.find(([, ids]) => ids.includes(id))?.[0] || '';
 
-const AdminNav = ({ tab, setTab, onPick }) => {
+const AdminNav = ({ tab, setTab, onPick, subs = [], activeSub, jump }) => {
   const [q, setQ] = useState('');
   const byId = Object.fromEntries(ADMIN_TABS.map(t => [t.id, t]));
   const match = (t) => !q.trim() || t.label.toLowerCase().includes(q.trim().toLowerCase());
@@ -279,7 +279,19 @@ const AdminNav = ({ tab, setTab, onPick }) => {
                   <Icon name={t.icon} className="w-4 h-4 shrink-0" style={{ stroke: tab === t.id ? '#6ee7b7' : 'currentColor' }}/>
                   <span className="truncate">{t.label}</span>
                 </button>
-              ))}
+              )).flatMap((el, i) => {
+                const t = items[i];
+                if (t.id !== tab || subs.length < 2) return [el];
+                // Sub-bagian halaman yang sedang dibuka: klik langsung lompat ke bagiannya.
+                return [el, (
+                  <div key={`${t.id}-subs`} className="ml-[18px] pl-3 border-l border-white/10 my-1 space-y-0.5" data-erp-subnav>
+                    {subs.map(x => (
+                      <button key={x.id} onClick={() => { jump(x.id); onPick?.(); }} title={x.text}
+                        className={`w-full text-left text-[12px] px-2 py-1 rounded truncate transition ${activeSub === x.id ? 'text-emerald-200 bg-white/[0.04]' : 'text-ink-soft hover:text-ink'}`}>{x.text}</button>
+                    ))}
+                  </div>
+                )];
+              })}
             </div>
           );
         })}
@@ -307,7 +319,61 @@ const AdminPage = () => {
   }, []);
   const [sbStatus, setSbStatus] = useState("checking");
   const [navOpen, setNavOpen] = useState(false);
+  const [subs, setSubs] = useState([]);          // sub-bagian halaman aktif: [{ id, text }]
+  const [activeSub, setActiveSub] = useState('');
   const contentRef = useRef(null);
+  /* Sub-bagian dipindai dari isi halaman: judul Section/Panel (data-admin-sub) dan h2/h3 di luar jendela pop-up & tabel.
+     Tiap judul diberi id supaya bisa dilompati dari bar "Di halaman ini" dan sidebar. */
+  useEffect(() => {
+    const root = contentRef.current;
+    if (!root) return undefined;
+    let raf = 0, last = null;   // null: hasil pindaian pertama halaman baru selalu dipasang (termasuk daftar kosong)
+    const scan = () => {
+      raf = 0;
+      const seen = new Set();
+      const found = [];
+      root.querySelectorAll('[data-admin-sub], h2, h3').forEach(el => {
+        if (el.closest('[role="dialog"], table, .fixed') || !el.offsetParent) return;
+        const text = (el.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 48);
+        const pageLabel = (ADMIN_TABS.find(t => t.id === tab)?.label || '').toLowerCase();
+        if (!text || text.length < 3 || seen.has(text.toLowerCase()) || text.toLowerCase() === pageLabel) return;
+        seen.add(text.toLowerCase());
+        if (!el.id || !el.id.startsWith('sub-')) el.id = `sub-${found.length}-${text.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24)}`;
+        found.push({ id: el.id, text });
+      });
+      const list = found.slice(0, 24);
+      const sig = list.map(x => x.id).join('|');
+      if (sig !== last) { last = sig; setSubs(list); }
+    };
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(scan); };
+    scan();
+    const mo = new MutationObserver(schedule);
+    mo.observe(root, { childList: true, subtree: true, characterData: true });
+    return () => { mo.disconnect(); if (raf) cancelAnimationFrame(raf); };
+  }, [loggedIn, tab]);
+  // Sub-bagian yang sedang terlihat (untuk menandai bar & sidebar).
+  useEffect(() => {
+    if (subs.length < 2) { setActiveSub(''); return undefined; }
+    const onScroll = () => {
+      let cur = subs[0].id;
+      for (const x of subs) { const el = document.getElementById(x.id); if (el && el.getBoundingClientRect().top < 150) cur = x.id; }
+      setActiveSub(cur);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [subs]);
+  const jump = (id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    // Sub-bagian berupa tombol tab di dalam halaman (mis. Settings): buka tabnya, lalu ke atas konten.
+    const btn = el.closest('button');
+    if (btn && contentRef.current?.contains(btn)) { btn.click(); window.scrollTo({ top: 0, behavior: 'smooth' }); setActiveSub(id); return; }
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 118, behavior: 'smooth' });
+    setActiveSub(id);
+  };
+  const stripRef = useRef(null);
+  useEffect(() => { stripRef.current?.querySelector(`[data-sub="${activeSub}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [activeSub]);
   // Ganti modul → kembali ke atas halaman.
   useEffect(() => { window.scrollTo?.({ top: 0 }); }, [tab]);
 
@@ -371,7 +437,7 @@ const AdminPage = () => {
           <span className="w-7 h-7 rounded-md bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-[11px] font-bold text-emerald-200">TQ</span>
           <div className="min-w-0 leading-tight"><div className="text-[13.5px] font-semibold text-ink truncate">Talqeeh</div><div className="text-[10.5px] text-ink-soft uppercase tracking-wider">Control Center</div></div>
         </div>
-        <AdminNav tab={tab} setTab={setTab}/>
+        <AdminNav tab={tab} setTab={setTab} subs={subs} activeSub={activeSub} jump={jump}/>
         <div className="border-t border-white/[0.07] px-4 py-3 flex items-center justify-between shrink-0">
           {status}
           <button onClick={logout} className="text-[12px] text-ink-muted hover:text-rose-400">Keluar</button>
@@ -386,7 +452,7 @@ const AdminPage = () => {
               <span className="text-[14px] font-semibold text-ink">Talqeeh Control Center</span>
               <button onClick={() => setNavOpen(false)} className="text-ink-muted px-2" aria-label="Tutup menu">✕</button>
             </div>
-            <AdminNav tab={tab} setTab={setTab} onPick={() => setNavOpen(false)}/>
+            <AdminNav tab={tab} setTab={setTab} onPick={() => setNavOpen(false)} subs={subs} activeSub={activeSub} jump={jump}/>
             <div className="border-t border-white/[0.07] px-4 py-3 flex items-center justify-between">{status}<button onClick={logout} className="text-[12px] text-ink-muted hover:text-rose-400">Keluar</button></div>
           </div>
           <div className="flex-1 bg-black/60"/>
@@ -412,6 +478,17 @@ const AdminPage = () => {
             <span className="text-[10.5px] font-semibold uppercase tracking-wider rounded px-2 py-1 border border-gold-500/40 text-gold-300 bg-gold-500/10">Admin</span>
           </div>
         </header>
+        {subs.length >= 2 && (
+          <div className="erp-subbar sticky top-14 z-[19] px-4 md:px-6 py-2 flex items-center gap-2" data-erp-subbar>
+            <span className="text-[10.5px] uppercase tracking-wider text-ink-soft shrink-0 hidden sm:inline">Di halaman ini</span>
+            <div ref={stripRef} className="flex gap-1.5 overflow-x-auto no-scrollbar min-w-0" style={{ scrollbarWidth: 'none' }}>
+              {subs.map(x => (
+                <button key={x.id} data-sub={x.id} onClick={() => jump(x.id)}
+                  className={`shrink-0 text-[12px] px-2.5 py-1 rounded-md border whitespace-nowrap transition ${activeSub === x.id ? 'border-emerald-400/40 bg-emerald-500/[0.12] text-emerald-100' : 'border-white/10 text-ink-muted hover:text-ink hover:bg-white/[0.04]'}`}>{x.text}</button>
+              ))}
+            </div>
+          </div>
+        )}
 
       <main ref={contentRef} className="erp-main px-4 md:px-6 pt-5 pb-10 admin-cards max-w-[1600px]">
         {tab === "dashboard"  && <AdminDashboard/>}
@@ -664,7 +741,7 @@ const KpiCard = ({ label, value, sub, delta }) => (
 const Section = ({ title, children, right }) => (
   <div className="mb-10">
     <div className="flex items-center justify-between gap-3 mb-3">
-      <div className="text-xs uppercase tracking-[0.2em] text-gold-400">{title}</div>
+      <div className="text-xs uppercase tracking-[0.2em] text-gold-400" data-admin-sub>{title}</div>
       {right}
     </div>
     {children}
@@ -673,7 +750,7 @@ const Section = ({ title, children, right }) => (
 
 const Panel = ({ title, children, className = '' }) => (
   <div className={`card-glass p-5 md:p-6 ${className}`}>
-    {title && <div className="text-sm text-ink font-medium mb-4">{title}</div>}
+    {title && <div className="text-sm text-ink font-medium mb-4" data-admin-sub>{title}</div>}
     {children}
   </div>
 );
