@@ -873,7 +873,7 @@ export default async function handler(req, res) {
       const member = await resolveMember(user);
       const state = await getOfferState(member);
       return res.status(200).json({ ok: true, offer: state.offer, coupon: { eligible: state.couponEligible },
-        flash: state.flashEligible ? { eligible: true, name: FLASH_OFFER.name, price: FLASH_OFFER.price, normal: FLASH_OFFER.normal, minutes: FLASH_OFFER.minutes, tokens: FLASH_OFFER.tokens, refill: FLASH_OFFER.refill } : null });
+        flash: state.flashEligible ? { eligible: true, name: FLASH_OFFER.name, price: FLASH_OFFER.price, normal: FLASH_OFFER.normal, minutes: FLASH_OFFER.minutes, ...(state.flashTerms || {}) } : null });
     }
     if (action === 'offer-flash-start') {
       if (!checkRedeemLimit(`flash:${user.id}`)) return res.status(429).json({ ok: false, status: 'rate_limited' });

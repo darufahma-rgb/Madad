@@ -59,7 +59,7 @@ test('promo kilat yang berjalan berlaku tanpa kupon dan membawa token khususnya'
   const o = await getWelcomeOffer(free);
   assert.equal(o.price, 149000);
   assert.equal(o.flash, true);
-  assert.deepEqual([o.tokens, o.refill, o.months], [100000, 20000, 2]);
+  assert.deepEqual([o.tokens, o.refill, o.months], [100000, 35000, 2]);   // isi ulang mengikuti paket normal (bawaan 35rb) supaya promo tidak kalah
 });
 
 test('promo kilat yang sudah lewat 5 menit tidak berlaku lagi', async t => {
@@ -139,4 +139,14 @@ test('galat AI tidak menghabiskan jatah percobaan; jatah dihitung setelah AI men
   assert.equal(r.status, 'not_following');
   assert.deepEqual(r.seen, { instagram_profile: true, username: 'talqeeh', following: false });  // untuk dicatat di log, bukan dikirim ke browser
   assert.ok(kinds.includes('ig_coupon'));
+});
+
+import { promoTerms } from '../api/_lib/offer.js';
+test('promo 12.12 tidak pernah kalah dari Paket Imtihan normal', () => {
+  const a = promoTerms({ imtihan: 75000, imtihanRefill: 35000, imtihanMonths: 2 });
+  assert.deepEqual([a.tokens, a.refill, a.months], [100000, 35000, 2]);
+  const b = promoTerms({ imtihan: 110000, imtihanRefill: 50000, imtihanMonths: 3 });
+  assert.ok(b.tokens > 110000 && b.refill >= 50000 && b.months >= 3);
+  const c = promoTerms({});
+  assert.deepEqual([c.tokens, c.refill], [100000, 20000]);
 });
