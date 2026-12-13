@@ -13,15 +13,15 @@ test('akun baru belum punya harga khusus, tapi berhak promo kilat & kupon', () =
   assert.deepEqual(offerFromRow({ offer_started_at: null, offer_coupon_at: null }, NOW), { offer: null, couponEligible: true, flashEligible: true });
 });
 
-test('promo kilat: 5 menit sejak dimulai, harga & token khusus, sekali per akun', () => {
-  const live = offerFromRow({ offer_started_at: '2026-11-12T09:57:00Z' }, NOW);
+test('promo kilat: 1 jam sejak dimulai, harga & token khusus, sekali per akun', () => {
+  const live = offerFromRow({ offer_started_at: '2026-11-12T09:20:00Z' }, NOW);
   assert.equal(live.offer.price, FLASH_OFFER.price);
   assert.equal(live.offer.flash, true);
   assert.equal(live.offer.tokens, 100000);
   assert.equal(live.offer.refill, 20000);
-  assert.equal(live.offer.endsAt, '2026-11-12T10:02:00.000Z');
+  assert.equal(live.offer.endsAt, '2026-11-12T10:20:00.000Z');
   assert.equal(live.flashEligible, false);
-  const done = offerFromRow({ offer_started_at: '2026-11-12T09:54:59Z' }, NOW);
+  const done = offerFromRow({ offer_started_at: '2026-11-12T08:59:59Z' }, NOW);
   assert.deepEqual(done, { offer: null, couponEligible: true, flashEligible: false });
 });
 
@@ -62,10 +62,10 @@ test('promo kilat yang berjalan berlaku tanpa kupon dan membawa token khususnya'
   assert.deepEqual([o.tokens, o.refill, o.months], [100000, 35000, 2]);   // isi ulang mengikuti paket normal (bawaan 35rb) supaya promo tidak kalah
 });
 
-test('promo kilat yang sudah lewat 5 menit tidak berlaku lagi', async t => {
+test('promo kilat yang sudah lewat 1 jam tidak berlaku lagi', async t => {
   process.env.SUPABASE_URL = 'https://db.invalid';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only';
-  t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify([{ offer_started_at: new Date(Date.now() - 6 * 60e3).toISOString() }])));
+  t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify([{ offer_started_at: new Date(Date.now() - 61 * 60e3).toISOString() }])));
   assert.equal(await getWelcomeOffer(free), null);
 });
 
