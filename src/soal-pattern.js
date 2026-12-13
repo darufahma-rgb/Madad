@@ -87,3 +87,10 @@ export const patternStats = (pattern, questions) => {
     topics: topics.map(t => ({ ...t, hot: !t.other && totalYears >= 2 && t.yearCount >= Math.max(2, Math.ceil(totalYears / 2)) })),
   };
 };
+
+/* Pola × materi: topik (dari patternStats) + hasil pencocokan dengan materi pengguna ({ [nama topik]: { status, where } }).
+   Urutan "prioritas belajar" mengikuti urutan pola (paling sering keluar dulu); "Topik lain" tidak ikut. */
+export const withMatch = (topics, match = {}) =>
+  topics.filter(t => !t.other).map(t => ({ ...t, match: match[t.name] || { status: 'tidak', where: '' } }));
+// Topik yang sering keluar tapi belum ada di materi → peringatan.
+export const missingHot = (rows) => rows.filter(t => t.hot && t.match.status === 'tidak');
