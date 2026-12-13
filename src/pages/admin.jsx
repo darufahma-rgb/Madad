@@ -229,7 +229,7 @@ const ADMIN_TABS = [
   { id: "ai-subs",    label: "Langganan & Bayar", icon: "sparkles" },
   { id: "mitra",      label: "Mitra",             icon: "users" },
   { id: "email",      label: "Email & Event",     icon: "messageSquare" },
-  { id: "bank-soal",  label: "Bank Soal",         icon: "fileText" },
+  { id: "bank-soal",  label: "Bank Soal",         icon: "clipboard" },
   { id: "seminar",    label: "Akses Seminar",     icon: "book" },
   { id: "workshop",   label: "Peserta Workshop",  icon: "users" },
   { id: "challenge",  label: "Challenge",         icon: "sparkles" },
@@ -242,6 +242,63 @@ const ADMIN_TABS = [
   { id: "reference-library", label: "Pustaka Rujukan", icon: "list" },
   { id: "settings",   label: "Settings",          icon: "shield" },
 ];
+// Menu admin gaya ERP: modul dikelompokkan di sidebar.
+const ADMIN_GROUPS = [
+  ['Ringkasan', ['dashboard', 'analytics']],
+  ['Penjualan', ['finance', 'ai-subs', 'mitra']],
+  ['Pengguna', ['members', 'onboarding', 'issues']],
+  ['AI', ['ai-usage', 'ai-eval', 'prompt-quality', 'reference-library']],
+  ['Konten', ['bank-soal', 'maddah', 'muqaranah', 'guides']],
+  ['Event & Marketing', ['email', 'seminar', 'workshop', 'challenge']],
+  ['Sistem', ['settings']],
+];
+const groupOf = (id) => ADMIN_GROUPS.find(([, ids]) => ids.includes(id))?.[0] || '';
+
+const AdminNav = ({ tab, setTab, onPick, subs = [], activeSub, jump }) => {
+  const [q, setQ] = useState('');
+  const byId = Object.fromEntries(ADMIN_TABS.map(t => [t.id, t]));
+  const match = (t) => !q.trim() || t.label.toLowerCase().includes(q.trim().toLowerCase());
+  return (
+    <>
+      <div className="px-3 pt-3 pb-2">
+        <div className="relative">
+          <Icon name="search" className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2" style={{ stroke: '#6b7280' }}/>
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Cari menu…" className="w-full rounded-md bg-white/[0.04] border border-white/10 pl-8 pr-2 py-1.5 text-[12.5px] text-ink placeholder:text-ink-soft focus:outline-none focus:border-emerald-400/40" data-erp-search/>
+        </div>
+      </div>
+      <nav className="flex-1 overflow-y-auto px-2 pb-4" aria-label="Menu admin">
+        {ADMIN_GROUPS.map(([g, ids]) => {
+          const items = ids.map(id => byId[id]).filter(Boolean).filter(match);
+          if (!items.length) return null;
+          return (
+            <div key={g} className="mt-3">
+              <div className="px-2.5 mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-soft">{g}</div>
+              {items.map(t => (
+                <button key={t.id} data-tab={t.id} onClick={() => { setTab(t.id); onPick?.(); }} aria-current={tab === t.id ? 'page' : undefined}
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-[7px] rounded-md text-[13px] text-left transition ${tab === t.id ? 'bg-emerald-500/[0.14] text-emerald-100 font-medium shadow-[inset_2px_0_0_#3ecf8e]' : 'text-ink-muted hover:text-ink hover:bg-white/[0.04]'}`}>
+                  <Icon name={t.icon} className="w-4 h-4 shrink-0" style={{ stroke: tab === t.id ? '#6ee7b7' : 'currentColor' }}/>
+                  <span className="truncate">{t.label}</span>
+                </button>
+              )).flatMap((el, i) => {
+                const t = items[i];
+                if (t.id !== tab || subs.length < 2) return [el];
+                // Sub-bagian halaman yang sedang dibuka: klik langsung lompat ke bagiannya.
+                return [el, (
+                  <div key={`${t.id}-subs`} className="ml-[18px] pl-3 border-l border-white/10 my-1 space-y-0.5" data-erp-subnav>
+                    {subs.map(x => (
+                      <button key={x.id} onClick={() => { jump(x.id); onPick?.(); }} title={x.text}
+                        className={`w-full text-left text-[12px] px-2 py-1 rounded truncate transition ${activeSub === x.id ? 'text-emerald-200 bg-white/[0.04]' : 'text-ink-soft hover:text-ink'}`}>{x.text}</button>
+                    ))}
+                  </div>
+                )];
+              })}
+            </div>
+          );
+        })}
+      </nav>
+    </>
+  );
+};
 
 const AdminPage = () => {
   const [loggedIn, setLoggedIn] = useState(adminSessionReady);
@@ -261,12 +318,64 @@ const AdminPage = () => {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
   const [sbStatus, setSbStatus] = useState("checking");
-  const tabsRef = useRef(null);
+  const [navOpen, setNavOpen] = useState(false);
+  const [subs, setSubs] = useState([]);          // sub-bagian halaman aktif: [{ id, text }]
+  const [activeSub, setActiveSub] = useState('');
   const contentRef = useRef(null);
-  // Tab aktif digeser ke tengah supaya terlihat di layar sempit.
+  /* Sub-bagian dipindai dari isi halaman: judul Section/Panel (data-admin-sub) dan h2/h3 di luar jendela pop-up & tabel.
+     Tiap judul diberi id supaya bisa dilompati dari bar "Di halaman ini" dan sidebar. */
   useEffect(() => {
-    tabsRef.current?.querySelector(`[data-tab="${tab}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
-  }, [tab, loggedIn]);
+    const root = contentRef.current;
+    if (!root) return undefined;
+    let raf = 0, last = null;   // null: hasil pindaian pertama halaman baru selalu dipasang (termasuk daftar kosong)
+    const scan = () => {
+      raf = 0;
+      const seen = new Set();
+      const found = [];
+      root.querySelectorAll('[data-admin-sub], h2, h3').forEach(el => {
+        if (el.closest('[role="dialog"], table, .fixed') || !el.offsetParent) return;
+        const text = (el.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 48);
+        const pageLabel = (ADMIN_TABS.find(t => t.id === tab)?.label || '').toLowerCase();
+        if (!text || text.length < 3 || seen.has(text.toLowerCase()) || text.toLowerCase() === pageLabel) return;
+        seen.add(text.toLowerCase());
+        if (!el.id || !el.id.startsWith('sub-')) el.id = `sub-${found.length}-${text.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24)}`;
+        found.push({ id: el.id, text });
+      });
+      const list = found.slice(0, 24);
+      const sig = list.map(x => x.id).join('|');
+      if (sig !== last) { last = sig; setSubs(list); }
+    };
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(scan); };
+    scan();
+    const mo = new MutationObserver(schedule);
+    mo.observe(root, { childList: true, subtree: true, characterData: true });
+    return () => { mo.disconnect(); if (raf) cancelAnimationFrame(raf); };
+  }, [loggedIn, tab]);
+  // Sub-bagian yang sedang terlihat (untuk menandai bar & sidebar).
+  useEffect(() => {
+    if (subs.length < 2) { setActiveSub(''); return undefined; }
+    const onScroll = () => {
+      let cur = subs[0].id;
+      for (const x of subs) { const el = document.getElementById(x.id); if (el && el.getBoundingClientRect().top < 150) cur = x.id; }
+      setActiveSub(cur);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [subs]);
+  const jump = (id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    // Sub-bagian berupa tombol tab di dalam halaman (mis. Settings): buka tabnya, lalu ke atas konten.
+    const btn = el.closest('button');
+    if (btn && contentRef.current?.contains(btn)) { btn.click(); window.scrollTo({ top: 0, behavior: 'smooth' }); setActiveSub(id); return; }
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 118, behavior: 'smooth' });
+    setActiveSub(id);
+  };
+  const stripRef = useRef(null);
+  useEffect(() => { stripRef.current?.querySelector(`[data-sub="${activeSub}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [activeSub]);
+  // Ganti modul → kembali ke atas halaman.
+  useEffect(() => { window.scrollTo?.({ top: 0 }); }, [tab]);
 
 
   useEffect(() => {
@@ -311,39 +420,77 @@ const AdminPage = () => {
     return <AdminLogin onLogin={() => setLoggedIn(true)}/>;
   }
 
+  const current = ADMIN_TABS.find(t => t.id === tab);
+  const today = new Date().toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const status = (
+    <span className="inline-flex items-center gap-1.5 text-[12px] text-ink-soft">
+      <span className={`w-2 h-2 rounded-full ${sbStatus === "online" ? "bg-emerald-400" : sbStatus === "offline" ? "bg-rose-500" : "bg-ink-soft animate-pulse"}`}/>
+      {sbStatus === "online" ? "Supabase terhubung" : sbStatus === "offline" ? "Supabase offline" : "Mengecek…"}
+    </span>
+  );
+  const logout = () => { clearAdminSession(); setLoggedIn(false); };
   return (
-    <div className="page-enter min-h-screen">
-      {/* Header admin: latar solid (konten tidak menembus), tab satu baris yang bisa digeser — tidak terlipat dua baris. */}
-      <section className="border-b border-line sticky top-0 z-20" style={{ background: "var(--bg-0, #0c0c0c)" }}>
-        <div className="container-x pt-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="chip chip-gold text-[10px] flex-shrink-0">ADMIN</span>
-            <span className="font-display text-base md:text-lg font-semibold text-ink truncate">Talqeeh Control Center</span>
-            <div className="flex items-center gap-1.5 text-xs flex-shrink-0">
-              <span className={`w-2 h-2 rounded-full ${sbStatus === "online" ? "bg-gold-400" : sbStatus === "offline" ? "bg-rose-600" : "bg-ink-soft animate-pulse"}`}/>
-              <span className="text-ink-soft hidden sm:inline">
-                {sbStatus === "online" ? "Supabase terhubung" : sbStatus === "offline" ? "Supabase offline" : "Mengecek..."}
-              </span>
+    <div className="erp min-h-screen" data-erp>
+      {/* Sidebar modul (desktop) */}
+      <aside className="erp-side hidden lg:flex fixed inset-y-0 left-0 w-60 flex-col z-30">
+        <div className="h-14 px-4 flex items-center gap-2.5 border-b border-white/[0.07] shrink-0">
+          <span className="w-7 h-7 rounded-md bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-[11px] font-bold text-emerald-200">TQ</span>
+          <div className="min-w-0 leading-tight"><div className="text-[13.5px] font-semibold text-ink truncate">Talqeeh</div><div className="text-[10.5px] text-ink-soft uppercase tracking-wider">Control Center</div></div>
+        </div>
+        <AdminNav tab={tab} setTab={setTab} subs={subs} activeSub={activeSub} jump={jump}/>
+        <div className="border-t border-white/[0.07] px-4 py-3 flex items-center justify-between shrink-0">
+          {status}
+          <button onClick={logout} className="text-[12px] text-ink-muted hover:text-rose-400">Keluar</button>
+        </div>
+      </aside>
+
+      {/* Menu di layar sempit */}
+      {navOpen && (
+        <div className="lg:hidden fixed inset-0 z-40 flex" onClick={() => setNavOpen(false)}>
+          <div className="erp-side w-72 max-w-[85vw] h-full flex flex-col" onClick={e => e.stopPropagation()}>
+            <div className="h-14 px-4 flex items-center justify-between border-b border-white/[0.07]">
+              <span className="text-[14px] font-semibold text-ink">Talqeeh Control Center</span>
+              <button onClick={() => setNavOpen(false)} className="text-ink-muted px-2" aria-label="Tutup menu">✕</button>
+            </div>
+            <AdminNav tab={tab} setTab={setTab} onPick={() => setNavOpen(false)} subs={subs} activeSub={activeSub} jump={jump}/>
+            <div className="border-t border-white/[0.07] px-4 py-3 flex items-center justify-between">{status}<button onClick={logout} className="text-[12px] text-ink-muted hover:text-rose-400">Keluar</button></div>
+          </div>
+          <div className="flex-1 bg-black/60"/>
+        </div>
+      )}
+
+      <div className="lg:pl-60 min-w-0">
+        {/* Bar atas: breadcrumb modul › halaman */}
+        <header className="erp-top sticky top-0 z-20 h-14 flex items-center gap-3 px-4 md:px-6">
+          <button onClick={() => setNavOpen(true)} className="lg:hidden w-9 h-9 -ml-1 rounded-md border border-white/10 flex items-center justify-center" aria-label="Buka menu" data-erp-menu>
+            <Icon name="menu" className="w-4 h-4"/>
+          </button>
+          <div className="min-w-0 flex items-center gap-1.5 text-[13px]">
+            <span className="text-ink-soft hidden sm:inline">Admin</span>
+            <span className="text-ink-soft hidden sm:inline">/</span>
+            <span className="text-ink-soft truncate">{groupOf(tab)}</span>
+            <span className="text-ink-soft">/</span>
+            <span className="text-ink font-semibold truncate" data-erp-crumb>{current?.label}</span>
+          </div>
+          <div className="ml-auto flex items-center gap-4 shrink-0">
+            <span className="hidden md:inline">{status}</span>
+            <span className="hidden md:inline text-[12px] text-ink-soft tabular-nums">{today}</span>
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider rounded px-2 py-1 border border-gold-500/40 text-gold-300 bg-gold-500/10">Admin</span>
+          </div>
+        </header>
+        {subs.length >= 2 && (
+          <div className="erp-subbar sticky top-14 z-[19] px-4 md:px-6 py-2 flex items-center gap-2" data-erp-subbar>
+            <span className="text-[10.5px] uppercase tracking-wider text-ink-soft shrink-0 hidden sm:inline">Di halaman ini</span>
+            <div ref={stripRef} className="flex gap-1.5 overflow-x-auto no-scrollbar min-w-0" style={{ scrollbarWidth: 'none' }}>
+              {subs.map(x => (
+                <button key={x.id} data-sub={x.id} onClick={() => jump(x.id)}
+                  className={`shrink-0 text-[12px] px-2.5 py-1 rounded-md border whitespace-nowrap transition ${activeSub === x.id ? 'border-emerald-400/40 bg-emerald-500/[0.12] text-emerald-100' : 'border-white/10 text-ink-muted hover:text-ink hover:bg-white/[0.04]'}`}>{x.text}</button>
+              ))}
             </div>
           </div>
-          <button onClick={() => { clearAdminSession(); setLoggedIn(false); }} className="px-3 py-1.5 rounded-lg text-sm text-ink-muted hover:text-rose-600 hover:bg-white/5 flex-shrink-0">
-            Logout
-          </button>
-        </div>
-        <nav className="container-x mt-2" aria-label="Menu admin">
-          <div ref={tabsRef} className="flex gap-1 overflow-x-auto no-scrollbar pb-2 -mx-1 px-1" style={{ scrollbarWidth: "none" }}>
-            {ADMIN_TABS.map(t => (
-              <button key={t.id} data-tab={t.id} onClick={() => setTab(t.id)} aria-current={tab === t.id ? "page" : undefined}
-                className={`px-3 py-1.5 rounded-lg text-[13px] md:text-sm flex items-center gap-1.5 transition flex-shrink-0 whitespace-nowrap border ${tab === t.id ? "bg-emerald-500/15 text-emerald-200 border-emerald-400/30" : "text-ink-muted border-transparent hover:text-ink hover:bg-white/5"}`}>
-                <Icon name={t.icon} className="w-4 h-4"/>
-                {t.label}
-              </button>
-            ))}
-          </div>
-        </nav>
-      </section>
+        )}
 
-      <div ref={contentRef} className="container-x pt-8 pb-10 admin-cards">
+      <main ref={contentRef} className="erp-main px-4 md:px-6 pt-5 pb-10 admin-cards max-w-[1600px]">
         {tab === "dashboard"  && <AdminDashboard/>}
         {tab === "analytics"  && <AdminAnalytics/>}
         {tab === "ai-usage"   && <AdminAiUsage/>}
@@ -365,6 +512,7 @@ const AdminPage = () => {
         {tab === "prompt-quality" && <AdminPromptQuality/>}
         {tab === "settings"   && <AdminSettings/>}
         {tab === "reference-library" && <AdminReferenceLibrary/>}
+      </main>
       </div>
     </div>
   );
@@ -593,7 +741,7 @@ const KpiCard = ({ label, value, sub, delta }) => (
 const Section = ({ title, children, right }) => (
   <div className="mb-10">
     <div className="flex items-center justify-between gap-3 mb-3">
-      <div className="text-xs uppercase tracking-[0.2em] text-gold-400">{title}</div>
+      <div className="text-xs uppercase tracking-[0.2em] text-gold-400" data-admin-sub>{title}</div>
       {right}
     </div>
     {children}
@@ -602,7 +750,7 @@ const Section = ({ title, children, right }) => (
 
 const Panel = ({ title, children, className = '' }) => (
   <div className={`card-glass p-5 md:p-6 ${className}`}>
-    {title && <div className="text-sm text-ink font-medium mb-4">{title}</div>}
+    {title && <div className="text-sm text-ink font-medium mb-4" data-admin-sub>{title}</div>}
     {children}
   </div>
 );

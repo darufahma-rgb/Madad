@@ -13,7 +13,7 @@ import {
   readAffiliateProgram, resolveMemberAffiliate, getApprovedAffiliate, getAffiliateByMember, affiliatePrice, affiliateDiscount, commissionAmount, commissionLabel,
   validateApplication, isSlugTaken, cleanSlug, affiliateStats, AFFILIATE_FIELDS,
 } from './_lib/affiliates.js';
-import { WELCOME_OFFER, getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink, grantCouponManually, logCouponAttempt, COUPON_PROMPT } from './_lib/offer.js';
+import { WELCOME_OFFER, FLASH_OFFER, startFlashOffer, getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink, grantCouponManually, logCouponAttempt, COUPON_PROMPT } from './_lib/offer.js';
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
 import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
@@ -465,7 +465,10 @@ async function handleCheckout(req, user, res) {
   const affiliateAmount = affiliate && isImtihan ? affiliatePrice(basePrice, affiliateDiscount(affiliate, program)) : null;
   const best = Math.min(offer?.price || Infinity, affiliateAmount || Infinity);
   const usePartner = partner && partner.price <= best;
+  // Promo kilat: harga khusus berikut token khususnya (100rb + isi ulang 20rb bulan depan) dikunci di tagihan.
+  const flashGrant = !usePartner && offer?.flash && offer.price === best ? { tokens: offer.tokens, months: offer.months, refill: offer.refill } : undefined;
   const result = await createCheckout({
+    tokenGrant: flashGrant,
     user, member, plan, appOrigin: appOrigin(req), seats, pack,
     imtihanAmount: usePartner ? partner.price : (Number.isFinite(best) ? best : undefined),
     partnerSlug: usePartner ? partner.slug : undefined,
@@ -869,7 +872,12 @@ export default async function handler(req, res) {
     if (action === 'offer') {
       const member = await resolveMember(user);
       const state = await getOfferState(member);
-      return res.status(200).json({ ok: true, offer: state.offer, coupon: { eligible: state.couponEligible } });
+      return res.status(200).json({ ok: true, offer: state.offer, coupon: { eligible: state.couponEligible },
+        flash: state.flashEligible ? { eligible: true, name: FLASH_OFFER.name, price: FLASH_OFFER.price, normal: FLASH_OFFER.normal, minutes: FLASH_OFFER.minutes, tokens: FLASH_OFFER.tokens, refill: FLASH_OFFER.refill } : null });
+    }
+    if (action === 'offer-flash-start') {
+      if (!checkRedeemLimit(`flash:${user.id}`)) return res.status(429).json({ ok: false, status: 'rate_limited' });
+      return res.status(200).json(await startFlashOffer(await resolveMember(user)));
     }
     if (action === 'offer-coupon') return await handleOfferCoupon(req, user, res);
     if (action === 'checkout-status') return await handleCheckoutStatus(req, user, res);

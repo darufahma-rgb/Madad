@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { offerEndsAt, offerFromRow, couponVerdict, claimInstagramCoupon, getWelcomeOffer, newCouponCode, couponMatches, WELCOME_OFFER } from '../api/_lib/offer.js';
+import { FLASH_OFFER, offerEndsAt, offerFromRow, couponVerdict, claimInstagramCoupon, getWelcomeOffer, newCouponCode, couponMatches, WELCOME_OFFER } from '../api/_lib/offer.js';
 
 const hoursOf = (iso) => (offerEndsAt(iso) - Date.parse(iso)) / 3600e3;
 const NOW = Date.parse('2026-11-12T10:00:00Z');
@@ -9,21 +9,26 @@ test('kupon berlaku 24 jam', () => {
   assert.equal(hoursOf('2026-12-01T10:00:00Z'), 24);
 });
 
-test('akun baru tidak otomatis dapat harga khusus, harus klaim kupon dulu', () => {
-  assert.deepEqual(offerFromRow({ offer_started_at: null, offer_coupon_at: null }, NOW), { offer: null, couponEligible: true });
+test('akun baru belum punya harga khusus, tapi berhak promo kilat & kupon', () => {
+  assert.deepEqual(offerFromRow({ offer_started_at: null, offer_coupon_at: null }, NOW), { offer: null, couponEligible: true, flashEligible: true });
 });
 
-test('penawaran otomatis lama yang masih berjalan dihormati, yang sudah habis boleh klaim kupon', () => {
-  const live = offerFromRow({ offer_started_at: '2026-11-12T01:00:00Z' }, NOW);
-  assert.equal(live.offer.price, 149000);
-  assert.equal(live.couponEligible, false);
-  assert.deepEqual(offerFromRow({ offer_started_at: '2026-11-01T01:00:00Z' }, NOW), { offer: null, couponEligible: true });
+test('promo kilat: 5 menit sejak dimulai, harga & token khusus, sekali per akun', () => {
+  const live = offerFromRow({ offer_started_at: '2026-11-12T09:57:00Z' }, NOW);
+  assert.equal(live.offer.price, FLASH_OFFER.price);
+  assert.equal(live.offer.flash, true);
+  assert.equal(live.offer.tokens, 100000);
+  assert.equal(live.offer.refill, 20000);
+  assert.equal(live.offer.endsAt, '2026-11-12T10:02:00.000Z');
+  assert.equal(live.flashEligible, false);
+  const done = offerFromRow({ offer_started_at: '2026-11-12T09:54:59Z' }, NOW);
+  assert.deepEqual(done, { offer: null, couponEligible: true, flashEligible: false });
 });
 
 test('kupon hanya sekali per akun', () => {
   const live = offerFromRow({ offer_coupon_at: '2026-11-12T08:00:00Z' }, NOW);
   assert.equal(live.offer.endsAt, '2026-11-13T08:00:00.000Z');
-  assert.deepEqual(offerFromRow({ offer_coupon_at: '2026-11-10T08:00:00Z' }, NOW), { offer: null, couponEligible: false });
+  assert.deepEqual(offerFromRow({ offer_coupon_at: '2026-11-10T08:00:00Z' }, NOW), { offer: null, couponEligible: false, flashEligible: false });
 });
 
 test('kode kupon acak per klaim, mudah diketik, cocok tanpa peduli huruf besar/tanda hubung', () => {
@@ -47,11 +52,21 @@ test('harga kupon hanya berlaku saat bayar kalau kode akun ini dimasukkan', asyn
   assert.equal((await getWelcomeOffer(free, { coupon: 'TQ-7K3M9P' })).code, undefined);
 });
 
-test('penawaran otomatis lama (tanpa kode) tetap berlaku tanpa kupon', async t => {
+test('promo kilat yang berjalan berlaku tanpa kupon dan membawa token khususnya', async t => {
   process.env.SUPABASE_URL = 'https://db.invalid';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only';
-  t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify([{ offer_started_at: new Date(Date.now() - 3600e3).toISOString() }])));
-  assert.equal((await getWelcomeOffer(free)).price, 149000);
+  t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify([{ offer_started_at: new Date(Date.now() - 60e3).toISOString() }])));
+  const o = await getWelcomeOffer(free);
+  assert.equal(o.price, 149000);
+  assert.equal(o.flash, true);
+  assert.deepEqual([o.tokens, o.refill, o.months], [100000, 20000, 2]);
+});
+
+test('promo kilat yang sudah lewat 5 menit tidak berlaku lagi', async t => {
+  process.env.SUPABASE_URL = 'https://db.invalid';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only';
+  t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify([{ offer_started_at: new Date(Date.now() - 6 * 60e3).toISOString() }])));
+  assert.equal(await getWelcomeOffer(free), null);
 });
 
 test('putusan screenshot: harus profil @talqeeh dan tombolnya sudah mengikuti', () => {

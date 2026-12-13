@@ -15,6 +15,13 @@ export const WELCOME_OFFER = {
   guardPerDay: 25,     // batas kasar semua unggahan per hari (melindungi biaya AI dari pengunggahan beruntun)
 };
 
+/* Promo kilat untuk akun gratis yang belum pernah mendapatkannya: harga & token khusus berlaku FLASH_OFFER.minutes menit
+   sejak pertama kali ditampilkan (members.offer_started_at, kolom penawaran otomatis lama dipakai ulang). Waktunya dicatat
+   di server, jadi hitung mundurnya tidak bisa diulang dengan memuat ulang halaman, dan harganya ditagih apa adanya. */
+export const FLASH_OFFER = { name: 'Promo Khusus 12.12', price: 149000, normal: 199000, minutes: 5, tokens: 100000, refill: 20000, months: 2 };
+export const flashEndsAt = (startedAt) => Date.parse(startedAt) + FLASH_OFFER.minutes * 60e3;
+export const flashFields = () => ({ flash: true, name: FLASH_OFFER.name, normal: FLASH_OFFER.normal, tokens: FLASH_OFFER.tokens, refill: FLASH_OFFER.refill, months: FLASH_OFFER.months });
+
 export const offerEndsAt = (startedAt) => Date.parse(startedAt) + WELCOME_OFFER.hours * 3600e3;
 
 /* Kode kupon acak per klaim, mis. "TQ-7K3M9P". Terikat ke akun yang mengklaim: kode yang disebar tidak berlaku di akun
@@ -24,6 +31,7 @@ export const newCouponCode = () => `TQ-${Array.from(crypto.randomBytes(6), b => 
 export const normalizeCoupon = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 export const couponMatches = (entered, code) => !!code && normalizeCoupon(entered) === normalizeCoupon(code);
 const running = (startedAt, now = Date.now()) => !!startedAt && offerEndsAt(startedAt) > now;
+const flashRunning = (startedAt, now = Date.now()) => !!startedAt && flashEndsAt(startedAt) > now;
 
 const fetchOfferRow = async (code) => {
   const { url, key } = sbConfig();
@@ -37,15 +45,27 @@ const isFreeMember = (member) => !!member?.code && member.status === 'active' &&
 /* Keadaan penawaran dari satu baris members: { offer: { price, endsAt, code? } | null, couponEligible }.
    code ada kalau penawarannya dari kupon: harga baru berlaku setelah kode itu dimasukkan. */
 export const offerFromRow = (row, now = Date.now()) => {
-  if (!row) return { offer: null, couponEligible: false };
+  if (!row) return { offer: null, couponEligible: false, flashEligible: false };
   const coupon = running(row.offer_coupon_at, now);
-  const start = coupon ? row.offer_coupon_at : running(row.offer_started_at, now) ? row.offer_started_at : null;
-  const offer = start ? {
-    price: WELCOME_OFFER.price, endsAt: new Date(offerEndsAt(start)).toISOString(),
-    ...(coupon && row.offer_coupon_code ? { code: row.offer_coupon_code } : {}),
-  } : null;
-  return { offer, couponEligible: !row.offer_coupon_at && !offer };
+  const flash = !coupon && flashRunning(row.offer_started_at, now);
+  const offer = coupon ? {
+    price: WELCOME_OFFER.price, endsAt: new Date(offerEndsAt(row.offer_coupon_at)).toISOString(),
+    ...(row.offer_coupon_code ? { code: row.offer_coupon_code } : {}),
+  } : flash ? { price: FLASH_OFFER.price, endsAt: new Date(flashEndsAt(row.offer_started_at)).toISOString(), ...flashFields() } : null;
+  return { offer, couponEligible: !row.offer_coupon_at && !offer, flashEligible: !row.offer_started_at && !row.offer_coupon_at };
 };
+
+/* Mulai promo kilat (dipanggil saat pop-up promo benar-benar tampil). Hanya sekali per akun: baris yang offer_started_at-nya
+   sudah terisi tidak diubah, jadi memanggil ulang tidak memperpanjang waktunya. */
+export async function startFlashOffer(member) {
+  if (!isFreeMember(member)) return { ok: false, status: 'not_eligible' };
+  const { url, key } = sbConfig();
+  await fetch(`${url}/rest/v1/members?code=eq.${encodeURIComponent(member.code)}&offer_started_at=is.null&offer_coupon_at=is.null`, {
+    method: 'PATCH', headers: sbHeaders(key, { Prefer: 'return=minimal' }), body: JSON.stringify({ offer_started_at: new Date().toISOString() }),
+  }).catch(() => null);
+  const { offer } = offerFromRow(await fetchOfferRow(member.code));
+  return offer?.flash ? { ok: true, offer } : { ok: false, status: 'used' };
+}
 
 /* Harga khusus yang berlaku untuk tagihan ini ({ price, endsAt }) atau null. Penawaran dari kupon hanya berlaku kalau
    kode kupon akun ini ikut dikirim. Tidak pernah melempar error. */
@@ -53,15 +73,15 @@ export async function getWelcomeOffer(member, { coupon } = {}) {
   const { offer } = await getOfferState(member);
   if (!offer) return null;
   if (offer.code && !couponMatches(coupon, offer.code)) return null;
-  return { price: offer.price, endsAt: offer.endsAt };
+  return { price: offer.price, endsAt: offer.endsAt, ...(offer.flash ? { flash: true, tokens: offer.tokens, refill: offer.refill, months: offer.months } : {}) };
 }
 
 export async function getOfferState(member) {
   try {
-    if (!isFreeMember(member)) return { offer: null, couponEligible: false };
+    if (!isFreeMember(member)) return { offer: null, couponEligible: false, flashEligible: false };
     return offerFromRow(await fetchOfferRow(member.code));
   } catch {
-    return { offer: null, couponEligible: false };
+    return { offer: null, couponEligible: false, flashEligible: false };
   }
 }
 

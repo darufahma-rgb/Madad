@@ -595,6 +595,10 @@ const GabungPage = () => {
   const bestOffer    = [offer, affiliateOffer].filter(Boolean).sort((a, b) => a.price - b.price)[0] || null;
   const usePartner   = !!partner?.priceLive && (!bestOffer || partner.price <= bestOffer.price);
   const imtihan      = imtihanBundle(settings, usePartner ? { price: partner.price, endsAt: partner.endsAt, name: `Kelas ${partner.name}`, partner: true } : bestOffer);
+  // Promo kilat 12.12: tagihannya memakai token promo (100rb + isi ulang 20rb), jadi yang tampil juga token promo.
+  const flashPack    = tokens && !usePartner && offer?.flash && bestOffer === offer
+    ? { ...tokens.imtihanPack, name: 'Paket Imtihan · Promo 12.12', tokens: offer.tokens, refill: offer.refill, months: offer.months } : null;
+  const imtihanPack  = flashPack || tokens?.imtihanPack;
   const adminWa      = (settings.whatsapp || '').replace(/\D/g, '') || DEFAULT_ADMIN_WA;
   // Library + AI tanpa harga AI → hanya Library yang bisa dibayar sekarang.
   // Paket Imtihan berharga tetap (tidak bergantung harga AI bulanan).
@@ -881,13 +885,13 @@ const GabungPage = () => {
               {/* Model token: dua paket, yang membedakan hanya jumlah tokennya. Pembeli baru memakai plan 'imtihan' untuk
                   paket besar (harga kupon/mitra/kekeluargaan berlaku); yang sudah punya Library membeli plan 'token'. */}
               <PlanCard className="order-first md:order-none" color={EMERALD} icon="sparkles" recommended
-                badge={!paidMember && imtihan.promo ? (imtihan.promo.personal ? "🎁 Khusus untukmu" : imtihan.promo.affiliate ? `🤝 ${imtihan.promo.name}` : `Promo ${imtihan.promo.name}`) : "Paling hemat per token"}
-                title={(paidMember ? tokens.big : tokens.imtihanPack).name} tagline={`${packText(paidMember ? tokens.big : tokens.imtihanPack, { short: true })}${packMonthly(paidMember ? tokens.big : tokens.imtihanPack) ? ' bulan depan' : ''}`}
+                badge={!paidMember && flashPack ? "⚡ Promo Khusus 12.12" : !paidMember && imtihan.promo ? (imtihan.promo.personal ? "🎁 Khusus untukmu" : imtihan.promo.affiliate ? `🤝 ${imtihan.promo.name}` : `Promo ${imtihan.promo.name}`) : "Paling hemat per token"}
+                title={(paidMember ? tokens.big : imtihanPack).name} tagline={`${packText(paidMember ? tokens.big : imtihanPack, { short: true })}${packMonthly(paidMember ? tokens.big : imtihanPack) ? ' bulan depan' : ''}`}
                 strike={!paidMember && imtihan.promo ? formatRupiah(imtihan.promo.normal) : undefined}
                 price={formatRupiah(paidMember ? tokens.big.price : imtihan.total)} priceNote="sekali bayar"
                 sub={paidMember ? 'Token AI, isi ulang bulanan' : 'Library selamanya + token AI dengan isi ulang bulanan'}
-                items={tokenItems(paidMember ? tokens.big : tokens.imtihanPack, tokens.guide, !paidMember)} selected={plan === 'imtihan'} ctaClass="btn btn-primary"
-                cta={`Ambil ${(paidMember ? tokens.big : tokens.imtihanPack).name} · ${formatRupiah(paidMember ? tokens.big.price : imtihan.total)}`}
+                items={tokenItems(paidMember ? tokens.big : imtihanPack, tokens.guide, !paidMember)} selected={plan === 'imtihan'} ctaClass="btn btn-primary"
+                cta={`Ambil ${(paidMember ? tokens.big : imtihanPack).name} · ${formatRupiah(paidMember ? tokens.big.price : imtihan.total)}`}
                 onClick={() => (paidMember ? chooseToken(tokens.big.id) : choosePaid('imtihan'))}/>
               <PlanCard color={GOLD} icon="layers" title={tokens.small.name} tagline={packText(tokens.small, { short: true })}
                 price={formatRupiah(tokens.small.price)} priceNote="sekali bayar"
@@ -1000,7 +1004,7 @@ const GabungPage = () => {
               )}
               {payPlan === 'imtihan' && (
                 <div className="flex justify-between gap-3">
-                  <span className="text-ink-muted">{tokens ? <>Token AI · {packText(tokens.imtihanPack, { short: true })}{packMonthly(tokens.imtihanPack) ? ' bulan depan' : ''}</> : <>AI Partner · {IMTIHAN_AI_DAYS} hari</>}</span>
+                  <span className="text-ink-muted">{tokens ? <>Token AI · {packText(imtihanPack, { short: true })}{packMonthly(imtihanPack) ? ' bulan depan' : ''}</> : <>AI Partner · {IMTIHAN_AI_DAYS} hari</>}</span>
                   <span className="text-ink">{formatRupiah(imtihan.aiPart)}</span>
                 </div>
               )}
