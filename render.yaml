@@ -1,0 +1,63 @@
+# Server API Talqeeh di Render (paket gratis). Tampilan dilayani Cloudflare Pages, yang meneruskan /api ke sini.
+# Nilai env diisi di dashboard Render saat membuat Blueprint (sync: false = tidak disimpan di repo).
+services:
+  - type: web
+    name: talqeeh-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: node --version
+    startCommand: node server.cjs
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: PROXY_SECRET
+        generateValue: true
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: ADMIN_PIN
+        sync: false
+      - key: PANITIA_PIN
+        sync: false
+      - key: PANITIA_TOKEN_PIN
+        sync: false
+      - key: LIVE_CAPTION_SECRET
+        sync: false
+      - key: SEMINAR_SECRET
+        sync: false
+      - key: EMAIL_SECRET
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: EMAIL_REPLY_TO
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: FONNTE_TOKEN
+        sync: false
+      - key: MAYAR_API_KEY
+        sync: false
+      - key: MAYAR_WEBHOOK_TOKEN
+        sync: false
+      - key: MAYAR_FORWARD_URL
+        sync: false
+      - key: MAYAR_SANDBOX
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: SITE_URL
+        sync: false
+      - key: AI_PARTNER_MODEL
+        sync: false
+      - key: AI_TRANSCRIBE_MODEL
+        sync: false
+      - key: TRIAL_DAILY_LIMIT
+        sync: false
