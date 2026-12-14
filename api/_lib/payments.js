@@ -58,8 +58,24 @@ const PLAN_TITLES = {
   talkhis_3:  'Talqeeh Tambahan Talkhis 3 muqarrar',
 };
 const rombonganTitle = (seats) => `Talqeeh Paket Rombongan ${seats} orang (Paket Imtihan)`;
-const tokenTitle = (tokens) => `Talqeeh Paket Token ${tokens}`;
-const planTitle = (plan, seats, pack) => (plan === 'rombongan' ? rombonganTitle(seats) : plan === 'token' ? tokenTitle(pack.tokens) : PLAN_TITLES[plan]);
+/* Judul tagihan di Mayar (tampil di email "Pembayaran Diterima") memakai nama paket yang sama dengan toko token di aplikasi,
+   plus isi tokennya: "Talqeeh Paket Muraja'ah (35.000 token AI)", "Talqeeh Isi Ulang Ringan (35.000 token AI)",
+   "Talqeeh Paket Imtihan (Library + 75.000 token AI + isi ulang 35.000 bulan depan)". Sebelum model token berlaku,
+   Paket Imtihan tetap memakai judul masa hari (PLAN_TITLES.imtihan). */
+const idNum = (n) => String(Math.max(0, Math.round(Number(n) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+export const tokenContents = ({ tokens, months, refill } = {}) => {
+  const more = (Number(months) || 1) - 1;
+  const monthly = more > 0 && Number(refill) > 0;
+  return `${idNum(tokens)} token AI${monthly ? ` + isi ulang ${idNum(refill)} ${more === 1 ? 'bulan depan' : `${more} bulan berikutnya`}` : ''}`;
+};
+const tokenTitle = (pack) => `Talqeeh ${String(pack?.name || 'Paket Token').trim()} (${tokenContents(pack)})`;
+export const imtihanTokenTitle = (grant) => `Talqeeh Paket Imtihan (Library + ${tokenContents(grant)})`;
+export const planTitle = (plan, seats, pack, tokenGrant) => {
+  if (plan === 'rombongan') return rombonganTitle(seats);
+  if (plan === 'token') return tokenTitle(pack);
+  if (plan === 'imtihan' && tokenGrant?.tokens) return imtihanTokenTitle(tokenGrant);
+  return PLAN_TITLES[plan];
+};
 
 /* ── Mayar API ── */
 
@@ -259,7 +275,8 @@ export async function createCheckout({ user, member, plan, appOrigin, imtihanAmo
   if (!created.ok) throw new Error(`payment_checkouts insert ${created.status}: ${(await created.text()).slice(0, 200)}`);
   const row = (await created.json())[0];
 
-  const title = planTitle(plan, rombongan?.seats, pack);
+  const title = planTitle(plan, rombongan?.seats, pack, tokenFields.tokens
+    ? { tokens: tokenFields.tokens, months: tokenFields.token_months, refill: tokenFields.token_refill } : null);
   const request = {
     name: title,
     amount,
@@ -505,8 +522,10 @@ export async function matchWebhookCheckout(data) {
 
   const email = (data.customerEmail || '').trim().toLowerCase();
   const product = (data.productName || '').trim();
-  // Awalan, bukan judul persis: tagihan lama masih berjudul masa paket yang lama.
-  const titled = Object.values(PLAN_TITLES).includes(product) || /^Talqeeh (Paket (Rombongan \d+ orang|Imtihan \()|Paket Token \d+$)/.test(product);
+  // Awalan, bukan judul persis: tagihan lama masih berjudul masa paket yang lama ("Paket Token 35000"), yang baru berisi token AI.
+  const titled = Object.values(PLAN_TITLES).includes(product)
+    || /^Talqeeh (Paket (Rombongan \d+ orang|Imtihan \()|Paket Token \d+$)/.test(product)
+    || /^Talqeeh .+ \([\d.]+ token AI/.test(product);
   if (!email || !titled) return null;
   const since = new Date(Date.now() - 2 * CHECKOUT_TTL_MS).toISOString();
   const rows = await selectCheckouts(`email=eq.${encodeURIComponent(email)}&status=eq.pending&created_at=gte.${since}&order=created_at.desc&limit=5`);
