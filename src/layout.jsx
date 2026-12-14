@@ -730,7 +730,39 @@ const usePromoCountdown = () => {
 const offerEndLabel = (iso) => new Date(iso).toLocaleString("id-ID", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const OFFER_COUPON_PRICE = 149000; // = WELCOME_OFFER.price di api/_lib/offer.js
 const TALQEEH_INSTAGRAM = "https://instagram.com/talqeeh";
-const PromoPage = () => (
+/* Promo Akhir Tahun untuk semua pengunjung: { name, price, normal, tokens, minutes, endsAt } dari /api/config, atau null
+   di luar kampanye. Hitung mundur 1 jam per akun tetap dimulai server. */
+const flashPromoOf = (settings, now = Date.now()) => {
+  const p = settings?.flashPromo;
+  return p?.price && now < Date.parse(p.endsAt) ? { ...p, endLabel: cairoDateLabel(Date.parse(p.endsAt) - 1000) } : null;
+};
+const useFlashPromo = () => flashPromoOf(useAppSettings());
+/* Kartu promo untuk landing, /promo, dan halaman Gabung. */
+const FlashPromoCard = ({ promo, onTake, cta = "Ambil promo", className = "" }) => (
+  <div className={`rounded-3xl border border-rose-400/40 p-5 md:p-6 text-left flex flex-col sm:flex-row sm:items-center gap-4 ${className}`} data-flash-card
+    style={{ background: "linear-gradient(135deg, rgba(244,63,94,0.16), rgba(201,168,106,0.12))" }}>
+    <div className="flex-1 min-w-0">
+      <span className="inline-flex rounded-full px-2.5 py-1 bg-rose-500 text-white text-[11px] font-bold uppercase tracking-wider">⚡ {promo.name}</span>
+      <div className="mt-2 font-display text-2xl font-semibold text-ink leading-tight">Paket Imtihan {formatRupiah(promo.price)} <span className="text-base font-normal line-through text-ink-soft whitespace-nowrap">{formatRupiah(promo.normal)}</span></div>
+      <p className="mt-1.5 text-sm text-ink-muted">
+        <b className="text-emerald-300">{formatTokens(promo.tokens)} token AI</b> (paket biasa {formatTokens(promo.normalTokens)}) + Library selamanya. Berlaku {promo.minutes} menit sejak aktif di akunmu, sekali per akun, sampai {promo.endLabel}.
+      </p>
+    </div>
+    <button type="button" onClick={onTake} className="btn btn-gold text-sm px-5 py-3 justify-center flex-shrink-0" data-flash-card-take>{cta}</button>
+  </div>
+);
+const PromoPage = () => {
+  const flash = useFlashPromo();
+  if (flash) return (
+    <section className="mx-auto w-full max-w-2xl px-5 py-12 sm:py-20">
+      <img src="/assets/talqeeh-logo.png" alt="Talqeeh" className="brand-logo mx-auto mb-6 h-16 w-16 object-contain"/>
+      <FlashPromoCard promo={flash} onTake={() => navigate("/gabung?plan=imtihan")}/>
+      <p className="mt-5 text-center text-xs text-ink-muted">Untuk akun gratis yang belum pernah membeli Paket Imtihan. Masuk dengan Google, harganya aktif otomatis di halaman bayar.</p>
+    </section>
+  );
+  return <CouponPromoPage/>;
+};
+const CouponPromoPage = () => (
   <section className="mx-auto w-full max-w-xl px-5 py-12 sm:py-20">
     <div className="rounded-3xl border border-emerald-400/25 bg-emerald-400/5 px-6 py-9 text-center sm:px-10">
       <img src="/assets/talqeeh-logo.png" alt="Talqeeh" className="brand-logo mx-auto mb-6 h-16 w-16 object-contain"/>
@@ -781,6 +813,7 @@ const COUPON_ERRORS = {
   bad_image: "Gambarnya tidak bisa dibaca. Unggah screenshot berformat JPG atau PNG.",
   not_eligible: "Kupon ini khusus akun gratis yang belum berlangganan.",
   unavailable: "Kupon belum bisa diklaim sekarang. Coba lagi sebentar.",
+  paused: "Klaim kupon sedang dijeda selama Promo Akhir Tahun.",
   ai_failed: "AI pemeriksa sedang bermasalah, bukan salah screenshot-mu. Coba lagi beberapa menit lagi, atau kabari admin.",
   unauthenticated: "Sesi login-mu habis. Muat ulang halaman, masuk lagi, lalu unggah ulang.",
 };
@@ -1345,6 +1378,8 @@ const RunningOfferPopup = ({ offer, profile, path }) => {
    Selama penawaran pribadi berjalan, banner ini berganti menjadi hitung mundur pribadi. */
 const EventBanner = () => {
   const { session, canUpgrade } = useAuth();
+  const flashPromo = useFlashPromo();
+  const flashEligible = useFlashEligible();
   const path = useRoute();
   const left = usePromoCountdown();
   const offer = useWelcomeOffer();
@@ -1392,6 +1427,22 @@ const EventBanner = () => {
           </span>
           <button onClick={() => { window.logFunnel?.("view_join", "coupon_banner"); navigate("/gabung?plan=imtihan"); }}
             className="btn btn-gold text-xs px-3 py-1.5 flex-shrink-0 whitespace-nowrap">Klaim</button>
+        </div>
+      </div>
+    );
+  }
+  // Promo Akhir Tahun: pengunjung & akun gratis yang belum memakainya. Pengunjung dari tautan mitra memakai harga mitranya.
+  if (flashPromo && !left && (session ? flashEligible : !window.readAffiliateRef?.()) && !/^\/(admin|seminar|gabung|promo)/.test(path)) {
+    return (
+      <div className="relative z-[5] border-b border-rose-400/30" style={{ background: "linear-gradient(90deg, rgba(244,63,94,0.20), rgba(201,168,106,0.14))" }} data-flash-banner>
+        <div className="container-x py-2.5 flex items-center gap-2.5 md:gap-3 text-[12.5px] md:text-[13px]">
+          <span className="hidden sm:inline px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold uppercase tracking-wider flex-shrink-0">⚡ Akhir Tahun</span>
+          <span className="text-ink flex-1 min-w-0 leading-snug">
+            Paket Imtihan <span className="line-through text-ink-soft whitespace-nowrap">{formatRupiah(flashPromo.normal)}</span>{" "}
+            <b className="text-gold-200 whitespace-nowrap">{formatRupiah(flashPromo.price)}</b> + {formatTokens(flashPromo.tokens)} token · sampai {flashPromo.endLabel}
+          </span>
+          <button onClick={() => { window.logFunnel?.("view_join", "flash_banner"); navigate("/gabung?plan=imtihan"); }}
+            className="btn btn-gold text-xs px-3 py-1.5 flex-shrink-0 whitespace-nowrap">Ambil promo</button>
         </div>
       </div>
     );
@@ -2252,7 +2303,7 @@ Object.assign(window, {
   PLAN_LABELS, DEFAULT_ADMIN_WA, PAYMENT_WAIT_LIMIT_MS, aiBundle, AI_BUNDLE_FEATURES, AiBundleBreakdown,
   imtihanBundle, ImtihanBreakdown, IMTIHAN_PRICE_IDR, IMTIHAN_AI_DAYS, IMTIHAN_PROMO, imtihanPromoActive, EventBanner, usePromoCountdown,
   rombonganEvent,
-  useWelcomeOffer, OfferClock, WelcomeOfferPopup, SocialProof, useOfferCoupon, useCouponCode, InstagramCouponCard, ImtihanCouponPanel, DirectImtihanPromo, PromoPage, OFFER_COUPON_PRICE, readAppliedCoupon, offerEndLabel, checkoutOutpriced,
+  useWelcomeOffer, OfferClock, WelcomeOfferPopup, SocialProof, useOfferCoupon, useCouponCode, InstagramCouponCard, ImtihanCouponPanel, DirectImtihanPromo, PromoPage, useFlashPromo, useFlashEligible, startFlashOffer, FlashPromoCard, OFFER_COUPON_PRICE, readAppliedCoupon, offerEndLabel, checkoutOutpriced,
   useTokens, formatTokens, packText, packMonthly, tokenExamples, TOKEN_RULES, imtihanAi,
   useCheckout, CheckoutWaiting, CheckoutWatcher, CheckoutPayModal, readPendingCheckout, savePendingCheckout, formatRupiah, isTalkhisAddonPlan,
   LIBRARY_PRICE, LIBRARY_PRICE_IDR, AI_RENEW_PRICE_IDR, LIBRARY_PRICE_ORIGINAL, LIBRARY_FEATURES, AI_PARTNER_FEATURES, CATALOG,

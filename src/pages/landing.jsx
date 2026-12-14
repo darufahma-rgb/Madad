@@ -1244,6 +1244,7 @@ const PricingAndCTA = ({ onOpenJoin, onOpenLogin }) => {
   const imtihan = imtihanBundle(settings);
   const monthly = aiBundle(settings);
   const promoLeft = usePromoCountdown();
+  const flash = useFlashPromo();
   const rombongan = rombonganEvent(settings);
   return (
   <section id="paket" className="section pt-0">
@@ -1260,6 +1261,9 @@ const PricingAndCTA = ({ onOpenJoin, onOpenLogin }) => {
         </p>
       </Reveal>
 
+      {flash && !imtihan.promo && !window.readAffiliateRef?.() && (
+        <Reveal><FlashPromoCard promo={flash} onTake={() => onOpenJoin("imtihan")} className="w-full max-w-5xl mx-auto mb-5"/></Reveal>
+      )}
       {imtihan.promo && !imtihan.promo.personal && (
         <Reveal>
           <button onClick={() => onOpenJoin("imtihan")}

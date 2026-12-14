@@ -563,7 +563,10 @@ const GabungPage = () => {
   const tokens = useTokens();
   const toast    = useToast();
   const panelRef = useRef(null);
-  const instagramPromo = new URLSearchParams(window.location.hash.split('?')[1]).get('promo') === 'instagram';
+  const flashPromo = useFlashPromo();
+  const flashInfo = useFlashEligible();
+  // Selama Promo Akhir Tahun, tautan kupon Instagram lama ikut memakai promo itu.
+  const instagramPromo = !flashPromo && new URLSearchParams(window.location.hash.split('?')[1]).get('promo') === 'instagram';
   useEffect(() => { window.logFunnel?.('view_gabung'); }, []);
   // Jumlah member live dari server (sudah dibulatkan ke bawah, sama dengan badge di landing). Kosong → tanpa angka.
   const memberCount = Number.isFinite(settings.userCount) && settings.userCount > 0 ? `${settings.userCount.toLocaleString('id-ID')}+` : null;
@@ -668,6 +671,19 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
     : plan === 'imtihan' ? 'imtihan' : (plan === 'library_ai' && aiPrice ? 'library_ai' : 'library');
   const payTotal     = payPlan === 'rombongan' ? rombonganSize.price
     : payPlan === 'imtihan' ? imtihan.total : LIBRARY_PRICE_IDR + (payPlan === 'library_ai' ? aiPrice : 0);
+
+  /* Promo Akhir Tahun aktif sendiri begitu pembeli sampai di langkah bayar Paket Imtihan (hitung mundur 1 jam dimulai di sini).
+     Akun Google baru dibuatkan akun gratisnya dulu, karena promo dicatat per akun. Harga mitra/kekeluargaan tidak diganggu. */
+  const [flashBusy, setFlashBusy] = useState(false);
+  const flashTried = useRef({});
+  const flashWanted = step === 'pay' && payPlan === 'imtihan' && !!flashPromo && !offer && !usePartner && !affiliateOffer && !window.readAffiliateRef?.();
+  const flashStep = !flashWanted ? null : noAccount && !authInfo?.likelyLegacyMember ? 'account' : isFree && flashInfo ? 'start' : null;
+  useEffect(() => {
+    if (!flashStep || flashTried.current[flashStep]) return;
+    flashTried.current[flashStep] = true;
+    setFlashBusy(true);
+    (flashStep === 'account' ? startFreeAccount() : startFlashOffer()).catch(() => {}).finally(() => setFlashBusy(false));
+  }, [flashStep]);
 
   // Tagihan Library/Library+AI yang sedang ditunggu (juga dilanjutkan setelah kembali dari Mayar).
   const checkout = useCheckout({
@@ -850,6 +866,12 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
         <AffiliateInviteModal affiliate={affiliate} signedOut={signedOut} normal={affiliateOffer ? affiliateOffer.price + affiliate.discount : IMTIHAN_PRICE_IDR}
           onLogin={() => { window.logFunnel?.('click_pay', 'ref_invite_login'); requireLogin('imtihan'); }}
           onPay={() => { window.logFunnel?.('click_pay', 'ref_invite'); choosePaid('imtihan'); }}/>
+      )}
+      {flashPromo && !waiting && !step && !offer && !usePartner && !affiliate && (signedOut || noAccount || flashInfo) && (
+        <Section className="pt-6">
+          <FlashPromoCard promo={flashPromo} className="max-w-3xl mx-auto" cta={signedOut ? 'Masuk & ambil promo' : 'Ambil promo'}
+            onTake={() => { window.logFunnel?.('click_pay', 'flash_card'); choosePaid('imtihan'); }}/>
+        </Section>
       )}
       {!paidMember && !waiting && imtihan.promo?.endsAt && (
         <DeadlineBar promo={imtihan.promo} total={imtihan.total} hideCta={step === 'pay' && plan === 'imtihan'}
@@ -1091,9 +1113,9 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
             </div>
             {payOnline ? (
               <>
-                <button onClick={openPayment} disabled={checkout.status === 'creating' || (instagramPromo && payPlan === 'imtihan' && isFree && !offer)}
+                <button onClick={openPayment} disabled={checkout.status === 'creating' || flashBusy || (instagramPromo && payPlan === 'imtihan' && isFree && !offer)}
                   className={`btn btn-gold w-full text-base py-3.5 font-semibold ${checkout.status === 'creating' ? 'opacity-60 cursor-wait' : ''}`}>
-                  {checkout.status === 'creating' ? 'Menyiapkan pembayaran…' : `Bayar ${formatRupiah(payTotal)}`}
+                  {flashBusy ? 'Mengaktifkan harga promo…' : checkout.status === 'creating' ? 'Menyiapkan pembayaran…' : `Bayar ${formatRupiah(payTotal)}`}
                 </button>
                 <p className="text-center text-[11px] text-ink-soft mt-2">QRIS · virtual account · e-wallet. {isFree ? 'Akun gratismu naik ke Library, progresmu tetap aman.' : isTrial ? 'Akses trial-mu jadi permanen, progresmu tetap aman.' : 'Akses aktif otomatis setelah pembayaran masuk.'}</p>
               </>

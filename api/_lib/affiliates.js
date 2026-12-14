@@ -7,8 +7,8 @@ import { sbConfig, sbHeaders } from './member.js';
 import { readSettings } from './settings.js';
 
 // Komisi mitra berbentuk rupiah tetap per penjualan Paket Imtihan (paket token tidak diberi komisi).
-// Bawaan: pembeli hemat Rp30.000 (199rb → 169rb), mitra dapat Rp20.000, Talqeeh terima Rp149.000.
-export const AFFILIATE_DEFAULTS = { open: true, amount: 20000, discount: 30000 };
+// Bawaan: pembeli hemat Rp54.000 (199rb → 145rb, di bawah Promo Akhir Tahun 149rb), mitra dapat Rp20.000, Talqeeh terima Rp125.000.
+export const AFFILIATE_DEFAULTS = { open: true, amount: 20000, discount: 54000 };
 const MAX_AMOUNT = 100000;
 const MAX_DISCOUNT = 100000;
 

@@ -11,7 +11,7 @@ const { default: handler } = await import('../api/login.js');
 const json = (v, status = 200) => new Response(JSON.stringify(v), { status });
 let n = 0;
 
-const buy = async (t, body, member = {}) => {
+const buy = async (t, body, member = {}, { affiliate = null, action = 'checkout' } = {}) => {
   const id = `user-${++n}`;
   const row = { code: `MSR-TEST-${n}`, name: 'Tes', email: 'tes@contoh.test', status: 'active', tier: 'free', member_type: null, auth_user_id: id, ...member };
   const sent = { checkout: null, mayar: null };
@@ -20,6 +20,7 @@ const buy = async (t, body, member = {}) => {
     if (u.includes('/auth/v1/user')) return json({ id, email: row.email });
     if (u.includes('/payments/create')) { sent.mayar = JSON.parse(init.body); return json({ statusCode: 200, data: { id: 'inv', link: 'https://bayar.test/inv', transactionId: 'trx' } }); }
     if (u.includes('/app_settings')) return json([{ key: 'aiTokensStart', value: '2026-11-01T00:00:00Z' }]);
+    if (u.includes('/affiliates?')) return json(affiliate ? [affiliate] : []);
     if (u.includes('/members?')) return json([row]);
     if (u.includes('/payment_checkouts')) {
       if (method === 'POST') { sent.checkout = { id: '00000000-0000-4000-8000-000000000001', status: 'pending', ...JSON.parse(init.body) }; return json([sent.checkout]); }
@@ -30,7 +31,7 @@ const buy = async (t, body, member = {}) => {
   });
   const out = {};
   const res = { setHeader() {}, status(c) { out.code = c; return this; }, json(v) { out.body = v; return this; }, end() {} };
-  const req = Object.assign(Readable.from([JSON.stringify(body)]), { method: 'POST', query: { action: 'checkout' }, headers: { authorization: 'Bearer tes', host: 'localhost' } });
+  const req = Object.assign(Readable.from([JSON.stringify(body)]), { method: 'POST', query: { action }, headers: { authorization: 'Bearer tes', host: 'localhost' } });
   await handler(req, res);
   return { ...out.body, sent };
 };
@@ -97,4 +98,24 @@ test('judul tagihan Mayar memakai nama paket token dan isi tokennya', async t =>
 test('promo kilat: judul memakai token promonya', async t => {
   const r = await buy(t, { plan: 'token', pack: 't199' }, { offer_started_at: new Date(Date.now() - 10 * 60e3).toISOString() });
   assert.match(r.sent.mayar.name, /^Talqeeh Paket Imtihan \(Library \+ 100\.000 token AI/);
+});
+
+/* ── Tautan mitra Rp145.000 dan Promo Akhir Tahun ── */
+const mitra = { affiliate: { slug: 'ahmad-kmm', name: 'Ahmad', member_code: 'MSR-LAIN', status: 'approved' } };
+const flashNow = { offer_started_at: new Date(Date.now() - 10 * 60e3).toISOString() };
+
+test('akun undangan mitra ditagih Rp145.000, komisi Rp20.000, walau promo kilatnya sedang berjalan', async t => {
+  for (const m of [{}, flashNow]) {
+    const r = await buy(t, { plan: 'imtihan' }, { affiliate_slug: 'ahmad-kmm', ...m }, mitra);
+    assert.deepEqual([r.checkout.amount, r.sent.checkout.affiliate_commission, r.sent.checkout.tokens], [145000, 20000, 75000]);
+  }
+});
+
+test('Promo Akhir Tahun tidak ditawarkan ke akun mitra yang harganya lebih murah, tapi tetap kalau potongan mitranya kecil', async t => {
+  const tagged = { affiliate_slug: 'ahmad-kmm' };
+  assert.equal((await buy(t, {}, { ...tagged, ...flashNow }, { ...mitra, action: 'offer' })).offer, null);
+  assert.equal((await buy(t, {}, tagged, { ...mitra, action: 'offer-flash-start' })).status, 'mitra');
+  const kecil = { affiliate: { ...mitra.affiliate, buyer_discount: 10000 } };
+  assert.equal((await buy(t, {}, { ...tagged, ...flashNow }, { ...kecil, action: 'offer' })).offer.price, 149000);
+  assert.equal((await buy(t, {}, flashNow, { action: 'offer' })).offer.tokens, 100000);
 });

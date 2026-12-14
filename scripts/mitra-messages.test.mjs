@@ -6,17 +6,17 @@ import { mitraCaptions, mitraWelcomeMessage, waLink } from '../src/mitra-message
 const url = 'https://talqeeh.id/ajak/mumtazbismillah';
 
 test('caption menyebut harga khusus dan tautan di baris sendiri', () => {
-  const caps = mitraCaptions({ url, discount: 30000, base: 199000 });
+  const caps = mitraCaptions({ url, discount: 54000, base: 199000 });
   assert.equal(caps.length, 3);
   for (const c of caps) {
     assert.ok(c.text.split('\n').includes(url), c.id);
-    assert.match(c.text, /169rb \(normalnya 199rb\)/);
+    assert.match(c.text, /145rb \(normalnya 199rb\)/);
   }
   assert.doesNotMatch(mitraCaptions({ url, discount: 0 })[0].text, /normalnya/);
 });
 
 test('pesan pembuka admin ke mitra', () => {
-  const m = mitraWelcomeMessage({ name: 'Lulu Mumtaz', url, discount: 30000, base: 199000, commission: 20000, payout: 'DANA 0823' });
+  const m = mitraWelcomeMessage({ name: 'Lulu Mumtaz', url, discount: 54000, base: 199000, commission: 20000, payout: 'DANA 0823' });
   assert.match(m, /^assalamualaikum lulu,/);
   assert.match(m, /kamu dapet 20rb tiap ada yang beli/);
   assert.match(m, /transfer ke DANA 0823/);

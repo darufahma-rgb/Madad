@@ -605,6 +605,7 @@ const UpgradeOfferModal = ({ onClose }) => {
   const settings = useAppSettings();
   const offer = useWelcomeOffer();
   const couponOpen = useOfferCoupon();
+  const flash = useFlashEligible();
   const imtihan = imtihanBundle(settings, offer);
   // Harga khusus sudah tampil di sini, jadi popup hadiah tidak perlu muncul lagi setelahnya.
   useEffect(() => { if (offer) { try { localStorage.setItem(`talqeeh_offer_seen_${offer.endsAt}`, "1"); } catch {} } }, [offer?.endsAt]);
@@ -619,7 +620,8 @@ const UpgradeOfferModal = ({ onClose }) => {
       imtihan,
       itemsTitle: "Semua isi Library, ditambah:",
       items: AI_BUNDLE_FEATURES,
-      footnote: offer ? <>🎁 Harga kuponmu, hangus dalam <OfferClock endsAt={offer.endsAt}/></>
+      footnote: offer ? <>🎁 Harga khususmu, hangus dalam <OfferClock endsAt={offer.endsAt}/></>
+        : flash ? <>⚡ {flash.name}: {formatRupiah(flash.price)} + {formatTokens(flash.tokens)} token, aktif otomatis di halaman bayar selama {flash.minutes} menit.</>
         : couponOpen ? <>🎟️ Follow Instagram @talqeeh, dapat kupon {formatRupiah(OFFER_COUPON_PRICE)}. Klaim di halaman bayar.</>
         : "Satu kali bayar untuk persiapan sampai imtihan.",
       cta: `Ambil Paket Imtihan · ${formatRupiah(imtihan.total)}` },

@@ -112,7 +112,9 @@ function TutorialPage() {
   const [playing, setPlaying] = useState(null);
   const [variant, chooseVariant] = useVariant();
   const desk = variant === 'desktop';
-  const shown = group === 'Semua' ? VIDEOS : VIDEOS.filter(v => v.group === group);
+  // Video kupon Instagram disembunyikan selama Promo Akhir Tahun (klaim kuponnya dijeda).
+  const couponPaused = !!useAppSettings().flashPromo;
+  const shown = VIDEOS.filter(v => (group === 'Semua' || v.group === group) && !(couponPaused && v.n === '11'));
   const play = (v) => { setPlaying(VIDEOS.indexOf(v)); window.logFunnel?.('tutorial_video', `${desk ? 'd' : 'm'}${v.n}`); };
   const settings = useAppSettings() || {};
   const wa = (settings.whatsapp || '').replace(/\D/g, '') || DEFAULT_ADMIN_WA;

@@ -20,8 +20,12 @@ export const WELCOME_OFFER = {
    FLASH_OFFER.minutes menit sejak pertama kali ditampilkan, sekali per akun per kampanye. Waktu mulainya dicatat di
    members.offer_started_at (kolom penawaran otomatis lama dipakai ulang); nilai yang lebih tua dari FLASH_OFFER.since
    (sisa penawaran lama / kampanye sebelumnya) tidak dihitung, jadi akun itu tetap berhak. Hitung mundur tidak bisa diulang
-   dengan memuat ulang halaman, dan harganya ditagih apa adanya. */
-export const FLASH_OFFER = { name: 'Promo Akhir Tahun', price: 149000, normal: 199000, minutes: 60, tokens: 100000, refill: 20000, months: 2, since: '2026-12-13T00:00:00Z' };
+   dengan memuat ulang halaman, dan harganya ditagih apa adanya.
+   until = akhir kampanye (31 Desember 2026 pukul 24.00 Kairo): sesudahnya promo tidak bisa dimulai lagi, yang hitung mundurnya
+   sedang berjalan tetap dihormati. Selama kampanye, promo ini tawaran utama: klaim kupon Instagram baru dijeda (kupon yang sudah
+   diklaim dan kupon dari admin tetap berlaku), lalu terbuka lagi sendiri setelah kampanye. */
+export const FLASH_OFFER = { name: 'Promo Akhir Tahun', price: 149000, normal: 199000, minutes: 60, tokens: 100000, refill: 20000, months: 2, since: '2026-12-13T00:00:00Z', until: '2026-12-31T22:00:00Z' };
+export const flashCampaignOn = (now = Date.now()) => now >= Date.parse(FLASH_OFFER.since) && now < Date.parse(FLASH_OFFER.until);
 const inCampaign = (startedAt) => !!startedAt && Date.parse(startedAt) >= Date.parse(FLASH_OFFER.since);
 export const flashEndsAt = (startedAt) => Date.parse(startedAt) + FLASH_OFFER.minutes * 60e3;
 export const flashFields = () => ({ flash: true, name: FLASH_OFFER.name, normal: FLASH_OFFER.normal, tokens: FLASH_OFFER.tokens, refill: FLASH_OFFER.refill, months: FLASH_OFFER.months });
@@ -39,6 +43,12 @@ export const promoTerms = (g = {}) => {
   };
 };
 const loadPromoTerms = async () => promoTerms(await getTokenConfig().then(c => c?.grants).catch(() => null) || {});
+// Info promo untuk semua pengunjung (/api/config): null di luar masa kampanye.
+export const publicFlashPromo = (grants, now = Date.now()) => {
+  if (!flashCampaignOn(now)) return null;
+  const { tokens, refill, months, normalTokens } = promoTerms(grants || {});
+  return { name: FLASH_OFFER.name, price: FLASH_OFFER.price, normal: FLASH_OFFER.normal, minutes: FLASH_OFFER.minutes, endsAt: FLASH_OFFER.until, tokens, refill, months, normalTokens };
+};
 const withTerms = async (offer) => (offer?.flash ? { ...offer, ...(await loadPromoTerms()) } : offer);
 
 export const offerEndsAt = (startedAt) => Date.parse(startedAt) + WELCOME_OFFER.hours * 3600e3;
@@ -82,16 +92,16 @@ export const offerFromRow = (row, now = Date.now()) => {
     price: WELCOME_OFFER.price, endsAt: new Date(offerEndsAt(row.offer_coupon_at)).toISOString(),
     ...(row.offer_coupon_code ? { code: row.offer_coupon_code } : {}),
   } : flash ? { price: FLASH_OFFER.price, endsAt: new Date(flashEndsAt(row.offer_started_at)).toISOString(), ...flashFields() } : null;
-  return { offer, couponEligible: !row.offer_coupon_at && !offer, flashEligible: !offer && !inCampaign(row.offer_started_at) };
+  return { offer, couponEligible: !row.offer_coupon_at && !offer, flashEligible: !offer && now < Date.parse(FLASH_OFFER.until) && !inCampaign(row.offer_started_at) };
 };
 
 /* Mulai promo kilat (dipanggil saat pop-up promo benar-benar tampil). Hanya sekali per akun: baris yang offer_started_at-nya
    sudah terisi tidak diubah, jadi memanggil ulang tidak memperpanjang waktunya. */
-export async function startFlashOffer(member) {
+export async function startFlashOffer(member, now = Date.now()) {
   if (!isFreeMember(member) || (await boughtImtihan(member))) return { ok: false, status: 'not_eligible' };
   const { url, key } = sbConfig();
   // Hanya kalau belum ada promo kampanye ini (kosong, atau sisa penawaran lama sebelum FLASH_OFFER.since) dan tidak ada kupon berjalan.
-  const before = offerFromRow(await fetchOfferRow(member.code));
+  const before = offerFromRow(await fetchOfferRow(member.code), now);
   if (!before.flashEligible) return before.offer?.flash ? { ok: true, offer: await withTerms(before.offer) } : { ok: false, status: 'used' };
   await fetch(`${url}/rest/v1/members?code=eq.${encodeURIComponent(member.code)}&or=(offer_started_at.is.null,offer_started_at.lt.${encodeURIComponent(FLASH_OFFER.since)})`, {
     method: 'PATCH', headers: sbHeaders(key, { Prefer: 'return=minimal' }), body: JSON.stringify({ offer_started_at: new Date().toISOString() }),
@@ -110,10 +120,11 @@ export async function getWelcomeOffer(member, { coupon, autoCoupon = false } = {
   return { price: offer.price, endsAt: offer.endsAt, ...(offer.flash ? { flash: true, tokens: offer.tokens, refill: offer.refill, months: offer.months } : {}) };
 }
 
-export async function getOfferState(member) {
+export async function getOfferState(member, now = Date.now()) {
   try {
     if (!isFreeMember(member)) return { offer: null, couponEligible: false, flashEligible: false };
-    const st = offerFromRow(await fetchOfferRow(member.code));
+    const st = offerFromRow(await fetchOfferRow(member.code), now);
+    if (flashCampaignOn(now)) st.couponEligible = false;   // klaim kupon baru dijeda selama Promo Akhir Tahun
     if (st.flashEligible && (await boughtImtihan(member))) st.flashEligible = false;
     return { ...st, offer: await withTerms(st.offer), ...(st.flashEligible ? { flashTerms: await loadPromoTerms() } : {}) };
   } catch {
@@ -153,6 +164,7 @@ export async function claimInstagramCoupon(member, { image, mime }, deps) {
   const state = offerFromRow(row);
   if (state.offer) return { ok: true, offer: state.offer };
   if (!state.couponEligible) return { ok: false, status: 'coupon_used' };
+  if (flashCampaignOn(deps.now)) return { ok: false, status: 'paused' };
   const hash = crypto.createHash('sha256').update(base64).digest('hex');
   const { url, key } = sbConfig();
   const taken = await fetch(`${url}/rest/v1/members?offer_coupon_hash=eq.${hash}&select=code&limit=1`, { headers: sbHeaders(key) });

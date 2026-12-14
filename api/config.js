@@ -3,6 +3,7 @@ import { mayarConfigured, parseAiPrice } from './_lib/payments.js';
 import { getLiveEvents } from './_lib/events.js';
 import { sbConfig, sbHeaders } from './_lib/member.js';
 import { tokensOn, getTokenConfig, tokenGuide } from './_lib/tokens.js';
+import { publicFlashPromo } from './_lib/offer.js';
 
 // Jumlah pengguna untuk bukti sosial di landing ("150+ Masisir sudah pakai Talqeeh").
 // Dihitung dari member aktif (gratis + berbayar), dibulatkan ke BAWAH supaya klaimnya selalu benar,
@@ -66,6 +67,8 @@ export default async function handler(req, res) {
     // Event penjualan yang sedang berlangsung (Admin → Settings); null = tidak ada. Harga tagihan tetap dari server.
     imtihanEvent: events.imtihan,
     rombonganEvent: events.rombongan,
+    // Promo Akhir Tahun (api/_lib/offer.js FLASH_OFFER) selama kampanyenya berjalan; null = tidak ada.
+    flashPromo: tokens ? publicFlashPromo(tokens.grants) : null,
     tokens: tokens ? {
       packs: tokens.packs, addons: tokens.addons, freeName: tokens.freeName,
       imtihan: tokens.grants.imtihan, imtihanMonths: tokens.grants.imtihanMonths, imtihanRefill: tokens.grants.imtihanRefill,

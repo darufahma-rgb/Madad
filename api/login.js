@@ -11,7 +11,7 @@ import {
 } from './_lib/payments.js';
 import {
   readAffiliateProgram, resolveMemberAffiliate, getApprovedAffiliate, getAffiliateByMember, affiliatePrice, affiliateDiscount, commissionAmount, commissionLabel,
-  validateApplication, isSlugTaken, cleanSlug, affiliateStats, AFFILIATE_FIELDS,
+  readMemberAffiliateSlug, validateApplication, isSlugTaken, cleanSlug, affiliateStats, AFFILIATE_FIELDS,
 } from './_lib/affiliates.js';
 import { WELCOME_OFFER, FLASH_OFFER, startFlashOffer, getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink, grantCouponManually, logCouponAttempt, COUPON_PROMPT } from './_lib/offer.js';
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
@@ -208,8 +208,8 @@ async function handleMitraPage(req, res) {
   const desc = discount > 0
     ? `Hemat ${rp(discount)} (normal ${rp(base)}) khusus lewat link ini. Klik, masuk dengan Google, harga khusus langsung aktif. AI Partner untuk ringkasan, talkhis, flashcard, kuis, i'rab, dan latihan syafawi dari diktatmu sendiri.`
     : `AI Partner untuk ringkasan, talkhis, flashcard, kuis, i'rab, dan latihan syafawi dari diktatmu sendiri. Klik untuk bergabung.`;
-  // Gambar berangka hanya bila angkanya cocok (199rb → 169rb); selain itu logo, supaya pratinjau tidak menyebut harga keliru.
-  const img = base === 199000 && discount === 30000 ? 'https://talqeeh.id/assets/og-mitra.jpg' : 'https://talqeeh.id/assets/talqeeh-logo.png';
+  // Gambar berangka hanya bila angkanya cocok (199rb → 145rb); selain itu logo, supaya pratinjau tidak menyebut harga keliru.
+  const img = base === 199000 && discount === 54000 ? 'https://talqeeh.id/assets/og-mitra-145.jpg' : 'https://talqeeh.id/assets/talqeeh-logo.png';
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300');
   res.status(200).send(`<!doctype html><html lang="id"><head><meta charset="utf-8">
@@ -489,6 +489,22 @@ async function handleCheckout(req, user, res) {
   return res.status(200).json({ ok: true, checkout: publicCheckout(result.checkout) });
 }
 
+/* Satu akun satu tawaran: akun undangan mitra yang harganya tidak lebih mahal dari Promo Akhir Tahun memakai harga mitranya, jadi
+   promo tidak ditampilkan & tidak dimulai untuknya (harga di pop-up selalu sama dengan yang ditagih). Gagal membaca → promo jalan biasa. */
+async function mitraBeatsFlash(member) {
+  try {
+    if (!member?.code || member.tier !== 'free') return false;
+    const slug = await readMemberAffiliateSlug(member.code);
+    if (!slug) return false;
+    const [program, affiliate, base] = await Promise.all([readAffiliateProgram(), getApprovedAffiliate(slug), imtihanPrice()]);
+    return !!(program.open && affiliate) && affiliatePrice(base, affiliateDiscount(affiliate, program)) <= FLASH_OFFER.price;
+  } catch { return false; }
+}
+const offerStateFor = async (member) => {
+  const [state, mitra] = await Promise.all([getOfferState(member), mitraBeatsFlash(member)]);
+  return mitra ? { ...state, offer: state.offer?.flash ? null : state.offer, flashEligible: false, mitra: true } : state;
+};
+
 /* Kupon Paket Imtihan dari follow Instagram: screenshot profil @talqeeh diperiksa AI (model baca foto). */
 const verifyFollowScreenshot = async (base64, mime) => {
   const models = await resolveModels();
@@ -520,8 +536,12 @@ async function handleOfferCoupon(req, user, res) {
     if (member?.tier !== 'free' || member.status !== 'active') {
       return res.status(200).json({ ok: false, status: 'not_eligible' });
     }
-    const current = await getOfferState(member);
+    const current = await offerStateFor(member);
     if (current.offer) return res.status(200).json({ ok: true, offer: current.offer });
+    if (current.flashEligible) {
+      const flash = await startFlashOffer(member);
+      if (flash.ok) return res.status(200).json({ ok: true, offer: flash.offer });
+    }
     if (!current.couponEligible) return res.status(200).json({ ok: false, status: 'coupon_used' });
     const grant = await grantCouponManually(member.code);
     if (grant.ok) {
@@ -883,13 +903,15 @@ export default async function handler(req, res) {
     if (action === 'affiliate-apply') return await handleAffiliateApply(req, user, res);
     if (action === 'offer') {
       const member = await resolveMember(user);
-      const state = await getOfferState(member);
+      const state = await offerStateFor(member);
       return res.status(200).json({ ok: true, offer: state.offer, coupon: { eligible: state.couponEligible },
         flash: state.flashEligible ? { eligible: true, name: FLASH_OFFER.name, price: FLASH_OFFER.price, normal: FLASH_OFFER.normal, minutes: FLASH_OFFER.minutes, ...(state.flashTerms || {}) } : null });
     }
     if (action === 'offer-flash-start') {
       if (!checkRedeemLimit(`flash:${user.id}`)) return res.status(429).json({ ok: false, status: 'rate_limited' });
-      return res.status(200).json(await startFlashOffer(await resolveMember(user)));
+      const member = await resolveMember(user);
+      if (await mitraBeatsFlash(member)) return res.status(200).json({ ok: false, status: 'mitra' });
+      return res.status(200).json(await startFlashOffer(member));
     }
     if (action === 'offer-coupon') return await handleOfferCoupon(req, user, res);
     if (action === 'checkout-status') return await handleCheckoutStatus(req, user, res);
