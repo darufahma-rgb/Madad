@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FLASH_OFFER, offerEndsAt, offerFromRow, couponVerdict, claimInstagramCoupon, getWelcomeOffer, newCouponCode, couponMatches, WELCOME_OFFER } from '../api/_lib/offer.js';
+import { DEFAULT_TOKENS, packIsImtihan } from '../api/_lib/tokens.js';
 
 const hoursOf = (iso) => (offerEndsAt(iso) - Date.parse(iso)) / 3600e3;
 const NOW = Date.parse('2026-11-12T10:00:00Z');
@@ -170,4 +171,29 @@ test('promo kilat tidak ditawarkan ke akun gratis yang pernah membeli Paket Imti
   t.mock.restoreAll(); mock(false);
   assert.equal((await getOfferState(member)).flashEligible, true);
   assert.equal((await getOfferState({ ...member, tier: 'library' })).flashEligible, false);
+});
+
+/* ── Checkout: kupon berlaku dari pintu mana pun Paket Imtihan dibeli ── */
+test('paket token terbesar dikenali sebagai Paket Imtihan, dan hanya kalau pembeli tidak dirugikan', () => {
+  const [small, big] = DEFAULT_TOKENS.packs;
+  assert.equal(packIsImtihan(big, DEFAULT_TOKENS, 199000), true);
+  assert.equal(packIsImtihan(small, DEFAULT_TOKENS, 199000), false);
+  assert.equal(packIsImtihan(DEFAULT_TOKENS.addons[2], DEFAULT_TOKENS, 199000), false);
+  assert.equal(packIsImtihan(undefined, DEFAULT_TOKENS, 199000), false);
+  assert.equal(packIsImtihan(big, DEFAULT_TOKENS, 250000), false);
+  const less = (grants) => ({ ...DEFAULT_TOKENS, grants: { ...DEFAULT_TOKENS.grants, ...grants } });
+  assert.equal(packIsImtihan(big, less({ imtihan: 50000 }), 199000), false);
+  assert.equal(packIsImtihan(big, less({ imtihanRefill: 1000 }), 199000), false);
+  assert.equal(packIsImtihan(big, less({ imtihanMonths: 1 }), 199000), false);
+});
+
+test('kupon akun ini dipakai otomatis dari toko token, dan tetap gugur setelah 24 jam', async t => {
+  process.env.SUPABASE_URL = 'https://db.invalid';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only';
+  let at = new Date(Date.now() - 3600e3).toISOString();
+  t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify([{ offer_coupon_at: at, offer_coupon_code: 'TQ-7K3M9P' }])));
+  assert.equal((await getWelcomeOffer(free, { autoCoupon: true })).price, 149000);
+  assert.equal(await getWelcomeOffer({ ...free, tier: 'library' }, { autoCoupon: true }), null);
+  at = new Date(Date.now() - 25 * 3600e3).toISOString();
+  assert.equal(await getWelcomeOffer(free, { autoCoupon: true }), null);
 });

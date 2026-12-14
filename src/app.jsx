@@ -103,8 +103,9 @@ const App = () => {
     if (!session?.code || !isFree) return;
     window.claimCouponLink?.(session.code).then(r => {
       if (!r) return;
-      window.alert(r.ok ? "Kupon aktif! Harga Paket Imtihan Rp149.000 berlaku 24 jam. Kodenya sudah terpasang otomatis." : r.message);
-      if (r.ok) navigate("/gabung?plan=imtihan");
+      // Paket yang dipilih sebelum kupon (mis. paket token harga normal) tidak dilanjutkan lagi: tujuannya sekarang harga kupon.
+      if (r.ok) { saveJoinPlan(null); navigate("/gabung?plan=imtihan"); }
+      window.alert(r.ok ? `Kupon aktif! Harga Paket Imtihan ${formatRupiah(r.offer.price)} berlaku sampai ${window.offerEndLabel(r.offer.endsAt)}. Kodenya sudah terpasang otomatis.` : r.message);
     }).catch(() => {});
   }, [session?.code, isFree]);
   useEffect(() => { if (session?.code && window.readAffiliateRef?.()) window.tagAffiliateRef?.(); }, [session?.code]);

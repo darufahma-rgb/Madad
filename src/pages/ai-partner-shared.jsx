@@ -260,13 +260,30 @@ const TokenMeter = () => {
 };
 
 const TokenShopModal = ({ open, onClose, tokens }) => {
-  const { session } = useAuth();
+  const { session, canUpgrade, refreshMemberSession } = useAuth();
   const shop = useTokens();
-  const payOnline = !!useAppSettings().payOnline;
-  const checkout = useCheckout({ plans: ['token'], enabled: open, onPaid: () => { refreshAiStatus(); onClose(); } });
+  const settings = useAppSettings();
+  const payOnline = !!settings.payOnline;
+  // Pembeli baru sekaligus mendapat Library, jadi sesinya ikut dimuat ulang setelah lunas.
+  const checkout = useCheckout({ plans: ['token'], enabled: open, onPaid: async () => { refreshAiStatus(); await refreshMemberSession(); onClose(); } });
+  const offer = useWelcomeOffer();
   const packs = tokens?.packs || shop?.packs || [];
   // Tambahan token hanya untuk member yang sudah punya Library (akun gratis membeli paket utama).
-  const hasLibrary = !!session && session.tier !== 'free';
+  const hasLibrary = !!session && !canUpgrade;
+  /* Belum punya Library: paket terbesar adalah Paket Imtihan. Dibeli lewat halaman Gabung, tempat harga kupon, promo,
+     mitra, dan kekeluargaan berlaku; di sini hanya ditampilkan harganya. */
+  const bigId = hasLibrary ? null : [...packs].sort((a, b) => b.price - a.price)[0]?.id;
+  const imtihan = imtihanBundle(settings, offer);
+  const buy = (p) => {
+    if (p.id === bigId) {
+      onClose();
+      // Sudah di halaman Gabung: alamatnya dibuat berbeda supaya panel bayarnya terbuka lagi.
+      const onGabung = window.location.hash.startsWith('#/gabung');
+      navigate(`/gabung?plan=imtihan${onGabung ? `&buka=${Date.now()}` : ''}`);
+      return;
+    }
+    checkout.start('token', { pack: p.id, amount: p.price });
+  };
   const addons = hasLibrary ? (tokens?.addons || shop?.addons || []) : [];
   const g = tokens?.guide || shop?.guide || {};
   const balance = tokens?.balance ?? null;
@@ -294,7 +311,7 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
                 <div className="text-xs text-ink-soft mb-2">Isi ulang token <span className="text-ink-soft">(tanpa membayar Library lagi)</span></div>
                 <div className="grid grid-cols-2 gap-3 mb-4">
                   {addons.map(p => (
-                    <button key={p.id} onClick={() => checkout.start('token', { pack: p.id })} disabled={checkout.status === 'creating'}
+                    <button key={p.id} onClick={() => buy(p)} disabled={checkout.status === 'creating'}
                       className="rounded-2xl border border-gold-500/30 bg-gold-500/[0.06] hover:bg-gold-500/[0.12] px-4 py-3 text-left transition-colors disabled:opacity-60">
                       <div className="text-[11px] text-gold-300 mb-0.5">{p.name}</div>
                       <div className="font-display text-xl font-semibold text-ink">+{formatTokens(p.tokens)} <span className="text-xs text-ink-muted font-normal">token</span></div>
@@ -308,12 +325,15 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
             <div className="text-xs text-ink-soft mb-2">{addons.length ? 'Paket token (lebih hemat per token)' : 'Beli token'}</div>
             <div className="grid grid-cols-2 gap-3 mb-5">
               {packs.map(p => (
-                <button key={p.id} onClick={() => checkout.start('token', { pack: p.id })} disabled={checkout.status === 'creating'}
+                <button key={p.id} onClick={() => buy(p)} disabled={checkout.status === 'creating'} data-pack={p.id}
                   className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] hover:bg-emerald-500/[0.12] px-4 py-3 text-left transition-colors disabled:opacity-60">
                   <div className="text-[11px] text-emerald-300 mb-0.5">{p.name}</div>
                   <div className="font-display text-xl font-semibold text-ink">{formatTokens(p.tokens)} <span className="text-xs text-ink-muted font-normal">token</span></div>
                   {packMonthly(p) && <div className="text-[11px] text-ink-muted">+ isi ulang {formatTokens(p.refill)} bulan depan</div>}
-                  <div className="text-sm text-emerald-200">{formatRupiah(p.price)}</div>
+                  <div className="text-sm text-emerald-200">
+                    {p.id === bigId && imtihan.total < p.price && <span className="text-ink-soft line-through mr-1.5">{formatRupiah(p.price)}</span>}
+                    {formatRupiah(p.id === bigId ? Math.min(imtihan.total, p.price) : p.price)}
+                  </div>
                 </button>
               ))}
             </div>

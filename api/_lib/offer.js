@@ -101,11 +101,12 @@ export async function startFlashOffer(member) {
 }
 
 /* Harga khusus yang berlaku untuk tagihan ini ({ price, endsAt }) atau null. Penawaran dari kupon hanya berlaku kalau
-   kode kupon akun ini ikut dikirim. Tidak pernah melempar error. */
-export async function getWelcomeOffer(member, { coupon } = {}) {
+   kode kupon akun ini ikut dikirim, kecuali autoCoupon: pembelian dari halaman yang tidak punya kolom kupon (toko token).
+   Kuponnya tetap milik akun ini, jadi aman dipakai tanpa kode. Tidak pernah melempar error. */
+export async function getWelcomeOffer(member, { coupon, autoCoupon = false } = {}) {
   const { offer } = await getOfferState(member);
   if (!offer) return null;
-  if (offer.code && !couponMatches(coupon, offer.code)) return null;
+  if (offer.code && !autoCoupon && !couponMatches(coupon, offer.code)) return null;
   return { price: offer.price, endsAt: offer.endsAt, ...(offer.flash ? { flash: true, tokens: offer.tokens, refill: offer.refill, months: offer.months } : {}) };
 }
 

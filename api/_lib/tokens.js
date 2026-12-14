@@ -90,6 +90,17 @@ const GUIDE_KIND = { harakatPer1000: 'analyze', terjemahPer1000: 'analyze', chat
 export const tokenGuide = (cfg = DEFAULT_TOKENS) => Object.fromEntries(Object.entries(TOKEN_GUIDE)
   .map(([k, v]) => [k, Math.max(1, Math.round((v * rateFor(GUIDE_KIND[k], cfg)) / (v >= 1000 ? 100 : 10)) * (v >= 1000 ? 100 : 10))]));
 
+/* Paket token terbesar isinya sama dengan Paket Imtihan (grants.imtihan*). Untuk pembeli yang belum punya Library, paket itu
+   ditagih sebagai plan 'imtihan' supaya harga kupon/promo/mitra/kekeluargaan berlaku dari pintu mana pun ia membeli.
+   Hanya kalau isi Paket Imtihan tidak lebih sedikit dan harganya tidak lebih mahal, jadi pembeli tidak pernah dirugikan. */
+export const packIsImtihan = (pack, cfg = DEFAULT_TOKENS, imtihanPrice = Infinity) => {
+  if (!pack || !cfg.packs.some(p => p.id === pack.id) || cfg.packs.some(p => p.price > pack.price)) return false;
+  const g = cfg.grants;
+  const months = Math.max(1, pack.months || 1);
+  return g.imtihan >= pack.tokens && Math.max(1, g.imtihanMonths || 1) >= months
+    && (months === 1 || (g.imtihanRefill || 0) >= (pack.refill || 0)) && imtihanPrice <= pack.price;
+};
+
 const blank = (v) => v == null || v === '';
 const int = (v, min, max) => { if (blank(v)) return null; const n = Number(v); return Number.isInteger(n) && n >= min && n <= max ? n : null; };
 

@@ -3,7 +3,7 @@ import { normalizeWa } from './_lib/whatsapp.js';
 import { recordFeature } from './_lib/features.js';
 import { communityStatus, claimCommunity } from './_lib/community.js';
 import { normalizePin } from './_lib/pin.js';
-import { tokensOn, getTokenConfig } from './_lib/tokens.js';
+import { tokensOn, getTokenConfig, packIsImtihan } from './_lib/tokens.js';
 import { verifyUnsubToken, addOptout } from './_lib/email.js';
 import {
   CHECKOUT_PLANS, TOKEN_MODE_CLOSED_PLANS, mayarConfigured, checkoutBlockReason, createCheckout, getOwnedCheckout, refreshCheckout,
@@ -407,11 +407,20 @@ const publicCheckout = (c) => ({ id: c.id, plan: c.plan, amount: c.amount, link:
 // Buat tagihan Mayar untuk paket yang dipilih (harga ditentukan server, bukan browser).
 async function handleCheckout(req, user, res) {
   if (!mayarConfigured()) return res.status(200).json({ ok: false, status: 'payments_disabled' });
-  const { plan, seats, partner: partnerSlug, ref, coupon, pack: packId } = await parseBody(req);
+  const body = await parseBody(req);
+  const { seats, partner: partnerSlug, ref, coupon, pack: packId } = body;
+  let { plan } = body;
   if (!CHECKOUT_PLANS.includes(plan)) return res.status(400).json({ ok: false, status: 'invalid_plan' });
   if (!checkCheckoutLimit(user.id)) return res.status(429).json({ ok: false, status: 'rate_limited' });
 
   let member = await resolveMember(user);
+  // Belum punya Library (akun gratis, trial, atau belum punya akun) → paket token terbesar = Paket Imtihan (packIsImtihan).
+  const hasLibrary = !!member && member.status === 'active' && member.tier !== 'free' && member.member_type !== 'trial';
+  let fromTokenShop = false;
+  if (plan === 'token' && !hasLibrary && (await tokensOn())) {
+    const [cfg, price] = await Promise.all([getTokenConfig(), imtihanPrice()]);
+    if (packIsImtihan(cfg.packs.find(p => p.id === packId), cfg, price)) { plan = 'imtihan'; fromTokenShop = true; }
+  }
   /* Akun Google baru dari tautan mitra yang langsung membayar Paket Imtihan belum punya baris member, padahal potongan
      & komisi mitra dicatat lewat akun. Buatkan akun gratisnya dulu supaya tautan mitranya bisa ditandai. */
   if (!member && plan === 'imtihan' && ref) {
@@ -435,7 +444,7 @@ async function handleCheckout(req, user, res) {
     pack = cfg.packs.find(p => p.id === packId) || null;
     // Tambahan token (add-on) hanya untuk member yang sudah punya Library; akun gratis/baru membeli paket utama.
     const addon = !pack ? cfg.addons.find(p => p.id === packId) || null : null;
-    if (addon && !(member && member.status === 'active' && member.tier !== 'free' && member.member_type !== 'trial')) {
+    if (addon && !hasLibrary) {
       return res.status(200).json({ ok: false, status: 'addon_needs_library' });
     }
     pack = pack || addon;
@@ -447,7 +456,7 @@ async function handleCheckout(req, user, res) {
   // Komisi & potongan mitra hanya untuk Paket Imtihan (komisi rupiah tetap; paket token tidak diberi komisi).
   const affiliateEligible = isImtihan;
   const [offer, referral, program, basePrice, linkFromUrl] = await Promise.all([
-    isImtihan ? getWelcomeOffer(member, { coupon }) : null,
+    isImtihan ? getWelcomeOffer(member, { coupon, autoCoupon: fromTokenShop }) : null,
     isImtihan && member ? readMemberReferral(member.code).catch(() => null) : null,
     affiliateEligible && member ? readAffiliateProgram() : null,
     isImtihan ? imtihanPrice() : null,

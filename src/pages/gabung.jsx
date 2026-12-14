@@ -215,6 +215,8 @@ const cleanPack = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '')
 const packFromHash = () => {
   const q = new URLSearchParams(window.location.hash.split('?')[1] || '');
   if (q.get('plan') === 'token') return cleanPack(q.get('pack'));
+  // Alamatnya sudah menyebut paket lain (mis. ?plan=imtihan dari kupon): pilihan token lama tidak boleh mengambil alih.
+  if (q.get('plan')) return null;
   try { const saved = localStorage.getItem(JOIN_PLAN_KEY) || ''; return saved.startsWith('token:') ? cleanPack(saved.slice(6)) : null; } catch { return null; }
 };
 
@@ -724,8 +726,15 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
 
   // Paket token: langsung ke checkout (layar ringkasan Talqeeh tampil sebelum pindah ke Mayar).
   const chooseToken = (packId) => {
+    // Paket terbesar untuk yang belum punya Library = Paket Imtihan, supaya harga kupon/promo/mitra ikut berlaku.
+    if (!paidMember && packId === tokens?.big?.id) { choosePaid('imtihan'); return; }
     // Belum login: pilihan paket disimpan dulu, lalu otomatis dilanjutkan ke pembayaran setelah login Google.
-    if (signedOut) { requireLogin(`token:${packId}`); return; }
+    if (signedOut) {
+      // Alamat ikut mencatat pilihan ini, supaya ?plan= sebelumnya tidak mengalahkannya sesudah login.
+      window.history.replaceState(null, "", `#/gabung?plan=token&pack=${packId}`);
+      requireLogin(`token:${packId}`);
+      return;
+    }
     checkout.start('token', { pack: packId });
   };
   // Kembali dari login dengan paket token yang sudah dipilih → langsung buka pembayarannya (sekali).
@@ -1107,7 +1116,9 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
 
         {waiting && (
           <div className="card-glass-strong p-6 md:p-8 max-w-2xl mx-auto">
-            <CheckoutWaiting checkout={checkout} email={email} adminWa={adminWa}/>
+            <CheckoutWaiting checkout={checkout} email={email} adminWa={adminWa}
+              betterPrice={!paidMember && checkoutOutpriced(checkout.checkout, imtihan.total) ? imtihan.total : null}
+              onBetterPrice={() => { checkout.cancel(); setPlan('imtihan'); setStep('pay'); }}/>
           </div>
         )}
         <CheckoutPayModal checkout={checkout} email={email}/>

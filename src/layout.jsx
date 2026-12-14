@@ -816,6 +816,8 @@ const applyOfferCoupon = (entered) => {
   if (!offer?.code || Date.parse(offer.endsAt) <= Date.now()) return { ok: false, message: "Kode kupon tidak berlaku untuk akunmu. Kupon hanya bisa dipakai akun yang mengklaimnya." };
   if (normalizeCoupon(entered) !== normalizeCoupon(offer.code)) return { ok: false, message: "Kode kupon tidak cocok. Periksa lagi hurufnya." };
   try { localStorage.setItem(appliedCouponKey(), offer.code); localStorage.setItem(`talqeeh_offer_seen_${offer.endsAt}`, "1"); } catch {}
+  // Tagihan lama di harga normal tidak dilanjutkan lagi, supaya pembeli langsung melihat harga kuponnya.
+  if (checkoutOutpriced(readPendingCheckout(), offer.price)) savePendingCheckout(null);
   notifyOffer();
   window.logFunnel?.("coupon_applied", "instagram");
   return { ok: true };
@@ -863,13 +865,16 @@ const claimCouponLink = async (memberCode) => {
     try { localStorage.removeItem(LINK_KEY); } catch {}
     return { ok: false, message: "Tautan kupon ini untuk akun lain. Masuk dengan akun Google yang didaftarkan ke Talqeeh, atau minta tautan baru ke admin." };
   }
+  // Tunggu keadaan penawaran akun ini selesai dimuat dulu: kalau belum, jawabannya yang datang belakangan menimpa kupon
+  // dengan "tidak ada penawaran", dan kode yang terpasang tersimpan tanpa kode akun.
+  await loadWelcomeOffer(memberCode);
   const r = await window.authFetch("/api/login?action=offer-coupon", { method: "POST", body: JSON.stringify({ link: token }) });
   const d = await r.json().catch(() => ({}));
   if (d?.status === "error") return { ok: false, message: "Gagal mengaktifkan kupon. Coba buka tautannya lagi sebentar lagi." };
   try { localStorage.removeItem(LINK_KEY); } catch {}
   if (d?.ok && d.offer) {
     offerStore.offer = d.offer; offerStore.coupon = false;
-    applyOfferCoupon(d.offer.code);
+    if (d.offer.code) applyOfferCoupon(d.offer.code); else notifyOffer(); // tanpa kode = promo kilat yang sedang berjalan
     window.logFunnel?.("coupon_claimed", "link");
     return { ok: true, offer: d.offer };
   }
@@ -920,29 +925,8 @@ const CouponCodeReveal = ({ offer }) => {
   );
 };
 
-/* Kolom isi kode kupon di panel bayar Paket Imtihan. */
-const CouponCodeField = () => {
-  const [value, setValue] = useState("");
-  const [error, setError] = useState("");
-  const apply = (e) => {
-    e.preventDefault();
-    const r = applyOfferCoupon(value);
-    setError(r.ok ? "" : r.message);
-  };
-  return (
-    <div>
-      <form onSubmit={apply} className="flex gap-2">
-        <input value={value} onChange={e => { setValue(e.target.value.toUpperCase()); setError(""); }} placeholder="Masukkan kode kupon"
-          aria-label="Kode kupon" autoCapitalize="characters" spellCheck={false}
-          className="flex-1 min-w-0 rounded-xl bg-black/30 border border-white/15 px-3 py-2.5 text-sm text-ink font-mono tracking-wider placeholder:font-sans placeholder:tracking-normal placeholder:text-ink-soft focus:outline-none focus:border-gold-400/60"/>
-        <button type="submit" className="btn btn-gold text-sm px-4 py-2.5">Pakai</button>
-      </form>
-      {error && <p className="text-xs text-rose-300 mt-2" role="alert">{error}</p>}
-    </div>
-  );
-};
-
-/* Panel kupon di halaman bayar Paket Imtihan: klaim (follow IG) → kode muncul → masukkan kode → harga turun. */
+/* Panel kupon di halaman bayar Paket Imtihan: klaim (follow IG) → kode muncul → satu ketukan → harga turun.
+   Kupon yang diklaim di browser/HP lain juga muncul di sini, jadi kodenya tidak perlu diketik ulang. */
 const ImtihanCouponPanel = ({ autoApply = false }) => {
   const open = useOfferCoupon();
   const pending = useCouponCode();
@@ -960,7 +944,9 @@ const ImtihanCouponPanel = ({ autoApply = false }) => {
       <div className="rounded-2xl border border-gold-500/30 p-4 space-y-3" style={{ background: "linear-gradient(135deg, rgba(201,168,106,0.12), rgba(62,207,142,0.06))" }}>
         <div className="text-sm font-semibold text-ink">Pakai kupon Paket Imtihan {formatRupiah(pending.price)}</div>
         <CouponCodeReveal offer={pending}/>
-        <CouponCodeField/>
+        <button type="button" onClick={() => applyOfferCoupon(pending.code)} className="btn btn-gold w-full text-sm py-2.5 justify-center" data-coupon-apply>
+          Pakai kupon · bayar {formatRupiah(pending.price)}
+        </button>
       </div>
     );
   }
@@ -1163,7 +1149,7 @@ const CouponPopup = () => {
         <h2 id="coupon-title" className="font-display text-2xl font-semibold text-ink mt-1 leading-tight">Paket Imtihan cuma {formatRupiah(OFFER_COUPON_PRICE)}</h2>
         <p className="text-sm text-ink-muted mt-2 mb-4">
           Hemat <b className="text-ink">{formatRupiah(IMTIHAN_PRICE_IDR - OFFER_COUPON_PRICE)}</b> dari harga normal <span className="line-through">{formatRupiah(IMTIHAN_PRICE_IDR)}</span>.
-          {" "}{pending ? <>Masukkan kode ini di halaman bayar Paket Imtihan.</> : <>Kode kupon berlaku <b className="text-ink">24 jam</b> setelah kamu dapat.</>}
+          {" "}{pending ? <>Ketuk <b className="text-ink">Pakai kupon</b> di halaman bayar Paket Imtihan.</> : <>Kode kupon berlaku <b className="text-ink">24 jam</b> setelah kamu dapat.</>}
         </p>
         {pending ? (
           <>
@@ -1681,6 +1667,9 @@ const savePendingCheckout = (v) => {
   try { v ? localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify(v)) : localStorage.removeItem(PENDING_CHECKOUT_KEY); } catch {}
 };
 
+// Tagihan Paket Imtihan (atau paket token seharganya) yang dibuat sebelum harga khusus berlaku.
+const checkoutOutpriced = (c, price) => !!c && (c.plan === "imtihan" || c.plan === "token") && price > 0 && Number(c.amount) > price;
+
 const CHECKOUT_ERRORS = {
   payments_disabled: "Pembayaran online belum dibuka. Hubungi admin lewat WhatsApp untuk bergabung.",
   ai_price_unset:    "Harga AI Partner belum diumumkan. Hubungi admin untuk akses AI Partner.",
@@ -1780,7 +1769,8 @@ const useCheckout = ({ plans, enabled = true, onPaid } = {}) => {
 };
 
 // Panel "menunggu pembayaran" yang dipakai halaman Gabung dan modal AI Partner.
-const CheckoutWaiting = ({ checkout, email, adminWa }) => {
+// betterPrice/onBetterPrice: harga khusus yang berlaku setelah tagihan ini dibuat → tawarkan mengganti tagihannya.
+const CheckoutWaiting = ({ checkout, email, adminWa, betterPrice = null, onBetterPrice }) => {
   const plan = checkout.checkout?.plan;
   const amount = checkout.checkout?.amount;
   const waMessage = encodeURIComponent(
@@ -1814,9 +1804,15 @@ const CheckoutWaiting = ({ checkout, email, adminWa }) => {
       <p className="text-sm text-ink-muted leading-relaxed mb-5">
         Selesaikan pembayaran lewat QRIS, virtual account, atau e-wallet. Halaman ini lanjut otomatis begitu pembayaranmu masuk.
       </p>
+      {betterPrice && (
+        <div className="rounded-2xl border border-emerald-400/30 bg-emerald-400/5 p-4 mb-5 text-sm text-ink" data-better-price>
+          <p>Harga khususmu sudah aktif: <b className="text-emerald-300">{formatRupiah(betterPrice)}</b>. Tagihan ini masih memakai harga lama. Kalau belum dibayar, ganti dulu.</p>
+          <button onClick={onBetterPrice} className="btn btn-gold text-sm px-5 py-2.5 mt-3">Bayar {formatRupiah(betterPrice)}</button>
+        </div>
+      )}
       <div className="flex flex-col items-center gap-2 text-xs">
         {checkout.checkout?.link && (
-          <button onClick={checkout.reopen} className="btn btn-gold text-sm px-5 py-2.5 mb-1">Lanjutkan pembayaran</button>
+          <button onClick={checkout.reopen} className={betterPrice ? "text-ink-soft hover:text-ink-muted underline underline-offset-2" : "btn btn-gold text-sm px-5 py-2.5 mb-1"}>{betterPrice ? "Tetap bayar tagihan lama" : "Lanjutkan pembayaran"}</button>
         )}
         <button onClick={checkout.cancel} className="text-ink-soft hover:text-ink-muted">Batal</button>
       </div>
@@ -2256,7 +2252,7 @@ Object.assign(window, {
   PLAN_LABELS, DEFAULT_ADMIN_WA, PAYMENT_WAIT_LIMIT_MS, aiBundle, AI_BUNDLE_FEATURES, AiBundleBreakdown,
   imtihanBundle, ImtihanBreakdown, IMTIHAN_PRICE_IDR, IMTIHAN_AI_DAYS, IMTIHAN_PROMO, imtihanPromoActive, EventBanner, usePromoCountdown,
   rombonganEvent,
-  useWelcomeOffer, OfferClock, WelcomeOfferPopup, SocialProof, useOfferCoupon, useCouponCode, InstagramCouponCard, ImtihanCouponPanel, DirectImtihanPromo, PromoPage, OFFER_COUPON_PRICE, readAppliedCoupon,
+  useWelcomeOffer, OfferClock, WelcomeOfferPopup, SocialProof, useOfferCoupon, useCouponCode, InstagramCouponCard, ImtihanCouponPanel, DirectImtihanPromo, PromoPage, OFFER_COUPON_PRICE, readAppliedCoupon, offerEndLabel, checkoutOutpriced,
   useTokens, formatTokens, packText, packMonthly, tokenExamples, TOKEN_RULES, imtihanAi,
   useCheckout, CheckoutWaiting, CheckoutWatcher, CheckoutPayModal, readPendingCheckout, savePendingCheckout, formatRupiah, isTalkhisAddonPlan,
   LIBRARY_PRICE, LIBRARY_PRICE_IDR, AI_RENEW_PRICE_IDR, LIBRARY_PRICE_ORIGINAL, LIBRARY_FEATURES, AI_PARTNER_FEATURES, CATALOG,
