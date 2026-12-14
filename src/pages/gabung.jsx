@@ -672,7 +672,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
   const payTotal     = payPlan === 'rombongan' ? rombonganSize.price
     : payPlan === 'imtihan' ? imtihan.total : LIBRARY_PRICE_IDR + (payPlan === 'library_ai' ? aiPrice : 0);
 
-  /* Promo Akhir Tahun aktif sendiri begitu pembeli sampai di langkah bayar Paket Imtihan (hitung mundur 1 jam dimulai di sini).
+  /* Promo Akhir Tahun aktif sendiri begitu pembeli sampai di langkah bayar Paket Imtihan (hitung mundur 15 menit dimulai di sini).
      Akun Google baru dibuatkan akun gratisnya dulu, karena promo dicatat per akun. Harga mitra/kekeluargaan tidak diganggu. */
   const [flashBusy, setFlashBusy] = useState(false);
   const flashTried = useRef({});
@@ -1111,6 +1111,12 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
                 <p className="text-[11px] pt-1" style={{ color: EMERALD }}>Hemat {formatRupiah(imtihan.saving)} dibanding beli terpisah.</p>
               )}
             </div>
+            {payPlan === 'imtihan' && flashPack && (
+              <div className="mb-3 rounded-2xl border border-rose-400/40 bg-rose-500/10 px-4 py-3 flex items-center justify-between gap-3" data-flash-pay-clock>
+                <span className="text-sm text-ink leading-snug">Harga promo hangus dalam<span className="block text-xs text-ink-muted">Setelah itu kembali ke {formatRupiah(offer.normal || imtihan.promo?.normal)}</span></span>
+                <OfferClock endsAt={offer.endsAt} className="text-3xl font-bold text-rose-100"/>
+              </div>
+            )}
             {payOnline ? (
               <>
                 <button onClick={openPayment} disabled={checkout.status === 'creating' || flashBusy || (instagramPromo && payPlan === 'imtihan' && isFree && !offer)}

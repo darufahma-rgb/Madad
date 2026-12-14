@@ -14,16 +14,16 @@ test('akun baru belum punya harga khusus, tapi berhak promo kilat & kupon', () =
   assert.deepEqual(offerFromRow({ offer_started_at: null, offer_coupon_at: null }, NOW), { offer: null, couponEligible: true, flashEligible: true });
 });
 
-test('promo kilat: 1 jam sejak dimulai, harga & token khusus, sekali per akun per kampanye', () => {
+test('promo kilat: 15 menit sejak dimulai, harga & token khusus, sekali per akun per kampanye', () => {
   const NOW = Date.parse('2026-12-20T10:00:00Z');
-  const live = offerFromRow({ offer_started_at: '2026-12-20T09:20:00Z' }, NOW);
+  const live = offerFromRow({ offer_started_at: '2026-12-20T09:50:00Z' }, NOW);
   assert.equal(live.offer.price, FLASH_OFFER.price);
   assert.equal(live.offer.flash, true);
   assert.equal(live.offer.tokens, 100000);
   assert.equal(live.offer.refill, 20000);
-  assert.equal(live.offer.endsAt, '2026-12-20T10:20:00.000Z');
+  assert.equal(live.offer.endsAt, '2026-12-20T10:05:00.000Z');
   assert.equal(live.flashEligible, false);
-  const done = offerFromRow({ offer_started_at: '2026-12-20T08:59:59Z' }, NOW);
+  const done = offerFromRow({ offer_started_at: '2026-12-20T09:44:59Z' }, NOW);
   assert.deepEqual(done, { offer: null, couponEligible: true, flashEligible: false });
   // sisa penawaran otomatis lama (sebelum kampanye) tidak menghalangi promo ini
   assert.deepEqual(offerFromRow({ offer_started_at: '2026-11-01T01:00:00Z' }, NOW), { offer: null, couponEligible: true, flashEligible: true });
@@ -69,10 +69,10 @@ test('promo kilat yang berjalan berlaku tanpa kupon dan membawa token khususnya'
   assert.deepEqual([o.tokens, o.refill, o.months], [100000, 35000, 2]);   // isi ulang mengikuti paket normal (bawaan 35rb) supaya promo tidak kalah
 });
 
-test('promo kilat yang sudah lewat 1 jam tidak berlaku lagi', async t => {
+test('promo kilat yang sudah lewat 15 menit tidak berlaku lagi', async t => {
   process.env.SUPABASE_URL = 'https://db.invalid';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only';
-  t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify([{ offer_started_at: new Date(Date.now() - 61 * 60e3).toISOString() }])));
+  t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify([{ offer_started_at: new Date(Date.now() - 16 * 60e3).toISOString() }])));
   assert.equal(await getWelcomeOffer(free), null);
 });
 
@@ -211,6 +211,6 @@ test('Promo Akhir Tahun jadi tawaran utama sampai 31 Desember; klaim kupon baru 
   assert.deepEqual([off.flashEligible, off.couponEligible], [false, true]);
   assert.equal((await claimInstagramCoupon(free, img, { ...ok, now: IN })).status, 'paused');
   assert.equal((await startFlashOffer(free, AFTER)).ok, false);
-  // Yang dimulai menjelang akhir kampanye tetap mendapat satu jam penuh.
-  assert.equal(offerFromRow({ offer_started_at: '2026-12-31T21:50:00Z' }, Date.parse('2026-12-31T22:30:00Z')).offer.flash, true);
+  // Yang dimulai menjelang akhir kampanye tetap mendapat 15 menit penuh.
+  assert.equal(offerFromRow({ offer_started_at: '2026-12-31T21:50:00Z' }, Date.parse('2026-12-31T22:04:00Z')).offer.flash, true);
 });

@@ -24,11 +24,11 @@ export const WELCOME_OFFER = {
    until = akhir kampanye (31 Desember 2026 pukul 24.00 Kairo): sesudahnya promo tidak bisa dimulai lagi, yang hitung mundurnya
    sedang berjalan tetap dihormati. Selama kampanye, promo ini tawaran utama: klaim kupon Instagram baru dijeda (kupon yang sudah
    diklaim dan kupon dari admin tetap berlaku), lalu terbuka lagi sendiri setelah kampanye. */
-export const FLASH_OFFER = { name: 'Promo Akhir Tahun', price: 149000, normal: 199000, minutes: 60, tokens: 100000, refill: 20000, months: 2, since: '2026-12-13T00:00:00Z', until: '2026-12-31T22:00:00Z' };
+export const FLASH_OFFER = { name: 'Promo Akhir Tahun', price: 149000, normal: 199000, minutes: 15, tokens: 100000, refill: 20000, months: 2, since: '2026-12-13T00:00:00Z', until: '2026-12-31T22:00:00Z' };
 export const flashCampaignOn = (now = Date.now()) => now >= Date.parse(FLASH_OFFER.since) && now < Date.parse(FLASH_OFFER.until);
 const inCampaign = (startedAt) => !!startedAt && Date.parse(startedAt) >= Date.parse(FLASH_OFFER.since);
 export const flashEndsAt = (startedAt) => Date.parse(startedAt) + FLASH_OFFER.minutes * 60e3;
-export const flashFields = () => ({ flash: true, name: FLASH_OFFER.name, normal: FLASH_OFFER.normal, tokens: FLASH_OFFER.tokens, refill: FLASH_OFFER.refill, months: FLASH_OFFER.months });
+export const flashFields = () => ({ flash: true, name: FLASH_OFFER.name, normal: FLASH_OFFER.normal, minutes: FLASH_OFFER.minutes, tokens: FLASH_OFFER.tokens, refill: FLASH_OFFER.refill, months: FLASH_OFFER.months });
 
 /* Isi promo dibandingkan Paket Imtihan harga normal (setting token di Admin): promo tidak boleh kalah di baris mana pun.
    Token bulan pertama minimal 100rb dan selalu lebih banyak dari paket normal; isi ulang bulan berikutnya minimal sama

@@ -731,12 +731,34 @@ const offerEndLabel = (iso) => new Date(iso).toLocaleString("id-ID", { weekday: 
 const OFFER_COUPON_PRICE = 149000; // = WELCOME_OFFER.price di api/_lib/offer.js
 const TALQEEH_INSTAGRAM = "https://instagram.com/talqeeh";
 /* Promo Akhir Tahun untuk semua pengunjung: { name, price, normal, tokens, minutes, endsAt } dari /api/config, atau null
-   di luar kampanye. Hitung mundur 1 jam per akun tetap dimulai server. */
+   di luar kampanye. Hitung mundur 15 menit per akun tetap dimulai server. */
 const flashPromoOf = (settings, now = Date.now()) => {
   const p = settings?.flashPromo;
   return p?.price && now < Date.parse(p.endsAt) ? { ...p, endLabel: cairoDateLabel(Date.parse(p.endsAt) - 1000) } : null;
 };
 const useFlashPromo = () => flashPromoOf(useAppSettings());
+/* Hitung mundur ke akhir kampanye: kotak hari/jam/menit/detik untuk kartu, atau satu baris untuk banner. */
+const CampaignCountdown = ({ endsAt, compact = false }) => {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const left = Math.max(0, Date.parse(endsAt) - now);
+  const d = Math.floor(left / 86400e3), h = Math.floor((left % 86400e3) / 3600e3), m = Math.floor((left % 3600e3) / 60e3), s = Math.floor((left % 60e3) / 1000);
+  const two = (n) => String(n).padStart(2, "0");
+  if (compact) return <b className="font-mono tabular-nums whitespace-nowrap">{d > 0 ? `${d} hari ` : ""}{two(h)}:{two(m)}:{two(s)}</b>;
+  return (
+    <div className="mt-4" data-flash-countdown>
+      <div className="text-[11px] font-semibold text-rose-200 mb-1.5">Promo berakhir dalam</div>
+      <div className="grid grid-cols-4 gap-2 max-w-xs" role="timer">
+        {[[d, "hari"], [h, "jam"], [m, "menit"], [s, "detik"]].map(([n, label]) => (
+          <div key={label} className="rounded-xl border border-rose-400/30 bg-black/30 py-2 text-center">
+            <div className="font-mono tabular-nums text-xl font-bold text-rose-100 leading-none">{two(n)}</div>
+            <div className="text-[10.5px] text-ink-muted mt-1">{label}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
 /* Kartu promo untuk landing, /promo, dan halaman Gabung. */
 const FlashPromoCard = ({ promo, onTake, cta = "Ambil promo", className = "" }) => (
   <div className={`rounded-3xl border border-rose-400/40 p-5 md:p-6 text-left flex flex-col sm:flex-row sm:items-center gap-4 ${className}`} data-flash-card
@@ -745,8 +767,9 @@ const FlashPromoCard = ({ promo, onTake, cta = "Ambil promo", className = "" }) 
       <span className="inline-flex rounded-full px-2.5 py-1 bg-rose-500 text-white text-[11px] font-bold uppercase tracking-wider">⚡ {promo.name}</span>
       <div className="mt-2 font-display text-2xl font-semibold text-ink leading-tight">Paket Imtihan {formatRupiah(promo.price)} <span className="text-base font-normal line-through text-ink-soft whitespace-nowrap">{formatRupiah(promo.normal)}</span></div>
       <p className="mt-1.5 text-sm text-ink-muted">
-        <b className="text-emerald-300">{formatTokens(promo.tokens)} token AI</b> (paket biasa {formatTokens(promo.normalTokens)}) + Library selamanya. Berlaku {promo.minutes} menit sejak aktif di akunmu, sekali per akun, sampai {promo.endLabel}.
+        <b className="text-emerald-300">{formatTokens(promo.tokens)} token AI</b> (paket biasa {formatTokens(promo.normalTokens)}) + Library selamanya. Setelah aktif di akunmu, cuma berlaku <b className="text-rose-200">{promo.minutes} menit</b> dan hanya sekali.
       </p>
+      <CampaignCountdown endsAt={promo.endsAt}/>
     </div>
     <button type="button" onClick={onTake} className="btn btn-gold text-sm px-5 py-3 justify-center flex-shrink-0" data-flash-card-take>{cta}</button>
   </div>
@@ -1243,7 +1266,7 @@ const SocialProof = ({ className = '', compact = false }) => {
   );
 };
 
-/* Promo Akhir Tahun (promo kilat 1 jam, api/_lib/offer.js FLASH_OFFER). Hitung mundur dimulai di server saat pop-up ini
+/* Promo Akhir Tahun (promo kilat 15 menit, api/_lib/offer.js FLASH_OFFER). Hitung mundur dimulai di server saat pop-up ini
    tampil pertama kali, sekali per akun; memuat ulang halaman tidak mengulang waktunya. Membandingkan langsung dengan
    Paket Imtihan harga normal. */
 const FlashOfferPopup = ({ offer, info, profile, path }) => {
@@ -1311,7 +1334,7 @@ const FlashOfferPopup = ({ offer, info, profile, path }) => {
         <div className={`mt-3 rounded-2xl border py-2.5 ${clockLeft < 60e3 ? 'border-rose-400/60 bg-rose-500/15' : 'border-rose-400/30 bg-black/30'}`}>
           <div className="text-[10px] uppercase tracking-wider text-rose-200 mb-0.5">Promo hangus dalam</div>
           <OfferClock endsAt={offer.endsAt} className="text-5xl font-bold text-rose-100"/>
-          <div className="text-[10.5px] text-ink-soft mt-0.5">berlaku 1 jam · sekali seumur akun</div>
+          <div className="text-[10.5px] text-ink-soft mt-0.5">berlaku {offer.minutes || 15} menit · sekali seumur akun</div>
         </div>
         <div className="mt-4 rounded-2xl border border-white/10 overflow-hidden text-[12.5px]" data-flash-compare>
           <div className="grid grid-cols-[0.95fr_0.9fr_1.15fr] bg-white/[0.04] text-[10.5px] uppercase tracking-wider">
@@ -1439,7 +1462,7 @@ const EventBanner = () => {
           <span className="hidden sm:inline px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold uppercase tracking-wider flex-shrink-0">⚡ Akhir Tahun</span>
           <span className="text-ink flex-1 min-w-0 leading-snug">
             Paket Imtihan <span className="line-through text-ink-soft whitespace-nowrap">{formatRupiah(flashPromo.normal)}</span>{" "}
-            <b className="text-gold-200 whitespace-nowrap">{formatRupiah(flashPromo.price)}</b> + {formatTokens(flashPromo.tokens)} token · sampai {flashPromo.endLabel}
+            <b className="text-gold-200 whitespace-nowrap">{formatRupiah(flashPromo.price)}</b> + {formatTokens(flashPromo.tokens)} token · berakhir dalam <CampaignCountdown compact endsAt={flashPromo.endsAt}/>
           </span>
           <button onClick={() => { window.logFunnel?.("view_join", "flash_banner"); navigate("/gabung?plan=imtihan"); }}
             className="btn btn-gold text-xs px-3 py-1.5 flex-shrink-0 whitespace-nowrap">Ambil promo</button>
