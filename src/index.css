@@ -687,6 +687,12 @@ html.app-shell { --app-header-h: calc(57px + var(--safe-top)); }
 .tk-body .tk-list > li::marker { color: #c9a86a; }
 .tk-body .tk-sub { margin: 2px 0 4px; padding-inline-start: 22px; list-style: circle; font-size: .97em; }
 .tk-body b { color: var(--t-1, #fff); font-weight: 700; text-decoration: underline; text-decoration-color: rgba(var(--fg, 255,255,255),.35); text-underline-offset: 5px; }
+.tk-body .tk-sub2 { list-style: square; }
+.tk-body .tk-tw { overflow-x: auto; margin: 8px 0 12px; }
+.tk-body .tk-table { width: 100%; border-collapse: collapse; font-size: .9em; line-height: 1.8; overflow-wrap: normal; }
+.tk-body .tk-th, .tk-body .tk-td { border: 1px solid rgba(var(--fg, 255,255,255),.22); padding: 6px 10px; text-align: right; vertical-align: top; min-width: 7.5em; }
+.tk-body .tk-th { font-weight: 700; }
+.tk-body .tk-table thead .tk-th { background: rgba(46,158,107,.14); }
 .tk-body .tk-gh { color: #f28b82; }
 .tk-body p { margin: 4px 0; }
 .tk-mini { font-family: "Noto Naskh Arabic", Amiri, serif; font-size: 15px; line-height: 1.85; color: #e7e0d2; text-align: right; padding-inline-start: 18px; list-style: disc; }

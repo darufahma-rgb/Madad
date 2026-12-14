@@ -156,8 +156,21 @@ const FORMAT_TANYA = `Format (markdown, ikuti persis karena Talqeeh menampilkann
 - Setiap ta'rif, pembagian, syarat, hukum, khilaf, dan dalil di sumber harus tertanya: lebih baik banyak soal pendek daripada satu soal yang menelan semuanya. Biasanya 4–10 soal per mabhats.
 - Tanpa tabel, tanpa pembuka atau penutup basa-basi, tanpa bahasa Indonesia, dan tanpa bagian "ما يتوقع في الامتحان" (seluruh talkhis sudah berbentuk soal).`;
 
-export const TALKHIS_STYLES = ['poin', 'paragraf', 'tanya'];
-const FORMATS = { poin: FORMAT_POIN, paragraf: FORMAT_PARAGRAF, tanya: FORMAT_TANYA };
+/* Gaya malzamah Azhar (ملخص شامل): bagian bernomor أولًا/ثانيًا, poin bertingkat, dan tabel untuk perbandingan. */
+const FORMAT_MULAKHKHAS = `Format (markdown, ikuti persis karena Talqeeh menampilkannya dengan gaya ملخص شامل):
+- Jangan menulis ulang judul mabhats (sudah ditampilkan). Bagi isi sumber menjadi bagian-bagian urut sesuai sumber, tiap bagian memakai sub-judul bernomor urut: "#### أَوَّلًا: ..." ، "#### ثَانِيًا: ..." ، "#### ثَالِثًا: ..." dan seterusnya. Nama bagian jelas dan khusus, mis. "#### أَوَّلًا: تَعْرِيفُ الْقَوَاعِدِ".
+- Di bawah sub-judul boleh ada 1–2 kalimat pengantar yang berisi ilmu dari sumber (bukan basa-basi), lalu poin-poinnya.
+- Poin utama bernomor: "1. **الْعُنْوَانُ:** شَرْحُهُ بِجُمْلَةٍ أَوْ جُمْلَتَيْنِ." Rincian di bawahnya diawali "- " dengan indentasi 3 spasi, dan rincian dari rincian itu (contoh, dalil) diawali "- " dengan indentasi 6 spasi. Paling dalam tiga tingkat. Label selalu ditebalkan lalu titik dua.
+- Penjelasan harus bisa dipahami tanpa membuka kitab: sebut alasan (لِأَنَّ) dan contoh ("- **مِثَالٌ:** ...") bila ada di sumber.
+- Syarh ta'rif: tiap qayd satu rincian, "- **(الْقَيْدُ):** قَيْدٌ يُخْرِجُ ...".
+- Khilaf: tiap pendapat satu rincian berlabel pemiliknya, dalilnya di tingkat bawahnya, lalu "- **الرَّاجِحُ:** ..." hanya bila sumber menyebutnya.
+- TABEL: bila sumber membandingkan dua hal atau lebih dari beberapa segi (perbedaan istilah, mazhab, kitab dan pengarangnya), tulis sebagai tabel markdown: baris pertama judul kolom dengan kolom pertama "وَجْهُ الْمُقَارَنَةِ" (atau nama yang sesuai), baris kedua "|---|---|", lalu satu segi per baris. Paling banyak 5 kolom, isi sel singkat, tanpa "|" dan tanpa poin di dalam sel. Isi yang sudah ada di tabel tidak diulang sebagai poin. Jangan membuat tabel untuk isi yang bukan perbandingan.
+- Nash yang dikutip (ayat, hadits, matan, ta'rif yang disebut kitab) ditulis di baris sendiri diawali "> " dan disalin kata per kata dari sumber. Potongan nash yang pendek boleh di dalam poin, diapit «...».
+- Tanpa garis pemisah, tanpa pembuka atau penutup basa-basi, tanpa bahasa Indonesia.
+- Terakhir, tambahkan "#### مَا يُتَوَقَّعُ فِي الِامْتِحَانِ" (tanpa nomor urut) berisi 2–4 poin "- ": bentuk soal yang paling mungkin dari mabhats ini beserta poin jawaban yang wajib ditulis — diambil dari isi sumber.`;
+
+export const TALKHIS_STYLES = ['poin', 'mulakhkhas', 'paragraf', 'tanya'];
+const FORMATS = { poin: FORMAT_POIN, mulakhkhas: FORMAT_MULAKHKHAS, paragraf: FORMAT_PARAGRAF, tanya: FORMAT_TANYA };
 export const writePrompt = (style = 'poin') => WRITE_PRINCIPLES + '\n\n' + (FORMATS[style] || FORMAT_POIN);
 
 
@@ -198,6 +211,7 @@ FORMAT (Markdown, wajib diikuti):
 - Tiap bagian (التعريف، المسائل، الغريب، الفوائد، ما يتوقع في الامتحان, dan sejenisnya) → "#### " + nama bagian yang singkat dalam bahasa Indonesia, mis. Definisi, Masalah-masalah, Kosakata sulit, Faedah, Perkiraan soal imtihan.
 - Isi bagian berupa poin "- ": satu gagasan per poin, kalimat pendek (±25 kata). Pendapat ulama/mazhab: "- **Jumhur:** …", "- **Hanafiyah:** …". Perbedaan pendapat bernomor tetap "1.", "2.".
 - Kutipan (baris ">", biasanya ta'rif/nash) → tulis satu kutipan "> …" berisi HANYA terjemah Indonesia yang mengalir sebagai satu kalimat utuh. Jangan menyalin teks Arabnya dan jangan menyelipkan potongan Arab di dalamnya (teks Arabnya sudah ada di talkhis Arab).
+- Tabel tetap tabel Markdown dengan baris dan kolom yang sama; isi selnya diterjemahkan.
 - Bagian perkiraan soal imtihan: tanda "←" di Arab dipisah jelas: "- **Soal:** … → Jawaban: …".
 - Cetak tebal hanya untuk istilah kunci atau label ("**Jumhur:**"), jangan satu kalimat penuh.
 - Mulai langsung dari judul pertama, tanpa pengantar seperti "Ringkasan:" atau "Pembahasan:".

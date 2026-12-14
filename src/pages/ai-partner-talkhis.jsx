@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import AiRichText from '../components/AiRichText.jsx';
 import { createPortal } from 'react-dom';
 import { updateStudyProgress } from '../study-progress.js';
+import { norm, esc, talkhisHtml, talkhisDocHtml, plainText } from '../talkhis-doc.js';
 /* Talqeeh — AI Partner: Talkhis otomatis.
    Muqarrar dipetakan jadi daftar mabahits, tiap judul ditalkhis dalam bahasa Arab dari potongan sumbernya sendiri,
    lalu dicek kelengkapannya terhadap sumber itu. Logika & batasnya ada di api/_lib/ai-partner/talkhis.js. */
@@ -11,90 +12,6 @@ const ESCALATE_SCORE = 85; // sama dengan server: di bawah ini (atau ada poin sa
 const stillWeak = (x) => !!x?.coverage && (x.coverage.score < ESCALATE_SCORE || (x.coverage.wrong || []).length > 0);
 const TRIAL_TOPICS = 2;
 const CHARS_PER_PAGE = 1800;
-
-/* ── Normalisasi teks Arab untuk mencocokkan kutipan dengan sumber ── */
-const HARAKAT_RE = /[ً-ٰٟـۖ-ۭ]/g;
-const FOLD = { 'إ': 'ا', 'أ': 'ا', 'آ': 'ا', 'ٱ': 'ا', 'ى': 'ي', 'ة': 'ه', 'ؤ': 'و', 'ئ': 'ي' };
-const norm = (s) => String(s || '').replace(/ﷺ|صلى الله عليه وسلم|صلى الله عليه وآله وسلم/g, ' صلى الله عليه وسلم ')
-  .replace(/ﷻ/g, ' جل جلاله ').replace(HARAKAT_RE, '').replace(/[إأآٱىةؤئ]/g, c => FOLD[c]).toLowerCase()
-  .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-
-/* ── Markdown talkhis → HTML (semua teks di-escape dulu; hanya pola talkhis yang dikenali) ── */
-const esc = (s) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const inline = (s) => esc(s)
-  .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-  .replace(/^\(([^()]{1,80})\)/, '<span class="tk-gh">($1)</span>');
-
-// Jenis bagian dari judul "#### " (dicocokkan tanpa harakat) → warna sendiri di PDF berwarna & di layar.
-const SEC_KINDS = [
-  ['ex', /تدريب|تمارين|اسيله/], ['exam', /يتوقع|امتحان/], ['def', /تعريف/], ['nass', /^النص|نص الحديث|الايه/],
-  ['gharib', /غريب|مفردات|الفاظ/], ['masail', /مسايل|خلاف|احكام|اقسام|شروط|اركان|حكم/], ['fawaid', /فوايد|يستفاد/],
-];
-const secKind = (title) => { const n = norm(title); return (SEC_KINDS.find(([, re]) => re.test(n)) || ['other'])[0]; };
-
-const talkhisHtml = (md, sourceNorm) => {
-  const lines = String(md || '').replace(/\r/g, '').split('\n');
-  let html = '', list = null, sub = null, nass = [], sec = false;
-  const closeSec = () => { if (sec) { html += '</div>'; sec = false; } };
-  const closeSub = () => { if (sub) { html += `</${sub}>`; sub = null; } };
-  const closeList = () => { closeSub(); if (list) { html += `</li></${list}>`; list = null; } };
-  // Tiap baris nash dicocokkan dengan teks muqarrar; baris yang tidak ditemukan ditandai.
-  const foundInSource = (line) => {
-    if (!sourceNorm) return true;
-    const probe = norm(line.replace(/\*\*/g, '')).slice(0, 70).trim();
-    return probe.length < 12 || sourceNorm.includes(probe);
-  };
-  const flushNass = () => {
-    if (!nass.length) return;
-    const rows = nass.map(l => ({ l, ok: foundInSource(l) }));
-    const bad = rows.some(r => !r.ok);
-    html += `<div class="tk-nass${bad ? ' tk-nass-warn' : ''}">${rows.map(r => `<div${r.ok ? '' : ' class="tk-nl-warn"'}>${inline(r.l)}</div>`).join('')}`
-      + (bad ? '<div class="tk-warn-note">Baris bergaris putus-putus tidak ditemukan persis di muqarrar. Cocokkan dulu sebelum dihafal.</div>' : '') + '</div>';
-    nass = [];
-  };
-  for (const raw of lines) {
-    const line = raw.trimEnd();
-    if (!line.trim()) continue;
-    const quote = line.match(/^\s*>\s?(.*)$/);
-    if (quote) { closeSub(); if (quote[1].trim()) nass.push(quote[1].trim()); continue; }
-    flushNass();
-    // "## " = bab (﴿ … ﴾), "### " = judul mabhats, "#### " = sub-bagian (hasil AI hanya memakai "#### ").
-    const head = line.match(/^(#{1,6})\s+(.*)$/);
-    if (head) {
-      closeList();
-      closeSec();
-      const level = head[1].length;
-      if (level <= 2) {
-        const name = head[2].replace(/^﴿\s*|\s*﴾$/g, '');
-        html += `<h2 class="tk-bab${norm(name).includes('مفتاح') ? ' tk-key' : ''}">﴿ ${inline(name)} ﴾</h2>`;
-      } else if (level === 3) html += `<h3 class="tk-title">${inline(head[2])}</h3>`;
-      else { html += `<div class="tk-sec tk-sec-${secKind(head[2])}"><h4 class="tk-h4">${inline(head[2])}</h4>`; sec = true; }
-      continue;
-    }
-    const indented = /^\s{2,}/.test(line);
-    const item = line.match(/^\s*(?:([-*•])|(\d+|[٠-٩]+)[.)\-])\s+(.*)$/);
-    if (item) {
-      const type = item[1] ? 'ul' : 'ol';
-      if (indented && list) {
-        if (sub !== type) { closeSub(); html += `<${type} class="tk-sub">`; sub = type; }
-        html += `<li>${inline(item[3])}</li>`;
-      } else {
-        closeSub();
-        if (list === type) html += '</li>';
-        else { closeList(); html += `<${type} class="tk-list">`; list = type; }
-        html += `<li>${inline(item[3])}`;
-      }
-      continue;
-    }
-    if (indented && list) { closeSub(); html += `<div class="tk-cont">${inline(line.trim())}</div>`; continue; }
-    closeList();
-    html += `<p>${inline(line.trim())}</p>`;
-  }
-  flushNass();
-  closeList();
-  closeSec();
-  return html;
-};
 
 /* ── Status judul (cermin topicState di server) ── */
 const stateOf = (x) => {
@@ -130,93 +47,19 @@ const groupByBab = (topics) => topics.reduce((acc, x, i) => {
 /* ── Unduh PDF ──
    Pilihan sebelum unduh: berwarna / hitam-putih, ukuran huruf, kertas A4 / A5, dan latihan. Tiap bagian "#### "
    sudah dibungkus menurut jenisnya (talkhisHtml), jadi warnanya diatur di sini. */
-const PDF_FONT = { normal: 15, large: 18, xlarge: 21 };
 const PDF_PREF_KEY = 'talqeeh_talkhis_pdf';
-const PDF_DEFAULTS = { color: true, size: 'large', paper: 'A4', exercises: true };
+const PDF_DEFAULTS = { color: true, size: 'large', paper: 'A4', exercises: true };   // layout: 'klasik' | 'ringkas', kosong = ikut bentuk tulisannya
 const loadPdfPrefs = () => { try { return { ...PDF_DEFAULTS, ...JSON.parse(localStorage.getItem(PDF_PREF_KEY) || '{}') }; } catch { return { ...PDF_DEFAULTS }; } };
 const savePdfPrefs = (p) => { try { localStorage.setItem(PDF_PREF_KEY, JSON.stringify(p)); } catch {} };
 
-// Warna per jenis bagian: [latar, garis, judul]. Hitam-putih memakai garis abu-abu tanpa latar.
-const SEC_COLORS = {
-  def: ['#eef8f2', '#2e9e6b', '#1f7a52'], masail: ['#eef4fb', '#3b74c4', '#2a5ea8'], gharib: ['#fdf1f1', '#c94545', '#b03030'],
-  fawaid: ['#f5f0fb', '#7a4cc2', '#62399f'], exam: ['#fdf6e7', '#c9962b', '#9a6d12'], ex: ['#f3f3fa', '#6b6bb3', '#4b4b99'],
-  nass: ['transparent', 'transparent', '#a11'], other: ['transparent', 'transparent', '#222'],
-};
-
-const printCss = ({ color = true, size = 'large', paper = 'A4' } = {}) => {
-  const fs = PDF_FONT[size] || 15;
-  const a5 = paper === 'A5';
-  const secs = Object.entries(SEC_COLORS).map(([k, [bg, line, head]]) => color
-    ? `.tk-sec-${k} { background: ${bg}; border-right: 4px solid ${line}; } .tk-sec-${k} > .tk-h4 { color: ${head}; }`
-    : `.tk-sec-${k} { border-right: ${k === 'nass' || k === 'other' ? '0' : '2px solid #999'}; }`).join('\n');
-  return `
-@page { size: ${a5 ? 'A5' : 'A4'}; margin: ${a5 ? '11mm 10mm 13mm' : '16mm 15mm 18mm'}; }
-* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { margin: 0; font-family: "Noto Naskh Arabic", "Amiri", serif; direction: rtl; color: #111; font-size: ${fs}px; line-height: 1.95; }
-.cover { text-align: center; padding-top: 30vh; page-break-after: always; }
-.cover h1 { font-size: ${fs + 22}px; margin: 0 0 8px; color: ${color ? '#0f5f46' : '#111'}; }
-.cover .sub { font-size: ${fs + 6}px; color: var(--t-4, #444); }
-.cover .orn { width: 120px; height: 3px; margin: 14px auto; background: ${color ? 'linear-gradient(90deg,#c9a86a,#0f5f46,#c9a86a)' : '#999'}; border-radius: 2px; }
-.cover .brand { margin-top: 36px; font-family: system-ui, sans-serif; direction: ltr; font-size: 11px; color: var(--t-3, #888); }
-.toc { page-break-after: always; }
-.toc h2 { text-align: center; font-size: ${fs + 7}px; margin: 6px 0 14px; color: ${color ? '#0f5f46' : '#111'}; }
-.toc ol { margin: 0; padding-inline-start: 22px; list-style: arabic-indic; }
-.toc .tb { font-weight: 700; margin-top: 10px; color: ${color ? '#0f5f46' : '#111'}; }
-.tk-bab { text-align: center; font-size: ${fs + 7}px; margin: 20px 0 12px; padding: 6px 10px; border-radius: 8px; break-after: avoid;
-  ${color ? 'background: #0f5f46; color: #fff;' : 'border-top: 2px solid var(--bg-1, #111); border-bottom: 2px solid var(--bg-1, #111);'} }
-.tk-bab.tk-key { page-break-before: always; }
-.tk-title { font-size: ${fs + 3}px; margin: 16px 0 6px; padding-bottom: 3px; border-bottom: 2px solid ${color ? '#c9a86a' : '#555'}; color: ${color ? '#0f5f46' : '#111'}; break-after: avoid; }
-.tk-sec { padding: 4px 12px 6px; margin: 8px 0; border-radius: 6px; }
-.tk-h4 { font-size: ${fs + 0.5}px; margin: 4px 0 4px; text-decoration: underline; text-underline-offset: 5px; break-after: avoid; }
-${secs}
-.tk-nass { border: 1px solid ${color ? '#c94545' : '#555'}; ${color ? 'background: #fff6f5; color: #a11;' : 'color: #000;'} padding: 6px 12px; margin: 6px 0 8px; font-size: ${fs + 1}px; border-radius: 4px; break-inside: avoid; }
-.tk-nass-warn { border-style: dashed; }
-.tk-nl-warn { text-decoration: underline dashed #c90; text-underline-offset: 6px; }
-.tk-warn-note { display: none; }
-.tk-list { margin: 2px 0 6px; padding-inline-start: 20px; }
-.tk-list > li { margin: 3px 0; }
-${color ? '.tk-list > li::marker { color: var(--a-gold, #c9a86a); } .tk-sub > li::marker { color: #3b74c4; font-weight: 700; }' : ''}
-ol.tk-list, ol.tk-sub { list-style: arabic-indic; }
-.tk-sub { margin: 2px 0 4px; padding-inline-start: 22px; }
-.tk-list b { text-decoration: underline; text-underline-offset: 4px; }
-.tk-gh { color: ${color ? '#c22' : '#000'}; ${color ? '' : 'font-weight: 700;'} }
-.tk-cont { margin-inline-start: 4px; }
-p { margin: 4px 0; }
-.foot { margin-top: 24px; text-align: center; font-family: system-ui, sans-serif; direction: ltr; font-size: 10px; color: var(--t-2, #999); }
-`;
-};
-
-/* PDF dari markdown talkhisan (tab Talkhis & Kurasah). فهرس dari "## " (bab) dan "### " (judul); bab kunci jawaban
-   hanya disebut namanya. w = jendela yang sudah dibuka (supaya tidak diblokir browser saat ada proses async dulu). */
+/* PDF dari markdown talkhisan (tab Talkhis & Kurasah). w = jendela yang sudah dibuka (supaya tidak diblokir browser
+   saat ada proses async dulu). Isi dan tampilannya di src/talkhis-doc.js. */
 const printTalkhisDoc = (title, md, opts = {}, w = null) => {
   if (!String(md || '').trim()) { w?.close(); return false; }
   w = w || window.open('', '_blank');
   if (!w) return null;
-  const groups = [];
-  for (const line of String(md).replace(/\r/g, '').split('\n')) {
-    const h = line.match(/^(#{2,3})\s+(.*)$/);
-    if (!h) continue;
-    if (h[1] === '##') groups.push({ bab: h[2].replace(/^﴿\s*|\s*﴾$/g, ''), items: [] });
-    else {
-      if (!groups.length) groups.push({ bab: '', items: [] });
-      const g = groups[groups.length - 1];
-      if (!norm(g.bab).includes('مفتاح')) g.items.push(h[2]);
-    }
-  }
-  let n = 0;
-  const hasToc = groups.some(g => g.items.length);
-  const toc = groups.map(g => `${g.bab ? `<div class="tb">${esc(g.bab)}</div>` : ''}${g.items.length ? `<ol start="${n + 1}">${g.items.map(x => { n++; return `<li>${esc(x)}</li>`; }).join('')}</ol>` : ''}`).join('');
   w.document.open();
-  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تلخيص — ${esc(title)}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
-<style>${printCss(opts)}</style></head><body>
-<div class="cover"><h1>تَلْخِيصُ</h1><div class="orn"></div><div class="sub">${esc(title)}</div><div class="brand">Disusun dengan Talqeeh · talqeeh.id — cocokkan dengan muqarrar sebelum dihafal</div></div>
-${hasToc ? `<div class="toc"><h2>فِهْرِسُ الْمَبَاحِثِ</h2>${toc}</div>` : ''}
-${talkhisHtml(md)}
-<div class="foot">Talqeeh — talkhis dari muqarrarmu sendiri</div>
-<script>(document.fonts ? document.fonts.ready : Promise.resolve()).then(function(){ setTimeout(function(){ window.print(); }, 300); });</script>
-</body></html>`);
+  w.document.write(talkhisDocHtml(title, md, opts));
   w.document.close();
   return true;
 };
@@ -246,8 +89,8 @@ const printTalkhis = (set, t, opts = {}, w = null) => {
 };
 
 /* Kotak pilihan sebelum unduh PDF (tab Talkhis & Kurasah). exercises: null = tanpa pilihan latihan. */
-const TalkhisPdfDialog = ({ onClose, onDownload, exercises = null, busy = '' }) => {
-  const [p, setP] = useState(loadPdfPrefs);
+const TalkhisPdfDialog = ({ onClose, onDownload, exercises = null, busy = '', layout = 'klasik' }) => {
+  const [p, setP] = useState(() => ({ layout, ...loadPdfPrefs() }));
   const opt = (key, val, label) => (
     <button type="button" onClick={() => setP(x => ({ ...x, [key]: val }))}
       className={`text-xs px-3 py-2 rounded-lg border transition ${p[key] === val ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200' : 'border-white/10 text-ink-muted hover:text-ink'}`}>{label}</button>
@@ -261,6 +104,8 @@ const TalkhisPdfDialog = ({ onClose, onDownload, exercises = null, busy = '' }) 
           {!busy && <button onClick={onClose} className="w-8 h-8 rounded-lg hover:bg-white/6 flex items-center justify-center text-ink-muted"><Icon name="x" className="w-4 h-4"/></button>}
         </div>
         <div className="space-y-4">
+          <div data-pdf-layout><div className="text-[11px] text-ink-soft mb-1.5">Tampilan</div><div className="flex gap-2 flex-wrap">{opt('layout', 'klasik', 'Klasik')}{opt('layout', 'ringkas', 'Ringkas (gaya malzamah)')}</div>
+            <p className="text-[11px] text-ink-soft mt-1.5">{p.layout === 'ringkas' ? 'Tanpa sampul, garis pemisah antarbagian, tabel bergaris, dan nomor halaman. Lebih hemat kertas.' : 'Halaman sampul, nash dalam kotak, dan tiap bagian punya warna sendiri.'}</p></div>
           <div><div className="text-[11px] text-ink-soft mb-1.5">Warna</div><div className="flex gap-2 flex-wrap">{opt('color', true, 'Berwarna')}{opt('color', false, 'Hitam-putih (fotokopi)')}</div></div>
           <div><div className="text-[11px] text-ink-soft mb-1.5">Ukuran huruf</div><div className="flex gap-2 flex-wrap">{opt('size', 'normal', 'Normal')}{opt('size', 'large', 'Besar')}{opt('size', 'xlarge', 'Sangat besar')}</div></div>
           <div><div className="text-[11px] text-ink-soft mb-1.5">Kertas</div><div className="flex gap-2 flex-wrap">{opt('paper', 'A4', 'A4')}{opt('paper', 'A5', 'A5 (buku saku)')}</div></div>
@@ -313,6 +158,11 @@ const INLINE = {
   'tk-warn-note': 'display:none',
   'tk-list': 'margin:2px 0 6px;padding-right:22px',
   'tk-sub': 'margin:2px 0 4px;padding-right:24px',
+  'tk-sub tk-sub2': 'margin:2px 0 4px;padding-right:24px',
+  'tk-tw': 'margin:8px 0',
+  'tk-table': 'border-collapse:collapse;width:100%;font-size:13pt',
+  'tk-th': 'border:1px solid #000;padding:4px 7px;text-align:right;vertical-align:top',
+  'tk-td': 'border:1px solid #000;padding:4px 7px;text-align:right;vertical-align:top',
   'tk-gh': 'color:#c22',
   'tk-cont': '',
 };
@@ -320,13 +170,6 @@ const withInlineStyles = (html) => html
   .replace(/ class="([^"]+)"/g, (m, c) => (INLINE[c] != null ? (INLINE[c] ? ` style="${INLINE[c]}"` : '') : ''))
   .replace(/<b>/g, '<b style="text-decoration:underline">');
 const htmlDoc = (inner) => `<div dir="rtl" lang="ar" style="direction:rtl;text-align:right;font-family:'Traditional Arabic','Noto Naskh Arabic',serif;font-size:14pt;line-height:1.8">${inner}</div>`;
-
-// Markdown talkhis → teks biasa yang enak dibaca (tanpa tanda markdown).
-const plainText = (md) => String(md || '').replace(/\r/g, '').split('\n').map(l => l
-  .replace(/^#{1,6}\s+(.*)$/, '【$1】')
-  .replace(/^\s*>\s?/, '    ')
-  .replace(/^(\s*)[-*•]\s+/, (m, sp) => `${sp}• `)
-  .replace(/\*\*(.+?)\*\*/g, '$1')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 
 const copyRich = async (html, plain) => {
   try {
@@ -520,13 +363,14 @@ const CoverageBox = ({ cov }) => {
 // Gaya tulisan talkhis: isi dan kelengkapannya sama, yang berbeda bentuknya.
 const TALKHIS_STYLES = [
   ['poin', 'Poin-poin', 'Ringkas per poin berlabel, gaya talkhisan Azhar (bawaan)'],
+  ['mulakhkhas', 'Ringkasan lengkap', 'Bernomor أولًا، ثانيًا, poin bertingkat, dan tabel perbandingan'],
   ['paragraf', 'Paragraf', 'Prosa Arab bersambung seperti syarh ringkas'],
   ['tanya', 'Soal-jawab', 'Isi disusun jadi س / ج gaya imtihan tahriri'],
 ];
 const TalkhisStylePicker = ({ value, onChange, disabled, written }) => (
   <div className="mt-4" data-talkhis-style>
     <div className="text-[11px] text-ink-muted mb-1.5">Bentuk tulisan talkhis</div>
-    <div className="grid sm:grid-cols-3 gap-2">
+    <div className="grid sm:grid-cols-2 gap-2">
       {TALKHIS_STYLES.map(([id, label, hint]) => (
         <button key={id} type="button" disabled={disabled} onClick={() => value !== id && onChange(id)} aria-pressed={value === id} data-style={id}
           className={`text-left rounded-xl border px-3 py-2 disabled:opacity-50 ${value === id ? 'border-emerald-400/60 bg-emerald-500/12' : 'border-white/10 hover:border-white/20'}`}>
@@ -1387,7 +1231,7 @@ const TalkhisTab = ({ set, setSet, access, goTo, askTutor, reading = false }) =>
         ))}
       </div>
       {pdfOpen && (
-        <TalkhisPdfDialog busy={pdfBusy} onClose={() => setPdfOpen(false)} onDownload={download}
+        <TalkhisPdfDialog busy={pdfBusy} layout={t.style === 'mulakhkhas' ? 'ringkas' : 'klasik'} onClose={() => setPdfOpen(false)} onDownload={download}
           exercises={{ missing: missingExercises(t).length }}/>
       )}
       {window.SelfTestNudge && <window.SelfTestNudge goTo={goTo} kind="talkhis"/>}
