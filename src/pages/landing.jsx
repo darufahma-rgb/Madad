@@ -1790,6 +1790,14 @@ const BankSoalPreview = ({ onOpenLogin }) => {
 // Kartu talkhis diambil dari daftar terbit (cache 60 detik di server), jadi talkhis baru muncul sendiri.
 const TK_FAKULTAS = { ushuluddin: 'Ushuluddin', syariah: 'Syariah', lughah: "Lughah 'Arabiyah", dirasat: 'Dirasat Islamiyah', dakwah: 'Dakwah', umum: 'Umum' };
 const tkRb = (n) => (n % 1000 === 0 ? `Rp${n / 1000}rb` : `Rp${Math.round(n).toLocaleString('id-ID')}`);
+const TkChips = ({ x }) => (
+  <div className="flex flex-wrap gap-1.5">
+    <span className="text-[11px] font-semibold rounded-full px-2.5 py-1 bg-emerald-400/10 text-emerald-300 border border-emerald-400/25">
+      Jurusan {TK_FAKULTAS[x.fakultas] || 'Umum'}
+    </span>
+    {x.tingkat ? <span className="text-[11px] font-semibold rounded-full px-2.5 py-1 bg-gold-500/10 text-gold-300 border border-gold-500/30">Tingkat {x.tingkat}</span> : null}
+  </div>
+);
 const BankTalkhisPreview = () => {
   const [items, setItems] = React.useState(null);
   React.useEffect(() => {
@@ -1819,10 +1827,10 @@ const BankTalkhisPreview = () => {
             {shown.map(x => (
               <button key={x.slug} onClick={() => navigate(`/bank-talkhis/${x.slug}`)}
                 className="text-left rounded-2xl border border-white/10 bg-white/[0.02] hover:border-emerald-400/40 hover:bg-white/[0.04] p-5 transition">
-                <div className="text-[11px] uppercase tracking-wider text-ink-soft">
-                  {[TK_FAKULTAS[x.fakultas] || 'Umum', x.tingkat ? `Tingkat ${x.tingkat}` : ''].filter(Boolean).join(' · ')}
-                </div>
-                <div className="font-display text-lg font-semibold text-ink mt-1 leading-snug">{x.maddah}</div>
+                <TkChips x={x}/>
+                <div className="text-[11px] uppercase tracking-wider text-ink-soft mt-3">Maddah</div>
+                <div className="font-display text-lg font-semibold text-ink leading-snug">{x.maddah}</div>
+                {x.kitab && <div className="text-sm text-ink-muted mt-0.5" dir="rtl" style={{ textAlign: 'right' }}>{x.kitab}</div>}
                 <div className="flex items-center justify-between mt-4 text-xs gap-2">
                   <span className="text-emerald-300 font-semibold">{x.topics} pembahasan · pratinjau gratis</span>
                   <span className="text-ink-soft whitespace-nowrap">

@@ -19,7 +19,14 @@ const BUY_ERRORS = {
   rate_limited: 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.',
   network: 'Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.',
 };
-const metaLine = (x) => [FAKULTAS_LABEL[x.fakultas] || 'Umum', tingkatLabel(x.tingkat), FASHL_LABEL[x.fashl], x.tahun].filter(Boolean).join(' · ');
+// Jurusan & tingkat sebagai label yang menonjol; fashl & tahun lebih redup.
+const MetaChips = ({ x }) => (
+  <div className="flex flex-wrap gap-1.5" data-bank-talkhis-meta>
+    <span className="text-[11px] font-semibold rounded-full px-2.5 py-1 bg-emerald-400/10 text-emerald-300 border border-emerald-400/25">Jurusan {FAKULTAS_LABEL[x.fakultas] || 'Umum'}</span>
+    {x.tingkat ? <span className="text-[11px] font-semibold rounded-full px-2.5 py-1 bg-gold-500/10 text-gold-300 border border-gold-500/30">{tingkatLabel(x.tingkat)}</span> : null}
+    {[FASHL_LABEL[x.fashl], x.tahun].filter(Boolean).map(t => <span key={t} className="text-[11px] rounded-full px-2.5 py-1 bg-white/5 text-ink-soft border border-white/10">{t}</span>)}
+  </div>
+);
 
 const callBank = async (body) => {
   const send = window.authFetch || ((url, opts) => fetch(url, { ...opts, headers: { 'Content-Type': 'application/json' } }));
@@ -67,8 +74,10 @@ const BankTalkhisList = () => {
         {shown.map(x => (
           <button key={x.slug} onClick={() => navigate(`/bank-talkhis/${x.slug}`)}
             className="text-left rounded-2xl border border-white/10 bg-white/[0.02] hover:border-emerald-400/40 hover:bg-white/[0.04] p-5 transition">
-            <div className="text-[11px] uppercase tracking-wider text-ink-soft">{metaLine(x)}</div>
-            <div className="font-display text-lg font-semibold text-ink mt-1 leading-snug">{x.maddah}</div>
+            <MetaChips x={x}/>
+            <div className="text-[11px] uppercase tracking-wider text-ink-soft mt-3">Maddah</div>
+            <div className="font-display text-lg font-semibold text-ink leading-snug">{x.maddah}</div>
+            {x.kitab && <div className="text-sm text-ink-muted mt-0.5" dir="rtl" style={{ textAlign: 'right' }}>{x.kitab}</div>}
             <div className="text-sm text-ink-muted mt-0.5">{x.title}</div>
             <div className="flex items-center justify-between mt-4 text-xs">
               <span className="text-emerald-300 font-semibold">{x.topics} pembahasan{x.halaman ? <> · <bdi>{x.halaman}</bdi></> : ''}</span>
@@ -182,9 +191,11 @@ const BankTalkhisRead = ({ slug }) => {
       {data && (
         <>
           <div className="mt-4">
-            <div className="text-[11px] uppercase tracking-wider text-ink-soft">{metaLine(data.item)}</div>
-            <h1 className="font-display text-2xl md:text-3xl font-semibold text-ink mt-1 leading-tight">{data.item.maddah}</h1>
-            <div className="text-ink-muted mt-1">{data.item.title}{data.item.kitab ? ` · ${data.item.kitab}` : ''}{data.item.halaman ? <> · <bdi>{data.item.halaman}</bdi></> : ''}</div>
+            <MetaChips x={data.item}/>
+            <div className="text-[11px] uppercase tracking-wider text-ink-soft mt-3">Maddah</div>
+            <h1 className="font-display text-2xl md:text-3xl font-semibold text-ink leading-tight">{data.item.maddah}</h1>
+            {data.item.kitab && <div className="text-ink-muted mt-1" dir="rtl" style={{ textAlign: 'right' }}>{data.item.kitab}{data.item.halaman ? ` (${data.item.halaman})` : ''}</div>}
+            <div className="text-ink-muted mt-1">{data.item.title}{!data.item.kitab && data.item.halaman ? <> · <bdi>{data.item.halaman}</bdi></> : ''}</div>
             <div className="flex flex-wrap items-center gap-2 mt-4">
               {data.access && <button onClick={download} className="btn btn-gold text-sm px-4 py-2.5" data-bank-talkhis-pdf>{bagan ? 'Unduh PDF bagan' : 'Unduh PDF'}</button>}
               {data.access === 'bought' && (
