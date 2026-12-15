@@ -21,6 +21,7 @@ import { parseTokenConfig, clearTokenCache, tokensOn, grantTokens, getTokenConfi
 import { QUOTA_KINDS, parseQuotaOverrides, MAX_LIVE_DAILY } from './_lib/ai-partner/limits.js';
 import { handleEmailAdmin } from './_lib/email.js';
 import { previewReminders, sendReminders } from './_lib/checkout-reminder.js';
+import { adminTalkhisBank } from './_lib/talkhis-bank.js';
 import { validateAffiliateProgram, readAffiliateProgram, slugAllowed, cleanSlug, summarizeSales, AFFILIATE_FIELDS, AFFILIATE_FIELDS_BASE, commissionLabel, affiliateDiscount, commissionAmount } from './_lib/affiliates.js';
 
 const AFFILIATE_STATUSES = ['pending', 'approved', 'rejected', 'suspended'];
@@ -366,6 +367,10 @@ export default async function handler(req, res) {
       result = { status: 200, data: out };
     } else if (action === 'issue-update') {
       const out = await updateIssue(JSON.parse(body || '{}'));
+      if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }
+      result = { status: 200, data: out };
+    } else if (action === 'talkhis-bank') {
+      const out = await adminTalkhisBank(JSON.parse(body || '{}'));
       if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }
       result = { status: 200, data: out };
     } else if (action === 'talkhis-cost') {

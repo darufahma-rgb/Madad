@@ -1,3 +1,4 @@
+import { listPublished, getPublished } from './_lib/talkhis-bank.js';
 import { sbConfig, sbHeaders, getAuthUser, resolveMember, newMemberCode, consumeQuota, getAiAccess } from './_lib/member.js';
 import { normalizeWa } from './_lib/whatsapp.js';
 import { recordFeature } from './_lib/features.js';
@@ -838,6 +839,28 @@ async function handleTrack(req, res) {
   return res.status(200).json({ ok: r.ok });
 }
 
+/* Bank Talkhis (publik). Isi lengkap untuk akun yang sudah masuk dan punya kode member (akun gratis pun boleh);
+   pengunjung lain mendapat daftar isi + cuplikan. Hanya membaca members, tidak membuat/menautkan akun. */
+async function handleTalkhisBank(req, res) {
+  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+  if (!checkTrackLimit(`tb:${ip}`)) return res.status(429).json({ ok: false, error: 'Terlalu sering. Coba lagi sebentar.' });
+  const body = await parseBody(req);
+  if (body.op === 'list') return res.status(200).json(await listPublished());
+  let member = false;
+  if (req.headers.authorization) {
+    try {
+      const user = await getAuthUser(req);
+      if (user) {
+        const { url, key } = sbConfig();
+        const m = await fetch(`${url}/rest/v1/members?auth_user_id=eq.${encodeURIComponent(user.id)}&status=eq.active&select=code&limit=1`, { headers: sbHeaders(key) });
+        member = m.ok && !!(await m.json())?.[0]?.code;
+      }
+    } catch {}
+  }
+  const out = await getPublished(body.slug, { full: member });
+  return res.status(out.ok ? 200 : 404).json({ ...out, signedIn: member });
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -873,6 +896,7 @@ export default async function handler(req, res) {
       return res.status(j ? 200 : 404).json(j ? { ok: true, jadwal: j } : { ok: false, error: 'Jadwal tidak ditemukan. Minta tautan yang baru ke temanmu.' });
     }
     if (action === 'event-info') return await handleEventInfo(res);
+    if (action === 'talkhis-bank') return await handleTalkhisBank(req, res);
     if (action === 'panitia-list' || action === 'panitia-attend' || action === 'panitia-group' || action === 'panitia-declined' || action === 'panitia-free' || action === 'panitia-bonus') return await handlePanitia(req, res, action);
     const user = await getAuthUser(req);
     if (!user) return res.status(401).json({ ok: false, status: 'unauthenticated' });

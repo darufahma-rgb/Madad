@@ -88,6 +88,7 @@ const GlobalSearch = () => {
     // Halaman penting dicari lewat nama dan kata lain yang dipakai orang, supaya "soal", "ujian", atau "waris" ketemu.
     const PAGES = [
       { title: "Bank Soal Imtihan", sub: "Soal imtihan tahun-tahun sebelumnya", to: "/bank-soal", keys: "bank soal soal imtihan ujian tahriri kertas ujian tahun lalu" },
+      { title: "Bank Talkhis", sub: "Talkhis muqarrar gratis, baca atau unduh PDF", to: "/bank-talkhis", keys: "bank talkhis talkhisan ringkasan muqarrar diktat malzamah mulakhas pdf" },
       { title: "Siap Imtihan", sub: "Mode persiapan tahriri dan syafawi", to: "/siap-imtihan", keys: "siap imtihan ujian persiapan syafawi tahriri" },
       { title: "Arena Imtihan", sub: "Latihan ujian berbentuk game", to: "/battle", keys: "arena imtihan game kuis battle" },
       { title: "Majelis Waris", sub: "Belajar mawaris lewat karakter", to: "/mawaris", keys: "majelis waris mawaris faraidh warisan" },
@@ -234,6 +235,7 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
     ...(eventLive ? [{ to: "/event", label: "Workshop Menuju Imtihan" }] : []),
     { to: "/battle",           label: "🎮 Arena Imtihan" },
     { to: "/bank-soal",        label: "Bank Soal Imtihan" },
+    { to: "/bank-talkhis",     label: "Bank Talkhis" },
     { to: "/mawaris",          label: "Majelis Waris (Mawaris)" },
     { to: "/ai-partner",       label: "AI Partner" },
     { to: "/paths",            label: "Learning Path" },
@@ -426,6 +428,7 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
             {Date.now() < Date.parse('2026-12-07T12:00:00Z') && <SheetLink icon="sparkles" label="Workshop Menuju Imtihan" onClick={() => { navigate("/event"); setMobileSheetOpen(false); }}/>}
             <SheetLink icon="star" label="Statistik Belajarku" onClick={() => { navigate("/statistik"); setMobileSheetOpen(false); }}/>
             <SheetLink icon="clipboard" label="Bank Soal Imtihan" onClick={() => { navigate("/bank-soal"); setMobileSheetOpen(false); }}/>
+            <SheetLink icon="bookOpen" label="Bank Talkhis" onClick={() => { navigate("/bank-talkhis"); setMobileSheetOpen(false); }}/>
             <SheetLink icon="target" label="Siap Imtihan" onClick={() => { navigate("/siap-imtihan"); setMobileSheetOpen(false); }}/>
             <SheetLink icon="bookOpen" label="Learning Path" onClick={() => { navigate("/paths"); setMobileSheetOpen(false); }}/>
             <SheetLink icon="shield" label="Etika" onClick={() => { navigate("/ethics"); setMobileSheetOpen(false); }}/>
@@ -468,6 +471,7 @@ const Footer = () => {
             ...(Date.now() < Date.parse('2026-12-07T12:00:00Z') ? [["/event", "Workshop Menuju Imtihan"]] : []),
             ["/maddah-publik", "Daftar Maddah"],
             ["/bank-soal", "Bank Soal"],
+            ["/bank-talkhis", "Bank Talkhis"],
             ["/submit-soal", "Submit Soal"],
             ["/tutorial", "Cara Pakai"],
             ["/mitra", "Jadi Mitra"],

@@ -253,6 +253,7 @@ export const talkhisDocHtml = (title, md, opts = {}, autoPrint = true) => {
 ${cover}
 ${toc ? `<div class="toc"><h2>فِهْرِسُ الْمَبَاحِثِ</h2><div class="${(toc.match(/<li>/g) || []).length > 7 ? 'cols' : ''}">${toc}</div></div>` : ''}
 ${talkhisHtml(md)}
+${opts.after || ''}
 <div class="foot">Talqeeh — talkhis dari muqarrarmu sendiri</div>
 ${autoPrint ? '<script>(document.fonts ? document.fonts.ready : Promise.resolve()).then(function(){ setTimeout(function(){ window.print(); }, 300); });</script>' : ''}
 </body></html>`;

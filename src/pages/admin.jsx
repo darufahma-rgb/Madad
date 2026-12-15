@@ -231,6 +231,7 @@ const ADMIN_TABS = [
   { id: "mitra",      label: "Mitra",             icon: "users" },
   { id: "email",      label: "Email & Event",     icon: "messageSquare" },
   { id: "bank-soal",  label: "Bank Soal",         icon: "clipboard" },
+  { id: "bank-talkhis", label: "Bank Talkhis",    icon: "bookOpen" },
   { id: "seminar",    label: "Akses Seminar",     icon: "book" },
   { id: "workshop",   label: "Peserta Workshop",  icon: "users" },
   { id: "challenge",  label: "Challenge",         icon: "sparkles" },
@@ -249,7 +250,7 @@ const ADMIN_GROUPS = [
   ['Penjualan', ['finance', 'ai-subs', 'mitra']],
   ['Pengguna', ['members', 'onboarding', 'issues']],
   ['AI', ['ai-usage', 'ai-eval', 'prompt-quality', 'reference-library']],
-  ['Konten', ['bank-soal', 'maddah', 'muqaranah', 'guides']],
+  ['Konten', ['bank-soal', 'bank-talkhis', 'maddah', 'muqaranah', 'guides']],
   ['Event & Marketing', ['email', 'seminar', 'workshop', 'challenge']],
   ['Sistem', ['settings']],
 ];
@@ -504,6 +505,7 @@ const AdminPage = () => {
         {tab === "onboarding" && <AdminOnboarding/>}
         {tab === "guides"     && <AdminGuides/>}
         {tab === "bank-soal"  && <AdminBankSoal/>}
+        {tab === "bank-talkhis" && window.AdminTalkhisBank && <window.AdminTalkhisBank/>}
         {tab === "ai-subs"    && <AdminSubscriptions/>}
         {tab === "mitra"      && <AdminMitra/>}
         {tab === "seminar"    && <AdminSeminar/>}
