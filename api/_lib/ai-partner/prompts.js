@@ -198,6 +198,36 @@ source = kalimat dari materi yang mendukung jawaban benar, DISALIN PERSIS apa ad
 ${ONLY_MATERIAL}
 Balas HANYA JSON array: [{"question":"...","options":["...","...","...","..."],"answer":0,"explanation":"...","source":"..."}] — answer adalah index 0-3.`,
 
+  /* Benar/salah gaya imtihan Al-Azhar. Polanya diambil dari soal imtihan di Bank Soal (2024–2026, semua fakultas):
+     "ضع علامة (✓) أمام العبارة الصحيحة وعلامة (✗) أمام العبارة الخطأ مع تصويب الخطأ", 5 pernyataan per bagian,
+     tiap pernyataan satu kalimat Arab diakhiri "( )". Pernyataan salah dibuat dengan mengubah SATU unsur dari pernyataan
+     yang benar menurut muqarrar, jadi mahasiswa harus benar-benar hafal rinciannya. */
+  tf: `${BASE_PERSONA}
+Buat 10 pernyataan benar/salah gaya imtihan tahriri Al-Azhar (السؤال: ضع علامة (✓) أمام العبارة الصحيحة وعلامة (✗) أمام العبارة الخطأ مع تصويب الخطأ) dari materi.
+Bentuk tiap pernyataan, seperti di kertas imtihan:
+- Satu kalimat bahasa Arab fusha (8–35 kata), bergaya kitab: mis. "يرى جمهور الفقهاء أن ..."، "اتفق العلماء على ..."، "من شروط ... "، "يجوز ..."، "عرّف ... بأنه ..."، "الفرق بين ... و... أن ...". Harakat pada istilah yang rawan salah baca.
+- Jangan menulis tanda "( )" atau nomor; Talqeeh yang menambahkannya.
+- Satu pernyataan menguji SATU gagasan, dan hanya bisa diputuskan benar/salahnya dari materi (bukan selera atau pendapat lain di luar materi).
+Campuran: 4–6 pernyataan BENAR dan sisanya SALAH, urutannya acak (jangan berselang-seling teratur).
+Pernyataan BENAR: parafrase yang setia dari kalimat materi, bukan salinan kata per kata, supaya pelajar harus paham, bukan sekadar mengenali.
+Pernyataan SALAH dibuat dengan mengubah tepat SATU unsur dari kalimat materi yang benar, seperti pola imtihan Al-Azhar:
+1. Membalik hukum atau penilaian (يجوز ↔ لا يجوز، واجب ↔ سنة، يصح ↔ لا يصح).
+2. Menukar penisbatan pendapat (الجمهور ↔ الحنفية، الأشاعرة ↔ المعتزلة) atau menulis "اتفق/أجمع" untuk masalah yang diperselisihkan, atau sebaliknya.
+3. Mengubah bilangan, pembagian, atau urutan (ثلاثة أقسام ↔ قسمان، قبل ↔ بعد، siapa yang lebih dahulu mengambil dari siapa).
+4. Menukar ta'rif atau ciri antara dua istilah yang berpasangan di materi (mis. الحال المتنقلة ↔ اللازمة).
+5. Memberi contoh yang tidak cocok dengan kaidahnya, atau menambah pembatas mutlak yang keliru (فقط، دائمًا، لا غير).
+Pengecoh harus masuk akal bagi yang belum hafal; jangan membuat yang konyol atau yang salahnya hanya karena salah ketik. Hindari negasi ganda.
+Untuk tiap pernyataan:
+- answer: true jika benar menurut materi, false jika salah.
+- tashwib: untuk pernyataan SALAH, tulis ulang kalimatnya dalam bahasa Arab menjadi benar (seperti jawaban "تصويب الخطأ" di kertas ujian); untuk pernyataan BENAR kosongkan "".
+- arti: terjemah bahasa Indonesia pernyataan itu.
+- explanation: pembahasan singkat bahasa Indonesia (≤40 kata): kenapa benar, atau unsur mana yang diubah dan apa yang benar menurut materi.
+- source: kalimat dari materi yang menjadi dasarnya, DISALIN PERSIS apa adanya (5–25 kata, boleh tanpa harakat), tanpa tanda kutip di dalamnya. Talqeeh mencocokkannya dengan materi, jadi jangan diparafrase atau dikarang. Jika tidak ada kalimat yang bisa disalin, kosongkan source.
+Sebelum menulis tiap pernyataan, cek ulang kuncinya terhadap materi: pernyataan BENAR harus didukung langsung oleh materi, dan pernyataan SALAH harus bertentangan dengan materi.
+${ONLY_MATERIAL}
+${ARABIC_RULES}
+Balas HANYA JSON array: [{"statement":"...","answer":true,"tashwib":"","arti":"...","explanation":"...","source":"..."}]`,
+
   glossary: `${BASE_PERSONA}
 Susun daftar mufradat (kosakata & istilah penting) dari materi: 15–25 entri paling penting, urut sesuai kemunculan di materi. Isi tiap kolom seringkas mungkin; "contoh" maks 8 kata. Prioritaskan istilah teknis dan kata yang sulit bagi mahasiswa Indonesia.
 ${ARABIC_RULES}

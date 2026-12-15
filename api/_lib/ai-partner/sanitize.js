@@ -33,6 +33,23 @@ export const cleanQuiz = (raw) =>
       ...cleanSource(q.source),
     }));
 
+/* Soal benar/salah (PROMPTS.tf). Pernyataan salah tanpa tashwib tetap dipakai (kuncinya tetap jelas), tapi pernyataan
+   benar tidak boleh membawa tashwib. Tanda "( )", nomor, atau ✓/✗ yang ditulis AI dibuang dari pernyataan. */
+const stripTfMarks = (s) => s.replace(/^\s*[\d٠-٩]+\s*[-ـ.)]\s*/, '').replace(/\(\s*[✓✗×x]?\s*\)\s*\.?\s*$/i, '').trim();
+export const cleanTrueFalse = (raw) =>
+  (Array.isArray(raw) ? raw : [])
+    .filter(t => isStr(t?.statement) && typeof t.answer === 'boolean')
+    .slice(0, 15)
+    .map(t => ({
+      statement:   str(stripTfMarks(t.statement), 600),
+      answer:      t.answer,
+      tashwib:     t.answer ? '' : str(t.tashwib, 600),
+      arti:        str(t.arti, 600),
+      explanation: str(t.explanation, 1000),
+      ...cleanSource(t.source),
+    }))
+    .filter(t => t.statement.length >= 8);
+
 // Pilihan yang merujuk pilihan lain ("semua benar", "A dan B") harus tetap di tempatnya.
 const POSITIONAL_OPTION = /(semua|seluruh|keduanya|tidak ada)\b.*\b(benar|salah|jawaban|pilihan|di atas)|\b[A-D]\s*(dan|&|,)\s*[A-D]\b|(كل|جميع|لا شيء)\s*(مما|ما)\s*سبق|ما\s*سبق/i;
 

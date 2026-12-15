@@ -41,7 +41,7 @@ import { handlePromptFeedback, handlePromptQualityAdmin } from './_lib/prompt-qu
 import { getMonthlyLimits, cachedMonthlyLimits, getQuotaOverride, getLiveDailyLimit, cachedLiveDailyLimit, DEFAULT_LIVE_DAILY } from './_lib/ai-partner/limits.js';
 import { splitChunks, spreadSample, stickyExcerpt } from './_lib/ai-partner/chunks.js';
 import {
-  isStr, cleanFlashcards, cleanQuiz, shuffleQuizOptions, cleanGlossary, cleanMindmap, cleanEssays,
+  isStr, cleanFlashcards, cleanQuiz, cleanTrueFalse, shuffleQuizOptions, cleanGlossary, cleanMindmap, cleanEssays,
   cleanGrade, cleanIrab, cleanProgressPatch, cleanSyafawiReport, cleanTahririReport, tahririTaqdir,
 } from './_lib/ai-partner/sanitize.js';
 
@@ -65,7 +65,7 @@ const TRIAL_DAILY_LIMIT = Math.max(0, parseInt(process.env.TRIAL_DAILY_LIMIT || 
 const trialGateOpen = () => consumeQuota('TRIAL-GLOBAL', 'trial_all', TRIAL_DAILY_LIMIT);
 const trialGateClosed = (res) => upgradeRequired(res, 'trial_busy',
   'Kuota coba gratis untuk hari ini sudah penuh. Coba lagi besok, atau berlangganan AI Partner untuk memakai AI kapan saja.');
-const TRIAL_KINDS      = ['summary', 'flashcards', 'quiz', 'glossary'];
+const TRIAL_KINDS      = ['summary', 'flashcards', 'quiz', 'tf', 'glossary'];
 // analyze & chat dibuka sedikit untuk coba gratis (lihat TRIAL_TASTE); sisanya khusus pelanggan.
 // 'ilmi-view' (membuka hasil Ilmi Index yang sudah tersimpan) sengaja tidak di sini: hasil milik member tetap bisa dibuka
 // walau langganannya habis; analisis baru & Tanya Muqarrar ('ilmi') khusus pelanggan.
@@ -126,9 +126,9 @@ const MAX_CARDS       = 80;
 const MAX_AUDIO_B64   = 2_800_000; // ±60 detik WAV 16kHz mono (MP3 dari klien baru jauh lebih kecil)
 const TRANSCRIBE_MAX_SECONDS = 66; // potongan 60 detik + kelonggaran; WAV sebesar MAX_AUDIO_B64 ±65 detik
 const SOURCE_TYPES = ['pdf', 'foto', 'teks', 'docx', 'pptx', 'xlsx', 'txt', 'audio', 'video', 'campuran'];
-const GENERATE_KINDS = ['summary', 'flashcards', 'quiz', 'glossary', 'mindmap', 'essays'];
+const GENERATE_KINDS = ['summary', 'flashcards', 'quiz', 'tf', 'glossary', 'mindmap', 'essays'];
 // Memakai setelan "model belajar" (aiModelStudy); jenis lain memakai model utama.
-const STUDY_KINDS = ['flashcards', 'quiz', 'glossary'];
+const STUDY_KINDS = ['flashcards', 'quiz', 'tf', 'glossary'];
 
 const statusAttempts = new Map();
 // Banyak Masisir berbagi alamat IP yang sama (jaringan seluler/wifi asrama), jadi batasnya longgar: status dipanggil
@@ -1007,7 +1007,8 @@ async function handleDelete(ctx, body, res) {
 }
 
 const GENERATE_FIELD = {
-  summary: 'summary', flashcards: 'flashcards', quiz: 'quiz',
+  // Benar/salah disimpan di progress.tf_quiz (tanpa kolom baru di study_sets).
+  summary: 'summary', flashcards: 'flashcards', quiz: 'quiz', tf: 'progress',
   glossary: 'glossary', mindmap: 'mindmap', essays: 'essays',
 };
 
@@ -1134,7 +1135,7 @@ async function handleGenerate(ctx, body, res) {
   const field = GENERATE_FIELD[kind];
   // Kuis "fokus titik lemah" butuh data latihan (flashcard & tahriri) untuk menyusun daftarnya.
   const weakFocus = kind === 'quiz' && body.focus === 'weak';
-  const set = await getOwnedSet(ctx.code, body.set_id, `id,title,content,progress,${field}${kind === 'summary' ? ',summary_lang' : ''}${weakFocus ? ',flashcards,essays,essay_attempts' : ''}`);
+  const set = await getOwnedSet(ctx.code, body.set_id, `id,title,content,progress${field === 'progress' ? '' : `,${field}`}${kind === 'summary' ? ',summary_lang' : ''}${weakFocus ? ',flashcards,essays,essay_attempts' : ''}`);
   if (!set) return res.status(404).json({ ok: false, error: 'Materi tidak ditemukan' });
   if (kind === 'summary' && body.continue === true) return continueSummary(ctx, set, body, res);
 
@@ -1145,7 +1146,7 @@ async function handleGenerate(ctx, body, res) {
       return upgradeRequired(res, 'trial_set', 'Coba gratis hanya berlaku untuk materi pertamamu. Berlangganan untuk memakai AI di materi ini.');
     }
     // Flashcard bisa berisi kartu tambahan manual (mufradat/i'rab), jadi pakai penanda progres.
-    const existing = set[field];
+    const existing = kind === 'tf' ? set.progress?.tf_quiz : set[field];
     const alreadyMade = set.progress?.[kind] ||
       (kind !== 'flashcards' && existing && (!Array.isArray(existing) || existing.length > 0));
     if (alreadyMade) {
@@ -1185,6 +1186,14 @@ async function handleGenerate(ctx, body, res) {
     const data = cleanMindmap(await callAIJson({ system: PROMPTS.mindmap + learner, messages, maxTokens: MINDMAP_TOKENS, model }));
     if (!data) throw new Error('AI gagal membuat peta konsep yang valid');
     await updateSet(ctx.code, set.id, { mindmap: data, progress });
+    return res.status(200).json({ ok: true, data, model });
+  }
+
+  if (kind === 'tf') {
+    const data = cleanTrueFalse(await callAIJson({ system: PROMPTS.tf + learner, messages, maxTokens: 5000, model, thinking: 2048 }));
+    if (data.length < 4) throw new Error('AI gagal membuat hasil yang valid');
+    // Soal baru: daftar yang salah & skor terbaik milik soal lama tidak berlaku lagi.
+    await updateSet(ctx.code, set.id, { progress: { ...progress, tf_quiz: data, tf_wrong: [], tf_best: null } });
     return res.status(200).json({ ok: true, data, model });
   }
 
@@ -1331,6 +1340,14 @@ async function handleSaveProgress(ctx, body, res) {
   // Soal kuis yang salah di percobaan terakhir → dipakai tutor sebagai titik lemah.
   if (Array.isArray(body.quiz_wrong) && Array.isArray(set.quiz)) {
     progressPatch.quiz_wrong = [...new Set(body.quiz_wrong.filter(i => Number.isInteger(i) && i >= 0 && i < set.quiz.length))].slice(0, 20);
+  }
+  // Benar/salah: soal yang salah & skor terbaik (soalnya ada di progress.tf_quiz).
+  const tfLen = Array.isArray(set.progress?.tf_quiz) ? set.progress.tf_quiz.length : 0;
+  if (tfLen && Array.isArray(body.tf_wrong)) {
+    progressPatch.tf_wrong = [...new Set(body.tf_wrong.filter(i => Number.isInteger(i) && i >= 0 && i < tfLen))].slice(0, 20);
+  }
+  if (tfLen && Number.isInteger(body.tf_best)) {
+    progressPatch.tf_best = Math.max(Number(set.progress?.tf_best) || 0, Math.min(tfLen, Math.max(0, body.tf_best)));
   }
   if (Object.keys(progressPatch).length) patch.progress = mergeProgress(set, progressPatch);
 
@@ -1654,9 +1671,9 @@ async function tryReferenceLibrary(args) {
 }
 
 /* ── Masukan kualitas (👍/👎 + laporan kesalahan) ── */
-const FEEDBACK_KINDS = ['summary', 'mindmap', 'flashcards', 'quiz', 'glossary', 'essays', 'grade', 'irab', 'tasykil', 'tutor', 'syafawi'];
+const FEEDBACK_KINDS = ['summary', 'mindmap', 'flashcards', 'quiz', 'tf', 'glossary', 'essays', 'grade', 'irab', 'tasykil', 'tutor', 'syafawi'];
 const FEEDBACK_TASK = {
-  summary: 'default', mindmap: 'default', flashcards: 'study', quiz: 'study', glossary: 'study', essays: 'default',
+  summary: 'default', mindmap: 'default', flashcards: 'study', quiz: 'study', tf: 'study', glossary: 'study', essays: 'default',
   irab: 'arabic', tasykil: 'arabic', grade: 'grade', tutor: 'chat', syafawi: 'chat',
 };
 const FEEDBACK_CATEGORIES = ['salah_fakta', 'salah_arab', 'salah_harakat', 'tidak_sesuai_materi', 'kurang_jelas', 'terpotong', 'lainnya'];

@@ -5,6 +5,7 @@ export const AI_PROGRESS = {
   flashcards: { eta: 30, stages: ['Membaca materimu', 'Memilih istilah penting', 'Menyusun kartu'] },
   glossary:   { eta: 30, stages: ['Membaca materimu', 'Mengumpulkan istilah', 'Menulis maknanya'] },
   quiz:       { eta: 35, stages: ['Membaca materimu', 'Menyusun soal', 'Memeriksa kunci jawaban'] },
+  tf:         { eta: 40, stages: ['Membaca materimu', 'Menyusun pernyataan', 'Menulis tashwib & memeriksa kunci'] },
   essays:     { eta: 40, stages: ['Membaca materimu', 'Menyusun soal tahriri', 'Menulis jawaban rujukan'] },
   grade:      { eta: 25, stages: ['Membaca jawabanmu', 'Mencocokkan dengan materi', 'Menulis penilaian'] },
   irab:       { eta: 30, stages: ['Membaca teks', "Menganalisis 'amil dan kedudukan kata", "Menulis i'rab"] },

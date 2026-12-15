@@ -600,6 +600,8 @@ const SUB_TABS = {
   hafalkan: [{ id: 'cards', label: 'Flashcard', icon: 'layers', C: 'FlashcardTab' },
              { id: 'glossary', label: 'Mufradat', icon: 'type', C: 'GlossaryTab' }],
   uji:      [{ id: 'quiz', label: 'Kuis', icon: 'target', C: 'QuizTab' },
+             // Benar/salah gaya imtihan tahriri Al-Azhar (ضع علامة ✓ أو ✗ مع تصويب الخطأ).
+             { id: 'tf', label: 'Benar/Salah', icon: 'check', C: 'TrueFalseTab' },
              { id: 'essay', label: 'Latihan Tahriri', icon: 'pen', C: 'EssayTab', pro: true },
              // Pola Soal × materi: topik yang sering keluar di imtihan dicocokkan dengan materi ini (pages/pola-soal.jsx).
              { id: 'pola', label: 'Pola Soal', icon: 'chart', C: 'PolaMateriTab', pro: true },

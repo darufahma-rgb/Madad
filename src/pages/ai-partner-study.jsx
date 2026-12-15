@@ -14,7 +14,7 @@ import { downloadMindmapJpg } from '../mindmap-export.js';
 /* Talqeeh — AI Partner: tab-tab belajar di halaman materi */
 
 const BOX_INTERVAL_DAYS = { 1: 0, 2: 1, 3: 3, 4: 7, 5: 14 };
-const TRIAL_KINDS = ['summary', 'flashcards', 'quiz', 'glossary'];
+const TRIAL_KINDS = ['summary', 'flashcards', 'quiz', 'tf', 'glossary'];
 
 const hasValue = (v) => Array.isArray(v) ? v.length > 0 : !!v;
 
@@ -51,7 +51,7 @@ const useGenerate = (set, setSet, kind, field) => {
     setSet(s => ({
       ...s,
       [field]: data.data,
-      progress: { ...(s.progress || {}), [kind]: true, models: { ...(s.progress?.models || {}), ...(data.model ? { [kind]: data.model } : {}) }, ...(kind === 'summary' ? summaryStageOf(data) : {}), ...(kind === 'quiz' ? { quiz_wrong: [] } : {}) },
+      progress: { ...(s.progress || {}), [kind]: true, models: { ...(s.progress?.models || {}), ...(data.model ? { [kind]: data.model } : {}) }, ...(kind === 'summary' ? summaryStageOf(data) : {}), ...(kind === 'quiz' ? { quiz_wrong: [] } : {}), ...(kind === 'tf' ? { tf_quiz: data.data, tf_wrong: [], tf_best: null } : {}) },
       ...(kind === 'quiz' ? { quiz_best_score: null } : {}),
       ...(kind === 'essays' ? { essay_attempts: [] } : {}),
       ...(kind === 'summary' ? { summary_lang: data.lang } : {}),
@@ -1821,6 +1821,204 @@ const QuizTab = ({ set, setSet, access, askTutor }) => {
   );
 };
 
+/* ── 3a'. Benar/salah (صواب وخطأ) ──
+   Format imtihan tahriri Al-Azhar: "ضع علامة (✓) أمام العبارة الصحيحة وعلامة (✗) أمام العبارة الخطأ مع تصويب الخطأ".
+   Soalnya disimpan di progress.tf_quiz (api/ai-partner.js, kind 'tf'). Untuk pernyataan yang salah, tashwib-nya
+   disembunyikan dulu supaya pelajar mencoba membetulkannya sendiri seperti di kertas ujian. */
+const TF_INSTRUCTION = 'ضَعْ عَلَامَةَ (✓) أَمَامَ الْعِبَارَةِ الصَّحِيحَةِ، وَعَلَامَةَ (✗) أَمَامَ الْعِبَارَةِ الْخَطَأِ مَعَ تَصْوِيبِ الْخَطَأِ';
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const arNum = (n) => String(n).replace(/\d/g, d => AR_DIGITS[d]);
+const tfMark = (v) => (v ? '✓' : '✗');
+const tfAskText = (t, picked) => `Aku latihan soal benar/salah (صواب وخطأ) dari materi ini.\nPernyataan: ${t.statement}\n${picked !== null ? `Jawabanku: ${picked ? 'benar (✓)' : 'salah (✗)'}\n` : ''}Kunci: ${t.answer ? 'benar (✓)' : 'salah (✗)'}${t.tashwib ? `\nTashwib: ${t.tashwib}` : ''}\n\n${picked !== null && picked !== t.answer ? 'Jelaskan kenapa jawabanku keliru' : 'Jelaskan lebih dalam'}, berdasarkan materi. Lalu beri aku satu pernyataan benar/salah lain tentang konsep yang sama untuk mengecek pemahamanku.`;
+
+const TfStatement = ({ n, text, mark }) => (
+  <p className="text-ink leading-loose" dir="rtl" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 20 }}>
+    <span className="text-gold-300 font-semibold">{arNum(n)}- </span>{text}{' '}
+    <span className={`inline-block min-w-[2.2em] text-center font-sans ${mark == null ? 'text-ink-soft' : ''}`} style={{ fontSize: 17 }}>( {mark ?? '\u00a0\u00a0'} )</span>
+  </p>
+);
+
+const TrueFalseTab = ({ set, setSet, access, askTutor }) => {
+  const { busy, generate, upgrade } = useGenerate(set, setSet, 'tf', 'tf_quiz');
+  const items = set.tf_quiz || set.progress?.tf_quiz || [];
+  const all = () => items.map((_, i) => i);
+  const [order, setOrder]   = useState(all);
+  const [idx, setIdx]       = useState(0);
+  const [picked, setPicked] = useState(null);     // true = ✓, false = ✗
+  const [showFix, setShowFix] = useState(false);
+  const [showArti, setShowArti] = useState(false);
+  const [score, setScore]   = useState(0);
+  const [wrong, setWrong]   = useState([]);       // [{ i, picked }]
+  const actionsRef = useRef(null);
+  const savedWrong = [...new Set(set.progress?.tf_wrong || [])].filter(i => Number.isInteger(i) && items[i]);
+  const reviewingSaved = savedWrong.length === order.length && savedWrong.every((v, k) => order[k] === v);
+  const reset = (list = all()) => { setOrder(list); setIdx(0); setPicked(null); setShowFix(false); setShowArti(false); setScore(0); setWrong([]); };
+  useEffect(() => { reset(); }, [set.id, items.length, items[0]?.statement]);
+  useEffect(() => {
+    if (picked !== null) setTimeout(() => actionsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
+  }, [picked]);
+
+  if (upgrade) return <UpgradeCard message={upgrade}/>;
+  if (items.length === 0 || busy) {
+    if (!busy && !canGenerate(access, 'tf', set)) return <UpgradeCard/>;
+    return (
+      <GeneratePanel icon="check" kind="tf" title="Soal benar/salah" busy={busy} onGenerate={() => generate()} eta="20–45 detik"
+        desc="10 pernyataan gaya imtihan tahriri Al-Azhar: tandai ✓ atau ✗, lalu betulkan yang salah (تصويب الخطأ). Pengecohnya dibuat seperti di kertas ujian: hukum dibalik, pendapat ditukar, jumlah diubah."
+        cta="Buat soal benar/salah"/>
+    );
+  }
+
+  const fullRun = order.length === items.length;
+  const finished = idx >= order.length;
+  const ti = order[idx];
+  const pick = (v) => {
+    if (picked !== null) return;
+    setPicked(v);
+    if (v === items[ti].answer) setScore(s => s + 1);
+    else setWrong(w => [...w, { i: ti, picked: v }]);
+  };
+  const next = () => {
+    const nextIdx = idx + 1;
+    setIdx(nextIdx); setPicked(null); setShowFix(false); setShowArti(false);
+    if (nextIdx >= order.length) {
+      window.markMethod?.('retrieval-practice');
+      const wrongNow = wrong.map(w => w.i);
+      const prevWrong = Array.isArray(set.progress?.tf_wrong) ? set.progress.tf_wrong : [];
+      const tf_wrong = fullRun ? wrongNow : prevWrong.filter(i => !order.includes(i) || wrongNow.includes(i));
+      aiCall('save-progress', { set_id: set.id, tf_wrong, ...(fullRun ? { tf_best: score } : {}) });
+      setSet(s => ({ ...s, progress: { ...(s.progress || {}), tf_wrong, ...(fullRun ? { tf_best: Math.max(Number(s.progress?.tf_best) || 0, score) } : {}) } }));
+    }
+  };
+
+  if (finished) {
+    const pct = Math.round((score / order.length) * 100);
+    const best = set.progress?.tf_best;
+    return (
+      <div className="space-y-4">
+        <div className="card-glass p-8 text-center">
+          <div className="text-4xl mb-2">{pct >= 80 ? '🏆' : pct >= 60 ? '👍' : '💪'}</div>
+          <div className="font-display text-5xl font-semibold text-ink mb-2">{score}/{order.length}</div>
+          <p className="text-ink-muted text-sm mb-1">
+            {!fullRun ? (wrong.length ? 'Masih ada yang terlewat. Baca tashwib-nya di bawah.' : 'Semua yang tadi salah sekarang benar. Mantap!')
+              : pct >= 80 ? 'Mumtaz! Rincian materimu sudah kuat.' : pct >= 60 ? 'Jayyid. Ulangi pernyataan yang salah.' : 'Soal benar/salah menguji rincian. Baca lagi ringkasannya, lalu coba ulang.'}
+          </p>
+          {fullRun && best != null && <p className="text-emerald-300 text-xs">Skor terbaik: {best}</p>}
+          <div className="flex gap-2 justify-center flex-wrap mt-5">
+            {wrong.length > 0 && <button onClick={() => reset(wrong.map(w => w.i))} className="btn btn-primary text-sm px-5 py-2">Ulangi yang salah ({wrong.length})</button>}
+            <button onClick={() => reset()} className={`btn ${wrong.length ? 'btn-ghost' : 'btn-primary'} text-sm px-5 py-2`}>Ulangi semua</button>
+            {access.tier === 'pro' && <button onClick={() => generate()} disabled={busy} className="btn btn-ghost text-sm px-5 py-2">Buat soal baru</button>}
+          </div>
+        </div>
+        {wrong.length > 0 && (
+          <div className="card-glass p-5 md:p-6" data-tf-review>
+            <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
+              <h3 className="font-display text-lg font-semibold text-ink">Tinjau yang salah</h3>
+              <AskTutorButton askTutor={askTutor} label="Bahas semua dengan tutor"
+                text={`Di latihan benar/salah materi ini aku keliru ${wrong.length} pernyataan:\n\n${wrong.map((w, n) => { const t = items[w.i]; return `${n + 1}. ${t.statement}\n   Jawabanku: ${tfMark(w.picked)} · Kunci: ${tfMark(t.answer)}${t.tashwib ? `\n   Tashwib: ${t.tashwib}` : ''}`; }).join('\n\n')}\n\nBantu aku memahami rincian di balik pernyataan-pernyataan ini satu per satu. Cek pemahamanku setelah tiap poin.`}/>
+            </div>
+            <div className="space-y-4">
+              {wrong.map((w, n) => {
+                const t = items[w.i];
+                return (
+                  <div key={n} className="rounded-xl border border-white/8 bg-white/3 p-4">
+                    <TfStatement n={w.i + 1} text={t.statement} mark={tfMark(t.answer)}/>
+                    <div className="text-sm mt-2 text-rose-300">Jawabanmu: {tfMark(w.picked)} · Kunci: {tfMark(t.answer)}</div>
+                    {t.tashwib && (
+                      <div className="mt-2 rounded-lg border border-emerald-500/25 bg-emerald-500/8 px-3 py-2">
+                        <div className="text-[11px] uppercase tracking-wider text-emerald-300 mb-1">Tashwib · تصويب الخطأ</div>
+                        <p dir="rtl" className="text-emerald-100 leading-loose" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 18 }}>{t.tashwib}</p>
+                      </div>
+                    )}
+                    {t.explanation && <p className="text-sm text-ink-muted leading-relaxed mt-3"><span className="text-gold-400 font-semibold">Pembahasan: </span><AiInline text={t.explanation}/></p>}
+                    <SourceLine source={t.source} set={set}/>
+                    <AskTutorButton askTutor={askTutor} label="Masih bingung? Tanya tutor" text={tfAskText(t, w.picked)}/>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const t = items[ti];
+  const right = picked !== null && picked === t.answer;
+  return (
+    <div className="card-glass p-5 md:p-8" data-tf>
+      {idx === 0 && picked === null && savedWrong.length > 0 && !reviewingSaved && (
+        <button className="btn btn-ghost text-sm mb-4" onClick={() => reset(savedWrong)}>Ulangi kesalahan dari sesi lalu ({savedWrong.length})</button>
+      )}
+      <div className="flex items-center gap-3 mb-4">
+        <div className="flex-1 h-1.5 rounded-full bg-white/8 overflow-hidden">
+          <div className="h-full bg-emerald-400 transition-all" style={{ width: `${(idx / order.length) * 100}%` }}/>
+        </div>
+        <span className="text-[11px] text-ink-soft">{!fullRun && 'Ulang yang salah · '}{idx + 1}/{order.length}</span>
+      </div>
+      <p className="text-xs text-gold-300/90 mb-3 pb-3 border-b border-white/8 leading-relaxed" dir="rtl" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 15 }}>{TF_INSTRUCTION}:</p>
+      <TfStatement n={ti + 1} text={t.statement} mark={picked === null ? null : tfMark(picked)}/>
+      {t.arti && (
+        <button onClick={() => setShowArti(v => !v)} className="text-[11px] text-ink-soft hover:text-ink mt-1">{showArti ? 'Sembunyikan terjemah' : 'Lihat terjemah'}</button>
+      )}
+      {showArti && <p className="text-sm text-ink-muted mt-1 leading-relaxed">{t.arti}</p>}
+      <div className="grid grid-cols-2 gap-2.5 mt-5">
+        {[true, false].map(v => {
+          const state = picked === null ? 'idle' : v === t.answer ? 'correct' : picked === v ? 'wrong' : 'dim';
+          const style = {
+            idle:    'border-white/10 hover:border-emerald-500/40 bg-white/3',
+            correct: 'border-emerald-500/60 bg-emerald-500/15 text-emerald-100',
+            wrong:   'border-rose-500/60 bg-rose-500/10 text-rose-200',
+            dim:     'border-white/5 opacity-60',
+          }[state];
+          return (
+            <button key={String(v)} onClick={() => pick(v)} disabled={picked !== null} data-tf-pick={v ? 'benar' : 'salah'}
+              className={`px-4 py-3.5 rounded-xl border text-ink transition flex flex-col items-center gap-0.5 ${style}`}>
+              <span className="text-2xl leading-none">{tfMark(v)}</span>
+              <span className="text-sm font-semibold">{v ? 'Benar' : 'Salah'}</span>
+              <span className="text-xs opacity-75" style={{ fontFamily: '"Noto Naskh Arabic", serif' }}>{v ? 'صواب' : 'خطأ'}</span>
+            </button>
+          );
+        })}
+      </div>
+      {picked !== null && (
+        <>
+          <div className={`mt-5 text-sm font-semibold ${right ? 'text-emerald-300' : 'text-rose-300'}`}>
+            {right ? 'Tepat!' : 'Belum tepat.'} Pernyataan ini {t.answer ? 'BENAR (✓)' : 'SALAH (✗)'}.
+          </div>
+          {!t.answer && t.tashwib && (
+            showFix ? (
+              <div className="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/8 p-4" data-tf-tashwib>
+                <div className="text-[11px] uppercase tracking-wider text-emerald-300 mb-1.5">Tashwib · تصويب الخطأ</div>
+                <p dir="rtl" className="text-emerald-50 leading-loose" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 19 }}>{t.tashwib}</p>
+              </div>
+            ) : (
+              <div className="mt-3 rounded-xl border border-dashed border-white/15 p-4 text-sm text-ink-muted">
+                Di imtihan, pernyataan yang salah harus dibetulkan. Coba betulkan dulu di kepalamu atau di kertas, lalu cocokkan.
+                <button onClick={() => setShowFix(true)} className="btn btn-ghost text-xs px-3 py-1.5 mt-2.5 block" data-tf-show-fix>Lihat tashwib</button>
+              </div>
+            )
+          )}
+          {t.explanation && (
+            <div className="mt-4 p-4 rounded-xl bg-white/4 border border-white/8 text-sm text-ink-muted leading-relaxed">
+              <span className="text-gold-400 font-semibold">Pembahasan: </span><AiInline text={t.explanation}/>
+            </div>
+          )}
+          <SourceLine source={t.source} set={set}/>
+          {!right && <div className="mt-3"><AskTutorButton askTutor={askTutor} label="Kenapa salah? Tanya tutor" text={tfAskText(t, picked)}/></div>}
+          <div ref={actionsRef} className="flex items-center justify-between gap-3 mt-5 flex-wrap"
+            style={{ scrollMarginBottom: 'calc(var(--tabbar-height, 0px) + 16px)' }}>
+            <FeedbackBar setId={set.id} kind="tf" model={set.progress?.models?.tf} label="Pernyataan & kunci ini benar?"
+              content={`${t.statement}\nKunci: ${tfMark(t.answer)}${t.tashwib ? `\nTashwib: ${t.tashwib}` : ''}\n${t.explanation || ''}`}/>
+            <button onClick={next} className="btn btn-primary text-sm px-5 py-2">
+              {idx + 1 >= order.length ? 'Lihat skor' : 'Lanjut'} <Icon name="arrowRight" className="w-4 h-4"/>
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
 /* ── 3b. Latihan tahriri ── */
 
 const ScoreBadge = ({ skor }) => {
@@ -2614,7 +2812,7 @@ export const BattleTab = ({ set }) => {
 };
 
 Object.assign(window, {
-  MasteryCard, SummaryTab, MindmapTab, MaterialTab, FlashcardTab, GlossaryTab, QuizTab, EssayTab, TutorTab,
+  MasteryCard, SummaryTab, MindmapTab, MaterialTab, FlashcardTab, GlossaryTab, QuizTab, TrueFalseTab, EssayTab, TutorTab,
   BattleTab, BattleStudyBanner, launchBattleFromSet, SelfTestNudge,
   // Dipakai juga oleh talkhisan kuliah di halaman Live Caption.
   SummaryView, LangPicker, LiveWritingNote, MissingTranslationNote, IrabPicker,
