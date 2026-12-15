@@ -1786,6 +1786,64 @@ const BankSoalPreview = ({ onOpenLogin }) => {
   );
 };
 
+/* ── Bank Talkhis ─────────────────────────────────────────────── */
+// Kartu talkhis diambil dari daftar terbit (cache 60 detik di server), jadi talkhis baru muncul sendiri.
+const TK_FAKULTAS = { ushuluddin: 'Ushuluddin', syariah: 'Syariah', lughah: "Lughah 'Arabiyah", dirasat: 'Dirasat Islamiyah', dakwah: 'Dakwah', umum: 'Umum' };
+const tkRb = (n) => (n % 1000 === 0 ? `Rp${n / 1000}rb` : `Rp${Math.round(n).toLocaleString('id-ID')}`);
+const BankTalkhisPreview = () => {
+  const [items, setItems] = React.useState(null);
+  React.useEffect(() => {
+    fetch('/api/login?action=talkhis-bank', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'list' }) })
+      .then(r => r.json()).then(d => setItems(d.ok ? d.items || [] : [])).catch(() => setItems([]));
+  }, []);
+  if (items && !items.length) return null;
+  const shown = (items || []).slice(0, 4);
+  return (
+    <section className="section pt-0" data-landing-bank-talkhis>
+      <div className="container-x" style={{ maxWidth: 960 }}>
+        <Reveal className="mb-8 text-center">
+          <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-4 inline-flex items-center gap-2">
+            <span className="w-6 h-px bg-gold-500/70"/>BANK TALKHIS<span className="w-6 h-px bg-gold-500/70"/>
+          </div>
+          <h2 className="font-display text-4xl md:text-5xl font-semibold text-ink leading-[1.1] mb-4">
+            Talkhis muqarrar,<br/>siap dihafal sebelum imtihan
+          </h2>
+          <p className="text-ink-muted text-base max-w-xl mx-auto">
+            Ringkasan muqarrar Al-Azhar per maddah, lengkap dengan prediksi soal, versi bagan, dan PDF untuk dicetak.
+            Lihat isinya dulu gratis sebelum membeli.
+          </p>
+        </Reveal>
+        <Reveal>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {!items && [0, 1, 2, 3].map(i => <div key={i} className="h-32 rounded-2xl bg-white/[0.03] border border-white/5 animate-pulse"/>)}
+            {shown.map(x => (
+              <button key={x.slug} onClick={() => navigate(`/bank-talkhis/${x.slug}`)}
+                className="text-left rounded-2xl border border-white/10 bg-white/[0.02] hover:border-emerald-400/40 hover:bg-white/[0.04] p-5 transition">
+                <div className="text-[11px] uppercase tracking-wider text-ink-soft">
+                  {[TK_FAKULTAS[x.fakultas] || 'Umum', x.tingkat ? `Tingkat ${x.tingkat}` : ''].filter(Boolean).join(' · ')}
+                </div>
+                <div className="font-display text-lg font-semibold text-ink mt-1 leading-snug">{x.maddah}</div>
+                <div className="flex items-center justify-between mt-4 text-xs gap-2">
+                  <span className="text-emerald-300 font-semibold">{x.topics} pembahasan · pratinjau gratis</span>
+                  <span className="text-ink-soft whitespace-nowrap">
+                    {x.price > 0 ? <><b className="text-gold-300 font-semibold">{tkRb(x.price)}</b> · member Rp5rb</> : 'Gratis'}
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+          <div className="mt-5 flex flex-col sm:flex-row items-center justify-center gap-3 text-sm">
+            <button onClick={() => navigate('/bank-talkhis')} className="btn btn-gold px-5 py-2.5 justify-center">
+              Lihat Bank Talkhis{items && items.length > 4 ? ` (${items.length} talkhis)` : ''} →
+            </button>
+            <span className="text-ink-muted">Member Paket Imtihan cuma Rp5rb per talkhis</span>
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+};
+
 /* ── Founder teaser ───────────────────────────────────────────── */
 // Section terakhir di landing: ruang bawah ekstra supaya tidak tertutup bottom nav di HP.
 const FounderTeaser = () => (
@@ -1992,6 +2050,7 @@ const LandingPage = ({ onOpenLogin, onOpenJoin }) => (
     <SampleMaddahSection/>
     <BankSoalPreview onOpenLogin={onOpenLogin}/>
     <SubmitSoalBanner/>
+    <BankTalkhisPreview/>
     <AllMaddahPreview/>
     <TestimoniSection/>
     <PricingAndCTA onOpenLogin={onOpenLogin} onOpenJoin={onOpenJoin}/>
