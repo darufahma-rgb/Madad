@@ -27,6 +27,22 @@ import { validateAffiliateProgram, readAffiliateProgram, slugAllowed, cleanSlug,
 const AFFILIATE_STATUSES = ['pending', 'approved', 'rejected', 'suspended'];
 const AFFILIATE_MIGRATION_ERROR = 'Program Mitra belum siap. Jalankan migrations/mitra.sql di Supabase SQL Editor.';
 
+/* Supabase memotong satu permintaan di 1000 baris (max-rows), berapa pun limit yang diminta.
+   sbAll mengambil per halaman 1000 baris sampai habis. `order` harus unik (mis. diakhiri kolom kunci)
+   supaya tidak ada baris yang terlewat/ganda antarhalaman. Gagal di halaman pertama → status error diteruskan. */
+const PAGE = 1000;
+const sbAll = async (supabaseUrl, serviceKey, path, order, max = 50000) => {
+  const rows = [];
+  for (let offset = 0; offset < max; offset += PAGE) {
+    const sep = path.includes('?') ? '&' : '?';
+    const r = await sbRequest(supabaseUrl, serviceKey, 'GET', `${path}${sep}order=${order}&limit=${PAGE}&offset=${offset}`, null);
+    if (r.status >= 400 || !Array.isArray(r.data)) return offset ? { status: 200, data: rows, partial: true } : r;
+    rows.push(...r.data);
+    if (r.data.length < PAGE) break;
+  }
+  return { status: 200, data: rows };
+};
+
 const sbRequest = (supabaseUrl, serviceKey, method, path, body, prefer = 'return=representation') => {
   const url = new URL(`${supabaseUrl}/rest/v1/${path}`);
   return new Promise((resolve, reject) => {
@@ -285,7 +301,7 @@ export default async function handler(req, res) {
     let result;
 
     if (action === 'list') {
-      result = await sbRequest(supabaseUrl, serviceKey, 'GET', 'members?order=created_at.desc&limit=1000', null);
+      result = await sbAll(supabaseUrl, serviceKey, 'members', 'created_at.desc,code.asc');
     } else if (action === 'add') {
       result = await sbRequest(supabaseUrl, serviceKey, 'POST', 'members', row);
     } else if (action === 'update') {
@@ -304,9 +320,9 @@ export default async function handler(req, res) {
       if (del.error) { res.status(del.status).json({ ok: false, error: del.error }); return; }
       result = { status: 200, data: del.data };
     } else if (action === 'aggregate-profiles') {
-      result = await sbRequest(supabaseUrl, serviceKey, 'GET', 'user_profiles?select=member_code,profile&limit=1000', null);
+      result = await sbAll(supabaseUrl, serviceKey, 'user_profiles?select=member_code,profile', 'member_code.asc');
     } else if (action === 'aggregate-activity') {
-      result = await sbRequest(supabaseUrl, serviceKey, 'GET', 'user_maddah_activity?select=*&limit=1000', null);
+      result = await sbAll(supabaseUrl, serviceKey, 'user_maddah_activity?select=*', 'member_code.asc,maddah_id.asc');
     } else if (action === 'generate-pin') {
       if (!code) { res.status(400).json({ ok: false, error: 'Kode member wajib' }); return; }
       const expiresAt = new Date(Date.now() + PIN_TTL_DAYS * 86400000).toISOString();
@@ -431,17 +447,17 @@ export default async function handler(req, res) {
       result = { status: 200, data: await buildAdminAnalytics(Number(days)) };
     } else if (action === 'partner-report') {
       // Penjualan lunas per tautan kerja sama. Kolom partner_slug belum ada → jalankan migrations/partner_links.sql.
-      const sold = await sbRequest(supabaseUrl, serviceKey, 'GET', 'payment_checkouts?partner_slug=not.is.null&status=eq.paid&select=partner_slug,amount&limit=5000');
+      const sold = await sbAll(supabaseUrl, serviceKey, 'payment_checkouts?partner_slug=not.is.null&status=eq.paid&select=partner_slug,amount', 'id.asc');
       if (sold.status >= 400) { res.status(400).json({ ok: false, error: 'Laporan belum tersedia. Jalankan migrations/partner_links.sql di Supabase.' }); return; }
       const links = await readPartnerLinks();
-      const trials = await sbRequest(supabaseUrl, serviceKey, 'GET', `ai_subscriptions?product_id=eq.${CLASS_TRIAL_PRODUCT}&select=last_event&limit=5000`);
+      const trials = await sbAll(supabaseUrl, serviceKey, `ai_subscriptions?product_id=eq.${CLASS_TRIAL_PRODUCT}&select=last_event`, 'id.asc');
       const trialCount = {};
       for (const row of Array.isArray(trials.data) ? trials.data : []) {
         const slug = String(row.last_event || '').replace('kelas.trial:', '');
         trialCount[slug] = (trialCount[slug] || 0) + 1;
       }
       // Akun yang ditandai ke tiap kekeluargaan. Kolom belum ada → jumlahnya 0, laporan penjualan tetap tampil.
-      const tagged = await sbRequest(supabaseUrl, serviceKey, 'GET', 'members?partner_slug=not.is.null&select=partner_slug&limit=5000');
+      const tagged = await sbAll(supabaseUrl, serviceKey, 'members?partner_slug=not.is.null&select=partner_slug', 'code.asc');
       const accountCount = {};
       for (const row of tagged.status < 400 && Array.isArray(tagged.data) ? tagged.data : []) {
         accountCount[row.partner_slug] = (accountCount[row.partner_slug] || 0) + 1;
@@ -465,8 +481,8 @@ export default async function handler(req, res) {
       if (list.status === 400) list = await sbRequest(supabaseUrl, serviceKey, 'GET', `affiliates?select=${AFFILIATE_FIELDS_BASE}&order=created_at.desc&limit=1000`);
       if (list.status >= 400) { res.status(400).json({ ok: false, error: AFFILIATE_MIGRATION_ERROR }); return; }
       const [tagged, sold, program, base] = await Promise.all([
-        sbRequest(supabaseUrl, serviceKey, 'GET', 'members?affiliate_slug=not.is.null&select=affiliate_slug&limit=10000'),
-        sbRequest(supabaseUrl, serviceKey, 'GET', 'payment_checkouts?affiliate_slug=not.is.null&status=eq.paid&select=affiliate_slug,amount,affiliate_commission,affiliate_paid_at,paid_at&order=paid_at.desc&limit=10000'),
+        sbAll(supabaseUrl, serviceKey, 'members?affiliate_slug=not.is.null&select=affiliate_slug', 'code.asc'),
+        sbAll(supabaseUrl, serviceKey, 'payment_checkouts?affiliate_slug=not.is.null&status=eq.paid&select=affiliate_slug,amount,affiliate_commission,affiliate_paid_at,paid_at', 'paid_at.desc,id.asc'),
         readAffiliateProgram(),
         imtihanPrice().catch(() => 199000),
       ]);
