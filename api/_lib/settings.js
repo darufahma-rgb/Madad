@@ -13,15 +13,23 @@ export const ADMIN_SETTING_KEYS = [
 // aiPriceLabel tidak diambil dari sini lagi — /api/config membentuknya dari aiPriceMonthly.
 export const PUBLIC_SETTING_KEYS = ['whatsapp', 'aiPriceMonthly'];
 
-export const readSettings = async (keys) => {
+// strict: gagal membaca (jaringan / status bukan 2xx) melempar error, supaya pemanggil bisa membedakan
+// "setting belum diisi" dari "Supabase sedang tidak terjangkau".
+export const readSettings = async (keys, { strict = false } = {}) => {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return {};
-  const r = await fetch(
-    `${url}/rest/v1/app_settings?select=key,value&key=in.(${keys.join(',')})`,
-    { headers: { apikey: key, Authorization: `Bearer ${key}` } }
-  );
-  if (!r.ok) return {};
+  let r;
+  try {
+    r = await fetch(
+      `${url}/rest/v1/app_settings?select=key,value&key=in.(${keys.join(',')})`,
+      { headers: { apikey: key, Authorization: `Bearer ${key}` } }
+    );
+  } catch (err) {
+    if (strict) throw err;
+    return {};
+  }
+  if (!r.ok) { if (strict) throw new Error(`app_settings ${r.status}`); return {}; }
   const rows = await r.json();
   return Object.fromEntries((Array.isArray(rows) ? rows : []).map(row => [row.key, row.value]));
 };

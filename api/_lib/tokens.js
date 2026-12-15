@@ -155,10 +155,20 @@ export const saleMargin = ({ price, tokens, fee = 0 }, cfg = DEFAULT_TOKENS) => 
 
 let cache = { at: 0, cfg: null, start: null };
 const CACHE_MS = 60 * 1000;
+/* Kalau Supabase sesaat tidak terjangkau, jangan anggap model token mati: dulu bacaan gagal disimpan 60 detik sebagai
+   "belum berlaku", sehingga tagihan yang dibuat di jendela itu berjudul paket lama (mis. Paket Imtihan "AI Partner 60 hari",
+   15 Des 2026) tanpa token terkunci. Sekarang bacaan gagal dicoba sekali lagi; kalau tetap gagal, setting terakhir yang
+   berhasil dibaca dipakai dan tidak disimpan ke cache, jadi panggilan berikutnya membaca ulang. */
+const READ_RETRY_MS = 300;
 const load = async () => {
   if (cache.cfg && Date.now() - cache.at < CACHE_MS) return cache;
-  let s = {};
-  try { s = await readSettings(['aiTokens', 'aiTokensStart']); } catch {}
+  const keys = ['aiTokens', 'aiTokensStart'];
+  let s = null;
+  for (let i = 0; i < 2 && !s; i++) {
+    if (i) await new Promise(r => setTimeout(r, READ_RETRY_MS));
+    try { s = await readSettings(keys, { strict: true }); } catch {}
+  }
+  if (!s) return cache.cfg ? cache : { at: 0, cfg: parseTokenConfig(null), start: cache.start };
   const t = Date.parse(s.aiTokensStart || '');
   cache = { at: Date.now(), cfg: parseTokenConfig(s.aiTokens), start: Number.isFinite(t) ? t : null };
   return cache;
