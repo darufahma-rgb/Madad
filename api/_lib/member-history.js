@@ -7,7 +7,7 @@ import { WELCOME_OFFER } from './offer.js';
 
 export const PLAN_LABELS = {
   library: 'Library', library_ai: 'Library + AI Partner', ai: 'AI Partner', imtihan: 'Paket Imtihan', rombongan: 'Paket Rombongan',
-  talkhis_1: 'Talkhis 1 muqarrar', talkhis_3: 'Talkhis 3 muqarrar', token: 'Paket Token',
+  talkhis_1: 'Talkhis 1 muqarrar', talkhis_3: 'Talkhis 3 muqarrar', token: 'Paket Token', talkhis_bank: 'Beli talkhis (Bank Talkhis)',
 };
 // Paket yang boleh dicatat sebagai penjualan manual (harus ada di daftar plan tabel payment_checkouts).
 export const MANUAL_PLANS = ['imtihan', 'library', 'library_ai', 'ai', 'token'];

@@ -1,12 +1,23 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { talkhisHtml, talkhisDocHtml } from '../talkhis-doc.js';
 /* Talqeeh — Bank Talkhis (#/bank-talkhis, #/bank-talkhis/<kode>).
-   Talkhis muqarrar yang diterbitkan admin. Pengunjung membaca daftar isi + pembahasan pertama; isi lengkap & PDF
-   untuk akun yang sudah masuk (akun gratis pun boleh). Server: api/login.js action talkhis-bank. */
+   Talkhis muqarrar yang diterbitkan admin. Semua orang membaca daftar isi + pembahasan pertama. Isi lengkap & PDF:
+   member berbayar (Paket Imtihan, paket token, Library), akun yang membeli talkhis itu (Rp20rb, lewat Mayar), atau
+   semua akun yang masuk kalau talkhisnya gratis. Server: api/login.js action talkhis-bank & checkout (plan 'talkhis_bank'). */
 
 const FAKULTAS_LABEL = { ushuluddin: 'Ushuluddin', syariah: 'Syariah', lughah: "Lughah 'Arabiyah", dirasat: 'Dirasat Islamiyah', dakwah: 'Dakwah', umum: 'Umum' };
 const FASHL_LABEL = { awwal: 'Fashl Awwal', tsani: 'Fashl Tsani' };
 const tingkatLabel = (t) => (t ? `Tingkat ${t}` : '');
+const rupiah = (n) => `Rp${Math.round(Number(n) || 0).toLocaleString('id-ID')}`;
+const rbLabel = (n) => (n % 1000 === 0 ? `Rp${n / 1000}rb` : rupiah(n));
+const BUY_ERRORS = {
+  already_owned: 'Talkhis ini sudah terbuka untuk akunmu. Muat ulang halaman.',
+  talkhis_not_found: 'Talkhis ini sudah ditarik atau tidak dijual lagi.',
+  talkhis_not_ready: 'Pembelian talkhis belum dibuka. Hubungi admin lewat WhatsApp.',
+  payments_disabled: 'Pembayaran online belum dibuka. Hubungi admin lewat WhatsApp.',
+  rate_limited: 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.',
+  network: 'Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.',
+};
 const metaLine = (x) => [FAKULTAS_LABEL[x.fakultas] || 'Umum', tingkatLabel(x.tingkat), FASHL_LABEL[x.fashl], x.tahun].filter(Boolean).join(' · ');
 
 const callBank = async (body) => {
@@ -20,7 +31,7 @@ const PDF_PROMO = `<div style="break-before:page;direction:ltr;text-align:center
 <div style="font-size:24px;font-weight:700;color:#0f5f46">Mau talkhis seperti ini untuk maddah lain?</div>
 <p style="font-size:14px;color:#444;max-width:440px;margin:12px auto;text-align:center">Unggah muqarrar atau diktatmu sendiri di Talqeeh. AI menyusunkan ringkasan, talkhis, flashcard, kuis, i'rab, dan latihan syafawi dari bab yang kamu pilih.</p>
 <div style="display:inline-block;margin-top:10px;border:2px solid #0f5f46;border-radius:14px;padding:12px 22px;font-size:18px;font-weight:700;color:#0f5f46">talqeeh.id/promo</div>
-<p style="font-size:12px;color:#777;text-align:center;margin-top:14px">Talkhis lain gratis dibaca di talqeeh.id/bank-talkhis</p></div>`;
+<p style="font-size:12px;color:#777;text-align:center;margin-top:14px">Talkhis muqarrar lain ada di talqeeh.id/bank-talkhis</p></div>`;
 
 const BankTalkhisList = () => {
   const [items, setItems] = useState(null);
@@ -35,9 +46,9 @@ const BankTalkhisList = () => {
   const shown = (items || []).filter(x => (!fak || x.fakultas === fak) && (!q || `${x.title} ${x.maddah} ${x.kitab || ''}`.toLowerCase().includes(q.toLowerCase())));
   return (
     <div className="container-x py-8 md:py-12 max-w-5xl">
-      <div className="text-xs uppercase tracking-[0.2em] text-gold-300 mb-2">Gratis untuk semua akun</div>
+      <div className="text-xs uppercase tracking-[0.2em] text-gold-300 mb-2">Gratis untuk member Paket Imtihan</div>
       <h1 className="font-display text-3xl md:text-4xl font-semibold text-ink">Bank Talkhis</h1>
-      <p className="text-ink-muted mt-2 max-w-2xl">Talkhis muqarrar Al-Azhar yang sudah diperiksa, disusun per maddah. Baca di sini atau unduh PDF-nya. Tetap cocokkan dengan muqarrar-mu sebelum dihafal.</p>
+      <p className="text-ink-muted mt-2 max-w-2xl">Talkhis muqarrar Al-Azhar yang sudah diperiksa, disusun per maddah, lengkap dengan prediksi soal imtihan. Baca di sini atau unduh PDF-nya. Tetap cocokkan dengan muqarrar-mu sebelum dihafal.</p>
       <div className="flex flex-wrap gap-2 mt-6">
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Cari maddah atau kitab…" aria-label="Cari talkhis"
           className="flex-1 min-w-[200px] bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-ink focus:outline-none focus:border-emerald-400/50"/>
@@ -60,7 +71,7 @@ const BankTalkhisList = () => {
             <div className="text-sm text-ink-muted mt-0.5">{x.title}</div>
             <div className="flex items-center justify-between mt-4 text-xs">
               <span className="text-emerald-300 font-semibold">{x.topics} pembahasan{x.halaman ? <> · <bdi>{x.halaman}</bdi></> : ''}</span>
-              <span className="text-ink-soft">Baca →</span>
+              <span className="text-ink-soft">{x.price > 0 ? <b className="text-gold-300 font-semibold">{rbLabel(x.price)}</b> : 'Gratis'} · Baca →</span>
             </div>
           </button>
         ))}
@@ -77,14 +88,39 @@ const BankTalkhisRead = ({ slug }) => {
   const { session } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [reload, setReload] = useState(0);
+  const [buying, setBuying] = useState(false);
+  const [buyErr, setBuyErr] = useState('');
   useEffect(() => {
-    setData(null); setError('');
+    if (!reload) setData(null);
+    setError('');
     callBank({ op: 'get', slug }).then(d => {
       if (!d.ok) { setError(d.status === 'not_found' ? 'Talkhis ini tidak ditemukan atau sudah ditarik.' : (d.error || 'Gagal memuat.')); return; }
       setData(d);
       window.logFunnel?.('visit', d.locked ? 'bank_talkhis_preview' : 'bank_talkhis_full');
     }).catch(() => setError('Gagal memuat. Periksa koneksi.'));
-  }, [slug, session?.code]);
+  }, [slug, session?.code, reload]);
+  // Lunas (dicek pemantau tagihan global setelah kembali dari Mayar) → muat ulang supaya isi lengkap tampil.
+  useEffect(() => {
+    const onPaid = (e) => { if (e.detail?.plan === 'talkhis_bank') setReload(n => n + 1); };
+    window.addEventListener('talqeeh:checkout-paid', onPaid);
+    return () => window.removeEventListener('talqeeh:checkout-paid', onPaid);
+  }, []);
+  // Tagihan Mayar; setelah bayar, Mayar mengembalikan pembeli ke halaman ini (returnTo, src/app.jsx).
+  const buy = async () => {
+    setBuying(true);
+    setBuyErr('');
+    window.logFunnel?.('click_pay', 'bank_talkhis_buy');
+    const r = await window.createCheckout('talkhis_bank', { talkhis: slug });
+    if (!r.ok || !r.checkout?.link) {
+      setBuying(false);
+      setBuyErr(BUY_ERRORS[r.status] || 'Gagal membuat tagihan. Coba lagi sebentar, atau hubungi admin.');
+      if (r.status === 'already_owned') setReload(n => n + 1);
+      return;
+    }
+    window.savePendingCheckout?.({ ...r.checkout, at: Date.now(), returnTo: `/bank-talkhis/${slug}` });
+    window.location.href = r.checkout.link;
+  };
   const html = useMemo(() => (data?.md ? talkhisHtml(data.md) : ''), [data?.md]);
   const topics = (data?.toc || []).filter(h => h.level === 3);
   const download = () => {
@@ -109,7 +145,13 @@ const BankTalkhisRead = ({ slug }) => {
             <h1 className="font-display text-2xl md:text-3xl font-semibold text-ink mt-1 leading-tight">{data.item.maddah}</h1>
             <div className="text-ink-muted mt-1">{data.item.title}{data.item.kitab ? ` · ${data.item.kitab}` : ''}{data.item.halaman ? <> · <bdi>{data.item.halaman}</bdi></> : ''}</div>
             <div className="flex flex-wrap items-center gap-2 mt-4">
-              {!data.locked && <button onClick={download} className="btn btn-gold text-sm px-4 py-2.5" data-bank-talkhis-pdf>Unduh PDF</button>}
+              {data.access && <button onClick={download} className="btn btn-gold text-sm px-4 py-2.5" data-bank-talkhis-pdf>Unduh PDF</button>}
+              {(data.access === 'paket' || data.access === 'bought') && (
+                <span className="text-[11px] rounded-full px-2.5 py-1 text-emerald-200" style={{ background: 'rgba(62,207,142,0.12)', border: '1px solid rgba(62,207,142,0.25)' }} data-bank-talkhis-access>
+                  {data.access === 'paket' ? 'Gratis untuk member Paket' : 'Sudah kamu beli'}
+                </span>
+              )}
+              {!data.access && data.price > 0 && <span className="text-sm font-semibold text-gold-300">{rupiah(data.price)}</span>}
               <span className="text-xs text-ink-soft">{topics.length} pembahasan · disusun dengan Talqeeh, cocokkan dengan muqarrar sebelum dihafal</span>
             </div>
           </div>
@@ -123,14 +165,31 @@ const BankTalkhisRead = ({ slug }) => {
             <div className="tk-body" dir="rtl" dangerouslySetInnerHTML={{ __html: html }}/>
             {data.locked && <div className="absolute inset-x-0 bottom-0 h-32 rounded-b-2xl pointer-events-none" style={{ background: 'linear-gradient(transparent, var(--bg-0, #0c0c0c))' }}/>}
           </div>
-          {data.locked && (
-            <div className="mt-4 rounded-2xl border border-emerald-400/30 bg-emerald-500/[0.07] p-5 text-center" data-bank-talkhis-gate>
-              <div className="font-display text-xl font-semibold text-ink">Baca {topics.length - 1} pembahasan lainnya, gratis</div>
-              <p className="text-sm text-ink-muted mt-1.5 max-w-md mx-auto">Masuk dengan Google untuk membuka talkhis lengkap dan mengunduh PDF-nya. Tidak perlu bayar.</p>
-              <button onClick={join} className="btn btn-gold text-sm px-5 py-3 mt-4 justify-center">Masuk & baca lengkap</button>
+          {data.locked && data.gate === 'login' && (
+            <div className="mt-4 rounded-2xl border border-emerald-400/30 bg-emerald-500/[0.07] p-5 text-center" data-bank-talkhis-gate="login">
+              <div className="font-display text-xl font-semibold text-ink">Buka {Math.max(1, topics.length - 1)} pembahasan lainnya</div>
+              <p className="text-sm text-ink-muted mt-1.5 max-w-md mx-auto">
+                Masuk dengan Google dulu. Member Paket Imtihan membaca semua talkhis gratis. Akun lain cukup bayar {rupiah(data.price)} sekali untuk talkhis ini, sudah termasuk PDF-nya.
+              </p>
+              <button onClick={join} className="btn btn-gold text-sm px-5 py-3 mt-4 justify-center">Masuk untuk membuka</button>
             </div>
           )}
-          {!data.locked && (
+          {data.locked && data.gate === 'buy' && (
+            <div className="mt-4 rounded-2xl border border-emerald-400/30 bg-emerald-500/[0.07] p-5 text-center" data-bank-talkhis-gate="buy">
+              <div className="font-display text-xl font-semibold text-ink">Buka talkhis lengkap · {rupiah(data.price)}</div>
+              <p className="text-sm text-ink-muted mt-1.5 max-w-md mx-auto">
+                {topics.length} pembahasan beserta prediksi soal imtihan, plus PDF untuk dicetak. Sekali bayar lewat QRIS, VA, atau e-wallet, terbuka selamanya di akunmu.
+              </p>
+              <button onClick={buy} disabled={buying} className={`btn btn-gold text-sm px-5 py-3 mt-4 justify-center ${buying ? 'opacity-60 cursor-wait' : ''}`} data-bank-talkhis-buy>
+                {buying ? 'Menyiapkan tagihan…' : `Beli talkhis ini · ${rupiah(data.price)}`}
+              </button>
+              {buyErr && <p className="text-xs text-rose-300 mt-2">{buyErr}</p>}
+              <div className="mt-4 pt-4 border-t border-white/10 text-sm text-ink-muted">
+                Mau semua talkhis sekaligus? <button onClick={() => navigate('/gabung')} className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200">Ambil Paket Imtihan</button>: semua talkhis di Bank Talkhis gratis, plus AI Partner untuk kuis & latihan syafawi.
+              </div>
+            </div>
+          )}
+          {data.access && (
             <div className="mt-6 rounded-2xl border border-gold-500/25 bg-gold-500/[0.06] p-5 flex flex-col sm:flex-row sm:items-center gap-3">
               <div className="flex-1 text-sm text-ink-muted"><b className="text-ink">Ujikan dirimu:</b> unggah bab ini ke AI Partner untuk kuis, flashcard, dan latihan syafawi dari teks aslinya.</div>
               <button onClick={() => navigate('/ai-partner')} className="btn btn-primary text-sm px-4 py-2.5 justify-center">Buka AI Partner</button>

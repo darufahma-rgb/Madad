@@ -15,7 +15,9 @@ export const AI_PRODUCT_ID = 'talqeeh-ai-30hari';
    masanya habis: harga tetap per 30 hari, tidak ikut harga AI bulanan di Settings (yang hanya untuk paket Library + AI).
    Samakan dengan AI_RENEW_PRICE_IDR di src/layout.jsx. */
 export const AI_RENEW_PRICE_IDR = 75000;
-export const CHECKOUT_PLANS = ['library', 'library_ai', 'ai', 'imtihan', 'rombongan', 'talkhis_1', 'talkhis_3', 'token'];
+export const CHECKOUT_PLANS = ['library', 'library_ai', 'ai', 'imtihan', 'rombongan', 'talkhis_1', 'talkhis_3', 'token', 'talkhis_bank'];
+/* 'talkhis_bank' = membeli satu talkhis di Bank Talkhis (api/_lib/talkhis-bank.js). Tidak mengaktifkan Library atau token;
+   aksesnya dibaca langsung dari tagihan lunas ini (boughtTalkhis). Harga & talkhis-nya ditentukan server (api/login.js). */
 /* 'token' = paket token AI (api/_lib/tokens.js): menambah saldo token dan membuka Library selamanya bagi yang belum punya.
    Sejak model token berlaku, 'library_ai', 'ai', dan tambahan talkhis tidak dijual lagi (ditolak di api/login.js);
    'imtihan' & 'rombongan' tetap ada sebagai paket token besar supaya kupon, mitra, dan tautan kekeluargaan tetap jalan. */
@@ -57,6 +59,7 @@ const PLAN_TITLES = {
   talkhis_1:  'Talqeeh Tambahan Talkhis 1 muqarrar',
   talkhis_3:  'Talqeeh Tambahan Talkhis 3 muqarrar',
 };
+const talkhisTitle = (t) => `Talqeeh Talkhis ${String(t?.maddah || '').trim()}${t?.title ? ` — ${String(t.title).trim()}` : ''}`.slice(0, 150);
 const rombonganTitle = (seats) => `Talqeeh Paket Rombongan ${seats} orang (Paket Imtihan)`;
 /* Judul tagihan di Mayar (tampil di email "Pembayaran Diterima") memakai nama paket yang sama dengan toko token di aplikasi,
    plus isi tokennya: "Talqeeh Paket Muraja'ah (35.000 token AI)", "Talqeeh Isi Ulang Ringan (35.000 token AI)",
@@ -73,6 +76,7 @@ export const imtihanTokenTitle = (grant) => `Talqeeh Paket Imtihan (Library + ${
 export const planTitle = (plan, seats, pack, tokenGrant) => {
   if (plan === 'rombongan') return rombonganTitle(seats);
   if (plan === 'token') return tokenTitle(pack);
+  if (plan === 'talkhis_bank') return talkhisTitle(pack);
   if (plan === 'imtihan' && tokenGrant?.tokens) return imtihanTokenTitle(tokenGrant);
   return PLAN_TITLES[plan];
 };
@@ -157,8 +161,9 @@ export async function getPrices() {
 
 // imtihanAmount: harga khusus Paket Imtihan (penawaran per akun, api/_lib/offer.js); dipakai hanya kalau lebih murah.
 // rombongan: { seats, price } dari event Paket Rombongan yang sedang berlangsung.
-const splitAmount = async (plan, prices, imtihanAmount, rombongan, pack) => {
+const splitAmount = async (plan, prices, imtihanAmount, rombongan, pack, talkhis) => {
   if (plan === 'token') return { library_amount: 0, ai_amount: pack.price };
+  if (plan === 'talkhis_bank') return { library_amount: 0, ai_amount: talkhis.price };
   if (plan === 'rombongan') return { library_amount: prices.library * rombongan.seats, ai_amount: rombongan.price - prices.library * rombongan.seats };
   if (isTalkhisAddon(plan)) return { library_amount: 0, ai_amount: TALKHIS_ADDONS[plan].price };
   if (plan === 'imtihan') return { library_amount: prices.library, ai_amount: Math.min(await imtihanPrice(), imtihanAmount || Infinity) - prices.library };
@@ -219,6 +224,8 @@ export function checkoutBlockReason(plan, member) {
   if (isTalkhisAddon(plan)) return null;
   // Paket token: boleh dibeli siapa saja yang sudah login, berapa kali pun (pembeli baru sekaligus mendapat Library).
   if (plan === 'token') return null;
+  // Talkhis Bank: siapa yang perlu membeli diperiksa di api/login.js (member berbayar sudah bisa membaca).
+  if (plan === 'talkhis_bank') return null;
   const paidLibrary = member && member.status === 'active' && member.tier !== 'free' && member.member_type !== 'trial';
   if (plan === 'ai') return paidLibrary ? null : 'needs_library';
   return paidLibrary ? 'already_library' : null;
@@ -226,20 +233,22 @@ export function checkoutBlockReason(plan, member) {
 
 // partnerSlug: tagihan dicatat ke tautan kerja sama itu (dasar hitungan kas kekeluargaan). imtihanAmount sudah harga tautannya.
 // affiliate: { slug, amount } dari Program Mitra (api/_lib/affiliates.js); komisinya dihitung dari harga yang ditagih.
-export async function createCheckout({ user, member, plan, appOrigin, imtihanAmount, seats, partnerSlug, affiliate, pack, tokenGrant }) {
+// talkhis: { id, price, maddah, title } untuk plan 'talkhis_bank' (sudah dibaca pemanggil dari tabel talkhis_bank).
+export async function createCheckout({ user, member, plan, appOrigin, imtihanAmount, seats, partnerSlug, affiliate, pack, tokenGrant, talkhis }) {
   const [prices, rombongan] = await Promise.all([getPrices(), plan === 'rombongan' ? rombonganSize(seats) : null]);
   // pack: { id, tokens, price } untuk plan 'token' (sudah divalidasi pemanggil dari setting aiTokens).
   if (plan === 'token' && !pack) return { ok: false, status: 'invalid_pack' };
+  if (plan === 'talkhis_bank' && !(talkhis?.id && talkhis.price > 0)) return { ok: false, status: 'talkhis_not_found' };
   // Paket Imtihan, Rombongan & perpanjang AI berharga tetap, jadi tidak bergantung pada harga AI bulanan di Settings.
-  if (!['library', 'ai', 'imtihan', 'rombongan', 'token'].includes(plan) && !isTalkhisAddon(plan) && !prices.ai) return { ok: false, status: 'ai_price_unset' };
+  if (!['library', 'ai', 'imtihan', 'rombongan', 'token', 'talkhis_bank'].includes(plan) && !isTalkhisAddon(plan) && !prices.ai) return { ok: false, status: 'ai_price_unset' };
   if (plan === 'rombongan' && !rombongan) return { ok: false, status: 'rombongan_closed' };
-  const parts = await splitAmount(plan, prices, imtihanAmount, rombongan, pack);
+  const parts = await splitAmount(plan, prices, imtihanAmount, rombongan, pack, talkhis);
   const amount = parts.library_amount + parts.ai_amount;
 
   // Pembeli yang menekan "Bayar" berkali-kali dapat link yang sama.
   const since = new Date(Date.now() - REUSE_WINDOW_MS).toISOString();
   const pending = await selectCheckouts(
-    `auth_user_id=eq.${encodeURIComponent(user.id)}&plan=eq.${plan}&amount=eq.${amount}&status=eq.pending&created_at=gte.${since}${partnerSlug ? `&partner_slug=eq.${encodeURIComponent(partnerSlug)}` : ''}${affiliate ? `&affiliate_slug=eq.${encodeURIComponent(affiliate.slug)}` : ''}&order=created_at.desc&limit=1`
+    `auth_user_id=eq.${encodeURIComponent(user.id)}&plan=eq.${plan}&amount=eq.${amount}&status=eq.pending&created_at=gte.${since}${plan === 'talkhis_bank' ? `&talkhis_id=eq.${encodeURIComponent(talkhis.id)}` : ''}${partnerSlug ? `&partner_slug=eq.${encodeURIComponent(partnerSlug)}` : ''}${affiliate ? `&affiliate_slug=eq.${encodeURIComponent(affiliate.slug)}` : ''}&order=created_at.desc&limit=1`
   );
   if (pending[0]?.link) return { ok: true, checkout: pending[0], reused: true };
   const affiliateFields = affiliate
@@ -252,7 +261,8 @@ export async function createCheckout({ user, member, plan, appOrigin, imtihanAmo
   /* Token yang dijanjikan saat membeli disimpan di tagihan, supaya mengubah paket di Admin tidak mengubah hak pembeli:
      tokens = token bulan pertama, token_months & token_refill = isi ulang bulanan (migrations/ai_tokens_monthly.sql). */
   let tokenFields = {};
-  if (plan === 'token') tokenFields = { tokens: pack.tokens, token_months: pack.months || 1, token_refill: pack.refill || 0 };
+  if (plan === 'talkhis_bank') tokenFields = { talkhis_id: talkhis.id };
+  else if (plan === 'token') tokenFields = { tokens: pack.tokens, token_months: pack.months || 1, token_refill: pack.refill || 0 };
   else if (plan === 'imtihan' && (await tokensOn())) {
     const g = (await getTokenConfig()).grants;
     tokenFields = { tokens: g.imtihan, token_months: Math.max(1, g.imtihanMonths || 1), token_refill: g.imtihanRefill || 0 };
@@ -268,6 +278,11 @@ export async function createCheckout({ user, member, plan, appOrigin, imtihanAmo
     }),
   });
   let created = await insert(tokenFields);
+  // Kolom talkhis_id / plan 'talkhis_bank' belum ada di database: migrations/talkhis_bank.sql belum dijalankan.
+  if (plan === 'talkhis_bank' && !created.ok) {
+    console.error('[payments:talkhis_bank]', created.status, (await created.text()).slice(0, 200));
+    return { ok: false, status: 'talkhis_not_ready' };
+  }
   // Kolom isi ulang belum ada (migrasi belum dijalankan): simpan jumlah token saja, isi ulang memakai setting.
   if (created.status === 400 && (tokenFields.token_months || tokenFields.token_refill != null)) {
     created = await insert(plan === 'token' ? { tokens: pack.tokens } : {});
@@ -275,7 +290,7 @@ export async function createCheckout({ user, member, plan, appOrigin, imtihanAmo
   if (!created.ok) throw new Error(`payment_checkouts insert ${created.status}: ${(await created.text()).slice(0, 200)}`);
   const row = (await created.json())[0];
 
-  const title = planTitle(plan, rombongan?.seats, pack, tokenFields.tokens
+  const title = planTitle(plan, rombongan?.seats, plan === 'talkhis_bank' ? talkhis : pack, tokenFields.tokens
     ? { tokens: tokenFields.tokens, months: tokenFields.token_months, refill: tokenFields.token_refill } : null);
   const request = {
     name: title,
@@ -431,8 +446,9 @@ export async function fulfillCheckout(checkout, { via, mobile } = {}) {
   try {
     const note = `Mayar API · ${checkout.mayar_id || checkout.id}`;
     let code = checkout.member_code;
-    // Tambahan talkhis tidak mengaktifkan apa pun: jatahnya dihitung langsung dari tagihan lunas ini (talkhisAddonCredits).
-    if (checkout.plan !== 'ai' && !isTalkhisAddon(checkout.plan)) {
+    // Tambahan talkhis & Talkhis Bank tidak mengaktifkan apa pun: haknya dibaca langsung dari tagihan lunas ini
+    // (talkhisAddonCredits, boughtTalkhis).
+    if (checkout.plan !== 'ai' && checkout.plan !== 'talkhis_bank' && !isTalkhisAddon(checkout.plan)) {
       code = await activateLibrary({ authUserId: checkout.auth_user_id, email: checkout.email, name: checkout.name, mobile, note });
     }
     if (!code) {
@@ -443,14 +459,14 @@ export async function fulfillCheckout(checkout, { via, mobile } = {}) {
     let aiExpiresAt = null;
     // Model token: tidak ada masa AI Partner; pembelian menjadi saldo token (ensureGrants di bawah).
     const tokenModel = await tokensOn();
-    if (!tokenModel && checkout.plan !== 'library' && checkout.plan !== 'token' && !isTalkhisAddon(checkout.plan)) {
+    if (!tokenModel && !['library', 'token', 'talkhis_bank'].includes(checkout.plan) && !isTalkhisAddon(checkout.plan)) {
       const longPlan = checkout.plan === 'imtihan' || checkout.plan === 'rombongan';
       aiExpiresAt = await extendAi(code, { email: checkout.email, days: longPlan ? imtihanDaysFor(checkout.created_at) : AI_PERIOD_DAYS });
     }
     if (checkout.plan === 'rombongan') await createGroupCodes(checkout);
     await patchCheckout(checkout.id, { member_code: code });
     // Token dari pembelian ini. Tidak menggagalkan aktivasi: kalau gagal, masuk saat saldo dibaca berikutnya.
-    if (checkout.plan !== 'library') await ensureGrants(code, { force: true }).catch(() => {});
+    if (checkout.plan !== 'library' && checkout.plan !== 'talkhis_bank') await ensureGrants(code, { force: true }).catch(() => {});
     return { ok: true, memberCode: code, aiExpiresAt };
   } catch (err) {
     await patchCheckout(checkout.id, { status: 'pending', paid_at: null, paid_via: null }).catch(() => {});
@@ -499,6 +515,17 @@ export async function talkhisAddonCredits(memberCode, since) {
   return r?.ok ? addonCredits(await r.json()) : 0;
 }
 
+/* ── Talkhis Bank ── */
+
+// Akun ini sudah membayar talkhis itu? Kolom talkhis_id belum ada / gagal membaca → false.
+export async function boughtTalkhis(authUserId, talkhisId) {
+  if (!authUserId || !/^[0-9a-f-]{36}$/i.test(talkhisId || '')) return false;
+  const { url, h } = sb();
+  const r = await fetch(`${url}/rest/v1/payment_checkouts?plan=eq.talkhis_bank&talkhis_id=eq.${talkhisId}&auth_user_id=eq.${encodeURIComponent(authUserId)}&status=eq.paid&select=id&limit=1`, { headers: h() })
+    .catch(() => null);
+  return !!(r?.ok && (await r.json().catch(() => []))?.length);
+}
+
 /* ── Webhook ── */
 
 const ID_PATTERN = /^[A-Za-z0-9_-]{6,80}$/;
@@ -525,7 +552,8 @@ export async function matchWebhookCheckout(data) {
   // Awalan, bukan judul persis: tagihan lama masih berjudul masa paket yang lama ("Paket Token 35000"), yang baru berisi token AI.
   const titled = Object.values(PLAN_TITLES).includes(product)
     || /^Talqeeh (Paket (Rombongan \d+ orang|Imtihan \()|Paket Token \d+$)/.test(product)
-    || /^Talqeeh .+ \([\d.]+ token AI/.test(product);
+    || /^Talqeeh .+ \([\d.]+ token AI/.test(product)
+    || /^Talqeeh Talkhis /.test(product);
   if (!email || !titled) return null;
   const since = new Date(Date.now() - 2 * CHECKOUT_TTL_MS).toISOString();
   const rows = await selectCheckouts(`email=eq.${encodeURIComponent(email)}&status=eq.pending&created_at=gte.${since}&order=created_at.desc&limit=5`);

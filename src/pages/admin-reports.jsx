@@ -28,7 +28,7 @@ const n = (v) => Number(v || 0).toLocaleString('id-ID');
 const rp = (v) => `${Number(v) < 0 ? '−' : ''}Rp${n(Math.abs(Number(v) || 0))}`;
 const pc = (v) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 const dshort = (iso) => (iso ? new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '—');
-const PLAN = { imtihan: 'Paket Imtihan', rombongan: 'Paket Rombongan', token: 'Paket Token', library: 'Library', library_ai: 'Library + AI', ai: 'AI Partner', talkhis_1: 'Talkhis 1', talkhis_3: 'Talkhis 3', lainnya: 'Lainnya' };
+const PLAN = { imtihan: 'Paket Imtihan', rombongan: 'Paket Rombongan', token: 'Paket Token', library: 'Library', library_ai: 'Library + AI', ai: 'AI Partner', talkhis_1: 'Talkhis 1', talkhis_3: 'Talkhis 3', talkhis_bank: 'Beli talkhis', lainnya: 'Lainnya' };
 const KIND = (k) => window.AI_KIND_LABELS?.[k]?.label || k;
 
 const Card = ({ title, hint, children, action, id }) => (

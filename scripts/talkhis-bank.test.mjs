@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { previewOf, tocOf, topicCount, validateEntry, slugify, getPublished, adminTalkhisBank } from '../api/_lib/talkhis-bank.js';
+import { previewOf, tocOf, topicCount, validateEntry, slugify, getPublishedRow, entryView, adminTalkhisBank, listPublished, DEFAULT_PRICE } from '../api/_lib/talkhis-bank.js';
+import { planTitle, boughtTalkhis, CHECKOUT_PLANS } from '../api/_lib/payments.js';
 
 const MD = [
   '## ﴿ تمهيد ﴾', '### ترجمة الجصاص', '#### أولا', '1. **اسمه:** أبو بكر', '',
@@ -50,11 +51,13 @@ const mockDb = (t, rows) => {
 
 test('pengunjung mendapat cuplikan, akun yang masuk mendapat isi lengkap; draf tidak bisa dibaca', async t => {
   const seen = mockDb(t, [{ slug: 'tafsir-1', title: 'Bagian 1', maddah: 'Tafsir', topics: 3, body_md: MD }]);
-  const guest = await getPublished('tafsir-1');
+  const row = await getPublishedRow('tafsir-1');
+  assert.equal(row.price, DEFAULT_PRICE);   // kolom harga kosong → harga bawaan
+  const guest = entryView(row);
   assert.equal(guest.locked, true);
   assert.ok(!guest.md.includes('مسألة ثالثة'));
   assert.equal(guest.toc.filter(h => h.level === 3).length, 3);
-  const member = await getPublished('tafsir-1', { full: true });
+  const member = entryView(row, { full: true });
   assert.equal(member.locked, false);
   assert.equal(member.md, MD);
   assert.ok(seen.every(([u]) => u.includes('status=eq.published')));
@@ -64,6 +67,47 @@ test('tabel belum dibuat: halaman publik kosong, admin diberi tahu', async t => 
   process.env.SUPABASE_URL = 'https://db.invalid';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only';
   t.mock.method(globalThis, 'fetch', async () => new Response('{"code":"PGRST205"}', { status: 404 }));
-  assert.equal((await getPublished('apa-saja')).status, 'not_found');
+  assert.equal(await getPublishedRow('apa-saja'), null);
   assert.equal((await adminTalkhisBank({ op: 'list' })).available, false);
+});
+
+test('harga talkhis di form admin: kosong = bawaan, 0 = gratis, di bawah Rp1.000 ditolak', () => {
+  const base = { title: 'Bagian 1', maddah: 'Adab Jahili', body_md: MD + 'x'.repeat(200) };
+  assert.equal(validateEntry(base).value.price, DEFAULT_PRICE);
+  assert.equal(validateEntry({ ...base, price: '0' }).value.price, 0);
+  assert.equal(validateEntry({ ...base, price: 'Rp25.000' }).value.price, 25000);
+  assert.match(validateEntry({ ...base, price: '500' }).error, /minimal/);
+  assert.match(validateEntry({ ...base, price: '5000000' }).error, /tidak valid/);
+});
+
+test('kolom harga belum ada: daftar tetap tampil dengan harga bawaan', async t => {
+  process.env.SUPABASE_URL = 'https://db.invalid';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only';
+  const seen = [];
+  t.mock.method(globalThis, 'fetch', async (u) => {
+    seen.push(String(u));
+    return String(u).includes(',price')
+      ? new Response('{"code":"42703","message":"column talkhis_bank.price does not exist"}', { status: 400 })
+      : new Response(JSON.stringify([{ slug: 'a-b-c', title: 'x', maddah: 'y' }]));
+  });
+  const out = await listPublished();
+  assert.equal(out.items.length, 1);
+  assert.equal(out.items[0].price, DEFAULT_PRICE);
+});
+
+test('tagihan beli talkhis: judul Mayar & cek pembelian per akun', async t => {
+  assert.ok(CHECKOUT_PLANS.includes('talkhis_bank'));
+  assert.equal(planTitle('talkhis_bank', null, { maddah: 'Adab Jahili', title: 'Lengkap' }), 'Talqeeh Talkhis Adab Jahili — Lengkap');
+  process.env.SUPABASE_URL = 'https://db.invalid';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only';
+  const seen = [];
+  t.mock.method(globalThis, 'fetch', async (u) => { seen.push(String(u)); return new Response('[{"id":"x"}]'); });
+  const id = '11111111-2222-3333-4444-555555555555';
+  assert.equal(await boughtTalkhis('user-1', id), true);
+  assert.match(seen[0], /plan=eq\.talkhis_bank/);
+  assert.match(seen[0], new RegExp(`talkhis_id=eq\\.${id}`));
+  assert.match(seen[0], /auth_user_id=eq\.user-1/);
+  assert.match(seen[0], /status=eq\.paid/);
+  assert.equal(await boughtTalkhis('user-1', 'bukan-uuid'), false);
+  assert.equal(await boughtTalkhis(null, id), false);
 });

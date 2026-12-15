@@ -23,3 +23,15 @@ create table if not exists talkhis_bank (
 create index if not exists talkhis_bank_status_idx on talkhis_bank (status, published_at desc);
 alter table talkhis_bank enable row level security;
 revoke all on talkhis_bank from anon, authenticated;
+
+-- Talkhis berbayar: harga per talkhis (rupiah; 0 = gratis untuk semua akun yang masuk). Member berbayar (Paket Imtihan,
+-- paket token, Library) membaca semuanya tanpa membeli.
+alter table talkhis_bank add column if not exists price integer not null default 20000 check (price between 0 and 1000000);
+
+-- Pembelian satu talkhis memakai tagihan Mayar biasa (plan 'talkhis_bank'); talkhis yang dibeli dicatat di talkhis_id.
+-- Daftar plan mengikuti migrations/ai_tokens.sql.
+alter table public.payment_checkouts drop constraint if exists payment_checkouts_plan_check;
+alter table public.payment_checkouts
+  add constraint payment_checkouts_plan_check check (plan in ('library', 'library_ai', 'ai', 'imtihan', 'rombongan', 'talkhis_1', 'talkhis_3', 'token', 'talkhis_bank'));
+alter table public.payment_checkouts add column if not exists talkhis_id uuid;
+create index if not exists payment_checkouts_talkhis_idx on public.payment_checkouts (talkhis_id, auth_user_id) where talkhis_id is not null;

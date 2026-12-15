@@ -88,7 +88,7 @@ const GlobalSearch = () => {
     // Halaman penting dicari lewat nama dan kata lain yang dipakai orang, supaya "soal", "ujian", atau "waris" ketemu.
     const PAGES = [
       { title: "Bank Soal Imtihan", sub: "Soal imtihan tahun-tahun sebelumnya", to: "/bank-soal", keys: "bank soal soal imtihan ujian tahriri kertas ujian tahun lalu" },
-      { title: "Bank Talkhis", sub: "Talkhis muqarrar gratis, baca atau unduh PDF", to: "/bank-talkhis", keys: "bank talkhis talkhisan ringkasan muqarrar diktat malzamah mulakhas pdf" },
+      { title: "Bank Talkhis", sub: "Talkhis muqarrar siap hafal, baca atau unduh PDF", to: "/bank-talkhis", keys: "bank talkhis talkhisan ringkasan muqarrar diktat malzamah mulakhas pdf" },
       { title: "Siap Imtihan", sub: "Mode persiapan tahriri dan syafawi", to: "/siap-imtihan", keys: "siap imtihan ujian persiapan syafawi tahriri" },
       { title: "Arena Imtihan", sub: "Latihan ujian berbentuk game", to: "/battle", keys: "arena imtihan game kuis battle" },
       { title: "Majelis Waris", sub: "Belajar mawaris lewat karakter", to: "/mawaris", keys: "majelis waris mawaris faraidh warisan" },
@@ -677,8 +677,10 @@ const AI_PARTNER_FEATURES = [
   "Tutor dari materimu + simulasi ujian syafawi",
 ];
 const PLAN_LABELS = { library: "Library", library_ai: "Library + AI Partner 30 hari", ai: "AI Partner 30 hari", imtihan: "Paket Imtihan", rombongan: "Paket Rombongan",
-  talkhis_1: "Tambahan talkhis 1 muqarrar", talkhis_3: "Tambahan talkhis 3 muqarrar", token: "Paket Token AI" };
+  talkhis_1: "Tambahan talkhis 1 muqarrar", talkhis_3: "Tambahan talkhis 3 muqarrar", token: "Paket Token AI", talkhis_bank: "Talkhis Bank Talkhis" };
 const isTalkhisAddonPlan = (plan) => plan === "talkhis_1" || plan === "talkhis_3";
+// Pembelian yang dimulai dari halamannya sendiri (bukan halaman Gabung): pemantau menawarkan "Bayar", bukan "Lihat".
+const isInlinePlan = (plan) => isTalkhisAddonPlan(plan) || plan === "talkhis_bank";
 
 /* Paket Library + AI Study Partner: satu kali bayar di awal = Library selamanya + AI 30 hari pertama.
    Harga AI dari Admin → Settings (aiPriceMonthly); null kalau belum diisi. */
@@ -1913,6 +1915,10 @@ const CheckoutWatcher = ({ paused }) => {
         toast.push(`Pembayaran diterima — jatah talkhis bertambah ${c.plan === "talkhis_3" ? 3 : 1} muqarrar!`);
         return;
       }
+      if (c.plan === "talkhis_bank") {
+        toast.push("Pembayaran diterima — talkhis lengkap & PDF-nya sudah terbuka!");
+        return;
+      }
       window.dispatchEvent(new Event("talqeeh:ai-status-changed"));
       await refreshMemberSession();
       toast.push(c.plan === "token" ? "Pembayaran diterima — token AI-mu sudah masuk!"
@@ -1935,7 +1941,7 @@ const CheckoutWatcher = ({ paused }) => {
           {timedOut ? "Pembayaran belum terdeteksi" : "Menunggu pembayaran…"}
           <span className="block text-[11px] text-ink-muted truncate">{PLAN_LABELS[checkout.checkout?.plan] || "Paket Talqeeh"} · aktif otomatis setelah lunas</span>
         </div>
-        {isTalkhisAddonPlan(checkout.checkout?.plan)
+        {isInlinePlan(checkout.checkout?.plan)
           ? (checkout.checkout?.link && <button onClick={() => { window.location.href = checkout.checkout.link; }} className="text-xs text-emerald-300 hover:text-emerald-200 underline underline-offset-2 flex-shrink-0">Bayar</button>)
           : <button onClick={() => navigate("/gabung")} className="text-xs text-emerald-300 hover:text-emerald-200 underline underline-offset-2 flex-shrink-0">Lihat</button>}
       </div>

@@ -4520,7 +4520,7 @@ const AdminSubscriptions = () => {
                   <td className="px-4 py-3 text-ink-muted whitespace-nowrap">{new Date(c.created_at).toLocaleString('id-ID')}</td>
                   <td className="px-4 py-3 text-ink">
                     {c.plan === 'token' ? `Token ${Number(c.tokens || 0).toLocaleString('id-ID')}`
-                      : { library: 'Library', library_ai: 'Library + AI', ai: 'AI 30 hari', imtihan: 'Paket Imtihan', rombongan: 'Paket Rombongan', talkhis_1: 'Tambahan talkhis 1', talkhis_3: 'Tambahan talkhis 3' }[c.plan] || c.plan}
+                      : { library: 'Library', library_ai: 'Library + AI', ai: 'AI 30 hari', imtihan: 'Paket Imtihan', rombongan: 'Paket Rombongan', talkhis_1: 'Tambahan talkhis 1', talkhis_3: 'Tambahan talkhis 3', talkhis_bank: 'Beli talkhis' }[c.plan] || c.plan}
                   </td>
                   <td className="px-4 py-3 text-ink-muted">
                     <div className="text-ink">{c.name || '-'}</div>

@@ -1,4 +1,4 @@
-import { listPublished, getPublished } from './_lib/talkhis-bank.js';
+import { listPublished, getPublishedRow, entryView } from './_lib/talkhis-bank.js';
 import { sbConfig, sbHeaders, getAuthUser, resolveMember, newMemberCode, consumeQuota, getAiAccess } from './_lib/member.js';
 import { normalizeWa } from './_lib/whatsapp.js';
 import { recordFeature } from './_lib/features.js';
@@ -8,7 +8,7 @@ import { tokensOn, getTokenConfig, packIsImtihan } from './_lib/tokens.js';
 import { verifyUnsubToken, addOptout } from './_lib/email.js';
 import {
   CHECKOUT_PLANS, TOKEN_MODE_CLOSED_PLANS, mayarConfigured, checkoutBlockReason, createCheckout, getOwnedCheckout, refreshCheckout,
-  listGroupCodes, redeemGroupCode, claimClassTrial, imtihanPrice, isTalkhisAddon, runningImtihan,
+  listGroupCodes, redeemGroupCode, claimClassTrial, imtihanPrice, isTalkhisAddon, runningImtihan, boughtTalkhis,
 } from './_lib/payments.js';
 import {
   readAffiliateProgram, resolveMemberAffiliate, getApprovedAffiliate, getAffiliateByMember, affiliatePrice, affiliateDiscount, commissionAmount, commissionLabel,
@@ -415,6 +415,7 @@ async function handleCheckout(req, user, res) {
   if (!checkCheckoutLimit(user.id)) return res.status(429).json({ ok: false, status: 'rate_limited' });
 
   let member = await resolveMember(user);
+  if (plan === 'talkhis_bank') return await handleTalkhisCheckout(req, user, member, body, res);
   // Belum punya Library (akun gratis, trial, atau belum punya akun) → paket token terbesar = Paket Imtihan (packIsImtihan).
   const hasLibrary = !!member && member.status === 'active' && member.tier !== 'free' && member.member_type !== 'trial';
   let fromTokenShop = false;
@@ -489,6 +490,32 @@ async function handleCheckout(req, user, res) {
   if (!result.ok) return res.status(200).json(result);
   return res.status(200).json({ ok: true, checkout: publicCheckout(result.checkout) });
 }
+
+/* Beli satu talkhis di Bank Talkhis. Harga dari baris talkhis_bank, bukan dari browser. Member berbayar & talkhis gratis
+   tidak perlu membeli; pembelian kedua untuk talkhis yang sama ditolak. Akun Google baru dibuatkan akun gratis dulu,
+   karena tagihan lunas dicatat ke kode member. */
+async function handleTalkhisCheckout(req, user, member, body, res) {
+  const row = await getPublishedRow(String(body.talkhis || ''));
+  if (!row) return res.status(200).json({ ok: false, status: 'talkhis_not_found' });
+  if (member && member.status !== 'active') return res.status(200).json({ ok: false, status: member.status });
+  if (row.price <= 0 || isPaidMember(member) || (await boughtTalkhis(user.id, row.id))) {
+    return res.status(200).json({ ok: false, status: 'already_owned' });
+  }
+  if (!member) {
+    const out = await ensureFreeMember(req, user).catch(() => ({}));
+    if (out.member) member = await resolveMember(user);
+    if (!member) return res.status(200).json({ ok: false, status: 'error' });
+  }
+  const result = await createCheckout({
+    user, member, plan: 'talkhis_bank', appOrigin: appOrigin(req),
+    talkhis: { id: row.id, price: row.price, maddah: row.maddah, title: row.title },
+  });
+  if (!result.ok) return res.status(200).json(result);
+  return res.status(200).json({ ok: true, checkout: publicCheckout(result.checkout) });
+}
+
+// Member yang sudah membayar (Paket Imtihan, paket token, Library). Akun gratis & akses sementara (trial) tidak termasuk.
+const isPaidMember = (m) => !!m && m.status === 'active' && m.tier !== 'free' && m.member_type !== 'trial';
 
 /* Satu akun satu tawaran: akun undangan mitra yang harganya tidak lebih mahal dari Promo Akhir Tahun memakai harga mitranya, jadi
    promo tidak ditampilkan & tidak dimulai untuknya (harga di pop-up selalu sama dengan yang ditagih). Gagal membaca → promo jalan biasa. */
@@ -839,26 +866,30 @@ async function handleTrack(req, res) {
   return res.status(200).json({ ok: r.ok });
 }
 
-/* Bank Talkhis (publik). Isi lengkap untuk akun yang sudah masuk dan punya kode member (akun gratis pun boleh);
-   pengunjung lain mendapat daftar isi + cuplikan. Hanya membaca members, tidak membuat/menautkan akun. */
+/* Bank Talkhis (publik). Isi lengkap & PDF untuk: member berbayar (reason 'paket'), akun yang sudah membeli talkhis ini
+   ('bought'), atau akun mana pun yang masuk kalau talkhisnya gratis ('free'). Yang lain mendapat daftar isi + cuplikan
+   dengan gate 'login' (belum masuk) atau 'buy'. Hanya membaca, tidak membuat/menautkan akun. */
 async function handleTalkhisBank(req, res) {
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
   if (!checkTrackLimit(`tb:${ip}`)) return res.status(429).json({ ok: false, error: 'Terlalu sering. Coba lagi sebentar.' });
   const body = await parseBody(req);
   if (body.op === 'list') return res.status(200).json(await listPublished());
-  let member = false;
+  const row = await getPublishedRow(body.slug);
+  if (!row) return res.status(404).json({ ok: false, status: 'not_found' });
+  let user = null, member = null;
   if (req.headers.authorization) {
     try {
-      const user = await getAuthUser(req);
-      if (user) {
-        const { url, key } = sbConfig();
-        const m = await fetch(`${url}/rest/v1/members?auth_user_id=eq.${encodeURIComponent(user.id)}&status=eq.active&select=code&limit=1`, { headers: sbHeaders(key) });
-        member = m.ok && !!(await m.json())?.[0]?.code;
-      }
+      user = await getAuthUser(req);
+      if (user) member = await resolveMember(user);
     } catch {}
   }
-  const out = await getPublished(body.slug, { full: member });
-  return res.status(out.ok ? 200 : 404).json({ ...out, signedIn: member });
+  const signedIn = !!user;
+  let reason = null;
+  if (signedIn && row.price <= 0) reason = 'free';
+  else if (isPaidMember(member)) reason = 'paket';
+  else if (signedIn && (await boughtTalkhis(user.id, row.id))) reason = 'bought';
+  const gate = reason ? null : (signedIn ? 'buy' : 'login');
+  return res.status(200).json({ ...entryView(row, { full: !!reason }), signedIn, access: reason, gate, price: row.price });
 }
 
 export default async function handler(req, res) {

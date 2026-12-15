@@ -16,7 +16,9 @@ const call = async (extra) => {
   return j.data;
 };
 
-const EMPTY = { title: '', maddah: '', fakultas: 'syariah', tingkat: '', fashl: '', tahun: '', kitab: '', halaman: '', slug: '', body_md: '', status: 'draft' };
+// Harga bawaan per talkhis. Samakan dengan DEFAULT_PRICE di api/_lib/talkhis-bank.js.
+const DEFAULT_PRICE = 20000;
+const EMPTY = { title: '', maddah: '', fakultas: 'syariah', tingkat: '', fashl: '', tahun: '', kitab: '', halaman: '', slug: '', body_md: '', status: 'draft', price: DEFAULT_PRICE };
 const FAKULTAS = [['ushuluddin', 'Ushuluddin'], ['syariah', 'Syariah'], ['lughah', "Lughah 'Arabiyah"], ['dirasat', 'Dirasat Islamiyah'], ['dakwah', 'Dakwah'], ['umum', 'Umum']];
 const inputCls = 'w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-ink focus:outline-none focus:border-emerald-400/50';
 const Field = ({ label, hint, children }) => (
@@ -75,8 +77,11 @@ const Editor = ({ id, onDone }) => {
           <Field label="Halaman"><input className={inputCls} value={row.halaman} onChange={e => set('halaman')(e.target.value)} placeholder="ص ٣–٥٤"/></Field>
         </div>
         <Field label="Kode tautan" hint="Kosong = dibuat dari maddah + judul."><input className={`${inputCls} font-mono`} value={row.slug} onChange={e => set('slug')(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}/></Field>
+        <Field label="Harga (Rp)" hint="Akun gratis membeli per talkhis; member Paket Imtihan/berbayar selalu gratis. Isi 0 = gratis untuk semua akun yang masuk.">
+          <input className={inputCls} inputMode="numeric" value={row.price} onChange={e => set('price')(e.target.value.replace(/\D/g, ''))} placeholder={String(DEFAULT_PRICE)} data-admin-talkhis-price/>
+        </Field>
       </div>
-      <Field label={`Isi talkhis (markdown) · ${topics} pembahasan · ${row.body_md.length.toLocaleString('id-ID')} huruf`} hint="Salin dari tab Talkhis AI Partner (Salin → markdown) atau pilih file .md. Pengunjung tanpa akun hanya melihat pembahasan pertama.">
+      <Field label={`Isi talkhis (markdown) · ${topics} pembahasan · ${row.body_md.length.toLocaleString('id-ID')} huruf`} hint="Salin dari tab Talkhis AI Partner (Salin → markdown) atau pilih file .md. Yang belum membeli hanya melihat daftar isi + pembahasan pertama.">
         <textarea className={`${inputCls} font-mono h-56`} dir="auto" value={row.body_md} onChange={e => set('body_md')(e.target.value)}/>
       </Field>
       <div className="flex flex-wrap items-center gap-2">
@@ -120,7 +125,8 @@ const AdminTalkhisBank = () => {
       <div className="card-glass p-5 flex flex-col sm:flex-row sm:items-center gap-3">
         <div className="flex-1">
           <div className="text-xs uppercase tracking-wider text-gold-400 mb-1">Bank Talkhis</div>
-          <p className="text-[11px] text-ink-soft leading-relaxed">Tampil di <span className="font-mono">#/bank-talkhis</span>. Pengunjung tanpa akun membaca pembahasan pertama; isi lengkap & PDF untuk akun yang sudah masuk. Periksa isinya dulu sebelum diterbitkan.</p>
+          <p className="text-[11px] text-ink-soft leading-relaxed">Tampil di <span className="font-mono">#/bank-talkhis</span>. Semua orang membaca daftar isi + pembahasan pertama. Isi lengkap & PDF: member berbayar (gratis), akun lain membeli per talkhis sesuai harganya. Periksa isinya dulu sebelum diterbitkan.</p>
+          {data.priceReady === false && <p className="text-[11px] text-amber-300 mt-1">Penjualan talkhis belum aktif: jalankan lagi <span className="font-mono">migrations/talkhis_bank.sql</span> di Supabase SQL Editor (menambah kolom harga & pencatatan pembelian).</p>}
         </div>
         {editing === undefined && <button onClick={() => setEditing(null)} className="btn btn-primary text-sm px-4 py-2">+ Talkhis baru</button>}
       </div>
@@ -131,7 +137,7 @@ const AdminTalkhisBank = () => {
           <div key={x.id} className="p-4 flex flex-wrap items-center gap-3">
             <div className="flex-1 min-w-[200px]">
               <div className="text-sm text-ink font-semibold">{x.maddah} <span className="font-normal text-ink-muted">· {x.title}</span></div>
-              <div className="text-[11px] text-ink-soft mt-0.5">{x.topics} pembahasan · <span className="font-mono">/bank-talkhis/{x.slug}</span></div>
+              <div className="text-[11px] text-ink-soft mt-0.5">{x.topics} pembahasan · {Number(x.price) > 0 ? `Rp${Number(x.price).toLocaleString('id-ID')}` : 'Gratis'} · <span className="font-mono">/bank-talkhis/{x.slug}</span></div>
             </div>
             <span className={`text-[11px] px-2 py-0.5 rounded-full border ${x.status === 'published' ? 'border-emerald-400/40 text-emerald-200' : 'border-white/20 text-ink-muted'}`}>{x.status === 'published' ? 'Terbit' : 'Draf'}</span>
             <button onClick={() => setEditing(x.id)} className="text-xs text-emerald-300 hover:text-emerald-200">Ubah</button>
