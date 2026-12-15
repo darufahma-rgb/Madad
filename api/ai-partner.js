@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { verifyToken } from './admin-auth.js';
 import { sbConfig, sbHeaders, normalizeCode, requireAiTier, requireMember, consumeQuota, isActiveMember } from './_lib/member.js';
-import { callAI, callAIJson, requestAI, streamAI, friendlyAiError, aiErrorDetail, requestSpeech, parseJsonReply, salvageJson } from './_lib/ai.js';
+import { withAiDeadline, callAI, callAIJson, requestAI, streamAI, friendlyAiError, aiErrorDetail, requestSpeech, parseJsonReply, salvageJson } from './_lib/ai.js';
 import { resolveModels, isValidModelId, clearModelCache, TASK_THINKING, TASK_DEFAULTS } from './_lib/models.js';
 import {
   PROMPTS, SUMMARY_LANGS, summaryPrompt, weakPointsNote, GRADE_PROMPT, IRAB_PROMPT, TASYKIL_PROMPT, TERJEMAH_PROMPT,
@@ -1944,7 +1944,13 @@ async function handleAdmin(action, req, res, body) {
   return res.status(400).json({ ok: false, error: 'Action tidak valid' });
 }
 
-export default async function handler(req, res) {
+/* Batas fungsi 60 dtk (vercel.json): panggilan AI dihentikan sendiri ±6 dtk sebelumnya supaya pengguna mendapat pesan
+   yang jelas dan kegagalannya tercatat, bukan fungsi yang dimatikan Vercel. */
+export default function handler(req, res) {
+  return withAiDeadline(54000, () => handleAiPartner(req, res));
+}
+
+async function handleAiPartner(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-admin-token');

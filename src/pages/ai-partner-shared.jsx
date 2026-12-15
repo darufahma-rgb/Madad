@@ -66,7 +66,7 @@ const aiCall = async (action, payload = {}) => {
        dulu ikut tercatat "jaringan" sehingga tidak bisa dibedakan dari internet putus. Sekarang kodenya status HTTP-nya. */
     const text = await res.text();
     try { data = JSON.parse(text); }
-    catch { data = { ok: false, error: 'Server sedang bermasalah. Coba lagi sebentar.', httpStatus: res.status || 'bukan-json', detail: text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) }; }
+    catch { data = { ok: false, error: res.status === 504 ? 'AI terlalu lama merespons. Coba lagi, atau pilih bagian materi yang lebih pendek.' : 'Server sedang bermasalah. Coba lagi sebentar.', httpStatus: res.status || 'bukan-json', detail: text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) }; }
     if (data && !data.ok && !data.httpStatus) data.httpStatus = res.status;
   } catch (err) {
     // Benar-benar tidak tersambung (internet putus, diblokir jaringan/VPN/pemblokir iklan). detail: pesan browser, mis. "Load failed".

@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { recordAiCost } from './ai-cost.js';
 
 // Sonnet 5: lebih baru dan lebih murah dari Sonnet 4.6 di OpenRouter ($2/$10 vs $3/$15 per 1 juta token).
@@ -119,6 +120,22 @@ const buildBody = async ({ modelId, maxTokens, temperature, messages, stream, th
 // Pesan untuk pengguna dari error OpenRouter. Detail teknis singkat ikut dikirim (field `detail`, tidak
 // ditampilkan) supaya penyebabnya terlihat di DevTools tanpa membuka log server — isinya pesan OpenRouter,
 // bukan kunci API.
+/* Batas waktu satu permintaan API. Vercel mematikan fungsi di detik ke-60 (vercel.json maxDuration); kalau itu terjadi,
+   browser menerima halaman error dan pengguna hanya melihat "Server sedang bermasalah". Handler membungkus kerjanya
+   dengan withAiDeadline(), lalu setiap panggilan AI (biasa maupun bertahap) dihentikan sendiri sebelum batas itu dan
+   pengguna mendapat pesan "AI terlalu lama merespons". Panggilan tanpa pembungkus tetap seperti dulu. */
+const deadlineStore = new AsyncLocalStorage();
+export const withAiDeadline = (ms, fn) => deadlineStore.run({ until: Date.now() + ms }, fn);
+const AI_MIN_MS = 4000;   // sisa waktu lebih kecil dari ini: jangan mulai panggilan baru
+export const aiTimeLeft = () => { const d = deadlineStore.getStore(); return d ? d.until - Date.now() : Infinity; };
+const clampLimit = (timeLimitMs) => {
+  const left = aiTimeLeft();
+  if (left === Infinity) return timeLimitMs;
+  if (left < AI_MIN_MS) throw new Error('AI terlalu lama merespons');
+  return timeLimitMs > 0 ? Math.min(timeLimitMs, left) : left;
+};
+const isAbort = (err) => err?.name === 'TimeoutError' || err?.name === 'AbortError';
+
 export const aiErrorDetail = (err) => String(err?.message || '').replace(/sk-or-[\w-]+/g, '[key]').slice(0, 240);
 
 export const friendlyAiError = (err) => {
@@ -136,9 +153,10 @@ export const friendlyAiError = (err) => {
 /* Panggil model lewat OpenRouter. Mengembalikan teks + apakah jawabannya terpotong batas token.
    cacheSystem: system prompt (mis. materi panjang untuk tutor) di-cache Anthropic ±5 menit, jadi pesan
    berikutnya dalam satu sesi chat jauh lebih murah dan cepat. Model non-Anthropic menerima teks biasa. */
-export const requestAI = async ({ system, messages, maxTokens = 2000, temperature = 0.3, model, cacheSystem = false, thinking = 0, timeLimitMs = 0 }) => {
+export const requestAI = async ({ system, messages, maxTokens = 2000, temperature = 0.3, model, cacheSystem = false, thinking = 0, timeLimitMs: askedLimitMs = 0 }) => {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) throw new Error('OPENROUTER_API_KEY belum diset');
+  const timeLimitMs = clampLimit(askedLimitMs);
 
   const modelId = model || activeModel();
   const systemMessage = !system ? null
@@ -146,9 +164,12 @@ export const requestAI = async ({ system, messages, maxTokens = 2000, temperatur
       ? { role: 'system', content: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }] }
       : { role: 'system', content: system };
 
-  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+  const signal = timeLimitMs > 0 ? AbortSignal.timeout(timeLimitMs) : undefined;
+  let res, data;
+  try {
+  res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
-    ...(timeLimitMs > 0 ? { signal: AbortSignal.timeout(timeLimitMs) } : {}),
+    ...(signal ? { signal } : {}),
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
@@ -161,7 +182,11 @@ export const requestAI = async ({ system, messages, maxTokens = 2000, temperatur
     })),
   });
 
-  const data = await res.json().catch(() => ({ error: { message: `OpenRouter error (${res.status})` } }));
+  data = await res.json().catch((err) => { if (isAbort(err)) throw err; return { error: { message: `OpenRouter error (${res.status})` } }; });
+  } catch (err) {
+    if (isAbort(err)) throw new Error('AI terlalu lama merespons');
+    throw err;
+  }
   if (data.error) throw new Error(data.error.message || `OpenRouter error (${res.status})`);
   const choice = data.choices?.[0] || {};
   const text = choice.message?.content || '';
@@ -242,9 +267,10 @@ export const streamAI = async (opts, onDelta) => {
   }
 };
 
-const streamOnce = async ({ system, messages, maxTokens = 2000, temperature = 0.3, model, cacheSystem = false, timeLimitMs = 0, thinking = 0, firstTokenMs = 0 }, onDelta) => {
+const streamOnce = async ({ system, messages, maxTokens = 2000, temperature = 0.3, model, cacheSystem = false, timeLimitMs: askedLimitMs = 0, thinking = 0, firstTokenMs = 0 }, onDelta) => {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) throw new Error('OPENROUTER_API_KEY belum diset');
+  const timeLimitMs = clampLimit(askedLimitMs);
   const modelId = model || activeModel();
   const systemMessage = !system ? null
     : cacheSystem && modelId.startsWith('anthropic/')
