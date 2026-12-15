@@ -8,7 +8,10 @@ import { callAIJson } from '../ai.js';
 import { resolveModels } from '../models.js';
 import { consumeQuota, sbConfig, sbHeaders } from '../member.js';
 import { spreadSample } from './chunks.js';
-import { shuffleQuizOptions } from './sanitize.js';
+import { shuffleQuizOptions, stripTfMarks } from './sanitize.js';
+
+/* Soal benar/salah tampil di game sebagai dua pilihan tetap: ✓ صواب lalu ✗ خطأ (tidak diacak). */
+export const TF_OPTIONS = ['صواب (Benar)', 'خطأ (Salah)'];
 
 const DAILY_LIMIT = { pro: 10, trial: 3 };
 const SAMPLE_CHARS = 24000;
@@ -41,12 +44,19 @@ Aturan soal (format seperti lembar soal imtihan Al-Azhar di bank soal):
 - "explanation": kenapa jawaban itu benar menurut materi (maks 400 karakter). "hint": petunjuk tanpa membocorkan jawaban (maks 160 karakter).
 - "examTip": jawaban versi lembar ujian tahriri dalam bahasa Arab fushah yang mudah dihafal (1–2 kalimat, maks 220 karakter); "examTipTranslation": terjemah Indonesianya.
 
+SOAL BENAR/SALAH (صح أم خطأ) — bagian tetap di hampir setiap lembar imtihan Al-Azhar («ضع علامة (✓) أمام العبارة الصحيحة وعلامة (✗) أمام العبارة الخطأ مع تصويب الخطأ»):
+- 6–8 dari seluruh soal berbentuk benar/salah: {"type":"tf"}, tanpa "options". Sebar di level 1–3 (boleh 1 di level 4), jangan berurutan semua.
+- "statement": SATU kalimat pernyataan Arab fushah ala lembar soal, tanpa nomor dan tanpa "( )". "answer": true/false. Sekitar separuhnya salah.
+- Pernyataan benar = parafrase kalimat materi (bukan salinan persis). Pernyataan salah = kalimat materi yang diubah SATU unsur saja, seperti kebiasaan duktur: membalik hukum (يجوز↔لا يجوز، يصح↔لا يصح)، menukar pemilik pendapat (الجمهور↔الحنفية، اتفق↔اختلف)، mengubah jumlah atau urutan (ثلاثة↔أربعة، قبل↔بعد)، menukar ta'rif dua istilah yang berpasangan, memberi contoh yang salah, atau menambah pembatas keliru (فقط، مطلقًا، دائمًا). Kesalahannya harus nyata menurut materi, bukan beda redaksi.
+- "examTip" untuk soal benar/salah: untuk pernyataan SALAH tulis tashwib-nya (kalimat yang benar, Arab); untuk pernyataan BENAR tulis alasannya singkat dalam Arab. "questionTranslation": terjemah pernyataan. "explanation": unsur apa yang diubah dan mana yang benar menurut materi.
+
 Balas HANYA JSON valid:
 {"maddah":"...","summary":[{"heading":"...","arabic":"...","body":"..."}],
  "terms":[{"term":"...","def":"..."}],
  "flashcards":[{"q":"...","a":"..."}],
- "quiz":[{"level":1,"question":"(Arab)","questionTranslation":"...","options":[{"ar":"...","id":"..."},{"ar":"...","id":"..."},{"ar":"...","id":"..."},{"ar":"...","id":"..."}],"answer":0,"explanation":"...","hint":"...","examTip":"(Arab)","examTipTranslation":"..."}]}
-Jumlah: summary 5–6 poin (body maks 450 karakter, arabic boleh kosong), terms 6–8, flashcards 6–8, quiz 20–24 dengan 5–6 soal untuk SETIAP level 1, 2, 3, dan 4.`;
+ "quiz":[{"level":1,"question":"(Arab)","questionTranslation":"...","options":[{"ar":"...","id":"..."},{"ar":"...","id":"..."},{"ar":"...","id":"..."},{"ar":"...","id":"..."}],"answer":0,"explanation":"...","hint":"...","examTip":"(Arab)","examTipTranslation":"..."},
+  {"level":2,"type":"tf","statement":"(Arab)","questionTranslation":"...","answer":false,"explanation":"...","hint":"...","examTip":"(tashwib Arab)","examTipTranslation":"..."}]}
+Jumlah: summary 5–6 poin (body maks 450 karakter, arabic boleh kosong), terms 6–8, flashcards 6–8, quiz 22–26 dengan 5–7 soal untuk SETIAP level 1, 2, 3, dan 4 (termasuk 6–8 soal benar/salah).`;
 
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
@@ -95,7 +105,7 @@ const optionText = (o) => {
   return id ? `${ar} (${id})` : ar;
 };
 
-const clean = (raw) => {
+export const cleanBattleQuiz = (raw) => {
   if (!raw || typeof raw !== 'object') return null;
   const summary = (Array.isArray(raw.summary) ? raw.summary : [])
     .map(s => ({ heading: str(s?.heading, 120), arabic: str(s?.arabic, 300), body: str(s?.body, 600) }))
@@ -106,24 +116,33 @@ const clean = (raw) => {
   const flashcards = (Array.isArray(raw.flashcards) ? raw.flashcards : [])
     .map(f => ({ q: str(f?.q, 300), a: str(f?.a, 500) }))
     .filter(f => f.q && f.a).slice(0, 10);
-  const quiz = (Array.isArray(raw.quiz) ? raw.quiz : [])
-    .map(q => ({ ...q, options: Array.isArray(q?.options) ? q.options.map(optionText) : [] }))
-    .filter(q => str(q?.question, 10) && q.options.length === 4 && q.options.every(Boolean)
-      && new Set(q.options).size === 4 && Number.isInteger(q.answer) && q.answer >= 0 && q.answer <= 3)
-    .map(q => ({
-      level: Math.min(4, Math.max(1, Math.round(Number(q.level)) || 2)),
-      question: str(q.question, 700),
-      questionTranslation: str(q.questionTranslation, 700),
-      options: q.options,
-      answer: q.answer,
-      explanation: str(q.explanation, 600),
-      hint: str(q.hint, 220),
-      examTip: str(q.examTip, 300),
-      examTipTranslation: str(q.examTipTranslation, 400),
-    }))
-    .slice(0, 26);
+  const items = Array.isArray(raw.quiz) ? raw.quiz : [];
+  const extras = (q) => ({
+    level: Math.min(4, Math.max(1, Math.round(Number(q.level)) || 2)),
+    questionTranslation: str(q.questionTranslation, 700),
+    explanation: str(q.explanation, 600),
+    hint: str(q.hint, 220),
+    examTip: str(q.examTip, 300),
+    examTipTranslation: str(q.examTipTranslation, 400),
+  });
+  const quiz = items.map(q => {
+    if (q?.type === 'tf') {
+      const statement = stripTfMarks(str(q.statement || q.question, 700));
+      if (statement.length < 8 || typeof q.answer !== 'boolean') return null;
+      const base = extras(q);
+      // Label sebelum titik dua jadi judul kotak "cara jawab" di game (ExamTipBlock).
+      const examTip = base.examTip ? `${q.answer ? 'Alasan benar' : 'Tashwib'}: ${base.examTip}` : '';
+      return { type: 'tf', question: statement, ...base, examTip, options: [...TF_OPTIONS], answer: q.answer ? 0 : 1 };
+    }
+    const options = Array.isArray(q?.options) ? q.options.map(optionText) : [];
+    if (!str(q?.question, 10) || options.length !== 4 || !options.every(Boolean) || new Set(options).size !== 4
+      || !Number.isInteger(q.answer) || q.answer < 0 || q.answer > 3) return null;
+    return { question: str(q.question, 700), ...extras(q), options, answer: q.answer };
+  }).filter(Boolean).slice(0, 28);
   if (quiz.length < 6) return null;
-  return { maddah: str(raw.maddah, 120), summary, terms, flashcards, quiz: shuffleQuizOptions(quiz) };
+  const mcq = shuffleQuizOptions(quiz.filter(q => q.type !== 'tf'));
+  let m = 0;
+  return { maddah: str(raw.maddah, 120), summary, terms, flashcards, quiz: quiz.map(q => (q.type === 'tf' ? q : mcq[m++])) };
 };
 
 export async function handleBattleQuiz(ctx, body, res, { upgradeRequired }) {
@@ -144,7 +163,7 @@ export async function handleBattleQuiz(ctx, body, res, { upgradeRequired }) {
     ? `CONTOH LEMBAR SOAL IMTIHAN ASLI (bank soal Talqeeh) — untuk gaya soal & bab yang sering keluar:\n${refs.map((r, i) => `[${i + 1}] ${r.maddah}${r.tahun ? ` (${r.tahun})` : ''}:\n${r.soal}`).join('\n\n')}\n\n`
     : '';
   const model = (await resolveModels()).study;
-  const data = clean(await callAIJson({
+  const data = cleanBattleQuiz(await callAIJson({
     system: SYSTEM,
     messages: [{ role: 'user', content: `${title ? `Judul file: ${title}\n\n` : ''}${refBlock}MATERI (cuplikan merata; bagian yang dilewati ditandai […]):\n${spreadSample(text, SAMPLE_CHARS, 4000)}` }],
     maxTokens: 16000,

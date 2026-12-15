@@ -35,7 +35,7 @@ export const cleanQuiz = (raw) =>
 
 /* Soal benar/salah (PROMPTS.tf). Pernyataan salah tanpa tashwib tetap dipakai (kuncinya tetap jelas), tapi pernyataan
    benar tidak boleh membawa tashwib. Tanda "( )", nomor, atau ✓/✗ yang ditulis AI dibuang dari pernyataan. */
-const stripTfMarks = (s) => s.replace(/^\s*[\d٠-٩]+\s*[-ـ.)]\s*/, '').replace(/\(\s*[✓✗×x]?\s*\)\s*\.?\s*$/i, '').trim();
+export const stripTfMarks = (s) => s.replace(/^\s*[\d٠-٩]+\s*[-ـ.)]\s*/, '').replace(/\(\s*[✓✗×x]?\s*\)\s*\.?\s*$/i, '').trim();
 export const cleanTrueFalse = (raw) =>
   (Array.isArray(raw) ? raw : [])
     .filter(t => isStr(t?.statement) && typeof t.answer === 'boolean')

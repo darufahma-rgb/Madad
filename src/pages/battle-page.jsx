@@ -2173,6 +2173,8 @@ const READING_STEPS = ['Membaca isi materimu', 'Menyusun soal imtihan', 'Membang
 /* ── HELPER: ACAK URUTAN OPSI (Kunci jawaban ikut dipetakan ulang) ── */
 function shuffleQuizOptions(quiz) {
   return quiz.map(q => {
+    // Soal benar/salah: urutan tetap ✓ صواب lalu ✗ خطأ, seperti lembar soal.
+    if (q?.type === 'tf') return q;
     const options = Array.isArray(q.options) ? q.options : [];
     const order = options.map((_, i) => i);
     for (let i = order.length - 1; i > 0; i--) {
@@ -4205,6 +4207,13 @@ export default function BattlePage() {
   const handleUseItem = (itemKey) => {
     // Item saat animasi serangan berjalan akan ditimpa nilai HP lama dari timer; tunggu giliran selesai.
     if (phase !== 'battle' || isActionBusy || wrongReview || bag[itemKey] <= 0) return;
+    // Khulashah membuang 2 opsi salah; soal benar/salah hanya punya satu opsi salah, jadi item tidak dipakai.
+    if (itemKey === 'summary' && activeQuiz[currentQ]?.type === 'tf') {
+      sfx.playBip(300);
+      setDialogText('📜 Khulashah Ringkas tidak bisa dipakai di soal benar/salah. Coba Qamus untuk petunjuk.');
+      setBattleMenu('main'); // di HP kotak dialog hanya tampil di menu utama
+      return;
+    }
     // Misi "Bekal Utuh" & "Mandiri": Qamus dan Khulashah juga dihitung sebagai bantuan.
     bumpStats(s => ({ items: s.items + 1, help: s.help + (itemKey === 'qamus' || itemKey === 'summary' ? 1 : 0) }));
 
@@ -6790,7 +6799,16 @@ export default function BattlePage() {
 
                         {/* Soal yang sedang aktif */}
                         <div className="p-3.5 rounded-lg bg-white/5 border border-white/10 text-xs sm:text-sm text-white leading-relaxed">
-                          <QuestionText q={activeQuiz[currentQ]} isArabicLarge={true} />
+                          {activeQuiz[currentQ]?.type === 'tf' && (
+                            <div data-battle-tf className="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-white/10">
+                              <span className="text-[10px] font-bold font-mono px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-400/30 text-amber-300">BENAR / SALAH</span>
+                              <span dir="rtl" className="font-arabic text-[13px] sm:text-sm text-amber-200/90">ضع علامة (✓) أو (✗) مع تصويب الخطأ</span>
+                            </div>
+                          )}
+                          <QuestionText
+                            q={activeQuiz[currentQ]?.type === 'tf' ? { ...activeQuiz[currentQ], question: `${activeQuiz[currentQ].question} (   )` } : activeQuiz[currentQ]}
+                            isArabicLarge={true}
+                          />
                         </div>
 
                         {activeHint && (
@@ -6799,8 +6817,8 @@ export default function BattlePage() {
                           </div>
                         )}
 
-                        {/* 4 Pilihan Jawaban */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {/* 4 Pilihan Jawaban (soal benar/salah: dua tombol ✓ / ✗) */}
+                        <div className={`grid ${activeQuiz[currentQ]?.type === 'tf' ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-2'} gap-2`}>
                           {activeQuiz[currentQ]?.options.map((opt, optIdx) => {
                             const isSelected = selectedAnswer?.optionIdx === optIdx;
                             const isCorrectOpt = optIdx === activeQuiz[currentQ]?.answer;
@@ -6835,7 +6853,7 @@ export default function BattlePage() {
                                     ? selectedAnswer.isCorrect ? 'bg-emerald-500 text-black font-black' : 'bg-rose-500 text-white font-black'
                                     : 'bg-emerald-500/20 text-emerald-300'
                                 }`}>
-                                  {['A', 'B', 'C', 'D'][optIdx]}
+                                  {activeQuiz[currentQ]?.type === 'tf' ? ['✓', '✗'][optIdx] : ['A', 'B', 'C', 'D'][optIdx]}
                                 </span>
                                 <BattleOptionContent opt={opt} split={optionsTranslated} />
                                 {isSelected && (
