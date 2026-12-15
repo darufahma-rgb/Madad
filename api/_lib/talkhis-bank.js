@@ -9,6 +9,7 @@ import { sbConfig, sbHeaders } from './member.js';
 
 export const FAKULTAS = ['ushuluddin', 'syariah', 'lughah', 'dirasat', 'dakwah', 'umum'];
 const PREVIEW_MAX = 6000;
+const PREVIEW_MIN = 2500;
 const BODY_MAX = 600000;
 // Harga bawaan per talkhis. Samakan dengan DEFAULT_PRICE di src/pages/admin-talkhis-bank.jsx.
 export const DEFAULT_PRICE = 20000;
@@ -56,12 +57,15 @@ export const topicCount = (md) => tocOf(md).filter(h => h.level === 3).length;
 export const previewOf = (md) => {
   const text = String(md || '').replace(/\r/g, '');
   const lines = text.split('\n');
+  // Pembahasan pertama yang terlalu pendek (mis. muqaddimah singkat) → lanjut ke pembahasan berikutnya sampai ±2.500 huruf.
+  // Hanya untuk talkhis yang cukup panjang; talkhis pendek tetap berhenti di pembahasan kedua.
+  const min = text.length >= PREVIEW_MIN * 4 ? PREVIEW_MIN : 0;
   let topics = 0, end = text.length, pos = 0;
   for (const line of lines) {
-    if (/^###\s/.test(line) && ++topics === 2) { end = pos; break; }
+    if (/^###\s/.test(line) && ++topics >= 2 && pos >= min) { end = pos; break; }
     pos += line.length + 1;
   }
-  if (topics < 2 && !topicCount(text)) end = Math.ceil(text.length / 4);
+  if (!topicCount(text)) end = Math.ceil(text.length / 4);
   let cut = text.slice(0, Math.min(end, PREVIEW_MAX));
   if (cut.length < text.length && cut.length >= PREVIEW_MAX) {
     const nl = cut.lastIndexOf('\n');
@@ -71,6 +75,58 @@ export const previewOf = (md) => {
   const out = cut.trim().split('\n');
   while (out.length > 1 && /^#{1,4}\s/.test(out[out.length - 1]) || out.length > 1 && !out[out.length - 1].trim()) out.pop();
   return out.join('\n').trim();
+};
+
+// Potong di baris kosong terakhir sebelum batas, supaya tabel/daftar/blok tidak terbelah.
+const cutAtBlank = (text, max) => {
+  if (text.length <= max) return text.trim();
+  const head = text.slice(0, max);
+  const at = head.lastIndexOf('\n\n');
+  return (at > max / 3 ? head.slice(0, at) : head.slice(0, head.lastIndexOf('\n'))).trim();
+};
+
+/* Contoh dari tengah talkhis untuk calon pembeli: satu pembahasan (###) utuh dari pertengahan, beserta judul babnya,
+   supaya terlihat kedalaman isinya (bukan cuma muqaddimah). Hanya kalau ada minimal 4 pembahasan. */
+const SAMPLE_MAX = 5000;
+export const sampleOf = (md) => {
+  const lines = String(md || '').replace(/\r/g, '').split('\n');
+  const tops = [];
+  let chapter = '';
+  lines.forEach((l, i) => {
+    if (/^##\s/.test(l)) chapter = l.replace(/^##\s+/, '').replace(/^﴿\s*|\s*﴾$/g, '').trim();
+    else if (/^###\s/.test(l)) tops.push({ i, chapter });
+  });
+  if (tops.length < 4) return null;
+  const textOf = (k) => {
+    const from = tops[k].i;
+    let to = lines.length;
+    for (let j = from + 1; j < lines.length; j++) if (/^#{2,3}\s/.test(lines[j])) { to = j; break; }
+    return lines.slice(from, to).join('\n');
+  };
+  // Dari pertengahan, ambil pembahasan pertama yang cukup berisi (±1.800 huruf); kalau tidak ada, yang terpanjang.
+  const mid = Math.floor(tops.length / 2);
+  const cand = tops.slice(mid, mid + 5).map((_, d) => mid + d);
+  const k = cand.find(c => textOf(c).length >= 1800) ?? cand.reduce((a, b) => (textOf(b).length > textOf(a).length ? b : a));
+  return { chapter: tops[k].chapter, no: k + 1, md: cutAtBlank(textOf(k), SAMPLE_MAX) };
+};
+
+/* Cuplikan versi bagan: bagian (##) dari awal sampai ±2.500 huruf (paling banyak 6.000), dipotong hanya di batas
+   bagian sehingga blok pohon/kotak tetap utuh. */
+const BAGAN_PREVIEW_MAX = 6000;
+export const baganPreviewOf = (bagan) => {
+  const lines = String(bagan || '').replace(/\r/g, '').split('\n');
+  const starts = [];
+  lines.forEach((l, i) => { if (/^##\s/.test(l)) starts.push(i); });
+  if (starts.length < 2) return cutAtBlank(lines.join('\n'), BAGAN_PREVIEW_MAX);
+  const upto = (n) => lines.slice(0, starts[n] ?? lines.length).join('\n').trim();
+  let n = 1, out = upto(1);
+  while (n < starts.length && out.length < PREVIEW_MIN) {
+    const next = upto(n + 1);
+    if (next.length > BAGAN_PREVIEW_MAX) break;
+    out = next; n++;
+  }
+  // Bagian terakhir yang hanya judul bab (#) tanpa isi dibuang.
+  return out.replace(/\n+#\s[^\n]*$/, '').trim();
 };
 
 // Data dari form admin → baris yang siap disimpan, atau { error }.
@@ -188,6 +244,9 @@ export function entryView(row, { full = false, have = null } = {}) {
     ok: true, item: meta, toc: tocOf(body_md), md: cached ? null : (full ? body_md : preview), cached,
     locked: !full && preview.length < body_md.trim().length,
     hasBagan, bagan: full && hasBagan && !cached ? bagan_md : null,
+    // Pratinjau untuk yang belum membuka: contoh dari tengah talkhis + awal versi bagan.
+    sample: full ? null : sampleOf(body_md),
+    baganPreview: !full && hasBagan ? baganPreviewOf(bagan_md) : null,
   };
 }
 

@@ -158,6 +158,9 @@ const BankTalkhisRead = ({ slug }) => {
   const bagan = view === 'bagan' && data?.hasBagan;
   const html = useMemo(() => (data?.md ? talkhisHtml(data.md) : ''), [data?.md]);
   const baganBody = useMemo(() => (data?.bagan ? baganHtml(data.bagan) : ''), [data?.bagan]);
+  // Pratinjau untuk yang belum membuka: contoh pembahasan dari tengah + awal versi bagan.
+  const sampleHtml = useMemo(() => (data?.sample?.md ? talkhisHtml(data.sample.md) : ''), [data?.sample?.md]);
+  const baganPreviewHtml = useMemo(() => (data?.baganPreview ? baganHtml(data.baganPreview) : ''), [data?.baganPreview]);
   const topics = (data?.toc || []).filter(h => h.level === 3);
   const download = () => {
     const w = window.open('', '_blank');
@@ -212,9 +215,20 @@ const BankTalkhisRead = ({ slug }) => {
               <ol className="tk-mini mt-3">{topics.map((h, i) => <li key={i}>{h.text}</li>)}</ol>
             </details>
           )}
+          {data.locked && (
+            <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-gold-500/25 bg-gold-500/[0.06] px-4 py-3 text-sm text-ink-muted" data-bank-talkhis-preview-note>
+              <span className="text-gold-300 font-semibold shrink-0">Pratinjau gratis</span>
+              <span>{bagan
+                ? "Awal versi bagan: pohon pembagian dan kotak, jauh lebih tipis dari talkhis lengkap, enak buat muraja'ah malam imtihan."
+                : `Bagian awal${data.sample ? ' dan satu pembahasan dari tengah talkhis' : ''}, persis seperti yang kamu dapat setelah membuka.`}</span>
+            </div>
+          )}
           {bagan && !data.bagan && (
-            <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.02] p-5 text-sm text-ink-muted" data-bank-talkhis-bagan-locked>
-              <b className="text-ink">Versi bagan</b>: ringkasan berbentuk pohon pembagian dan kotak, jauh lebih tipis dari talkhis lengkap, enak buat muraja'ah malam imtihan. Terbuka bersama talkhis lengkapnya, sudah termasuk PDF.
+            <div className="relative mt-4 rounded-2xl border border-white/10 bg-white/[0.02] p-4 md:p-6 overflow-hidden" data-bank-talkhis-bagan-locked>
+              {baganPreviewHtml
+                ? <div className="bg-body" dir="rtl" dangerouslySetInnerHTML={{ __html: baganPreviewHtml }} data-bank-talkhis-bagan-preview/>
+                : <div className="text-sm text-ink-muted">Versi bagan terbuka bersama talkhis lengkapnya, sudah termasuk PDF.</div>}
+              {baganPreviewHtml && <div className="absolute inset-x-0 bottom-0 h-32 pointer-events-none" style={{ background: 'linear-gradient(transparent, var(--bg-0, #0c0c0c))' }}/>}
             </div>
           )}
           {bagan && data.bagan && (
@@ -225,12 +239,25 @@ const BankTalkhisRead = ({ slug }) => {
           {!bagan && (
             <div className="relative mt-5 rounded-2xl border border-white/10 bg-white/[0.02] p-4 md:p-6">
               <div className="tk-body" dir="rtl" dangerouslySetInnerHTML={{ __html: html }}/>
-              {data.locked && <div className="absolute inset-x-0 bottom-0 h-32 rounded-b-2xl pointer-events-none" style={{ background: 'linear-gradient(transparent, var(--bg-0, #0c0c0c))' }}/>}
+              {data.locked && !sampleHtml && <div className="absolute inset-x-0 bottom-0 h-32 rounded-b-2xl pointer-events-none" style={{ background: 'linear-gradient(transparent, var(--bg-0, #0c0c0c))' }}/>}
             </div>
+          )}
+          {!bagan && data.locked && sampleHtml && (
+            <>
+              <div className="mt-5 flex items-center gap-3 text-xs text-ink-soft" data-bank-talkhis-sample-label>
+                <span className="h-px flex-1 bg-white/10"/>
+                <span>Lompat ke tengah talkhis · pembahasan {data.sample.no} dari {topics.length}{data.sample.chapter ? <> · <bdi>{data.sample.chapter}</bdi></> : ''}</span>
+                <span className="h-px flex-1 bg-white/10"/>
+              </div>
+              <div className="relative mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 md:p-6 overflow-hidden" data-bank-talkhis-sample>
+                <div className="tk-body" dir="rtl" dangerouslySetInnerHTML={{ __html: sampleHtml }}/>
+                <div className="absolute inset-x-0 bottom-0 h-32 pointer-events-none" style={{ background: 'linear-gradient(transparent, var(--bg-0, #0c0c0c))' }}/>
+              </div>
+            </>
           )}
           {data.locked && data.gate === 'login' && (
             <div className="mt-4 rounded-2xl border border-emerald-400/30 bg-emerald-500/[0.07] p-5 text-center" data-bank-talkhis-gate="login">
-              <div className="font-display text-xl font-semibold text-ink">Buka {Math.max(1, topics.length - 1)} pembahasan lainnya</div>
+              <div className="font-display text-xl font-semibold text-ink">Buka semua {topics.length} pembahasan</div>
               <p className="text-sm text-ink-muted mt-1.5 max-w-md mx-auto">
                 Masuk dengan Google dulu, lalu bayar {rupiah(data.price)} sekali untuk talkhis ini, sudah termasuk PDF-nya. Member Paket Imtihan cukup bayar {rupiah(data.memberPrice ?? 5000)}.
               </p>

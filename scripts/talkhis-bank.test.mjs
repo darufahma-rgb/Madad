@@ -202,3 +202,30 @@ test('harga member berbayar Rp5rb, tidak lebih mahal dari harga biasa; talkhis g
   assert.equal(priceFor({ price: 0 }, true), 0);
   assert.equal(priceFor({}, true), 5000);
 });
+
+test('pratinjau calon pembeli: awal yang cukup panjang, satu pembahasan utuh dari tengah, dan awal versi bagan tanpa blok terbelah', async () => {
+  const { sampleOf, baganPreviewOf } = await import('../api/_lib/talkhis-bank.js');
+  const topic = (n, len) => [`### مسألة ${n}`, ...Array.from({ length: len }, (_, i) => `- سطر ${n}-${i} فيه كلام كثير للتجربة`)].join('\n');
+  const md = ['## الباب الأول', topic(1, 2), topic(2, 300), '## الباب الثاني', topic(3, 20), topic(4, 90), topic(5, 20), topic(6, 20)].join('\n\n');
+  // Pembahasan pertama terlalu pendek → cuplikan lanjut ke pembahasan kedua.
+  assert.ok(previewOf(md).includes('سطر 2-0'));
+  const s = sampleOf(md);
+  assert.equal(s.chapter, 'الباب الثاني');
+  assert.equal(s.no, 4);                                // pembahasan tengah yang cukup berisi
+  assert.ok(s.md.startsWith('### مسألة 4') && !s.md.includes('مسألة 5'));
+  assert.equal(sampleOf('### a\nx\n### b\ny'), null);  // kurang dari 4 pembahasan
+  const block = (n) => `## قسم ${n}\n\n:::tree شجرة ${n}\n${Array.from({ length: 30 }, (_, i) => `- فرع ${i} | شرح طويل للفرع رقم ${i}`).join('\n')}\n:::`;
+  const bagan = ['# الباب', block(1), block(2), block(3), block(4), '# باب آخر'].join('\n\n');
+  const p = baganPreviewOf(bagan);
+  assert.ok(p.length >= 2500 && p.length <= 6000);
+  assert.equal((p.match(/^:::/gm) || []).length % 2, 0);
+  assert.ok(!p.includes('باب آخر'));
+  // entryView: pengunjung dapat contoh & cuplikan bagan, pembaca lengkap tidak.
+  const row = { slug: 'x-1', title: 't', maddah: 'm', body_md: md, bagan_md: bagan };
+  const guest = entryView(row);
+  assert.equal(guest.sample.no, 4);
+  assert.equal(guest.baganPreview, p);
+  assert.equal(guest.bagan, null);
+  const full = entryView(row, { full: true });
+  assert.deepEqual([full.sample, full.baganPreview], [null, null]);
+});
