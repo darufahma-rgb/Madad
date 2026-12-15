@@ -3,8 +3,8 @@ import { talkhisHtml, talkhisDocHtml } from '../talkhis-doc.js';
 import { baganHtml, baganDocHtml } from '../bagan-doc.js';
 /* Talqeeh — Bank Talkhis (#/bank-talkhis, #/bank-talkhis/<kode>).
    Talkhis muqarrar yang diterbitkan admin. Semua orang membaca daftar isi + pembahasan pertama. Isi lengkap & PDF:
-   member berbayar (Paket Imtihan, paket token, Library), akun yang membeli talkhis itu (Rp20rb, lewat Mayar), atau
-   semua akun yang masuk kalau talkhisnya gratis. Server: api/login.js action talkhis-bank & checkout (plan 'talkhis_bank'). */
+   akun yang membeli talkhis itu lewat Mayar (Rp20rb; member Paket Imtihan/berbayar Rp5rb), atau semua akun yang masuk
+   kalau talkhisnya gratis. Server: api/login.js action talkhis-bank & checkout (plan 'talkhis_bank'). */
 
 const FAKULTAS_LABEL = { ushuluddin: 'Ushuluddin', syariah: 'Syariah', lughah: "Lughah 'Arabiyah", dirasat: 'Dirasat Islamiyah', dakwah: 'Dakwah', umum: 'Umum' };
 const FASHL_LABEL = { awwal: 'Fashl Awwal', tsani: 'Fashl Tsani' };
@@ -47,7 +47,7 @@ const BankTalkhisList = () => {
   const shown = (items || []).filter(x => (!fak || x.fakultas === fak) && (!q || `${x.title} ${x.maddah} ${x.kitab || ''}`.toLowerCase().includes(q.toLowerCase())));
   return (
     <div className="container-x py-8 md:py-12 max-w-5xl">
-      <div className="text-xs uppercase tracking-[0.2em] text-gold-300 mb-2">Gratis untuk member Paket Imtihan</div>
+      <div className="text-xs uppercase tracking-[0.2em] text-gold-300 mb-2">Member Paket Imtihan cuma Rp5rb per talkhis</div>
       <h1 className="font-display text-3xl md:text-4xl font-semibold text-ink">Bank Talkhis</h1>
       <p className="text-ink-muted mt-2 max-w-2xl">Talkhis muqarrar Al-Azhar yang sudah diperiksa, disusun per maddah, lengkap dengan prediksi soal imtihan. Baca di sini atau unduh PDF-nya. Tetap cocokkan dengan muqarrar-mu sebelum dihafal.</p>
       <div className="flex flex-wrap gap-2 mt-6">
@@ -154,12 +154,17 @@ const BankTalkhisRead = ({ slug }) => {
             <div className="text-ink-muted mt-1">{data.item.title}{data.item.kitab ? ` · ${data.item.kitab}` : ''}{data.item.halaman ? <> · <bdi>{data.item.halaman}</bdi></> : ''}</div>
             <div className="flex flex-wrap items-center gap-2 mt-4">
               {data.access && <button onClick={download} className="btn btn-gold text-sm px-4 py-2.5" data-bank-talkhis-pdf>{bagan ? 'Unduh PDF bagan' : 'Unduh PDF'}</button>}
-              {(data.access === 'paket' || data.access === 'bought') && (
+              {data.access === 'bought' && (
                 <span className="text-[11px] rounded-full px-2.5 py-1 text-emerald-200" style={{ background: 'rgba(62,207,142,0.12)', border: '1px solid rgba(62,207,142,0.25)' }} data-bank-talkhis-access>
-                  {data.access === 'paket' ? 'Gratis untuk member Paket' : 'Sudah kamu beli'}
+                  Sudah kamu beli
                 </span>
               )}
-              {!data.access && data.price > 0 && <span className="text-sm font-semibold text-gold-300">{rupiah(data.price)}</span>}
+              {!data.access && data.price > 0 && (
+                <span className="text-sm font-semibold text-gold-300">
+                  {data.paket && data.basePrice > data.price && <s className="text-ink-soft font-normal mr-1.5">{rupiah(data.basePrice)}</s>}
+                  {rupiah(data.price)}{data.paket && data.basePrice > data.price ? ' · harga member' : ''}
+                </span>
+              )}
               <span className="text-xs text-ink-soft">{topics.length} pembahasan · disusun dengan Talqeeh, cocokkan dengan muqarrar sebelum dihafal</span>
             </div>
           </div>
@@ -197,7 +202,7 @@ const BankTalkhisRead = ({ slug }) => {
             <div className="mt-4 rounded-2xl border border-emerald-400/30 bg-emerald-500/[0.07] p-5 text-center" data-bank-talkhis-gate="login">
               <div className="font-display text-xl font-semibold text-ink">Buka {Math.max(1, topics.length - 1)} pembahasan lainnya</div>
               <p className="text-sm text-ink-muted mt-1.5 max-w-md mx-auto">
-                Masuk dengan Google dulu. Member Paket Imtihan membaca semua talkhis gratis. Akun lain cukup bayar {rupiah(data.price)} sekali untuk talkhis ini, sudah termasuk PDF-nya.
+                Masuk dengan Google dulu, lalu bayar {rupiah(data.price)} sekali untuk talkhis ini, sudah termasuk PDF-nya. Member Paket Imtihan cukup bayar {rupiah(data.memberPrice ?? 5000)}.
               </p>
               <button onClick={join} className="btn btn-gold text-sm px-5 py-3 mt-4 justify-center">Masuk untuk membuka</button>
             </div>
@@ -212,9 +217,13 @@ const BankTalkhisRead = ({ slug }) => {
                 {buying ? 'Menyiapkan tagihan…' : `Beli talkhis ini · ${rupiah(data.price)}`}
               </button>
               {buyErr && <p className="text-xs text-rose-300 mt-2">{buyErr}</p>}
-              <div className="mt-4 pt-4 border-t border-white/10 text-sm text-ink-muted">
-                Mau semua talkhis sekaligus? <button onClick={() => navigate('/gabung')} className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200">Ambil Paket Imtihan</button>: semua talkhis di Bank Talkhis gratis, plus AI Partner untuk kuis & latihan syafawi.
-              </div>
+              {data.paket ? (
+                <div className="mt-3 text-xs text-emerald-300">Harga member Paket{data.basePrice > data.price ? `, biasanya ${rupiah(data.basePrice)}` : ''}.</div>
+              ) : (data.memberPrice ?? 5000) < data.price && (
+                <div className="mt-4 pt-4 border-t border-white/10 text-sm text-ink-muted">
+                  Sering butuh talkhis? <button onClick={() => navigate('/gabung')} className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200">Ambil Paket Imtihan</button>: semua talkhis di Bank Talkhis cuma {rupiah(data.memberPrice ?? 5000)}, plus AI Partner untuk kuis & latihan syafawi.
+                </div>
+              )}
             </div>
           )}
           {data.access && (

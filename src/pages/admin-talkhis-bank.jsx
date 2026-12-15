@@ -82,7 +82,7 @@ const Editor = ({ id, onDone }) => {
           <Field label="Halaman"><input className={inputCls} value={row.halaman} onChange={e => set('halaman')(e.target.value)} placeholder="ص ٣–٥٤"/></Field>
         </div>
         <Field label="Kode tautan" hint="Kosong = dibuat dari maddah + judul."><input className={`${inputCls} font-mono`} value={row.slug} onChange={e => set('slug')(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}/></Field>
-        <Field label="Harga (Rp)" hint="Akun gratis membeli per talkhis; member Paket Imtihan/berbayar selalu gratis. Isi 0 = gratis untuk semua akun yang masuk.">
+        <Field label="Harga (Rp)" hint="Harga untuk akun gratis. Member Paket Imtihan/berbayar membayar Rp5.000 (atau harga ini kalau lebih murah). Isi 0 = gratis untuk semua akun yang masuk.">
           <input className={inputCls} inputMode="numeric" value={row.price} onChange={e => set('price')(e.target.value.replace(/\D/g, ''))} placeholder={String(DEFAULT_PRICE)} data-admin-talkhis-price/>
         </Field>
       </div>
@@ -140,7 +140,7 @@ const AdminTalkhisBank = () => {
       <div className="card-glass p-5 flex flex-col sm:flex-row sm:items-center gap-3">
         <div className="flex-1">
           <div className="text-xs uppercase tracking-wider text-gold-400 mb-1">Bank Talkhis</div>
-          <p className="text-[11px] text-ink-soft leading-relaxed">Tampil di <span className="font-mono">#/bank-talkhis</span>. Semua orang membaca daftar isi + pembahasan pertama. Isi lengkap & PDF: member berbayar (gratis), akun lain membeli per talkhis sesuai harganya. Periksa isinya dulu sebelum diterbitkan.</p>
+          <p className="text-[11px] text-ink-soft leading-relaxed">Tampil di <span className="font-mono">#/bank-talkhis</span>. Semua orang membaca daftar isi + pembahasan pertama. Isi lengkap & PDF dibeli per talkhis: akun gratis sesuai harganya, member berbayar Rp5.000. Periksa isinya dulu sebelum diterbitkan.</p>
           {data.priceReady === false && <p className="text-[11px] text-amber-300 mt-1">Penjualan talkhis belum aktif: jalankan lagi <span className="font-mono">migrations/talkhis_bank.sql</span> di Supabase SQL Editor (menambah kolom harga & pencatatan pembelian).</p>}
         </div>
         {editing === undefined && <button onClick={() => setEditing(null)} className="btn btn-primary text-sm px-4 py-2">+ Talkhis baru</button>}

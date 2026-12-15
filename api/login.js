@@ -1,4 +1,4 @@
-import { listPublished, getPublishedRow, entryView } from './_lib/talkhis-bank.js';
+import { listPublished, getPublishedRow, entryView, priceFor } from './_lib/talkhis-bank.js';
 import { sbConfig, sbHeaders, getAuthUser, resolveMember, newMemberCode, consumeQuota, getAiAccess } from './_lib/member.js';
 import { normalizeWa } from './_lib/whatsapp.js';
 import { recordFeature } from './_lib/features.js';
@@ -491,14 +491,14 @@ async function handleCheckout(req, user, res) {
   return res.status(200).json({ ok: true, checkout: publicCheckout(result.checkout) });
 }
 
-/* Beli satu talkhis di Bank Talkhis. Harga dari baris talkhis_bank, bukan dari browser. Member berbayar & talkhis gratis
-   tidak perlu membeli; pembelian kedua untuk talkhis yang sama ditolak. Akun Google baru dibuatkan akun gratis dulu,
-   karena tagihan lunas dicatat ke kode member. */
+/* Beli satu talkhis di Bank Talkhis. Harga dari baris talkhis_bank, bukan dari browser; member berbayar membayar harga
+   member (priceFor, Rp5rb). Talkhis gratis tidak perlu dibeli; pembelian kedua untuk talkhis yang sama ditolak. Akun Google
+   baru dibuatkan akun gratis dulu, karena tagihan lunas dicatat ke kode member. */
 async function handleTalkhisCheckout(req, user, member, body, res) {
   const row = await getPublishedRow(String(body.talkhis || ''));
   if (!row) return res.status(200).json({ ok: false, status: 'talkhis_not_found' });
   if (member && member.status !== 'active') return res.status(200).json({ ok: false, status: member.status });
-  if (row.price <= 0 || isPaidMember(member) || (await boughtTalkhis(user.id, row.id))) {
+  if (row.price <= 0 || (await boughtTalkhis(user.id, row.id))) {
     return res.status(200).json({ ok: false, status: 'already_owned' });
   }
   if (!member) {
@@ -508,7 +508,7 @@ async function handleTalkhisCheckout(req, user, member, body, res) {
   }
   const result = await createCheckout({
     user, member, plan: 'talkhis_bank', appOrigin: appOrigin(req),
-    talkhis: { id: row.id, price: row.price, maddah: row.maddah, title: row.title },
+    talkhis: { id: row.id, price: priceFor(row, isPaidMember(member)), maddah: row.maddah, title: row.title },
   });
   if (!result.ok) return res.status(200).json(result);
   return res.status(200).json({ ok: true, checkout: publicCheckout(result.checkout) });
@@ -866,9 +866,9 @@ async function handleTrack(req, res) {
   return res.status(200).json({ ok: r.ok });
 }
 
-/* Bank Talkhis (publik). Isi lengkap & PDF untuk: member berbayar (reason 'paket'), akun yang sudah membeli talkhis ini
-   ('bought'), atau akun mana pun yang masuk kalau talkhisnya gratis ('free'). Yang lain mendapat daftar isi + cuplikan
-   dengan gate 'login' (belum masuk) atau 'buy'. Hanya membaca, tidak membuat/menautkan akun. */
+/* Bank Talkhis (publik). Isi lengkap & PDF untuk: akun yang sudah membeli talkhis ini ('bought'), atau akun mana pun yang
+   masuk kalau talkhisnya gratis ('free'). Yang lain mendapat daftar isi + cuplikan dengan gate 'login' (belum masuk) atau
+   'buy'; member berbayar membeli dengan harga member (priceFor). Hanya membaca, tidak membuat/menautkan akun. */
 async function handleTalkhisBank(req, res) {
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
   if (!checkTrackLimit(`tb:${ip}`)) return res.status(429).json({ ok: false, error: 'Terlalu sering. Coba lagi sebentar.' });
@@ -884,12 +884,16 @@ async function handleTalkhisBank(req, res) {
     } catch {}
   }
   const signedIn = !!user;
+  const paket = isPaidMember(member);
   let reason = null;
   if (signedIn && row.price <= 0) reason = 'free';
-  else if (isPaidMember(member)) reason = 'paket';
   else if (signedIn && (await boughtTalkhis(user.id, row.id))) reason = 'bought';
   const gate = reason ? null : (signedIn ? 'buy' : 'login');
-  return res.status(200).json({ ...entryView(row, { full: !!reason }), signedIn, access: reason, gate, price: row.price });
+  // price = yang akan ditagih ke akun ini; basePrice/memberPrice untuk teks perbandingan.
+  return res.status(200).json({
+    ...entryView(row, { full: !!reason }), signedIn, access: reason, gate, paket,
+    price: priceFor(row, paket), basePrice: row.price, memberPrice: priceFor(row, true),
+  });
 }
 
 export default async function handler(req, res) {

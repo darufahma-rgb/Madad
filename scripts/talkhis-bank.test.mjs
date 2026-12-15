@@ -167,3 +167,13 @@ test('kolom bagan belum ada: talkhis tetap terbaca & tersimpan tanpa versi bagan
   const withBagan = await adminTalkhisBank({ op: 'save', row: { title: 'Bagian 1', maddah: 'Adab Jahili', body_md: MD + 'x'.repeat(200), bagan_md: BAGAN + 'x'.repeat(200) } });
   assert.match(withBagan.error, /versi bagan belum ada/);
 });
+
+test('harga member berbayar Rp5rb, tidak lebih mahal dari harga biasa; talkhis gratis tetap gratis', async () => {
+  const { priceFor, MEMBER_PRICE } = await import('../api/_lib/talkhis-bank.js');
+  assert.equal(MEMBER_PRICE, 5000);
+  assert.equal(priceFor({ price: 20000 }, false), 20000);
+  assert.equal(priceFor({ price: 20000 }, true), 5000);
+  assert.equal(priceFor({ price: 3000 }, true), 3000);
+  assert.equal(priceFor({ price: 0 }, true), 0);
+  assert.equal(priceFor({}, true), 5000);
+});

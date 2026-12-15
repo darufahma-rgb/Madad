@@ -1,7 +1,8 @@
 /* Bank Talkhis (migrations/talkhis_bank.sql): talkhis muqarrar yang diterbitkan admin.
-   Semua orang membaca daftar isi + pembahasan pertama. Isi lengkap & PDF: member berbayar (Paket Imtihan, paket token,
-   Library), akun yang sudah membeli talkhis itu (plan 'talkhis_bank', api/_lib/payments.js), atau semua akun yang masuk
-   kalau harganya 0. Siapa yang boleh membaca diputuskan api/login.js (handleTalkhisBank).
+   Semua orang membaca daftar isi + pembahasan pertama. Isi lengkap & PDF: akun yang sudah membeli talkhis itu (plan
+   'talkhis_bank', api/_lib/payments.js), atau semua akun yang masuk kalau harganya 0. Member berbayar (Paket Imtihan,
+   paket token, Library) membeli dengan harga member (MEMBER_PRICE). Siapa yang boleh membaca diputuskan api/login.js
+   (handleTalkhisBank).
    Isinya markdown talkhis biasa (src/talkhis-doc.js), sama dengan yang dihasilkan tab Talkhis AI Partner, plus versi bagan
    opsional (bagan_md, src/bagan-doc.js) yang terbuka bersama isi lengkapnya. */
 import { sbConfig, sbHeaders } from './member.js';
@@ -15,6 +16,12 @@ export const PRICE_MAX = 1000000;
 export const priceOf = (row) => {
   const n = Number(row?.price);
   return Number.isInteger(n) && n >= 0 && n <= PRICE_MAX ? n : DEFAULT_PRICE;
+};
+// Harga untuk member berbayar: Rp5rb per talkhis (tidak pernah lebih mahal dari harga biasanya; talkhis gratis tetap gratis).
+export const MEMBER_PRICE = 5000;
+export const priceFor = (row, paidMember) => {
+  const p = priceOf(row);
+  return paidMember && p > 0 ? Math.min(p, MEMBER_PRICE) : p;
 };
 const BASE_FIELDS = 'id,slug,title,maddah,fakultas,tingkat,kitab,tahun,fashl,halaman,topics,published_at';
 /* Kolom price dan bagan_md ditambahkan belakangan. Sebelum migrasinya dijalankan, baca tanpa kolom itu (harga bawaan, tanpa
