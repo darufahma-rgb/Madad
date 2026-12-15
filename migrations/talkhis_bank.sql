@@ -35,3 +35,6 @@ alter table public.payment_checkouts
   add constraint payment_checkouts_plan_check check (plan in ('library', 'library_ai', 'ai', 'imtihan', 'rombongan', 'talkhis_1', 'talkhis_3', 'token', 'talkhis_bank'));
 alter table public.payment_checkouts add column if not exists talkhis_id uuid;
 create index if not exists payment_checkouts_talkhis_idx on public.payment_checkouts (talkhis_id, auth_user_id) where talkhis_id is not null;
+
+-- Versi bagan (تلخيص مشجّر, src/bagan-doc.js): opsional, ikut terbuka bersama talkhis lengkapnya (harga yang sama).
+alter table talkhis_bank add column if not exists bagan_md text;

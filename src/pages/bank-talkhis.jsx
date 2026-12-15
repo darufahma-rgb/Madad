@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { talkhisHtml, talkhisDocHtml } from '../talkhis-doc.js';
+import { baganHtml, baganDocHtml } from '../bagan-doc.js';
 /* Talqeeh — Bank Talkhis (#/bank-talkhis, #/bank-talkhis/<kode>).
    Talkhis muqarrar yang diterbitkan admin. Semua orang membaca daftar isi + pembahasan pertama. Isi lengkap & PDF:
    member berbayar (Paket Imtihan, paket token, Library), akun yang membeli talkhis itu (Rp20rb, lewat Mayar), atau
@@ -121,16 +122,23 @@ const BankTalkhisRead = ({ slug }) => {
     window.savePendingCheckout?.({ ...r.checkout, at: Date.now(), returnTo: `/bank-talkhis/${slug}` });
     window.location.href = r.checkout.link;
   };
+  // Tampilan: 'full' = talkhis lengkap, 'bagan' = versi bagan (kalau talkhis ini punya).
+  const [view, setView] = useState('full');
+  useEffect(() => { setView('full'); }, [slug]);
+  const bagan = view === 'bagan' && data?.hasBagan;
   const html = useMemo(() => (data?.md ? talkhisHtml(data.md) : ''), [data?.md]);
+  const baganBody = useMemo(() => (data?.bagan ? baganHtml(data.bagan) : ''), [data?.bagan]);
   const topics = (data?.toc || []).filter(h => h.level === 3);
   const download = () => {
     const w = window.open('', '_blank');
     if (!w) return;
     const x = data.item;
     w.document.open();
-    w.document.write(talkhisDocHtml(`${x.maddah} — ${x.title}`, data.md, { layout: 'ringkas', after: PDF_PROMO }));
+    w.document.write(bagan && data.bagan
+      ? baganDocHtml(x.maddah, x.title, data.bagan, { after: PDF_PROMO, byline: [x.kitab, x.tahun ? `العام الجامعي ${x.tahun}` : ''].filter(Boolean).map(s => s.replace(/[<>&]/g, '')).join('<br>') || undefined })
+      : talkhisDocHtml(`${x.maddah} — ${x.title}`, data.md, { layout: 'ringkas', after: PDF_PROMO }));
     w.document.close();
-    window.logFunnel?.('click_pay', 'bank_talkhis_pdf');
+    window.logFunnel?.('click_pay', bagan ? 'bank_talkhis_pdf_bagan' : 'bank_talkhis_pdf');
   };
   const join = () => { window.logFunnel?.('view_join', 'bank_talkhis'); window.dispatchEvent(new CustomEvent('talqeeh:open-login')); };
   return (
@@ -145,7 +153,7 @@ const BankTalkhisRead = ({ slug }) => {
             <h1 className="font-display text-2xl md:text-3xl font-semibold text-ink mt-1 leading-tight">{data.item.maddah}</h1>
             <div className="text-ink-muted mt-1">{data.item.title}{data.item.kitab ? ` · ${data.item.kitab}` : ''}{data.item.halaman ? <> · <bdi>{data.item.halaman}</bdi></> : ''}</div>
             <div className="flex flex-wrap items-center gap-2 mt-4">
-              {data.access && <button onClick={download} className="btn btn-gold text-sm px-4 py-2.5" data-bank-talkhis-pdf>Unduh PDF</button>}
+              {data.access && <button onClick={download} className="btn btn-gold text-sm px-4 py-2.5" data-bank-talkhis-pdf>{bagan ? 'Unduh PDF bagan' : 'Unduh PDF'}</button>}
               {(data.access === 'paket' || data.access === 'bought') && (
                 <span className="text-[11px] rounded-full px-2.5 py-1 text-emerald-200" style={{ background: 'rgba(62,207,142,0.12)', border: '1px solid rgba(62,207,142,0.25)' }} data-bank-talkhis-access>
                   {data.access === 'paket' ? 'Gratis untuk member Paket' : 'Sudah kamu beli'}
@@ -155,16 +163,36 @@ const BankTalkhisRead = ({ slug }) => {
               <span className="text-xs text-ink-soft">{topics.length} pembahasan · disusun dengan Talqeeh, cocokkan dengan muqarrar sebelum dihafal</span>
             </div>
           </div>
-          {data.locked && topics.length > 1 && (
+          {data.hasBagan && (
+            <div className="mt-5 inline-flex rounded-xl border border-white/10 bg-white/[0.03] p-1" role="tablist" data-bank-talkhis-views>
+              {[['full', 'Talkhis lengkap'], ['bagan', 'Versi bagan']].map(([k, l]) => (
+                <button key={k} role="tab" aria-selected={view === k} onClick={() => { setView(k); window.logFunnel?.('visit', `bank_talkhis_view_${k}`); }}
+                  className={`text-sm px-4 py-2 rounded-lg transition ${view === k ? 'bg-emerald-500/15 text-emerald-200' : 'text-ink-muted hover:text-ink'}`} data-bank-talkhis-view={k}>{l}</button>
+              ))}
+            </div>
+          )}
+          {!bagan && data.locked && topics.length > 1 && (
             <details className="mt-5 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
               <summary className="cursor-pointer text-sm text-ink">Daftar isi ({topics.length} pembahasan)</summary>
               <ol className="tk-mini mt-3">{topics.map((h, i) => <li key={i}>{h.text}</li>)}</ol>
             </details>
           )}
-          <div className="relative mt-5 rounded-2xl border border-white/10 bg-white/[0.02] p-4 md:p-6">
-            <div className="tk-body" dir="rtl" dangerouslySetInnerHTML={{ __html: html }}/>
-            {data.locked && <div className="absolute inset-x-0 bottom-0 h-32 rounded-b-2xl pointer-events-none" style={{ background: 'linear-gradient(transparent, var(--bg-0, #0c0c0c))' }}/>}
-          </div>
+          {bagan && !data.bagan && (
+            <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.02] p-5 text-sm text-ink-muted" data-bank-talkhis-bagan-locked>
+              <b className="text-ink">Versi bagan</b>: ringkasan berbentuk pohon pembagian dan kotak, jauh lebih tipis dari talkhis lengkap, enak buat muraja'ah malam imtihan. Terbuka bersama talkhis lengkapnya, sudah termasuk PDF.
+            </div>
+          )}
+          {bagan && data.bagan && (
+            <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.02] p-4 md:p-6">
+              <div className="bg-body" dir="rtl" dangerouslySetInnerHTML={{ __html: baganBody }} data-bank-talkhis-bagan/>
+            </div>
+          )}
+          {!bagan && (
+            <div className="relative mt-5 rounded-2xl border border-white/10 bg-white/[0.02] p-4 md:p-6">
+              <div className="tk-body" dir="rtl" dangerouslySetInnerHTML={{ __html: html }}/>
+              {data.locked && <div className="absolute inset-x-0 bottom-0 h-32 rounded-b-2xl pointer-events-none" style={{ background: 'linear-gradient(transparent, var(--bg-0, #0c0c0c))' }}/>}
+            </div>
+          )}
           {data.locked && data.gate === 'login' && (
             <div className="mt-4 rounded-2xl border border-emerald-400/30 bg-emerald-500/[0.07] p-5 text-center" data-bank-talkhis-gate="login">
               <div className="font-display text-xl font-semibold text-ink">Buka {Math.max(1, topics.length - 1)} pembahasan lainnya</div>
@@ -178,7 +206,7 @@ const BankTalkhisRead = ({ slug }) => {
             <div className="mt-4 rounded-2xl border border-emerald-400/30 bg-emerald-500/[0.07] p-5 text-center" data-bank-talkhis-gate="buy">
               <div className="font-display text-xl font-semibold text-ink">Buka talkhis lengkap · {rupiah(data.price)}</div>
               <p className="text-sm text-ink-muted mt-1.5 max-w-md mx-auto">
-                {topics.length} pembahasan beserta prediksi soal imtihan, plus PDF untuk dicetak. Sekali bayar lewat QRIS, VA, atau e-wallet, terbuka selamanya di akunmu.
+                {topics.length} pembahasan beserta prediksi soal imtihan{data.hasBagan ? ', versi bagan yang ringkas,' : ''} plus PDF untuk dicetak. Sekali bayar lewat QRIS, VA, atau e-wallet, terbuka selamanya di akunmu.
               </p>
               <button onClick={buy} disabled={buying} className={`btn btn-gold text-sm px-5 py-3 mt-4 justify-center ${buying ? 'opacity-60 cursor-wait' : ''}`} data-bank-talkhis-buy>
                 {buying ? 'Menyiapkan tagihan…' : `Beli talkhis ini · ${rupiah(data.price)}`}

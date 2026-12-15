@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { talkhisHtml } from '../talkhis-doc.js';
+import { baganHtml, isBagan } from '../bagan-doc.js';
 /* Talqeeh — Admin: Bank Talkhis. Tempel/unggah markdown talkhis (hasil tab Talkhis AI Partner atau file .md),
    isi keterangan maddahnya, lalu terbitkan ke #/bank-talkhis. Server: api/admin-members.js action talkhis-bank. */
 
@@ -18,7 +19,7 @@ const call = async (extra) => {
 
 // Harga bawaan per talkhis. Samakan dengan DEFAULT_PRICE di api/_lib/talkhis-bank.js.
 const DEFAULT_PRICE = 20000;
-const EMPTY = { title: '', maddah: '', fakultas: 'syariah', tingkat: '', fashl: '', tahun: '', kitab: '', halaman: '', slug: '', body_md: '', status: 'draft', price: DEFAULT_PRICE };
+const EMPTY = { title: '', maddah: '', fakultas: 'syariah', tingkat: '', fashl: '', tahun: '', kitab: '', halaman: '', slug: '', body_md: '', bagan_md: '', status: 'draft', price: DEFAULT_PRICE };
 const FAKULTAS = [['ushuluddin', 'Ushuluddin'], ['syariah', 'Syariah'], ['lughah', "Lughah 'Arabiyah"], ['dirasat', 'Dirasat Islamiyah'], ['dakwah', 'Dakwah'], ['umum', 'Umum']];
 const inputCls = 'w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-ink focus:outline-none focus:border-emerald-400/50';
 const Field = ({ label, hint, children }) => (
@@ -33,18 +34,22 @@ const Editor = ({ id, onDone }) => {
   const toast = useToast();
   const [row, setRow] = useState(id ? null : EMPTY);
   const [busy, setBusy] = useState(false);
-  const [preview, setPreview] = useState(false);
+  const [preview, setPreview] = useState(null);   // null | 'full' | 'bagan'
   useEffect(() => {
     if (!id) return;
-    call({ op: 'get', id }).then(d => setRow({ ...EMPTY, ...d.item, tingkat: d.item.tingkat || '', fashl: d.item.fashl || '' })).catch(e => toast.push(e.message));
+    call({ op: 'get', id }).then(d => setRow({ ...EMPTY, ...d.item, tingkat: d.item.tingkat || '', fashl: d.item.fashl || '', bagan_md: d.item.bagan_md || '' })).catch(e => toast.push(e.message));
   }, [id]);
   if (!row) return <div className="card-glass p-6"><Skeleton lines={6}/></div>;
   const set = (k) => (v) => setRow(r => ({ ...r, [k]: v }));
-  const loadFile = async (f) => {
+  // File berformat bagan (ada blok :::tree/:::boxes/:::side) otomatis masuk ke kolom versi bagan.
+  const loadFile = async (f, key) => {
     if (!f) return;
     const text = (await f.text()).replace(/^﻿/, '');
-    setRow(r => ({ ...r, body_md: text, title: r.title || f.name.replace(/\.md$/i, '').replace(/[-_]+/g, ' ') }));
+    const k = key || (isBagan(text) ? 'bagan_md' : 'body_md');
+    setRow(r => ({ ...r, [k]: text, title: r.title || f.name.replace(/\.md$/i, '').replace(/[-_]+/g, ' ') }));
+    if (k === 'bagan_md' && !key) toast.push('File berformat bagan → dimasukkan ke Versi bagan.');
   };
+  const togglePreview = (k) => setPreview(p => (p === k ? null : k));
   const save = async (status) => {
     setBusy(true);
     try {
@@ -86,14 +91,24 @@ const Editor = ({ id, onDone }) => {
       </Field>
       <div className="flex flex-wrap items-center gap-2">
         <label className="text-xs px-3 py-2 rounded-lg border border-white/15 text-ink-muted hover:bg-white/5 cursor-pointer">
-          Pilih file .md<input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" className="hidden" onChange={e => loadFile(e.target.files?.[0])}/>
+          Pilih file .md<input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" className="hidden" onChange={e => { loadFile(e.target.files?.[0]); e.target.value = ''; }}/>
         </label>
-        <button type="button" onClick={() => setPreview(p => !p)} className="text-xs px-3 py-2 rounded-lg border border-white/15 text-ink-muted hover:bg-white/5">{preview ? 'Sembunyikan pratinjau' : 'Pratinjau'}</button>
+        <button type="button" onClick={() => togglePreview('full')} className="text-xs px-3 py-2 rounded-lg border border-white/15 text-ink-muted hover:bg-white/5">{preview === 'full' ? 'Sembunyikan pratinjau' : 'Pratinjau'}</button>
+      </div>
+      {preview === 'full' && <div className="rounded-xl border border-white/10 p-4 max-h-[60vh] overflow-y-auto"><div className="tk-body" dir="rtl" dangerouslySetInnerHTML={{ __html: talkhisHtml(row.body_md) }}/></div>}
+      <Field label={`Versi bagan (opsional) · ${row.bagan_md.length.toLocaleString('id-ID')} huruf`} hint="Talkhis ringkas berbentuk pohon & kotak (blok :::tree / :::boxes / :::side). Terbuka bersama isi lengkap dengan harga yang sama. Kosongkan kalau tidak ada.">
+        <textarea className={`${inputCls} font-mono h-40`} dir="auto" value={row.bagan_md} onChange={e => set('bagan_md')(e.target.value)} data-admin-talkhis-bagan/>
+      </Field>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="text-xs px-3 py-2 rounded-lg border border-white/15 text-ink-muted hover:bg-white/5 cursor-pointer">
+          Pilih file bagan .md<input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" className="hidden" onChange={e => { loadFile(e.target.files?.[0], 'bagan_md'); e.target.value = ''; }}/>
+        </label>
+        {row.bagan_md.trim() && <button type="button" onClick={() => togglePreview('bagan')} className="text-xs px-3 py-2 rounded-lg border border-white/15 text-ink-muted hover:bg-white/5">{preview === 'bagan' ? 'Sembunyikan pratinjau bagan' : 'Pratinjau bagan'}</button>}
         <span className="flex-1"/>
         <button onClick={() => save('draft')} disabled={busy} className="btn btn-ghost text-sm px-4 py-2">Simpan draf</button>
         <button onClick={() => save('published')} disabled={busy} className="btn btn-primary text-sm px-4 py-2">{busy ? 'Menyimpan…' : 'Terbitkan'}</button>
       </div>
-      {preview && <div className="rounded-xl border border-white/10 p-4 max-h-[60vh] overflow-y-auto"><div className="tk-body" dir="rtl" dangerouslySetInnerHTML={{ __html: talkhisHtml(row.body_md) }}/></div>}
+      {preview === 'bagan' && <div className="rounded-xl border border-white/10 p-4 max-h-[60vh] overflow-y-auto"><div className="bg-body" dir="rtl" dangerouslySetInnerHTML={{ __html: baganHtml(row.bagan_md) }}/></div>}
     </div>
   );
 };

@@ -2,7 +2,8 @@
    Semua orang membaca daftar isi + pembahasan pertama. Isi lengkap & PDF: member berbayar (Paket Imtihan, paket token,
    Library), akun yang sudah membeli talkhis itu (plan 'talkhis_bank', api/_lib/payments.js), atau semua akun yang masuk
    kalau harganya 0. Siapa yang boleh membaca diputuskan api/login.js (handleTalkhisBank).
-   Isinya markdown talkhis biasa (src/talkhis-doc.js), sama dengan yang dihasilkan tab Talkhis AI Partner. */
+   Isinya markdown talkhis biasa (src/talkhis-doc.js), sama dengan yang dihasilkan tab Talkhis AI Partner, plus versi bagan
+   opsional (bagan_md, src/bagan-doc.js) yang terbuka bersama isi lengkapnya. */
 import { sbConfig, sbHeaders } from './member.js';
 
 export const FAKULTAS = ['ushuluddin', 'syariah', 'lughah', 'dirasat', 'dakwah', 'umum'];
@@ -16,14 +17,15 @@ export const priceOf = (row) => {
   return Number.isInteger(n) && n >= 0 && n <= PRICE_MAX ? n : DEFAULT_PRICE;
 };
 const BASE_FIELDS = 'id,slug,title,maddah,fakultas,tingkat,kitab,tahun,fashl,halaman,topics,published_at';
-/* Kolom price ditambahkan belakangan. Sebelum migrasinya dijalankan, baca tanpa kolom itu (semua talkhis berharga bawaan).
-   Dicoba lagi tiap 5 menit, supaya setelah migrasi dijalankan harga terbaca tanpa menunggu server dimulai ulang. */
-let priceMissingAt = 0;
-const PRICE_RETRY_MS = 5 * 60 * 1000;
-const priceColumnOn = () => !priceMissingAt || Date.now() - priceMissingAt > PRICE_RETRY_MS;
-let priceColumn = true;
-const fields = () => (priceColumn ? `${BASE_FIELDS},price` : BASE_FIELDS);
-const missingPrice = (err) => /price/.test(err?.text || '') && /42703|does not exist|PGRST204|Could not find/i.test(err?.text || '');
+/* Kolom price dan bagan_md ditambahkan belakangan. Sebelum migrasinya dijalankan, baca tanpa kolom itu (harga bawaan, tanpa
+   versi bagan). Dicoba lagi tiap 5 menit, supaya setelah migrasi dijalankan kolomnya terbaca tanpa menunggu server dimulai ulang. */
+const OPTIONAL = ['price', 'bagan_md'];
+const COL_RETRY_MS = 5 * 60 * 1000;
+const missingAt = {};
+const colOn = (c) => !missingAt[c] || Date.now() - missingAt[c] > COL_RETRY_MS;
+const missingCol = (err) => (/42703|does not exist|PGRST204|Could not find/i.test(err?.text || '')
+  ? OPTIONAL.find(c => new RegExp(`\\b${c}\\b`).test(err.text)) : null);
+const missingPrice = (err) => missingCol(err) === 'price';
 const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const enc = encodeURIComponent;
 const missingTable = (status, text) => status === 404 || /PGRST205|does not exist|Could not find/i.test(text || '');
@@ -84,8 +86,11 @@ export const validateEntry = (raw = {}) => {
   const price = rawPrice === '' ? DEFAULT_PRICE : Number(rawPrice);
   if (!Number.isInteger(price) || price > PRICE_MAX) return { error: 'Harga tidak valid. Isi dalam rupiah, 0 untuk gratis.' };
   if (price > 0 && price < 1000) return { error: 'Harga minimal Rp1.000 (atau 0 untuk gratis).' };
+  const bagan = String(raw.bagan_md ?? '').replace(/\r/g, '').replace(/^﻿/, '').trim();
+  if (bagan.length > BODY_MAX) return { error: 'Versi bagan terlalu panjang. Pecah jadi beberapa bagian.' };
+  if (bagan && bagan.length < 200) return { error: 'Versi bagan terlalu pendek. Kosongkan kalau tidak ada.' };
   return { value: {
-    slug, title, maddah, fakultas, tingkat, fashl, status, price,
+    slug, title, maddah, fakultas, tingkat, fashl, status, price, bagan_md: bagan || null,
     kitab: clip(raw.kitab, 200) || null, tahun: clip(raw.tahun, 20) || null, halaman: clip(raw.halaman, 60) || null,
     body_md: body, topics: topicCount(body),
   } };
@@ -98,16 +103,17 @@ const db = async (path, init = {}) => {
   if (!r.ok) { const err = new Error(text || `status ${r.status}`); err.status = r.status; err.text = text; throw err; }
   return text ? JSON.parse(text) : null;
 };
-const notReady = (err) => !missingPrice(err) && missingTable(err.status, err.text);
-// Baca dengan kolom harga; kolomnya belum ada → ulangi tanpa kolom itu.
-const read = async (pathFor) => {
-  priceColumn = priceColumnOn();
-  try { return await db(pathFor(fields())); }
-  catch (err) {
-    if (!priceColumn || !missingPrice(err)) throw err;
-    priceColumn = false;
-    priceMissingAt = Date.now();
-    return db(pathFor(fields()));
+const notReady = (err) => !missingCol(err) && missingTable(err.status, err.text);
+// Baca dengan kolom opsional yang diminta; kolom yang belum ada → ulangi tanpa kolom itu.
+const read = async (pathFor, want = ['price']) => {
+  for (;;) {
+    const cols = want.filter(colOn);
+    try { return await db(pathFor([BASE_FIELDS, ...cols].join(','))); }
+    catch (err) {
+      const c = missingCol(err);
+      if (!c || !cols.includes(c)) throw err;
+      missingAt[c] = Date.now();
+    }
   }
 };
 
@@ -127,7 +133,7 @@ export async function getPublishedRow(slug) {
   const s = slugify(slug);
   if (s.length < 3) return null;
   try {
-    const row = (await read(f => `talkhis_bank?slug=eq.${enc(s)}&status=eq.published&select=${f},body_md&limit=1`))?.[0];
+    const row = (await read(f => `talkhis_bank?slug=eq.${enc(s)}&status=eq.published&select=${f},body_md&limit=1`, OPTIONAL))?.[0];
     return row ? { ...row, price: priceOf(row) } : null;
   } catch (err) {
     if (notReady(err)) return null;
@@ -135,11 +141,16 @@ export async function getPublishedRow(slug) {
   }
 }
 
-// Yang dikirim ke pembaca: isi lengkap (full) atau cuplikan. locked = ada isi yang belum ditampilkan.
+/* Yang dikirim ke pembaca: isi lengkap (full) atau cuplikan. locked = ada isi yang belum ditampilkan.
+   Versi bagan hanya dikirim kalau full; pembaca lain cukup tahu bahwa versi itu ada (hasBagan). */
 export function entryView(row, { full = false } = {}) {
-  const { body_md, ...meta } = row;
+  const { body_md, bagan_md, ...meta } = row;
   const preview = full ? null : previewOf(body_md);
-  return { ok: true, item: meta, toc: tocOf(body_md), md: full ? body_md : preview, locked: !full && preview.length < body_md.trim().length };
+  const hasBagan = !!String(bagan_md || '').trim();
+  return {
+    ok: true, item: meta, toc: tocOf(body_md), md: full ? body_md : preview, locked: !full && preview.length < body_md.trim().length,
+    hasBagan, bagan: full && hasBagan ? bagan_md : null,
+  };
 }
 
 /* ── Admin ── */
@@ -148,7 +159,7 @@ export async function adminTalkhisBank(body = {}) {
   try {
     if (op === 'list') {
       const rows = await read(f => `talkhis_bank?select=${f},status,updated_at&order=updated_at.desc&limit=500`) || [];
-      return { ok: true, available: true, priceReady: priceColumn, items: rows.map(r => ({ ...r, price: priceOf(r) })) };
+      return { ok: true, available: true, priceReady: colOn('price'), items: rows.map(r => ({ ...r, price: priceOf(r) })) };
     }
     if (op === 'get') {
       const row = (await db(`talkhis_bank?id=eq.${enc(body.id)}&select=*&limit=1`))?.[0];
@@ -162,14 +173,23 @@ export async function adminTalkhisBank(body = {}) {
       const id = /^[0-9a-f-]{36}$/i.test(String(body.id || '')) ? body.id : null;
       const prev = id ? (await db(`talkhis_bank?id=eq.${enc(id)}&select=status,published_at&limit=1`))?.[0] : null;
       if (v.status === 'published') v.published_at = prev?.published_at || now;
+      const write = (val) => (id
+        ? db(`talkhis_bank?id=eq.${enc(id)}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(val) })
+        : db('talkhis_bank', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(val) }));
       try {
-        const rows = id
-          ? await db(`talkhis_bank?id=eq.${enc(id)}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(v) })
-          : await db('talkhis_bank', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(v) });
+        let rows;
+        try { rows = await write(v); }
+        catch (err) {
+          // Kolom bagan belum ada dan memang tidak diisi → simpan tanpa kolom itu.
+          if (missingCol(err) !== 'bagan_md' || v.bagan_md) throw err;
+          const { bagan_md, ...rest } = v;
+          rows = await write(rest);
+        }
         return { ok: true, item: rows?.[0] || null };
       } catch (err) {
         if (err.status === 409) return { ok: false, error: `Kode tautan "${v.slug}" sudah dipakai talkhis lain.` };
         if (missingPrice(err)) return { ok: false, error: 'Kolom harga belum ada. Jalankan lagi migrations/talkhis_bank.sql di Supabase.' };
+        if (missingCol(err) === 'bagan_md') return { ok: false, error: 'Kolom versi bagan belum ada. Jalankan lagi migrations/talkhis_bank.sql di Supabase.' };
         throw err;
       }
     }

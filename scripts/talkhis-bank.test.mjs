@@ -111,3 +111,59 @@ test('tagihan beli talkhis: judul Mayar & cek pembelian per akun', async t => {
   assert.equal(await boughtTalkhis('user-1', 'bukan-uuid'), false);
   assert.equal(await boughtTalkhis(null, id), false);
 });
+import { baganHtml, isBagan, baganDocHtml } from '../src/bagan-doc.js';
+
+const BAGAN = [
+  '# الفصل الأول: العوامل', '## ١) كلمة «أدب» (ص ٥)', '**الجاهلية**: من الجهل ضد الحلم.',
+  ':::tree معنى الأدب', '- العام | كل ما أنتج', '- الخاص | الكلام البليغ', '  - شعر', '  - نثر', ':::',
+  ':::boxes أقسام الجزيرة', '- تهامة | السهل الساحلي', '- نجد', ':::',
+  ':::side فوائده', '- فهم الكتاب <script>', ':::',
+  '> قفا نبك من ذكرى حبيب ومنزل ... بسقط اللوى بين الدخول فحومل',
+  '| المعلقة | صاحبها |', '|---|---|', '| الأولى | امرؤ القيس |',
+].join('\n');
+
+test('versi bagan: pohon, kotak, kurung samping, bait & tabel; teks di-escape', () => {
+  assert.ok(isBagan(BAGAN));
+  assert.ok(!isBagan(MD));
+  const h = baganHtml(BAGAN);
+  assert.match(h, /class="bg-fasl bg-first"/);
+  assert.equal((h.match(/class="bg-tn bg-d2"/g) || []).length, 2);   // شعر & نثر di tingkat kedua
+  assert.equal((h.match(/class="bg-bx"/g) || []).length, 2);
+  assert.match(h, /class="bg-side"/);
+  assert.match(h, /bg-sep/);
+  assert.match(h, /<th>المعلقة<\/th>/);
+  assert.ok(!h.includes('<script>') && h.includes('&lt;script&gt;'));
+  assert.match(baganDocHtml('Adab', 'Lengkap', BAGAN, { after: '<i>promo</i>' }, false), /تلخيص مُشجَّر[\s\S]*<i>promo<\/i>/);
+});
+
+test('versi bagan di Bank Talkhis: ikut terbuka bersama isi lengkap, pembaca lain hanya tahu ada', () => {
+  const row = { slug: 'adab-1', title: 'Lengkap', maddah: 'Adab', topics: 3, body_md: MD, bagan_md: BAGAN };
+  const guest = entryView(row);
+  assert.deepEqual([guest.hasBagan, guest.bagan, 'bagan_md' in guest.item], [true, null, false]);
+  assert.equal(entryView(row, { full: true }).bagan, BAGAN);
+  assert.equal(entryView({ ...row, bagan_md: null }, { full: true }).hasBagan, false);
+  const base = { title: 'Bagian 1', maddah: 'Adab Jahili', body_md: MD + 'x'.repeat(200) };
+  assert.equal(validateEntry(base).value.bagan_md, null);
+  assert.equal(validateEntry({ ...base, bagan_md: BAGAN + 'x'.repeat(200) }).value.bagan_md.startsWith('# الفصل'), true);
+  assert.match(validateEntry({ ...base, bagan_md: 'pendek' }).error, /bagan terlalu pendek/);
+});
+
+test('kolom bagan belum ada: talkhis tetap terbaca & tersimpan tanpa versi bagan', async t => {
+  process.env.SUPABASE_URL = 'https://db.invalid';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only';
+  const bodies = [];
+  t.mock.method(globalThis, 'fetch', async (u, init = {}) => {
+    const url = String(u);
+    const body = init.body ? JSON.parse(init.body) : null;
+    if (body) bodies.push(body);
+    if (url.includes('bagan_md') || (body && 'bagan_md' in body)) return new Response('{"code":"PGRST204","message":"Could not find the \'bagan_md\' column of \'talkhis_bank\'"}', { status: 400 });
+    return new Response(JSON.stringify([{ slug: 'adab-1', title: 'x', maddah: 'y', body_md: MD }]));
+  });
+  const row = await getPublishedRow('adab-1');
+  assert.equal(entryView(row, { full: true }).hasBagan, false);
+  const saved = await adminTalkhisBank({ op: 'save', row: { title: 'Bagian 1', maddah: 'Adab Jahili', body_md: MD + 'x'.repeat(200) } });
+  assert.equal(saved.ok, true);
+  assert.ok(!('bagan_md' in bodies[bodies.length - 1]));
+  const withBagan = await adminTalkhisBank({ op: 'save', row: { title: 'Bagian 1', maddah: 'Adab Jahili', body_md: MD + 'x'.repeat(200), bagan_md: BAGAN + 'x'.repeat(200) } });
+  assert.match(withBagan.error, /versi bagan belum ada/);
+});

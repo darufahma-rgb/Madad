@@ -697,6 +697,51 @@ html.app-shell { --app-header-h: calc(57px + var(--safe-top)); }
 .tk-body p { margin: 4px 0; }
 .tk-mini { font-family: "Noto Naskh Arabic", Amiri, serif; font-size: 15px; line-height: 1.85; color: #e7e0d2; text-align: right; padding-inline-start: 18px; list-style: disc; }
 @media (max-width: 767px) { .tk-body { font-size: 17px; } .tk-body .tk-nass { font-size: 18px; padding: 6px 10px; } }
+/* Versi bagan Bank Talkhis (src/bagan-doc.js): pohon berkurung kurawal, kotak berpanah, kurung samping. */
+.bg-body { font-family: "Noto Naskh Arabic", Amiri, serif; font-size: 16px; line-height: 1.8; color: #ece7dc; text-align: right; overflow-wrap: anywhere; }
+.bg-body b { color: #fff; }
+.bg-body p { margin: 4px 0; }
+.bg-body .bg-fasl { font-size: 21px; font-weight: 700; text-align: center; color: #e3c88d; margin: 34px 0 14px; padding: 8px 0; border-top: 1px solid rgba(201,168,106,.45); border-bottom: 1px solid rgba(201,168,106,.45); }
+.bg-body .bg-fasl.bg-first { margin-top: 0; }
+.bg-body .bg-h { font-size: 18px; font-weight: 700; text-align: center; color: #fff; margin: 22px 0 8px; }
+.bg-body .bg-sh { font-size: 16px; font-weight: 700; color: #e3c88d; margin: 14px 0 4px; text-decoration: underline; text-underline-offset: 6px; text-decoration-color: rgba(201,168,106,.5); }
+.bg-body .bg-pts { margin: 4px 0 8px; padding-inline-start: 20px; list-style: disc; }
+.bg-body .bg-pts > li::marker { color: #c9a86a; }
+.bg-body .bg-bait { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; font-size: 18px; font-weight: 700; color: #f6d9a8; margin: 10px 0; }
+.bg-body .bg-sep { color: rgba(201,168,106,.6); font-weight: 400; }
+.bg-body .bg-tree { margin: 14px 0; overflow-x: auto; padding-bottom: 4px; }
+.bg-body .bg-tn { text-align: center; }
+.bg-body .bg-lab { font-weight: 700; color: #fff; }
+.bg-body .bg-top { color: #e3c88d; font-size: 17px; }
+.bg-body .bg-det { font-size: 14px; line-height: 1.65; color: #cfc8ba; margin-top: 2px; font-weight: 400; }
+.bg-body .bg-brace { display: block; width: calc(100% - 18px); height: 16px; margin: 2px auto 4px; color: rgba(201,168,106,.75); }
+.bg-body .bg-row { display: flex; justify-content: space-around; align-items: flex-start; gap: 10px; }
+.bg-body .bg-col { flex: 1 1 0; min-width: 7.5em; }
+.bg-body .bg-d2 .bg-lab, .bg-body .bg-d3 .bg-lab { font-size: 15px; }
+.bg-body .bg-boxes { display: flex; gap: 12px; align-items: center; margin: 14px 0; }
+.bg-body .bg-bx-title { flex: 0 0 9.5em; font-weight: 700; text-align: center; color: #e3c88d; }
+.bg-body .bg-bx-list { flex: 1; border-right: 1.5px solid rgba(201,168,106,.6); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.bg-body .bg-bx { display: flex; align-items: center; gap: 4px; }
+.bg-body .bg-arrow { font-size: 9px; color: #c9a86a; margin-right: -1px; }
+.bg-body .bg-bx-in { flex: 1; min-width: 0; border: 1px solid rgba(var(--fg, 255,255,255),.2); background: rgba(255,255,255,.025); border-radius: 8px; padding: 5px 10px; font-size: 15px; line-height: 1.65; }
+.bg-body .bg-bx-lab { font-weight: 700; color: #fff; }
+.bg-body .bg-bx-ex { color: #cfc8ba; font-size: 14px; }
+.bg-body .bg-bx-in ul { margin: 2px 0 0; padding-inline-start: 18px; list-style: circle; font-size: 14px; }
+.bg-body .bg-side { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+.bg-body .bg-side-t { flex: 0 0 auto; max-width: 9.5em; font-weight: 700; color: #e3c88d; }
+.bg-body .bg-side-b { border-right: 1.5px solid rgba(201,168,106,.6); border-radius: 18px 0 0 18px; padding: 2px 14px 2px 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.bg-body .bg-tw { overflow-x: auto; margin: 8px 0 12px; }
+.bg-body .bg-table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.7; overflow-wrap: normal; }
+.bg-body .bg-table th, .bg-body .bg-table td { border: 1px solid rgba(var(--fg, 255,255,255),.22); padding: 5px 9px; text-align: right; vertical-align: top; min-width: 6.5em; }
+.bg-body .bg-table thead th { background: rgba(46,158,107,.14); font-weight: 700; }
+.bg-body .bg-pb { display: none; }
+@media (max-width: 767px) {
+  .bg-body { font-size: 15px; }
+  .bg-body .bg-boxes, .bg-body .bg-side { flex-direction: column; align-items: stretch; gap: 6px; }
+  .bg-body .bg-bx-title, .bg-body .bg-side-t { flex: none; max-width: none; text-align: right; }
+  .bg-body .bg-bx-list, .bg-body .bg-side-b { border-right-width: 1.5px; padding-right: 0; }
+  .bg-body .bg-side-b { padding-right: 12px; border-radius: 0; }
+}
 /* Terjemah Indonesia talkhis (tab Talkhis → Terjemah): kiri ke kanan, huruf Latin. */
 .tk-body.tk-id { font-family: inherit; font-size: 15px; line-height: 1.75; text-align: left; color: #d9e6df; }
 .tk-body.tk-id .tk-h4 { font-size: 14.5px; margin-top: 12px; }
