@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { previewOf, tocOf, topicCount, validateEntry, slugify, getPublishedRow, entryView, adminTalkhisBank, listPublished, DEFAULT_PRICE } from '../api/_lib/talkhis-bank.js';
+import { previewOf, tocOf, topicCount, validateEntry, slugify, getPublishedRow, entryView, adminTalkhisBank, listPublished, DEFAULT_PRICE, clearRowCache } from '../api/_lib/talkhis-bank.js';
 import { planTitle, boughtTalkhis, CHECKOUT_PLANS } from '../api/_lib/payments.js';
 
 const MD = [
@@ -44,10 +44,35 @@ test('validasi form admin', () => {
 const mockDb = (t, rows) => {
   process.env.SUPABASE_URL = 'https://db.invalid';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only';
+  clearRowCache();
   const seen = [];
   t.mock.method(globalThis, 'fetch', async (u, init = {}) => { seen.push([String(u), init.method || 'GET']); return new Response(JSON.stringify(rows)); });
   return seen;
 };
+
+test('cache: isi talkhis tidak ditarik ulang dari Supabase; berubah di admin → isi baru; browser yang sudah punya salinan tidak dikirimi ulang', async t => {
+  const row = { slug: 'mawaris-1', title: 'Mawaris', maddah: 'Mawaris', topics: 3, body_md: MD, updated_at: '2026-12-15T10:00:00Z' };
+  const seen = mockDb(t, [row]);
+  await getPublishedRow('mawaris-1');
+  await getPublishedRow('mawaris-1');
+  assert.equal(seen.length, 1);                                  // kunjungan kedua dari memori
+  // Lewat 60 detik: cukup cek updated_at; sama → isi tidak ditarik ulang.
+  const now = Date.now();
+  t.mock.method(Date, 'now', () => now + 61 * 1000);
+  const again = await getPublishedRow('mawaris-1');
+  assert.equal(seen.length, 2);
+  assert.match(seen[1][0], /select=updated_at&/);
+  assert.equal(again.body_md, MD);
+  // Simpan di admin → cache dikosongkan.
+  await adminTalkhisBank({ op: 'delete', id: '00000000-0000-0000-0000-000000000000' });
+  await getPublishedRow('mawaris-1');
+  assert.match(seen.at(-1)[0], /body_md/);
+  // Browser yang sudah punya salinan versi ini: isi tidak dikirim; pengunjung tetap dapat cuplikan.
+  const view = entryView(again, { full: true, have: row.updated_at });
+  assert.deepEqual([view.cached, view.md, view.bagan], [true, null, null]);
+  assert.equal(entryView(again, { full: true, have: '2026-01-01' }).md, MD);
+  assert.equal(entryView(again, { have: row.updated_at }).cached, false);
+});
 
 test('pengunjung mendapat cuplikan, akun yang masuk mendapat isi lengkap; draf tidak bisa dibaca', async t => {
   const seen = mockDb(t, [{ slug: 'tafsir-1', title: 'Bagian 1', maddah: 'Tafsir', topics: 3, body_md: MD }]);

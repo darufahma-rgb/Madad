@@ -85,6 +85,30 @@ const BankTalkhisList = () => {
   );
 };
 
+/* Salinan isi lengkap di browser pembaca (per akun), supaya talkhis yang dibuka lagi tidak diunduh ulang dari server.
+   Dicocokkan dengan updated_at: kalau admin mengubah talkhis, isi baru dikirim dan salinan diganti. Paling banyak 4 judul. */
+const SAVE_PREFIX = 'tk_bank:';
+const saveKey = (slug, code) => `${SAVE_PREFIX}${code || '-'}:${slug}`;
+const readSaved = (slug, code) => {
+  if (!code) return null;
+  try { const v = JSON.parse(localStorage.getItem(saveKey(slug, code)) || 'null'); return v?.u && v?.md ? v : null; } catch { return null; }
+};
+const saveCopy = (slug, code, d) => {
+  if (!code || !d.item?.updated_at) return;
+  const value = JSON.stringify({ u: d.item.updated_at, md: d.md, bagan: d.bagan || null, at: Date.now() });
+  const ours = () => Object.keys(localStorage).filter(k => k.startsWith(SAVE_PREFIX) && k !== saveKey(slug, code))
+    .map(k => { try { return [k, JSON.parse(localStorage.getItem(k))?.at || 0]; } catch { return [k, 0]; } })
+    .sort((a, b) => a[1] - b[1]).map(([k]) => k);
+  try {
+    let old = ours();
+    while (old.length > 3) localStorage.removeItem(old.shift());
+    for (;;) {
+      try { localStorage.setItem(saveKey(slug, code), value); return; }
+      catch { if (!old.length) return; localStorage.removeItem(old.shift()); }
+    }
+  } catch {}
+};
+
 const BankTalkhisRead = ({ slug }) => {
   const { session } = useAuth();
   const [data, setData] = useState(null);
@@ -95,8 +119,14 @@ const BankTalkhisRead = ({ slug }) => {
   useEffect(() => {
     if (!reload) setData(null);
     setError('');
-    callBank({ op: 'get', slug }).then(d => {
+    const saved = readSaved(slug, session?.code);
+    callBank({ op: 'get', slug, have: saved?.u || undefined }).then(d => {
       if (!d.ok) { setError(d.status === 'not_found' ? 'Talkhis ini tidak ditemukan atau sudah ditarik.' : (d.error || 'Gagal memuat.')); return; }
+      // Isi belum berubah sejak terakhir dibuka → pakai salinan di browser (server tidak mengirim ulang).
+      if (d.cached) {
+        if (!saved) { setReload(n => n + 1); return; }
+        d = { ...d, md: saved.md, bagan: saved.bagan || null };
+      } else if (!d.locked && d.md) saveCopy(slug, session?.code, d);
       setData(d);
       window.logFunnel?.('visit', d.locked ? 'bank_talkhis_preview' : 'bank_talkhis_full');
     }).catch(() => setError('Gagal memuat. Periksa koneksi.'));

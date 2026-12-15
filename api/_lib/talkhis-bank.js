@@ -125,23 +125,50 @@ const read = async (pathFor, want = ['price']) => {
 };
 
 /* ── Publik ── */
+// Daftar talkhis (tanpa isi) disimpan 60 detik di memori fungsi.
+let listCache = { at: 0, out: null };
 export async function listPublished() {
   try {
+    if (listCache.out && Date.now() - listCache.at < 60 * 1000) return listCache.out;
     const rows = await read(f => `talkhis_bank?status=eq.published&select=${f}&order=published_at.desc&limit=300`) || [];
-    return { ok: true, items: rows.map(r => ({ ...r, price: priceOf(r) })) };
+    const out = { ok: true, items: rows.map(r => ({ ...r, price: priceOf(r) })) };
+    listCache = { at: Date.now(), out };
+    return out;
   } catch (err) {
     if (notReady(err)) return { ok: true, items: [] };
     throw err;
   }
 }
 
+/* Cache baris talkhis di memori fungsi, supaya isi talkhis (ratusan KB) tidak ditarik dari Supabase setiap kali dibuka.
+   Dalam ROW_FRESH_MS baris dipakai langsung; sesudahnya cukup dicek updated_at-nya (beberapa byte) dan isinya diambil ulang
+   hanya kalau admin mengubahnya. Talkhis yang ditarik/dihapus ketahuan pada pengecekan itu. */
+const ROW_FRESH_MS = 60 * 1000;
+const ROW_CACHE_MAX = 40;
+const rowCache = new Map(); // slug → { at, row }
+const remember = (s, row) => {
+  rowCache.delete(s);
+  rowCache.set(s, { at: Date.now(), row });
+  while (rowCache.size > ROW_CACHE_MAX) rowCache.delete(rowCache.keys().next().value);
+  return row;
+};
+export const clearRowCache = () => { rowCache.clear(); listCache = { at: 0, out: null }; };
+
 // Baris talkhis yang terbit (beserta isinya), atau null.
 export async function getPublishedRow(slug) {
   const s = slugify(slug);
   if (s.length < 3) return null;
   try {
-    const row = (await read(f => `talkhis_bank?slug=eq.${enc(s)}&status=eq.published&select=${f},body_md&limit=1`, OPTIONAL))?.[0];
-    return row ? { ...row, price: priceOf(row) } : null;
+    const hit = rowCache.get(s);
+    if (hit && Date.now() - hit.at < ROW_FRESH_MS) return hit.row;
+    if (hit) {
+      const cur = (await db(`talkhis_bank?slug=eq.${enc(s)}&status=eq.published&select=updated_at&limit=1`))?.[0];
+      if (!cur) { rowCache.delete(s); return null; }
+      if (cur.updated_at === hit.row.updated_at) return remember(s, hit.row);
+    }
+    const row = (await read(f => `talkhis_bank?slug=eq.${enc(s)}&status=eq.published&select=${f},updated_at,body_md&limit=1`, OPTIONAL))?.[0];
+    if (!row) { rowCache.delete(s); return null; }
+    return remember(s, { ...row, price: priceOf(row) });
   } catch (err) {
     if (notReady(err)) return null;
     throw err;
@@ -150,13 +177,17 @@ export async function getPublishedRow(slug) {
 
 /* Yang dikirim ke pembaca: isi lengkap (full) atau cuplikan. locked = ada isi yang belum ditampilkan.
    Versi bagan hanya dikirim kalau full; pembaca lain cukup tahu bahwa versi itu ada (hasBagan). */
-export function entryView(row, { full = false } = {}) {
+/* have = updated_at salinan lengkap yang sudah tersimpan di browser pembaca. Kalau sama dan pembaca boleh membaca isi
+   lengkap, isi tidak dikirim ulang (cached: true) dan browser memakai salinannya sendiri. */
+export function entryView(row, { full = false, have = null } = {}) {
   const { body_md, bagan_md, ...meta } = row;
   const preview = full ? null : previewOf(body_md);
   const hasBagan = !!String(bagan_md || '').trim();
+  const cached = full && !!have && !!row.updated_at && have === row.updated_at;
   return {
-    ok: true, item: meta, toc: tocOf(body_md), md: full ? body_md : preview, locked: !full && preview.length < body_md.trim().length,
-    hasBagan, bagan: full && hasBagan ? bagan_md : null,
+    ok: true, item: meta, toc: tocOf(body_md), md: cached ? null : (full ? body_md : preview), cached,
+    locked: !full && preview.length < body_md.trim().length,
+    hasBagan, bagan: full && hasBagan && !cached ? bagan_md : null,
   };
 }
 
@@ -192,6 +223,7 @@ export async function adminTalkhisBank(body = {}) {
           const { bagan_md, ...rest } = v;
           rows = await write(rest);
         }
+        clearRowCache();
         return { ok: true, item: rows?.[0] || null };
       } catch (err) {
         if (err.status === 409) return { ok: false, error: `Kode tautan "${v.slug}" sudah dipakai talkhis lain.` };
@@ -202,6 +234,7 @@ export async function adminTalkhisBank(body = {}) {
     }
     if (op === 'delete') {
       await db(`talkhis_bank?id=eq.${enc(body.id)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+      clearRowCache();
       return { ok: true };
     }
     return { ok: false, error: 'Perintah tidak dikenal.' };

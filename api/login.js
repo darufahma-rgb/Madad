@@ -891,7 +891,7 @@ async function handleTalkhisBank(req, res) {
   const gate = reason ? null : (signedIn ? 'buy' : 'login');
   // price = yang akan ditagih ke akun ini; basePrice/memberPrice untuk teks perbandingan.
   return res.status(200).json({
-    ...entryView(row, { full: !!reason }), signedIn, access: reason, gate, paket,
+    ...entryView(row, { full: !!reason, have: typeof body.have === 'string' ? body.have : null }), signedIn, access: reason, gate, paket,
     price: priceFor(row, paket), basePrice: row.price, memberPrice: priceFor(row, true),
   });
 }
