@@ -76,6 +76,9 @@ export default async function handler(req, res) {
     } : null,
   };
 
+  /* Isinya sama untuk semua pengunjung: biarkan CDN Vercel menyimpannya 60 detik (lalu disajikan basi sambil diperbarui).
+     Tiap halaman yang dibuka tidak lagi memanggil fungsi server, jadi hemat kuota fungsi, CPU, dan memori. */
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
   res.status(200).json({
     supabaseUrl:     process.env.SUPABASE_URL      || '',
     supabaseAnonKey: process.env.SUPABASE_ANON_KEY || '',

@@ -365,8 +365,23 @@ const readPdfOutline = async (pdf) => {
 
 // Satu halaman → JPEG untuk dibaca OCR. Lebar ±1500 px (±180 dpi untuk A4): harakat masih terbaca, dan unggahannya
 // jauh lebih kecil. Gambar ini diunggah ke server, jadi ukurannya memakan kuota transfer Vercel (Fast Origin Transfer).
-const OCR_PAGE_WIDTH = 1500;
+// Lebar 1300 px (±155 dpi untuk A4) + abu-abu: harakat tetap terbaca, unggahan ±40% lebih kecil dari versi 1500 px berwarna.
+const OCR_PAGE_WIDTH = 1300;
 const OCR_JPEG_QUALITY = 0.75;
+/* Warna tidak dipakai untuk membaca teks: jadikan abu-abu supaya JPEG-nya lebih kecil. Dihitung per piksel
+   (bukan ctx.filter) karena Safari lama belum mendukung filter kanvas. Gagal (mis. kanvas terlalu besar) → biarkan berwarna. */
+const toGrayscale = (canvas) => {
+  try {
+    const ctx = canvas.getContext('2d');
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const y = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+      d[i] = d[i + 1] = d[i + 2] = y;
+    }
+    ctx.putImageData(img, 0, 0);
+  } catch {}
+};
 const renderPdfPage = async (pdf, n) => {
   const page = await pdf.getPage(n);
   const base = page.getViewport({ scale: 1 });
@@ -375,6 +390,7 @@ const renderPdfPage = async (pdf, n) => {
   canvas.width = viewport.width;
   canvas.height = viewport.height;
   await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+  toGrayscale(canvas);
   const toJpeg = (q) => new Promise(r => canvas.toBlob(r, 'image/jpeg', q));
   // Batas unggah foto di server ±2,6 MB (base64 3,5 juta karakter): halaman yang sangat padat dikompres lagi.
   let blob = await toJpeg(OCR_JPEG_QUALITY);
@@ -400,7 +416,7 @@ const renderPdfPagesAsImages = async (file, maxPages = 20) => {
 
 // Foto di atas maxSizeMB diperkecil: sisi terpanjang 2200 px (halaman dari renderPdfPage tidak diperkecil lagi).
 // Kalau hasilnya tidak lebih kecil, atau gambarnya tidak bisa dibuka, berkas asli yang dipakai.
-const OCR_PHOTO_MAX_SIDE = 2200;
+const OCR_PHOTO_MAX_SIDE = 1800;
 const compressImage = (file, maxSizeMB = 0.45) => new Promise((resolve) => {
   if (file.size <= maxSizeMB * 1024 * 1024) { resolve(file); return; }
   const reader = new FileReader();
@@ -415,6 +431,7 @@ const compressImage = (file, maxSizeMB = 0.45) => new Promise((resolve) => {
       ctx.fillStyle = '#fff'; // PNG transparan jangan jadi hitam di JPEG
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      toGrayscale(canvas);
       canvas.toBlob(
         blob => resolve(blob && blob.size < file.size ? new File([blob], file.name, { type: 'image/jpeg' }) : file),
         'image/jpeg', OCR_JPEG_QUALITY
