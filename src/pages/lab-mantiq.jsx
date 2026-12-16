@@ -12,13 +12,13 @@ const MODES = [
   { id: 'qiyas', label: 'Qiyas Iqtirani', desc: 'Susun dua muqaddimah, lihat natijahnya' },
   { id: 'istitsnai', label: "Qiyas Istitsna'i", desc: 'Syarthiyyah + لٰكِن, lihat natijahnya' },
   { id: 'nisab', label: "Nisab Arba'", desc: 'Hubungan dua kulli, bergambar' },
-  { id: 'tanaqudh', label: "Tanaqudh & 'Aks", desc: "Latihan naqidh dan 'aks tanpa batas" },
+  { id: 'tanaqudh', label: "Tanaqudh & 'Aks", desc: "Naqidh, 'aks, dan hukum murabba'" },
 ];
 const JUDUL = {
   qiyas: ['Susun dua muqaddimah, lihat natijahnya.', "Pilih jenis tiap muqaddimah dan isi had-nya. Qiyasnya langsung ditulis seperti di kitab, lalu dijelaskan: mana had awsath, syakl ke berapa, dan syarat mana yang terpenuhi."],
   istitsnai: ['Syarthiyyah, lalu لٰكِن.', "Pilih jenis syarthiyyah dan istitsna'-nya: menetapkan atau meniadakan muqaddam atau tali. Natijahnya langsung ditulis, atau dijelaskan kenapa tidak muntij."],
   nisab: ['Dua kulli, empat kemungkinan.', "Tasawi, tabayun, 'umum wa khushush muthlaq, dan min wajh digambar sebagai dua lingkaran, lengkap dengan mādat al-ijtimā', mādat al-iftirāq, dan qadhiyyah yang membuktikannya."],
-  tanaqudh: ["Cari naqidh dan 'aks-nya.", "Satu qadhiyyah ditampilkan, kamu pilih naqidh atau 'aks mustawi-nya, lalu langsung dapat koreksi, gambar, dan alasannya. Soalnya dibuat otomatis, jadi latihannya tanpa batas."],
+  tanaqudh: ["Cari naqidh dan 'aks-nya.", "Cari naqidh dan 'aks mustawi sebuah qadhiyyah, atau tentukan qadhiyyah lain pasti benar, pasti salah, atau tidak pasti menurut murabba' at-taqabul. Soalnya dibuat otomatis, jadi latihannya tanpa batas."],
 };
 
 const WARNA = { asghar: 'text-sky-300', awsath: 'text-gold-300', akbar: 'text-emerald-300' };

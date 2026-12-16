@@ -68,3 +68,16 @@ test("qiyas istitsna'i sama dengan tabel kitab", async () => {
   assert.equal(t('jam'), 'b- 0 a- 0');
   assert.equal(t('khulw'), '0 b+ 0 a+');
 });
+
+test("hukum murabba' at-taqabul sama dengan tabel kitab", async () => {
+  const { hukumTaqabul: h } = await import('../src/mantiq-engine.js');
+  const t = (q, v) => ['A', 'E', 'I', 'O'].filter(x => x !== q).map(x => x + ':' + h(q, v, x)[0]).join(' ');
+  assert.equal(t('A', true), 'E:s I:b O:s');
+  assert.equal(t('A', false), 'E:m I:m O:b');
+  assert.equal(t('E', true), 'A:s I:s O:b');
+  assert.equal(t('E', false), 'A:m I:b O:m');
+  assert.equal(t('I', true), 'A:m E:s O:m');
+  assert.equal(t('I', false), 'A:s E:b O:b');
+  assert.equal(t('O', true), 'A:s E:m I:m');
+  assert.equal(t('O', false), 'A:b E:s I:b');
+});

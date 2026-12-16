@@ -145,3 +145,12 @@ export const natijahIstitsnai = (jenis, sisi, wadh) => {
   const nilai = ok.map(([a, b]) => (lain === 'a' ? a : b));
   return ok.length && nilai.every(v => v === nilai[0]) ? { sisi: lain, wadh: nilai[0] } : null;
 };
+
+// ---------- Hukum murabba' at-taqabul ----------
+// Diketahui qadhiyyah `dari` (maudhu' dan mahmul tetap) benar atau salah: bagaimana qadhiyyah `ke`?
+// Dihitung dari semua model dua had (S dan P tidak kosong). Hasil: 'benar' | 'salah' | 'majhul'.
+export const hukumTaqabul = (dari, nilai, ke) => {
+  const ok = MODELS.filter(m => holds(dari, 'S', 'P', m) === nilai);
+  const v = ok.map(m => holds(ke, 'S', 'P', m));
+  return v.every(Boolean) ? 'benar' : v.every(x => !x) ? 'salah' : 'majhul';
+};

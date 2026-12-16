@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { JENIS, kalimat, naqidh, aksMustawi } from '../mantiq-engine.js';
+import { JENIS, kalimat, naqidh, aksMustawi, hukumTaqabul } from '../mantiq-engine.js';
 import { AR, PapanSkor, nadaPilihan, Umpan } from './lab-ui.jsx';
 /* Talqeeh — Lab Mantiq, tab Tanaqudh & 'Aks: latihan mencari naqidh dan 'aks mustawi sebuah qadhiyyah.
    Kunci jawaban dihitung src/mantiq-engine.js (naqidh, aksMustawi), jadi soalnya bisa dibuat tanpa batas.
@@ -33,14 +33,14 @@ const Murabba = ({ dari, ke }) => {
       {label && <text x={lx} y={ly} textAnchor="middle" fontSize="13" fill={aktif ? '#f0d9a6' : 'rgba(255,255,255,0.55)'} style={AR}>{label}</text>}
     </g>
   );
-  const silang = (dari === 'A' && ke === 'O') || (dari === 'O' && ke === 'A');
-  const silang2 = (dari === 'E' && ke === 'I') || (dari === 'I' && ke === 'E');
+  const on = (a, b) => (dari === a && ke === b) || (dari === b && ke === a);
+  const silang = on('A', 'O'), silang2 = on('E', 'I');
   return (
-    <svg viewBox="0 0 320 200" className="w-full max-w-sm mx-auto" role="img" aria-label="Murabba' at-taqabul: naqidh terletak bersilangan" data-murabba>
-      {garis('A', 'E', 'تضاد', 160, 26)}
-      {garis('I', 'O', 'دخول تحت التضاد', 160, 186)}
-      {garis('A', 'I', 'تداخل', 300, 104)}
-      {garis('E', 'O', 'تداخل', 22, 104)}
+    <svg viewBox="0 0 320 200" className="w-full max-w-sm mx-auto" role="img" aria-label="Murabba' at-taqabul" data-murabba>
+      {garis('A', 'E', 'تضاد', 160, 26, on('A', 'E'))}
+      {garis('I', 'O', 'دخول تحت التضاد', 160, 186, on('I', 'O'))}
+      {garis('A', 'I', 'تداخل', 300, 104, on('A', 'I'))}
+      {garis('E', 'O', 'تداخل', 22, 104, on('E', 'O'))}
       {garis('A', 'O', null, 0, 0, silang)}
       {garis('E', 'I', null, 0, 0, silang2)}
       <rect x="128" y="88" width="64" height="24" rx="12" fill="#121212"/>
@@ -75,10 +75,31 @@ const Tukar = ({ s, p }) => {
   );
 };
 
+// Hubungan dua qadhiyyah di murabba' dan kaidahnya.
+const HUBUNGAN = (a, b) => {
+  const k = [a, b].sort().join('');
+  if (k === 'AO' || k === 'EI') return ['تناقض', 'Tanaqudh: tidak mungkin sama-sama benar, dan tidak mungkin sama-sama salah.'];
+  if (k === 'AE') return ['تضاد', 'Tadhadd: tidak mungkin sama-sama benar, tapi bisa sama-sama salah.'];
+  if (k === 'IO') return ['دخول تحت التضاد', 'Dukhul taht at-tadhadd: tidak mungkin sama-sama salah, tapi bisa sama-sama benar.'];
+  return ['تداخل', "Tadakhul: kalau kulliyyah benar, juz'iyyah-nya pasti benar; kalau juz'iyyah salah, kulliyyah-nya pasti salah. Selain dua keadaan itu, tidak pasti."];
+};
+const NILAI = [
+  { id: 'benar', ar: 'صادقة', la: 'Pasti benar' },
+  { id: 'salah', ar: 'كاذبة', la: 'Pasti salah' },
+  { id: 'majhul', ar: 'مجهولة', la: 'Tidak pasti' },
+];
+
 const buatSoal = () => {
   const [s, p] = pick(HAD);
   const q = pick(['A', 'E', 'I', 'O']);
-  const jenis = pick(['naqidh', 'aks']);
+  const jenis = pick(['naqidh', 'aks', 'taqabul', 'taqabul']);
+  if (jenis === 'taqabul') {
+    // Pasangan yang benar-salahnya memang belum jelas, supaya "seandainya benar/salah" tidak terasa janggal.
+    const [s, p] = pick([['طالب', 'مجتهد'], ['حيوان', 'أبيض'], ['جسم', 'متحرك'], ['طير', 'أسود'], ['كتاب', 'مفيد'], ['تاجر', 'صادق']]);
+    const ke = pick(['A', 'E', 'I', 'O'].filter(x => x !== q));
+    const nilai = Math.random() < 0.5;
+    return { s, p, q, ke, nilai, jenis, kunci: hukumTaqabul(q, nilai, ke), opsi: NILAI.map(n => ({ id: n.id, teks: n.ar, jenis: n.la })) };
+  }
   const kunci = jenis === 'naqidh' ? naqidh(q) : (aksMustawi(q) || TIDAK_ADA);
   const [os, op] = jenis === 'naqidh' ? [s, p] : [p, s];
   const opsi = shuffle(['A', 'E', 'I', 'O']).map(x => ({ id: x, teks: kalimat(x, os, op), jenis: JENIS[x].nama }));
@@ -100,14 +121,23 @@ export const TanaqudhAks = () => {
       <span className="sr-only" data-tanaqudh-skor>Benar {skor.benar} dari {skor.total}</span>
       <div className="rounded-2xl bg-white/[0.04] p-4">
         <h2 className="text-base font-semibold text-ink" data-tanaqudh-jenis={soal.jenis}>
-          {soal.jenis === 'naqidh' ? 'Apa naqidh qadhiyyah ini?' : "Apa 'aks mustawi qadhiyyah ini?"}
+          {soal.jenis === 'naqidh' ? 'Apa naqidh qadhiyyah ini?' : soal.jenis === 'aks' ? "Apa 'aks mustawi qadhiyyah ini?" : <>Seandainya qadhiyyah ini <span className={soal.nilai ? 'text-emerald-300' : 'text-rose-300'}>{soal.nilai ? 'benar' : 'salah'}</span>…</>}
         </h2>
         <div className="mt-3 rounded-xl bg-black/25 px-3 py-4 text-center">
           <div dir="rtl" lang="ar" className="text-[2rem] text-ink leading-tight" style={AR} data-tanaqudh-soal>{kalimat(soal.q, soal.s, soal.p)}</div>
           <div className="mt-1 text-[13px] text-ink-muted"><span dir="rtl" lang="ar" style={AR} className="text-[15px]">{JENIS[soal.q].nama}</span> · {JENIS[soal.q].latin}</div>
         </div>
+        {soal.jenis === 'taqabul' && (
+          <>
+            <div className="mt-3 text-base font-semibold text-ink">…bagaimana qadhiyyah ini?</div>
+            <div className="mt-2 rounded-xl bg-black/25 px-3 py-3 text-center">
+              <div dir="rtl" lang="ar" className="text-[1.6rem] text-ink leading-tight" style={AR}>{kalimat(soal.ke, soal.s, soal.p)}</div>
+              <div className="mt-1 text-[13px] text-ink-muted"><span dir="rtl" lang="ar" style={AR} className="text-[15px]">{JENIS[soal.ke].nama}</span> · {JENIS[soal.ke].latin}</div>
+            </div>
+          </>
+        )}
 
-        <div className="mt-3 grid gap-2">
+        <div className={`mt-3 grid gap-2 ${soal.jenis === 'taqabul' ? 'grid-cols-3' : ''}`}>
           {soal.opsi.map(o => (
             <button key={o.id} disabled={!!jawab} data-tanaqudh-opsi={o.id}
               onClick={() => { setJawab(o.id); const ok = o.id === soal.kunci; setSkor(x => ({ ...x, benar: x.benar + (ok ? 1 : 0), total: x.total + 1, runtun: ok ? x.runtun + 1 : 0 })); }}
@@ -121,11 +151,16 @@ export const TanaqudhAks = () => {
         {jawab && (
           <div className="mt-4 space-y-3">
             <Umpan benar={benar} dataAttr={{ 'data-tanaqudh-umpan': true }}>
-              {!benar && <div className="mb-1">Jawabannya <bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{kunciTeks.teks}</bdi>.</div>}
-              {soal.jenis === 'naqidh' ? ALASAN_NAQIDH[soal.q] : alasanAks[0]}
+              {!benar && <div className="mb-1">Jawabannya <bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{kunciTeks.teks}</bdi>{soal.jenis === 'taqabul' ? ` (${kunciTeks.jenis.toLowerCase()})` : ''}.</div>}
+              {soal.jenis === 'naqidh' ? ALASAN_NAQIDH[soal.q] : soal.jenis === 'aks' ? alasanAks[0] : <>Hubungan keduanya <bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em] text-gold-200">{HUBUNGAN(soal.q, soal.ke)[0]}</bdi>. {HUBUNGAN(soal.q, soal.ke)[1]}</>}
             </Umpan>
 
-            {soal.jenis === 'naqidh' ? (
+            {soal.jenis === 'taqabul' ? (
+              <div className="rounded-2xl bg-black/25 p-3">
+                <div className="text-[13px] text-ink-muted mb-1">Letak keduanya di murabba' at-taqabul:</div>
+                <Murabba dari={soal.q} ke={soal.ke}/>
+              </div>
+            ) : soal.jenis === 'naqidh' ? (
               <div className="rounded-2xl bg-black/25 p-3">
                 <div className="text-[13px] text-ink-muted mb-1">Di murabba' at-taqabul, naqidh selalu letaknya bersilangan:</div>
                 <Murabba dari={soal.q} ke={soal.kunci}/>
