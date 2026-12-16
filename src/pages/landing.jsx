@@ -2000,22 +2000,22 @@ const MawarisSection = () => (
         {/* Lab gratis: ringkas, satu baris dua kartu, supaya landing page tidak bertambah panjang. */}
         <div className="mt-8 lg:mt-10 pt-6 border-t border-white/10" data-landing-lab>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h3 className="text-lg font-semibold text-ink">Dua lab gratis, tanpa login</h3>
-            <span className="text-xs text-ink-soft">Dihitung mesin, bukan tebakan AI.</span>
+            <h3 className="text-lg lg:text-2xl font-semibold text-ink">Dua lab gratis, tanpa login</h3>
+            <span className="text-sm text-ink-muted">Dihitung mesin, bukan tebakan AI.</span>
           </div>
-          <div className="mt-3 grid sm:grid-cols-2 gap-3">
+          <div className="mt-3 lg:mt-4 grid sm:grid-cols-2 gap-3 lg:gap-4">
             {[
               ['/arudh', 'Lab Arudh', "Taqthi' bait otomatis, latihan memotong tafa'il, dan tebak bahr dari 31 bait syahid.", 'فَعُولُنْ مَفَاعِيلُنْ فَعُولُنْ مَفَاعِلُنْ'],
               ['/mantiq', 'Lab Mantiq', "Qiyas iqtirani & istitsna'i, Nisab Arba', tanaqudh dan 'aks, lengkap dengan latihan tanpa batas.", 'كلُّ إنسانٍ حيوانٌ، وكلُّ حيوانٍ جسمٌ'],
             ].map(([to, judul, isi, ar]) => (
               <button key={to} onClick={() => navigate(to)} data-landing-lab-link={to}
-                className="group text-left rounded-2xl bg-black/25 hover:bg-black/35 p-4 transition-colors">
+                className="group text-left rounded-2xl bg-black/25 hover:bg-black/35 p-4 lg:p-6 transition-colors">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-base font-semibold text-gold-200">{judul}</span>
-                  <Icon name="arrowRight" className="w-4 h-4 text-gold-300 transition-transform group-hover:translate-x-0.5"/>
+                  <span className="text-base lg:text-xl font-semibold text-gold-200">{judul}</span>
+                  <span className="inline-flex items-center gap-1 text-xs lg:text-sm text-gold-300">Coba <Icon name="arrowRight" className="w-4 h-4 transition-transform group-hover:translate-x-0.5"/></span>
                 </div>
-                <div dir="rtl" lang="ar" className="mt-1 text-[1.05rem] text-[#e9e2d0] truncate" style={{ fontFamily: '"Amiri", serif' }}>{ar}</div>
-                <p className="mt-1 text-sm text-ink-muted leading-relaxed">{isi}</p>
+                <div dir="rtl" lang="ar" className="mt-1 lg:mt-2 text-[1.05rem] lg:text-[1.6rem] lg:leading-snug text-[#e9e2d0] truncate" style={{ fontFamily: '"Amiri", serif' }}>{ar}</div>
+                <p className="mt-1 lg:mt-2 text-sm lg:text-[15px] text-ink-muted leading-relaxed">{isi}</p>
               </button>
             ))}
           </div>
