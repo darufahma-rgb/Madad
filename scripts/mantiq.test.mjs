@@ -39,3 +39,16 @@ test('bukan qiyas: tanpa had awsath, atau had yang sama dalam satu qadhiyyah', (
   // "الإنسان" dan "إنسان" dianggap had yang sama.
   assert.equal(periksa({ q: 'A', s: 'الإنسان', p: 'حيوان' }, { q: 'A', s: 'حيوان', p: 'جسم' }).syakl, 1);
 });
+
+test('nisab arba: tiap pasangan punya contoh yang sesuai nisbahnya', async () => {
+  const { PASANGAN, NISBAH, qadhayaNisbah } = await import('../src/nisab-data.js');
+  for (const p of PASANGAN) {
+    assert.ok(NISBAH[p.nisbah], p.a);
+    const perlu = { tasawi: ['ijtima'], tabayun: ['hanyaA', 'hanyaB'], muthlaq: ['ijtima', 'hanyaA'], minwajh: ['ijtima', 'hanyaA', 'hanyaB'] }[p.nisbah];
+    for (const k of perlu) assert.ok(p[k], `${p.a}-${p.b} ${k}`);
+    if (p.nisbah === 'tabayun') assert.ok(!p.ijtima);
+    if (p.nisbah === 'tasawi' || p.nisbah === 'muthlaq') assert.ok(!p.hanyaB);
+    assert.ok(qadhayaNisbah(p).length >= 2);
+  }
+  for (const n of Object.keys(NISBAH)) assert.ok(PASANGAN.filter(p => p.nisbah === n).length >= 2, n);
+});
