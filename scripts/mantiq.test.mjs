@@ -58,3 +58,13 @@ test('naqidh dan aks mustawi', async () => {
   assert.deepEqual(['A', 'E', 'I', 'O'].map(naqidh), ['O', 'I', 'E', 'A']);
   assert.deepEqual(['A', 'E', 'I', 'O'].map(aksMustawi), ['I', 'E', 'I', null]);
 });
+
+test("qiyas istitsna'i sama dengan tabel kitab", async () => {
+  const { natijahIstitsnai: n } = await import('../src/mantiq-engine.js');
+  const t = (j) => ['a+', 'a-', 'b+', 'b-'].map(k => { const r = n(j, k[0], k[1] === '+'); return r ? r.sisi + (r.wadh ? '+' : '-') : '0'; }).join(' ');
+  // urutan: wadh muqaddam, raf' muqaddam, wadh tali, raf' tali
+  assert.equal(t('muttashilah'), 'b+ 0 0 a-');
+  assert.equal(t('haqiqiyyah'), 'b- b+ a- a+');
+  assert.equal(t('jam'), 'b- 0 a- 0');
+  assert.equal(t('khulw'), '0 b+ 0 a+');
+});

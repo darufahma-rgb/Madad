@@ -126,3 +126,22 @@ export const aksMustawi = (q) => {
   const ok = MODELS.filter(m => holds(q, 'S', 'P', m));
   return terkuat(['A', 'E', 'I', 'O'].filter(x => ok.every(m => holds(x, 'P', 'S', m))));
 };
+
+// ---------- Qiyas istitsna'i ----------
+// Kubra syarthiyyah (dua sisi: muqaddam = a, tali = b), sughra menetapkan (wadh') atau meniadakan (raf') satu sisi.
+// Natijah dihitung dari semua kemungkinan benar/salah kedua sisi yang dibolehkan jenis syarthiyyah-nya.
+export const SYARTHIYYAH = {
+  muttashilah: { ar: 'شرطية متصلة', latin: 'Syarthiyyah muttashilah', boleh: (a, b) => !a || b },
+  haqiqiyyah: { ar: 'منفصلة حقيقية', latin: 'Munfashilah haqiqiyyah', boleh: (a, b) => a !== b },
+  jam: { ar: 'مانعة الجمع', latin: "Mani'at al-jam'", boleh: (a, b) => !(a && b) },
+  khulw: { ar: 'مانعة الخلو', latin: "Mani'at al-khuluww", boleh: (a, b) => a || b },
+};
+// sisi: 'a' | 'b'; wadh: true (ditetapkan) | false (ditiadakan). Hasil: { sisi, wadh } atau null (tidak muntij).
+export const natijahIstitsnai = (jenis, sisi, wadh) => {
+  const ok = [[true, true], [true, false], [false, true], [false, false]]
+    .filter(([a, b]) => SYARTHIYYAH[jenis].boleh(a, b))
+    .filter(([a, b]) => (sisi === 'a' ? a : b) === wadh);
+  const lain = sisi === 'a' ? 'b' : 'a';
+  const nilai = ok.map(([a, b]) => (lain === 'a' ? a : b));
+  return ok.length && nilai.every(v => v === nilai[0]) ? { sisi: lain, wadh: nilai[0] } : null;
+};

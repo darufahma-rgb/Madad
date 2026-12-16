@@ -2,18 +2,21 @@ import React, { useState, useMemo } from 'react';
 import { periksa, kalimatBagian, JENIS, DHARB, SYAKL_NAMA, SYAKL_LETAK, CONTOH_QIYAS } from '../mantiq-engine.js';
 import { NisabArba } from './mantiq-nisab.jsx';
 import { TanaqudhAks } from './mantiq-tanaqudh.jsx';
+import { QiyasIstitsnai } from './mantiq-istitsnai.jsx';
 import { AR, FontAmiri, LabHero, Langkah } from './lab-ui.jsx';
 /* Talqeeh — Lab Mantiq (#/mantiq): Pemeriksa Qiyas, Nisab Arba', Tanaqudh & 'Aks.
    Pemeriksa Qiyas: susun dua muqaddimah → qiyas ditulis seperti di kitab (dua muqaddimah di atas garis, natijah di bawah),
    lalu had, syakl, dan syarat intaj dijelaskan langkah demi langkah. Semua dihitung src/mantiq-engine.js di browser. */
 
 const MODES = [
-  { id: 'qiyas', label: 'Pemeriksa Qiyas', desc: 'Susun dua muqaddimah, lihat natijahnya' },
+  { id: 'qiyas', label: 'Qiyas Iqtirani', desc: 'Susun dua muqaddimah, lihat natijahnya' },
+  { id: 'istitsnai', label: "Qiyas Istitsna'i", desc: 'Syarthiyyah + لٰكِن, lihat natijahnya' },
   { id: 'nisab', label: "Nisab Arba'", desc: 'Hubungan dua kulli, bergambar' },
   { id: 'tanaqudh', label: "Tanaqudh & 'Aks", desc: "Latihan naqidh dan 'aks tanpa batas" },
 ];
 const JUDUL = {
   qiyas: ['Susun dua muqaddimah, lihat natijahnya.', "Pilih jenis tiap muqaddimah dan isi had-nya. Qiyasnya langsung ditulis seperti di kitab, lalu dijelaskan: mana had awsath, syakl ke berapa, dan syarat mana yang terpenuhi."],
+  istitsnai: ['Syarthiyyah, lalu لٰكِن.', "Pilih jenis syarthiyyah dan istitsna'-nya: menetapkan atau meniadakan muqaddam atau tali. Natijahnya langsung ditulis, atau dijelaskan kenapa tidak muntij."],
   nisab: ['Dua kulli, empat kemungkinan.', "Tasawi, tabayun, 'umum wa khushush muthlaq, dan min wajh digambar sebagai dua lingkaran, lengkap dengan mādat al-ijtimā', mādat al-iftirāq, dan qadhiyyah yang membuktikannya."],
   tanaqudh: ["Cari naqidh dan 'aks-nya.", "Satu qadhiyyah ditampilkan, kamu pilih naqidh atau 'aks mustawi-nya, lalu langsung dapat koreksi, gambar, dan alasannya. Soalnya dibuat otomatis, jadi latihannya tanpa batas."],
 };
@@ -203,7 +206,7 @@ const PemeriksaQiyas = () => {
 };
 
 const LabMantiqPage = () => {
-  const [tab, setTab] = useState(() => (window.location.hash.match(/[?&]mode=(nisab|tanaqudh)/) || [])[1] || 'qiyas');
+  const [tab, setTab] = useState(() => (window.location.hash.match(/[?&]mode=(istitsnai|nisab|tanaqudh)/) || [])[1] || 'qiyas');
   return (
     <div className="min-h-screen pb-24">
       <FontAmiri/>
@@ -211,12 +214,13 @@ const LabMantiqPage = () => {
         <LabHero lab="Lab Mantiq" judul={JUDUL[tab][0]} sub={JUDUL[tab][1]} modes={MODES} tab={tab} setTab={setTab} dataAttr="data-mantiq-tab"/>
 
         {tab === 'qiyas' && <PemeriksaQiyas/>}
+        {tab === 'istitsnai' && <QiyasIstitsnai/>}
         {tab === 'nisab' && <NisabArba/>}
         {tab === 'tanaqudh' && <TanaqudhAks/>}
 
         <p className="mt-6 text-[13px] text-ink-muted leading-relaxed">
-          {tab === 'qiyas'
-            ? "Pemeriksa ini untuk qiyas iqtirani hamli dengan qadhiyyah mahshurah (kulliyyah dan juz'iyyah), dan menganggap setiap had punya anggota sebagaimana kitab mantiq. Rincian syarat syakl keempat berbeda antar kitab; ikuti muqarrar dan dukturmu."
+          {tab === 'qiyas' || tab === 'istitsnai'
+            ? tab === 'istitsnai' ? "Contoh mengikuti kitab mantiq yang umum diajarkan. Kalau istilah atau contoh muqarrar berbeda, ikuti muqarrar dan dukturmu." : "Pemeriksa ini untuk qiyas iqtirani hamli dengan qadhiyyah mahshurah (kulliyyah dan juz'iyyah), dan menganggap setiap had punya anggota sebagaimana kitab mantiq. Rincian syarat syakl keempat berbeda antar kitab; ikuti muqarrar dan dukturmu."
             : 'Contoh dan istilah mengikuti kitab mantiq yang umum diajarkan. Kalau berbeda dengan muqarrar, ikuti muqarrar dan dukturmu.'}
         </p>
       </div>
