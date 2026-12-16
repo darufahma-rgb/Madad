@@ -120,11 +120,16 @@ const buildBody = async ({ modelId, maxTokens, temperature, messages, stream, th
 // Pesan untuk pengguna dari error OpenRouter. Detail teknis singkat ikut dikirim (field `detail`, tidak
 // ditampilkan) supaya penyebabnya terlihat di DevTools tanpa membuka log server — isinya pesan OpenRouter,
 // bukan kunci API.
-/* Batas waktu satu permintaan API. Vercel mematikan fungsi di detik ke-60 (vercel.json maxDuration); kalau itu terjadi,
+/* Batas waktu satu permintaan API. Vercel mematikan fungsi di batas maxDuration (vercel.json); kalau itu terjadi,
    browser menerima halaman error dan pengguna hanya melihat "Server sedang bermasalah". Handler membungkus kerjanya
    dengan withAiDeadline(), lalu setiap panggilan AI (biasa maupun bertahap) dihentikan sendiri sebelum batas itu dan
    pengguna mendapat pesan "AI terlalu lama merespons". Panggilan tanpa pembungkus tetap seperti dulu. */
 const deadlineStore = new AsyncLocalStorage();
+/* Batas fungsi /api/ai-partner di vercel.json: 300 dtk (paket Pro; dulu 60 dtk di Hobby). Soal Arena Imtihan
+   (±22–26 soal + intisari) dan kuis/soal tahriri dengan jatah berpikir sering butuh 60–120 dtk, jadi batas 60 dtk
+   membuatnya gagal "AI terlalu lama" (log Vercel 15–16 Des 2026). Panggilan AI dihentikan sendiri 10 dtk sebelum
+   batas fungsi. Ubah keduanya bersamaan (dicek scripts/ai-deadline.test.mjs). */
+export const AI_PARTNER_DEADLINE_MS = 290000;
 export const withAiDeadline = (ms, fn) => deadlineStore.run({ until: Date.now() + ms }, fn);
 const AI_MIN_MS = 4000;   // sisa waktu lebih kecil dari ini: jangan mulai panggilan baru
 export const aiTimeLeft = () => { const d = deadlineStore.getStore(); return d ? d.until - Date.now() : Infinity; };
