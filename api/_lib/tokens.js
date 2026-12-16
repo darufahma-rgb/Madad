@@ -168,7 +168,8 @@ const load = async () => {
     if (i) await new Promise(r => setTimeout(r, READ_RETRY_MS));
     try { s = await readSettings(keys, { strict: true }); } catch {}
   }
-  if (!s) return cache.cfg ? cache : { at: 0, cfg: parseTokenConfig(null), start: cache.start };
+  // failed: belum pernah berhasil membaca setting di instance ini, jadi status model token tidak diketahui.
+  if (!s) return cache.cfg ? cache : { at: 0, cfg: parseTokenConfig(null), start: null, failed: true };
   const t = Date.parse(s.aiTokensStart || '');
   cache = { at: Date.now(), cfg: parseTokenConfig(s.aiTokens), start: Number.isFinite(t) ? t : null };
   return cache;
@@ -177,6 +178,15 @@ export const getTokenConfig = async () => (await load()).cfg;
 // Model token berlaku sejak migrasi dijalankan. null = belum → langganan & kuota lama.
 export const tokensStart = async () => (await load()).start;
 export const tokensOn = async () => (await tokensStart()) != null;
+/* Untuk membuat tagihan: kalau setting belum pernah terbaca di instance ini, lempar error (pembeli diminta mencoba lagi)
+   daripada membuat tagihan paket lama tanpa token terkunci. Terjadi 16 Des 2026 14:29 Kairo (instance baru + Supabase
+   sesaat tidak terjangkau): Paket Imtihan masuk Mayar dengan judul "AI Partner 60 hari". */
+export class TokenSettingsUnavailable extends Error {}
+export const tokensOnStrict = async () => {
+  const c = await load();
+  if (c.failed) throw new TokenSettingsUnavailable('Setting model token belum terbaca, coba lagi sebentar');
+  return c.start != null;
+};
 export const clearTokenCache = () => { cache = { at: 0, cfg: null, start: null }; };
 
 /* ── Saldo ── */

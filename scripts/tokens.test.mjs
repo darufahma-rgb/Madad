@@ -334,3 +334,18 @@ test('bacaan setting gagal sesaat tidak mematikan model token', async () => {
     globalThis.fetch = realFetch; Date.now = realNow; clearTokenCache();
   }
 });
+
+test('tagihan baru: setting belum pernah terbaca → tokensOnStrict menolak, bukan diam-diam model lama', async () => {
+  const { tokensOnStrict, TokenSettingsUnavailable } = await import('../api/_lib/tokens.js');
+  const realFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => { throw new TypeError('fetch failed'); };
+    clearTokenCache();
+    await assert.rejects(tokensOnStrict(), TokenSettingsUnavailable);
+    assert.equal(await tokensOn(), false); // pemanggil lain tetap jalan seperti dulu
+    globalThis.fetch = async () => new Response(JSON.stringify([{ key: 'aiTokensStart', value: new Date(Date.now() - DAY).toISOString() }]), { status: 200 });
+    assert.equal(await tokensOnStrict(), true);
+  } finally {
+    globalThis.fetch = realFetch; clearTokenCache();
+  }
+});
