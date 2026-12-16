@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { withAiDeadline, aiTimeLeft, requestAI, friendlyAiError } from '../api/_lib/ai.js';
+import { readFileSync } from 'node:fs';
+import { withAiDeadline, aiTimeLeft, requestAI, friendlyAiError, AI_PARTNER_DEADLINE_MS } from '../api/_lib/ai.js';
 
 process.env.OPENROUTER_API_KEY = 'test-only';
 
@@ -11,6 +12,15 @@ const hangingFetch = (t) => t.mock.method(globalThis, 'fetch', (url, init = {}) 
   return new Promise((_, reject) => { init.signal?.addEventListener('abort', () => reject(init.signal.reason)); });
 });
 const chatCalls = (f) => f.mock.calls.filter(c => String(c.arguments[0]).includes('/chat/completions')).length;
+
+test('batas AI Partner mengikuti maxDuration di vercel.json (berhenti sendiri 5–15 dtk sebelumnya)', () => {
+  const cfg = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  const max = cfg.functions['api/ai-partner.js'].maxDuration * 1000;
+  const gap = max - AI_PARTNER_DEADLINE_MS;
+  assert.ok(gap >= 5000 && gap <= 15000, `selisih ${gap} ms`);
+  // Soal Arena Imtihan & kuis berpikir butuh lebih dari 60 dtk; jangan turun lagi ke batas paket Hobby.
+  assert.ok(AI_PARTNER_DEADLINE_MS > 120000);
+});
 
 test('tanpa pembungkus: tidak ada batas tambahan', () => {
   assert.equal(aiTimeLeft(), Infinity);
@@ -48,3 +58,4 @@ test('deadline tiap permintaan terpisah (permintaan serentak tidak saling mengga
   ]);
   assert.ok(a > 40000 && b <= 10000);
 });
+

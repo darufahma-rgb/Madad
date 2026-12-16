@@ -5,7 +5,7 @@
   "outputDirectory": "dist",
   "framework": null,
   "functions": {
-    "api/ai-partner.js": { "maxDuration": 60 },
+    "api/ai-partner.js": { "maxDuration": 300 },
     "api/admin-bank-soal.js": { "maxDuration": 60 },
     "api/login.js": { "maxDuration": 30 },
     "api/mayar-webhook.js": { "maxDuration": 30 }
