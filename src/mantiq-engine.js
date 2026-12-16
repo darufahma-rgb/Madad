@@ -118,3 +118,11 @@ export const CONTOH_QIYAS = [
   { label: 'Tidak muntij', m1: { q: 'A', s: 'حيوان', p: 'جسم' }, m2: { q: 'I', s: 'جسم', p: 'أبيض' } },
   { label: 'Alam itu hadits', m1: { q: 'A', s: 'عالم', p: 'متغير' }, m2: { q: 'A', s: 'متغير', p: 'حادث' } },
 ];
+
+// ---------- Tanaqudh dan 'aks mustawi ----------
+export const naqidh = (q) => ({ A: 'O', O: 'A', E: 'I', I: 'E' })[q];
+// 'Aks mustawi: tukar maudhu' dan mahmul; hasilnya qadhiyyah terkuat yang pasti benar bila asalnya benar (null = tidak punya 'aks lazim).
+export const aksMustawi = (q) => {
+  const ok = MODELS.filter(m => holds(q, 'S', 'P', m));
+  return terkuat(['A', 'E', 'I', 'O'].filter(x => ok.every(m => holds(x, 'P', 'S', m))));
+};

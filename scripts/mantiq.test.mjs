@@ -52,3 +52,9 @@ test('nisab arba: tiap pasangan punya contoh yang sesuai nisbahnya', async () =>
   }
   for (const n of Object.keys(NISBAH)) assert.ok(PASANGAN.filter(p => p.nisbah === n).length >= 2, n);
 });
+
+test('naqidh dan aks mustawi', async () => {
+  const { naqidh, aksMustawi } = await import('../src/mantiq-engine.js');
+  assert.deepEqual(['A', 'E', 'I', 'O'].map(naqidh), ['O', 'I', 'E', 'A']);
+  assert.deepEqual(['A', 'E', 'I', 'O'].map(aksMustawi), ['I', 'E', 'I', null]);
+});

@@ -93,7 +93,7 @@ const GlobalSearch = () => {
       { title: "Arena Imtihan", sub: "Latihan ujian berbentuk game", to: "/battle", keys: "arena imtihan game kuis battle" },
       { title: "Majelis Waris", sub: "Belajar mawaris lewat karakter", to: "/mawaris", keys: "majelis waris mawaris faraidh warisan" },
       { title: "Lab Arudh", sub: "Mesin taqthi' bait: kitabah, rumus, bahr, zihaf", to: "/arudh", keys: "arudh aruud arudl taqthi taqti bahr wazan syair zihaf illah qafiyah" },
-      { title: "Lab Mantiq", sub: "Pemeriksa qiyas dan Nisab Arba' bergambar", to: "/mantiq", keys: "mantiq manthiq logika qiyas syakl syarat natijah muqaddimah qadhiyyah had awsath nisab arba tasawi tabayun umum khushush kulli" },
+      { title: "Lab Mantiq", sub: "Pemeriksa qiyas, Nisab Arba', Tanaqudh & 'Aks", to: "/mantiq", keys: "mantiq manthiq logika qiyas syakl syarat natijah muqaddimah qadhiyyah had awsath nisab arba tasawi tabayun umum khushush kulli tanaqudh naqidh aks mustawi" },
       { title: "AI Partner", sub: "Ringkasan, kartu, kuis, dan tutor dari materimu", to: "/ai-partner", keys: "ai partner unggah materi ringkasan flashcard kuis tutor" },
       { title: "Coba 1 Menit", sub: "Materi contoh gratis", to: "/mulai", keys: "coba mulai contoh 1 menit" },
       { title: "Kurasah", sub: "Catatan belajarmu", to: "/kurasah", keys: "kurasah catatan" },

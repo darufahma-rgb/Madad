@@ -1,6 +1,13 @@
 import React, { useState, useMemo } from 'react';
 import { periksa, kalimatBagian, JENIS, DHARB, SYAKL_NAMA, SYAKL_LETAK, CONTOH_QIYAS } from '../mantiq-engine.js';
 import { NisabArba } from './mantiq-nisab.jsx';
+import { TanaqudhAks } from './mantiq-tanaqudh.jsx';
+
+const JUDUL = {
+  qiyas: ['Susun dua muqaddimah,', 'lihat natijahnya.', "Had asghar, awsath, dan akbar ditandai, syakl-nya dikenali, syarat intaj dicek satu per satu, lalu natijahnya ditulis. Kalau tidak muntij, kelihatan syarat mana yang tidak terpenuhi. Dihitung dari makna qadhiyyahnya, bukan ditebak AI."],
+  nisab: ['Dua kulli,', 'empat kemungkinan.', "Tasawi, tabayun, 'umum wa khushush muthlaq, dan min wajh digambar sebagai dua lingkaran, lengkap dengan mādat al-ijtimā', mādat al-iftirāq, dan qadhiyyah yang membuktikannya."],
+  tanaqudh: ['Cari naqidh dan', "'aks-nya.", "Satu qadhiyyah ditampilkan, kamu pilih naqidh atau 'aks mustawi-nya, lalu langsung dapat koreksi dan alasannya. Soalnya dibuat otomatis, jadi latihannya tanpa batas."],
+};
 /* Talqeeh — Lab Mantiq: Pemeriksa Qiyas (#/mantiq).
    Susun dua muqaddimah → had asghar/awsath/akbar ditandai, syakl dikenali, syarat intaj dicek satu per satu,
    lalu natijah ditulis. Semua dihitung src/mantiq-engine.js di browser (tanpa AI, tanpa server). */
@@ -63,29 +70,26 @@ const LabMantiqPage = () => {
   const [m1, setM1] = useState(CONTOH_QIYAS[0].m1);
   const [m2, setM2] = useState(CONTOH_QIYAS[0].m2);
   const r = useMemo(() => periksa(m1, m2), [m1, m2]);
-  const [tab, setTab] = useState(() => (/[?&]mode=nisab/.test(window.location.hash) ? 'nisab' : 'qiyas'));
+  const [tab, setTab] = useState(() => (window.location.hash.match(/[?&]mode=(nisab|tanaqudh)/) || [])[1] || 'qiyas');
 
   return (
     <div className="min-h-screen pb-24">
       <style>{`@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap');`}</style>
       <div className="container-x pt-8 md:pt-12 max-w-4xl">
         <div className="text-[11px] uppercase tracking-[0.2em] text-gold-400 mb-2">Lab Mantiq</div>
-        <h1 className="font-display text-3xl md:text-5xl font-semibold text-ink leading-tight">{tab === 'qiyas' ? <>Susun dua muqaddimah,<br className="md:hidden"/> lihat natijahnya.</> : <>Dua kulli,<br className="md:hidden"/> empat kemungkinan.</>}</h1>
-        <p className="text-sm md:text-base text-ink-muted mt-3 max-w-2xl leading-relaxed">
-          {tab === 'qiyas'
-            ? "Had asghar, awsath, dan akbar ditandai, syakl-nya dikenali, syarat intaj dicek satu per satu, lalu natijahnya ditulis. Kalau tidak muntij, kelihatan syarat mana yang tidak terpenuhi. Dihitung dari makna qadhiyyahnya, bukan ditebak AI."
-            : "Tasawi, tabayun, 'umum wa khushush muthlaq, dan min wajh digambar sebagai dua lingkaran, lengkap dengan mādat al-ijtimā', mādat al-iftirāq, dan qadhiyyah yang membuktikannya."}
-        </p>
-        <div className="mt-5 flex rounded-xl border border-white/10 p-1 bg-black/20 w-fit" role="tablist" aria-label="Mode Lab Mantiq">
-          {[['qiyas', 'Pemeriksa Qiyas'], ['nisab', "Nisab Arba'"]].map(([id, label]) => (
+        <h1 className="font-display text-3xl md:text-5xl font-semibold text-ink leading-tight">{JUDUL[tab][0]}<br className="md:hidden"/> {JUDUL[tab][1]}</h1>
+        <p className="text-sm md:text-base text-ink-muted mt-3 max-w-2xl leading-relaxed">{JUDUL[tab][2]}</p>
+        <div className="mt-5 flex flex-wrap rounded-xl border border-white/10 p-1 bg-black/20 w-fit" role="tablist" aria-label="Mode Lab Mantiq">
+          {[['qiyas', 'Pemeriksa Qiyas'], ['nisab', "Nisab Arba'"], ['tanaqudh', "Tanaqudh & 'Aks"]].map(([id, label]) => (
             <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} data-mantiq-tab={id}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${tab === id ? 'bg-gold-500 text-black' : 'text-ink-muted hover:text-ink'}`}>
+              className={`px-3 md:px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${tab === id ? 'bg-gold-500 text-black' : 'text-ink-muted hover:text-ink'}`}>
               {label}
             </button>
           ))}
         </div>
 
         {tab === 'nisab' && <NisabArba/>}
+        {tab === 'tanaqudh' && <TanaqudhAks/>}
         {tab === 'qiyas' && (<>
 
         <div className="mt-4 flex flex-wrap items-center gap-1.5">
@@ -191,8 +195,9 @@ const LabMantiqPage = () => {
         </>)}
 
         <p className="mt-6 text-[11px] text-ink-soft leading-relaxed">
-          Pemeriksa ini untuk qiyas iqtirani hamli dengan qadhiyyah mahshurah (kulliyyah dan juz'iyyah), dan menganggap setiap had punya anggota sebagaimana kitab mantiq.
-          Rincian syarat syakl keempat berbeda antar kitab; ikuti muqarrar dan dukturmu.
+          {tab === 'qiyas'
+            ? "Pemeriksa ini untuk qiyas iqtirani hamli dengan qadhiyyah mahshurah (kulliyyah dan juz'iyyah), dan menganggap setiap had punya anggota sebagaimana kitab mantiq. Rincian syarat syakl keempat berbeda antar kitab; ikuti muqarrar dan dukturmu."
+            : 'Contoh dan istilah mengikuti kitab mantiq yang umum diajarkan. Kalau berbeda dengan muqarrar, ikuti muqarrar dan dukturmu.'}
         </p>
       </div>
     </div>
