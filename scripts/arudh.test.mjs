@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { taqthi, scanShatr, BUHUR } from '../src/arudh-engine.js';
+import { BAIT_BANK, CIRI, PILIHAN } from '../src/arudh-bank.js';
 
 const rumus = (s) => scanShatr(s).units.map(u => (u.mut ? '1' : '0')).join('');
 const bahrOf = (bait) => { const r = taqthi(bait); assert.ok(r.ok, `tidak cocok: ${r.patterns}`); return r; };
@@ -18,6 +19,15 @@ const BAIT = [
   ['mutadarik', 'يَا لَيْلُ الصَّبُّ مَتَى غَدُهُ\nأَقِيَامُ السَّاعَةِ مَوْعِدُهُ'],
 ];
 for (const [id, bait] of BAIT) test(`bahr ${id}`, () => assert.equal(bahrOf(bait).best.bahr.id, id));
+
+test('semua bait di bank Tebak Bahr terbaca sebagai bahr yang tertulis', () => {
+  for (const b of BAIT_BANK) assert.equal(bahrOf(b.bait).best.bahr.id, b.bahr, b.bait);
+  for (const id of new Set(BAIT_BANK.map(b => b.bahr))) {
+    assert.ok(CIRI[id], `ciri ${id}`);
+    assert.ok(PILIHAN.includes(id), `pilihan ${id}`);
+  }
+  for (const id of PILIHAN) assert.ok(BUHUR.some(b => b.id === id), id);
+});
 
 test('kitabah: tanwin jadi nun, syaddah jadi dua huruf, isyba di akhir', () => {
   assert.equal(rumus('قِفا نَبكِ مِن ذِكرى حَبيبٍ وَمَنزِلِ'), '11010110101011010110110');
