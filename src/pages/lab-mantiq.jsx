@@ -2,23 +2,32 @@ import React, { useState, useMemo } from 'react';
 import { periksa, kalimatBagian, JENIS, DHARB, SYAKL_NAMA, SYAKL_LETAK, CONTOH_QIYAS } from '../mantiq-engine.js';
 import { NisabArba } from './mantiq-nisab.jsx';
 import { TanaqudhAks } from './mantiq-tanaqudh.jsx';
+import { AR, FontAmiri, LabHero, Langkah } from './lab-ui.jsx';
+/* Talqeeh — Lab Mantiq (#/mantiq): Pemeriksa Qiyas, Nisab Arba', Tanaqudh & 'Aks.
+   Pemeriksa Qiyas: susun dua muqaddimah → qiyas ditulis seperti di kitab (dua muqaddimah di atas garis, natijah di bawah),
+   lalu had, syakl, dan syarat intaj dijelaskan langkah demi langkah. Semua dihitung src/mantiq-engine.js di browser. */
 
+const MODES = [
+  { id: 'qiyas', label: 'Pemeriksa Qiyas', desc: 'Susun dua muqaddimah, lihat natijahnya' },
+  { id: 'nisab', label: "Nisab Arba'", desc: 'Hubungan dua kulli, bergambar' },
+  { id: 'tanaqudh', label: "Tanaqudh & 'Aks", desc: "Latihan naqidh dan 'aks tanpa batas" },
+];
 const JUDUL = {
-  qiyas: ['Susun dua muqaddimah,', 'lihat natijahnya.', "Had asghar, awsath, dan akbar ditandai, syakl-nya dikenali, syarat intaj dicek satu per satu, lalu natijahnya ditulis. Kalau tidak muntij, kelihatan syarat mana yang tidak terpenuhi. Dihitung dari makna qadhiyyahnya, bukan ditebak AI."],
-  nisab: ['Dua kulli,', 'empat kemungkinan.', "Tasawi, tabayun, 'umum wa khushush muthlaq, dan min wajh digambar sebagai dua lingkaran, lengkap dengan mādat al-ijtimā', mādat al-iftirāq, dan qadhiyyah yang membuktikannya."],
-  tanaqudh: ['Cari naqidh dan', "'aks-nya.", "Satu qadhiyyah ditampilkan, kamu pilih naqidh atau 'aks mustawi-nya, lalu langsung dapat koreksi dan alasannya. Soalnya dibuat otomatis, jadi latihannya tanpa batas."],
+  qiyas: ['Susun dua muqaddimah, lihat natijahnya.', "Pilih jenis tiap muqaddimah dan isi had-nya. Qiyasnya langsung ditulis seperti di kitab, lalu dijelaskan: mana had awsath, syakl ke berapa, dan syarat mana yang terpenuhi."],
+  nisab: ['Dua kulli, empat kemungkinan.', "Tasawi, tabayun, 'umum wa khushush muthlaq, dan min wajh digambar sebagai dua lingkaran, lengkap dengan mādat al-ijtimā', mādat al-iftirāq, dan qadhiyyah yang membuktikannya."],
+  tanaqudh: ["Cari naqidh dan 'aks-nya.", "Satu qadhiyyah ditampilkan, kamu pilih naqidh atau 'aks mustawi-nya, lalu langsung dapat koreksi, gambar, dan alasannya. Soalnya dibuat otomatis, jadi latihannya tanpa batas."],
 };
-/* Talqeeh — Lab Mantiq: Pemeriksa Qiyas (#/mantiq).
-   Susun dua muqaddimah → had asghar/awsath/akbar ditandai, syakl dikenali, syarat intaj dicek satu per satu,
-   lalu natijah ditulis. Semua dihitung src/mantiq-engine.js di browser (tanpa AI, tanpa server). */
 
-const AR = { fontFamily: '"Amiri", serif' };
 const WARNA = { asghar: 'text-sky-300', awsath: 'text-gold-300', akbar: 'text-emerald-300' };
+const LATAR = { asghar: 'bg-sky-400/15 text-sky-200', awsath: 'bg-gold-500/20 text-gold-200', akbar: 'bg-emerald-400/15 text-emerald-200' };
 const HAD_NAMA = { asghar: 'الحد الأصغر', awsath: 'الحد الأوسط', akbar: 'الحد الأكبر' };
+const HAD_KET = { asghar: "Jadi maudhu' natijah", awsath: 'Diulang di dua muqaddimah, lalu hilang', akbar: 'Jadi mahmul natijah' };
+const bare = (t) => String(t || '').trim().replace(/^ال/, '');
+const peranDari = (had) => (t) => (!had ? null : bare(t) === had.asghar ? 'asghar' : bare(t) === had.awsath ? 'awsath' : bare(t) === had.akbar ? 'akbar' : null);
 
 // Kalimat qadhiyyah dengan tiap had diwarnai sesuai perannya.
 const Qadhiyyah = ({ q, s, p, had, className = '' }) => {
-  const peran = (t) => (!had ? null : t.replace(/^ال/, '') === had.asghar ? 'asghar' : t.replace(/^ال/, '') === had.awsath ? 'awsath' : t.replace(/^ال/, '') === had.akbar ? 'akbar' : null);
+  const peran = peranDari(had);
   return (
     <span dir="rtl" lang="ar" style={AR} className={className}>
       {kalimatBagian(q, s, p).map(([t, r], i) => {
@@ -30,32 +39,26 @@ const Qadhiyyah = ({ q, s, p, had, className = '' }) => {
 };
 
 const Muqaddimah = ({ judul, nilai, ubah }) => (
-  <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-    <div className="text-[11px] uppercase tracking-[0.18em] text-ink-muted">{judul}</div>
-    <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="radiogroup" aria-label={`Jenis ${judul}`}>
+  <div className="rounded-2xl bg-white/[0.04] p-4">
+    <h3 className="text-base font-semibold text-ink">{judul}</h3>
+    <div className="mt-2 grid grid-cols-2 gap-1.5" role="radiogroup" aria-label={`Jenis ${judul}`}>
       {Object.entries(JENIS).map(([q, j]) => (
         <button key={q} role="radio" aria-checked={nilai.q === q} onClick={() => ubah({ ...nilai, q })}
-          className={`rounded-lg border px-2 py-1.5 text-center ${nilai.q === q ? 'border-gold-500/60 bg-gold-500/15' : 'border-white/10 hover:border-gold-500/40'}`}>
-          <div dir="rtl" lang="ar" className="text-base text-ink" style={AR}>{j.nama}</div>
-          <div className="text-[10px] text-ink-muted">{j.latin}</div>
+          className={`rounded-xl px-2 py-2 text-center transition-[background-color,transform] active:scale-[0.98] ${nilai.q === q ? 'bg-gold-500 text-black' : 'bg-white/[0.06] text-ink hover:bg-white/[0.11]'}`}>
+          <div dir="rtl" lang="ar" className="text-lg leading-tight" style={AR}>{j.nama}</div>
+          <div className={`text-[11px] ${nilai.q === q ? 'text-black/70' : 'text-ink-muted'}`}>{j.latin}</div>
         </button>
       ))}
     </div>
-    <div className="mt-2 grid grid-cols-2 gap-2" dir="rtl">
-      <label className="block">
-        <span className="block text-[11px] text-ink-muted text-right">الموضوع (maudhu')</span>
-        <input dir="rtl" lang="ar" value={nilai.s} onChange={e => ubah({ ...nilai, s: e.target.value })}
-          className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 text-lg text-ink focus:outline-none focus:border-gold-500/60" style={AR}/>
-      </label>
-      <label className="block">
-        <span className="block text-[11px] text-ink-muted text-right">المحمول (mahmul)</span>
-        <input dir="rtl" lang="ar" value={nilai.p} onChange={e => ubah({ ...nilai, p: e.target.value })}
-          className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 text-lg text-ink focus:outline-none focus:border-gold-500/60" style={AR}/>
-      </label>
+    <div className="mt-3 grid grid-cols-2 gap-2" dir="rtl">
+      {[['s', 'الموضوع', "maudhu'"], ['p', 'المحمول', 'mahmul']].map(([k, ar, la]) => (
+        <label key={k} className="block">
+          <span className="block text-[13px] text-ink-muted text-right"><span style={AR} className="text-[15px]">{ar}</span> <bdi>({la})</bdi></span>
+          <input dir="rtl" lang="ar" value={nilai[k]} onChange={e => ubah({ ...nilai, [k]: e.target.value })}
+            className="mt-1 w-full rounded-xl bg-black/30 px-3 py-2 text-xl text-ink focus:outline-none focus:ring-2 focus:ring-gold-500/60" style={AR}/>
+        </label>
+      ))}
     </div>
-    {nilai.s.trim() && nilai.p.trim() && (
-      <div className="mt-2 text-center text-xl text-ink"><Qadhiyyah q={nilai.q} s={nilai.s} p={nilai.p}/></div>
-    )}
   </div>
 );
 
@@ -66,135 +69,152 @@ const ERR = {
   dua: 'Kedua muqaddimah memakai dua had yang sama, jadi bukan qiyas (hanya mengulang qadhiyyah).',
 };
 
-const LabMantiqPage = () => {
+// Qiyas ditulis seperti di kitab: dua muqaddimah, garis, lalu natijah.
+const KotakQiyas = ({ m1, m2, r }) => (
+  <div className={`rounded-2xl p-4 md:p-5 ${!r.ok ? 'bg-white/[0.04]' : r.muntij ? 'bg-gold-500/15 ring-1 ring-gold-500/40' : 'bg-rose-500/12 ring-1 ring-rose-400/40'}`} data-mantiq-qiyas>
+    <h2 className="text-base font-semibold text-ink">Qiyas-mu</h2>
+    <div className="mt-2 space-y-1 text-center text-2xl text-ink leading-relaxed">
+      <div>{m1.s.trim() && m1.p.trim() ? <Qadhiyyah {...m1} had={r.ok ? r.had : null}/> : <span className="text-ink-muted text-base">muqaddimah pertama</span>}</div>
+      <div>{m2.s.trim() && m2.p.trim() ? <Qadhiyyah {...m2} had={r.ok ? r.had : null}/> : <span className="text-ink-muted text-base">muqaddimah kedua</span>}</div>
+    </div>
+    <div className="my-3 h-[3px] rounded-full bg-gold-500/60" aria-hidden="true"/>
+    {!r.ok && <p className="text-sm text-amber-100 text-center" data-mantiq-error>{ERR[r.error]}</p>}
+    {r.ok && r.muntij && (
+      <div className="text-center" data-mantiq-natijah>
+        <div className="text-sm font-semibold text-gold-300">Natijahnya</div>
+        <div className="mt-1 text-[2rem] md:text-4xl text-ink leading-tight"><Qadhiyyah q={r.natijah.q} s={r.had.asghar} p={r.had.akbar} had={r.had}/></div>
+        <div className="mt-1 text-[13px] text-ink-muted"><span dir="rtl" lang="ar" style={AR} className="text-[15px]">{JENIS[r.natijah.q].nama}</span> · {JENIS[r.natijah.q].latin}</div>
+      </div>
+    )}
+    {r.ok && !r.muntij && (
+      <div className="text-center" data-mantiq-natijah>
+        <div className="text-xl font-bold text-rose-300">Tidak muntij</div>
+        <p className="mt-1 text-sm text-ink">Qiyas ini tidak menghasilkan natijah yang pasti. Lihat syarat bertanda ✗ di bawah.</p>
+        {r.umum.map((u, i) => <p key={i} className="mt-1 text-sm text-ink">{u.id} <bdi dir="rtl" lang="ar" style={AR}>«{u.ar}»</bdi></p>)}
+      </div>
+    )}
+  </div>
+);
+
+// Satu qadhiyyah dipecah jadi dua kotak berwarna (maudhu' → mahmul) untuk memperlihatkan letak had awsath.
+const Letak = ({ judul, m, had }) => {
+  const peran = peranDari(had);
+  return (
+    <div>
+      <div className="text-[13px] text-ink-muted">{judul}</div>
+      <div dir="rtl" className="mt-1 grid grid-cols-2 gap-1.5">
+        {[['s', "maudhu'"], ['p', 'mahmul']].map(([k, la]) => {
+          const x = peran(m[k]);
+          return (
+            <div key={k} className={`rounded-xl px-2 py-1.5 text-center ${LATAR[x] || 'bg-white/[0.06]'}`}>
+              <div lang="ar" className="text-lg leading-tight" style={AR}>{bare(m[k])}</div>
+              <div dir="ltr" className="text-[11px] opacity-80">{la}</div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+const PemeriksaQiyas = () => {
   const [m1, setM1] = useState(CONTOH_QIYAS[0].m1);
   const [m2, setM2] = useState(CONTOH_QIYAS[0].m2);
   const r = useMemo(() => periksa(m1, m2), [m1, m2]);
-  const [tab, setTab] = useState(() => (window.location.hash.match(/[?&]mode=(nisab|tanaqudh)/) || [])[1] || 'qiyas');
+  const contohAktif = CONTOH_QIYAS.find(c => c.m1 === m1 && c.m2 === m2);
 
   return (
-    <div className="min-h-screen pb-24">
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap');`}</style>
-      <div className="container-x pt-8 md:pt-12 max-w-4xl">
-        <div className="text-[11px] uppercase tracking-[0.2em] text-gold-400 mb-2">Lab Mantiq</div>
-        <h1 className="font-display text-3xl md:text-5xl font-semibold text-ink leading-tight">{JUDUL[tab][0]}<br className="md:hidden"/> {JUDUL[tab][1]}</h1>
-        <p className="text-sm md:text-base text-ink-muted mt-3 max-w-2xl leading-relaxed">{JUDUL[tab][2]}</p>
-        <div className="mt-5 flex flex-wrap rounded-xl border border-white/10 p-1 bg-black/20 w-fit" role="tablist" aria-label="Mode Lab Mantiq">
-          {[['qiyas', 'Pemeriksa Qiyas'], ['nisab', "Nisab Arba'"], ['tanaqudh', "Tanaqudh & 'Aks"]].map(([id, label]) => (
-            <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} data-mantiq-tab={id}
-              className={`px-3 md:px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${tab === id ? 'bg-gold-500 text-black' : 'text-ink-muted hover:text-ink'}`}>
-              {label}
-            </button>
+    <div className="mt-5 space-y-3">
+      <div>
+        <div className="text-[13px] text-ink-muted">Coba contoh:</div>
+        <div className="mt-1.5 flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
+          {CONTOH_QIYAS.map(c => (
+            <button key={c.label} onClick={() => { setM1(c.m1); setM2(c.m2); }} data-mantiq-contoh aria-pressed={contohAktif === c}
+              className={`flex-shrink-0 px-3 py-1.5 rounded-full text-[13px] transition-colors ${contohAktif === c ? 'bg-gold-500 text-black font-semibold' : 'bg-white/[0.07] text-ink hover:bg-white/[0.12]'}`}>{c.label}</button>
           ))}
         </div>
+      </div>
 
+      <div className="grid md:grid-cols-2 gap-3">
+        <Muqaddimah judul="Muqaddimah pertama (sughra)" nilai={m1} ubah={setM1}/>
+        <Muqaddimah judul="Muqaddimah kedua (kubra)" nilai={m2} ubah={setM2}/>
+      </div>
+
+      <KotakQiyas m1={m1} m2={m2} r={r}/>
+
+      {r.ok && (
+        <div className="space-y-3" data-mantiq-hasil>
+          <Langkah n="1" judul="Kenali tiga had-nya" ket="Warnanya sama dengan warna kata di qiyas di atas.">
+            <div className="grid grid-cols-3 gap-1.5" dir="rtl">
+              {['asghar', 'awsath', 'akbar'].map(k => (
+                <div key={k} className={`rounded-xl px-1.5 py-2.5 text-center ${LATAR[k]}`}>
+                  <div lang="ar" className="text-2xl leading-tight" style={AR}>{r.had[k]}</div>
+                  <div lang="ar" className="text-[13px]" style={AR}>{HAD_NAMA[k]}</div>
+                  <div dir="ltr" className="mt-0.5 text-[11px] leading-snug opacity-80">{HAD_KET[k]}</div>
+                </div>
+              ))}
+            </div>
+          </Langkah>
+
+          <Langkah n="2" judul={<>Lihat letak awsath: <span dir="rtl" lang="ar" style={AR} className="text-gold-300 text-xl" data-mantiq-syakl>{SYAKL_NAMA[r.syakl]}</span></>} ket={SYAKL_LETAK[r.syakl]}>
+            <div className="space-y-2">
+              <Letak judul="Muqaddimah pertama (sughra)" m={r.sughra} had={r.had}/>
+              <Letak judul="Muqaddimah kedua (kubra)" m={r.kubra} had={r.had}/>
+            </div>
+          </Langkah>
+
+          <Langkah n="3" judul="Cek syarat intaj" ket={`Sughra ${JENIS[r.sughra.q].latin.toLowerCase()}, kubra ${JENIS[r.kubra.q].latin.toLowerCase()}.`}>
+            <ul className="space-y-2">
+              {r.syarat.map((s, i) => (
+                <li key={i} className={`flex items-start gap-2.5 rounded-xl px-3 py-2 ${s.ok ? 'bg-emerald-500/10' : 'bg-rose-500/12'}`}>
+                  <span className={`mt-0.5 w-5 h-5 rounded-full grid place-items-center text-xs font-bold flex-shrink-0 ${s.ok ? 'bg-emerald-400 text-black' : 'bg-rose-400 text-black'}`}>{s.ok ? '✓' : '✗'}</span>
+                  <span className="text-sm text-ink leading-snug">{s.teks}</span>
+                </li>
+              ))}
+            </ul>
+            {r.muntij && (JENIS[r.natijah.q].kayf === 'salb' || JENIS[r.natijah.q].kamm === 'juzi') && (
+              <p className="mt-3 text-[13px] text-ink-muted leading-relaxed">
+                Natijah mengikuti muqaddimah yang lebih lemah, <bdi dir="rtl" lang="ar" style={AR} className="text-[15px]">«النتيجة تتبع الأخسّ»</bdi>: salb lebih lemah dari ijab, juz'iyyah lebih lemah dari kulliyyah.
+                {JENIS[r.natijah.q].kamm === 'juzi' && JENIS[r.sughra.q].kamm === 'kulli' && JENIS[r.kubra.q].kamm === 'kulli' ? ' Di syakl ini natijahnya juz\'iyyah walaupun kedua muqaddimah kulliyyah.' : ''}
+              </p>
+            )}
+          </Langkah>
+
+          <details className="rounded-2xl bg-white/[0.04] px-4 py-3" data-mantiq-dharb>
+            <summary className="text-sm font-semibold text-ink cursor-pointer">Semua dharb muntij syakl ke-{r.syakl} ({DHARB[r.syakl].length})</summary>
+            <table className="mt-2 w-full text-[15px]" dir="rtl">
+              <thead><tr className="text-[13px] text-ink-muted"><th className="text-right font-normal py-1">الصغرى</th><th className="text-right font-normal">الكبرى</th><th className="text-right font-normal">النتيجة</th></tr></thead>
+              <tbody>
+                {DHARB[r.syakl].map(d => {
+                  const kini = d.sughra === r.sughra.q && d.kubra === r.kubra.q;
+                  return (
+                    <tr key={d.sughra + d.kubra} className={kini ? 'bg-gold-500/20 text-gold-100' : 'text-ink'} style={AR}>
+                      <td className="py-1.5 pr-2 rounded-r-lg">{JENIS[d.sughra].nama}</td><td>{JENIS[d.kubra].nama}</td><td className="rounded-l-lg">{JENIS[d.natijah].nama}{kini ? ' ←' : ''}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </details>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const LabMantiqPage = () => {
+  const [tab, setTab] = useState(() => (window.location.hash.match(/[?&]mode=(nisab|tanaqudh)/) || [])[1] || 'qiyas');
+  return (
+    <div className="min-h-screen pb-24">
+      <FontAmiri/>
+      <div className="container-x pt-6 md:pt-12 max-w-4xl">
+        <LabHero lab="Lab Mantiq" judul={JUDUL[tab][0]} sub={JUDUL[tab][1]} modes={MODES} tab={tab} setTab={setTab} dataAttr="data-mantiq-tab"/>
+
+        {tab === 'qiyas' && <PemeriksaQiyas/>}
         {tab === 'nisab' && <NisabArba/>}
         {tab === 'tanaqudh' && <TanaqudhAks/>}
-        {tab === 'qiyas' && (<>
 
-        <div className="mt-4 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] text-ink-soft">Contoh:</span>
-          {CONTOH_QIYAS.map(c => (
-            <button key={c.label} onClick={() => { setM1(c.m1); setM2(c.m2); }} data-mantiq-contoh
-              className="px-2.5 py-1 rounded-lg border border-white/10 text-[11px] text-ink-muted hover:text-ink hover:border-gold-500/40">{c.label}</button>
-          ))}
-        </div>
-
-        <div className="mt-3 grid md:grid-cols-2 gap-3">
-          <Muqaddimah judul="Muqaddimah sughra (pertama)" nilai={m1} ubah={setM1}/>
-          <Muqaddimah judul="Muqaddimah kubra (kedua)" nilai={m2} ubah={setM2}/>
-        </div>
-
-        {!r.ok && <div className="mt-4 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2.5 text-sm text-amber-100" data-mantiq-error>{ERR[r.error]}</div>}
-
-        {r.ok && (
-          <div className="mt-5 space-y-3" data-mantiq-hasil>
-            <div className="rounded-xl border border-white/10 bg-black/20 p-3 md:p-4">
-              <div className="text-[11px] uppercase tracking-[0.18em] text-ink-muted">Langkah 1 · Tiga had</div>
-              <div className="mt-2 grid grid-cols-3 gap-2 text-center" dir="rtl">
-                {['asghar', 'awsath', 'akbar'].map(k => (
-                  <div key={k} className="rounded-lg border border-white/10 px-2 py-2">
-                    <div dir="rtl" lang="ar" className={`text-xl ${WARNA[k]}`} style={AR}>{r.had[k]}</div>
-                    <div dir="rtl" lang="ar" className="text-[12px] text-ink-muted" style={AR}>{HAD_NAMA[k]}</div>
-                  </div>
-                ))}
-              </div>
-              <p className="mt-2 text-[11px] text-ink-muted leading-relaxed">
-                Awsath adalah had yang diulang di kedua muqaddimah. Asghar menjadi maudhu' natijah, akbar menjadi mahmulnya.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-white/10 bg-black/20 p-3 md:p-4">
-              <div className="text-[11px] uppercase tracking-[0.18em] text-ink-muted">Langkah 2 · Syakl</div>
-              <div className="mt-1 flex flex-wrap items-baseline gap-3">
-                <span dir="rtl" lang="ar" className="text-2xl text-ink" style={AR} data-mantiq-syakl>{SYAKL_NAMA[r.syakl]}</span>
-                <span className="text-xs text-ink-muted">{SYAKL_LETAK[r.syakl]}</span>
-              </div>
-              <div className="mt-2 space-y-1 text-center text-xl text-ink">
-                <div><Qadhiyyah {...r.sughra} had={r.had}/></div>
-                <div><Qadhiyyah {...r.kubra} had={r.had}/></div>
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-white/10 bg-black/20 p-3 md:p-4">
-              <div className="text-[11px] uppercase tracking-[0.18em] text-ink-muted">Langkah 3 · Syarat intaj</div>
-              <ul className="mt-2 space-y-1.5">
-                {r.syarat.map((s, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm">
-                    <span className={`mt-0.5 w-5 h-5 rounded-full grid place-items-center text-[11px] flex-shrink-0 ${s.ok ? 'bg-emerald-400/20 text-emerald-300' : 'bg-rose-400/20 text-rose-300'}`}>{s.ok ? '✓' : '✗'}</span>
-                    <span className="text-ink">{s.teks}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-2 text-[11px] text-ink-muted">
-                Sughra: {JENIS[r.sughra.q].latin} · Kubra: {JENIS[r.kubra.q].latin}
-              </div>
-            </div>
-
-            <div className={`rounded-2xl border p-4 ${r.muntij ? 'border-gold-500/40 bg-gold-500/10' : 'border-rose-400/30 bg-rose-400/10'}`} data-mantiq-natijah>
-              <div className="text-[11px] uppercase tracking-[0.18em] text-gold-300">Langkah 4 · Natijah</div>
-              {r.muntij ? (
-                <>
-                  <div className="mt-2 text-center text-3xl text-ink"><Qadhiyyah q={r.natijah.q} s={r.had.asghar} p={r.had.akbar} had={r.had}/></div>
-                  <div className="mt-1 text-center text-xs text-ink-muted"><span dir="rtl" lang="ar" style={AR}>{JENIS[r.natijah.q].nama}</span> · {JENIS[r.natijah.q].latin}</div>
-                  {(JENIS[r.natijah.q].kayf === 'salb' || JENIS[r.natijah.q].kamm === 'juzi') && (
-                    <p className="mt-2 text-[11px] text-ink-muted leading-relaxed text-center">
-                      Natijah mengikuti muqaddimah yang lebih lemah, <bdi dir="rtl" lang="ar" style={AR}>«النتيجة تتبع الأخسّ»</bdi>: salb lebih lemah dari ijab, juz'iyyah lebih lemah dari kulliyyah.
-                      {JENIS[r.natijah.q].kamm === 'juzi' && JENIS[r.sughra.q].kamm === 'kulli' && JENIS[r.kubra.q].kamm === 'kulli' ? ' Di syakl ini natijahnya juz\'iyyah walaupun kedua muqaddimah kulliyyah.' : ''}
-                    </p>
-                  )}
-                </>
-              ) : (
-                <div className="mt-2 text-sm text-rose-100">
-                  <b>Tidak muntij.</b> Qiyas ini tidak menghasilkan natijah yang pasti.
-                  {r.umum.map((u, i) => <div key={i} className="mt-1">{u.id} <bdi dir="rtl" lang="ar" style={AR}>«{u.ar}»</bdi></div>)}
-                  {!r.umum.length && <div className="mt-1">Lihat syarat bertanda ✗ di atas.</div>}
-                </div>
-              )}
-            </div>
-
-            <details className="rounded-xl border border-white/10 px-3 py-2.5" data-mantiq-dharb>
-              <summary className="text-xs font-semibold text-ink cursor-pointer">Semua dharb muntij syakl ke-{r.syakl} ({DHARB[r.syakl].length})</summary>
-              <table className="mt-2 w-full text-sm" dir="rtl">
-                <thead><tr className="text-[11px] text-ink-muted"><th className="text-right font-normal py-1">الصغرى</th><th className="text-right font-normal">الكبرى</th><th className="text-right font-normal">النتيجة</th></tr></thead>
-                <tbody>
-                  {DHARB[r.syakl].map(d => {
-                    const kini = d.sughra === r.sughra.q && d.kubra === r.kubra.q;
-                    return (
-                      <tr key={d.sughra + d.kubra} className={`border-t border-white/5 ${kini ? 'text-gold-200' : 'text-ink'}`} style={AR}>
-                        <td className="py-1">{JENIS[d.sughra].nama}</td><td>{JENIS[d.kubra].nama}</td><td>{JENIS[d.natijah].nama}{kini ? ' ←' : ''}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </details>
-          </div>
-        )}
-
-        </>)}
-
-        <p className="mt-6 text-[11px] text-ink-soft leading-relaxed">
+        <p className="mt-6 text-[13px] text-ink-muted leading-relaxed">
           {tab === 'qiyas'
             ? "Pemeriksa ini untuk qiyas iqtirani hamli dengan qadhiyyah mahshurah (kulliyyah dan juz'iyyah), dan menganggap setiap had punya anggota sebagaimana kitab mantiq. Rincian syarat syakl keempat berbeda antar kitab; ikuti muqarrar dan dukturmu."
             : 'Contoh dan istilah mengikuti kitab mantiq yang umum diajarkan. Kalau berbeda dengan muqarrar, ikuti muqarrar dan dukturmu.'}

@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { taqthi, unitText, BUHUR } from '../arudh-engine.js';
 import { BAIT_BANK, CIRI, PILIHAN } from '../arudh-bank.js';
+import { AR, FontAmiri, LabHero, Langkah, PapanSkor, nadaPilihan, Umpan } from './lab-ui.jsx';
 /* Talqeeh — Lab Arudh (#/arudh). Dua mode:
    - Mesin Taqthi': tempel bait berharakat → kitabah 'arudhiyyah, rumus, potongan tafa'il, bahr, zihaf dan 'illah.
    - Tebak Bahr: bait dari bank (src/arudh-bank.js), pilih bahrnya, lalu taqthi' lengkapnya dibuka sebagai pembahasan.
@@ -12,11 +13,12 @@ const CONTOH = [...new Set(BAIT_BANK.map(b => b.bahr))].map(id => [BAHR[id].lati
 const shuffle = (a) => { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
 const pilihanUntuk = (id) => shuffle([id, ...shuffle(PILIHAN.filter(p => p !== id)).slice(0, 3)]);
 const ROLE = { arudh: 'العروض', dharb: 'الضرب', akhir: 'آخر الشطر' };
-const AR = { fontFamily: '"Amiri", serif' };
+// Warna bergantian untuk tiap taf'ilah supaya potongannya kelihatan.
+const TONE = ['bg-sky-400/10', 'bg-emerald-400/10'];
 
 // Rumus ditulis dari kanan seperti di kitab: / = mutaharrik, 0 = sakin.
 const Rumus = ({ p, className = '' }) => (
-  <span dir="rtl" className={`inline-flex gap-[2px] font-mono ${className}`} aria-label={`rumus ${p}`}>
+  <span dir="rtl" className={`inline-flex gap-[3px] font-semibold tracking-wide ${className}`} aria-label={`rumus ${p.split('').map(c => (c === '1' ? 'garis miring' : 'nol')).join(' ')}`}>
     {p.split('').map((c, i) => <span key={i} className={c === '1' ? 'text-gold-300' : 'text-emerald-300'}>{c === '1' ? '/' : '0'}</span>)}
   </span>
 );
@@ -24,7 +26,7 @@ const Rumus = ({ p, className = '' }) => (
 // Kalimat Indonesia yang memuat kata Arab dan rumus: tiap potongan diisolasi supaya arah tulisannya tidak kacau.
 const teksCampur = (s) => s.split(/([؀-ۿ][؀-ۿ\s]*[؀-ۿ]|[؀-ۿ]|[/0]{2,})/).map((p, i) => {
   if (!p) return null;
-  if (/^[/0]+$/.test(p)) return <bdi key={i} dir="ltr" className="font-mono text-gold-200">{p}</bdi>;
+  if (/^[/0]+$/.test(p)) return <bdi key={i} dir="ltr" className="font-semibold text-gold-200">{p}</bdi>;
   if (/[؀-ۿ]/.test(p)) return <bdi key={i} dir="rtl" lang="ar" style={{ ...AR, fontSize: '1.1em' }}>{p}</bdi>;
   return <React.Fragment key={i}>{p}</React.Fragment>;
 });
@@ -35,38 +37,66 @@ const kitabahLine = (units) => {
   return out;
 };
 
+// Setiap huruf yang diucapkan di atas tandanya: titik penuh = berharakat (/), lingkaran = sukun (0).
+// groups: daftar kelompok unit (satu kelompok per taf'ilah) supaya baris hanya patah di batas taf'ilah.
+const Huruf = ({ groups }) => (
+  <div dir="rtl" className="flex flex-wrap justify-center gap-x-3 gap-y-2">
+    {groups.map((units, g) => (
+      <div key={g} className="flex gap-x-[3px]">
+        {units.map((u, i) => (
+          <div key={i} className="flex flex-col items-center w-[18px]">
+            <span lang="ar" className="text-lg leading-none text-ink" style={AR}>{unitText(u)}</span>
+            <span className={`mt-1 w-2.5 h-2.5 rounded-full ${u.mut ? 'bg-gold-300' : 'ring-2 ring-inset ring-emerald-300'}`} aria-hidden="true"/>
+          </div>
+        ))}
+      </div>
+    ))}
+  </div>
+);
+
+const Legenda = () => (
+  <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-muted">
+    <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-gold-300"/> berharakat (mutaharrik) = <b className="text-gold-300">/</b></span>
+    <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full ring-2 ring-inset ring-emerald-300"/> mati (sakin) = <b className="text-emerald-300">0</b></span>
+  </div>
+);
+
 const Shatr = ({ title, data }) => (
-  <div className="rounded-xl border border-white/10 bg-black/20 p-3 md:p-4">
-    <div className="text-[11px] uppercase tracking-[0.18em] text-ink-muted mb-2">{title}</div>
-    <div dir="rtl" className="grid gap-2" style={{ gridTemplateColumns: `repeat(${data.segments.length}, minmax(0, 1fr))` }} data-arudh-segments>
-      {data.segments.map((s, i) => (
-        <div key={i} className={`rounded-lg border px-1.5 py-2 text-center ${s.role === 'hasyw' ? 'border-white/10' : 'border-gold-500/40 bg-gold-500/5'}`}>
-          <div dir="rtl" lang="ar" className="text-ink text-lg md:text-xl leading-snug break-words" style={AR}>{s.kitabah}</div>
-          <div className="mt-1 text-xs"><Rumus p={s.rumus}/></div>
-          <div dir="rtl" lang="ar" className="mt-1 text-gold-200 text-base" style={AR}>{s.wazn}</div>
-          <div dir="rtl" lang="ar" className="text-[12px] text-ink-muted" style={AR}>{s.tasri ? `${s.sifat} (تصريع)` : s.sifat}</div>
-          {s.role !== 'hasyw' && <div dir="rtl" lang="ar" className="mt-1 text-[11px] font-semibold text-gold-300" style={AR}>{ROLE[s.role]}</div>}
-        </div>
-      ))}
+  <div>
+    <div className="text-sm font-semibold text-ink mb-2">{title}</div>
+    <div dir="rtl" className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${data.segments.length}, minmax(0, 1fr))` }} data-arudh-segments>
+      {data.segments.map((s, i) => {
+        const ujung = s.role !== 'hasyw';
+        const utuh = !s.cost;
+        return (
+          <div key={i} className={`rounded-xl px-1 py-2 text-center ${ujung ? 'bg-gold-500/15 ring-1 ring-gold-500/40' : TONE[i % 2]}`}>
+            <div dir="rtl" lang="ar" className="text-ink text-base md:text-xl leading-snug break-words" style={AR}>{s.kitabah}</div>
+            <div className="mt-1 text-[13px]"><Rumus p={s.rumus}/></div>
+            <div dir="rtl" lang="ar" className="mt-1 text-gold-200 text-[17px] md:text-lg leading-tight" style={AR}>{s.wazn}</div>
+            <div dir="rtl" lang="ar" className={`mt-1 inline-block rounded-full px-1.5 text-[12px] ${utuh ? 'text-emerald-300' : 'bg-amber-400/15 text-amber-200'}`} style={AR}>{s.tasri ? `${s.sifat} (تصريع)` : s.sifat}</div>
+            {ujung && <div dir="rtl" lang="ar" className="mt-1 text-[12px] font-bold text-gold-300" style={AR}>{ROLE[s.role]}</div>}
+          </div>
+        );
+      })}
     </div>
   </div>
 );
 
-// Hasil taqthi' lengkap: kartu bahr, kitabah, lalu potongan tafa'il per shatr.
+// Hasil taqthi' lengkap: kartu bahr dulu (jawaban), lalu langkah-langkah yang menjelaskannya.
 const Hasil = ({ r }) => {
   if (!r) return null;
   if (!r.ok) {
     if (r.error !== 'nomatch') return null;
     return (
-      <div className="mt-5 space-y-3" data-arudh-nomatch>
-        <div className="rounded-xl border border-rose-400/30 bg-rose-400/10 px-3 py-3 text-sm text-rose-100">
-          Bait ini belum cocok dengan bahr mana pun.
-          {r.miss && <> Paling dekat dengan <b dir="rtl" lang="ar" style={AR}>{r.miss.bahr.name}</b> ({r.miss.bahr.latin}); rumusnya mulai menyimpang di kata <b dir="rtl" lang="ar" style={AR}>«{r.miss.word}»</b> pada {r.miss.shatr === 0 ? 'shatr pertama' : 'shatr kedua'}. Cek harakat kata itu.</>}
+      <div className="mt-4 space-y-3" data-arudh-nomatch>
+        <div className="rounded-2xl bg-rose-500/15 px-4 py-3 text-sm text-ink leading-relaxed">
+          <div className="text-base font-bold text-rose-300">Belum cocok dengan bahr mana pun</div>
+          {r.miss && <>Paling dekat dengan <b dir="rtl" lang="ar" style={AR}>{r.miss.bahr.name}</b> ({r.miss.bahr.latin}). Wazannya mulai menyimpang di kata <b dir="rtl" lang="ar" className="text-rose-200" style={{ ...AR, fontSize: '1.15em' }}>«{r.miss.word}»</b> pada {r.miss.shatr === 0 ? 'shatr pertama' : 'shatr kedua'}. Biasanya harakat kata itu yang salah ketik.</>}
         </div>
         {r.scans.map((s, i) => (
-          <div key={i} className="rounded-xl border border-white/10 bg-black/20 p-3">
-            <div dir="rtl" lang="ar" className="text-xl text-ink" style={AR}>{kitabahLine(s.units)}</div>
-            <div className="mt-1 text-sm"><Rumus p={r.patterns[i]}/></div>
+          <div key={i} className="rounded-2xl bg-white/[0.04] p-4">
+            <Huruf groups={[s.units]}/>
+            <div className="mt-2 text-center text-sm"><Rumus p={r.patterns[i]}/></div>
           </div>
         ))}
       </div>
@@ -75,42 +105,58 @@ const Hasil = ({ r }) => {
   const best = r.best;
   const segOf = (role) => best.shatr.flatMap(s => s.segments).find(s => s.role === role);
   return (
-    <div className="mt-5 space-y-3" data-arudh-result>
-      <div className="rounded-2xl border border-gold-500/40 bg-gold-500/10 p-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div>
-            <div className="text-[11px] uppercase tracking-[0.18em] text-gold-300">Bahr</div>
-            <div className="flex items-baseline gap-3">
-              <span dir="rtl" lang="ar" className="text-3xl text-ink" style={AR} data-arudh-bahr>البحر {best.bahr.name}</span>
-              <span className="text-sm text-ink-muted">{best.bahr.latin} · <span dir="rtl" lang="ar" style={AR}>{best.form.label}</span></span>
-            </div>
+    <div className="mt-4 space-y-3" data-arudh-result>
+      <div className="rounded-2xl bg-gold-500 text-black p-4 md:p-5">
+        <div className="text-sm font-semibold text-black/70">Bait ini dari</div>
+        <div dir="rtl" lang="ar" className="text-4xl md:text-5xl leading-tight text-right" style={AR} data-arudh-bahr>البحر {best.bahr.name}</div>
+        <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+          <span className="font-semibold">Bahr {best.bahr.latin}</span>
+          <span dir="rtl" lang="ar" style={AR} className="text-base">{best.form.label}</span>
+        </div>
+        {!best.single && (
+          <div dir="rtl" lang="ar" className="mt-2 text-base text-black/80" style={AR}>
+            العروض {segOf('arudh').sifat}{segOf('arudh').tasri ? ' (تصريع)' : ''}، والضرب {segOf('dharb').sifat}
           </div>
-          {!best.single && (
-            <div dir="rtl" lang="ar" className="text-sm text-ink" style={AR}>
-              العروض {segOf('arudh').sifat}{segOf('arudh').tasri ? ' (تصريع)' : ''}، والضرب {segOf('dharb').sifat}
+        )}
+        <div className="mt-3 rounded-xl bg-black/10 px-3 py-2">
+          <div className="text-xs font-semibold text-black/70">Hafalkan dengan bait kuncinya</div>
+          <div dir="rtl" lang="ar" className="mt-1.5 text-lg leading-snug" style={AR}>{best.bahr.miftah}</div>
+          <div dir="rtl" lang="ar" className="text-[15px] text-black/75" style={AR}>{best.bahr.miftahWazn}</div>
+        </div>
+      </div>
+
+      <Langkah n="1" judul="Tulis seperti yang diucapkan" ket="Kitabah 'arudhiyyah: tanwin jadi nun, syaddah jadi dua huruf, hamzah washal gugur, akhir shatr dibaca panjang.">
+        <div className="space-y-3">
+          {r.scans.map((s, i) => (
+            <div key={i}>
+              <div dir="rtl" lang="ar" className="text-xl text-ink leading-relaxed text-center" style={AR}>{kitabahLine(best.shatr[i] ? best.shatr[i].segments.flatMap(x => x.units) : s.units)}</div>
             </div>
-          )}
+          ))}
         </div>
-        <div className="mt-3 rounded-lg border border-white/10 bg-black/20 px-3 py-2">
-          <div className="text-[11px] text-ink-muted">Bait kunci (miftah) bahr ini</div>
-          <div dir="rtl" lang="ar" className="text-lg text-ink" style={AR}>{best.bahr.miftah}</div>
-          <div dir="rtl" lang="ar" className="text-sm text-gold-200" style={AR}>{best.bahr.miftahWazn}</div>
+      </Langkah>
+
+      <Langkah n="2" judul="Tandai berharakat dan sukun" ket="Setiap huruf yang diucapkan diberi tanda. Inilah rumus baitnya.">
+        <Legenda/>
+        <div className="mt-3 space-y-3">
+          {best.shatr.map((s, i) => (
+            <div key={i} className="rounded-xl bg-black/20 px-2 py-3">
+              <Huruf groups={s.segments.map(x => x.units)}/>
+              <div className="mt-2 text-center text-sm"><Rumus p={s.segments.map(x => x.rumus).join('')}/></div>
+            </div>
+          ))}
         </div>
-      </div>
+      </Langkah>
 
-      <div className="rounded-xl border border-white/10 bg-black/20 p-3 md:p-4">
-        <div className="text-[11px] uppercase tracking-[0.18em] text-ink-muted mb-2">Langkah 1 · Kitabah 'arudhiyyah (yang diucapkan, bukan yang ditulis)</div>
-        {r.scans.map((s, i) => <div key={i} dir="rtl" lang="ar" className="text-xl text-ink leading-relaxed" style={AR}>{kitabahLine(best.shatr[i] ? best.shatr[i].segments.flatMap(x => x.units) : s.units)}</div>)}
-      </div>
-
-      <div className="text-[11px] uppercase tracking-[0.18em] text-ink-muted">Langkah 2 · Rumus dan potongan tafa'il</div>
-      {best.shatr.map((s, i) => <Shatr key={i} title={best.single ? 'Shatr' : i === 0 ? 'Shadr (shatr pertama)' : "'Ajuz (shatr kedua)"} data={s}/>)}
+      <Langkah n="3" judul="Potong jadi tafa'il" ket="Rumus dicocokkan ke wazan bahr. Kotak emas adalah 'arudh dan dharb; label kuning berarti taf'ilahnya terkena zihaf atau 'illah.">
+        <div className="space-y-4">
+          {best.shatr.map((s, i) => <Shatr key={i} title={best.single ? 'Shatr' : i === 0 ? 'Shadr (shatr pertama)' : "'Ajuz (shatr kedua)"} data={s}/>)}
+        </div>
+      </Langkah>
 
       {r.alternatives.length > 0 && (
-        <div className="text-xs text-ink-muted">
-          Juga bisa dibaca sebagai: {r.alternatives.map(a => <span key={a.bahr.id} className="mr-2"><span dir="rtl" lang="ar" style={AR}>{a.bahr.name}</span> ({a.bahr.latin})</span>)}
-          <span className="text-ink-soft">dengan zihaf yang lebih jarang.</span>
-        </div>
+        <p className="text-[13px] text-ink-muted px-1">
+          Bisa juga dibaca sebagai {r.alternatives.map((a, i) => <React.Fragment key={a.bahr.id}>{i ? ', ' : ''}<bdi dir="rtl" lang="ar" style={AR}>{a.bahr.name}</bdi> ({a.bahr.latin})</React.Fragment>)}, tapi dengan zihaf yang lebih jarang.
+        </p>
       )}
     </div>
   );
@@ -123,33 +169,34 @@ const MesinTaqthi = () => {
   const run = () => setInput(text);
   return (
     <>
-      <div className="mt-5 rounded-2xl border border-white/10 bg-black/20 p-3 md:p-4">
-        <label htmlFor="bait" className="text-xs font-semibold text-ink">Bait berharakat (shadr di baris pertama, 'ajuz di baris kedua)</label>
+      <div className="mt-5 rounded-2xl bg-white/[0.04] p-4">
+        <label htmlFor="bait" className="text-sm font-semibold text-ink">Tempel bait berharakat</label>
+        <p className="text-[13px] text-ink-muted">Shadr di baris pertama, 'ajuz di baris kedua.</p>
         <textarea id="bait" dir="rtl" lang="ar" rows={3} value={text} onChange={e => setText(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) run(); }}
-          className="mt-2 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-ink text-xl leading-relaxed focus:outline-none focus:border-gold-500/60"
+          className="mt-2 w-full rounded-xl bg-black/30 px-3 py-2.5 text-ink text-xl leading-relaxed focus:outline-none focus:ring-2 focus:ring-gold-500/60"
           style={AR} placeholder="قِفا نَبكِ مِن ذِكرى حَبيبٍ وَمَنزِلِ" data-arudh-input/>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <button onClick={run} className="btn btn-gold" data-arudh-run>Taqthi' bait ini</button>
-          <span className="text-[11px] text-ink-soft">Contoh:</span>
+        <button onClick={run} className="btn btn-gold w-full mt-2 active:scale-[0.99]" data-arudh-run>Taqthi' bait ini</button>
+        <div className="mt-3 text-[13px] text-ink-muted">Atau coba contoh dari tiap bahr:</div>
+        <div className="mt-1.5 flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
           {CONTOH.map(([nama, bait]) => (
-            <button key={nama} onClick={() => { setText(bait); setInput(bait); }}
-              className="px-2.5 py-1 rounded-lg border border-white/10 text-[11px] text-ink-muted hover:text-ink hover:border-gold-500/40">{nama}</button>
+            <button key={nama} onClick={() => { setText(bait); setInput(bait); }} aria-pressed={input === bait}
+              className={`flex-shrink-0 px-3 py-1.5 rounded-full text-[13px] transition-colors ${input === bait ? 'bg-gold-500 text-black font-semibold' : 'bg-white/[0.07] text-ink hover:bg-white/[0.12]'}`}>{nama}</button>
           ))}
         </div>
         <details className="mt-3">
-          <summary className="text-[11px] text-ink-muted cursor-pointer">Aturan menulis bait supaya terbaca benar</summary>
-          <ul className="mt-2 text-[11px] text-ink-muted leading-relaxed list-disc pl-4 space-y-1">
+          <summary className="text-[13px] text-gold-300 cursor-pointer">Cara menulis bait supaya terbaca benar</summary>
+          <ul className="mt-2 text-[13px] text-ink-muted leading-relaxed list-disc pl-4 space-y-1">
             <li>Tulis harakat lengkap, terutama harakat akhir kata. Huruf tanpa tanda di tengah kata dibaca <b>sakin</b>.</li>
             <li>Hamzah qath' ditulis dengan hamzahnya (<span style={AR}>أ إ</span>). Alif tanpa hamzah di awal kata dianggap hamzah washal.</li>
-            <li>Pisahkan shadr dan 'ajuz dengan baris baru (atau tanda <span className="font-mono">***</span>). Satu shatr saja juga bisa.</li>
+            <li>Pisahkan shadr dan 'ajuz dengan baris baru (atau tanda ***). Satu shatr saja juga bisa.</li>
             <li>Ha' kinayah (<span style={AR}>لَهُ، بِهِ</span>) dan mim jamak dibaca panjang otomatis bila wazannya memerlukan.</li>
           </ul>
         </details>
       </div>
       {r && r.warnings && r.warnings.includes('harakat') && (
-        <div className="mt-4 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2.5 text-xs text-amber-200">
-          Harakat bait ini sepertinya belum lengkap. Hasilnya bisa meleset: lengkapi harakatnya dulu, terutama huruf sakin dan harakat akhir kata.
+        <div className="mt-3 rounded-2xl bg-amber-400/15 px-4 py-3 text-sm text-amber-100">
+          Harakat bait ini sepertinya belum lengkap, jadi hasilnya bisa meleset. Lengkapi dulu harakatnya, terutama huruf sakin dan akhir kata.
         </div>
       )}
       <Hasil r={r}/>
@@ -162,7 +209,7 @@ const TebakBahr = () => {
   const [urutan, setUrutan] = useState(() => shuffle(BAIT_BANK.map((_, i) => i)));
   const [pos, setPos] = useState(0);
   const [jawab, setJawab] = useState(null);
-  const [skor, setSkor] = useState({ benar: 0, total: 0 });
+  const [skor, setSkor] = useState({ benar: 0, total: 0, runtun: 0 });
   const soal = BAIT_BANK[urutan[pos]];
   const opsi = useMemo(() => pilihanUntuk(soal.bahr), [pos, urutan]);
   const r = useMemo(() => (jawab ? taqthi(soal.bait) : null), [jawab, soal]);
@@ -170,100 +217,91 @@ const TebakBahr = () => {
   const pilih = (id) => {
     if (jawab) return;
     setJawab(id);
-    setSkor(s => ({ benar: s.benar + (id === soal.bahr ? 1 : 0), total: s.total + 1 }));
+    const ok = id === soal.bahr;
+    setSkor(s => ({ benar: s.benar + (ok ? 1 : 0), total: s.total + 1, runtun: ok ? s.runtun + 1 : 0 }));
   };
   const lanjut = () => {
-    if (selesai) { setUrutan(shuffle(BAIT_BANK.map((_, i) => i))); setPos(0); setSkor({ benar: 0, total: 0 }); }
+    if (selesai) { setUrutan(shuffle(BAIT_BANK.map((_, i) => i))); setPos(0); setSkor({ benar: 0, total: 0, runtun: 0 }); }
     else setPos(p => p + 1);
     setJawab(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const benar = jawab === soal.bahr;
   return (
-    <div className="mt-5" data-tebak-bahr>
-      <div className="flex items-center justify-between text-xs text-ink-muted">
-        <span>Soal {pos + 1} dari {urutan.length}</span>
-        <span data-tebak-skor>Benar {skor.benar} dari {skor.total}</span>
-      </div>
-      <div className="mt-2 rounded-2xl border border-white/10 bg-black/20 p-4 md:p-5">
-        <div className="text-[11px] uppercase tracking-[0.18em] text-ink-muted">Bait ini dari bahr apa?</div>
-        <div dir="rtl" lang="ar" className="mt-3 text-2xl md:text-3xl text-ink leading-loose text-center" style={AR} data-tebak-bait>
+    <div className="mt-5 space-y-3" data-tebak-bahr>
+      <PapanSkor ke={pos + 1} dari={urutan.length} benar={skor.benar} total={skor.total} runtun={skor.runtun}/>
+      <span className="sr-only" data-tebak-skor>Benar {skor.benar} dari {skor.total}</span>
+      <div className="rounded-2xl bg-white/[0.04] p-4 md:p-5">
+        <h2 className="text-base font-semibold text-ink">Bait ini dari bahr apa?</h2>
+        <div dir="rtl" lang="ar" className="mt-3 rounded-xl bg-black/25 px-3 py-4 text-[1.6rem] md:text-3xl text-ink leading-[1.9] text-center" style={AR} data-tebak-bait>
           {soal.bait.split('\n').map((s, i) => <div key={i}>{s}</div>)}
         </div>
-        {soal.sumber && <div className="mt-1 text-center text-[11px] text-ink-soft">{soal.sumber}</div>}
+        {soal.sumber && <div className="mt-1.5 text-center text-[13px] text-ink-muted">{soal.sumber}</div>}
         <div className="mt-4 grid grid-cols-2 gap-2">
           {opsi.map(id => {
             const b = BAHR[id];
-            const tone = !jawab ? 'border-white/10 hover:border-gold-500/50 hover:bg-gold-500/5'
-              : id === soal.bahr ? 'border-emerald-400/60 bg-emerald-400/15'
-              : id === jawab ? 'border-rose-400/60 bg-rose-400/15' : 'border-white/10 opacity-60';
             return (
               <button key={id} onClick={() => pilih(id)} disabled={!!jawab} data-tebak-opsi={id}
-                className={`rounded-xl border px-3 py-2.5 text-center transition-colors ${tone}`}>
-                <div dir="rtl" lang="ar" className="text-xl text-ink" style={AR}>{b.name}</div>
-                <div className="text-[11px] text-ink-muted">{b.latin}</div>
+                className={`rounded-2xl px-3 py-3 text-center transition-[background-color,transform] ${nadaPilihan(!!jawab, id, soal.bahr, jawab)}`}>
+                <div dir="rtl" lang="ar" className="text-2xl text-ink leading-tight" style={AR}>{b.name}</div>
+                <div className="text-[13px] text-ink-muted">{b.latin}</div>
               </button>
             );
           })}
         </div>
         {jawab && (
-          <div className={`mt-4 rounded-xl border px-3 py-2.5 text-sm ${benar ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-100' : 'border-rose-400/40 bg-rose-400/10 text-rose-100'}`} data-tebak-umpan>
-            <b>{benar ? 'Benar!' : `Belum tepat. Jawabannya ${BAHR[soal.bahr].latin}.`}</b>{' '}
-            <span className="text-ink">{teksCampur(CIRI[soal.bahr])}</span>
+          <div className="mt-4 space-y-3">
+            <Umpan benar={benar} dataAttr={{ 'data-tebak-umpan': true }}>
+              {!benar && <div className="mb-1">Jawabannya <b>{BAHR[soal.bahr].latin}</b> (<bdi dir="rtl" lang="ar" style={AR}>{BAHR[soal.bahr].name}</bdi>).</div>}
+              <span className="text-ink-muted">Ciri cepatnya: </span>{teksCampur(CIRI[soal.bahr])}
+            </Umpan>
+            <button onClick={lanjut} className="btn btn-gold w-full active:scale-[0.99]" data-tebak-lanjut>{selesai ? 'Ulangi dari awal' : 'Soal berikutnya'}</button>
           </div>
         )}
-        {jawab && <button onClick={lanjut} className="btn btn-gold w-full mt-3" data-tebak-lanjut>{selesai ? 'Ulangi dari awal' : 'Soal berikutnya'}</button>}
       </div>
       {jawab && (
         <>
-          <div className="mt-5 text-[11px] uppercase tracking-[0.18em] text-gold-300">Pembahasan: taqthi' bait ini</div>
+          <h2 className="pt-3 text-lg font-semibold text-ink">Pembahasan: taqthi' bait ini</h2>
           <Hasil r={r}/>
-          <button onClick={lanjut} className="btn btn-ghost w-full mt-4">{selesai ? 'Ulangi dari awal' : 'Soal berikutnya'}</button>
+          <button onClick={lanjut} className="btn btn-ghost w-full mt-2">{selesai ? 'Ulangi dari awal' : 'Soal berikutnya'}</button>
         </>
       )}
     </div>
   );
 };
 
+const MODES = [
+  { id: 'mesin', label: "Mesin Taqthi'", desc: 'Tempel bait, lihat wazan dan bahrnya' },
+  { id: 'tebak', label: 'Tebak Bahr', desc: `${BAIT_BANK.length} bait syahid, tebak bahrnya` },
+];
+const JUDUL = {
+  mesin: ['Tempel baitnya, lihat wazannya.', "Bait dipecah langkah demi langkah: dibaca seperti diucapkan, ditandai berharakat dan sukun, lalu dipotong jadi tafa'il sampai ketemu bahr, zihaf, dan 'illah-nya."],
+  tebak: ['Baca baitnya, tebak bahrnya.', `${BAIT_BANK.length} bait syahid terkenal. Pilih bahrnya, lalu lihat taqthi' lengkapnya sebagai pembahasan.`],
+};
+
 const LabArudhPage = () => {
   const [tab, setTab] = useState(() => (/[?&]mode=tebak/.test(window.location.hash) ? 'tebak' : 'mesin'));
   return (
     <div className="min-h-screen pb-24">
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap');`}</style>
-      <div className="container-x pt-8 md:pt-12 max-w-4xl">
-        <div className="text-[11px] uppercase tracking-[0.2em] text-gold-400 mb-2">Lab Arudh</div>
-        <h1 className="font-display text-3xl md:text-5xl font-semibold text-ink leading-tight">
-          {tab === 'mesin' ? <>Tempel baitnya,<br className="md:hidden"/> lihat wazannya.</> : <>Baca baitnya,<br className="md:hidden"/> tebak bahrnya.</>}
-        </h1>
-        <p className="text-sm md:text-base text-ink-muted mt-3 max-w-2xl leading-relaxed">
-          {tab === 'mesin'
-            ? "Kitabah 'arudhiyyah, rumus harakat-sukun, potongan tafa'il, nama bahr, sampai zihaf dan 'illah-nya, langkah demi langkah. Dihitung dengan aturan Khalil, bukan ditebak AI."
-            : `${BAIT_BANK.length} bait syahid terkenal. Pilih bahrnya, lalu lihat taqthi' lengkapnya sebagai pembahasan.`}
-        </p>
-        <div className="mt-5 flex rounded-xl border border-white/10 p-1 bg-black/20 w-fit" role="tablist" aria-label="Mode Lab Arudh">
-          {[['mesin', "Mesin Taqthi'"], ['tebak', 'Tebak Bahr']].map(([id, label]) => (
-            <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} data-arudh-tab={id}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${tab === id ? 'bg-gold-500 text-black' : 'text-ink-muted hover:text-ink'}`}>
-              {label}
-            </button>
-          ))}
-        </div>
+      <FontAmiri/>
+      <div className="container-x pt-6 md:pt-12 max-w-4xl">
+        <LabHero lab="Lab Arudh" judul={JUDUL[tab][0]} sub={JUDUL[tab][1]} modes={MODES} tab={tab} setTab={setTab} dataAttr="data-arudh-tab"/>
 
         {tab === 'mesin' ? <MesinTaqthi/> : <TebakBahr/>}
 
-        <details className="mt-6 rounded-xl border border-white/10 px-3 py-2.5" data-arudh-buhur>
-          <summary className="text-xs font-semibold text-ink cursor-pointer">16 bahr dan bait kuncinya</summary>
+        <details className="mt-6 rounded-2xl bg-white/[0.04] px-4 py-3" data-arudh-buhur>
+          <summary className="text-sm font-semibold text-ink cursor-pointer">16 bahr dan bait kuncinya</summary>
           <div className="mt-3 grid sm:grid-cols-2 gap-2">
             {BUHUR.map(b => (
-              <div key={b.id} className="rounded-lg border border-white/10 px-3 py-2">
-                <div className="flex items-baseline justify-between"><span dir="rtl" lang="ar" className="text-lg text-gold-200" style={AR}>{b.name}</span><span className="text-[11px] text-ink-muted">{b.latin}</span></div>
-                <div dir="rtl" lang="ar" className="text-ink" style={AR}>{b.miftah}</div>
-                <div dir="rtl" lang="ar" className="text-sm text-ink-muted" style={AR}>{b.miftahWazn}</div>
+              <div key={b.id} className="rounded-xl bg-black/20 px-3 py-2.5">
+                <div className="flex items-baseline justify-between gap-2"><span dir="rtl" lang="ar" className="text-xl text-gold-200" style={AR}>{b.name}</span><span className="text-[13px] text-ink-muted">{b.latin}</span></div>
+                <div dir="rtl" lang="ar" className="text-ink text-[17px] leading-snug" style={AR}>{b.miftah}</div>
+                <div dir="rtl" lang="ar" className="text-[15px] text-ink-muted" style={AR}>{b.miftahWazn}</div>
               </div>
             ))}
           </div>
         </details>
-        <p className="mt-3 text-[11px] text-ink-soft leading-relaxed">
+        <p className="mt-3 text-[13px] text-ink-muted leading-relaxed">
           Mesin ini memakai zihaf dan 'illah yang lazim di kitab 'arudh. Kalau muqarrar kuliahmu memakai istilah atau rincian berbeda, ikuti muqarrar dan dukturmu.
         </p>
       </div>
