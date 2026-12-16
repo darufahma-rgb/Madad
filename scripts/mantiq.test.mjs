@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { periksa, DHARB, CONTOH_QIYAS } from '../src/mantiq-engine.js';
+
+const pasangan = (k) => DHARB[k].map(d => `${d.sughra}${d.kubra}>${d.natijah}`).sort();
+
+test('dharb muntij tiap syakl sama dengan kitab mantiq', () => {
+  assert.deepEqual(pasangan(1), ['AA>A', 'AE>E', 'IA>I', 'IE>O'].sort());
+  assert.deepEqual(pasangan(2), ['AE>E', 'EA>E', 'IE>O', 'OA>O'].sort());
+  assert.deepEqual(pasangan(3), ['AA>I', 'AE>O', 'AI>I', 'AO>O', 'IA>I', 'IE>O'].sort());
+  assert.equal(DHARB[4].length, 5);
+});
+
+test('syarat syakl 1–3 cocok persis dengan hasil semantik untuk 16 pasangan', () => {
+  const POS = { 1: [['a', 'm'], ['m', 'b']], 2: [['a', 'm'], ['b', 'm']], 3: [['m', 'a'], ['m', 'b']], 4: [['m', 'a'], ['b', 'm']] };
+  for (const k of [1, 2, 3, 4]) for (const x of 'AEIO') for (const y of 'AEIO') {
+    const [[s1, p1], [s2, p2]] = POS[k];
+    const r = periksa({ q: x, s: s1, p: p1 }, { q: y, s: s2, p: p2 });
+    assert.equal(r.syakl, k);
+    assert.equal(r.syarat.every(s => s.ok), r.muntij, `syakl ${k} ${x}${y}`);
+  }
+});
+
+test('contoh-contoh di halaman', () => {
+  const hasil = CONTOH_QIYAS.map(c => periksa(c.m1, c.m2));
+  assert.equal(hasil[0].natijah.teks, 'كلُّ إنسان جسم');
+  assert.equal(hasil[1].syakl, 2); assert.equal(hasil[1].natijah.q, 'E');
+  assert.equal(hasil[2].syakl, 3); assert.equal(hasil[2].natijah.q, 'I');
+  assert.equal(hasil[3].syakl, 4); assert.equal(hasil[3].natijah.q, 'I');
+  assert.equal(hasil[4].muntij, false);
+  assert.equal(hasil[5].natijah.teks, 'كلُّ عالم حادث');
+  assert.equal(hasil[0].had.awsath, 'حيوان');
+});
+
+test('bukan qiyas: tanpa had awsath, atau had yang sama dalam satu qadhiyyah', () => {
+  assert.equal(periksa({ q: 'A', s: 'أ', p: 'ب' }, { q: 'A', s: 'ج', p: 'د' }).error, 'tanpa');
+  assert.equal(periksa({ q: 'A', s: 'أ', p: 'ب' }, { q: 'A', s: 'ب', p: 'أ' }).error, 'dua');
+  assert.equal(periksa({ q: 'A', s: 'أ', p: 'أ' }, { q: 'A', s: 'أ', p: 'ب' }).error, 'sama');
+  // "الإنسان" dan "إنسان" dianggap had yang sama.
+  assert.equal(periksa({ q: 'A', s: 'الإنسان', p: 'حيوان' }, { q: 'A', s: 'حيوان', p: 'جسم' }).syakl, 1);
+});
