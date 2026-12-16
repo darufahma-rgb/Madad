@@ -72,3 +72,9 @@ test('satu shatr saja tetap bisa dikenali', () => {
   assert.ok(r.ok);
   assert.equal(r.best.bahr.id, 'rajaz');
 });
+
+test('setiap bahr dari 16 bahr punya minimal satu bait di bank', async () => {
+  const { BAIT_BANK } = await import('../src/arudh-bank.js');
+  const { BUHUR } = await import('../src/arudh-engine.js');
+  for (const b of BUHUR) assert.ok(BAIT_BANK.some(x => x.bahr === b.id), `bait ${b.id}`);
+});

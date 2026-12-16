@@ -25,6 +25,14 @@ export const BAIT_BANK = [
   { bahr: 'mutaqarib', sumber: 'Abul Qasim asy-Syabbi', bait: 'إِذَا الشَّعْبُ يَوْماً أَرَادَ الْحَيَاةَ\nفَلَا بُدَّ أَنْ يَسْتَجِيبَ الْقَدَرْ' },
   { bahr: 'mutaqarib', sumber: 'Abul Qasim asy-Syabbi', bait: 'وَمَنْ يَتَهَيَّبْ صُعُودَ الْجِبَالِ\nيَعِشْ أَبَدَ الدَّهْرِ بَيْنَ الْحُفَرْ' },
   { bahr: 'mutadarik', sumber: 'Al-Hushri al-Qairawani', bait: 'يَا لَيْلُ الصَّبُّ مَتَى غَدُهُ\nأَقِيَامُ السَّاعَةِ مَوْعِدُهُ' },
+  { bahr: 'madid', sumber: 'Al-Muhalhil bin Rabi\'ah', bait: 'يا لَبَكرٍ أَنشِروا لي كُلَيباً\nيا لَبَكرٍ أَينَ أَينَ الفِرارُ' },
+  { bahr: 'madid', sumber: "Syahid kitab 'arudh", bait: 'إِنَّما الذَّلفاءُ ياقوتَةٌ\nأُخرِجَت مِن كيسِ دِهقانِ' },
+  { bahr: 'hazaj', sumber: "Syahid kitab 'arudh", bait: 'عَفا مِن آلِ لَيلى السَّهْـ\nـبُ فَالأَملاحُ فَالغَمرُ' },
+  { bahr: 'sari', sumber: 'Al-Muraqqisy al-Akbar', bait: 'النَّشرُ مِسكٌ وَالوُجوهُ دَنا\nنيرٌ وَأَطرافُ الأَكُفِّ عَنَمْ' },
+  { bahr: 'munsarih', sumber: "Syahid kitab 'arudh", bait: 'إِنَّ ابْنَ زَيْدٍ لا زَالَ مُسْتَعْمِلاً\nلِلْخَيْرِ يُفْشِي فِي مِصْرِهِ العُرُفَا' },
+  { bahr: 'mudhari', sumber: "Syahid kitab 'arudh", bait: 'دَعَانِي إِلَى سُعَادٍ\nدَوَاعِي هَوَى سُعَادِ' },
+  { bahr: 'muqtadhab', sumber: "Syahid kitab 'arudh", bait: 'أَقبَلَت فَلاحَ لَها\nعارِضانِ كَالبَرَدِ' },
+  { bahr: 'mujtats', sumber: "Syahid kitab 'arudh", bait: 'البَطنُ مِنها خَميصٌ\nوَالوَجهُ مِثلُ الهِلالِ' },
 ];
 
 // Ciri cepat tiap bahr, ditampilkan setelah menjawab.
@@ -38,7 +46,14 @@ export const CIRI = {
   ramal: "Tiga فاعلاتن (/0//0/0) per shatr; shatr pertama biasanya ditutup فاعلن.",
   mutaqarib: "Empat فعولن (//0/0) per shatr; taf'ilah terakhir sering memendek jadi فعو atau فعولْ.",
   mutadarik: "Empat فاعلن yang hampir selalu berubah jadi فعِلن (///0) atau فعْلن (/0/0). Iramanya seperti derap kuda (khabab).",
+  madid: "Bergantian فاعلاتن lalu فاعلن: فاعلاتن فاعلن فاعلاتن per shatr. Selalu majzu', jadi hanya tiga taf'ilah. Kebalikan dari basith.",
+  hazaj: "Hanya مفاعيلن (//0/0/0), dua kali per shatr. Selalu majzu', sering jadi مفاعيلُ (//0/0/) karena kaff.",
+  sari: "Dua مستفعلن lalu ditutup فاعلن (/0//0) atau فعِلن (///0). Mirip rajaz, tapi taf'ilah ketiganya pendek.",
+  munsarih: "مستفعلن مفعولاتُ مستفعلن. Cirinya taf'ilah tengah yang berakhir dengan huruf berharakat (/0/0/0/), dan dharb-nya biasanya مستعلن (/0///0).",
+  mudhari: "مفاعيلُ فاعلاتن, dua taf'ilah per shatr. مفاعيلُ hampir selalu makfuf atau maqbudh, jadi pembukanya //0/0/.",
+  muqtadhab: "Dua taf'ilah per shatr: مفعولاتُ yang hampir selalu jadi فاعلاتُ (/0//0/), lalu مستفعلن yang jadi مفتعلن (/0///0).",
+  mujtats: "مستفع لن فاعلاتن, dua taf'ilah per shatr. Kebalikan dari mudhari': dibuka /0/0//0, ditutup /0//0/0.",
 };
 
-// Pilihan pengecoh diambil dari bahr yang paling sering keluar di imtihan.
-export const PILIHAN = ['thawil', 'basith', 'kamil', 'wafir', 'rajaz', 'khafif', 'ramal', 'mutaqarib', 'mutadarik', 'sari', 'hazaj', 'munsarih'];
+// Pilihan pengecoh: semua bahr yang ada contoh baitnya.
+export const PILIHAN = ['thawil', 'basith', 'kamil', 'wafir', 'rajaz', 'khafif', 'ramal', 'mutaqarib', 'mutadarik', 'sari', 'hazaj', 'munsarih', 'madid', 'mudhari', 'muqtadhab', 'mujtats'];
