@@ -295,7 +295,7 @@ const LandingHero = ({ onOpenLogin, onOpenJoin }) => (
               WebkitBackgroundClip: "text",
               WebkitTextFillColor: "transparent",
               backgroundClip: "text",
-            }}>sepanjang tahun.</span>
+            }}>dengan AI.</span>
           </h1>
         </Reveal>
 
