@@ -100,6 +100,7 @@ import './pages/upgrade-wall.jsx';
 import './pages/profil-belajar.jsx';
 import './pages/battle-page.jsx';
 import './pages/mawaris.jsx';
+import './pages/lab-arudh.jsx';
 import './pages/mulai.jsx';
 import './pages/materi-imtihan.jsx';
 import './pages/panitia.jsx';
