@@ -302,8 +302,8 @@ const LandingHero = ({ onOpenLogin, onOpenJoin }) => (
         {/* Sub-headline */}
         <Reveal delay={180}>
           <p className="text-lg md:text-xl mb-10 max-w-xl" style={{ color:"rgba(var(--fg, 255,255,255),0.62)", lineHeight:1.65 }}>
-            Maddah numpuk, diktat Arab tebal, waktu mepet, dan bingung mulai dari mana? Talqeeh menyusun rencana belajar harian
-            sampai hari H, menunjukkan bab yang paling sering keluar, lalu menilai jawabanmu seperti duktur.
+            Maddah numpuk, diktat Arab tebal, waktu mepet? Talqeeh menunjukkan bab yang paling sering keluar,
+            menyusun jadwalmu sampai hari H, lalu menilai jawabanmu seperti duktur. Coba satu maddah dulu, gratis.
           </p>
         </Reveal>
 
@@ -366,7 +366,7 @@ const StoryPlanSection = () => {
         <Reveal className="text-center mb-10">
           <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-3 inline-flex items-center gap-2"><span className="w-6 h-px bg-gold-500/70"/>CARANYA<span className="w-6 h-px bg-gold-500/70"/></div>
           <h2 className="font-display text-4xl md:text-5xl font-semibold text-ink leading-[1.1]">Tiga langkah menuju hari H</h2>
-          <p className="text-ink-muted mt-3 max-w-2xl mx-auto">Kamu yang belajar, Talqeeh yang menyusun jalannya. Tidak ada maddah yang tertinggal, tidak ada malam kebut semalam.</p>
+          <p className="text-ink-muted mt-3 max-w-2xl mx-auto">Kamu tinggal belajar. Urutan, porsi harian, dan latihannya sudah disusun, jadi tidak ada maddah yang tertinggal dan tidak ada malam kebut semalam.</p>
         </Reveal>
         <div className="grid md:grid-cols-3 gap-4">
           {steps.map(([icon, t, d], i) => (
@@ -428,10 +428,10 @@ const SampleMaddahSection = () => (
           <span className="w-6 h-px bg-gold-500/70"/>COBAIN DULU<span className="w-6 h-px bg-gold-500/70"/>
         </div>
         <h2 className="font-display text-4xl md:text-5xl font-semibold text-ink leading-[1.1] mb-4">
-          Cara belajar Nahwu yang mudah dan efektif
+          Buka satu maddah sekarang.<br className="hidden md:block"/> Rasakan bedanya.
         </h2>
         <p className="text-ink-muted text-base max-w-xl mx-auto">
-          Tanpa daftar. Tanpa bayar. Kalau setelah ini kamu tidak merasa beda, tidak perlu lanjut.
+          Nahwu terbuka tanpa daftar dan tanpa bayar. Salin satu prompt ke AI favoritmu, lalu lihat jawabannya. Kalau tidak terasa beda, tidak perlu lanjut.
         </p>
       </Reveal>
       <Reveal>
@@ -487,15 +487,15 @@ const TwoWaysSection = () => {
   const ways = [
     {
       badge: "Library", tone: "gold", when: "Sekali bayar · selamanya",
-      title: "Prompt yang sudah diracik untuk tiap maddah",
+      title: "Tinggal salin, AI langsung paham maddahmu",
       desc: "Pilih maddah, pilih tujuan (pahami, hafal, latihan, ujian), salin prompt, lalu tempel ke AI favoritmu. Prompt otomatis menyesuaikan fakultas, tingkat, dan gaya belajarmu.",
       steps: ["Pilih maddah", "Salin prompt", "Tempel ke Claude / ChatGPT / NotebookLM"],
       extras: "Termasuk bank soal imtihan, Siap Imtihan, Muqaranah, Kurasah, dan Companion harian.",
     },
     {
       badge: "AI Partner", tone: "emerald", when: getAppSettings()?.tokens ? "Pakai token · tidak hangus" : `Tambahan · 1 bulan atau ${IMTIHAN_AI_DAYS} hari (Paket Imtihan)`,
-      title: "Belajar langsung dari diktatmu sendiri",
-      desc: "Unggah diktat, slide, foto kitab, atau rekaman kuliah. AI Partner membaca isinya — termasuk teks Arab — lalu menyiapkan bahan belajar di Talqeeh, tanpa perlu menyusun prompt.",
+      title: "Unggah diktatmu, bahan belajarnya jadi sendiri",
+      desc: "Diktat, slide, foto kitab, atau rekaman kuliah. AI Partner membaca isinya, termasuk teks Arab, lalu menyiapkan ringkasan, flashcard, sampai soal latihan. Kamu tidak perlu menyusun prompt sama sekali.",
       steps: ["Unggah PDF, Word, slide, foto, atau rekaman", "Dapat ringkasan berpenjelasan, peta konsep, mufradat, flashcard, kuis, soal tahriri", "Tutor yang mengajar dari materimu, terjemah & i'rab, simulasi syafawi dengan suara"],
       extras: "Termasuk talkhis otomatis muqarrar (PDF siap cetak) dan Tanya AI. Bisa dicoba gratis 1 materi pendek — cukup masuk dengan Google.",
     },
@@ -1542,8 +1542,7 @@ const BankSoalPreview = ({ onOpenLogin }) => {
             Soal ujian Al-Azhar<br/>dari Masisir untuk Masisir
           </h2>
           <p className="text-ink-muted text-base max-w-xl mx-auto">
-            Koleksi soal tahriri lengkap dengan prompt jawaban siap pakai —
-            khusus untuk member Talqeeh.
+            Penasaran soal duktur tahun lalu? Intip cuplikannya di bawah. Soal lengkap dan prompt jawabannya terbuka untuk member Talqeeh.
           </p>
         </Reveal>
 
@@ -1817,8 +1816,8 @@ const BankTalkhisPreview = () => {
             Talkhis muqarrar,<br/>siap dihafal sebelum imtihan
           </h2>
           <p className="text-ink-muted text-base max-w-xl mx-auto">
-            Ringkasan muqarrar Al-Azhar per maddah, lengkap dengan prediksi soal, versi bagan, dan PDF untuk dicetak.
-            Lihat isinya dulu gratis sebelum membeli.
+            Ratusan halaman muqarrar dipadatkan jadi talkhis dan bagan, lengkap dengan prediksi soal dan PDF siap cetak.
+            Intip dulu gratis: bagian awal, satu pembahasan dari tengah, dan bagannya.
           </p>
         </Reveal>
         <Reveal>
