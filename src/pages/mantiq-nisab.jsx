@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { NISBAH, PASANGAN, qadhayaNisbah } from '../nisab-data.js';
 import { PapanSkor, nadaPilihan, Umpan } from './lab-ui.jsx';
 /* Talqeeh — Lab Mantiq, tab Nisab Arba': dua kulli digambar sebagai dua lingkaran.
@@ -74,27 +74,97 @@ const Penjelasan = ({ p }) => {
   );
 };
 
+// ---------- Latihan campuran: tiga jenis soal dari pasangan yang sama ----------
+// 1) nisbah dua kulli, 2) nisbah naqidh keduanya, 3) mencari mādat al-ijtimā'/al-iftirāq.
+const NAQIDH = {
+  tasawi: { ar: 'التساوي', latin: 'Tasawi' },
+  terbalik: { ar: 'العموم المطلق معكوسًا', latin: "'Umum muthlaq, terbalik" },
+  juzi: { ar: 'التباين الجزئي', latin: "Tabayun juz'i" },
+  kulli: { ar: 'التباين الكلي', latin: 'Tabayun kulli' },
+};
+const KUNCI_NAQIDH = { tasawi: 'tasawi', muthlaq: 'terbalik', tabayun: 'juzi', minwajh: 'juzi' };
+const ALASAN_NAQIDH = {
+  tasawi: 'Kalau dua kulli selalu bersama, tiadanya yang satu pasti tiadanya yang lain juga. Jadi naqidh keduanya tetap mutasawi.',
+  terbalik: 'Setiap yang bukan yang umum pasti bukan yang khusus (bukan hewan pasti bukan manusia), tapi tidak sebaliknya. Jadi naqidh yang khusus menjadi yang umum.',
+  juzi: "Naqidh keduanya kadang bertemu dan kadang berpisah, tapi tidak pasti selalu berpisah. Inilah yang disebut tabayun juz'i, bukan tabayun kulli.",
+};
+const TARGET = {
+  ijtima: { tanya: (p) => <>Mana yang <b><bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{p.a}</bdi></b> sekaligus <b><bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{p.b}</bdi></b>?</>, nama: 'مادة الاجتماع' },
+  hanyaA: { tanya: (p) => <>Mana yang <b><bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{p.a}</bdi></b> tapi bukan <b><bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{p.b}</bdi></b>?</>, nama: 'مادة الافتراق' },
+  hanyaB: { tanya: (p) => <>Mana yang <b><bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{p.b}</bdi></b> tapi bukan <b><bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{p.a}</bdi></b>?</>, nama: 'مادة الافتراق' },
+};
+const TIDAK_ADA = '__none';
+const acak = (a) => a[Math.floor(Math.random() * a.length)];
+
+export const buatSoalNisab = () => {
+  const p = acak(PASANGAN);
+  const jenis = acak(['nisbah', 'nisbah', 'naqidh', 'madah', 'madah']);
+  if (jenis === 'nisbah') return { jenis, p, opsi: shuffle(Object.keys(NISBAH)).map(id => ({ id, ar: NISBAH[id].ar, la: NISBAH[id].latin })), kunci: p.nisbah };
+  if (jenis === 'naqidh') return { jenis, p, opsi: shuffle(Object.keys(NAQIDH)).map(id => ({ id, ar: NAQIDH[id].ar, la: NAQIDH[id].latin })), kunci: KUNCI_NAQIDH[p.nisbah] };
+  // Opsi hanya contoh dari pasangan ini sendiri, supaya tidak ada contoh lain yang kebetulan juga benar.
+  const target = acak(Object.keys(TARGET));
+  const isi = ['ijtima', 'hanyaA', 'hanyaB'].filter(k => p[k]).map(k => ({ id: k, ar: p[k] }));
+  return { jenis, p, target, opsi: [...shuffle(isi), { id: TIDAK_ADA, ar: 'لا يوجد', la: 'Tidak ada' }], kunci: p[target] ? target : TIDAK_ADA };
+};
+
+const LatihanNisab = () => {
+  const [soal, setSoal] = useState(buatSoalNisab);
+  const [jawab, setJawab] = useState(null);
+  const [skor, setSkor] = useState({ ke: 1, benar: 0, total: 0, runtun: 0 });
+  const { jenis, p } = soal;
+  const benar = jawab === soal.kunci;
+  const lanjut = () => { setSoal(buatSoalNisab()); setJawab(null); setSkor(s => ({ ...s, ke: s.ke + 1 })); };
+  const judul = jenis === 'nisbah' ? 'Apa nisbah antara dua kulli ini?'
+    : jenis === 'naqidh' ? 'Apa nisbah antara naqidh keduanya?'
+    : TARGET[soal.target].tanya(p);
+  return (
+    <>
+      <PapanSkor ke={skor.ke} benar={skor.benar} total={skor.total} runtun={skor.runtun}/>
+      <span className="sr-only" data-nisab-skor>Benar {skor.benar} dari {skor.total}</span>
+      <div className="rounded-2xl bg-white/[0.04] p-4">
+        <h2 className="text-base font-semibold text-ink" data-nisab-jenis={jenis}>{judul}</h2>
+        <div dir="rtl" lang="ar" className="mt-3 rounded-xl bg-black/25 py-4 text-center text-[2.2rem] leading-tight text-ink" style={AR} data-nisab-soal>
+          {jenis === 'naqidh'
+            ? <><span style={{ color: C_A }}>لا {p.a}</span> <span className="text-ink-muted">و</span> <span style={{ color: C_B }}>لا {p.b}</span></>
+            : <><span style={{ color: C_A }}>{p.a}</span> <span className="text-ink-muted">و</span> <span style={{ color: C_B }}>{p.b}</span></>}
+        </div>
+        {jenis === 'naqidh' && <p className="mt-1.5 text-center text-[13px] text-ink-muted">Nisbah <bdi dir="rtl" lang="ar" style={AR}>{p.a}</bdi> dan <bdi dir="rtl" lang="ar" style={AR}>{p.b}</bdi> sendiri: {NISBAH[p.nisbah].latin}.</p>}
+        <div className={`mt-3 grid gap-2 ${soal.opsi.length > 3 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          {soal.opsi.map(o => (
+            <button key={o.id} disabled={!!jawab} data-nisab-opsi={o.id}
+              onClick={() => { setJawab(o.id); const ok = o.id === soal.kunci; setSkor(s => ({ ...s, benar: s.benar + (ok ? 1 : 0), total: s.total + 1, runtun: ok ? s.runtun + 1 : 0 })); }}
+              className={`rounded-2xl px-2 py-3 text-center transition-[background-color,transform] ${nadaPilihan(!!jawab, o.id, soal.kunci, jawab)}`}>
+              <div dir="rtl" lang="ar" className="text-lg leading-tight text-ink" style={AR}>{o.ar}</div>
+              {o.la && <div className="mt-0.5 text-[12px] text-ink-muted">{o.la}</div>}
+            </button>
+          ))}
+        </div>
+        {jawab && (
+          <div className="mt-4">
+            <Umpan benar={benar} dataAttr={{ 'data-nisab-umpan': true }}>
+              {jenis === 'nisbah' && (benar ? `Keduanya memang ${NISBAH[p.nisbah].latin}.` : `Jawabannya ${NISBAH[p.nisbah].latin}.`)}
+              {jenis === 'naqidh' && <>{!benar && <div className="mb-1">Jawabannya {NAQIDH[soal.kunci].latin}.</div>}{ALASAN_NAQIDH[soal.kunci]}</>}
+              {jenis === 'madah' && (soal.kunci === TIDAK_ADA
+                ? <>Tidak ada, karena keduanya {NISBAH[p.nisbah].latin}: {NISBAH[p.nisbah].inti.charAt(0).toLowerCase() + NISBAH[p.nisbah].inti.slice(1)}</>
+                : <>Jawabannya <bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{p[soal.kunci]}</bdi>, yaitu <bdi dir="rtl" lang="ar" style={AR}>{TARGET[soal.kunci].nama}</bdi>.</>)}
+            </Umpan>
+            <Penjelasan p={p}/>
+            <button onClick={lanjut} className="btn btn-gold w-full mt-3 active:scale-[0.99]" data-nisab-lanjut>Soal berikutnya</button>
+          </div>
+        )}
+      </div>
+    </>
+  );
+};
+
 export const NisabArba = () => {
   const [mode, setMode] = useState('jelajah');
   const [pilih, setPilih] = useState(0);
-  const [urutan, setUrutan] = useState(() => shuffle(PASANGAN.map((_, i) => i)));
-  const [pos, setPos] = useState(0);
-  const [jawab, setJawab] = useState(null);
-  const [skor, setSkor] = useState({ benar: 0, total: 0, runtun: 0 });
-  const soal = PASANGAN[urutan[pos]];
-  const opsi = useMemo(() => shuffle(Object.keys(NISBAH)), [pos, urutan]);
-  const selesai = pos >= urutan.length - 1 && jawab;
-  const benar = jawab === soal.nisbah;
-  const lanjut = () => {
-    if (selesai) { setUrutan(shuffle(PASANGAN.map((_, i) => i))); setPos(0); setSkor({ benar: 0, total: 0, runtun: 0 }); }
-    else setPos(x => x + 1);
-    setJawab(null);
-  };
 
   return (
     <div className="mt-5 space-y-3" data-nisab>
       <div className="flex gap-1.5" role="tablist" aria-label="Mode Nisab Arba'">
-        {[['jelajah', 'Jelajahi contoh'], ['tebak', 'Latihan tebak nisbah']].map(([id, label]) => (
+        {[['jelajah', 'Jelajahi contoh'], ['tebak', 'Latihan']].map(([id, label]) => (
           <button key={id} role="tab" aria-selected={mode === id} onClick={() => setMode(id)} data-nisab-mode={id}
             className={`px-3.5 py-2 rounded-full text-sm font-semibold transition-colors ${mode === id ? 'bg-ink text-black' : 'bg-white/[0.07] text-ink hover:bg-white/[0.12]'}`}>{label}</button>
         ))}
@@ -114,35 +184,7 @@ export const NisabArba = () => {
           <Penjelasan p={PASANGAN[pilih]}/>
         </div>
       ) : (
-        <>
-          <PapanSkor ke={pos + 1} dari={urutan.length} benar={skor.benar} total={skor.total} runtun={skor.runtun}/>
-          <span className="sr-only" data-nisab-skor>Benar {skor.benar} dari {skor.total}</span>
-          <div className="rounded-2xl bg-white/[0.04] p-4">
-            <h2 className="text-base font-semibold text-ink">Apa nisbah antara dua kulli ini?</h2>
-            <div dir="rtl" lang="ar" className="mt-3 rounded-xl bg-black/25 py-4 text-center text-[2.2rem] leading-tight text-ink" style={AR} data-nisab-soal>
-              <span style={{ color: C_A }}>{soal.a}</span> <span className="text-ink-muted">و</span> <span style={{ color: C_B }}>{soal.b}</span>
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              {opsi.map(id => (
-                <button key={id} disabled={!!jawab} data-nisab-opsi={id}
-                  onClick={() => { setJawab(id); const ok = id === soal.nisbah; setSkor(s => ({ benar: s.benar + (ok ? 1 : 0), total: s.total + 1, runtun: ok ? s.runtun + 1 : 0 })); }}
-                  className={`rounded-2xl px-2 py-3 text-center transition-[background-color,transform] ${nadaPilihan(!!jawab, id, soal.nisbah, jawab)}`}>
-                  <div dir="rtl" lang="ar" className="text-lg leading-tight text-ink" style={AR}>{NISBAH[id].ar}</div>
-                  <div className="mt-0.5 text-[12px] text-ink-muted">{NISBAH[id].latin}</div>
-                </button>
-              ))}
-            </div>
-            {jawab && (
-              <div className="mt-4">
-                <Umpan benar={benar} dataAttr={{ 'data-nisab-umpan': true }}>
-                  {benar ? `Keduanya memang ${NISBAH[soal.nisbah].latin}.` : `Jawabannya ${NISBAH[soal.nisbah].latin}.`}
-                </Umpan>
-                <Penjelasan p={soal}/>
-                <button onClick={lanjut} className="btn btn-gold w-full mt-3 active:scale-[0.99]" data-nisab-lanjut>{selesai ? 'Ulangi dari awal' : 'Soal berikutnya'}</button>
-              </div>
-            )}
-          </div>
-        </>
+        <LatihanNisab/>
       )}
     </div>
   );
