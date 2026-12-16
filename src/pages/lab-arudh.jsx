@@ -270,24 +270,135 @@ const TebakBahr = () => {
   );
 };
 
+// ---------- Latihan taqthi': potong sendiri satu shatr, taf'ilah demi taf'ilah ----------
+// Semua wazan yang muncul di bank bait, untuk pengecoh. Dihitung sekali saat tab latihan dibuka.
+let POOL = null;
+const poolWazan = () => {
+  if (POOL) return POOL;
+  const m = new Map();
+  for (const b of BAIT_BANK) {
+    const r = taqthi(b.bait);
+    if (!r.ok) continue;
+    for (const sh of r.best.shatr) for (const s of sh.segments) if (!m.has(s.wazn)) m.set(s.wazn, s.p);
+  }
+  POOL = [...m.entries()].map(([wazn, p]) => ({ wazn, p }));
+  return POOL;
+};
+// Pengecoh: wazan lain dengan panjang rumus paling dekat. Wazan yang rumusnya sama persis
+// (mis. مستفعلن dan مستفع لن, مفاعيلن dan مفاعلْتن) dibuang supaya soalnya tidak punya dua jawaban.
+const opsiWazan = (seg) => {
+  const lain = shuffle(poolWazan().filter(x => x.wazn !== seg.wazn && x.p !== seg.p))
+    .sort((a, b) => Math.abs(a.p.length - seg.p.length) - Math.abs(b.p.length - seg.p.length));
+  return shuffle([seg.wazn, ...lain.slice(0, 3).map(x => x.wazn)]);
+};
+const buatSoalTaqthi = () => {
+  const b = BAIT_BANK[Math.floor(Math.random() * BAIT_BANK.length)];
+  const r = taqthi(b.bait);
+  const si = Math.random() < 0.5 ? 0 : 1;
+  const sh = r.best.shatr[si] || r.best.shatr[0];
+  return { b, r, si: r.best.shatr[si] ? si : 0, segs: sh.segments, opsi: sh.segments.map(opsiWazan) };
+};
+
+const LatihanTaqthi = () => {
+  const [soal, setSoal] = useState(buatSoalTaqthi);
+  const [jawab, setJawab] = useState([]); // wazan pilihan per taf'ilah
+  const [skor, setSkor] = useState({ ke: 1, benar: 0, total: 0, runtun: 0 });
+  const { b, r, si, segs } = soal;
+  const i = jawab.length; // taf'ilah yang sedang ditanya
+  const selesai = i >= segs.length;
+  const tepat = jawab.filter((w, k) => w === segs[k].wazn).length;
+  const pilih = (w) => {
+    if (selesai) return;
+    const baru = [...jawab, w];
+    setJawab(baru);
+    if (baru.length === segs.length) {
+      const semua = baru.every((x, k) => x === segs[k].wazn);
+      setSkor(s => ({ ...s, benar: s.benar + (semua ? 1 : 0), total: s.total + 1, runtun: semua ? s.runtun + 1 : 0 }));
+    }
+  };
+  const lanjut = () => { setSoal(buatSoalTaqthi()); setJawab([]); setSkor(s => ({ ...s, ke: s.ke + 1 })); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const baris = b.bait.split('\n');
+
+  return (
+    <div className="mt-5 space-y-3" data-taqthi-latihan>
+      <PapanSkor ke={skor.ke} benar={skor.benar} total={skor.total} runtun={skor.runtun}/>
+      <div className="rounded-2xl bg-white/[0.04] p-4 md:p-5">
+        <h2 className="text-base font-semibold text-ink">Potong {si === 0 ? 'shadr' : "'ajuz"} ini jadi tafa'il</h2>
+        <p className="text-[13px] text-ink-muted">Sudah ditulis secara 'arudhi. Pilih wazan tiap potongan, dari kanan ke kiri.</p>
+        <div dir="rtl" lang="ar" className="mt-3 rounded-xl bg-black/25 px-3 py-3 text-center text-[1.35rem] leading-[1.9]" style={AR} data-taqthi-bait>
+          {baris.map((s, k) => <div key={k} className={k === si ? 'text-ink' : 'text-ink-muted/60'}>{s}</div>)}
+        </div>
+
+        <div dir="rtl" className="mt-3 flex flex-wrap justify-center gap-1.5" data-taqthi-potongan>
+          {segs.map((s, k) => {
+            const sudah = k < i, ok = sudah && jawab[k] === s.wazn, aktif = k === i;
+            return (
+              <div key={k} className={`min-w-[4.5rem] rounded-xl px-2.5 py-1.5 text-center transition-colors ${aktif ? 'bg-gold-500/20 ring-2 ring-gold-500/70' : sudah ? (ok ? 'bg-emerald-500/15' : 'bg-rose-500/15') : 'bg-white/[0.06]'}`}>
+                <div lang="ar" className="text-xl text-ink leading-tight" style={AR}>{s.kitabah}</div>
+                {sudah && <div className="mt-0.5 text-[12px] tracking-wider text-ink-muted" dir="ltr">{s.p.replace(/1/g, '/')}</div>}
+                {sudah && <div lang="ar" className={`text-[15px] leading-tight ${ok ? 'text-emerald-300' : 'text-rose-300 line-through'}`} style={AR}>{jawab[k]}</div>}
+                {sudah && !ok && <div lang="ar" className="text-[15px] leading-tight text-emerald-300" style={AR}>{s.wazn}</div>}
+              </div>
+            );
+          })}
+        </div>
+
+        {!selesai ? (
+          <>
+            <div className="mt-4 text-sm text-ink">Potongan ke-{i + 1} dari {segs.length}: <bdi dir="rtl" lang="ar" className="text-gold-200 text-lg" style={AR}>{segs[i].kitabah}</bdi></div>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {soal.opsi[i].map(w => (
+                <button key={w} onClick={() => pilih(w)} data-taqthi-opsi={w === segs[i].wazn ? 'benar' : 'salah'}
+                  className="rounded-2xl px-3 py-3 bg-white/[0.06] hover:bg-white/[0.11] active:scale-[0.98] transition-[background-color,transform]">
+                  <div dir="rtl" lang="ar" className="text-2xl text-ink leading-tight" style={AR}>{w}</div>
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="mt-4 space-y-3">
+            <Umpan benar={tepat === segs.length} dataAttr={{ 'data-taqthi-umpan': true }}>
+              <div>{tepat} dari {segs.length} taf'ilah tepat. Bait ini dari <b>{r.best.bahr.latin}</b> (<bdi dir="rtl" lang="ar" style={AR}>{r.best.bahr.name}</bdi>).</div>
+              {segs.some(s => s.sifat && s.sifat !== 'سالمة' && s.sifat !== 'صحيحة' && s.sifat !== 'صحيح') && (
+                <div className="mt-1 text-ink-muted">Yang berubah: {segs.filter(s => s.sifat && !['سالمة', 'صحيحة', 'صحيح'].includes(s.sifat)).map((s, k) => <span key={k}>{k ? ', ' : ''}<bdi dir="rtl" lang="ar" style={AR} className="text-ink">{s.wazn} ({s.sifat})</bdi></span>)}.</div>
+              )}
+            </Umpan>
+            <button onClick={lanjut} className="btn btn-gold w-full active:scale-[0.99]" data-taqthi-lanjut>Bait berikutnya</button>
+          </div>
+        )}
+      </div>
+      {selesai && (
+        <>
+          <h2 className="pt-3 text-lg font-semibold text-ink">Pembahasan: taqthi' lengkap bait ini</h2>
+          <Hasil r={r}/>
+        </>
+      )}
+    </div>
+  );
+};
+
 const MODES = [
   { id: 'mesin', label: "Mesin Taqthi'", desc: 'Tempel bait, lihat wazan dan bahrnya' },
+  { id: 'latihan', label: "Latihan Taqthi'", desc: "Potong sendiri, taf'ilah demi taf'ilah" },
   { id: 'tebak', label: 'Tebak Bahr', desc: `${BAIT_BANK.length} bait syahid, tebak bahrnya` },
 ];
 const JUDUL = {
   mesin: ['Tempel baitnya, lihat wazannya.', "Bait dipecah langkah demi langkah: dibaca seperti diucapkan, ditandai berharakat dan sukun, lalu dipotong jadi tafa'il sampai ketemu bahr, zihaf, dan 'illah-nya."],
+  latihan: ['Potong sendiri, satu per satu.', "Satu shatr dari bait syahid sudah ditulis secara 'arudhi. Tentukan wazan tiap potongan, lalu cocokkan dengan taqthi' lengkapnya."],
   tebak: ['Baca baitnya, tebak bahrnya.', `${BAIT_BANK.length} bait syahid terkenal. Pilih bahrnya, lalu lihat taqthi' lengkapnya sebagai pembahasan.`],
 };
 
 const LabArudhPage = () => {
-  const [tab, setTab] = useState(() => (/[?&]mode=tebak/.test(window.location.hash) ? 'tebak' : 'mesin'));
+  const [tab, setTab] = useState(() => (window.location.hash.match(/[?&]mode=(tebak|latihan)/) || [])[1] || 'mesin');
   return (
     <div className="min-h-screen pb-24">
       <FontAmiri/>
       <div className="container-x pt-6 md:pt-12 max-w-4xl">
         <LabHero lab="Lab Arudh" judul={JUDUL[tab][0]} sub={JUDUL[tab][1]} modes={MODES} tab={tab} setTab={setTab} dataAttr="data-arudh-tab"/>
 
-        {tab === 'mesin' ? <MesinTaqthi/> : <TebakBahr/>}
+        {tab === 'mesin' && <MesinTaqthi/>}
+        {tab === 'latihan' && <LatihanTaqthi/>}
+        {tab === 'tebak' && <TebakBahr/>}
 
         <details className="mt-6 rounded-2xl bg-white/[0.04] px-4 py-3" data-arudh-buhur>
           <summary className="text-sm font-semibold text-ink cursor-pointer">16 bahr dan bait kuncinya</summary>
