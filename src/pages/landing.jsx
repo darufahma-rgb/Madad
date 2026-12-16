@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo, createContext
 import { HEIR_BY_ID } from '../mawaris-engine.js';
 import { MAWARIS_DEMO } from '../mawaris-demo.js';
 import { HeirSprite, HeirSpriteStyles } from '../components/heir-sprites.jsx';
+import { PlanDemo, LibraryDemo, PartnerDemo } from './landing-demos.jsx';
 /* Talqih — Landing page v6: hero premium 2-kolom, geometric bg */
 
 
@@ -370,13 +371,14 @@ const StoryPlanSection = () => {
         <div className="grid md:grid-cols-3 gap-4">
           {steps.map(([icon, t, d], i) => (
             <Reveal key={t} delay={i * 80}>
-              <div className="card-glass p-6 h-full">
+              <div className="card-glass p-6 h-full flex flex-col">
                 <div className="flex items-center gap-3">
                   <span className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-gold-200" style={{ background: 'rgba(201,168,106,0.16)', border: '1px solid rgba(201,168,106,0.4)' }}>{i + 1}</span>
                   <Icon name={icon} className="w-5 h-5 text-emerald-300"/>
                 </div>
                 <h3 className="text-lg font-semibold text-ink mt-4">{t}</h3>
-                <p className="text-sm text-ink-muted mt-1.5 leading-relaxed">{d}</p>
+                <p className="text-sm text-ink-muted mt-1.5 leading-relaxed mb-4">{d}</p>
+                <div className="mt-auto"><PlanDemo kind={i}/></div>
               </div>
             </Reveal>
           ))}
@@ -531,12 +533,9 @@ const TwoWaysSection = () => {
                   </div>
                   <h3 className="font-display text-xl md:text-2xl font-semibold text-ink mb-3">{w.title}</h3>
                   <p className="text-sm text-ink-muted leading-relaxed mb-5">{w.desc}</p>
-                  <ol className="space-y-2 mb-5">
-                    {w.steps.map((s, i) => (
-                      <li key={s} className="flex items-start gap-3 text-sm text-ink leading-snug">
-                        <span className={`font-display font-semibold w-3 flex-shrink-0 ${t.num}`}>{i + 1}</span><span>{s}</span>
-                      </li>
-                    ))}
+                  {w.tone === "gold" ? <LibraryDemo/> : <PartnerDemo/>}
+                  <ol className="sr-only">
+                    {w.steps.map(s => <li key={s}>{s}</li>)}
                   </ol>
                   <p className="text-xs text-ink-soft leading-relaxed mt-auto">{w.extras}</p>
                 </div>
