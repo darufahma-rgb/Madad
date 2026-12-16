@@ -24,7 +24,8 @@ export const TALKHIS_MAX_TOPICS = 40;
 const TOPIC_MIN_CHARS = 500;               // judul yang lebih pendek digabung ke judul sebelumnya
 const TOPIC_MAX_CHARS = 14000;             // ±7 halaman; lebih panjang → dipecah (١)، (٢) supaya talkhisnya muat
 const WRITE_TOKENS = 4000;
-const WRITE_TIME_MS = 52000;
+// Tulis satu judul (bertahap): dulu 52 dtk karena batas fungsi 60 dtk; draf dengan jatah berpikir bisa belum menulis apa pun saat itu.
+const WRITE_TIME_MS = 150000;
 // Draf oleh Gemini Flash diberi jatah berpikir supaya memeriksa dulu semua poin sumber sebelum menulis (±$0,003/judul).
 const DRAFT_THINKING = 1536;
 export const MAX_WRITES = 3;               // tulis + lengkapi model hemat + lengkapi model kuat (bila masih kurang)

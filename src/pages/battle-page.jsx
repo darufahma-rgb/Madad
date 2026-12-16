@@ -2162,7 +2162,7 @@ const READING_STEPS = ['Membaca isi materimu', 'Menyusun soal imtihan', 'Membang
 
         {note && <p className="text-[11px] font-mono text-amber-300/90 leading-snug mb-2">{note}</p>}
         <p className="text-[11px] text-white/55 leading-snug">
-          Biasanya ±30 detik, materi panjang atau hasil scan bisa lebih lama. Jangan tutup atau pindah halaman dulu, ya.
+          Biasanya 1–2 menit, materi panjang atau hasil scan bisa lebih lama. Jangan tutup atau pindah halaman dulu, ya.
           <span className="font-mono text-white/40"> · {elapsed} dtk</span>
         </p>
       </div>
@@ -3197,7 +3197,7 @@ export default function BattlePage() {
           (async () => {
             setReadingTitle(title);
             setUploadBusy(true);
-            setUploadNote('Syaikh sedang membaca materimu dan menyusun soal imtihan… (±30 detik)');
+            setUploadNote('Syaikh sedang membaca materimu dan menyusun soal imtihan… (bisa 1–2 menit)');
             const ai = cached ? { data: cached } : await generateAiQuiz(title, text);
             setUploadBusy(false);
             setUploadNote('');
@@ -3558,7 +3558,7 @@ export default function BattlePage() {
       const cleanTitle = file.name.replace(/\.[^/.]+$/, '');
       setCustomTitle(cleanTitle);
       setCustomText(extracted);
-      setUploadNote('Syaikh sedang membaca muqarrarmu dan menyusun soal imtihan… (±30 detik)');
+      setUploadNote('Syaikh sedang membaca muqarrarmu dan menyusun soal imtihan… (bisa 1–2 menit)');
       const ai = await generateAiQuiz(cleanTitle, extracted);
       processCustomText(cleanTitle, extracted, [], ai.data);
       setImportToast(ai.data
