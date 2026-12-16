@@ -133,15 +133,30 @@ const Pemeriksa = () => {
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const shuffle = (a) => { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
 const TIDAK = 'none';
+// Tiga jenis soal: natijah (dari kubra + sughra), jenis syarthiyyah (dari makna kubra),
+// dan sughra (istitsna' mana yang menghasilkan natijah yang diminta).
 const buatSoal = () => {
   const jenis = pick(Object.keys(SYARTHIYYAH));
   const c = pick(CONTOH[jenis]);
+  const tipe = pick(['natijah', 'natijah', 'jenis', 'sughra', 'sughra']);
+  if (tipe === 'jenis') {
+    const opsi = shuffle(Object.keys(SYARTHIYYAH)).map(id => ({ id, teks: SYARTHIYYAH[id].ar, la: SYARTHIYYAH[id].latin }));
+    return { tipe, jenis, c, opsi, kunci: jenis };
+  }
+  if (tipe === 'sughra') {
+    const t = pick(['a', 'b']), v = Math.random() < 0.5;
+    const lain = t === 'a' ? 'b' : 'a';
+    const cocok = [true, false].find(w => { const h = natijahIstitsnai(jenis, lain, w); return h && h.sisi === t && h.wadh === v; });
+    const opsi = shuffle([true, false].map(w => ({ id: w ? '+' : '-', teks: `${lakin(kalimat(c, lain, w))} ${kalimat(c, lain, w)}` })));
+    opsi.push({ id: TIDAK, teks: 'لا يمكن', la: 'Tidak bisa dihasilkan' });
+    return { tipe, jenis, c, t, v, lain, opsi, kunci: cocok === undefined ? TIDAK : (cocok ? '+' : '-') };
+  }
   const aksi = pick(AKSI);
   const hasil = natijahIstitsnai(jenis, aksi.sisi, aksi.wadh);
   const lain = aksi.sisi === 'a' ? 'b' : 'a';
   const opsi = shuffle([{ id: '+', teks: kalimat(c, lain, true) }, { id: '-', teks: kalimat(c, lain, false) }]);
   opsi.push({ id: TIDAK, teks: 'لا ينتج شيئًا' });
-  return { jenis, c, aksi, hasil, opsi, kunci: hasil ? (hasil.wadh ? '+' : '-') : TIDAK };
+  return { tipe, jenis, c, aksi, hasil, opsi, kunci: hasil ? (hasil.wadh ? '+' : '-') : TIDAK };
 };
 
 const Latihan = () => {
@@ -153,24 +168,39 @@ const Latihan = () => {
     <div className="space-y-3" data-istitsnai-latihan>
       <PapanSkor ke={skor.ke} benar={skor.benar} total={skor.total} runtun={skor.runtun}/>
       <div className="rounded-2xl bg-white/[0.04] p-4">
-        <h2 className="text-base font-semibold text-ink">Apa natijah qiyas ini?</h2>
-        <div className="mt-1 text-[13px] text-ink-muted">{SYARTHIYYAH[soal.jenis].latin} · {soal.aksi.id.toLowerCase()}</div>
+        <h2 className="text-base font-semibold text-ink" data-istitsnai-tipe={soal.tipe}>
+          {soal.tipe === 'natijah' ? 'Apa natijah qiyas ini?' : soal.tipe === 'jenis' ? 'Kubra ini syarthiyyah jenis apa?' : 'Sughra mana yang menghasilkan natijah ini?'}
+        </h2>
+        {soal.tipe === 'natijah' && <div className="mt-1 text-[13px] text-ink-muted">{SYARTHIYYAH[soal.jenis].latin} · {soal.aksi.id.toLowerCase()}</div>}
+        {soal.tipe === 'jenis' && <div className="mt-1 text-[13px] text-ink-muted">Lihat maknanya: bisakah kedua sisi berkumpul, dan bisakah keduanya sama-sama tiada?</div>}
+        {soal.tipe === 'sughra' && <div className="mt-1 text-[13px] text-ink-muted">{SYARTHIYYAH[soal.jenis].latin}</div>}
         <div dir="rtl" lang="ar" className="mt-3 rounded-xl bg-black/25 px-3 py-3 text-center text-[1.35rem] text-ink leading-relaxed" style={AR} data-istitsnai-soal>
           <div>{soal.c.kubra}</div>
-          <div><span className="text-gold-300">{lakin(kalimat(soal.c, soal.aksi.sisi, soal.aksi.wadh))}</span> {kalimat(soal.c, soal.aksi.sisi, soal.aksi.wadh)}</div>
+          {soal.tipe === 'natijah' && <div><span className="text-gold-300">{lakin(kalimat(soal.c, soal.aksi.sisi, soal.aksi.wadh))}</span> {kalimat(soal.c, soal.aksi.sisi, soal.aksi.wadh)}</div>}
         </div>
-        <div className="mt-3 grid gap-2">
+        {soal.tipe === 'sughra' && (
+          <div className="mt-2 rounded-xl bg-gold-500/12 px-3 py-2 text-center">
+            <div className="text-[13px] text-gold-300">Natijah yang diinginkan</div>
+            <div dir="rtl" lang="ar" className="text-[1.35rem] text-ink" style={AR}>{kalimat(soal.c, soal.t, soal.v)}</div>
+          </div>
+        )}
+        <div className={`mt-3 grid gap-2 ${soal.tipe === 'jenis' ? 'grid-cols-2' : ''}`}>
           {soal.opsi.map(o => (
             <button key={o.id} disabled={!!jawab} data-istitsnai-opsi={o.id}
               onClick={() => { setJawab(o.id); const ok = o.id === soal.kunci; setSkor(x => ({ ...x, benar: x.benar + (ok ? 1 : 0), total: x.total + 1, runtun: ok ? x.runtun + 1 : 0 })); }}
               className={`rounded-2xl px-3 py-2.5 text-center transition-[background-color,transform] ${nadaPilihan(!!jawab, o.id, soal.kunci, jawab)}`}>
               <div dir="rtl" lang="ar" className="text-xl text-ink" style={AR}>{o.teks}</div>
+              {o.la && <div className="text-[12px] text-ink-muted">{o.la}</div>}
             </button>
           ))}
         </div>
         {jawab && (
           <div className="mt-4 space-y-3">
-            <Umpan benar={benar} dataAttr={{ 'data-istitsnai-umpan': true }}>{SIFAT[soal.jenis]}</Umpan>
+            <Umpan benar={benar} dataAttr={{ 'data-istitsnai-umpan': true }}>
+              {soal.tipe === 'jenis' && <div className="mb-1">Ini <b>{SYARTHIYYAH[soal.jenis].latin}</b> (<bdi dir="rtl" lang="ar" style={AR}>{SYARTHIYYAH[soal.jenis].ar}</bdi>).</div>}
+              {soal.tipe === 'sughra' && soal.kunci === TIDAK && <div className="mb-1">Natijah itu tidak bisa didapat dari syarthiyyah ini dengan istitsna' mana pun.</div>}
+              {SIFAT[soal.jenis]}
+            </Umpan>
             <button onClick={() => { setSoal(buatSoal()); setJawab(null); setSkor(x => ({ ...x, ke: x.ke + 1 })); }} className="btn btn-gold w-full active:scale-[0.99]" data-istitsnai-lanjut>Soal berikutnya</button>
           </div>
         )}
@@ -184,7 +214,7 @@ export const QiyasIstitsnai = () => {
   return (
     <div className="mt-5 space-y-3" data-istitsnai>
       <div className="flex gap-1.5" role="tablist" aria-label="Mode qiyas istitsna'i">
-        {[['periksa', 'Coba sendiri'], ['latihan', 'Latihan tebak natijah']].map(([id, label]) => (
+        {[['periksa', 'Coba sendiri'], ['latihan', 'Latihan']].map(([id, label]) => (
           <button key={id} role="tab" aria-selected={mode === id} onClick={() => setMode(id)} data-istitsnai-mode={id}
             className={`px-3.5 py-2 rounded-full text-sm font-semibold transition-colors ${mode === id ? 'bg-ink text-black' : 'bg-white/[0.07] text-ink hover:bg-white/[0.12]'}`}>{label}</button>
         ))}
