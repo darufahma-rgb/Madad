@@ -45,35 +45,32 @@ const Box = ({ children, innerRef, className = '' }) => (
 );
 
 /* ── Tiga langkah ─────────────────────────────────────────── */
-const HARI = [['Sab', 'Nahwu'], ['Ahd', 'Fiqh'], ['Isn', 'Tafsir'], ['Tsa', 'Hadits'], ['Rab', 'Ushul'], ['Kam', 'Imtihan']];
-const JadwalDemo = () => {
-  const [ref, step] = useLoop(HARI.length + 1, [700, 700, 700, 700, 700, 900, 2200]);
+// Satu kalimat duktur: didengar, diterjemahkan, istilahnya dijelaskan, lalu masuk talkhis.
+const KuliahDemo = () => {
+  const [ref, step] = useLoop(4, [1300, 1300, 1200, 2600]);
   return (
     <Box innerRef={ref}>
-      <div className="grid grid-cols-6 gap-1.5">
-        {HARI.map(([d, m], i) => {
-          const isi = i < step;
-          const akhir = i === HARI.length - 1;
-          return (
-            <div key={d} className="text-center">
-              <div className="text-[9.5px] text-ink-soft mb-1">{d}</div>
-              <div className="h-9 rounded-md flex items-center justify-center"
-                style={{ background: isi ? (akhir ? 'rgba(201,168,106,0.22)' : 'rgba(62,207,142,0.12)') : 'rgba(var(--fg, 255,255,255),0.04)' }}>
-                {isi && <span key={step === i + 1 ? 'n' : 'o'} className={'lp-pop text-[9.5px] font-semibold ' + (akhir ? 'text-gold-200' : 'text-emerald-200')}>{m}</span>}
-              </div>
-            </div>
-          );
-        })}
+      <div className="flex items-center justify-between text-[10.5px] mb-1.5">
+        <span className="text-emerald-300">{step === 0 ? '● Mendengarkan kuliah…' : '● Ushul Fiqh · Qiyas'}</span>
+        <span className="text-ink-soft tabular-nums">09:42</span>
+      </div>
+      <p dir="rtl" lang="ar" className="text-right text-ink leading-relaxed" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 14 }}>القياس إلحاق فرع بأصل في حكم لعلة جامعة</p>
+      <div className="min-h-[38px] mt-1">
+        {step >= 1 && <p key="id" className="lp-pop text-[11.5px] leading-snug text-emerald-100/90">Qiyas: menyamakan cabang dengan pokok dalam hukum karena 'illat yang sama.</p>}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5 min-h-[22px]">
+        {step >= 2 && <span className="lp-pop rounded-md px-1.5 py-0.5 text-[10.5px] text-ink-muted" style={{ background: 'rgba(var(--fg, 255,255,255),0.06)' }}><span dir="rtl" lang="ar" className="text-ink" style={{ fontFamily: '"Noto Naskh Arabic", serif' }}>العلة</span> sebab hukum</span>}
+        {step >= 3 && <span className="lp-pop rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold" style={{ background: 'rgba(201,168,106,0.2)', color: '#f3dfb0' }}>✓ Masuk talkhis</span>}
       </div>
     </Box>
   );
 };
-
-const TUGAS = ["Talkhis bab 'Aul", 'Flashcard 20 kartu', 'Kuis 10 soal'];
+const TUGAS = ['Flashcard 15 kartu', 'Kuis 5 soal', "Muraja'ah materi pekan lalu"];
 const TugasDemo = () => {
   const [ref, step] = useLoop(TUGAS.length + 1, [800, 800, 800, 2200]);
   return (
     <Box innerRef={ref}>
+      <div className="text-[10.5px] text-ink-soft mb-1.5">Hari ini · sekitar 15 menit</div>
       <div className="space-y-1.5">
         {TUGAS.map((t, i) => {
           const done = i < step;
@@ -118,7 +115,7 @@ const NilaiDemo = () => {
   );
 };
 
-export const PlanDemo = ({ kind }) => (kind === 0 ? <JadwalDemo/> : kind === 1 ? <TugasDemo/> : <NilaiDemo/>);
+export const PlanDemo = ({ kind }) => (kind === 0 ? <KuliahDemo/> : kind === 1 ? <TugasDemo/> : <NilaiDemo/>);
 
 /* ── Library: pilih, salin, tempel ───────────────────────── */
 const TUJUAN = ['Pahami', 'Hafal', 'Latihan', 'Ujian'];
