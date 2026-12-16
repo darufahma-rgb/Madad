@@ -1,9 +1,9 @@
 import React, { useState, useMemo } from 'react';
-import { periksa, kalimatBagian, JENIS, DHARB, SYAKL_NAMA, SYAKL_LETAK, CONTOH_QIYAS } from '../mantiq-engine.js';
+import { periksa, kalimat, kalimatBagian, JENIS, DHARB, SYAKL_NAMA, SYAKL_LETAK, CONTOH_QIYAS } from '../mantiq-engine.js';
 import { NisabArba } from './mantiq-nisab.jsx';
 import { TanaqudhAks } from './mantiq-tanaqudh.jsx';
 import { QiyasIstitsnai } from './mantiq-istitsnai.jsx';
-import { AR, FontAmiri, LabHero, Langkah } from './lab-ui.jsx';
+import { AR, FontAmiri, LabHero, Langkah, PapanSkor, nadaPilihan, Umpan } from './lab-ui.jsx';
 /* Talqeeh — Lab Mantiq (#/mantiq): Pemeriksa Qiyas, Nisab Arba', Tanaqudh & 'Aks.
    Pemeriksa Qiyas: susun dua muqaddimah → qiyas ditulis seperti di kitab (dua muqaddimah di atas garis, natijah di bawah),
    lalu had, syakl, dan syarat intaj dijelaskan langkah demi langkah. Semua dihitung src/mantiq-engine.js di browser. */
@@ -205,6 +205,97 @@ const PemeriksaQiyas = () => {
   );
 };
 
+// ---------- Latihan qiyas iqtirani: soal dibuat otomatis, kunci dari periksa() ----------
+const TRIPEL = [['إنسان', 'حيوان', 'جسم'], ['ذهب', 'معدن', 'جسم'], ['عالم', 'متغير', 'حادث'], ['نبيذ', 'مسكر', 'حرام'],
+  ['طالب', 'مجتهد', 'ناجح'], ['فرس', 'حيوان', 'حساس'], ['سواد', 'لون', 'عرض'], ['غراب', 'طير', 'أسود']];
+const LETAK = { 1: [['S', 'M'], ['M', 'P']], 2: [['S', 'M'], ['P', 'M']], 3: [['M', 'S'], ['M', 'P']], 4: [['M', 'S'], ['P', 'M']] };
+const acak = (a) => a[Math.floor(Math.random() * a.length)];
+const kocok = (a) => { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
+const TIDAK = 'none';
+
+const buatSoalIqtirani = () => {
+  const k = acak([1, 2, 3, 4]);
+  // Kira-kira dua pertiga soal muntij, sisanya pasangan acak (bisa muntij, bisa tidak).
+  const [a, b] = Math.random() < 0.65 ? (() => { const d = acak(DHARB[k]); return [d.sughra, d.kubra]; })() : [acak('AEIO'), acak('AEIO')];
+  const [S, M, P] = acak(TRIPEL);
+  const t = { S, M, P };
+  const [[s1, p1], [s2, p2]] = LETAK[k];
+  const m1 = { q: a, s: t[s1], p: t[p1] }, m2 = { q: b, s: t[s2], p: t[p2] };
+  const r = periksa(m1, m2);
+  const jenis = Math.random() < 0.4 ? 'syakl' : 'natijah';
+  const opsi = jenis === 'syakl'
+    ? [1, 2, 3, 4].map(n => ({ id: String(n), ar: SYAKL_NAMA[n], la: `Syakl ke-${n}` }))
+    : [...kocok(['A', 'E', 'I', 'O']).map(q => ({ id: q, ar: kalimat(q, S, P), la: JENIS[q].latin })), { id: TIDAK, ar: 'لا ينتج', la: 'Tidak muntij' }];
+  const kunci = jenis === 'syakl' ? String(r.syakl) : (r.muntij ? r.natijah.q : TIDAK);
+  return { m1, m2, r, jenis, opsi, kunci };
+};
+
+const LatihanIqtirani = () => {
+  const [soal, setSoal] = useState(buatSoalIqtirani);
+  const [jawab, setJawab] = useState(null);
+  const [skor, setSkor] = useState({ ke: 1, benar: 0, total: 0, runtun: 0 });
+  const { m1, m2, r } = soal;
+  const benar = jawab === soal.kunci;
+  return (
+    <div className="space-y-3" data-iqtirani-latihan>
+      <PapanSkor ke={skor.ke} benar={skor.benar} total={skor.total} runtun={skor.runtun}/>
+      <div className="rounded-2xl bg-white/[0.04] p-4">
+        <h2 className="text-base font-semibold text-ink" data-iqtirani-jenis={soal.jenis}>{soal.jenis === 'syakl' ? 'Qiyas ini syakl ke berapa?' : 'Apa natijah qiyas ini?'}</h2>
+        <div className="mt-3 rounded-xl bg-black/25 px-3 py-3 space-y-1 text-center text-[1.6rem] text-ink leading-relaxed" data-iqtirani-soal>
+          <div><Qadhiyyah {...m1} had={jawab ? r.had : null}/></div>
+          <div><Qadhiyyah {...m2} had={jawab ? r.had : null}/></div>
+        </div>
+        <div className={`mt-3 grid gap-2 ${soal.jenis === 'syakl' ? 'grid-cols-2' : ''}`}>
+          {soal.opsi.map(o => (
+            <button key={o.id} disabled={!!jawab} data-iqtirani-opsi={o.id}
+              onClick={() => { setJawab(o.id); const ok = o.id === soal.kunci; setSkor(x => ({ ...x, benar: x.benar + (ok ? 1 : 0), total: x.total + 1, runtun: ok ? x.runtun + 1 : 0 })); }}
+              className={`rounded-2xl px-3 py-2.5 text-center transition-[background-color,transform] ${nadaPilihan(!!jawab, o.id, soal.kunci, jawab)}`}>
+              <div dir="rtl" lang="ar" className="text-xl text-ink leading-tight" style={AR}>{o.ar}</div>
+              {(soal.jenis === 'syakl' || jawab) && <div className="text-[12px] text-ink-muted">{o.la}</div>}
+            </button>
+          ))}
+        </div>
+        {jawab && (
+          <div className="mt-4 space-y-3">
+            <Umpan benar={benar} dataAttr={{ 'data-iqtirani-umpan': true }}>
+              {soal.jenis === 'syakl'
+                ? <>Ini <b>syakl ke-{r.syakl}</b>. Had awsath-nya <bdi dir="rtl" lang="ar" style={AR} className="text-gold-300 text-[1.15em]">{r.had.awsath}</bdi>: {SYAKL_LETAK[r.syakl].charAt(0).toLowerCase() + SYAKL_LETAK[r.syakl].slice(1)}</>
+                : r.muntij
+                  ? <>Syakl ke-{r.syakl}, dan semua syaratnya terpenuhi.{(JENIS[r.natijah.q].kayf === 'salb' || JENIS[r.natijah.q].kamm === 'juzi') ? ' Natijah mengikuti muqaddimah yang lebih lemah.' : ''}</>
+                  : <>Syakl ke-{r.syakl}, tapi ada syarat yang tidak terpenuhi, jadi tidak muntij.</>}
+            </Umpan>
+            <KotakQiyas m1={m1} m2={m2} r={r}/>
+            <ul className="space-y-1.5">
+              {r.syarat.map((s, i) => (
+                <li key={i} className={`flex items-start gap-2.5 rounded-xl px-3 py-2 ${s.ok ? 'bg-emerald-500/10' : 'bg-rose-500/12'}`}>
+                  <span className={`mt-0.5 w-5 h-5 rounded-full grid place-items-center text-xs font-bold flex-shrink-0 ${s.ok ? 'bg-emerald-400 text-black' : 'bg-rose-400 text-black'}`}>{s.ok ? '✓' : '✗'}</span>
+                  <span className="text-sm text-ink leading-snug">{s.teks}</span>
+                </li>
+              ))}
+            </ul>
+            <button onClick={() => { setSoal(buatSoalIqtirani()); setJawab(null); setSkor(x => ({ ...x, ke: x.ke + 1 })); }} className="btn btn-gold w-full active:scale-[0.99]" data-iqtirani-lanjut>Soal berikutnya</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const TabIqtirani = () => {
+  const [mode, setMode] = useState(() => (/[?&]latihan/.test(window.location.hash) ? 'latihan' : 'periksa'));
+  return (
+    <div className="mt-5">
+      <div className="flex gap-1.5" role="tablist" aria-label="Mode qiyas iqtirani">
+        {[['periksa', 'Coba sendiri'], ['latihan', 'Latihan syakl & natijah']].map(([id, label]) => (
+          <button key={id} role="tab" aria-selected={mode === id} onClick={() => setMode(id)} data-iqtirani-mode={id}
+            className={`px-3.5 py-2 rounded-full text-sm font-semibold transition-colors ${mode === id ? 'bg-ink text-black' : 'bg-white/[0.07] text-ink hover:bg-white/[0.12]'}`}>{label}</button>
+        ))}
+      </div>
+      {mode === 'periksa' ? <PemeriksaQiyas/> : <div className="mt-3"><LatihanIqtirani/></div>}
+    </div>
+  );
+};
+
 const LabMantiqPage = () => {
   const [tab, setTab] = useState(() => (window.location.hash.match(/[?&]mode=(istitsnai|nisab|tanaqudh)/) || [])[1] || 'qiyas');
   return (
@@ -213,7 +304,7 @@ const LabMantiqPage = () => {
       <div className="container-x pt-6 md:pt-12 max-w-4xl">
         <LabHero lab="Lab Mantiq" judul={JUDUL[tab][0]} sub={JUDUL[tab][1]} modes={MODES} tab={tab} setTab={setTab} dataAttr="data-mantiq-tab"/>
 
-        {tab === 'qiyas' && <PemeriksaQiyas/>}
+        {tab === 'qiyas' && <TabIqtirani/>}
         {tab === 'istitsnai' && <QiyasIstitsnai/>}
         {tab === 'nisab' && <NisabArba/>}
         {tab === 'tanaqudh' && <TanaqudhAks/>}
