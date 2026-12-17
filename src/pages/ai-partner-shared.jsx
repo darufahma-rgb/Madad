@@ -57,10 +57,14 @@ const scheduleTokenRefresh = (action, data) => {
   refreshTimer = setTimeout(() => loadAiStatus({ force: true }), 1500);
 };
 
+// Bahasa jawaban AI pilihan pengguna (Profil → Bahasa jawaban AI): 'id' (bawaan), 'ms', atau 'en'. Ikut di setiap panggilan.
+const answerLang = () => { const l = window.getProfile?.()?.aiLang; return l === 'ms' || l === 'en' ? l : undefined; };
+const withAnswerLang = (body) => { const l = answerLang(); return l ? { ...body, answerLang: l } : body; };
+
 const aiCall = async (action, payload = {}) => {
   let data;
   try {
-    const body = PERSONALIZED_ACTIONS.includes(action) ? { ...payload, learner: learnerPayload() } : payload;
+    const body = withAnswerLang(PERSONALIZED_ACTIONS.includes(action) ? { ...payload, learner: learnerPayload() } : payload);
     const res = await window.authFetch(`/api/ai-partner?action=${action}`, {
       method: 'POST',
       body: JSON.stringify(body),
@@ -92,7 +96,7 @@ const normalizeAiError = (data) => {
    Server membalas NDJSON; kalau ada penolakan (kuota, upgrade) balasannya JSON biasa. */
 const aiStream = async (action, payload = {}, onDelta) => {
   try {
-    const body = { ...(PERSONALIZED_ACTIONS.includes(action) ? { ...payload, learner: learnerPayload() } : payload), stream: true };
+    const body = withAnswerLang({ ...(PERSONALIZED_ACTIONS.includes(action) ? { ...payload, learner: learnerPayload() } : payload), stream: true });
     const res = await window.authFetch(`/api/ai-partner?action=${action}`, { method: 'POST', body: JSON.stringify(body) });
     if (!(res.headers.get('content-type') || '').includes('ndjson') || !res.body) return normalizeAiError(await res.json());
 

@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { recordAiCost } from './ai-cost.js';
+import { recordAiCost, answerLangNote } from './ai-cost.js';
 
 // Sonnet 5: lebih baru dan lebih murah dari Sonnet 4.6 di OpenRouter ($2/$10 vs $3/$15 per 1 juta token).
 const DEFAULT_MODEL = 'anthropic/claude-sonnet-5';
@@ -158,7 +158,8 @@ export const friendlyAiError = (err) => {
 /* Panggil model lewat OpenRouter. Mengembalikan teks + apakah jawabannya terpotong batas token.
    cacheSystem: system prompt (mis. materi panjang untuk tutor) di-cache Anthropic ±5 menit, jadi pesan
    berikutnya dalam satu sesi chat jauh lebih murah dan cepat. Model non-Anthropic menerima teks biasa. */
-export const requestAI = async ({ system, messages, maxTokens = 2000, temperature = 0.3, model, cacheSystem = false, thinking = 0, timeLimitMs: askedLimitMs = 0 }) => {
+export const requestAI = async ({ system: baseSystem, messages, maxTokens = 2000, temperature = 0.3, model, cacheSystem = false, thinking = 0, timeLimitMs: askedLimitMs = 0 }) => {
+  const system = baseSystem ? baseSystem + answerLangNote() : baseSystem;
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) throw new Error('OPENROUTER_API_KEY belum diset');
   const timeLimitMs = clampLimit(askedLimitMs);
@@ -272,7 +273,8 @@ export const streamAI = async (opts, onDelta) => {
   }
 };
 
-const streamOnce = async ({ system, messages, maxTokens = 2000, temperature = 0.3, model, cacheSystem = false, timeLimitMs: askedLimitMs = 0, thinking = 0, firstTokenMs = 0 }, onDelta) => {
+const streamOnce = async ({ system: baseSystem, messages, maxTokens = 2000, temperature = 0.3, model, cacheSystem = false, timeLimitMs: askedLimitMs = 0, thinking = 0, firstTokenMs = 0 }, onDelta) => {
+  const system = baseSystem ? baseSystem + answerLangNote() : baseSystem;
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) throw new Error('OPENROUTER_API_KEY belum diset');
   const timeLimitMs = clampLimit(askedLimitMs);

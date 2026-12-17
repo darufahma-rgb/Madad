@@ -2067,7 +2067,11 @@ async function handleAiPartner(req, res) {
       if ((await tokensLeftToday(ctx.code)) <= 0) return dailyCapReached(res);
     }
 
-    const costCtx = { code: ctx.code, kind: COST_KIND[action] || 'other', detail: body.kind || body.mode || body.op || null, metered };
+    // Bahasa jawaban pilihan pengguna. Tidak dipakai untuk menyalin teks (OCR, transkripsi) dan hasil yang dipakai bersama
+    // banyak pengguna (pola soal per maddah, indeks Ilmi), supaya cache bersamanya tetap berbahasa Indonesia.
+    const NO_LANG = ['ocr', 'ocr-quota', 'ocr-cache', 'transcribe', 'soal-pattern'];
+    const lang = ['ms', 'en'].includes(body.answerLang) && !NO_LANG.includes(action) && !(action === 'ilmi' && body.op !== 'ask') ? body.answerLang : null;
+    const costCtx = { code: ctx.code, kind: COST_KIND[action] || 'other', detail: body.kind || body.mode || body.op || null, metered, lang };
     return await withAiContext(costCtx, async () => { switch (action) {
       case 'ocr':           return await handleOcr(ctx, body, res);
       case 'ocr-quota':     return await handleOcrQuota(ctx, res);

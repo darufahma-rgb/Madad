@@ -163,6 +163,11 @@ const ACTIVITIES = [
   { id: "irt",        label: "Ibu rumah tangga",                desc: "Belajar dari rumah", icon: "home" },
   { id: "lainnya",    label: "Lainnya",                         desc: "Belum ada di daftar", icon: "user" },
 ];
+const AI_LANGS = [
+  { id: "id", label: "Bahasa Indonesia", desc: "Bawaan", code: "ID" },
+  { id: "ms", label: "Bahasa Melayu", desc: "Jawapan AI dalam Bahasa Melayu", code: "MY" },
+  { id: "en", label: "English", desc: "AI answers in English", code: "EN" },
+];
 const isAzharStudent = (d) => !d?.school || d.school === "azhar";
 
 const FIRST_RUN_SKIP = ["intro", "struggle", "mahad_struggle", "learningStyle", "examWindow"];
@@ -183,7 +188,7 @@ const OnboardingPage = ({ overlay = false }) => {
       mahad_struggle: [],
       arabicLevel: null, studyGoal: null, examWindow: null, madzhab: null,
       school: null, country: null,
-      studyCountry: null, pesantrenLevel: null, activity: null,
+      studyCountry: null, pesantrenLevel: null, activity: null, aiLang: null,
     };
     if (profile?.onboarded) {
       return {
@@ -206,6 +211,7 @@ const OnboardingPage = ({ overlay = false }) => {
         studyCountry: profile.studyCountry ?? null,
         pesantrenLevel: profile.pesantrenLevel ?? null,
         activity: profile.activity ?? null,
+        aiLang: profile.aiLang ?? "id",
       };
     }
     return base;
@@ -232,6 +238,16 @@ const OnboardingPage = ({ overlay = false }) => {
       title: "Kamu berasal dari negara mana?",
       hint: "Membantu kami menyiapkan Talqeeh untuk pelajar di negaramu",
       options: COUNTRIES,
+      multi: false,
+      iconType: "lucide",
+    },
+    {
+      key: "aiLang",
+      // Pengguna baru dari luar Indonesia langsung ditanya; selebihnya cukup lewat Ubah Profil.
+      conditional: (d) => isEditMode || (d.country && d.country !== "ID"),
+      title: "AI menjawab dalam bahasa apa?",
+      hint: "Ringkasan, terjemah, dan jawaban AI ditulis dalam bahasa ini. Bisa diubah kapan saja di Ubah Profil.",
+      options: AI_LANGS,
       multi: false,
       iconType: "lucide",
     },
@@ -866,4 +882,4 @@ window.OnboardingPage = OnboardingPage;
 window.UpgradeOfferModal = UpgradeOfferModal;
 window.readUpgradeOffer = readUpgradeOffer;
 
-Object.assign(window, { SCHOOLS, COUNTRIES, STUDY_COUNTRIES, PESANTREN_LEVELS, ACTIVITIES });
+Object.assign(window, { SCHOOLS, COUNTRIES, STUDY_COUNTRIES, PESANTREN_LEVELS, ACTIVITIES, AI_LANGS });

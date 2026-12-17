@@ -11,6 +11,15 @@ import { recordFailure, classifyFailure } from './ai-failures.js';
 const store = new AsyncLocalStorage();
 export const withAiContext = (ctx, fn) => store.run(ctx, fn);
 
+/* Bahasa jawaban pilihan pengguna ('ms' Melayu, 'en' Inggris; selain itu bawaan Indonesia). Dipasang di konteks oleh
+   handler, lalu requestAI/streamAI menempelkan catatan ini di akhir system prompt: satu tempat untuk semua fitur.
+   Judul "## " yang ditetapkan format tidak diterjemahkan karena tampilan (ikon, Kanvas) membacanya. */
+const LANG_NOTE = {
+  ms: `\n\nBAHASA JAWABAN (WAJIB): Tulis semua penjelasan, terjemah, catatan, dan masukan dalam Bahasa Melayu Malaysia yang baku, bukan Bahasa Indonesia (contoh: "anda", "boleh", "peperiksaan", "kerana", "pensyarah"). Teks dan istilah Arab tetap ditulis dalam bahasa Arab berharakat. Judul "## " yang ditetapkan oleh format di atas ditulis persis seperti di format, jangan diterjemahkan. Bila diminta JSON, nama kunci JSON tetap sama.`,
+  en: `\n\nANSWER LANGUAGE (REQUIRED): Write every explanation, translation, note and piece of feedback in clear English, not Indonesian. Arabic text and terms stay in Arabic with harakat. Any "## " headings prescribed by the format above must be written exactly as given there, untranslated. When JSON is requested, keep the JSON key names unchanged.`,
+};
+export const answerLangNote = () => LANG_NOTE[store.getStore()?.lang] || '';
+
 /* Catat kegagalan AI untuk pengguna/fitur yang sedang berjalan (konteks yang sama dengan recordAiCost). reason boleh diisi
    langsung (mutu_ditolak, ocr_kosong, ...); kalau tidak, ditebak dari pesan galatnya. Tidak pernah melempar error. */
 export const recordAiFailure = (err, reason) => {
