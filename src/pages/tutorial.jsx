@@ -55,12 +55,12 @@ const useVariant = () => {
   return [variant, choose];
 };
 
-const Player = ({ index, desk, onClose, onGo }) => {
-  const v = VIDEOS[index];
+const Player = ({ list, index, desk, onClose, onGo }) => {
+  const v = list[index];
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowRight' && index < VIDEOS.length - 1) onGo(index + 1);
+      if (e.key === 'ArrowRight' && index < list.length - 1) onGo(index + 1);
       if (e.key === 'ArrowLeft' && index > 0) onGo(index - 1);
     };
     window.addEventListener('keydown', onKey);
@@ -74,7 +74,7 @@ const Player = ({ index, desk, onClose, onGo }) => {
       <div className="relative w-full flex flex-col items-center" style={{ maxWidth: desk ? 'min(1120px, calc((100dvh - 150px) * 16 / 9))' : 420 }} onClick={e => e.stopPropagation()}>
         <div className="w-full flex items-center justify-between gap-3 mb-2 px-1">
           <div className="min-w-0">
-            <div className="text-[11px] tracking-wider font-semibold" style={{ color: '#86efac' }}>VIDEO {index + 1} DARI {VIDEOS.length}</div>
+            <div className="text-[11px] tracking-wider font-semibold" style={{ color: '#86efac' }}>VIDEO {index + 1} DARI {list.length}</div>
             <div className="font-semibold text-[15px] truncate" style={{ color: '#fff' }}>{v.title}</div>
           </div>
           <button onClick={onClose} aria-label="Tutup video" className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
@@ -83,12 +83,12 @@ const Player = ({ index, desk, onClose, onGo }) => {
           </button>
         </div>
         <video key={`${desk}-${v.n}`} src={src(v.n, 'mp4', desk)} poster={src(v.n, 'jpg', desk)} controls autoPlay playsInline preload="auto"
-          onEnded={() => index < VIDEOS.length - 1 && onGo(index + 1)}
+          onEnded={() => index < list.length - 1 && onGo(index + 1)}
           className="w-full rounded-2xl" style={{ background: '#000', aspectRatio: desk ? '16 / 9' : '9 / 16', maxHeight: 'calc(100dvh - 150px)', objectFit: 'contain' }}/>
         <div className="w-full flex justify-between gap-2 mt-3">
           <button disabled={index === 0} onClick={() => onGo(index - 1)} className="px-4 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-30"
             style={{ background: 'rgba(255,255,255,0.12)', color: '#fff' }}>← Sebelumnya</button>
-          <button disabled={index === VIDEOS.length - 1} onClick={() => onGo(index + 1)} className="px-4 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-30"
+          <button disabled={index === list.length - 1} onClick={() => onGo(index + 1)} className="px-4 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-30"
             style={{ background: '#3ecf8e', color: '#04140c' }}>Berikutnya →</button>
         </div>
       </div>
@@ -123,8 +123,10 @@ function TutorialPage() {
   const desk = variant === 'desktop';
   // Video kupon Instagram disembunyikan selama Promo Akhir Tahun (klaim kuponnya dijeda).
   const couponPaused = !!useAppSettings().flashPromo;
-  const shown = VIDEOS.filter(v => (group === 'Semua' || v.group === group) && !(couponPaused && v.n === '11'));
-  const play = (v) => { setPlaying(VIDEOS.indexOf(v)); window.logFunnel?.('tutorial_video', `${desk ? 'd' : 'm'}${v.n}`); };
+  // Daftar yang benar-benar tampil: dipakai untuk jumlah video, penghitung di pemutar, dan tombol berikutnya.
+  const all = VIDEOS.filter(v => !(couponPaused && v.n === '11'));
+  const shown = all.filter(v => group === 'Semua' || v.group === group);
+  const play = (v) => { setPlaying(all.indexOf(v)); window.logFunnel?.('tutorial_video', `${desk ? 'd' : 'm'}${v.n}`); };
   const settings = useAppSettings() || {};
   const wa = (settings.whatsapp || '').replace(/\D/g, '') || DEFAULT_ADMIN_WA;
 
@@ -135,7 +137,7 @@ function TutorialPage() {
           <div className="text-[11px] font-semibold tracking-[0.18em] uppercase text-gold-400">Video tutorial</div>
           <h1 className="font-display text-3xl md:text-4xl font-bold text-ink mt-1.5 leading-tight">Cara pakai Talqeeh</h1>
           <p className="text-[15px] text-ink-muted mt-2 max-w-xl leading-relaxed">
-            {VIDEOS.filter(v => !(couponPaused && v.n === '11')).length} video singkat dengan tampilan asli dan suara. Baru pertama kali? Mulai dari kelompok <b className="text-ink">Mulai di sini</b>.
+            {all.length} video singkat dengan tampilan asli dan suara. Baru pertama kali? Mulai dari kelompok <b className="text-ink">Mulai di sini</b>.
           </p>
           <div className="mt-4 inline-flex rounded-xl border border-white/10 p-1 bg-white/[0.03]" role="radiogroup" aria-label="Versi tampilan video">
             {[['mobile', 'smartphone', 'Tampilan HP'], ['desktop', 'monitor', 'Tampilan laptop']].map(([id, , label]) => (
@@ -172,7 +174,7 @@ function TutorialPage() {
         </div>
       </div>
 
-      {playing != null && <Player index={playing} desk={desk} onClose={() => setPlaying(null)} onGo={setPlaying}/>}
+      {playing != null && <Player list={all} index={playing} desk={desk} onClose={() => setPlaying(null)} onGo={setPlaying}/>}
     </div>
   );
 }
