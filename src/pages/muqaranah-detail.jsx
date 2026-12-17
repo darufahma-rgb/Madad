@@ -218,8 +218,8 @@ Tolong bantu aku merenungkan mas'alah ini dengan adab thalib:
               <button onClick={catatKeKurasah} className="btn btn-primary text-sm py-2.5 px-5">
                 <Icon name="bookmark" className="w-4 h-4"/> {t("Catat ke Kurasah")}
               </button>
-              <button onClick={() => copyPrompt(null)} className="btn btn-ghost text-sm py-2.5 px-5">
-                <Icon name="copy" className="w-4 h-4"/> {t("Salin Prompt AI")}
+              <button onClick={() => document.getElementById("diskusi-ai")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="btn btn-ghost text-sm py-2.5 px-5" data-muq-ke-diskusi>
+                <Icon name="sparkles" className="w-4 h-4"/> {t("Diskusi dengan AI")}
               </button>
             </div>
           </Reveal>
@@ -293,21 +293,14 @@ Tolong bantu aku merenungkan mas'alah ini dengan adab thalib:
           <Reveal className="mt-8">
             <div className="card-glass rounded-xl border border-gold-400/15 p-7" style={{background:"rgba(201,168,106,0.04)"}}>
               <div className="divider-arabesque opacity-20 mb-6"/>
-              <h3 className="font-display text-xl font-semibold text-ink mb-2">{t("Ingin paham lebih dalam?")}</h3>
+              <h3 className="font-display text-xl font-semibold text-ink mb-2" id="diskusi-ai">{t("Diskusikan dengan AI")}</h3>
               <p className="text-sm text-ink-muted leading-relaxed mb-5 max-w-2xl">
-                {t("Salin prompt ini dan ajak AI berdiskusi. Ingat: jadikan jawaban AI bahan refleksi, bukan pengganti talaqqi dengan guru.")}
+                {t("Langsung di Talqeeh: pahami sebab khilafnya, latihan soal, atau lihat contoh jawaban tahriri. Jadikan jawaban AI bahan belajar, bukan pengganti talaqqi dengan guru.")}
               </p>
-              <div className="flex flex-wrap gap-3">
-                <button onClick={() => copyPrompt("https://chat.openai.com")} className="btn btn-ghost text-sm py-2.5 px-4">
-                  <Icon name="copy" className="w-4 h-4"/> {t("Salin & Buka ChatGPT")}
-                </button>
-                <button onClick={() => copyPrompt("https://claude.ai")} className="btn btn-ghost text-sm py-2.5 px-4">
-                  <Icon name="copy" className="w-4 h-4"/> {t("Salin & Buka Claude")}
-                </button>
-                <button onClick={() => copyPrompt(null)} className="btn btn-ghost text-sm py-2.5 px-4">
-                  <Icon name="copy" className="w-4 h-4"/> {t("Salin saja")}
-                </button>
-              </div>
+              {window.MuqaranahDiskusi && <window.MuqaranahDiskusi entry={entry}/>}
+              <button onClick={() => copyPrompt(null)} className="mt-4 text-[13px] text-ink-muted hover:text-ink underline underline-offset-2">
+                {t("Atau salin prompt untuk AI lain")}
+              </button>
               <div className="divider-arabesque opacity-20 mt-6"/>
             </div>
           </Reveal>
