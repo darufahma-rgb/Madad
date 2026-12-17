@@ -43,7 +43,7 @@ export const susunEntry = (kasus, data) => {
   const views = URUT.filter(m => m !== 'zhahiri' || ada.has(m)).map(m => {
     const a = ada.get(m);
     if (!a) return { ...MADZHAB[m], position: t('Belum ditemukan sumber yang bisa dibuktikan.'), kosong: true };
-    return { ...MADZHAB[m], position: a.qaul, evidence: { arabic: a.ref.quote }, source: sumberLabel(a.ref), ref: a.ref };
+    return { ...MADZHAB[m], position: a.qaul, evidence: { arabic: a.ref.quote, translation: a.terjemah || '' }, evidenceLabel: t('Kutipan dari sumber'), source: sumberLabel(a.ref), ref: a.ref };
   });
   return {
     id: 'kasus_' + Date.now(), category: 'fiqh',

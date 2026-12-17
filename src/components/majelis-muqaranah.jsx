@@ -186,9 +186,11 @@ export function MajelisMuqaranah({ entry, ringkas = false }) {
         <p className={`mt-2 text-[15px] leading-relaxed ${v.kosong ? 'text-ink-muted italic' : 'text-ink'}`}>{v.position}</p>
         {v.evidence?.arabic && (
           <div className="mt-3 rounded-xl bg-black/25 px-4 py-3">
-            <div className="text-[12px] text-ink-muted">{t('Dalil')}</div>
+            <div className="text-[12px] text-ink-muted">{v.evidenceLabel || t('Dalil')}</div>
             <p dir="rtl" lang="ar" style={AR} className="text-xl leading-loose text-gold-200 text-right">{v.evidence.arabic}</p>
-            {v.evidence.translation && <p className="mt-1 text-sm text-ink-muted italic">{v.evidence.translation}</p>}
+            {v.evidence.translation && (v.evidenceLabel
+              ? <p className="mt-2 text-[15px] text-ink leading-relaxed"><span className="text-ink-muted">{t('Artinya:')} </span>{v.evidence.translation}</p>
+              : <p className="mt-1 text-sm text-ink-muted italic">{v.evidence.translation}</p>)}
             {v.evidence.notes && <p className="mt-1 text-[13px] text-ink-muted">{v.evidence.notes}</p>}
           </div>
         )}

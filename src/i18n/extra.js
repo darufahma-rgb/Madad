@@ -2,6 +2,8 @@
 import { addDict } from '../i18n.js';
 
 addDict('ms', {
+  "Artinya:": "Maksudnya:",
+  "Kutipan dari sumber": "Petikan daripada sumber",
   "Ketuk ulama lain untuk mendengar qaulnya.": "Ketuk ulama lain untuk mendengar qaulnya.",
   "Satu kasus, empat madzhab,": "Satu kes, empat mazhab,",
   "di satu meja.": "di satu meja.",
@@ -124,6 +126,8 @@ addDict('ms', {
 });
 
 addDict('en', {
+  "Artinya:": "Meaning:",
+  "Kutipan dari sumber": "Quotation from the source",
   "Ketuk ulama lain untuk mendengar qaulnya.": "Tap another scholar to hear their view.",
   "Satu kasus, empat madzhab,": "One case, four madhhabs,",
   "di satu meja.": "at one table.",

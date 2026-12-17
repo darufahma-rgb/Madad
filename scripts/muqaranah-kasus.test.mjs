@@ -59,3 +59,18 @@ test('muqaranah-kasus: pemeriksa kedua menolak → tidak ada pendapat yang ditam
     assert.equal(r.aqwal.length, 0);
   } finally { lepas(); }
 });
+
+test('muqaranah-kasus: qaul ditulis ulang dengan bahasa mudah + terjemah, lalu keduanya ikut diperiksa', async () => {
+  const { bahasaMudah } = await import('../api/_lib/ai-partner/muqaranah-kasus.js');
+  let dikirim = null;
+  const deps = { resolveModels: async () => ({ chat: 'm' }), requestAI: async (o) => { dikirim = JSON.parse(o.messages[0].content); return { text: JSON.stringify({ items: [{ i: 0, qaul: 'Boleh membalas tamparan dengan tamparan yang sama, tidak lebih.', terjemah: 'Asy-Syafi\'i berkata: siapa yang ditampar boleh membalas setimpal.' }] }) }; } };
+  const awal = [{ madzhab: 'syafii', qaul: 'Qishash pada lathmah boleh dengan mumatsalah.', ref: { quote: 'وقال الشافعي: ومن لطمه رجل فله أن يقتص منه بمثلها' } }];
+  const r = await bahasaMudah('Bolehkah membalas tamparan?', awal, deps);
+  assert.equal(dikirim.items[0].kutipan, awal[0].ref.quote);
+  assert.match(r[0].qaul, /tamparan yang sama/);
+  assert.ok(r[0].terjemah);
+  assert.equal(r[0].ref, awal[0].ref);
+  // AI gagal → qaul lama tetap dipakai, tidak hilang.
+  const gagal = await bahasaMudah('x', awal, { resolveModels: async () => ({}), requestAI: async () => { throw new Error('x'); } });
+  assert.equal(gagal[0].qaul, awal[0].qaul);
+});
