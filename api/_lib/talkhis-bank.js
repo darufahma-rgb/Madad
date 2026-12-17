@@ -20,6 +20,8 @@ export const priceOf = (row) => {
 };
 // Harga untuk member berbayar: Rp5rb per talkhis (tidak pernah lebih mahal dari harga biasanya; talkhis gratis tetap gratis).
 export const MEMBER_PRICE = 5000;
+// Kupon grup WhatsApp: member Paket (isPaidMember di api/login.js) membuka talkhis mana pun gratis. Akun gratis tidak bisa memakainya.
+export const TALKHIS_COUPON = 'GRUPWA';
 export const priceFor = (row, paidMember) => {
   const p = priceOf(row);
   return paidMember && p > 0 ? Math.min(p, MEMBER_PRICE) : p;

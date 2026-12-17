@@ -1,4 +1,4 @@
-import { listPublished, getPublishedRow, entryView, priceFor } from './_lib/talkhis-bank.js';
+import { listPublished, getPublishedRow, entryView, priceFor, TALKHIS_COUPON } from './_lib/talkhis-bank.js';
 import { sbConfig, sbHeaders, getAuthUser, resolveMember, newMemberCode, consumeQuota, getAiAccess } from './_lib/member.js';
 import { normalizeWa } from './_lib/whatsapp.js';
 import { recordFeature } from './_lib/features.js';
@@ -8,13 +8,13 @@ import { tokensOn, getTokenConfig, packIsImtihan } from './_lib/tokens.js';
 import { verifyUnsubToken, addOptout } from './_lib/email.js';
 import {
   CHECKOUT_PLANS, TOKEN_MODE_CLOSED_PLANS, mayarConfigured, checkoutBlockReason, createCheckout, getOwnedCheckout, refreshCheckout,
-  listGroupCodes, redeemGroupCode, claimClassTrial, imtihanPrice, isTalkhisAddon, runningImtihan, boughtTalkhis,
+  listGroupCodes, redeemGroupCode, claimClassTrial, imtihanPrice, isTalkhisAddon, runningImtihan, boughtTalkhis, grantFreeTalkhis,
 } from './_lib/payments.js';
 import {
   readAffiliateProgram, resolveMemberAffiliate, getApprovedAffiliate, getAffiliateByMember, affiliatePrice, affiliateDiscount, commissionAmount, commissionLabel,
   readMemberAffiliateSlug, validateApplication, isSlugTaken, cleanSlug, affiliateStats, AFFILIATE_FIELDS,
 } from './_lib/affiliates.js';
-import { WELCOME_OFFER, FLASH_OFFER, startFlashOffer, getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink, grantCouponManually, logCouponAttempt, COUPON_PROMPT } from './_lib/offer.js';
+import { WELCOME_OFFER, FLASH_OFFER, startFlashOffer, getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink, grantCouponManually, logCouponAttempt, COUPON_PROMPT, normalizeCoupon } from './_lib/offer.js';
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
 import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
@@ -505,6 +505,13 @@ async function handleTalkhisCheckout(req, user, member, body, res) {
     const out = await ensureFreeMember(req, user).catch(() => ({}));
     if (out.member) member = await resolveMember(user);
     if (!member) return res.status(200).json({ ok: false, status: 'error' });
+  }
+  // Kupon GRUPWA: khusus member Paket, talkhis langsung terbuka tanpa tagihan Mayar.
+  if (String(body.coupon || '').trim()) {
+    if (normalizeCoupon(body.coupon) !== TALKHIS_COUPON) return res.status(200).json({ ok: false, status: 'coupon_invalid' });
+    if (!isPaidMember(member)) return res.status(200).json({ ok: false, status: 'coupon_paket_only' });
+    const granted = await grantFreeTalkhis({ user, member, talkhisId: row.id, via: 'kupon_grupwa' });
+    return res.status(200).json(granted ? { ok: true, free: true } : { ok: false, status: 'talkhis_not_ready' });
   }
   const result = await createCheckout({
     user, member, plan: 'talkhis_bank', appOrigin: appOrigin(req),

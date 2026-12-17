@@ -229,3 +229,11 @@ test('pratinjau calon pembeli: awal yang cukup panjang, satu pembahasan utuh dar
   const full = entryView(row, { full: true });
   assert.deepEqual([full.sample, full.baganPreview], [null, null]);
 });
+
+test('kupon Bank Talkhis GRUPWA cocok tanpa peduli huruf besar & spasi', async () => {
+  const { TALKHIS_COUPON } = await import('../api/_lib/talkhis-bank.js');
+  const { normalizeCoupon } = await import('../api/_lib/offer.js');
+  assert.equal(TALKHIS_COUPON, 'GRUPWA');
+  for (const s of ['GRUPWA', 'grupwa', ' Grup WA ', 'grup-wa']) assert.equal(normalizeCoupon(s), TALKHIS_COUPON);
+  assert.notEqual(normalizeCoupon('GRUPW'), TALKHIS_COUPON);
+});

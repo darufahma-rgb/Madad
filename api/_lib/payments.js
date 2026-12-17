@@ -518,6 +518,26 @@ export async function talkhisAddonCredits(memberCode, since) {
 /* ── Talkhis Bank ── */
 
 // Akun ini sudah membayar talkhis itu? Kolom talkhis_id belum ada / gagal membaca → false.
+/* Kupon Bank Talkhis (TALKHIS_COUPON di api/_lib/talkhis-bank.js): talkhis dibuka tanpa bayar dengan mencatat tagihan lunas Rp0,
+   supaya aksesnya dibaca dari jalur yang sama dengan pembelian biasa (boughtTalkhis). paid_via menandai asalnya di laporan. */
+export async function grantFreeTalkhis({ user, member, talkhisId, via }) {
+  if (!user?.id || !/^[0-9a-f-]{36}$/i.test(talkhisId || '')) return false;
+  const { url, h } = sb();
+  const now = new Date().toISOString();
+  const name = (member?.name || user.name || String(user.email || '').split('@')[0]).slice(0, 120);
+  const r = await fetch(`${url}/rest/v1/payment_checkouts`, {
+    method: 'POST',
+    headers: h({ Prefer: 'return=minimal' }),
+    body: JSON.stringify({
+      plan: 'talkhis_bank', amount: 0, library_amount: 0, ai_amount: 0, talkhis_id: talkhisId,
+      email: user.email, name, auth_user_id: user.id, member_code: member?.code || null,
+      status: 'paid', paid_via: via, paid_at: now, checked_at: now,
+    }),
+  }).catch(() => null);
+  if (!r?.ok) console.error('[payments:talkhis_free]', r?.status, r ? (await r.text().catch(() => '')).slice(0, 200) : 'network');
+  return !!r?.ok;
+}
+
 export async function boughtTalkhis(authUserId, talkhisId) {
   if (!authUserId || !/^[0-9a-f-]{36}$/i.test(talkhisId || '')) return false;
   const { url, h } = sb();

@@ -17,6 +17,8 @@ const BUY_ERRORS = {
   talkhis_not_ready: 'Pembelian talkhis belum dibuka. Hubungi admin lewat WhatsApp.',
   payments_disabled: 'Pembayaran online belum dibuka. Hubungi admin lewat WhatsApp.',
   rate_limited: 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.',
+  coupon_invalid: 'Kode kupon tidak dikenal. Periksa lagi ejaannya.',
+  coupon_paket_only: 'Kupon ini khusus member Paket Imtihan. Ambil Paket dulu, lalu pakai kuponnya.',
   network: 'Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.',
 };
 // Jurusan & tingkat sebagai label yang menonjol; fashl & tahun lebih redup.
@@ -125,6 +127,9 @@ const BankTalkhisRead = ({ slug }) => {
   const [reload, setReload] = useState(0);
   const [buying, setBuying] = useState(false);
   const [buyErr, setBuyErr] = useState('');
+  const [kupon, setKupon] = useState('');
+  const [kuponOpen, setKuponOpen] = useState(false);
+  const [kuponBusy, setKuponBusy] = useState(false);
   useEffect(() => {
     if (!reload) setData(null);
     setError('');
@@ -160,6 +165,18 @@ const BankTalkhisRead = ({ slug }) => {
     }
     window.savePendingCheckout?.({ ...r.checkout, at: Date.now(), returnTo: `/bank-talkhis/${slug}` });
     window.location.href = r.checkout.link;
+  };
+  // Kupon grup WhatsApp (GRUPWA): khusus member Paket, talkhis langsung terbuka tanpa tagihan.
+  const redeem = async (e) => {
+    e?.preventDefault?.();
+    if (!kupon.trim() || kuponBusy) return;
+    setKuponBusy(true);
+    setBuyErr('');
+    const r = await window.createCheckout('talkhis_bank', { talkhis: slug, coupon: kupon.trim() });
+    setKuponBusy(false);
+    if (r.ok && r.free) { window.logFunnel?.('coupon', 'bank_talkhis_grupwa'); setReload(n => n + 1); return; }
+    setBuyErr(BUY_ERRORS[r.status] || 'Kupon belum bisa dipakai. Coba lagi sebentar, atau hubungi admin.');
+    if (r.status === 'already_owned') setReload(n => n + 1);
   };
   // Tampilan: 'full' = talkhis lengkap, 'bagan' = versi bagan (kalau talkhis ini punya).
   const [view, setView] = useState('full');
@@ -284,7 +301,17 @@ const BankTalkhisRead = ({ slug }) => {
               <button onClick={buy} disabled={buying} className={`btn btn-gold text-sm px-5 py-3 mt-4 justify-center ${buying ? 'opacity-60 cursor-wait' : ''}`} data-bank-talkhis-buy>
                 {buying ? 'Menyiapkan tagihan…' : `Beli talkhis ini · ${rupiah(data.price)}`}
               </button>
-              {buyErr && <p className="text-xs text-rose-300 mt-2">{buyErr}</p>}
+              {buyErr && <p className="text-xs text-rose-300 mt-2" role="alert">{buyErr}</p>}
+              {kuponOpen ? (
+                <form onSubmit={redeem} className="mt-3 flex gap-2 max-w-xs mx-auto" data-bank-talkhis-kupon>
+                  <label htmlFor="bt-kupon" className="sr-only">Kode kupon</label>
+                  <input id="bt-kupon" value={kupon} onChange={e => setKupon(e.target.value.toUpperCase())} placeholder="Kode kupon" autoComplete="off" autoCapitalize="characters"
+                    className="flex-1 min-w-0 rounded-xl bg-black/30 border border-white/15 px-3 py-2.5 text-sm text-ink tracking-wider focus:outline-none focus:border-emerald-400/60"/>
+                  <button type="submit" disabled={kuponBusy || !kupon.trim()} className="btn btn-ghost text-sm px-4 py-2.5 disabled:opacity-50">{kuponBusy ? 'Memeriksa…' : 'Pakai'}</button>
+                </form>
+              ) : (
+                <button onClick={() => setKuponOpen(true)} className="mt-3 text-xs text-ink-muted underline underline-offset-2 hover:text-ink" data-bank-talkhis-kupon-buka>Punya kode kupon?</button>
+              )}
               {data.paket ? (
                 <div className="mt-3 text-xs text-emerald-300">Harga member Paket{data.basePrice > data.price ? `, biasanya ${rupiah(data.basePrice)}` : ''}.</div>
               ) : (data.memberPrice ?? 5000) < data.price && (
