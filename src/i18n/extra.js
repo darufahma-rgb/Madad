@@ -2,6 +2,7 @@
 import { addDict } from '../i18n.js';
 
 addDict('ms', {
+  "Tulis catatan cepat ke Kurasah": "Tulis nota pantas ke Kurasah",
   "Library atau AI Partner?": "Library atau AI Partner?",
   "Bedanya satu: siapa yang mengerjakan": "Bezanya satu: siapa yang membuat kerja",
   "Library memberimu bahan siap pakai yang kamu jalankan sendiri. AI Partner membaca muqarrar-mu lalu mengerjakannya untukmu.": "Library memberi anda bahan sedia guna yang anda jalankan sendiri. AI Partner membaca muqarrar anda lalu menyiapkannya untuk anda.",
@@ -48,6 +49,7 @@ addDict('ms', {
 });
 
 addDict('en', {
+  "Tulis catatan cepat ke Kurasah": "Write a quick note to Kurasah",
   "Library atau AI Partner?": "Library or AI Partner?",
   "Bedanya satu: siapa yang mengerjakan": "One difference: who does the work",
   "Library memberimu bahan siap pakai yang kamu jalankan sendiri. AI Partner membaca muqarrar-mu lalu mengerjakannya untukmu.": "Library gives you ready-made material that you run yourself. AI Partner reads your muqarrar and does the work for you.",

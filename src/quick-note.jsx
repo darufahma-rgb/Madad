@@ -149,23 +149,41 @@ const QuickNoteButton = () => {
   const [open, setOpen] = React.useState(false);
   const { contextLabel, contextSource } = useQuickNoteContext();
   const path = useRoute();
+  // Di HP tombol bulat di kanan menutupi tombol kartu (mis. "Mulai" di sesi harian). Di layar sempit ia jadi
+  // tab tipis yang menempel di tepi kanan: lebarnya lebih kecil dari jarak tepi layar ke isi kartu.
+  const [narrow, setNarrow] = React.useState(() => typeof window !== "undefined" && window.innerWidth < 768);
+  React.useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const on = () => setNarrow(mq.matches);
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
+  }, []);
   // Halaman chat AI punya kotak ketik di bawah; tombol melayang akan menutupinya.
   if (path.startsWith("/ai-partner/prompt")) return null;
+  const label = window.t ? window.t("Tulis catatan cepat ke Kurasah") : "Tulis catatan cepat ke Kurasah";
 
   return (
     <>
       <button
         onClick={() => setOpen(true)}
-        title="Tulis catatan cepat ke Kurasah"
-        className="fixed z-[56] rounded-full card-glass-strong text-emerald-200 hover:text-emerald-100 transition-all shadow-lg flex items-center justify-center hov-lift"
-        style={{
+        title={label}
+        aria-label={label}
+        data-quick-note
+        className={`fixed z-[56] card-glass-strong text-emerald-200 hover:text-emerald-100 transition-all shadow-lg flex items-center justify-center ${narrow ? "rounded-l-xl" : "rounded-full hov-lift"}`}
+        style={narrow ? {
+          width:28, height:44,
+          right:0,
+          bottom:"calc(var(--tabbar-height, 0px) + 96px)",
+          border:"1px solid rgba(62,207,142,0.40)", borderRight:"none",
+          boxShadow:"0 4px 16px rgba(62,207,142,0.18)"
+        } : {
           width:52, height:52,
           right:"20px",
           bottom:"calc(var(--tabbar-height, 0px) + 76px)",
           border:"1px solid rgba(62,207,142,0.40)",
           boxShadow:"0 4px 20px rgba(62,207,142,0.22)"
         }}>
-        <Icon name="pen" className="w-5 h-5"/>
+        <Icon name="pen" className={narrow ? "w-4 h-4" : "w-5 h-5"}/>
       </button>
       <QuickNoteModal
         open={open}
