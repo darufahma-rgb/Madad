@@ -8,17 +8,25 @@ import React, { useState, useEffect } from 'react';
    ════════════════════════════════════════════════════════════════ */
 
 const VIDEOS = [
+  { n: '14', group: 'Mulai di sini', title: 'Coba Talqeeh 1 menit, gratis', desc: 'Masuk dengan Google, baca matan contoh, lihat ringkasannya, lalu uji dirimu.', dur: '0:32' },
+  { n: '15', group: 'Mulai di sini', title: 'Cara berlangganan & token', desc: 'Pilih Paket Imtihan atau Muraja\'ah, bayar lewat Mayar, dan isi ulang token kalau habis.', dur: '0:35' },
+  { n: '16', group: 'Mulai di sini', title: 'Maksimalkan: sesi harian di Beranda', desc: 'Tiga langkah belajar tiap hari dari materimu sendiri, dengan metode yang sudah diteliti.', dur: '0:30' },
   { n: '01', group: 'AI Partner', title: 'Upload materi ke AI Partner', desc: "Masukkan diktat, PDF, atau foto kitab, lalu pelajari lewat Pahami, Hafalkan, Uji Diri, dan Tanya.", dur: '0:34' },
   { n: '02', group: 'AI Partner', title: 'Talkhis otomatis + terjemah', desc: 'Petakan mabahits, tulis talkhis per judul, terjemahkan, lalu unduh PDF.', dur: '0:33' },
   { n: '03', group: 'AI Partner', title: "Terjemah & i'rab kalimat", desc: "Blok kalimat Arab, dapat terjemah harfiyah, terjemah bebas, dan i'rab per kata.", dur: '0:23' },
   { n: '04', group: 'AI Partner', title: 'Ringkasan, flashcard & kuis', desc: 'Ringkasan, peta konsep, flashcard, mufradat, kuis, dan tahriri yang dinilai AI.', dur: '0:25' },
+  { n: '18', group: 'AI Partner', title: 'Soal Benar/Salah ala imtihan Azhar', desc: 'Tentukan benar atau salah, betulkan yang salah, lalu cocokkan dengan tashwib.', dur: '0:30' },
   { n: '05', group: 'Kuliah & tanya', title: 'Live Caption kuliah duktur', desc: 'Ucapan duktur jadi teks Arab plus terjemah, tandai bagian penting, buat talkhisan.', dur: '0:29' },
   { n: '06', group: 'Kuliah & tanya', title: 'Tanya AI', desc: 'Tanya langsung di Talqeeh, jawaban sesuai muqarrar, simpan ke Kurasah.', dur: '0:23' },
   { n: '07', group: 'Kuliah & tanya', title: 'Tutor & simulasi syafawi', desc: 'Tutor dari materimu sendiri, dan latihan syafawi dengan suara.', dur: '0:25' },
-  { n: '08', group: 'Library & imtihan', title: 'Maddah & template prompt', desc: 'Kitab utama, AI terbaik, dan template prompt per maddah.', dur: '0:23' },
-  { n: '09', group: 'Library & imtihan', title: 'Bank Soal & Siap Imtihan', desc: 'Soal tahun-tahun sebelumnya dan mode persiapan tahriri & syafawi.', dur: '0:25' },
-  { n: '10', group: 'Library & imtihan', title: 'Kurasah', desc: 'Simpan catatan, beri tag, cari, dan export cadangannya.', dur: '0:21' },
-  { n: '13', group: 'Library & imtihan', title: 'Majelis Waris: belajar mawaris', desc: "Susun ahli waris, isi harta, lihat keping saham, siapa yang terhalang, 'aul, dan mode Tebak dulu.", dur: '1:13' },
+  { n: '17', group: 'Latihan & imtihan', title: 'Arena Imtihan', desc: 'Latihan soal muqarrar yang dikemas seperti game, lengkap dengan arti tiap pilihan.', dur: '0:27' },
+  { n: '09', group: 'Latihan & imtihan', title: 'Bank Soal & Siap Imtihan', desc: 'Soal tahun-tahun sebelumnya dan mode persiapan tahriri & syafawi.', dur: '0:25' },
+  { n: '19', group: 'Latihan & imtihan', title: 'Bank Talkhis', desc: 'Talkhis muqarrar per maddah: intip gratis dulu, beli Rp20rb (member Rp5rb), unduh PDF.', dur: '0:25' },
+  { n: '20', group: 'Lab & alat', title: "Lab Arudh: taqthi' & Tebak Bahr", desc: "Tempel bait berharakat, lihat taqthi' dan bahr-nya, lalu latihan sendiri.", dur: '0:32' },
+  { n: '21', group: 'Lab & alat', title: 'Lab Mantiq: qiyas, murabba\' & kasusmu', desc: 'Natijah qiyas, murabba\' Aristoteles, Nisab Arba\', dan kasus sendiri dibantu AI.', dur: '0:37' },
+  { n: '13', group: 'Lab & alat', title: 'Majelis Waris: belajar mawaris', desc: "Susun ahli waris, isi harta, lihat keping saham, siapa yang terhalang, 'aul, dan mode Tebak dulu.", dur: '1:13' },
+  { n: '08', group: 'Library', title: 'Maddah & template prompt', desc: 'Kitab utama, AI terbaik, dan template prompt per maddah.', dur: '0:23' },
+  { n: '10', group: 'Library', title: 'Kurasah', desc: 'Simpan catatan, beri tag, cari, dan export cadangannya.', dur: '0:21' },
   { n: '11', group: 'Akun', title: 'Kupon Paket Imtihan dari Instagram', desc: 'Follow @talqeeh, unggah screenshot, dapat kode kupon Rp149.000.', dur: '0:30' },
   { n: '12', group: 'Akun', title: 'Ganti ke tema terang', desc: 'Pindah tema gelap atau terang dari Menu.', dur: '0:21' },
 ];
@@ -65,7 +73,7 @@ const Player = ({ index, desk, onClose, onGo }) => {
       <div className="relative w-full flex flex-col items-center" style={{ maxWidth: desk ? 'min(1120px, calc((100dvh - 150px) * 16 / 9))' : 420 }} onClick={e => e.stopPropagation()}>
         <div className="w-full flex items-center justify-between gap-3 mb-2 px-1">
           <div className="min-w-0">
-            <div className="text-[11px] tracking-wider font-semibold" style={{ color: '#86efac' }}>VIDEO {v.n} DARI {VIDEOS.length}</div>
+            <div className="text-[11px] tracking-wider font-semibold" style={{ color: '#86efac' }}>VIDEO {index + 1} DARI {VIDEOS.length}</div>
             <div className="font-semibold text-[15px] truncate" style={{ color: '#fff' }}>{v.title}</div>
           </div>
           <button onClick={onClose} aria-label="Tutup video" className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
@@ -126,7 +134,7 @@ function TutorialPage() {
           <div className="text-[11px] font-semibold tracking-[0.18em] uppercase text-gold-400">Video tutorial</div>
           <h1 className="font-display text-3xl md:text-4xl font-bold text-ink mt-1.5 leading-tight">Cara pakai Talqeeh</h1>
           <p className="text-[15px] text-ink-muted mt-2 max-w-xl leading-relaxed">
-            {VIDEOS.length} video singkat, masing-masing di bawah satu menit. Ketuk video untuk memutarnya.
+            {VIDEOS.filter(v => !(couponPaused && v.n === '11')).length} video singkat dengan tampilan asli dan suara. Baru pertama kali? Mulai dari kelompok <b className="text-ink">Mulai di sini</b>.
           </p>
           <div className="mt-4 inline-flex rounded-xl border border-white/10 p-1 bg-white/[0.03]" role="radiogroup" aria-label="Versi tampilan video">
             {[['mobile', 'smartphone', 'Tampilan HP'], ['desktop', 'monitor', 'Tampilan laptop']].map(([id, , label]) => (
