@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { HeirSprite } from '../components/heir-sprites.jsx';
 
 /* Demo kecil yang bergerak di kartu fitur landing page.
    Hanya berjalan saat terlihat di layar; dengan reduced motion langsung tampil di keadaan akhir. */
@@ -174,7 +175,14 @@ export const PartnerDemo = () => {
   );
 };
 
-/* ── Lab Arudh: bait dipotong jadi tafa'il, lalu bahrnya ketemu ──
+/* ── Visual kartu Lab di landing page ───────────────────────── */
+const PANEL = { background: 'linear-gradient(180deg,#0c1a16,#10261f 60%,#1a2a1c)' };
+const AR = { fontFamily: '"Amiri", "Noto Naskh Arabic", serif' };
+const Panel = ({ innerRef, children }) => (
+  <div ref={innerRef} aria-hidden="true" className="mt-3 rounded-2xl border border-white/10 p-3 sm:p-4 shadow-2xl shadow-black/40 select-none overflow-hidden" style={PANEL}>{children}</div>
+);
+
+/* Lab Arudh: irama bait diputar suku demi suku. Batang tinggi = huruf berharakat (/), titik = sukun (0).
    Data dari Mesin Taqthi' (src/arudh-engine.js) untuk shadr Mu'allaqah Imru'ul Qais, ditulis langsung
    supaya landing page tidak ikut memuat mesinnya. */
 const TAQTHI = [
@@ -183,76 +191,101 @@ const TAQTHI = [
   { k: 'حَبِيبِنْ', r: '11010', w: 'فَعُولُنْ' },
   { k: 'وَمَنْزِلِي', r: '110110', w: 'مَفَاعِلُنْ', zihaf: true },
 ];
-const rumus = r => r.replace(/1/g, '/');
-const AR = { fontFamily: '"Amiri", "Noto Naskh Arabic", serif' };
+const BEATS = TAQTHI.reduce((n, g) => n + g.r.length, 0);
+const MS_ARUDH = [1000, ...Array(BEATS).fill(165), 3200];
 export const ArudhVisual = () => {
-  const [ref, step] = useLoop(TAQTHI.length + 2, [1200, 750, 750, 750, 900, 2800]);
+  const [ref, step] = useLoop(BEATS + 2, MS_ARUDH);
+  const beat = step - 1; // suku yang sedang dibaca
+  let idx = 0;
   return (
-    <Box innerRef={ref} className="mt-2 lg:mt-3">
-      <p dir="rtl" lang="ar" className="text-center text-[17px] lg:text-[22px] text-[#f3ebda] leading-snug" style={AR}>قِفا نَبكِ مِن ذِكرى حَبيبٍ وَمَنزِلِ</p>
-      <div dir="rtl" className="mt-2.5 grid grid-cols-4 gap-1.5">
-        {TAQTHI.map((g, i) => {
-          const on = step > i;
+    <Panel innerRef={ref}>
+      <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-[#b9c7bd]">
+        <span>Imru'ul Qais · Mu'allaqah</span>
+        <span className="inline-flex items-center gap-1.5"><span className={'w-1.5 h-1.5 rounded-full ' + (step > 0 && step <= BEATS ? 'bg-emerald-400 animate-pulse' : 'bg-white/30')}/>{step === 0 ? 'Siap' : step <= BEATS ? 'Membaca irama' : 'Selesai'}</span>
+      </div>
+      <p dir="rtl" lang="ar" className="text-center text-[19px] sm:text-[22px] lg:text-[26px] text-[#f3ebda] leading-snug mt-1.5" style={AR}>قِفا نَبكِ مِن ذِكرى حَبيبٍ وَمَنزِلِ</p>
+      <div dir="rtl" className="mt-3 flex justify-center gap-2.5 sm:gap-4">
+        {TAQTHI.map((g, gi) => {
+          const start = idx; idx += g.r.length;
+          const done = beat >= idx - 1;
+          const warna = g.zihaf ? '#E6C27A' : '#3ecf8e';
           return (
-            <div key={i} className="rounded-lg px-1 py-1.5 text-center lp-fade"
-              style={{ opacity: on ? 1 : 0.18, transform: on ? 'none' : 'translateY(4px)', background: g.zihaf ? 'rgba(201,168,106,0.16)' : (i % 2 ? 'rgba(62,207,142,0.10)' : 'rgba(62,207,142,0.16)') }}>
-              <div lang="ar" className="text-[13px] lg:text-[15px] text-ink leading-tight" style={AR}>{g.k}</div>
-              <div dir="ltr" className="text-[11px] tracking-wider text-ink-soft tabular-nums mt-0.5">{rumus(g.r)}</div>
-              <div lang="ar" className={'text-[12.5px] lg:text-[14px] leading-tight mt-0.5 ' + (g.zihaf ? 'text-gold-200' : 'text-emerald-200')} style={AR}>{g.w}</div>
+            <div key={gi} className="flex flex-col items-center">
+              <div lang="ar" className="text-[11.5px] sm:text-[13px] leading-none mb-1.5 lp-fade" style={{ ...AR, color: done ? '#f3ebda' : 'rgba(243,235,218,0.3)' }}>{g.k}</div>
+              <div className="flex items-end gap-[3px] h-[30px]">
+                {g.r.split('').map((c, ci) => {
+                  const i = start + ci, lit = i <= beat, now = i === beat;
+                  return c === '1'
+                    ? <span key={ci} className="block w-[6px] sm:w-[7px] rounded-full" style={{ height: 26, background: lit ? warna : 'rgba(255,255,255,0.14)', transform: now ? 'scaleY(1.15)' : 'none', transformOrigin: 'bottom', boxShadow: now ? `0 0 10px ${warna}` : 'none', transition: 'background .15s, transform .15s' }}/>
+                    : <span key={ci} className="block w-[8px] h-[8px] sm:w-[9px] sm:h-[9px] rounded-full" style={{ border: `2px solid ${lit ? warna : 'rgba(255,255,255,0.22)'}`, boxShadow: now ? `0 0 10px ${warna}` : 'none', transition: 'border-color .15s' }}/>;
+                })}
+              </div>
+              <div className="w-full mt-1.5 h-[6px] rounded-b-md lp-fade" style={{ borderLeft: `2px solid ${done ? warna : 'transparent'}`, borderRight: `2px solid ${done ? warna : 'transparent'}`, borderBottom: `2px solid ${done ? warna : 'rgba(255,255,255,0.08)'}` }}/>
+              <div lang="ar" className="text-[13px] sm:text-[15px] leading-tight mt-1 lp-fade" style={{ ...AR, color: warna, opacity: done ? 1 : 0, transform: done ? 'none' : 'translateY(4px)' }}>{g.w}</div>
             </div>
           );
         })}
       </div>
-      <div className="mt-2 h-7 flex items-center justify-center gap-2">
-        {step > TAQTHI.length && <>
-          <span key="b" className="lp-pop rounded-full px-3 py-0.5 text-[13px] font-bold" style={{ background: '#C9A86A', color: '#141414' }}><span lang="ar" style={AR}>البحر الطويل</span></span>
-          <span className="lp-pop text-[11px] text-gold-200" style={{ animationDelay: '.15s' }}>'arudh maqbudhah</span>
+      <div className="mt-3 h-9 flex items-center justify-center gap-2.5">
+        {step > BEATS && <>
+          <span className="lp-pop rounded-full px-4 py-1 text-[17px] sm:text-[19px] font-bold" style={{ ...AR, background: '#C9A86A', color: '#141414', boxShadow: '0 0 0 4px rgba(201,168,106,0.18), 0 0 24px rgba(201,168,106,0.35)' }}>البحر الطويل</span>
+          <span className="lp-pop text-[10.5px] sm:text-[11.5px] text-gold-200 leading-tight text-left" style={{ animationDelay: '.15s' }}>'arudh<br/>maqbudhah</span>
         </>}
       </div>
-    </Box>
+    </Panel>
   );
 };
 
-/* ── Lab Mantiq: qiyas syakl pertama sebagai lingkaran ──────── */
-const PREMIS = [
-  { ar: 'كلُّ إنسانٍ حيوانٌ', label: 'Sughra' },
-  { ar: 'وكلُّ حيوانٍ جسمٌ', label: 'Kubra' },
-];
+/* Lab Mantiq: qiyas syakl pertama sebagai tiga lingkaran yang digambar satu per satu.
+   Warna tiap had sama di lingkaran dan di kalimatnya. */
+const C_INSAN = '#f3ebda', C_HAYAWAN = '#6ee7b7', C_JISM = '#E6C27A';
+const W = ({ c, children }) => <span style={{ color: c }}>{children}</span>;
+const MS_MANTIQ = [1500, 1500, 1400, 3000];
 export const MantiqVisual = () => {
-  const [ref, step] = useLoop(4, [1400, 1400, 1300, 2800]);
-  const ring = (on) => ({ opacity: on ? 1 : 0, transform: on ? 'scale(1)' : 'scale(.8)', transformBox: 'fill-box', transformOrigin: 'center', transition: 'opacity .5s ease, transform .6s cubic-bezier(.2,.8,.2,1)' });
+  const [ref, step] = useLoop(4, MS_MANTIQ);
+  const draw = (on, delay = 0) => ({ strokeDasharray: 1, strokeDashoffset: on ? 0 : 1, transition: `stroke-dashoffset 1s cubic-bezier(.4,0,.2,1) ${delay}s` });
+  const fill = (on) => ({ opacity: on ? 1 : 0, transition: 'opacity .7s ease .3s' });
+  const label = { ...AR, paintOrder: 'stroke', stroke: '#0c1a16', strokeWidth: 4 };
+  const glow = step >= 2;
   return (
-    <Box innerRef={ref} className="mt-2 lg:mt-3">
-      <div className="flex items-center gap-3">
-        <svg viewBox="0 0 140 124" className="w-[92px] sm:w-[112px] lg:w-[140px] flex-shrink-0" aria-hidden="true">
-          <g style={ring(step >= 1)}>
-            <circle cx="70" cy="64" r="57" fill="rgba(201,168,106,0.08)" stroke="rgba(201,168,106,0.55)" strokeWidth="1.5"/>
-            <text x="70" y="20" textAnchor="middle" fontSize="12" fill="#e9d5a6" style={AR}>جسم</text>
-          </g>
-          <g style={ring(step >= 0)}>
-            <circle cx="74" cy="72" r="38" fill="rgba(62,207,142,0.10)" stroke="rgba(62,207,142,0.6)" strokeWidth="1.5"/>
-            <text x="74" y="46" textAnchor="middle" fontSize="12" fill="#a7f3d0" style={AR}>حيوان</text>
-          </g>
-          <g>
-            <circle cx="78" cy="82" r="19" fill={step >= 2 ? 'rgba(201,168,106,0.85)' : 'rgba(255,255,255,0.12)'} stroke={step >= 2 ? '#f3dfb0' : 'rgba(255,255,255,0.45)'} strokeWidth="1.5" style={{ transition: 'fill .5s ease, stroke .5s ease' }}/>
-            <text x="78" y="86" textAnchor="middle" fontSize="11.5" fill={step >= 2 ? '#141414' : '#f3ebda'} style={AR}>إنسان</text>
-          </g>
-        </svg>
-        <div dir="rtl" className="flex-1 min-w-0 space-y-1">
-          {PREMIS.map((p, i) => (
-            <div key={i} className="flex items-baseline justify-between gap-2 lp-fade" style={{ opacity: step >= i ? 1 : 0.15 }}>
-              <span lang="ar" className="text-[14px] sm:text-[15px] lg:text-[19px] text-[#f3ebda] leading-snug whitespace-nowrap" style={AR}>{p.ar}</span>
-              <span dir="ltr" className="hidden sm:inline text-[10px] text-ink-soft flex-shrink-0">{p.label}</span>
-            </div>
-          ))}
-          <div className="h-px my-1" style={{ background: 'rgba(var(--fg, 255,255,255),0.18)' }}/>
-          <div className="flex items-baseline justify-between gap-2 lp-fade min-h-[28px]" style={{ opacity: step >= 2 ? 1 : 0 }}>
-            <span lang="ar" className="text-[15px] sm:text-[16px] lg:text-[20px] text-gold-200 font-bold leading-snug whitespace-nowrap" style={AR}>فكلُّ إنسانٍ جسمٌ</span>
-            <span dir="ltr" className="hidden sm:inline text-[10px] text-gold-300 flex-shrink-0">Natijah</span>
+    <Panel innerRef={ref}>
+      <div className="flex items-center gap-2.5 sm:gap-4">
+        <div className="relative w-[112px] sm:w-[170px] lg:w-[210px] flex-shrink-0">
+          <svg viewBox="0 0 200 172" className="w-full h-auto block">
+            <defs>
+              <radialGradient id="lp-jism" cx="50%" cy="45%" r="60%"><stop offset="0" stopColor="#E6C27A" stopOpacity=".16"/><stop offset="1" stopColor="#E6C27A" stopOpacity=".04"/></radialGradient>
+              <radialGradient id="lp-hay" cx="50%" cy="45%" r="60%"><stop offset="0" stopColor="#3ecf8e" stopOpacity=".22"/><stop offset="1" stopColor="#3ecf8e" stopOpacity=".06"/></radialGradient>
+              <radialGradient id="lp-ins" cx="50%" cy="40%" r="65%"><stop offset="0" stopColor="#f6dfa4" stopOpacity=".95"/><stop offset="1" stopColor="#C9A86A" stopOpacity=".75"/></radialGradient>
+            </defs>
+            <circle cx="100" cy="88" r="80" fill="url(#lp-jism)" style={fill(step >= 1)}/>
+            <circle cx="100" cy="88" r="80" fill="none" stroke={C_JISM} strokeWidth="1.6" pathLength="1" style={draw(step >= 1)}/>
+            <text x="100" y="24" textAnchor="middle" fontSize="15" fill={C_JISM} style={{ ...label, ...fill(step >= 1) }}>جسم</text>
+            <circle cx="108" cy="100" r="54" fill="url(#lp-hay)" style={fill(true)}/>
+            <circle cx="108" cy="100" r="54" fill="none" stroke={C_HAYAWAN} strokeWidth="1.6" pathLength="1" style={draw(true)}/>
+            <text x="108" y="60" textAnchor="middle" fontSize="14" fill={C_HAYAWAN} style={label}>حيوان</text>
+            <circle cx="116" cy="114" r="29" fill={glow ? 'url(#lp-ins)' : 'rgba(243,235,218,0.08)'} stroke={glow ? '#f6dfa4' : C_INSAN} strokeWidth="1.6" style={{ transition: 'fill .6s ease, stroke .6s ease', filter: glow ? 'drop-shadow(0 0 8px rgba(230,194,122,.8))' : 'none' }}/>
+            <text x="116" y="156" textAnchor="middle" fontSize="13" fill={glow ? '#f6dfa4' : C_INSAN} style={label}>إنسان</text>
+          </svg>
+          {/* Zaid, satu individu manusia, berdiri di lingkaran إنسان */}
+          <div className="absolute" style={{ left: '58%', top: '66.3%', transform: 'translate(-50%,-56%)' }}><HeirSprite id="fullBrother" size={typeof window !== 'undefined' && window.innerWidth < 640 ? 22 : 34} bob/></div>
+        </div>
+        <div dir="rtl" lang="ar" className="flex-1 min-w-0 text-right whitespace-nowrap" style={AR}>
+          <div className="lp-fade" style={{ opacity: step >= 0 ? 1 : 0.15 }}>
+            <div className="text-[10px] leading-none mb-0.5 text-[#b9c7bd] font-sans" dir="ltr" style={{ textAlign: 'right' }}>Sughra</div>
+            <div className="text-[16px] sm:text-[18px] lg:text-[22px] leading-[1.7] text-[#f3ebda]">كلُّ <W c={C_INSAN}>إنسانٍ</W> <W c={C_HAYAWAN}>حيوانٌ</W></div>
           </div>
-          <div dir="ltr" className="text-[10.5px] text-emerald-200 text-right h-4">{step >= 3 && <span className="lp-pop inline-block">Syakl pertama · muntij ✓</span>}</div>
+          <div className="lp-fade mt-1.5" style={{ opacity: step >= 1 ? 1 : 0.15 }}>
+            <div className="text-[10px] leading-none mb-0.5 text-[#b9c7bd] font-sans" dir="ltr" style={{ textAlign: 'right' }}>Kubra</div>
+            <div className="text-[16px] sm:text-[18px] lg:text-[22px] leading-[1.7] text-[#f3ebda]">وكلُّ <W c={C_HAYAWAN}>حيوانٍ</W> <W c={C_JISM}>جسمٌ</W></div>
+          </div>
+          <div className="h-[2px] my-2 rounded-full lp-bar" style={{ background: 'rgba(230,194,122,0.6)', transformOrigin: 'right center', transform: `scaleX(${step >= 2 ? 1 : 0})` }}/>
+          <div className="lp-fade" style={{ opacity: step >= 2 ? 1 : 0, transform: step >= 2 ? 'none' : 'translateY(6px)' }}>
+            <div className="text-[10px] leading-none mb-0.5 text-gold-300 font-sans" dir="ltr" style={{ textAlign: 'right' }}>Natijah</div>
+            <div className="text-[17px] sm:text-[20px] lg:text-[25px] leading-[1.7] font-bold text-gold-200">فكلُّ <W c="#f6dfa4">إنسانٍ</W> <W c={C_JISM}>جسمٌ</W></div>
+          </div>
+          <div dir="ltr" className="h-5 mt-1 text-right font-sans">{step >= 3 && <span className="lp-pop inline-block rounded-full px-2 py-0.5 text-[10.5px] text-emerald-200" style={{ background: 'rgba(62,207,142,0.14)' }}>Syakl pertama · muntij ✓</span>}</div>
         </div>
       </div>
-    </Box>
+    </Panel>
   );
 };
