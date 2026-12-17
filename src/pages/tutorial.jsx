@@ -32,6 +32,23 @@ const VIDEOS = [
   { n: '12', group: 'Akun', title: 'Ganti ke tema terang', desc: 'Pindah tema gelap atau terang dari Menu.', dur: '0:21' },
 ];
 const GROUPS = ['Semua', ...new Set(VIDEOS.map(v => v.group))];
+/* "Butuh apa?": kebutuhan yang paling sering ditanyakan, langsung ke video yang menjawabnya. */
+const NEEDS = [
+  { q: 'Baru pertama kali, mau coba dulu', n: '14' },
+  { q: 'Cara bayar & beli token', n: '15' },
+  { q: 'Punya diktat PDF atau foto kitab', n: '01' },
+  { q: 'Nggak paham teks Arabnya', n: '03' },
+  { q: 'Butuh ringkasan & talkhis bab', n: '02' },
+  { q: 'Mau hafalan dengan flashcard & kuis', n: '04' },
+  { q: 'Duktur ngomongnya kecepetan', n: '05' },
+  { q: 'Latihan soal sebelum imtihan', n: '17' },
+  { q: 'Takut ujian syafawi', n: '07' },
+  { q: 'Mau beli talkhis jadi', n: '19' },
+  { q: 'Bingung qiyas & mantiq', n: '21' },
+  { q: "Susah taqthi' bait arudh", n: '20' },
+  { q: 'Hitung mawaris', n: '13' },
+  { q: 'Baca hasil AI lebih nyaman', n: '22' },
+];
 const src = (n, ext, desk) => `/videos/tutorial/${desk ? 'desktop/' : ''}${n}.${ext}`;
 
 /* Versi video: laptop untuk layar lebar, HP untuk layar sempit. Pilihan manual disimpan per perangkat. */
@@ -119,6 +136,7 @@ const VideoCard = ({ v, desk, onPlay }) => (
 function TutorialPage() {
   const [group, setGroup] = useState('Semua');
   const [playing, setPlaying] = useState(null);
+  const [allNeeds, setAllNeeds] = useState(false);
   const [variant, chooseVariant] = useVariant();
   const desk = variant === 'desktop';
   // Video kupon Instagram disembunyikan selama Promo Akhir Tahun (klaim kuponnya dijeda).
@@ -149,6 +167,27 @@ function TutorialPage() {
           </div>
         </header>
 
+        <section className="mb-7" aria-labelledby="tut-needs">
+          <h2 id="tut-needs" className="text-base font-semibold text-ink">Butuh bantuan apa?</h2>
+          <p className="text-xs text-ink-muted mt-0.5 mb-3">Pilih yang paling mirip dengan kebutuhanmu, videonya langsung diputar.</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {NEEDS.map(x => all.find(v => v.n === x.n)).map((v, i) => v && (
+              <button key={NEEDS[i].q} onClick={() => play(v)} data-tut-need={v.n}
+                className={`${i >= 6 && !allNeeds ? 'hidden sm:flex' : 'flex'} group items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] hover:border-emerald-500/40 hover:bg-emerald-500/[0.06] px-3.5 py-3 text-left transition-colors`}>
+                <span className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center" style={{ background: 'rgba(62,207,142,0.15)' }}>
+                  <Icon name="play" className="w-3.5 h-3.5" style={{ stroke: '#3ecf8e', fill: '#3ecf8e' }}/>
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-ink leading-snug">{NEEDS[i].q}</span>
+                  <span className="block text-[11px] text-ink-muted truncate mt-0.5">{v.title} · {v.dur}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+          {!allNeeds && <button onClick={() => setAllNeeds(true)} className="sm:hidden mt-2 w-full rounded-xl border border-white/10 py-2.5 text-sm text-emerald-300" data-tut-needs-more>Lihat kebutuhan lain ({NEEDS.length - 6})</button>}
+        </section>
+
+        <h2 className="text-base font-semibold text-ink mb-3">Semua video</h2>
         <div className="flex gap-2 overflow-x-auto pb-1 mb-5 -mx-1 px-1" style={{ scrollbarWidth: 'none' }} role="tablist" aria-label="Kelompok video">
           {GROUPS.map(g => (
             <button key={g} role="tab" aria-selected={group === g} onClick={() => setGroup(g)}
