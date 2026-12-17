@@ -9,6 +9,7 @@ import React, { useState, useEffect } from 'react';
 
 const VIDEOS = [
   { n: '14', group: 'Mulai di sini', title: 'Coba Talqeeh 1 menit, gratis', desc: 'Masuk dengan Google, baca matan contoh, lihat ringkasannya, lalu uji dirimu.', dur: '0:32' },
+  { n: '23', group: 'Mulai di sini', title: 'Persiapan imtihan dari nol', desc: 'Enam langkah: masukkan muqarrar, pahami, hafalkan tiap hari, latihan seperti ujian, syafawi, dan Bank Talkhis.', dur: '0:42' },
   { n: '15', group: 'Mulai di sini', title: 'Cara berlangganan & token', desc: 'Pilih Paket Imtihan atau Muraja\'ah, bayar lewat Mayar, dan isi ulang token kalau habis.', dur: '0:35' },
   { n: '16', group: 'Mulai di sini', title: 'Maksimalkan: sesi harian di Beranda', desc: 'Tiga langkah belajar tiap hari dari materimu sendiri, dengan metode yang sudah diteliti.', dur: '0:30' },
   { n: '01', group: 'AI Partner', title: 'Upload materi ke AI Partner', desc: "Masukkan diktat, PDF, atau foto kitab, lalu pelajari lewat Pahami, Hafalkan, Uji Diri, dan Tanya.", dur: '0:34' },
@@ -40,9 +41,18 @@ const KEYS = {
   '07': 'tutor syafawi lisan ujian', '08': 'maddah prompt library kitab', '09': 'bank soal imtihan tahun lalu siap', '10': 'kurasah catatan simpan tag',
   '11': 'kupon instagram diskon promo', '12': 'tema terang gelap mode', '13': 'mawaris waris faraidh warisan', '14': 'coba gratis mulai pertama',
   '15': 'bayar langganan token paket harga mayar beli', '16': 'beranda sesi harian rutin', '17': 'arena latihan soal game', '18': 'benar salah soal tashwib',
-  '19': 'talkhis beli bank pdf', '20': 'arudh taqthi bahr syair bait wazan', '21': 'mantiq qiyas murabba nisab natijah', '22': 'kanvas baca catatan stabilo pdf dokumen',
+  '19': 'talkhis beli bank pdf', '20': 'arudh taqthi bahr syair bait wazan', '21': 'mantiq qiyas murabba nisab natijah', '22': 'kanvas baca catatan stabilo pdf dokumen', '23': 'persiapan imtihan ujian dari nol mulai belajar urutan langkah cara pakai benar',
 };
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ'’`]/g, '').replace(/\s+/g, ' ').trim();
+/* Panduan "Persiapan imtihan dari nol": urutan langkah, tiap langkah menautkan ke videonya. */
+const PLAN = [
+  { t: 'Masukkan muqarrar per maddah', d: 'Unggah PDF atau foto diktat ke AI Partner. Satu materi untuk satu maddah atau satu bab.', v: ['01'] },
+  { t: 'Pahami isinya', d: 'Buat talkhis atau baca ringkasannya, buka di Kanvas, dan blok kalimat Arab yang susah untuk terjemah & i\'rab.', v: ['02', '22', '03'] },
+  { t: 'Hafalkan sedikit tiap hari', d: 'Ikuti Sesi hari ini di Beranda, sekitar 15 menit: flashcard, mufradat, dan kuis dari materimu sendiri.', v: ['16', '04'] },
+  { t: 'Latihan seperti ujian', d: 'Soal Benar/Salah ala Azhar, tahriri yang dinilai AI, soal tahun lalu di Bank Soal, dan Arena Imtihan.', v: ['18', '09', '17'] },
+  { t: 'Siapkan syafawi', d: 'Kalau maddahnya ada ujian lisan, latihan menjawab dengan suara bersama tutor.', v: ['07'] },
+  { t: 'Waktu mepet?', d: 'Cek Bank Talkhis. Kalau talkhis maddahmu sudah ada, bisa dibaca sebagian dulu gratis sebelum beli.', v: ['19'] },
+];
 const NEEDS = [
   { q: 'Baru pertama kali, mau coba dulu', n: '14' },
   { q: 'Cara bayar & beli token', n: '15' },
@@ -148,6 +158,7 @@ function TutorialPage() {
   const [playing, setPlaying] = useState(null);
   const [allNeeds, setAllNeeds] = useState(false);
   const [q, setQ] = useState('');
+  const [planOpen, setPlanOpen] = useState(false);
   const [variant, chooseVariant] = useVariant();
   const desk = variant === 'desktop';
   // Video kupon Instagram disembunyikan selama Promo Akhir Tahun (klaim kuponnya dijeda).
@@ -155,9 +166,10 @@ function TutorialPage() {
   // Daftar yang benar-benar tampil: dipakai untuk jumlah video, penghitung di pemutar, dan tombol berikutnya.
   const all = VIDEOS.filter(v => !(couponPaused && v.n === '11'));
   const words = norm(q).split(' ').filter(Boolean);
-  const hay = (v) => norm(`${v.title} ${v.desc} ${v.group} ${KEYS[v.n] || ''} ${NEEDS.filter(x => x.n === v.n).map(x => x.q).join(' ')}`);
+  const hay = (v) => norm(`${v.title} ${v.desc} ${v.group} ${KEYS[v.n] || ''} ${NEEDS.filter(x => x.n === v.n).map(x => x.q).join(' ')} ${PLAN.some(s => s.v.includes(v.n)) ? 'persiapan imtihan dari nol' : ''}`);
   const shown = words.length
     ? all.filter(v => { const h = hay(v); return words.every(w => h.includes(w)); })
+        .sort((a, b) => Number(!words.every(w => norm(a.title).includes(w))) - Number(!words.every(w => norm(b.title).includes(w))))
     : all.filter(v => group === 'Semua' || v.group === group);
   const play = (v) => { setPlaying(all.indexOf(v)); window.logFunnel?.('tutorial_video', `${desk ? 'd' : 'm'}${v.n}`); };
   const settings = useAppSettings() || {};
@@ -185,6 +197,47 @@ function TutorialPage() {
         <section className="mb-7" aria-labelledby="tut-needs">
           <h2 id="tut-needs" className="text-base font-semibold text-ink">Butuh bantuan apa?</h2>
           <p className="text-xs text-ink-muted mt-0.5 mb-3">Pilih yang paling mirip dengan kebutuhanmu, videonya langsung diputar.</p>
+          <div className="mb-2 rounded-2xl border border-gold-400/30 bg-gold-400/[0.06]" data-tut-plan>
+            <button onClick={() => setPlanOpen(o => !o)} aria-expanded={planOpen} className="w-full flex items-center gap-3 px-4 py-3.5 text-left">
+              <span className="w-9 h-9 rounded-full flex-shrink-0 flex items-center justify-center" style={{ background: 'rgba(227,200,141,0.16)' }}>
+                <Icon name="target" className="w-4 h-4" style={{ stroke: '#e3c88d' }}/>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold text-ink leading-snug">Persiapan imtihan dari nol</span>
+                <span className="block text-xs text-ink-muted mt-0.5">6 langkah berurutan. Tonton videonya, atau ketuk untuk melihat langkah dan video tiap langkah.</span>
+              </span>
+              <Icon name={planOpen ? 'chevronUp' : 'chevronDown'} className="w-4 h-4 text-ink-muted flex-shrink-0"/>
+            </button>
+            {all.some(v => v.n === '23') && (
+              <div className="px-4 -mt-1 pb-3.5">
+                <button onClick={() => play(all.find(v => v.n === '23'))} data-tut-plan-play
+                  className="inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold" style={{ background: '#e3c88d', color: '#1a1408' }}>
+                  <Icon name="play" className="w-3.5 h-3.5" style={{ stroke: '#1a1408', fill: '#1a1408' }}/>Tonton videonya · 0:42
+                </button>
+              </div>
+            )}
+            {planOpen && (
+              <ol className="px-4 pb-4 space-y-3">
+                {PLAN.map((s, i) => (
+                  <li key={s.t} className="flex gap-3">
+                    <span className="w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center text-xs font-bold mt-0.5" style={{ background: '#e3c88d', color: '#1a1408' }}>{i + 1}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-semibold text-ink">{s.t}</div>
+                      <div className="text-xs text-ink-muted leading-relaxed mt-0.5">{s.d}</div>
+                      <div className="flex flex-wrap gap-1.5 mt-2">
+                        {s.v.map(n => all.find(v => v.n === n)).filter(Boolean).map(v => (
+                          <button key={v.n} onClick={() => play(v)} data-tut-plan-video={v.n}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] hover:border-emerald-500/40 px-2.5 py-1.5 text-[12px] text-ink">
+                            <Icon name="play" className="w-3 h-3" style={{ stroke: '#3ecf8e', fill: '#3ecf8e' }}/>{v.title}<span className="text-ink-soft">· {v.dur}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             {NEEDS.map(x => all.find(v => v.n === x.n)).map((v, i) => v && (
               <button key={NEEDS[i].q} onClick={() => play(v)} data-tut-need={v.n}
