@@ -166,7 +166,12 @@ const toRects = (rows, colors) => {
 
 /* size: tinggi dalam px untuk karakter dewasa. */
 export function HeirSprite({ id, size = 64, dim = false, bob = false }) {
-  const look = LOOKS[id] || LOOKS.fullBrother;
+  return <PixelSprite look={LOOKS[id] || LOOKS.fullBrother} size={size} dim={dim} bob={bob}/>;
+}
+
+/* Karakter pixel dari rupa bebas ({ c, hat, face, beard, long, woman, veil, cane, scale }), dipakai juga oleh
+   Majelis para ulama di halaman Muqaranah. */
+export function PixelSprite({ look, size = 64, dim = false, bob = false }) {
   const veil = look.veil ? { v: look.veil, V: tone(look.veil, -0.28) } : {};
   const colors = {
     o: '#14110f', s: '#e3ad7c', S: '#c58d5f', e: '#1b1512', m: '#8a4b3a',

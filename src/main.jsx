@@ -88,6 +88,7 @@ import './pages/admin-ai-usage.jsx';
 import './pages/admin-reports.jsx';
 import './pages/admin-prompt-quality.jsx';
 import './pages/muqaranah.jsx';
+import './components/majelis-muqaranah.jsx';
 import './pages/muqaranah-ai.jsx';
 import './pages/muqaranah-detail.jsx';
 import './pages/muqaranah-form.jsx';

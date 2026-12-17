@@ -2,6 +2,15 @@
 import { addDict } from '../i18n.js';
 
 addDict('ms', {
+  "Para ulama bergiliran menyampaikan qaulnya.": "Para ulama bergilir menyampaikan qaul mereka.",
+  "Ketuk ulama lain untuk membandingkan.": "Ketik ulama lain untuk membandingkan.",
+  "Putar lagi": "Main semula",
+  "Wajh istidlal": "Wajh istidlal",
+  "Rujukan:": "Rujukan:",
+  "Majelis para ulama": "Majlis para ulama",
+  "Ketuk seorang ulama untuk melihat qaul, dalil, dan wajh istidlal-nya.": "Ketik seorang ulama untuk melihat qaul, dalil, dan wajh istidlalnya.",
+  "Sembunyikan perbandingan berdampingan": "Sembunyikan perbandingan sebelah-menyebelah",
+  "Lihat semua qaul berdampingan": "Lihat semua qaul sebelah-menyebelah",
   "Jelaskan sebab khilafnya": "Terangkan sebab khilafnya",
   "Mawdhi' al-khilaf, sabab, dan thamarat-nya": "Mawdhi' al-khilaf, sabab, dan thamaratnya",
   "Latihan 3 soal": "Latihan 3 soalan",
@@ -81,6 +90,15 @@ addDict('ms', {
 });
 
 addDict('en', {
+  "Para ulama bergiliran menyampaikan qaulnya.": "The scholars take turns stating their view.",
+  "Ketuk ulama lain untuk membandingkan.": "Tap another scholar to compare.",
+  "Putar lagi": "Play again",
+  "Wajh istidlal": "Line of reasoning (wajh istidlal)",
+  "Rujukan:": "Reference:",
+  "Majelis para ulama": "The scholars' majlis",
+  "Ketuk seorang ulama untuk melihat qaul, dalil, dan wajh istidlal-nya.": "Tap a scholar to see their view, evidence, and line of reasoning.",
+  "Sembunyikan perbandingan berdampingan": "Hide side-by-side comparison",
+  "Lihat semua qaul berdampingan": "See all views side by side",
   "Jelaskan sebab khilafnya": "Explain why they differ",
   "Mawdhi' al-khilaf, sabab, dan thamarat-nya": "Mawdhi' al-khilaf, its cause and consequences",
   "Latihan 3 soal": "3-question practice",

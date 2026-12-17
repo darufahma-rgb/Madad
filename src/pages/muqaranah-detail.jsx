@@ -98,6 +98,8 @@ const MuqaranahDetailPage = () => {
     else if (!profile?.onboarded) navigate("/onboarding");
   }, [session, profile]);
 
+  const [semuaQaul, setSemuaQaul] = useState(false);
+
   if (!session || !profile?.onboarded) return null;
 
   // Resolve entry
@@ -229,6 +231,17 @@ Tolong bantu aku merenungkan mas'alah ini dengan adab thalib:
       {/* Views */}
       <section className="pb-12">
         <div className="container-x">
+          {window.MajelisMuqaranah && entry.views.length >= 2 && (
+            <div className="mb-6" id="majelis-ulama">
+              <h2 className="font-display text-2xl font-semibold text-ink">{t("Majelis para ulama")}</h2>
+              <p className="text-sm text-ink-muted mt-1 mb-4">{t("Ketuk seorang ulama untuk melihat qaul, dalil, dan wajh istidlal-nya.")}</p>
+              <window.MajelisMuqaranah entry={entry}/>
+              <button onClick={() => setSemuaQaul(s => !s)} className="mt-4 text-sm text-gold-300 hover:text-gold-200 font-medium" aria-expanded={semuaQaul} data-majelis-semua>
+                {semuaQaul ? t("Sembunyikan perbandingan berdampingan") : t("Lihat semua qaul berdampingan")}
+              </button>
+            </div>
+          )}
+          <div className={window.MajelisMuqaranah && entry.views.length >= 2 && !semuaQaul ? "hidden" : ""}>
           {/* Desktop grid */}
           <div className="hidden md:block">
             <Reveal stagger className={`grid gap-5 ${views2col ? "grid-cols-2" : views4col ? "grid-cols-2" : "grid-cols-2"}`}>
@@ -243,6 +256,7 @@ Tolong bantu aku merenungkan mas'alah ini dengan adab thalib:
             {entry.views.map((v, i) => (
               <ViewColumn key={i} view={v} isMobile={true}/>
             ))}
+          </div>
           </div>
 
           {/* Rangkuman Mudah */}
