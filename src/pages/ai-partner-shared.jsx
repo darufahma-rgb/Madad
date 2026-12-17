@@ -24,6 +24,9 @@ const learnerPayload = (profile = window.getProfile?.()) => {
     madzhab: profile.madzhab || null,
     school: profile.school || 'azhar',
     country: profile.country || null,
+    studyCountry: window.STUDY_COUNTRIES?.find(c => c.id === profile.studyCountry)?.label || null,
+    pesantrenLevel: profile.pesantrenLevel || null,
+    activity: profile.activity || null,
     cognitive: profile.cognitive?.scores || null,
   };
 };

@@ -140,6 +140,29 @@ const COUNTRIES = [
   { id: "SG", label: "Singapura", code: "SG" }, { id: "TH", label: "Thailand", code: "TH" }, { id: "PH", label: "Filipina", code: "PH" },
   { id: "other", label: "Negara lain", icon: "compass" },
 ];
+// Satu pertanyaan lanjutan untuk pelajar non-Azhar (onboarding tetap pendek: mereka melewati pertanyaan khusus Azhar).
+const STUDY_COUNTRIES = [
+  { id: "SA", label: "Arab Saudi", code: "SA" }, { id: "YE", label: "Yaman", code: "YE" }, { id: "SD", label: "Sudan", code: "SD" },
+  { id: "MA", label: "Maroko", code: "MA" }, { id: "TR", label: "Turki", code: "TR" }, { id: "JO", label: "Yordania", code: "JO" },
+  { id: "KW", label: "Kuwait", code: "KW" }, { id: "QA", label: "Qatar", code: "QA" }, { id: "AE", label: "Uni Emirat Arab", code: "AE" },
+  { id: "LY", label: "Libya", code: "LY" }, { id: "TN", label: "Tunisia", code: "TN" }, { id: "PK", label: "Pakistan", code: "PK" },
+  { id: "MY", label: "Malaysia", code: "MY" }, { id: "other", label: "Negara lain", icon: "compass" },
+];
+const PESANTREN_LEVELS = [
+  { id: "wustha",    label: "Tingkat menengah",     desc: "MTs, Wustha, atau setingkat SMP", icon: "book" },
+  { id: "ulya",      label: "Tingkat atas",         desc: "MA, Ulya, Aliyah, atau setingkat SMA", icon: "bookOpen" },
+  { id: "mahad_aly", label: "Ma'had Aly / takhassus", desc: "Setingkat kuliah di pesantren", icon: "crown" },
+  { id: "tahfizh",   label: "Program tahfizh",      desc: "Fokus menghafal Al-Qur'an", icon: "mic" },
+  { id: "ustadz",    label: "Ustadz / pengajar",    desc: "Mengajar di pesantren atau madrasah", icon: "users" },
+];
+const ACTIVITIES = [
+  { id: "alumni",     label: "Alumni pesantren / kampus Islam", desc: "Sudah lulus, tetap mau belajar", icon: "star" },
+  { id: "ustadz",     label: "Ustadz / pengajar",              desc: "Mengajar ngaji, kajian, atau sekolah", icon: "users" },
+  { id: "pekerja",    label: "Bekerja",                         desc: "Belajar di sela pekerjaan", icon: "clipboard" },
+  { id: "pelajar_umum", label: "Pelajar sekolah / kampus umum", desc: "SMA, SMK, atau kampus non-agama", icon: "bookOpen" },
+  { id: "irt",        label: "Ibu rumah tangga",                desc: "Belajar dari rumah", icon: "home" },
+  { id: "lainnya",    label: "Lainnya",                         desc: "Belum ada di daftar", icon: "user" },
+];
 const isAzharStudent = (d) => !d?.school || d.school === "azhar";
 
 const FIRST_RUN_SKIP = ["intro", "struggle", "mahad_struggle", "learningStyle", "examWindow"];
@@ -160,6 +183,7 @@ const OnboardingPage = ({ overlay = false }) => {
       mahad_struggle: [],
       arabicLevel: null, studyGoal: null, examWindow: null, madzhab: null,
       school: null, country: null,
+      studyCountry: null, pesantrenLevel: null, activity: null,
     };
     if (profile?.onboarded) {
       return {
@@ -179,6 +203,9 @@ const OnboardingPage = ({ overlay = false }) => {
         madzhab: profile.madzhab ?? null,
         school: profile.school ?? "azhar",
         country: profile.country ?? null,
+        studyCountry: profile.studyCountry ?? null,
+        pesantrenLevel: profile.pesantrenLevel ?? null,
+        activity: profile.activity ?? null,
       };
     }
     return base;
@@ -205,6 +232,33 @@ const OnboardingPage = ({ overlay = false }) => {
       title: "Kamu berasal dari negara mana?",
       hint: "Membantu kami menyiapkan Talqeeh untuk pelajar di negaramu",
       options: COUNTRIES,
+      multi: false,
+      iconType: "lucide",
+    },
+    {
+      key: "studyCountry",
+      conditional: (d) => d.school === "kampus_luar",
+      title: "Kuliah di negara mana?",
+      hint: "Negara tempat kampusmu sekarang",
+      options: STUDY_COUNTRIES,
+      multi: false,
+      iconType: "lucide",
+    },
+    {
+      key: "pesantrenLevel",
+      conditional: (d) => d.school === "pesantren",
+      title: "Jenjangmu di pesantren?",
+      hint: "Supaya kedalaman materi dari AI pas",
+      options: PESANTREN_LEVELS,
+      multi: false,
+      iconType: "lucide",
+    },
+    {
+      key: "activity",
+      conditional: (d) => d.school === "umum",
+      title: "Kegiatanmu sekarang?",
+      hint: "Supaya contoh dan penjelasan AI sesuai keseharianmu",
+      options: ACTIVITIES,
       multi: false,
       iconType: "lucide",
     },
@@ -439,8 +493,9 @@ const OnboardingPage = ({ overlay = false }) => {
       }));
     } else if (cur.key === "school") {
       setMahadJenjang(null);
-      setData(d => (id === "azhar" ? { ...d, school: id }
-        : { ...d, school: id, level: null, gender: null, faculty: null, major: null, dlMustawa: null, s2Maddah: null, mahad_struggle: [] }));
+      const reset = { studyCountry: null, pesantrenLevel: null, activity: null };
+      setData(d => (id === "azhar" ? { ...d, ...reset, school: id }
+        : { ...d, ...reset, school: id, level: null, gender: null, faculty: null, major: null, dlMustawa: null, s2Maddah: null, mahad_struggle: [] }));
     } else if (cur.key === "gender") {
       setData(d => ({ ...d, gender: id, faculty: null, major: null }));
     } else if (cur.key === "faculty") {
@@ -811,4 +866,4 @@ window.OnboardingPage = OnboardingPage;
 window.UpgradeOfferModal = UpgradeOfferModal;
 window.readUpgradeOffer = readUpgradeOffer;
 
-Object.assign(window, { SCHOOLS, COUNTRIES });
+Object.assign(window, { SCHOOLS, COUNTRIES, STUDY_COUNTRIES, PESANTREN_LEVELS, ACTIVITIES });

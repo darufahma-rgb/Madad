@@ -147,6 +147,24 @@ export const learnerContext = (learner, { material = true } = {}) => {
     umum: 'Pelajar ini belajar mandiri/umum, bukan mahasiswa Al-Azhar. Jelaskan dengan bahasa yang ramah pemula dan hindari istilah khas kampus Azhar.',
   };
   if (SCHOOL_NOTE[learner.school]) lines.push(SCHOOL_NOTE[learner.school]);
+  const negaraKampus = clip(learner.studyCountry, 40);
+  if (learner.school === 'kampus_luar' && negaraKampus && negaraKampus !== 'Negara lain') lines.push(`Kampusnya di ${negaraKampus}.`);
+  const PESANTREN_NOTE = {
+    wustha: 'Jenjang pesantren: tingkat menengah (setingkat SMP). Jelaskan sederhana, banyak contoh, istilah Arab selalu diterjemahkan.',
+    ulya: 'Jenjang pesantren: tingkat atas (setingkat SMA).',
+    mahad_aly: "Jenjang pesantren: Ma'had Aly/takhassus (setingkat kuliah); boleh mendalam dan merujuk kitab.",
+    tahfizh: "Santri program tahfizh: kaitkan dengan ayat dan bantu hafalan.",
+    ustadz: 'Pengguna ini ustadz/pengajar pesantren: sertakan cara menjelaskan materi ke santri bila relevan.',
+  };
+  if (learner.school === 'pesantren' && PESANTREN_NOTE[learner.pesantrenLevel]) lines.push(PESANTREN_NOTE[learner.pesantrenLevel]);
+  const ACTIVITY_NOTE = {
+    alumni: 'Pengguna ini alumni pesantren/kampus Islam yang ingin terus belajar.',
+    ustadz: 'Pengguna ini ustadz/pengajar: sertakan cara menjelaskan materi ke murid bila relevan.',
+    pekerja: 'Pengguna ini bekerja: sajikan ringkas dan bisa dicicil dalam waktu singkat.',
+    pelajar_umum: 'Pengguna ini pelajar sekolah/kampus umum: anggap pemula dalam ilmu syar\'i dan bahasa Arab.',
+    irt: 'Pengguna ini ibu rumah tangga yang belajar dari rumah: ramah pemula, contoh dari keseharian.',
+  };
+  if (learner.school === 'umum' && ACTIVITY_NOTE[learner.activity]) lines.push(ACTIVITY_NOTE[learner.activity]);
   if (jenjang) lines.push(`Jenjang: ${jenjang}. Sesuaikan kedalaman dan istilah dengan jenjang ini.`);
   const styles = (Array.isArray(learner.styles) ? learner.styles : []).filter(s => STYLE_RULES[s]).slice(0, 6);
   if (styles.length) lines.push('Gaya belajar:\n' + styles.map(s => `  - ${STYLE_RULES[s]}`).join('\n'));

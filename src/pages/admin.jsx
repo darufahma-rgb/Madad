@@ -3031,6 +3031,12 @@ const AdminOnboarding = () => {
   const countryLabels = { ...Object.fromEntries((window.COUNTRIES || []).map(x => [x.id, x.label])), _none: 'Belum diisi (pengguna lama)' };
   const schoolItems  = toItems(toCount(withDefault('school'), 'school'), schoolLabels);
   const countryItems = toItems(toCount(withDefault('country'), 'country'), countryLabels);
+  // Pertanyaan lanjutan per tempat belajar: hanya dihitung dari yang memilih tempat belajar itu.
+  const labelsOf = (arr) => ({ ...Object.fromEntries((arr || []).map(x => [x.id, x.label])), _none: 'Belum diisi' });
+  const subItems = (school, key, arr) => toItems(toCount(profiles.filter(p => p.school === school).map(p => ({ [key]: p[key] || '_none' })), key), labelsOf(arr));
+  const studyCountryItems = subItems('kampus_luar', 'studyCountry', window.STUDY_COUNTRIES);
+  const pesantrenItems    = subItems('pesantren', 'pesantrenLevel', window.PESANTREN_LEVELS);
+  const activityItems     = subItems('umum', 'activity', window.ACTIVITIES);
 
   if (loading) return (
     <div>
@@ -3061,6 +3067,13 @@ const AdminOnboarding = () => {
         {schoolItems.length > 0 && <AggCard title="Tempat belajar" items={schoolItems}/>}
         {countryItems.length > 0 && <AggCard title="Negara asal" items={countryItems}/>}
       </div>
+      {(studyCountryItems.length + pesantrenItems.length + activityItems.length) > 0 && (
+        <div className="grid lg:grid-cols-3 gap-5 mb-5" data-onb-non-azhar>
+          {studyCountryItems.length > 0 && <AggCard title="Kampus luar negeri: negaranya" items={studyCountryItems}/>}
+          {pesantrenItems.length > 0 && <AggCard title="Pesantren: jenjangnya" items={pesantrenItems}/>}
+          {activityItems.length > 0 && <AggCard title="Belajar mandiri: kegiatannya" items={activityItems}/>}
+        </div>
+      )}
       <div className="grid lg:grid-cols-2 gap-5 mb-5">
         {facultyItems.length > 0 && <AggCard title="Fakultas" items={facultyItems}/>}
         {levelItems.length > 0 && <AggCard title="Tingkat" items={levelItems}/>}
