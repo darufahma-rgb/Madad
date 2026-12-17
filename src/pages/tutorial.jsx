@@ -16,6 +16,7 @@ const VIDEOS = [
   { n: '03', group: 'AI Partner', title: "Terjemah & i'rab kalimat", desc: "Blok kalimat Arab, dapat terjemah harfiyah, terjemah bebas, dan i'rab per kata.", dur: '0:23' },
   { n: '04', group: 'AI Partner', title: 'Ringkasan, flashcard & kuis', desc: 'Ringkasan, peta konsep, flashcard, mufradat, kuis, dan tahriri yang dinilai AI.', dur: '0:25' },
   { n: '18', group: 'AI Partner', title: 'Soal Benar/Salah ala imtihan Azhar', desc: 'Tentukan benar atau salah, betulkan yang salah, lalu cocokkan dengan tashwib.', dur: '0:30' },
+  { n: '22', group: 'AI Partner', title: 'Kanvas: baca hasil AI seperti dokumen', desc: 'Daftar isi, tandai dipahami, warna stabilo, catatan per bagian, i\'rab dari teks yang diblok, lalu unduh PDF.', dur: '0:39' },
   { n: '05', group: 'Kuliah & tanya', title: 'Live Caption kuliah duktur', desc: 'Ucapan duktur jadi teks Arab plus terjemah, tandai bagian penting, buat talkhisan.', dur: '0:29' },
   { n: '06', group: 'Kuliah & tanya', title: 'Tanya AI', desc: 'Tanya langsung di Talqeeh, jawaban sesuai muqarrar, simpan ke Kurasah.', dur: '0:23' },
   { n: '07', group: 'Kuliah & tanya', title: 'Tutor & simulasi syafawi', desc: 'Tutor dari materimu sendiri, dan latihan syafawi dengan suara.', dur: '0:25' },
