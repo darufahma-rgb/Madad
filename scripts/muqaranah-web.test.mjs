@@ -1,4 +1,4 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { situsDiizinkan, kutipanAda, teksHtml, ambilHalaman } from '../api/_lib/ai-partner/muqaranah-web.js';
 import { opinionsForKasus } from '../api/_lib/ai-partner/muqaranah-kasus.js';
@@ -59,4 +59,23 @@ test('muqaranah-ai: tanya kasus ditolak untuk akun tanpa Paket Imtihan, tanpa me
   assert.equal(res.code, 403);
   assert.equal(res.body.imtihanOnly, true);
   assert.equal(kuota, 0);
+});
+
+test('muqaranah-web: kutipan yang sedikit berbeda tetap ketemu, yang ditampilkan teks asli halaman', async () => {
+  const { cariKutipan } = await import('../api/_lib/ai-partner/muqaranah-web.js');
+  const { menyebutMadzhab } = await import('../api/_lib/ai-partner/muqaranah-kasus.js');
+  const halaman = 'باب الانتصار. وقال الشافعي رحمه الله: ومن لطمه رجل فله أن يقتص منه بمثلها إذا أمكن المماثلة، وليس له أن يزيد عليه. ثم قال غيره كلاما آخر.';
+  const cek = s => menyebutMadzhab(s, 'syafii');
+  // AI menyalin tanpa harakat dan sedikit berbeda (فله → له), nama imam ada di kalimat yang sama.
+  const t1 = cariKutipan(halaman, 'وقال الشافعي: ومن لطمه رجل له أن يقتص منه بمثلها إذا أمكن المماثلة', cek);
+  assert.ok(t1 && t1.includes('فله أن يقتص'));
+  // AI hanya menyalin bagian hukumnya; nama imam ada sebelumnya → teks yang ditampilkan diperluas sampai nama imam.
+  const t2 = cariKutipan(halaman, 'ومن لطمه رجل فله أن يقتص منه بمثلها إذا أمكن المماثلة', cek);
+  assert.ok(t2 && t2.startsWith('وقال الشافعي'));
+  // Negasi dibuang AI (maknanya terbalik) → ditolak.
+  assert.equal(cariKutipan(halaman, 'وقال الشافعي ومن لطمه رجل فله أن يقتص منه بمثلها وله أن يزيد عليه', cek), null);
+  // Madzhab lain tidak disebut di sekitar kutipan → ditolak.
+  assert.equal(cariKutipan(halaman, 'ومن لطمه رجل فله أن يقتص منه بمثلها إذا أمكن المماثلة', s => menyebutMadzhab(s, 'hanafi')), null);
+  // Kutipan karangan → ditolak.
+  assert.equal(cariKutipan(halaman, 'وقال الشافعي يحرم ضرب المعتدي مطلقا ولو بمثل ما ضرب', cek), null);
 });
