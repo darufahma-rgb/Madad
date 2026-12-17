@@ -173,3 +173,86 @@ export const PartnerDemo = () => {
     </Box>
   );
 };
+
+/* ── Lab Arudh: bait dipotong jadi tafa'il, lalu bahrnya ketemu ──
+   Data dari Mesin Taqthi' (src/arudh-engine.js) untuk shadr Mu'allaqah Imru'ul Qais, ditulis langsung
+   supaya landing page tidak ikut memuat mesinnya. */
+const TAQTHI = [
+  { k: 'قِفَانَبْ', r: '11010', w: 'فَعُولُنْ' },
+  { k: 'كِمِنْذِكْرَا', r: '1101010', w: 'مَفَاعِيلُنْ' },
+  { k: 'حَبِيبِنْ', r: '11010', w: 'فَعُولُنْ' },
+  { k: 'وَمَنْزِلِي', r: '110110', w: 'مَفَاعِلُنْ', zihaf: true },
+];
+const rumus = r => r.replace(/1/g, '/');
+const AR = { fontFamily: '"Amiri", "Noto Naskh Arabic", serif' };
+export const ArudhVisual = () => {
+  const [ref, step] = useLoop(TAQTHI.length + 2, [1200, 750, 750, 750, 900, 2800]);
+  return (
+    <Box innerRef={ref} className="mt-2 lg:mt-3">
+      <p dir="rtl" lang="ar" className="text-center text-[17px] lg:text-[22px] text-[#f3ebda] leading-snug" style={AR}>قِفا نَبكِ مِن ذِكرى حَبيبٍ وَمَنزِلِ</p>
+      <div dir="rtl" className="mt-2.5 grid grid-cols-4 gap-1.5">
+        {TAQTHI.map((g, i) => {
+          const on = step > i;
+          return (
+            <div key={i} className="rounded-lg px-1 py-1.5 text-center lp-fade"
+              style={{ opacity: on ? 1 : 0.18, transform: on ? 'none' : 'translateY(4px)', background: g.zihaf ? 'rgba(201,168,106,0.16)' : (i % 2 ? 'rgba(62,207,142,0.10)' : 'rgba(62,207,142,0.16)') }}>
+              <div lang="ar" className="text-[13px] lg:text-[15px] text-ink leading-tight" style={AR}>{g.k}</div>
+              <div dir="ltr" className="text-[11px] tracking-wider text-ink-soft tabular-nums mt-0.5">{rumus(g.r)}</div>
+              <div lang="ar" className={'text-[12.5px] lg:text-[14px] leading-tight mt-0.5 ' + (g.zihaf ? 'text-gold-200' : 'text-emerald-200')} style={AR}>{g.w}</div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-2 h-7 flex items-center justify-center gap-2">
+        {step > TAQTHI.length && <>
+          <span key="b" className="lp-pop rounded-full px-3 py-0.5 text-[13px] font-bold" style={{ background: '#C9A86A', color: '#141414' }}><span lang="ar" style={AR}>البحر الطويل</span></span>
+          <span className="lp-pop text-[11px] text-gold-200" style={{ animationDelay: '.15s' }}>'arudh maqbudhah</span>
+        </>}
+      </div>
+    </Box>
+  );
+};
+
+/* ── Lab Mantiq: qiyas syakl pertama sebagai lingkaran ──────── */
+const PREMIS = [
+  { ar: 'كلُّ إنسانٍ حيوانٌ', label: 'Sughra' },
+  { ar: 'وكلُّ حيوانٍ جسمٌ', label: 'Kubra' },
+];
+export const MantiqVisual = () => {
+  const [ref, step] = useLoop(4, [1400, 1400, 1300, 2800]);
+  const ring = (on) => ({ opacity: on ? 1 : 0, transform: on ? 'scale(1)' : 'scale(.8)', transformBox: 'fill-box', transformOrigin: 'center', transition: 'opacity .5s ease, transform .6s cubic-bezier(.2,.8,.2,1)' });
+  return (
+    <Box innerRef={ref} className="mt-2 lg:mt-3">
+      <div className="flex items-center gap-3">
+        <svg viewBox="0 0 140 124" className="w-[92px] sm:w-[112px] lg:w-[140px] flex-shrink-0" aria-hidden="true">
+          <g style={ring(step >= 1)}>
+            <circle cx="70" cy="64" r="57" fill="rgba(201,168,106,0.08)" stroke="rgba(201,168,106,0.55)" strokeWidth="1.5"/>
+            <text x="70" y="20" textAnchor="middle" fontSize="12" fill="#e9d5a6" style={AR}>جسم</text>
+          </g>
+          <g style={ring(step >= 0)}>
+            <circle cx="74" cy="72" r="38" fill="rgba(62,207,142,0.10)" stroke="rgba(62,207,142,0.6)" strokeWidth="1.5"/>
+            <text x="74" y="46" textAnchor="middle" fontSize="12" fill="#a7f3d0" style={AR}>حيوان</text>
+          </g>
+          <g>
+            <circle cx="78" cy="82" r="19" fill={step >= 2 ? 'rgba(201,168,106,0.85)' : 'rgba(255,255,255,0.12)'} stroke={step >= 2 ? '#f3dfb0' : 'rgba(255,255,255,0.45)'} strokeWidth="1.5" style={{ transition: 'fill .5s ease, stroke .5s ease' }}/>
+            <text x="78" y="86" textAnchor="middle" fontSize="11.5" fill={step >= 2 ? '#141414' : '#f3ebda'} style={AR}>إنسان</text>
+          </g>
+        </svg>
+        <div dir="rtl" className="flex-1 min-w-0 space-y-1">
+          {PREMIS.map((p, i) => (
+            <div key={i} className="flex items-baseline justify-between gap-2 lp-fade" style={{ opacity: step >= i ? 1 : 0.15 }}>
+              <span lang="ar" className="text-[14px] sm:text-[15px] lg:text-[19px] text-[#f3ebda] leading-snug whitespace-nowrap" style={AR}>{p.ar}</span>
+              <span dir="ltr" className="hidden sm:inline text-[10px] text-ink-soft flex-shrink-0">{p.label}</span>
+            </div>
+          ))}
+          <div className="h-px my-1" style={{ background: 'rgba(var(--fg, 255,255,255),0.18)' }}/>
+          <div className="flex items-baseline justify-between gap-2 lp-fade min-h-[28px]" style={{ opacity: step >= 2 ? 1 : 0 }}>
+            <span lang="ar" className="text-[15px] sm:text-[16px] lg:text-[20px] text-gold-200 font-bold leading-snug whitespace-nowrap" style={AR}>فكلُّ إنسانٍ جسمٌ</span>
+            <span dir="ltr" className="hidden sm:inline text-[10px] text-gold-300 flex-shrink-0">Natijah</span>
+          </div>
+          <div dir="ltr" className="text-[10.5px] text-emerald-200 text-right h-4">{step >= 3 && <span className="lp-pop inline-block">Syakl pertama · muntij ✓</span>}</div>
+        </div>
+      </div>
+    </Box>
+  );
+};

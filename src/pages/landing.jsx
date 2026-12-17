@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo, createContext
 import { HEIR_BY_ID } from '../mawaris-engine.js';
 import { MAWARIS_DEMO } from '../mawaris-demo.js';
 import { HeirSprite, HeirSpriteStyles } from '../components/heir-sprites.jsx';
-import { PlanDemo, LibraryDemo, PartnerDemo } from './landing-demos.jsx';
+import { PlanDemo, LibraryDemo, PartnerDemo, ArudhVisual, MantiqVisual } from './landing-demos.jsx';
 /* Talqih — Landing page v6: hero premium 2-kolom, geometric bg */
 
 
@@ -1970,16 +1970,16 @@ const MawarisSection = () => (
           </div>
           <div className="mt-3 lg:mt-4 grid sm:grid-cols-2 gap-3 lg:gap-4">
             {[
-              ['/arudh', 'Lab Arudh', "Taqthi' bait otomatis, latihan memotong tafa'il, dan tebak bahr dari 31 bait syahid.", 'فَعُولُنْ مَفَاعِيلُنْ فَعُولُنْ مَفَاعِلُنْ'],
-              ['/mantiq', 'Lab Mantiq', "Qiyas iqtirani & istitsna'i, Nisab Arba', tanaqudh dan 'aks, lengkap dengan latihan tanpa batas.", 'كلُّ إنسانٍ حيوانٌ، وكلُّ حيوانٍ جسمٌ'],
-            ].map(([to, judul, isi, ar]) => (
+              ['/arudh', 'Lab Arudh', "Taqthi' bait otomatis, latihan memotong tafa'il, dan tebak bahr dari 31 bait syahid."],
+              ['/mantiq', 'Lab Mantiq', "Qiyas iqtirani & istitsna'i, Nisab Arba', tanaqudh dan 'aks, lengkap dengan latihan tanpa batas."],
+            ].map(([to, judul, isi]) => (
               <button key={to} onClick={() => navigate(to)} data-landing-lab-link={to}
                 className="group text-left rounded-2xl bg-black/25 hover:bg-black/35 p-4 lg:p-6 transition-colors">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-base lg:text-xl font-semibold text-gold-200">{judul}</span>
                   <span className="inline-flex items-center gap-1 text-xs lg:text-sm text-gold-300">Coba <Icon name="arrowRight" className="w-4 h-4 transition-transform group-hover:translate-x-0.5"/></span>
                 </div>
-                <div dir="rtl" lang="ar" className="mt-1 lg:mt-2 text-[1.05rem] lg:text-[1.6rem] lg:leading-snug text-[#e9e2d0] truncate" style={{ fontFamily: '"Amiri", serif' }}>{ar}</div>
+                {to === '/arudh' ? <ArudhVisual/> : <MantiqVisual/>}
                 <p className="mt-1 lg:mt-2 text-sm lg:text-[15px] text-ink-muted leading-relaxed">{isi}</p>
               </button>
             ))}
