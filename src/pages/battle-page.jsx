@@ -4757,7 +4757,7 @@ export default function BattlePage() {
                       title={isLibraryMember ? t('Upload PDF, Word, atau teks muqarrarmu') : t('Khusus member paket Library — masuk atau gabung dulu')}
                     >
                       <PixelIcon name={isLibraryMember ? 'chest' : 'crown'} className="w-3.5 h-3.5" />
-                      <span>{uploadBusy ? t('Membaca...') : 'Upload Muqarrar'}</span>
+                      <span>{uploadBusy ? t('Membaca...') : t('Upload Muqarrar')}</span>
                     </button>
                     <button
                       onClick={() => setMenuPanel('paste')}

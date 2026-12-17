@@ -2,6 +2,7 @@
 import { addDict } from '../i18n.js';
 
 addDict('ms', {
+  "Upload Muqarrar": "Muat Naik Muqarrar",
   "Mujtahid Mutlaq & Peletak Dasar Ushul Fiqih": "Mujtahid Mutlaq & Peletak Asas Usul Fiqh",
   "Wahai saudaraku, engkau takkan meraih ilmu kecuali dengan 6 perkara: kecerdasan, ketamakan belajar, kesungguhan, bekal yang cukup, bimbingan seorang guru, dan masa belajar yang panjang.": "Wahai saudaraku, engkau tidak akan meraih ilmu kecuali dengan 6 perkara: kecerdasan, kegigihan belajar, kesungguhan, bekalan yang cukup, bimbingan seorang guru, dan masa belajar yang panjang.",
   "Syay bil Na'na' (Teh Mint)": "Syay bil Na'na' (Teh Pudina)",
@@ -564,6 +565,7 @@ addDict('ms', {
 });
 
 addDict('en', {
+  "Upload Muqarrar": "Upload Muqarrar",
   "Mujtahid Mutlaq & Peletak Dasar Ushul Fiqih": "Absolute Mujtahid & Founder of Usul al-Fiqh",
   "Wahai saudaraku, engkau takkan meraih ilmu kecuali dengan 6 perkara: kecerdasan, ketamakan belajar, kesungguhan, bekal yang cukup, bimbingan seorang guru, dan masa belajar yang panjang.": "My brother, you will not attain knowledge except through six things: intelligence, eagerness, diligence, sufficient provision, a teacher's guidance, and a long time of study.",
   "Syay bil Na'na' (Teh Mint)": "Syay bil Na'na' (Mint Tea)",
