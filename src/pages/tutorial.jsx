@@ -33,6 +33,16 @@ const VIDEOS = [
 ];
 const GROUPS = ['Semua', ...new Set(VIDEOS.map(v => v.group))];
 /* "Butuh apa?": kebutuhan yang paling sering ditanyakan, langsung ke video yang menjawabnya. */
+/* Kata kunci tambahan untuk pencarian (istilah yang biasa diketik Masisir). */
+const KEYS = {
+  '01': 'pdf foto diktat kitab unggah upload file', '02': 'talkhis ringkas mabahits bab', '03': 'terjemah irab arab kalimat nahwu',
+  '04': 'ringkasan flashcard kuis hafal hafalan mufradat tahriri', '05': 'kuliah duktur rekam suara caption', '06': 'tanya ai chat pertanyaan',
+  '07': 'tutor syafawi lisan ujian', '08': 'maddah prompt library kitab', '09': 'bank soal imtihan tahun lalu siap', '10': 'kurasah catatan simpan tag',
+  '11': 'kupon instagram diskon promo', '12': 'tema terang gelap mode', '13': 'mawaris waris faraidh warisan', '14': 'coba gratis mulai pertama',
+  '15': 'bayar langganan token paket harga mayar beli', '16': 'beranda sesi harian rutin', '17': 'arena latihan soal game', '18': 'benar salah soal tashwib',
+  '19': 'talkhis beli bank pdf', '20': 'arudh taqthi bahr syair bait wazan', '21': 'mantiq qiyas murabba nisab natijah', '22': 'kanvas baca catatan stabilo pdf dokumen',
+};
+const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ'’`]/g, '').replace(/\s+/g, ' ').trim();
 const NEEDS = [
   { q: 'Baru pertama kali, mau coba dulu', n: '14' },
   { q: 'Cara bayar & beli token', n: '15' },
@@ -137,13 +147,18 @@ function TutorialPage() {
   const [group, setGroup] = useState('Semua');
   const [playing, setPlaying] = useState(null);
   const [allNeeds, setAllNeeds] = useState(false);
+  const [q, setQ] = useState('');
   const [variant, chooseVariant] = useVariant();
   const desk = variant === 'desktop';
   // Video kupon Instagram disembunyikan selama Promo Akhir Tahun (klaim kuponnya dijeda).
   const couponPaused = !!useAppSettings().flashPromo;
   // Daftar yang benar-benar tampil: dipakai untuk jumlah video, penghitung di pemutar, dan tombol berikutnya.
   const all = VIDEOS.filter(v => !(couponPaused && v.n === '11'));
-  const shown = all.filter(v => group === 'Semua' || v.group === group);
+  const words = norm(q).split(' ').filter(Boolean);
+  const hay = (v) => norm(`${v.title} ${v.desc} ${v.group} ${KEYS[v.n] || ''} ${NEEDS.filter(x => x.n === v.n).map(x => x.q).join(' ')}`);
+  const shown = words.length
+    ? all.filter(v => { const h = hay(v); return words.every(w => h.includes(w)); })
+    : all.filter(v => group === 'Semua' || v.group === group);
   const play = (v) => { setPlaying(all.indexOf(v)); window.logFunnel?.('tutorial_video', `${desk ? 'd' : 'm'}${v.n}`); };
   const settings = useAppSettings() || {};
   const wa = (settings.whatsapp || '').replace(/\D/g, '') || DEFAULT_ADMIN_WA;
@@ -188,14 +203,21 @@ function TutorialPage() {
         </section>
 
         <h2 className="text-base font-semibold text-ink mb-3">Semua video</h2>
-        <div className="flex gap-2 overflow-x-auto pb-1 mb-5 -mx-1 px-1" style={{ scrollbarWidth: 'none' }} role="tablist" aria-label="Kelompok video">
+        <div className="relative mb-3">
+          <Icon name="search" className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"/>
+          <label htmlFor="tut-cari" className="sr-only">Cari video</label>
+          <input id="tut-cari" type="text" inputMode="search" enterKeyHint="search" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} placeholder="Cari video, misalnya: bayar, i'rab, mantiq"
+            className="w-full rounded-xl bg-white/[0.04] border border-white/10 pl-10 pr-10 py-3 text-[15px] text-ink placeholder:text-ink-soft focus:outline-none focus:border-emerald-500/50" data-tut-cari/>
+          {q && <button onClick={() => setQ('')} aria-label="Hapus pencarian" className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg hover:bg-white/5 flex items-center justify-center"><Icon name="x" className="w-4 h-4 text-ink-muted"/></button>}
+        </div>
+        {words.length ? <p className="text-sm text-ink-muted mb-4" role="status">{shown.length ? `${shown.length} video cocok dengan «${q.trim()}»` : `Belum ada video untuk «${q.trim()}». Coba kata lain, atau tanya admin di bawah.`}</p> : <div className="flex gap-2 overflow-x-auto pb-1 mb-5 -mx-1 px-1" style={{ scrollbarWidth: 'none' }} role="tablist" aria-label="Kelompok video">
           {GROUPS.map(g => (
             <button key={g} role="tab" aria-selected={group === g} onClick={() => setGroup(g)}
               className={`flex-shrink-0 px-3.5 py-2 rounded-full text-sm border transition-colors ${group === g ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200 font-semibold' : 'border-white/10 text-ink-muted hover:text-ink hover:bg-white/5'}`}>
               {g}
             </button>
           ))}
-        </div>
+        </div>}
 
         <div className={`grid gap-3 md:gap-4 ${desk ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'}`}>
           {shown.map(v => <VideoCard key={v.n} v={v} desk={desk} onPlay={() => play(v)}/>)}
