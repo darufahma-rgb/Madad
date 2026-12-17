@@ -1163,6 +1163,11 @@ const TalkhisTab = ({ set, setSet, access, goTo, askTutor, reading = false }) =>
               <Icon name="sparkles" className="w-3.5 h-3.5"/> Tulis judul yang belum ({isTrial ? Math.min(todo.length, trialLeft) : todo.length}){!isTrial && perTopic ? ` · ${(todo.filter(x => !x.paid).length * perTopic).toLocaleString('id-ID')} token` : ''}
             </button>
           )}
+          <KanvasButton disabled={!written.length || running} open={() => window.openKanvas({
+            key: `talkhis:${set.id}`, title: `Talkhis · ${set.title}`, md: allMarkdown(t), kind: 'talkhis', setId: set.id, tags: ['talkhis-kanvas'],
+            onAsk: askTutor ? (x) => askTutor(`Tolong jelaskan bagian talkhis ini dengan bahasa yang mudah, lalu beri contoh:\n\n«${x}»`) : null,
+            onCards: (cards) => setSet(s => ({ ...s, flashcards: cards })),
+          })}/>
           <button disabled={!written.length || running || !!busy} onClick={() => setPdfOpen(true)} className="btn btn-ghost text-xs px-4 py-2.5 disabled:opacity-40">
             <Icon name="download" className="w-3.5 h-3.5"/> Unduh PDF
           </button>

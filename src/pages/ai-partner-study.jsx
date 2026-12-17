@@ -561,10 +561,17 @@ const SummaryTab = ({ set, setSet, access, askTutor, goTo }) => {
         {access.tier === 'pro'
           ? <LangPicker value={set.summary_lang || 'id'} disabled={continuation.continuing} onChange={(l) => { setLang(l); start(l); }}/>
           : <Pill>{SUMMARY_LANG_OPTIONS.find(o => o.id === (set.summary_lang || 'id'))?.label}</Pill>}
+        <div className="flex items-center gap-2 ml-auto">
+        <KanvasButton disabled={continuation.continuing} open={() => window.openKanvas({
+          key: `ringkasan:${set.id}`, title: `Ringkasan · ${set.title}`, md: set.summary, kind: 'ai', rtl: isArabic, setId: set.id, tags: ['ringkasan'],
+          onAsk: askTutor ? (t) => askTutor(explainSelectionText(t, 'ringkasan')) : null,
+          onCards: (cards) => setSet(s => ({ ...s, flashcards: cards })),
+        })}/>
         <ToolbarActions actions={[
           { icon: 'copy', label: 'Salin', onClick: () => navigator.clipboard?.writeText(set.summary) },
           { icon: 'bookmark', label: 'Simpan ke Kurasah', onClick: () => saveKurasah(`Ringkasan — ${set.title}`, set.summary, ['ringkasan'], set.id) },
         ]}/>
+        </div>
       </div>
       <MissingTranslationNote md={set.summary} lang={set.summary_lang} busy={busy} onRetry={access.tier === 'pro' ? () => start('id+ar') : null}/>
       {askTutor && <p className="hidden md:block text-[11px] text-ink-soft mb-2">Ada yang belum jelas? Blok kalimatnya untuk minta penjelasan tutor.</p>}

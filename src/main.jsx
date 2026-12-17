@@ -84,6 +84,7 @@ import './pages/bank-soal-publik.jsx';
 import './pages/bank-talkhis.jsx';
 import './pages/checklist-soal.jsx';
 import './pages/ai-partner-shared.jsx';
+import './components/kanvas.jsx';
 import './pages/ai-partner-create.jsx';
 import './pages/ai-partner-study.jsx';
 import './pages/ai-partner-talkhis.jsx';

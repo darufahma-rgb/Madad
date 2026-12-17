@@ -336,6 +336,9 @@ const PromptChat = ({ trial = null }) => {
                   <button onClick={() => saveNote(aiTextForCopy(referenceText(m)))} className="h-7 px-2 rounded-md inline-flex items-center gap-1 hover:text-ink hover:bg-white/5">
                     <Icon name="bookmark" className="w-3.5 h-3.5"/> Simpan ke Kurasah
                   </button>
+                  <KanvasButton compact open={() => window.openKanvas({
+                    key: `tanya:${thread?.id || 'baru'}:${i}`, title: thread?.title || 'Jawaban AI', md: aiTextForCopy(referenceText(m)), kind: 'ai', tags: ['prompt'],
+                  })}/>
                 </div>
               </div>
             </div>
