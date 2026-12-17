@@ -1,4 +1,4 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { entryContext, cleanSoal, handleMuqaranahAi, MUQARANAH_OPS } from '../api/_lib/ai-partner/muqaranah-ai.js';
 
@@ -47,5 +47,6 @@ test('muqaranah-ai: masukan salah ditolak sebelum memanggil AI atau memotong kuo
     assert.equal(res.body.ok, false);
   }
   assert.equal(kuota, 0);
-  assert.deepEqual(MUQARANAH_OPS, ['sebab', 'tahriri', 'soal', 'nilai', 'tanya']);
+  assert.deepEqual(MUQARANAH_OPS, ['sebab', 'tahriri', 'soal', 'nilai', 'tanya', 'kasus']);
 });
+

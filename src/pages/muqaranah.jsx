@@ -111,6 +111,19 @@ const MuqaranahPage = () => {
         </div>
       </section>
 
+      {/* Tanya kasus ke Majelis */}
+      {window.TanyaKasusMuqaranah && (
+        <section className="pb-8">
+          <div className="container-x">
+            <div className="max-w-3xl mx-auto rounded-2xl bg-white/[0.04] p-5 md:p-6" id="tanya-kasus">
+              <h2 className="font-display text-xl md:text-2xl font-semibold text-ink">{t("Tanya kasus ke Majelis")}</h2>
+              <p className="text-sm text-ink-muted mt-1 mb-4">{t("Tulis satu kasus fiqh. Majelis menampilkan pendapat tiap madzhab dari kitab dan situs ilmiah Islam, lengkap dengan kutipan dan sumbernya. Khusus Paket Imtihan.")}</p>
+              <window.TanyaKasusMuqaranah/>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Search & Filter */}
       <section className="pb-6">
         <div className="container-x">

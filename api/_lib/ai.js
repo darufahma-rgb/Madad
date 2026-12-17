@@ -158,7 +158,7 @@ export const friendlyAiError = (err) => {
 /* Panggil model lewat OpenRouter. Mengembalikan teks + apakah jawabannya terpotong batas token.
    cacheSystem: system prompt (mis. materi panjang untuk tutor) di-cache Anthropic ±5 menit, jadi pesan
    berikutnya dalam satu sesi chat jauh lebih murah dan cepat. Model non-Anthropic menerima teks biasa. */
-export const requestAI = async ({ system: baseSystem, messages, maxTokens = 2000, temperature = 0.3, model, cacheSystem = false, thinking = 0, timeLimitMs: askedLimitMs = 0 }) => {
+export const requestAI = async ({ system: baseSystem, messages, maxTokens = 2000, temperature = 0.3, model, cacheSystem = false, thinking = 0, timeLimitMs: askedLimitMs = 0, plugins = null }) => {
   const system = baseSystem ? baseSystem + answerLangNote() : baseSystem;
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) throw new Error('OPENROUTER_API_KEY belum diset');
@@ -182,10 +182,11 @@ export const requestAI = async ({ system: baseSystem, messages, maxTokens = 2000
       'HTTP-Referer': 'https://talqeeh.id',
       'X-Title': 'Talqeeh AI Partner',
     },
-    body: JSON.stringify(await buildBody({
+    // plugins: mis. [{ id: 'web', ... }] untuk pencarian web OpenRouter (dipakai Tanya kasus Muqaranah).
+    body: JSON.stringify({ ...(await buildBody({
       modelId, maxTokens, temperature, thinking,
       messages: systemMessage ? [systemMessage, ...messages] : messages,
-    })),
+    })), ...(plugins ? { plugins } : {}) }),
   });
 
   data = await res.json().catch((err) => { if (isAbort(err)) throw err; return { error: { message: `OpenRouter error (${res.status})` } }; });
@@ -204,7 +205,7 @@ export const requestAI = async ({ system: baseSystem, messages, maxTokens = 2000
   // data.model = model yang benar-benar menjawab (bisa model cadangan).
   logFallback(modelId, data.model);
   await recordAiCost(data.model || modelId, data.usage);
-  return { text, truncated, model: data.model || modelId, usage: data.usage || null };
+  return { text, truncated, model: data.model || modelId, usage: data.usage || null, annotations: choice.message?.annotations || [] };
 };
 
 // Catat di log Vercel bila model cadangan yang menjawab (OpenRouter bisa menambah akhiran versi pada nama model).

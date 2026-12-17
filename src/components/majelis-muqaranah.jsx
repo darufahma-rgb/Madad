@@ -135,7 +135,9 @@ export function MajelisMuqaranah({ entry }) {
         {/* Balon kata: ulama yang sedang berbicara */}
         <div key={aktif} className="majelis-pop relative mx-auto max-w-2xl rounded-2xl bg-[#f4f1ea] text-[#1b1512] px-4 py-3 shadow-lg" role="status" aria-live="polite" data-majelis-balon>
           <div className="text-[12px] font-semibold uppercase tracking-wide" style={{ color: madzhabColor(v.school) === '#c9a86a' ? '#8a6a2a' : madzhabColor(v.school) }}>{v.scholar}</div>
-          <p className="text-[15px] md:text-base leading-snug font-medium mt-0.5">“{intiQaul(v.position)}”</p>
+          {v.kosong
+            ? <p className="text-[15px] md:text-base leading-snug mt-0.5 italic text-[#6b625a]">{v.position}</p>
+            : <p className="text-[15px] md:text-base leading-snug font-medium mt-0.5">“{intiQaul(v.position)}”</p>}
         </div>
 
         {/* Para ulama, duduk mengelilingi satu meja (dilihat dari depan): meja menutupi kaki mereka, tiap ulama
@@ -155,7 +157,7 @@ export function MajelisMuqaranah({ entry }) {
                     <div className="w-0 h-0 mx-auto border-x-[7px] border-x-transparent border-t-[8px] border-t-[#f4f1ea]"/>
                   </div>
                   <div className={`relative z-0 transition-transform origin-bottom ${on ? 'scale-105' : 'opacity-80 group-hover:opacity-100'}`}>
-                    <PixelSprite look={lookFor(u, i)} size={tinggi} bob={on}/>
+                    <PixelSprite look={lookFor(u, i)} size={tinggi} bob={on && !u.kosong} dim={!!u.kosong}/>
                   </div>
                   <Meja awal={awal} akhir={akhir} turun={Math.round(tinggi * 0.3)} warna={madzhabColor(u.school)} buka={on} lebar={lebar}/>
                   <div className="mt-2 px-1 text-[12px] md:text-[13px] font-semibold text-ink leading-tight text-center line-clamp-2">{u.scholar}</div>
@@ -180,7 +182,7 @@ export function MajelisMuqaranah({ entry }) {
           <h3 className="text-lg font-semibold text-ink">{v.scholar}</h3>
           {v.scholarArabic && <span dir="rtl" lang="ar" style={AR} className="text-lg text-gold-300">{v.scholarArabic}</span>}
         </div>
-        <p className="mt-2 text-[15px] text-ink leading-relaxed">{v.position}</p>
+        <p className={`mt-2 text-[15px] leading-relaxed ${v.kosong ? 'text-ink-muted italic' : 'text-ink'}`}>{v.position}</p>
         {v.evidence?.arabic && (
           <div className="mt-3 rounded-xl bg-black/25 px-4 py-3">
             <div className="text-[12px] text-ink-muted">{t('Dalil')}</div>

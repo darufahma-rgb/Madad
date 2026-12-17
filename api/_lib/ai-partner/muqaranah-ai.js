@@ -5,8 +5,9 @@
    token dipotong lewat COST_KIND 'muqaranah-ai' → 'chat'. */
 import { callAI, callAIJson } from '../ai.js';
 import { resolveModels, TASK_THINKING } from '../models.js';
+import { opinionsForKasus } from './muqaranah-kasus.js';
 
-export const MUQARANAH_OPS = ['sebab', 'tahriri', 'soal', 'nilai', 'tanya'];
+export const MUQARANAH_OPS = ['sebab', 'tahriri', 'soal', 'nilai', 'tanya', 'kasus'];
 
 const str = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 
@@ -59,9 +60,22 @@ export const cleanSoal = (raw) => {
   return arr.map(s => ({ q: str(s?.q, 400), kunci: str(s?.kunci, 600) })).filter(s => s.q && s.kunci).slice(0, 3);
 };
 
-export async function handleMuqaranahAi(ctx, body, res, { takeQuota, quotaExceeded }) {
+export async function handleMuqaranahAi(ctx, body, res, { takeQuota, quotaExceeded, library }) {
   const op = MUQARANAH_OPS.includes(body.op) ? body.op : null;
   if (!op) return res.status(400).json({ ok: false, error: 'Pilihan diskusi tidak dikenal.' });
+  if (op === 'kasus') {
+    // Tanya kasus: pendapat madzhab hanya dari kutipan kitab Pustaka Rujukan (lihat muqaranah-kasus.js).
+    const kasus = str(body.kasus, 1500);
+    if (kasus.length < 10) return res.status(400).json({ ok: false, error: 'Tulis kasusnya dulu, minimal satu kalimat.' });
+    if (!library) return res.status(503).json({ ok: false, error: 'Sumber rujukan belum tersedia.' });
+    // Khusus Paket Imtihan (atau akun bebas kuota dari admin).
+    if (!(await library.imtihan())) return res.status(403).json({ ok: false, imtihanOnly: true, error: 'Tanya kasus ke Majelis khusus pemilik Paket Imtihan.' });
+    const over = await takeQuota(ctx, 'chat');
+    if (over) return quotaExceeded(res, 'chat', over, ctx);
+    const pustaka = (await library.activeBooks().catch(() => 0)) > 0;
+    const data = await opinionsForKasus({ kasus, pustaka }, library.deps);
+    return res.status(200).json({ ok: true, kasus: data });
+  }
   const konteks = entryContext(body.entry);
   if (konteks.length < 40) return res.status(400).json({ ok: false, error: "Isi mas'alah tidak terbaca. Muat ulang halaman lalu coba lagi." });
   const tanya = str(body.question, 600);

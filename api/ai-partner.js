@@ -2102,7 +2102,7 @@ async function handleAiPartner(req, res) {
       case 'tahriri-report': return await handleTahririReport(ctx, body, res);
       case 'grade-soal':    return await handleGradeSoal(ctx, body, res);
       case 'mantiq-case':   return await handleMantiqCase(ctx, body, res, { takeQuota, quotaExceeded });
-      case 'muqaranah-ai':  return await handleMuqaranahAi(ctx, body, res, { takeQuota, quotaExceeded });
+      case 'muqaranah-ai':  return await handleMuqaranahAi(ctx, body, res, { takeQuota, quotaExceeded, library: { activeBooks: activeReferenceBooks, imtihan: async () => (await isImtihanHolder(ctx)) || !!(await quotaOverride(ctx)), deps: { sbConfig, sbHeaders, resolveModels, requestAI, fetch: (...a) => fetch(...a) } } });
       case 'imtihan-parse': return await handleImtihanParse(ctx, body, res);
       case 'soal-pattern':  return await handleSoalPattern(ctx, body, res, { getOwnedSet, updateSet, sample: (t) => (t.length > SINGLE_PASS_CHARS ? spreadSample(t, SINGLE_PASS_CHARS) : t) });
       case 'speak':         return await handleSpeak(ctx, body, res);
