@@ -2,6 +2,12 @@
 import { addDict } from '../i18n.js';
 
 addDict('ms', {
+  "Ketuk ulama lain untuk mendengar qaulnya.": "Ketuk ulama lain untuk mendengar qaulnya.",
+  "Satu kasus, empat madzhab,": "Satu kes, empat mazhab,",
+  "di satu meja.": "di satu meja.",
+  "Tulis kasus fiqhmu. Para ulama di Majelis menyampaikan pendapat madzhabnya, masing-masing dengan kutipan Arab dan sumbernya. Pendapat yang kutipannya tidak terbukti ada di kitab atau situs rujukan tidak ditampilkan.": "Tulis kes fiqh anda. Para ulama di Majlis menyampaikan pendapat mazhab masing-masing, setiap satu dengan petikan Arab dan sumbernya. Pendapat yang petikannya tidak terbukti wujud dalam kitab atau laman rujukan tidak dipaparkan.",
+  "Buka Majelis Muqaranah": "Buka Majlis Muqaranah",
+  "22 mas'alah siap baca untuk member · Tanya kasus khusus Paket Imtihan.": "22 mas'alah sedia dibaca untuk ahli · Tanya kes khas Paket Imtihan.",
   "Sumber internet · kutipan dicocokkan dengan teks halaman aslinya": "Sumber internet · petikan dipadankan dengan teks halaman asal",
   "Buka halaman sumber": "Buka halaman sumber",
   "Belum ditemukan sumber yang bisa dibuktikan.": "Belum ditemui sumber yang boleh dibuktikan.",
@@ -118,6 +124,12 @@ addDict('ms', {
 });
 
 addDict('en', {
+  "Ketuk ulama lain untuk mendengar qaulnya.": "Tap another scholar to hear their view.",
+  "Satu kasus, empat madzhab,": "One case, four madhhabs,",
+  "di satu meja.": "at one table.",
+  "Tulis kasus fiqhmu. Para ulama di Majelis menyampaikan pendapat madzhabnya, masing-masing dengan kutipan Arab dan sumbernya. Pendapat yang kutipannya tidak terbukti ada di kitab atau situs rujukan tidak ditampilkan.": "Write your fiqh case. The scholars at the Majlis each give their madhhab's view, with the Arabic quotation and its source. A view whose quotation can't be proven to exist in a reference book or site is not shown.",
+  "Buka Majelis Muqaranah": "Open the Muqaranah Majlis",
+  "22 mas'alah siap baca untuk member · Tanya kasus khusus Paket Imtihan.": "22 mas'alahs ready for members · Case questions for Paket Imtihan.",
   "Sumber internet · kutipan dicocokkan dengan teks halaman aslinya": "Web sources · quotations matched against the original page text",
   "Buka halaman sumber": "Open source page",
   "Belum ditemukan sumber yang bisa dibuktikan.": "No verifiable source found yet.",

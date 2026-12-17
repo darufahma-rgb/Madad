@@ -2006,6 +2006,32 @@ const MawarisSection = () => (
   </section>
 );
 
+/* Majelis Muqaranah: meja para ulama dengan contoh mas'alah dari library (sama dengan di aplikasi), plus ajakan
+   Tanya kasus (khusus Paket Imtihan). Ringkas: satu blok dua kolom supaya landing tidak bertambah panjang. */
+const MuqaranahSection = ({ onOpenLogin }) => {
+  const contoh = (window.MUQARANAH_LIBRARY || []).find(e => e.id === 'qunut-shubuh');
+  const Majelis = window.MajelisMuqaranah;
+  return (
+    <section id="majelis-muqaranah" className="section pt-0 scroll-mt-20" aria-labelledby="muqaranah-heading">
+      <div className="container-x">
+        <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-6 lg:gap-12 items-center">
+          <Reveal>
+            <h2 id="muqaranah-heading" className="font-display text-3xl sm:text-4xl font-semibold text-ink leading-[1.12]">{t('Satu kasus, empat madzhab,')}<br/><span className="text-gold-300">{t('di satu meja.')}</span></h2>
+            <p className="text-base text-ink-muted leading-relaxed mt-4">{t('Tulis kasus fiqhmu. Para ulama di Majelis menyampaikan pendapat madzhabnya, masing-masing dengan kutipan Arab dan sumbernya. Pendapat yang kutipannya tidak terbukti ada di kitab atau situs rujukan tidak ditampilkan.')}</p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <button onClick={() => { try { sessionStorage.setItem('talqeeh_return_to', JSON.stringify({ path: '/paths/muqaranah', at: Date.now() })); } catch {} onOpenLogin?.(); }} className="btn btn-primary px-6 py-3 text-sm" data-landing-muqaranah>{t('Buka Majelis Muqaranah')} <Icon name="arrowRight" className="w-4 h-4"/></button>
+              <span className="text-xs text-ink-muted">{t('22 mas\'alah siap baca untuk member · Tanya kasus khusus Paket Imtihan.')}</span>
+            </div>
+          </Reveal>
+          <Reveal>
+            {contoh && Majelis ? <Majelis entry={contoh} ringkas/> : null}
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  );
+};
+
 /* Ajakan Program Mitra: influencer/pengajar yang punya pengikut bisa daftar jadi mitra dan dapat komisi tiap penjualan
    lewat tautannya. Angka komisi & potongan dibaca dari pengaturan program (Admin → Mitra) lewat aksi affiliate-info. */
 const MitraInviteSection = () => (
@@ -2055,6 +2081,7 @@ const LandingPage = ({ onOpenLogin, onOpenJoin }) => (
     <LandingHero onOpenLogin={onOpenLogin} onOpenJoin={onOpenJoin}/>
     <StoryPlanSection/>
     <MawarisSection/>
+    <MuqaranahSection onOpenLogin={onOpenLogin}/>
     <LiveCaptionSection onOpenJoin={onOpenJoin}/>
     <SyafawiVoiceSection onOpenJoin={onOpenJoin}/>
     <TwoWaysSection/>

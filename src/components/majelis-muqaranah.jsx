@@ -91,7 +91,8 @@ const RakKitab = () => (
   </div>
 );
 
-export function MajelisMuqaranah({ entry }) {
+// ringkas: tanpa panel qaul lengkap di bawah meja (dipakai di landing page supaya tidak memanjang).
+export function MajelisMuqaranah({ entry, ringkas = false }) {
   const views = (entry?.views || []).slice(0, 6);
   const [aktif, setAktif] = useState(0);
   const [auto, setAuto] = useState(() => !reduceMotion());
@@ -171,13 +172,13 @@ export function MajelisMuqaranah({ entry }) {
           </div>
         </div>
         <div className="relative mt-2 flex items-center justify-between gap-2 text-[12px] text-ink-muted">
-          <span>{auto ? t('Para ulama bergiliran menyampaikan qaulnya.') : t('Ketuk ulama lain untuk membandingkan.')}</span>
+          <span>{auto ? t('Para ulama bergiliran menyampaikan qaulnya.') : ringkas ? t('Ketuk ulama lain untuk mendengar qaulnya.') : t('Ketuk ulama lain untuk membandingkan.')}</span>
           {!auto && views.length > 1 && <button onClick={() => setAuto(true)} className="text-gold-300 hover:text-gold-200 font-medium" data-majelis-putar>{t('Putar lagi')}</button>}
         </div>
       </div>
 
       {/* Qaul lengkap ulama yang dipilih */}
-      <div key={'d' + aktif} className="majelis-pop mt-3 rounded-2xl bg-white/[0.04] p-4 md:p-5" style={{ borderLeft: `3px solid ${madzhabColor(v.school)}` }} data-majelis-detail>
+      {!ringkas && <div key={'d' + aktif} className="majelis-pop mt-3 rounded-2xl bg-white/[0.04] p-4 md:p-5" style={{ borderLeft: `3px solid ${madzhabColor(v.school)}` }} data-majelis-detail>
         <div className="flex items-baseline justify-between gap-3 flex-wrap">
           <h3 className="text-lg font-semibold text-ink">{v.scholar}</h3>
           {v.scholarArabic && <span dir="rtl" lang="ar" style={AR} className="text-lg text-gold-300">{v.scholarArabic}</span>}
@@ -198,7 +199,7 @@ export function MajelisMuqaranah({ entry }) {
           </div>
         )}
         {v.source && <p className="mt-3 text-[12px] text-ink-muted">{t('Rujukan:')} {v.source}</p>}
-      </div>
+      </div>}
     </div>
   );
 }
