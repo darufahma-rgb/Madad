@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { taqthi, unitText, BUHUR } from '../arudh-engine.js';
 import { BAIT_BANK, CIRI, PILIHAN } from '../arudh-bank.js';
 import { AR, FontAmiri, LabHero, Langkah, PapanSkor, nadaPilihan, Umpan } from './lab-ui.jsx';
+import { t } from '../i18n.js';
 /* Talqeeh — Lab Arudh (#/arudh). Dua mode:
    - Mesin Taqthi': tempel bait berharakat → kitabah 'arudhiyyah, rumus, potongan tafa'il, bahr, zihaf dan 'illah.
    - Tebak Bahr: bait dari bank (src/arudh-bank.js), pilih bahrnya, lalu taqthi' lengkapnya dibuka sebagai pembahasan.
@@ -18,7 +19,7 @@ const TONE = ['bg-sky-400/10', 'bg-emerald-400/10'];
 
 // Rumus ditulis dari kanan seperti di kitab: / = mutaharrik, 0 = sakin.
 const Rumus = ({ p, className = '' }) => (
-  <span dir="rtl" className={`inline-flex gap-[3px] font-semibold tracking-wide ${className}`} aria-label={`rumus ${p.split('').map(c => (c === '1' ? 'garis miring' : 'nol')).join(' ')}`}>
+  <span dir="rtl" className={`inline-flex gap-[3px] font-semibold tracking-wide ${className}`} aria-label={`${t('rumus')} ${p.split('').map(c => (c === '1' ? t('garis miring') : t('nol'))).join(' ')}`}>
     {p.split('').map((c, i) => <span key={i} className={c === '1' ? 'text-gold-300' : 'text-emerald-300'}>{c === '1' ? '/' : '0'}</span>)}
   </span>
 );
@@ -56,8 +57,8 @@ const Huruf = ({ groups }) => (
 
 const Legenda = () => (
   <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-muted">
-    <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-gold-300"/> berharakat (mutaharrik) = <b className="text-gold-300">/</b></span>
-    <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full ring-2 ring-inset ring-emerald-300"/> mati (sakin) = <b className="text-emerald-300">0</b></span>
+    <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-gold-300"/> {t('berharakat (mutaharrik)')} = <b className="text-gold-300">/</b></span>
+    <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full ring-2 ring-inset ring-emerald-300"/> {t('mati (sakin)')} = <b className="text-emerald-300">0</b></span>
   </div>
 );
 
@@ -90,8 +91,8 @@ const Hasil = ({ r }) => {
     return (
       <div className="mt-4 space-y-3" data-arudh-nomatch>
         <div className="rounded-2xl bg-rose-500/15 px-4 py-3 text-sm text-ink leading-relaxed">
-          <div className="text-base font-bold text-rose-300">Belum cocok dengan bahr mana pun</div>
-          {r.miss && <>Paling dekat dengan <b dir="rtl" lang="ar" style={AR}>{r.miss.bahr.name}</b> ({r.miss.bahr.latin}). Wazannya mulai menyimpang di kata <b dir="rtl" lang="ar" className="text-rose-200" style={{ ...AR, fontSize: '1.15em' }}>«{r.miss.word}»</b> pada {r.miss.shatr === 0 ? 'shatr pertama' : 'shatr kedua'}. Biasanya harakat kata itu yang salah ketik.</>}
+          <div className="text-base font-bold text-rose-300">{t('Belum cocok dengan bahr mana pun')}</div>
+          {r.miss && <>{t('Paling dekat dengan')} <b dir="rtl" lang="ar" style={AR}>{r.miss.bahr.name}</b> ({r.miss.bahr.latin}). {t('Wazannya mulai menyimpang di kata')} <b dir="rtl" lang="ar" className="text-rose-200" style={{ ...AR, fontSize: '1.15em' }}>«{r.miss.word}»</b> {r.miss.shatr === 0 ? t('pada shatr pertama.') : t('pada shatr kedua.')} {t('Biasanya harakat kata itu yang salah ketik.')}</>}
         </div>
         {r.scans.map((s, i) => (
           <div key={i} className="rounded-2xl bg-white/[0.04] p-4">
@@ -107,10 +108,10 @@ const Hasil = ({ r }) => {
   return (
     <div className="mt-4 space-y-3" data-arudh-result>
       <div className="rounded-2xl bg-gold-500 text-black p-4 md:p-5">
-        <div className="text-sm font-semibold text-black/70">Bait ini dari</div>
+        <div className="text-sm font-semibold text-black/70">{t('Bait ini dari')}</div>
         <div dir="rtl" lang="ar" className="text-4xl md:text-5xl leading-tight text-right" style={AR} data-arudh-bahr>البحر {best.bahr.name}</div>
         <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-          <span className="font-semibold">Bahr {best.bahr.latin}</span>
+          <span className="font-semibold">{t('Bahr {nama}', { nama: best.bahr.latin })}</span>
           <span dir="rtl" lang="ar" style={AR} className="text-base">{best.form.label}</span>
         </div>
         {!best.single && (
@@ -119,13 +120,13 @@ const Hasil = ({ r }) => {
           </div>
         )}
         <div className="mt-3 rounded-xl bg-black/10 px-3 py-2">
-          <div className="text-xs font-semibold text-black/70">Hafalkan dengan bait kuncinya</div>
+          <div className="text-xs font-semibold text-black/70">{t('Hafalkan dengan bait kuncinya')}</div>
           <div dir="rtl" lang="ar" className="mt-1.5 text-lg leading-snug" style={AR}>{best.bahr.miftah}</div>
           <div dir="rtl" lang="ar" className="text-[15px] text-black/75" style={AR}>{best.bahr.miftahWazn}</div>
         </div>
       </div>
 
-      <Langkah n="1" judul="Tulis seperti yang diucapkan" ket="Kitabah 'arudhiyyah: tanwin jadi nun, syaddah jadi dua huruf, hamzah washal gugur, akhir shatr dibaca panjang.">
+      <Langkah n="1" judul={t('Tulis seperti yang diucapkan')} ket={t("Kitabah 'arudhiyyah: tanwin jadi nun, syaddah jadi dua huruf, hamzah washal gugur, akhir shatr dibaca panjang.")}>
         <div className="space-y-3">
           {r.scans.map((s, i) => (
             <div key={i}>
@@ -135,7 +136,7 @@ const Hasil = ({ r }) => {
         </div>
       </Langkah>
 
-      <Langkah n="2" judul="Tandai berharakat dan sukun" ket="Setiap huruf yang diucapkan diberi tanda. Inilah rumus baitnya.">
+      <Langkah n="2" judul={t('Tandai berharakat dan sukun')} ket={t('Setiap huruf yang diucapkan diberi tanda. Inilah rumus baitnya.')}>
         <Legenda/>
         <div className="mt-3 space-y-3">
           {best.shatr.map((s, i) => (
@@ -147,15 +148,15 @@ const Hasil = ({ r }) => {
         </div>
       </Langkah>
 
-      <Langkah n="3" judul="Potong jadi tafa'il" ket="Rumus dicocokkan ke wazan bahr. Kotak emas adalah 'arudh dan dharb; label kuning berarti taf'ilahnya terkena zihaf atau 'illah.">
+      <Langkah n="3" judul={t("Potong jadi tafa'il")} ket={t("Rumus dicocokkan ke wazan bahr. Kotak emas adalah 'arudh dan dharb; label kuning berarti taf'ilahnya terkena zihaf atau 'illah.")}>
         <div className="space-y-4">
-          {best.shatr.map((s, i) => <Shatr key={i} title={best.single ? 'Shatr' : i === 0 ? 'Shadr (shatr pertama)' : "'Ajuz (shatr kedua)"} data={s}/>)}
+          {best.shatr.map((s, i) => <Shatr key={i} title={best.single ? 'Shatr' : i === 0 ? t('Shadr (shatr pertama)') : t("'Ajuz (shatr kedua)")} data={s}/>)}
         </div>
       </Langkah>
 
       {r.alternatives.length > 0 && (
         <p className="text-[13px] text-ink-muted px-1">
-          Bisa juga dibaca sebagai {r.alternatives.map((a, i) => <React.Fragment key={a.bahr.id}>{i ? ', ' : ''}<bdi dir="rtl" lang="ar" style={AR}>{a.bahr.name}</bdi> ({a.bahr.latin})</React.Fragment>)}, tapi dengan zihaf yang lebih jarang.
+          {t('Bisa juga dibaca sebagai')} {r.alternatives.map((a, i) => <React.Fragment key={a.bahr.id}>{i ? ', ' : ''}<bdi dir="rtl" lang="ar" style={AR}>{a.bahr.name}</bdi> ({a.bahr.latin})</React.Fragment>)}, {t('tapi dengan zihaf yang lebih jarang.')}
         </p>
       )}
     </div>
@@ -170,14 +171,14 @@ const MesinTaqthi = () => {
   return (
     <>
       <div className="mt-5 rounded-2xl bg-white/[0.04] p-4">
-        <label htmlFor="bait" className="text-sm font-semibold text-ink">Tempel bait berharakat</label>
-        <p className="text-[13px] text-ink-muted">Shadr di baris pertama, 'ajuz di baris kedua.</p>
+        <label htmlFor="bait" className="text-sm font-semibold text-ink">{t('Tempel bait berharakat')}</label>
+        <p className="text-[13px] text-ink-muted">{t("Shadr di baris pertama, 'ajuz di baris kedua.")}</p>
         <textarea id="bait" dir="rtl" lang="ar" rows={3} value={text} onChange={e => setText(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) run(); }}
           className="mt-2 w-full rounded-xl bg-black/30 px-3 py-2.5 text-ink text-xl leading-relaxed focus:outline-none focus:ring-2 focus:ring-gold-500/60"
           style={AR} placeholder="قِفا نَبكِ مِن ذِكرى حَبيبٍ وَمَنزِلِ" data-arudh-input/>
-        <button onClick={run} className="btn btn-gold w-full mt-2 active:scale-[0.99]" data-arudh-run>Taqthi' bait ini</button>
-        <div className="mt-3 text-[13px] text-ink-muted">Atau coba contoh dari tiap bahr:</div>
+        <button onClick={run} className="btn btn-gold w-full mt-2 active:scale-[0.99]" data-arudh-run>{t("Taqthi' bait ini")}</button>
+        <div className="mt-3 text-[13px] text-ink-muted">{t('Atau coba contoh dari tiap bahr:')}</div>
         <div className="mt-1.5 flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
           {CONTOH.map(([nama, bait]) => (
             <button key={nama} onClick={() => { setText(bait); setInput(bait); }} aria-pressed={input === bait}
@@ -185,18 +186,18 @@ const MesinTaqthi = () => {
           ))}
         </div>
         <details className="mt-3">
-          <summary className="text-[13px] text-gold-300 cursor-pointer">Cara menulis bait supaya terbaca benar</summary>
+          <summary className="text-[13px] text-gold-300 cursor-pointer">{t('Cara menulis bait supaya terbaca benar')}</summary>
           <ul className="mt-2 text-[13px] text-ink-muted leading-relaxed list-disc pl-4 space-y-1">
-            <li>Tulis harakat lengkap, terutama harakat akhir kata. Huruf tanpa tanda di tengah kata dibaca <b>sakin</b>.</li>
-            <li>Hamzah qath' ditulis dengan hamzahnya (<span style={AR}>أ إ</span>). Alif tanpa hamzah di awal kata dianggap hamzah washal.</li>
-            <li>Pisahkan shadr dan 'ajuz dengan baris baru (atau tanda ***). Satu shatr saja juga bisa.</li>
-            <li>Ha' kinayah (<span style={AR}>لَهُ، بِهِ</span>) dan mim jamak dibaca panjang otomatis bila wazannya memerlukan.</li>
+            <li>{t('Tulis harakat lengkap, terutama harakat akhir kata. Huruf tanpa tanda di tengah kata dibaca sakin.')}</li>
+            <li>{t("Hamzah qath' ditulis dengan hamzahnya")} (<span style={AR}>أ إ</span>). {t('Alif tanpa hamzah di awal kata dianggap hamzah washal.')}</li>
+            <li>{t("Pisahkan shadr dan 'ajuz dengan baris baru (atau tanda ***). Satu shatr saja juga bisa.")}</li>
+            <li>{t("Ha' kinayah")} (<span style={AR}>لَهُ، بِهِ</span>) {t('dan mim jamak dibaca panjang otomatis bila wazannya memerlukan.')}</li>
           </ul>
         </details>
       </div>
       {r && r.warnings && r.warnings.includes('harakat') && (
         <div className="mt-3 rounded-2xl bg-amber-400/15 px-4 py-3 text-sm text-amber-100">
-          Harakat bait ini sepertinya belum lengkap, jadi hasilnya bisa meleset. Lengkapi dulu harakatnya, terutama huruf sakin dan akhir kata.
+          {t('Harakat bait ini sepertinya belum lengkap, jadi hasilnya bisa meleset. Lengkapi dulu harakatnya, terutama huruf sakin dan akhir kata.')}
         </div>
       )}
       <Hasil r={r}/>
@@ -230,13 +231,13 @@ const TebakBahr = () => {
   return (
     <div className="mt-5 space-y-3" data-tebak-bahr>
       <PapanSkor ke={pos + 1} dari={urutan.length} benar={skor.benar} total={skor.total} runtun={skor.runtun}/>
-      <span className="sr-only" data-tebak-skor>Benar {skor.benar} dari {skor.total}</span>
+      <span className="sr-only" data-tebak-skor>{t('Benar {a} dari {b}', { a: skor.benar, b: skor.total })}</span>
       <div className="rounded-2xl bg-white/[0.04] p-4 md:p-5">
-        <h2 className="text-base font-semibold text-ink">Bait ini dari bahr apa?</h2>
+        <h2 className="text-base font-semibold text-ink">{t('Bait ini dari bahr apa?')}</h2>
         <div dir="rtl" lang="ar" className="mt-3 rounded-xl bg-black/25 px-3 py-4 text-[1.6rem] md:text-3xl text-ink leading-[1.9] text-center" style={AR} data-tebak-bait>
           {soal.bait.split('\n').map((s, i) => <div key={i}>{s}</div>)}
         </div>
-        {soal.sumber && <div className="mt-1.5 text-center text-[13px] text-ink-muted">{soal.sumber}</div>}
+        {soal.sumber && <div className="mt-1.5 text-center text-[13px] text-ink-muted">{t(soal.sumber)}</div>}
         <div className="mt-4 grid grid-cols-2 gap-2">
           {opsi.map(id => {
             const b = BAHR[id];
@@ -252,18 +253,18 @@ const TebakBahr = () => {
         {jawab && (
           <div className="mt-4 space-y-3">
             <Umpan benar={benar} dataAttr={{ 'data-tebak-umpan': true }}>
-              {!benar && <div className="mb-1">Jawabannya <b>{BAHR[soal.bahr].latin}</b> (<bdi dir="rtl" lang="ar" style={AR}>{BAHR[soal.bahr].name}</bdi>).</div>}
-              <span className="text-ink-muted">Ciri cepatnya: </span>{teksCampur(CIRI[soal.bahr])}
+              {!benar && <div className="mb-1">{t('Jawabannya')} <b>{BAHR[soal.bahr].latin}</b> (<bdi dir="rtl" lang="ar" style={AR}>{BAHR[soal.bahr].name}</bdi>).</div>}
+              <span className="text-ink-muted">{t('Ciri cepatnya:')} </span>{teksCampur(t(CIRI[soal.bahr]))}
             </Umpan>
-            <button onClick={lanjut} className="btn btn-gold w-full active:scale-[0.99]" data-tebak-lanjut>{selesai ? 'Ulangi dari awal' : 'Soal berikutnya'}</button>
+            <button onClick={lanjut} className="btn btn-gold w-full active:scale-[0.99]" data-tebak-lanjut>{selesai ? t('Ulangi dari awal') : t('Soal berikutnya')}</button>
           </div>
         )}
       </div>
       {jawab && (
         <>
-          <h2 className="pt-3 text-lg font-semibold text-ink">Pembahasan: taqthi' bait ini</h2>
+          <h2 className="pt-3 text-lg font-semibold text-ink">{t("Pembahasan: taqthi' bait ini")}</h2>
           <Hasil r={r}/>
-          <button onClick={lanjut} className="btn btn-ghost w-full mt-2">{selesai ? 'Ulangi dari awal' : 'Soal berikutnya'}</button>
+          <button onClick={lanjut} className="btn btn-ghost w-full mt-2">{selesai ? t('Ulangi dari awal') : t('Soal berikutnya')}</button>
         </>
       )}
     </div>
@@ -323,8 +324,8 @@ const LatihanTaqthi = () => {
     <div className="mt-5 space-y-3" data-taqthi-latihan>
       <PapanSkor ke={skor.ke} benar={skor.benar} total={skor.total} runtun={skor.runtun}/>
       <div className="rounded-2xl bg-white/[0.04] p-4 md:p-5">
-        <h2 className="text-base font-semibold text-ink">Potong {si === 0 ? 'shadr' : "'ajuz"} ini jadi tafa'il</h2>
-        <p className="text-[13px] text-ink-muted">Sudah ditulis secara 'arudhi. Pilih wazan tiap potongan, dari kanan ke kiri.</p>
+        <h2 className="text-base font-semibold text-ink">{si === 0 ? t("Potong shadr ini jadi tafa'il") : t("Potong 'ajuz ini jadi tafa'il")}</h2>
+        <p className="text-[13px] text-ink-muted">{t("Sudah ditulis secara 'arudhi. Pilih wazan tiap potongan, dari kanan ke kiri.")}</p>
         <div dir="rtl" lang="ar" className="mt-3 rounded-xl bg-black/25 px-3 py-3 text-center text-[1.35rem] leading-[1.9]" style={AR} data-taqthi-bait>
           {baris.map((s, k) => <div key={k} className={k === si ? 'text-ink' : 'text-ink-muted/60'}>{s}</div>)}
         </div>
@@ -345,7 +346,7 @@ const LatihanTaqthi = () => {
 
         {!selesai ? (
           <>
-            <div className="mt-4 text-sm text-ink">Potongan ke-{i + 1} dari {segs.length}: <bdi dir="rtl" lang="ar" className="text-gold-200 text-lg" style={AR}>{segs[i].kitabah}</bdi></div>
+            <div className="mt-4 text-sm text-ink">{t('Potongan ke-{a} dari {b}:', { a: i + 1, b: segs.length })} <bdi dir="rtl" lang="ar" className="text-gold-200 text-lg" style={AR}>{segs[i].kitabah}</bdi></div>
             <div className="mt-2 grid grid-cols-2 gap-2">
               {soal.opsi[i].map(w => (
                 <button key={w} onClick={() => pilih(w)} data-taqthi-opsi={w === segs[i].wazn ? 'benar' : 'salah'}
@@ -358,18 +359,18 @@ const LatihanTaqthi = () => {
         ) : (
           <div className="mt-4 space-y-3">
             <Umpan benar={tepat === segs.length} dataAttr={{ 'data-taqthi-umpan': true }}>
-              <div>{tepat} dari {segs.length} taf'ilah tepat. Bait ini dari <b>{r.best.bahr.latin}</b> (<bdi dir="rtl" lang="ar" style={AR}>{r.best.bahr.name}</bdi>).</div>
+              <div>{t("{a} dari {b} taf'ilah tepat.", { a: tepat, b: segs.length })} {t('Bait ini dari')} <b>{r.best.bahr.latin}</b> (<bdi dir="rtl" lang="ar" style={AR}>{r.best.bahr.name}</bdi>).</div>
               {segs.some(s => s.sifat && s.sifat !== 'سالمة' && s.sifat !== 'صحيحة' && s.sifat !== 'صحيح') && (
-                <div className="mt-1 text-ink-muted">Yang berubah: {segs.filter(s => s.sifat && !['سالمة', 'صحيحة', 'صحيح'].includes(s.sifat)).map((s, k) => <span key={k}>{k ? ', ' : ''}<bdi dir="rtl" lang="ar" style={AR} className="text-ink">{s.wazn} ({s.sifat})</bdi></span>)}.</div>
+                <div className="mt-1 text-ink-muted">{t('Yang berubah:')} {segs.filter(s => s.sifat && !['سالمة', 'صحيحة', 'صحيح'].includes(s.sifat)).map((s, k) => <span key={k}>{k ? ', ' : ''}<bdi dir="rtl" lang="ar" style={AR} className="text-ink">{s.wazn} ({s.sifat})</bdi></span>)}.</div>
               )}
             </Umpan>
-            <button onClick={lanjut} className="btn btn-gold w-full active:scale-[0.99]" data-taqthi-lanjut>Bait berikutnya</button>
+            <button onClick={lanjut} className="btn btn-gold w-full active:scale-[0.99]" data-taqthi-lanjut>{t('Bait berikutnya')}</button>
           </div>
         )}
       </div>
       {selesai && (
         <>
-          <h2 className="pt-3 text-lg font-semibold text-ink">Pembahasan: taqthi' lengkap bait ini</h2>
+          <h2 className="pt-3 text-lg font-semibold text-ink">{t("Pembahasan: taqthi' lengkap bait ini")}</h2>
           <Hasil r={r}/>
         </>
       )}
@@ -378,14 +379,14 @@ const LatihanTaqthi = () => {
 };
 
 const MODES = [
-  { id: 'mesin', label: "Mesin Taqthi'", desc: 'Tempel bait, lihat wazan dan bahrnya' },
-  { id: 'latihan', label: "Latihan Taqthi'", desc: "Potong sendiri, taf'ilah demi taf'ilah" },
-  { id: 'tebak', label: 'Tebak Bahr', desc: `${BAIT_BANK.length} bait syahid, tebak bahrnya` },
+  { id: 'mesin', label: "Mesin Taqthi'", desc: t('Tempel bait, lihat wazan dan bahrnya') },
+  { id: 'latihan', label: "Latihan Taqthi'", desc: t("Potong sendiri, taf'ilah demi taf'ilah") },
+  { id: 'tebak', label: 'Tebak Bahr', desc: t('{n} bait syahid, tebak bahrnya', { n: BAIT_BANK.length }) },
 ];
 const JUDUL = {
-  mesin: ['Tempel baitnya, lihat wazannya.', "Bait dipecah langkah demi langkah: dibaca seperti diucapkan, ditandai berharakat dan sukun, lalu dipotong jadi tafa'il sampai ketemu bahr, zihaf, dan 'illah-nya."],
-  latihan: ['Potong sendiri, satu per satu.', "Satu shatr dari bait syahid sudah ditulis secara 'arudhi. Tentukan wazan tiap potongan, lalu cocokkan dengan taqthi' lengkapnya."],
-  tebak: ['Baca baitnya, tebak bahrnya.', `${BAIT_BANK.length} bait syahid terkenal. Pilih bahrnya, lalu lihat taqthi' lengkapnya sebagai pembahasan.`],
+  mesin: [t('Tempel baitnya, lihat wazannya.'), t("Bait dipecah langkah demi langkah: dibaca seperti diucapkan, ditandai berharakat dan sukun, lalu dipotong jadi tafa'il sampai ketemu bahr, zihaf, dan 'illah-nya.")],
+  latihan: [t('Potong sendiri, satu per satu.'), t("Satu shatr dari bait syahid sudah ditulis secara 'arudhi. Tentukan wazan tiap potongan, lalu cocokkan dengan taqthi' lengkapnya.")],
+  tebak: [t('Baca baitnya, tebak bahrnya.'), t("{n} bait syahid terkenal. Pilih bahrnya, lalu lihat taqthi' lengkapnya sebagai pembahasan.", { n: BAIT_BANK.length })],
 };
 
 const LabArudhPage = () => {
@@ -401,7 +402,7 @@ const LabArudhPage = () => {
         {tab === 'tebak' && <TebakBahr/>}
 
         <details className="mt-6 rounded-2xl bg-white/[0.04] px-4 py-3" data-arudh-buhur>
-          <summary className="text-sm font-semibold text-ink cursor-pointer">16 bahr dan bait kuncinya</summary>
+          <summary className="text-sm font-semibold text-ink cursor-pointer">{t('16 bahr dan bait kuncinya')}</summary>
           <div className="mt-3 grid sm:grid-cols-2 gap-2">
             {BUHUR.map(b => (
               <div key={b.id} className="rounded-xl bg-black/20 px-3 py-2.5">
@@ -413,7 +414,7 @@ const LabArudhPage = () => {
           </div>
         </details>
         <p className="mt-3 text-[13px] text-ink-muted leading-relaxed">
-          Mesin ini memakai zihaf dan 'illah yang lazim di kitab 'arudh. Kalau muqarrar kuliahmu memakai istilah atau rincian berbeda, ikuti muqarrar dan dukturmu.
+          {t("Mesin ini memakai zihaf dan 'illah yang lazim di kitab 'arudh. Kalau muqarrar kuliahmu memakai istilah atau rincian berbeda, ikuti muqarrar dan dukturmu.")}
         </p>
       </div>
     </div>

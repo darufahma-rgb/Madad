@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
+import { t, uiLang } from '../i18n.js';
 /* Talqeeh — Siap Imtihan Page
    Section di dashboard yang jadi landing, plus halaman penuh /siap-imtihan
 */
@@ -8,38 +9,38 @@ import React, { useState, useEffect, useRef, useCallback, useMemo, createContext
 const IMTIHAN_MODES = [
   {
     id: "kompres",
-    label: "Kompres Materi",
+    label: t("Kompres Materi"),
     labelArabic: "تلخيص المادة",
     icon: "list",
     color: "violet",
-    desc: "Rangkuman padat satu bab — definisi, dalil, hukum, pengecualian. Format siap tulis di kertas ujian.",
+    desc: t("Rangkuman padat satu bab — definisi, dalil, hukum, pengecualian. Format siap tulis di kertas ujian."),
     tag: "Tahriri",
   },
   {
     id: "analogi",
-    label: "Analogi & Paham",
+    label: t("Analogi & Paham"),
     labelArabic: "التشبيه والفهم",
     icon: "lightbulb",
     color: "gold",
-    desc: "Konsep yang susah dicerna dijelaskan lewat analogi sehari-hari — tapi istilah teknisnya tetap benar.",
+    desc: t("Konsep yang susah dicerna dijelaskan lewat analogi sehari-hari — tapi istilah teknisnya tetap benar."),
     tag: "Tahriri + Syafawi",
   },
   {
     id: "drill",
-    label: "Drill Soal Azhari",
+    label: t("Drill Soal Azhari"),
     labelArabic: "التدريب على الأسئلة",
     icon: "target",
     color: "violet",
-    desc: "Latihan soal persis gaya imtihan Al-Azhar: 'arrif, bayyin, wadhdhih, qaarun. Lengkap dengan model jawaban.",
+    desc: t("Latihan soal persis gaya imtihan Al-Azhar: 'arrif, bayyin, wadhdhih, qaarun. Lengkap dengan model jawaban."),
     tag: "Tahriri",
   },
   {
     id: "syafawi",
-    label: "Mock Syafawi",
+    label: t("Mock Syafawi"),
     labelArabic: "محاكاة الشفوي",
     icon: "messageSquare",
     color: "gold",
-    desc: "Simulasi ujian lisan — AI berperan sebagai dosen yang menguji, follow-up jawaban, dan tantang pemahamanmu.",
+    desc: t("Simulasi ujian lisan — AI berperan sebagai dosen yang menguji, follow-up jawaban, dan tantang pemahamanmu."),
     tag: "Syafawi",
   },
 ];
@@ -47,41 +48,41 @@ const IMTIHAN_MODES = [
 const TALKHISAN_MODES = [
   {
     id: "faham",
-    label: "Faham Isi",
+    label: t("Faham Isi"),
     labelArabic: "فَهْمُ الْمُحْتَوَى",
     icon: "lightbulb",
     color: "violet",
-    desc: "Terjemah + penjelasan istilah teknis dari talkhisanmu — bahasa mudah, tetap akurat.",
+    desc: t("Terjemah + penjelasan istilah teknis dari talkhisanmu — bahasa mudah, tetap akurat."),
     targetAI: "claude",
     forPhoto: true,
   },
   {
     id: "hafal",
-    label: "Poin Hafalan",
+    label: t("Poin Hafalan"),
     labelArabic: "نِقَاطُ الْحِفْظِ",
     icon: "refresh",
     color: "gold",
-    desc: "Ekstrak poin-poin kunci + buat mnemonic supaya cepat hafal sebelum ujian.",
+    desc: t("Ekstrak poin-poin kunci + buat mnemonic supaya cepat hafal sebelum ujian."),
     targetAI: "claude",
     forPhoto: true,
   },
   {
     id: "drill",
-    label: "Jadikan Soal",
+    label: t("Jadikan Soal"),
     labelArabic: "تَحْوِيلٌ إِلَى أَسْئِلَة",
     icon: "target",
     color: "violet",
-    desc: "Ubah isi talkhisan jadi soal latihan bergaya imtihan Azhari — lengkap dengan model jawaban.",
+    desc: t("Ubah isi talkhisan jadi soal latihan bergaya imtihan Azhari — lengkap dengan model jawaban."),
     targetAI: "claude",
     forPhoto: true,
   },
   {
     id: "syafawi",
-    label: "Mock Syafawi",
+    label: t("Mock Syafawi"),
     labelArabic: "مُحَاكَاةُ الشَّفَوِي",
     icon: "messageSquare",
     color: "gold",
-    desc: "AI berperan sebagai dosen yang nguji berdasarkan isi talkhisanmu — persis simulasi ujian lisan.",
+    desc: t("AI berperan sebagai dosen yang nguji berdasarkan isi talkhisanmu — persis simulasi ujian lisan."),
     targetAI: "chatgpt",
     forPhoto: false,
   },
@@ -338,10 +339,10 @@ const TalkhisanSection = ({ profile }) => {
     }}>
       <div style={{ fontSize: 32, marginBottom: 12 }}>🔒</div>
       <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--t-1, #fff)', marginBottom: 8 }}>
-        Fitur Khusus Member
+        {t('Fitur Khusus Member')}
       </div>
       <div style={{ fontSize: 13, color: 'var(--t-2, #aaa)', marginBottom: 16, lineHeight: 1.6 }}>
-        Upload dan parse talkhisan dengan AI hanya tersedia untuk member Talqeeh.
+        {t('Upload dan parse talkhisan dengan AI hanya tersedia untuk member Talqeeh.')}
       </div>
       <a href="#/maddah-publik" style={{
         display: 'inline-block',
@@ -349,7 +350,7 @@ const TalkhisanSection = ({ profile }) => {
         background: '#3ecf8e', color: '#000',
         fontWeight: 800, fontSize: 13, textDecoration: 'none',
       }}>
-        Gabung Member →
+        {t('Gabung Member')} →
       </a>
     </div>
   );
@@ -358,7 +359,7 @@ const TalkhisanSection = ({ profile }) => {
     if (!file) return;
 
     if (file.size > 10 * 1024 * 1024) {
-      setUploadError('Foto terlalu besar. Maksimal 10MB.');
+      setUploadError(t('Foto terlalu besar. Maksimal 10MB.'));
       return;
     }
 
@@ -377,7 +378,7 @@ const TalkhisanSection = ({ profile }) => {
         const data = await res.json();
 
         if (data.error === 'rate_limit') {
-          setUploadError('Kamu sudah menggunakan fitur ini 3x hari ini. Coba lagi besok.');
+          setUploadError(t('Kamu sudah menggunakan fitur ini 3x hari ini. Coba lagi besok.'));
           setUploading(false);
           return;
         }
@@ -386,17 +387,17 @@ const TalkhisanSection = ({ profile }) => {
           setTeksInput(data.teks);
           setInputType('teks');
           incrementUsage();
-          toast.push('Talkhisan berhasil dibaca — silakan pilih mode di bawah');
+          toast.push(t('Talkhisan berhasil dibaca — silakan pilih mode di bawah'));
         } else if (data.teks === 'FOTO_TIDAK_TERBACA') {
-          setUploadError('Foto tidak terbaca. Pastikan foto jelas dan cukup cahaya.');
+          setUploadError(t('Foto tidak terbaca. Pastikan foto jelas dan cukup cahaya.'));
         } else {
-          setUploadError(data.error || 'Gagal membaca foto');
+          setUploadError(data.error || t('Gagal membaca foto'));
         }
         setUploading(false);
       };
       reader.readAsDataURL(compressed);
     } catch (err) {
-      setUploadError('Gagal upload: ' + err.message);
+      setUploadError(t('Gagal upload: {msg}', { msg: err.message }));
       setUploading(false);
     }
   };
@@ -405,7 +406,7 @@ const TalkhisanSection = ({ profile }) => {
     if (!file) return;
 
     if (file.size > 15 * 1024 * 1024) {
-      setUploadError('File PDF terlalu besar. Maksimal 15MB.');
+      setUploadError(t('File PDF terlalu besar. Maksimal 15MB.'));
       return;
     }
 
@@ -415,12 +416,12 @@ const TalkhisanSection = ({ profile }) => {
       const { numPages, pages } = await extractPdfPages(file, 30);
 
       if (!pages) {
-        setUploadError(`PDF ini punya ${numPages} halaman — melebihi batas 30 halaman. Talkhisan biasanya tidak sepanjang itu. Coba potong PDF atau upload per bagian.`);
+        setUploadError(t('PDF ini punya {n} halaman — melebihi batas 30 halaman. Talkhisan biasanya tidak sepanjang itu. Coba potong PDF atau upload per bagian.', { n: numPages }));
         return;
       }
 
       if (pages.length === 0) {
-        setUploadError('PDF ini berupa scan/gambar — tidak ada teks yang bisa diekstrak. Screenshot halaman dan upload sebagai foto.');
+        setUploadError(t('PDF ini berupa scan/gambar — tidak ada teks yang bisa diekstrak. Screenshot halaman dan upload sebagai foto.'));
         return;
       }
 
@@ -432,12 +433,12 @@ const TalkhisanSection = ({ profile }) => {
       const data = await res.json();
 
       if (data.error === 'rate_limit') {
-        setUploadError('Kamu sudah menggunakan fitur ini 3x hari ini. Coba lagi besok.');
+        setUploadError(t('Kamu sudah menggunakan fitur ini 3x hari ini. Coba lagi besok.'));
         return;
       }
       // PDF khusus pelanggan AI Partner → arahkan ke langganan.
       if (data.error === 'upgrade') {
-        setUploadError(data.message || 'Upload PDF khusus pelanggan AI Partner.');
+        setUploadError(data.message || t('Upload PDF khusus pelanggan AI Partner.'));
         window.logFunnel?.('paywall', 'pdf_talkhisan');
         window.dispatchEvent(new CustomEvent('talqeeh:open-join', { detail: { plan: 'library_ai' } }));
         return;
@@ -447,12 +448,12 @@ const TalkhisanSection = ({ profile }) => {
         setTeksInput(data.teks);
         setInputType('teks');
         incrementUsage();
-        toast.push(`${pages.length} halaman berhasil dibaca — pilih mode di bawah`);
+        toast.push(t('{n} halaman berhasil dibaca — pilih mode di bawah', { n: pages.length }));
       } else {
-        setUploadError(data.error || 'Gagal proses PDF');
+        setUploadError(data.error || t('Gagal proses PDF'));
       }
     } catch (err) {
-      setUploadError('Gagal proses PDF: ' + err.message);
+      setUploadError(t('Gagal proses PDF: {msg}', { msg: err.message }));
     } finally {
       setUploading(false);
     }
@@ -466,7 +467,7 @@ const TalkhisanSection = ({ profile }) => {
     } else if (file.type.startsWith('image/')) {
       handleFotoUpload(file);
     } else {
-      setUploadError('Format tidak didukung. Gunakan JPG, PNG, atau PDF.');
+      setUploadError(t('Format tidak didukung. Gunakan JPG, PNG, atau PDF.'));
     }
   };
 
@@ -475,7 +476,7 @@ const TalkhisanSection = ({ profile }) => {
     try {
       const note = {
         id: `talkhisan_${Date.now()}`,
-        title: `Talkhisan — ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`,
+        title: `Talkhisan — ${new Date().toLocaleDateString(({ ms: 'ms-MY', en: 'en-GB' }[uiLang()] || 'id-ID'), { day: 'numeric', month: 'long', year: 'numeric' })}`,
         body: teksInput,
         tags: ['talkhisan', 'siap-imtihan'],
         source: { type: 'talkhisan' },
@@ -485,29 +486,29 @@ const TalkhisanSection = ({ profile }) => {
       const existing = JSON.parse(localStorage.getItem('madad_notes') || '[]');
       localStorage.setItem('madad_notes', JSON.stringify([note, ...existing]));
       setSavedToKurasah(true);
-      toast.push('Talkhisan tersimpan ke Kurasah');
+      toast.push(t('Talkhisan tersimpan ke Kurasah'));
       setTimeout(() => setSavedToKurasah(false), 3000);
     } catch (err) {
-      toast.push('Gagal simpan ke Kurasah');
+      toast.push(t('Gagal simpan ke Kurasah'));
     }
   };
 
   const handleCopy = () => {
     navigator.clipboard.writeText(resolvedPrompt);
     setCopied(true);
-    toast.push("Prompt tersalin — paste ke AI.");
+    toast.push(t("Prompt tersalin — paste ke AI."));
     setTimeout(() => setCopied(false), 3000);
   };
 
   const handleCopyAndOpen = () => {
     navigator.clipboard.writeText(resolvedPrompt);
     const toolId = mode?.targetAI || "claude";
-    const tool = AI_TOOLS.find(t => t.id === toolId);
+    const tool = AI_TOOLS.find(x => x.id === toolId);
     if (tool?.link) setTimeout(() => window.open(tool.link, "_blank"), 300);
-    toast.push(`Prompt tersalin — membuka ${tool?.name}...`);
+    toast.push(t('Prompt tersalin — membuka {name}...', { name: tool?.name }));
   };
 
-  const targetTool = AI_TOOLS.find(t => t.id === (mode?.targetAI || "claude"));
+  const targetTool = AI_TOOLS.find(x => x.id === (mode?.targetAI || "claude"));
 
   return (
     <div className="card-glass-strong p-5 md:p-6 relative overflow-hidden">
@@ -518,10 +519,10 @@ const TalkhisanSection = ({ profile }) => {
         <div className="mb-5">
           <div className="flex items-center gap-2 mb-1">
             <div className="arabic-display text-gold-300 text-xl" style={{direction:"rtl"}}>تَلْخِيص</div>
-            <div className="text-xs uppercase tracking-wider text-gold-400 font-medium">Bedah Talkhisan</div>
+            <div className="text-xs uppercase tracking-wider text-gold-400 font-medium">{t('Bedah Talkhisan')}</div>
           </div>
           <p className="text-sm text-ink-muted leading-relaxed">
-            Punya talkhisan ujian? Pilih mode, tempel teksnya, salin prompt ke AI.
+            {t('Punya talkhisan ujian? Pilih mode, tempel teksnya, salin prompt ke AI.')}
           </p>
         </div>
 
@@ -535,7 +536,7 @@ const TalkhisanSection = ({ profile }) => {
                 : "bg-white/4 text-ink-muted border-white/8 hover:bg-white/7"
             }`}
             style={inputType === "teks" ? {background:"rgba(62,207,142,0.20)"} : {}}>
-            📋 Paste Teks
+            📋 {t('Paste Teks')}
           </button>
           <button
             onClick={() => setInputType("upload")}
@@ -545,7 +546,7 @@ const TalkhisanSection = ({ profile }) => {
                 : "bg-white/4 text-ink-muted border-white/8 hover:bg-white/7"
             }`}
             style={inputType === "upload" ? {background:"rgba(62,207,142,0.20)"} : {}}>
-            📤 Upload PDF/Foto
+            📤 {t('Upload PDF/Foto')}
           </button>
           <button
             onClick={() => setInputType("foto")}
@@ -554,7 +555,7 @@ const TalkhisanSection = ({ profile }) => {
                 ? "bg-gold-500/15 text-gold-200 border-gold-500/30"
                 : "bg-white/4 text-ink-muted border-white/8 hover:bg-white/7"
             }`}>
-            📷 Panduan Foto
+            📷 {t('Panduan Foto')}
           </button>
         </div>
 
@@ -562,12 +563,12 @@ const TalkhisanSection = ({ profile }) => {
         {inputType === "teks" && (
           <div className="mb-4">
             <label className="text-xs text-ink-soft mb-1.5 block">
-              Paste teks Arab talkhisanmu di sini:
+              {t('Paste teks Arab talkhisanmu di sini:')}
             </label>
             <textarea
               value={teksInput}
               onChange={e => setTeksInput(e.target.value)}
-              placeholder="الحمد لله رب العالمين... (paste teks Arab dari PDF talkhisanmu)"
+              placeholder={`الحمد لله رب العالمين... (${t('paste teks Arab dari PDF talkhisanmu')})`}
               className="w-full bg-white/4 border border-white/10 rounded-xl px-4 py-3 text-sm text-ink placeholder-ink-soft outline-none transition-colors resize-none arabic"
               onFocus={e => e.target.style.borderColor="rgba(62,207,142,0.45)"}
               onBlur={e => e.target.style.borderColor="rgba(var(--fg, 255,255,255),0.10)"}
@@ -575,10 +576,10 @@ const TalkhisanSection = ({ profile }) => {
               rows={5}
             />
             <div className="flex justify-between text-xs text-ink-soft mt-1">
-              <span>{teksInput.length > 0 ? `${teksInput.length} karakter` : "Kosong — prompt akan pakai placeholder"}</span>
+              <span>{teksInput.length > 0 ? t('{n} karakter', { n: teksInput.length }) : t("Kosong — prompt akan pakai placeholder")}</span>
               {teksInput && (
                 <button onClick={() => setTeksInput("")} className="text-rose-600 hover:text-rose-500">
-                  Hapus
+                  {t('Hapus')}
                 </button>
               )}
             </div>
@@ -597,8 +598,8 @@ const TalkhisanSection = ({ profile }) => {
                 border: `1px solid ${usageCount >= 3 ? 'rgba(255,80,80,0.3)' : 'rgba(var(--fg, 255,255,255),0.08)'}`,
               }}>
                 {usageCount >= 3
-                  ? '⛔ Batas harian tercapai'
-                  : `📊 Sisa hari ini: ${3 - usageCount}x parse`}
+                  ? `⛔ ${t('Batas harian tercapai')}`
+                  : `📊 ${t('Sisa hari ini: {n}x parse', { n: 3 - usageCount })}`}
               </span>
             </div>
 
@@ -618,10 +619,10 @@ const TalkhisanSection = ({ profile }) => {
               }}>
                 <div style={{ fontSize: 24, marginBottom: 8 }}>⛔</div>
                 <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--a-red, #ff8080)', marginBottom: 6 }}>
-                  Batas harian tercapai
+                  {t('Batas harian tercapai')}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--t-3, #888)' }}>
-                  Kamu sudah parse 3x hari ini. Fitur ini reset setiap hari. Coba lagi besok!
+                  {t('Kamu sudah parse 3x hari ini. Fitur ini reset setiap hari. Coba lagi besok!')}
                 </div>
               </div>
             ) : uploading ? (
@@ -633,10 +634,10 @@ const TalkhisanSection = ({ profile }) => {
               }}>
                 <div style={{ fontSize: 32, marginBottom: 12 }}>⏳</div>
                 <div style={{ fontSize: 14, color: 'var(--a-green, #3ecf8e)', fontWeight: 700 }}>
-                  AI sedang membaca talkhisanmu...
+                  {t('AI sedang membaca talkhisanmu...')}
                 </div>
                 <div style={{ marginTop: 12, maxWidth: 320, marginInline: 'auto', textAlign: 'left' }}>
-                  <window.AiProgress compact kind="generic" eta={20} label="Membaca & mengubah foto jadi teks" />
+                  <window.AiProgress compact kind="generic" eta={20} label={t('Membaca & mengubah foto jadi teks')} />
                 </div>
               </div>
             ) : teksInput ? (
@@ -645,15 +646,15 @@ const TalkhisanSection = ({ profile }) => {
                 border: '1px solid rgba(62,207,142,0.3)', borderRadius: 14,
               }}>
                 <div style={{ fontSize: 13, color: 'var(--a-green, #3ecf8e)', fontWeight: 700, marginBottom: 8 }}>
-                  ✅ Talkhisan berhasil dibaca!
+                  ✅ {t('Talkhisan berhasil dibaca!')}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--t-2, #aaa)', marginBottom: 12 }}>
-                  {teksInput.length} karakter · Pindah ke tab "Paste Teks" untuk edit, atau langsung pilih mode di bawah.
+                  {t('{n} karakter', { n: teksInput.length })} · {t('Pindah ke tab "Paste Teks" untuk edit, atau langsung pilih mode di bawah.')}
                 </div>
                 <button
                   onClick={() => { setTeksInput(''); setUploadError(''); }}
                   style={{ fontSize: 12, color: 'var(--a-red, #ff8080)', background: 'none', border: 'none', cursor: 'pointer' }}>
-                  🗑️ Hapus & upload ulang
+                  🗑️ {t('Hapus & upload ulang')}
                 </button>
               </div>
             ) : (
@@ -670,11 +671,11 @@ const TalkhisanSection = ({ profile }) => {
               >
                 <div style={{ fontSize: 36, marginBottom: 12 }}>📄</div>
                 <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--t-1, #fff)', marginBottom: 6 }}>
-                  Upload Talkhisan
+                  {t('Upload Talkhisan')}
                 </div>
                 <div style={{ fontSize: 13, color: 'var(--t-2, #aaa)', lineHeight: 1.6 }}>
-                  PDF atau foto (JPG/PNG)<br/>
-                  AI akan baca teks Arab secara otomatis
+                  {t('PDF atau foto (JPG/PNG)')}<br/>
+                  {t('AI akan baca teks Arab secara otomatis')}
                 </div>
                 <div style={{
                   marginTop: 14, display: 'inline-block',
@@ -683,10 +684,10 @@ const TalkhisanSection = ({ profile }) => {
                   border: '1px solid rgba(62,207,142,0.3)',
                   fontSize: 13, color: 'var(--a-green, #3ecf8e)', fontWeight: 700,
                 }}>
-                  Pilih File →
+                  {t('Pilih File')} →
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--t-4, #666)', marginTop: 10 }}>
-                  Maks. foto: dikompresi otomatis · PDF: maks. 10 halaman
+                  {t('Maks. foto: dikompresi otomatis · PDF: maks. 10 halaman')}
                 </div>
               </div>
             )}
@@ -707,35 +708,35 @@ const TalkhisanSection = ({ profile }) => {
         {inputType === "foto" && (
           <div className="mb-4 p-4 rounded-xl bg-gold-500/8 border border-gold-500/20">
             <div className="text-xs uppercase tracking-wider text-gold-300 mb-2 font-medium">
-              📷 Cara pakai dengan foto talkhisan
+              📷 {t('Cara pakai dengan foto talkhisan')}
             </div>
             <ol className="space-y-2 text-sm text-ink-muted">
               <li className="flex gap-2">
                 <span className="text-gold-400 font-medium flex-shrink-0">1.</span>
-                <span>Salin prompt di bawah (pilih mode dulu)</span>
+                <span>{t('Salin prompt di bawah (pilih mode dulu)')}</span>
               </li>
               <li className="flex gap-2">
                 <span className="text-gold-400 font-medium flex-shrink-0">2.</span>
-                <span>Buka <strong className="text-ink">Claude</strong> atau <strong className="text-ink">Gemini</strong> — keduanya bisa baca foto</span>
+                <span>{t('Buka')} <strong className="text-ink">Claude</strong> {t('atau')} <strong className="text-ink">Gemini</strong> — {t('keduanya bisa baca foto')}</span>
               </li>
               <li className="flex gap-2">
                 <span className="text-gold-400 font-medium flex-shrink-0">3.</span>
-                <span>Upload foto talkhisanmu (klik ikon paperclip/attachment)</span>
+                <span>{t('Upload foto talkhisanmu (klik ikon paperclip/attachment)')}</span>
               </li>
               <li className="flex gap-2">
                 <span className="text-gold-400 font-medium flex-shrink-0">4.</span>
-                <span>Paste prompt di bawah foto → kirim</span>
+                <span>{t('Paste prompt di bawah foto → kirim')}</span>
               </li>
             </ol>
             <p className="text-xs text-ink-soft mt-2">
-              AI akan baca teks Arab dari fotomu dan jalankan mode yang kamu pilih.
+              {t('AI akan baca teks Arab dari fotomu dan jalankan mode yang kamu pilih.')}
             </p>
           </div>
         )}
 
         {/* Mode tabs */}
         <div className="mb-4">
-          <label className="text-xs text-ink-soft mb-2 block">Pilih mode:</label>
+          <label className="text-xs text-ink-soft mb-2 block">{t('Pilih mode:')}</label>
           <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 pb-1">
             {TALKHISAN_MODES.map(m => (
               <button
@@ -771,7 +772,7 @@ const TalkhisanSection = ({ profile }) => {
               <div className="text-xs text-ink-muted mt-0.5 leading-relaxed">{mode.desc}</div>
               {inputType === "foto" && !mode.forPhoto && (
                 <div className="text-xs text-rose-600 mt-1">
-                  ⚠️ Mode ini lebih optimal dengan teks — pertimbangkan switch ke tab Teks
+                  ⚠️ {t('Mode ini lebih optimal dengan teks — pertimbangkan switch ke tab Teks')}
                 </div>
               )}
             </div>
@@ -780,7 +781,7 @@ const TalkhisanSection = ({ profile }) => {
 
         {/* Preview prompt */}
         <div className="p-3 rounded-xl mb-4" style={{background:"rgba(var(--fg, 255,255,255),0.03)",border:"1px solid rgba(var(--fg, 255,255,255),0.08)"}}>
-          <div className="text-xs text-ink-soft mb-1.5">Preview prompt:</div>
+          <div className="text-xs text-ink-soft mb-1.5">{t('Preview prompt:')}</div>
           <div className="text-xs text-ink-muted leading-relaxed font-mono whitespace-pre-wrap line-clamp-4">
             {resolvedPrompt.slice(0, 250)}...
           </div>
@@ -793,7 +794,7 @@ const TalkhisanSection = ({ profile }) => {
             className="btn-ghost text-xs px-4 py-2.5 flex items-center gap-1.5"
             style={{minHeight: 40}}>
             <Icon name="copy" className="w-3.5 h-3.5"/>
-            {copied ? "Tersalin ✓" : "Salin Prompt"}
+            {copied ? `${t('Tersalin')} ✓` : t("Salin Prompt")}
           </button>
           <RunInTalqeehButton getText={resolvedPrompt} title={`Siap Imtihan — ${mode?.label || "Prompt"}`} source="Siap Imtihan"/>
           {targetTool && (
@@ -801,7 +802,7 @@ const TalkhisanSection = ({ profile }) => {
               onClick={handleCopyAndOpen}
               className="btn-primary text-xs px-4 py-2.5 flex items-center gap-1.5"
               style={{minHeight: 40}}>
-              Salin & Buka {targetTool.name}
+              {t('Salin & Buka {name}', { name: targetTool.name })}
               <Icon name="external" className="w-3 h-3"/>
             </button>
           )}
@@ -825,7 +826,7 @@ const TalkhisanSection = ({ profile }) => {
               transition: 'all 0.2s',
             }}
           >
-            {savedToKurasah ? '✅ Tersimpan di Kurasah' : '📒 Simpan Talkhisan ke Kurasah'}
+            {savedToKurasah ? `✅ ${t('Tersimpan di Kurasah')}` : `📒 ${t('Simpan Talkhisan ke Kurasah')}`}
           </button>
         )}
 
@@ -833,15 +834,15 @@ const TalkhisanSection = ({ profile }) => {
         {copied && (
           <div className="mt-3 flex items-center justify-between gap-2 p-3 rounded-lg bg-gold-500/8 border border-gold-500/20">
             <p className="text-xs text-ink-muted">
-              <span className="text-gold-300 font-medium">Sudah dapat jawaban AI?</span>
-              {" "}Simpan ke Kurasah supaya bisa review lagi.
+              <span className="text-gold-300 font-medium">{t('Sudah dapat jawaban AI?')}</span>
+              {" "}{t('Simpan ke Kurasah supaya bisa review lagi.')}
             </p>
             <button
               onClick={() => {
                 const newNote = {
                   id: "note_" + Date.now(),
                   title: `Talkhisan — ${mode?.label || "Bedah"}`,
-                  body: `## Mode\n${mode?.label}\n\n## Isi Talkhisan\n\n${teksInput || "*[foto/scan]*"}\n\n## Hasil AI\n\n*Paste jawaban AI di sini...*\n\n## Poin penting\n\n1. \n2. \n3. `,
+                  body: `## Mode\n${mode?.label}\n\n## ${t('Isi Talkhisan')}\n\n${teksInput || "*[foto/scan]*"}\n\n## ${t('Hasil AI')}\n\n*${t('Paste jawaban AI di sini...')}*\n\n## ${t('Poin penting')}\n\n1. \n2. \n3. `,
                   tags: ["talkhisan", "siap-imtihan"],
                   source: { type: "talkhisan", label: "Bedah Talkhisan" },
                   createdAt: new Date().toISOString(),
@@ -855,7 +856,7 @@ const TalkhisanSection = ({ profile }) => {
               className="btn-ghost text-xs px-3 py-1.5 border border-gold-500/20 text-gold-300 hover:bg-gold-500/8 flex-shrink-0"
               style={{minHeight: 36}}>
               <Icon name="notebook" className="w-3 h-3 mr-1"/>
-              Simpan
+              {t('Simpan')}
             </button>
           </div>
         )}
@@ -884,15 +885,15 @@ const ImtihanPromptCard = ({ mode, maddah, profile }) => {
   const handleCopy = () => {
     navigator.clipboard.writeText(prompt);
     setCopied(true);
-    toast.push("Prompt tersalin — paste ke AI, isi placeholder [...].");
+    toast.push(t("Prompt tersalin — paste ke AI, isi placeholder [...]."));
     setTimeout(() => setCopied(false), 3000);
   };
 
   const handleCopyAndOpen = () => {
     navigator.clipboard.writeText(prompt);
-    const tool = AI_TOOLS.find(t => t.id === targetAI);
+    const tool = AI_TOOLS.find(x => x.id === targetAI);
     if (tool?.link) setTimeout(() => window.open(tool.link, "_blank"), 300);
-    toast.push(`Prompt tersalin — membuka ${tool?.name}...`);
+    toast.push(t('Prompt tersalin — membuka {name}...', { name: tool?.name }));
   };
 
   const colorClass = mode.color === "gold"
@@ -937,9 +938,9 @@ const ImtihanPromptCard = ({ mode, maddah, profile }) => {
 
         {/* AI selector */}
         <div className="flex items-center gap-2 mb-4">
-          <span className="text-xs text-ink-soft">Pakai:</span>
+          <span className="text-xs text-ink-soft">{t('Pakai:')}</span>
           {recommendedAIs[mode.id].map(toolId => {
-            const tool = AI_TOOLS.find(t => t.id === toolId);
+            const tool = AI_TOOLS.find(x => x.id === toolId);
             if (!tool) return null;
             return (
               <button key={toolId} onClick={() => setTargetAI(toolId)}
@@ -969,14 +970,14 @@ const ImtihanPromptCard = ({ mode, maddah, profile }) => {
             className="btn-ghost text-xs px-3 py-2 flex items-center gap-1.5"
             style={{minHeight:40}}>
             <Icon name="copy" className="w-3 h-3"/>
-            {copied ? "Tersalin ✓" : "Salin Prompt"}
+            {copied ? `${t('Tersalin')} ✓` : t("Salin Prompt")}
           </button>
           <RunInTalqeehButton getText={prompt} title={`Siap Imtihan — ${mode?.label || "Prompt"}`} source="Siap Imtihan"
             className="btn-ghost text-xs px-3 py-2"/>
           <button onClick={handleCopyAndOpen}
             className="btn-primary text-xs px-4 py-2 flex items-center gap-1.5"
             style={{minHeight:40}}>
-            Salin & Buka {AI_TOOLS.find(t => t.id === targetAI)?.name}
+            {t('Salin & Buka {name}', { name: AI_TOOLS.find(x => x.id === targetAI)?.name })}
             <Icon name="external" className="w-3 h-3"/>
           </button>
         </div>
@@ -985,14 +986,14 @@ const ImtihanPromptCard = ({ mode, maddah, profile }) => {
         {copied && (
           <div className="mt-3 flex items-center justify-between gap-2 p-3 rounded-lg bg-gold-500/8 border border-gold-500/20">
             <p className="text-xs text-ink-muted">
-              <span className="text-gold-300 font-medium">Sudah dapat jawaban AI?</span>
-              {" "}Simpan ke Kurasah supaya bisa review lagi.
+              <span className="text-gold-300 font-medium">{t('Sudah dapat jawaban AI?')}</span>
+              {" "}{t('Simpan ke Kurasah supaya bisa review lagi.')}
             </p>
             <button onClick={() => {
               const newNote = {
                 id: "note_" + Date.now(),
                 title: `Siap Imtihan — ${mode.label}`,
-                body: `## Mode\n${mode.label}\n\n## Maddah\n${maddah || "[isi maddah]"}\n\n## Catatan dari AI\n\n*Paste jawaban AI di sini...*\n\n## Poin penting untuk diingat\n\n1. \n2. \n3. `,
+                body: `## Mode\n${mode.label}\n\n## Maddah\n${maddah || `[${t('isi maddah')}]`}\n\n## ${t('Catatan dari AI')}\n\n*${t('Paste jawaban AI di sini...')}*\n\n## ${t('Poin penting untuk diingat')}\n\n1. \n2. \n3. `,
                 tags: ["siap-imtihan", mode.id],
                 source: { type: "imtihan", label: mode.label },
                 createdAt: new Date().toISOString(),
@@ -1005,7 +1006,7 @@ const ImtihanPromptCard = ({ mode, maddah, profile }) => {
               className="btn-ghost text-xs px-3 py-1.5 border border-gold-500/20 text-gold-300 hover:bg-gold-500/8 flex-shrink-0"
               style={{minHeight:36}}>
               <Icon name="notebook" className="w-3 h-3 mr-1"/>
-              Simpan
+              {t('Simpan')}
             </button>
           </div>
         )}
@@ -1026,7 +1027,7 @@ const SalinPromptButton = ({ prompt, nomor }) => {
         setCopied(true);
         setTimeout(() => setCopied(false), 3000);
       })
-      .catch(() => alert('Gagal salin — coba manual'));
+      .catch(() => alert(t('Gagal salin — coba manual')));
   };
 
   return (
@@ -1054,9 +1055,9 @@ const SalinPromptButton = ({ prompt, nomor }) => {
       }}
     >
       {copied ? (
-        <>✅ Prompt Tersalin! Paste ke Claude atau ChatGPT</>
+        <>✅ {t('Prompt Tersalin! Paste ke Claude atau ChatGPT')}</>
       ) : (
-        <>📋 Salin Prompt Jawaban Soal {nomor}</>
+        <>📋 {t('Salin Prompt Jawaban Soal {n}', { n: nomor })}</>
       )}
     </button>
   );
@@ -1098,7 +1099,7 @@ const CopyPromptButton = ({ label, onCopy, EM, variant = 'outline' }) => {
           : <><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></>
         }
       </svg>
-      {copied ? 'Tersalin ✓' : label}
+      {copied ? `${t('Tersalin')} ✓` : label}
     </button>
   );
 };
@@ -1118,7 +1119,7 @@ const SoalDetailModal = ({ soal, onClose, isMember }) => {
   const handleCopySoal = (idx, arabSoal, artiSoal) => {
     const prompt = buildPromptJawaban(idx + 1, arabSoal, artiSoal);
     navigator.clipboard.writeText(prompt);
-    toast?.push?.(`Prompt Soal ${idx + 1} tersalin — paste ke AI`);
+    toast?.push?.(t('Prompt Soal {n} tersalin — paste ke AI', { n: idx + 1 }));
   };
 
   const soalBlocks = React.useMemo(() => {
@@ -1175,7 +1176,7 @@ const SoalDetailModal = ({ soal, onClose, isMember }) => {
         }}>
           <div>
             <div style={{ fontSize: 10, color: EM, fontWeight: 700, letterSpacing: 1.4, marginBottom: 4 }}>
-              BANK SOAL
+              {t('BANK SOAL')}
             </div>
             <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--t-1, #fff)', lineHeight: 1.3 }}>
               {soal.maddah_nama}
@@ -1192,7 +1193,7 @@ const SoalDetailModal = ({ soal, onClose, isMember }) => {
                 border: '1px solid rgba(62,207,142,0.25)',
                 color: EM, fontWeight: 700, letterSpacing: 0.5,
               }}>
-                ✓ MEMBER
+                ✓ {t('MEMBER')}
               </div>
             )}
             <button
@@ -1219,7 +1220,7 @@ const SoalDetailModal = ({ soal, onClose, isMember }) => {
             background: 'rgba(var(--fg, 255,255,255),0.03)',
             marginBottom: 16,
           }}>
-            {totalSoal} soal dalam ujian ini
+            {t('{n} soal dalam ujian ini', { n: totalSoal })}
           </div>
 
           {Array.from({ length: totalSoal }).map((_, i) => {
@@ -1254,14 +1255,14 @@ const SoalDetailModal = ({ soal, onClose, isMember }) => {
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       fontSize: 11, color: EM, fontWeight: 800,
                     }}>{i + 1}</div>
-                    SOAL {i + 1}
+                    {t('SOAL {n}', { n: i + 1 })}
                   </div>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                     <RunInTalqeehButton autoSend getText={() => buildPromptJawaban(i + 1, block.arab, arti)}
-                      title={`Jawaban Soal ${i + 1} — ${soal.maddah_nama || ''}`} source="Bank Soal"
-                      label="✨ Jawab di AI Partner" className="text-xs px-3 py-2 rounded-lg border justify-center"/>
+                      title={t('Jawaban Soal {n} — {maddah}', { n: i + 1, maddah: soal.maddah_nama || '' })} source="Bank Soal"
+                      label={`✨ ${t('Jawab di AI Partner')}`} className="text-xs px-3 py-2 rounded-lg border justify-center"/>
                     <CopyPromptButton
-                      label={`Salin Prompt Jawaban Soal ${i + 1}`}
+                      label={t('Salin Prompt Jawaban Soal {n}', { n: i + 1 })}
                       onCopy={() => handleCopySoal(i, block.arab, arti)}
                       EM={EM}
                     />
@@ -1298,7 +1299,7 @@ const SoalDetailModal = ({ soal, onClose, isMember }) => {
                 {jawaban ? (
                   <div style={{ marginBottom: 10 }}>
                     <div style={{ fontSize: 10, color: 'var(--t-4, #666)', fontWeight: 700, letterSpacing: 0.8, marginBottom: 8 }}>
-                      JAWABAN
+                      {t('JAWABAN')}
                     </div>
                     <div style={{ position: 'relative' }}>
                       <div style={{
@@ -1325,7 +1326,7 @@ const SoalDetailModal = ({ soal, onClose, isMember }) => {
                         }}>
                           <div style={{ fontSize: 22 }}>🔒</div>
                           <div style={{ fontSize: 13, color: 'var(--t-1, #fff)', fontWeight: 700 }}>
-                            Jawaban lengkap untuk member
+                            {t('Jawaban lengkap untuk member')}
                           </div>
                           <a href="#/maddah-publik" onClick={onClose}
                             style={{
@@ -1333,7 +1334,7 @@ const SoalDetailModal = ({ soal, onClose, isMember }) => {
                               background: EM, color: '#000',
                               fontWeight: 800, fontSize: 12, textDecoration: 'none',
                             }}>
-                            Gabung Member →
+                            {t('Gabung Member')} →
                           </a>
                         </div>
                       )}
@@ -1346,7 +1347,7 @@ const SoalDetailModal = ({ soal, onClose, isMember }) => {
                     border: '1px dashed rgba(var(--fg, 255,255,255),0.08)',
                     fontSize: 13, color: 'var(--t-4, #555)',
                   }}>
-                    Jawaban sedang disiapkan tim Talqeeh 🕐
+                    {t('Jawaban sedang disiapkan tim Talqeeh')} 🕐
                   </div>
                 )}
 
@@ -1359,7 +1360,7 @@ const SoalDetailModal = ({ soal, onClose, isMember }) => {
                     fontSize: 13, lineHeight: 1.75, color: 'var(--t-2, #bbb)', marginTop: 10, whiteSpace: 'pre-wrap',
                   }}>
                     <div style={{ fontSize: 10, color: 'var(--t-4, #555)', fontWeight: 700, marginBottom: 6, letterSpacing: 0.6 }}>
-                      TERJEMAH & KATA KUNCI
+                      {t('TERJEMAH & KATA KUNCI')}
                     </div>
                     {penj}
                   </div>
@@ -1377,11 +1378,11 @@ const SoalDetailModal = ({ soal, onClose, isMember }) => {
             flexWrap: 'wrap', gap: 10,
           }}>
             <div style={{ fontSize: 13, color: 'var(--t-2, #aaa)', lineHeight: 1.5 }}>
-              <span style={{ color: EM, fontWeight: 700 }}>Mau latihan lengkap?</span>
-              {' '}Salin semua prompt sekaligus lalu paste ke AI.
+              <span style={{ color: EM, fontWeight: 700 }}>{t('Mau latihan lengkap?')}</span>
+              {' '}{t('Salin semua prompt sekaligus lalu paste ke AI.')}
             </div>
             <CopyPromptButton
-              label="Salin Semua Prompt"
+              label={t('Salin Semua Prompt')}
               onCopy={() => {
                 const allPrompts = Array.from({ length: totalSoal }).map((_, i) => {
                   const block = soalBlocks[i] || { arab: '', arti: '' };
@@ -1389,7 +1390,7 @@ const SoalDetailModal = ({ soal, onClose, isMember }) => {
                   return `${'='.repeat(40)}\n${buildPromptJawaban(i + 1, block.arab, arti)}`;
                 }).join('\n\n');
                 navigator.clipboard.writeText(allPrompts);
-                toast?.push?.('Semua prompt tersalin — paste ke AI');
+                toast?.push?.(t('Semua prompt tersalin — paste ke AI'));
               }}
               EM={EM}
               variant="solid"
@@ -1485,13 +1486,13 @@ const BankSoalSection = () => {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
           <div>
             <div style={{ fontSize: 10, color: EM, fontWeight: 700, letterSpacing: 1.5, marginBottom: 4 }}>
-              DARI MASISIR UNTUK MASISIR
+              {t('DARI MASISIR UNTUK MASISIR')}
             </div>
             <h2 className="font-display" style={{ fontSize: 20, fontWeight: 800, color: 'var(--t-1, #fff)', margin: '0 0 4px' }}>
-              🗂️ Bank Soal Imtihan
+              🗂️ {t('Bank Soal Imtihan')}
             </h2>
             <p style={{ fontSize: 13, color: 'var(--t-2, #999)', margin: 0 }}>
-              Soal ujian tahun-tahun sebelumnya, dikumpulkan dari kontributor Masisir.
+              {t('Soal ujian tahun-tahun sebelumnya, dikumpulkan dari kontributor Masisir.')}
             </p>
           </div>
           <a href="#/submit-soal" style={{
@@ -1501,7 +1502,7 @@ const BankSoalSection = () => {
             color: EM, fontSize: 12, fontWeight: 700,
             textDecoration: 'none', whiteSpace: 'nowrap',
           }}>
-            📸 Submit Soal → Dapat Reward
+            📸 {t('Submit Soal → Dapat Reward')}
           </a>
         </div>
 
@@ -1516,7 +1517,7 @@ const BankSoalSection = () => {
               background: 'var(--bg-3, #1a1a1a)', color: filter.fakultas ? '#fff' : '#666', fontSize: 12,
             }}
           >
-            <option value="">Semua Fakultas</option>
+            <option value="">{t('Semua Fakultas')}</option>
             {fakultasList.map(f => <option key={f} value={f}>{f}</option>)}
           </select>
 
@@ -1529,7 +1530,7 @@ const BankSoalSection = () => {
               background: 'var(--bg-3, #1a1a1a)', color: filter.maddah ? '#fff' : '#666', fontSize: 12,
             }}
           >
-            <option value="">Semua Maddah</option>
+            <option value="">{t('Semua Maddah')}</option>
             {maddahList.map(m => <option key={m} value={m}>{m}</option>)}
           </select>
 
@@ -1542,8 +1543,8 @@ const BankSoalSection = () => {
               background: 'var(--bg-3, #1a1a1a)', color: filter.tahun ? '#fff' : '#666', fontSize: 12,
             }}
           >
-            <option value="">Semua Tahun</option>
-            {tahunList.map(t => <option key={t} value={t}>{t}</option>)}
+            <option value="">{t('Semua Tahun')}</option>
+            {tahunList.map(y => <option key={y} value={y}>{y}</option>)}
           </select>
 
           {hasFilter && (
@@ -1556,7 +1557,7 @@ const BankSoalSection = () => {
                 fontSize: 12, cursor: 'pointer',
               }}
             >
-              ✕ Reset
+              ✕ {t('Reset')}
             </button>
           )}
         </div>
@@ -1565,15 +1566,15 @@ const BankSoalSection = () => {
         {!loading && (
           <div style={{ fontSize: 12, color: 'var(--t-4, #666)', marginBottom: 12 }}>
             {filtered.length > 0
-              ? `${Object.keys(grouped).length} slot tersedia · ${filtered.length} soal`
-              : 'Belum ada soal untuk filter ini'}
+              ? `${t('{n} slot tersedia', { n: Object.keys(grouped).length })} · ${t('{n} soal', { n: filtered.length })}`
+              : t('Belum ada soal untuk filter ini')}
           </div>
         )}
 
         {/* Grid soal */}
         {loading ? (
           <div style={{ textAlign: 'center', color: 'var(--t-3, #888)', padding: '32px 0', fontSize: 13 }}>
-            Memuat bank soal...
+            {t('Memuat bank soal...')}
           </div>
         ) : Object.keys(grouped).length === 0 ? (
           <div style={{
@@ -1585,15 +1586,15 @@ const BankSoalSection = () => {
             <div style={{ fontSize: 32, marginBottom: 8 }}>📭</div>
             <div style={{ fontSize: 14, color: 'var(--t-3, #888)', marginBottom: 12 }}>
               {soalList.length === 0
-                ? 'Belum ada soal yang tersedia.'
-                : 'Belum ada soal untuk filter ini.'}
+                ? t('Belum ada soal yang tersedia.')
+                : t('Belum ada soal untuk filter ini.')}
             </div>
             <a href="#/submit-soal" style={{
               display: 'inline-block', padding: '9px 20px', borderRadius: 9,
               background: EM, color: '#000',
               fontWeight: 800, fontSize: 13, textDecoration: 'none',
             }}>
-              Jadilah yang pertama submit! →
+              {t('Jadilah yang pertama submit!')} →
             </a>
           </div>
         ) : (
@@ -1628,10 +1629,10 @@ const BankSoalSection = () => {
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <span style={{ fontSize: 12, color: EM, fontWeight: 700 }}>
-                    ✅ {group.count} soal tersedia
+                    ✅ {t('{n} soal tersedia', { n: group.count })}
                   </span>
                   {isMember ? (
-                    <span style={{ fontSize: 11, color: EM }}>Buka →</span>
+                    <span style={{ fontSize: 11, color: EM }}>{t('Buka')} →</span>
                   ) : (
                     <span style={{ fontSize: 11, color: 'var(--t-4, #666)' }}>🔒</span>
                   )}
@@ -1679,11 +1680,11 @@ const SiapImtihanPage = () => {
             الاستعداد للامتحان
           </div>
           <h1 className="font-display text-3xl md:text-5xl font-semibold text-ink mb-3">
-            Siap Imtihan
+            {t('Siap Imtihan')}
           </h1>
           <p className="text-base text-ink-muted max-w-xl leading-relaxed">
-            4 mode prompt khusus untuk persiapan ujian Tahriri dan Syafawi Al-Azhar.
-            Pilih maddah, pilih mode, salin prompt ke AI.
+            {t('4 mode prompt khusus untuk persiapan ujian Tahriri dan Syafawi Al-Azhar.')}{' '}
+            {t('Pilih maddah, pilih mode, salin prompt ke AI.')}
           </p>
         </div>
       </section>
@@ -1696,7 +1697,7 @@ const SiapImtihanPage = () => {
         <div className="container-x">
           <div className="text-xs uppercase tracking-[0.2em] text-gold-400 mb-3 flex items-center gap-2">
             <span className="w-5 h-px bg-gold-500/60"/>
-            Pilih Maddah (opsional)
+            {t('Pilih Maddah (opsional)')}
           </div>
 
           <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0 pb-1">
@@ -1707,7 +1708,7 @@ const SiapImtihanPage = () => {
                   : "bg-white/4 text-ink-muted border-white/8 hover:bg-white/7"
               }`}
               style={activeMaddah === "" ? {background:"rgba(62,207,142,0.20)",minHeight:40} : {minHeight:40}}>
-              Umum
+              {t('Umum')}
             </button>
             {myMaddahs.map(m => (
               <button key={m.id} onClick={() => setActiveMaddah(m.name)}
@@ -1723,7 +1724,7 @@ const SiapImtihanPage = () => {
           </div>
           {activeMaddah && (
             <p className="text-xs text-ink-soft mt-2">
-              Prompt akan menyertakan konteks maddah: <span className="text-ink">{activeMaddah}</span>
+              {t('Prompt akan menyertakan konteks maddah:')} <span className="text-ink">{activeMaddah}</span>
             </p>
           )}
         </div>
@@ -1734,7 +1735,7 @@ const SiapImtihanPage = () => {
         <div className="container-x">
           <div className="text-xs uppercase tracking-[0.2em] text-gold-400 mb-3 flex items-center gap-2">
             <span className="w-5 h-px bg-gold-500/60"/>
-            Pilih Mode
+            {t('Pilih Mode')}
           </div>
 
           <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0 pb-3 mb-6">
@@ -1772,18 +1773,18 @@ const SiapImtihanPage = () => {
           <Reveal className="mb-5">
             <div className="text-xs uppercase tracking-[0.2em] text-gold-400 mb-2 flex items-center gap-2">
               <span className="w-5 h-px bg-gold-500/60"/>
-              Punya talkhisan?
+              {t('Punya talkhisan?')}
             </div>
             <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink">
-              Bedah Talkhisan
+              {t('Bedah Talkhisan')}
               <span className="arabic-display text-lg text-gold-300 ml-3" style={{direction:"rtl"}}>تَلْخِيص</span>
             </h2>
             <p className="text-sm text-ink-muted mt-1 max-w-xl">
-              Upload foto atau paste teks talkhisanmu — Talqeeh bantu kamu faham, hafal, drill soal, atau simulasi syafawi dari isi talkhisan itu.
+              {t('Upload foto atau paste teks talkhisanmu — Talqeeh bantu kamu faham, hafal, drill soal, atau simulasi syafawi dari isi talkhisan itu.')}
             </p>
             <p className="text-xs text-ink-soft mt-2 max-w-xl">
-              Hasilnya berupa prompt untuk kamu salin ke AI. Mau ringkasan, flashcard, dan kuis langsung jadi di Talqeeh?{" "}
-              <button onClick={() => navigate("/ai-partner")} className="text-emerald-300 underline underline-offset-2">Coba AI Partner</button>.
+              {t('Hasilnya berupa prompt untuk kamu salin ke AI. Mau ringkasan, flashcard, dan kuis langsung jadi di Talqeeh?')}{" "}
+              <button onClick={() => navigate("/ai-partner")} className="text-emerald-300 underline underline-offset-2">{t('Coba AI Partner')}</button>.
             </p>
           </Reveal>
           <Reveal>
@@ -1798,26 +1799,26 @@ const SiapImtihanPage = () => {
           <div className="card-glass p-5 md:p-6">
             <div className="text-xs uppercase tracking-[0.2em] text-gold-400 mb-4 flex items-center gap-2">
               <span className="w-5 h-px bg-gold-500/60"/>
-              Tips Ujian Al-Azhar
+              {t('Tips Ujian Al-Azhar')}
             </div>
             <div className="grid md:grid-cols-2 gap-4">
               {[
                 {
-                  title: "Untuk Tahriri",
+                  title: t("Untuk Tahriri"),
                   items: [
-                    "Mulai jawaban dengan ta'rif yang padat — dosen nilai dari definisi pertama",
-                    "Sertakan dalil Arab + terjemah, walau singkat",
-                    "Gunakan format: ta'rif → dalil → hukum → ikhtilaf (kalau ada)",
-                    "Tulis rapi — khat yang jelek bisa kurangi nilai",
+                    t("Mulai jawaban dengan ta'rif yang padat — dosen nilai dari definisi pertama"),
+                    t("Sertakan dalil Arab + terjemah, walau singkat"),
+                    t("Gunakan format: ta'rif → dalil → hukum → ikhtilaf (kalau ada)"),
+                    t("Tulis rapi — khat yang jelek bisa kurangi nilai"),
                   ],
                 },
                 {
-                  title: "Untuk Syafawi",
+                  title: t("Untuk Syafawi"),
                   items: [
-                    "Jawab dengan percaya diri — dosen uji mental, bukan hanya ilmu",
-                    "Kalau tidak tahu: 'لا أعرف بالتفصيل لكن أعرف...' lebih baik dari diam",
-                    "Latih jawab dalam bahasa Arab — walau campuran",
-                    "Drill dengan teman: satu jadi dosen, satu jadi mahasiswa",
+                    t("Jawab dengan percaya diri — dosen uji mental, bukan hanya ilmu"),
+                    t("Kalau tidak tahu: 'لا أعرف بالتفصيل لكن أعرف...' lebih baik dari diam"),
+                    t("Latih jawab dalam bahasa Arab — walau campuran"),
+                    t("Drill dengan teman: satu jadi dosen, satu jadi mahasiswa"),
                   ],
                 },
               ].map((tip, i) => (

@@ -8,6 +8,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { parseDuktur } from '../syafawi-parse.js';
 import DukturMascot from '../duktur-mascot.jsx';
+import { t } from '../i18n.js';
 
 /* Suara duktur dari server (api action 'speak', model TTS lewat OpenRouter) supaya terdengar juga di perangkat tanpa suara
    Arab bawaan. Satu elemen <audio> dipakai ulang dan "dibuka" saat pengguna menekan Mulai (aturan autoplay browser HP).
@@ -68,11 +69,11 @@ const START_MSG = 'Mulai simulasi syafawi. Silakan ajukan pertanyaan pertama.';
 const errText = (step, d, fallback) => {
   const msg = (d && (d.message || d.error)) || fallback;
   const detail = d && d.detail && d.detail !== msg ? ` · ${String(d.detail).slice(0, 160)}` : '';
-  const code = d && d.httpStatus && d.httpStatus !== 200 ? ` · kode ${d.httpStatus}` : '';
+  const code = d && d.httpStatus && d.httpStatus !== 200 ? ` · ${t('kode {n}', { n: d.httpStatus })}` : '';
   return `[${step}] ${msg}${code}${detail}`;
 };
 
-const wordsOf = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
+const wordsOf = (txt) => String(txt || '').trim().split(/\s+/).filter(Boolean).length;
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 /* Penilaian duktur kadang berisi tabel markdown atau garis pemisah, padahal layar ini menampilkan teks biasa (muncul
    mentah: "|-----|", "• --"). Tabel diubah jadi poin ("• Makna — Al-Mujmal: …; Az-Zahir: …"), garis pemisah dibuang. */
@@ -95,7 +96,7 @@ const feedbackLines = (raw) => {
   return out.filter(Boolean);
 };
 
-const ASPEK = [['pemahaman', 'Pemahaman'], ['kelengkapan', 'Kelengkapan'], ['istilah', 'Istilah'], ['bahasa_arab', 'Bahasa Arab'], ['kelancaran', 'Kelancaran']];
+const ASPEK = [['pemahaman', t('Pemahaman')], ['kelengkapan', t('Kelengkapan')], ['istilah', t('Istilah')], ['bahasa_arab', t('Bahasa Arab')], ['kelancaran', t('Kelancaran')]];
 
 const SyafawiReport = ({ report, onAgain, onClose, title }) => {
   const [open, setOpen] = useState(0);
@@ -103,7 +104,7 @@ const SyafawiReport = ({ report, onAgain, onClose, title }) => {
   return (
     <div className="w-full max-w-2xl mx-auto" data-syafawi-report>
       <div className="text-center">
-        <div className="text-[11px] uppercase tracking-[0.22em] text-gold-400">Laporan simulasi syafawi</div>
+        <div className="text-[11px] uppercase tracking-[0.22em] text-gold-400">{t('Laporan simulasi syafawi')}</div>
         <div className="relative w-40 h-40 mx-auto mt-4">
           <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90">
             <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="10"/>
@@ -115,11 +116,11 @@ const SyafawiReport = ({ report, onAgain, onClose, title }) => {
           </div>
         </div>
         {report.ringkasan && <p className="text-sm text-ink-muted mt-3 max-w-md mx-auto">{report.ringkasan}</p>}
-        <div className="mt-4 flex justify-center"><ShareScoreButton kind="syafawi" report={report} title={report.title || title} aspek={[['pemahaman', 'Paham'], ['kelengkapan', 'Lengkap'], ['istilah', 'Istilah'], ['bahasa_arab', 'B. Arab'], ['kelancaran', 'Lancar']].map(([k, l]) => [l, report.aspek?.[k] ?? 0])}/></div>
+        <div className="mt-4 flex justify-center"><ShareScoreButton kind="syafawi" report={report} title={report.title || title} aspek={[['pemahaman', t('Paham')], ['kelengkapan', t('Lengkap')], ['istilah', t('Istilah')], ['bahasa_arab', t('B. Arab')], ['kelancaran', t('Lancar')]].map(([k, l]) => [l, report.aspek?.[k] ?? 0])}/></div>
         <div className="flex justify-center gap-2 mt-3 text-xs text-ink-soft flex-wrap">
-          <span className="rounded-full border border-white/10 px-2.5 py-1">{report.questions} pertanyaan</span>
-          <span className="rounded-full border border-white/10 px-2.5 py-1">{mmss(report.seconds || 0)} bicara</span>
-          {report.wpm != null && <span className="rounded-full border border-white/10 px-2.5 py-1">{report.wpm} kata/menit</span>}
+          <span className="rounded-full border border-white/10 px-2.5 py-1">{t('{n} pertanyaan', { n: report.questions })}</span>
+          <span className="rounded-full border border-white/10 px-2.5 py-1">{t('{time} bicara', { time: mmss(report.seconds || 0) })}</span>
+          {report.wpm != null && <span className="rounded-full border border-white/10 px-2.5 py-1">{t('{n} kata/menit', { n: report.wpm })}</span>}
         </div>
       </div>
 
@@ -134,7 +135,7 @@ const SyafawiReport = ({ report, onAgain, onClose, title }) => {
       </div>
 
       <div className="mt-5 space-y-2">
-        <div className="text-sm font-semibold text-ink">Tiap pertanyaan</div>
+        <div className="text-sm font-semibold text-ink">{t('Tiap pertanyaan')}</div>
         {report.per_soal.map((s, i) => (
           <div key={i} className="rounded-xl border border-white/10 bg-white/[0.03]">
             <button onClick={() => setOpen(open === i ? -1 : i)} className="w-full flex items-center gap-3 px-4 py-3 text-left">
@@ -146,7 +147,7 @@ const SyafawiReport = ({ report, onAgain, onClose, title }) => {
                 {s.catatan && <p className="text-ink-muted">{s.catatan}</p>}
                 {s.jawaban_ideal && (
                   <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/[0.06] px-3 py-2">
-                    <div className="text-[11px] text-emerald-300 mb-1">Jawaban ideal</div>
+                    <div className="text-[11px] text-emerald-300 mb-1">{t('Jawaban ideal')}</div>
                     <div dir="rtl" className="text-ink text-right leading-loose" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 17 }}>{s.jawaban_ideal}</div>
                   </div>
                 )}
@@ -158,7 +159,7 @@ const SyafawiReport = ({ report, onAgain, onClose, title }) => {
 
       {report.perbaikan?.length > 0 && (
         <div className="mt-5 rounded-2xl border border-gold-500/30 bg-gold-500/[0.06] p-4">
-          <div className="text-sm font-semibold text-ink mb-2">Perbaiki ungkapan Arab</div>
+          <div className="text-sm font-semibold text-ink mb-2">{t('Perbaiki ungkapan Arab')}</div>
           <div className="space-y-2">
             {report.perbaikan.map((p, i) => (
               <div key={i} className="text-sm">
@@ -173,17 +174,17 @@ const SyafawiReport = ({ report, onAgain, onClose, title }) => {
       )}
 
       <div className="grid sm:grid-cols-2 gap-3 mt-5">
-        {[['Kekuatan', report.kekuatan, 'text-emerald-300'], ['Saran muraja\'ah', report.saran, 'text-gold-300']].map(([t, list, c]) => list?.length > 0 && (
-          <div key={t} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-            <div className={`text-sm font-semibold mb-1.5 ${c}`}>{t}</div>
+        {[[t('Kekuatan'), report.kekuatan, 'text-emerald-300'], [t('Saran muraja\'ah'), report.saran, 'text-gold-300']].map(([label, list, c]) => list?.length > 0 && (
+          <div key={c} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+            <div className={`text-sm font-semibold mb-1.5 ${c}`}>{label}</div>
             <ul className="space-y-1 text-sm text-ink-muted list-disc pl-4">{list.map((x, i) => <li key={i}>{x}</li>)}</ul>
           </div>
         ))}
       </div>
 
       <div className="flex flex-wrap justify-center gap-3 mt-6">
-        <button onClick={onAgain} className="btn btn-primary px-6 py-2.5 text-sm" data-syafawi-again>Latihan lagi</button>
-        <button onClick={onClose} className="btn btn-ghost px-6 py-2.5 text-sm">Selesai</button>
+        <button onClick={onAgain} className="btn btn-primary px-6 py-2.5 text-sm" data-syafawi-again>{t('Latihan lagi')}</button>
+        <button onClick={onClose} className="btn btn-ghost px-6 py-2.5 text-sm">{t('Selesai')}</button>
       </div>
     </div>
   );
@@ -213,12 +214,12 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
       setPhase('processing');
       try {
         const wav = await toWav(blob);
-        if (wav.silent) { setErr('Suaramu tidak terdengar. Coba lagi lebih dekat ke mikrofon.'); setPhase('turn'); return; }
+        if (wav.silent) { setErr(t('Suaramu tidak terdengar. Coba lagi lebih dekat ke mikrofon.')); setPhase('turn'); return; }
         const d = await aiCall('transcribe', { audio_base64: wav.base64, purpose: 'syafawi', question: cur?.q || '' });
-        if (!d.ok) { setErr(errText('Transkrip suara', d, 'Gagal mengubah suara jadi teks.')); setPhase('turn'); return; }
-        if (!d.teks) { setErr('Ucapanmu belum tertangkap. Coba rekam lagi lebih dekat ke mikrofon.'); setPhase('turn'); return; }
+        if (!d.ok) { setErr(errText(t('Transkrip suara'), d, t('Gagal mengubah suara jadi teks.'))); setPhase('turn'); return; }
+        if (!d.teks) { setErr(t('Ucapanmu belum tertangkap. Coba rekam lagi lebih dekat ke mikrofon.')); setPhase('turn'); return; }
         setPending({ text: d.teks, sec }); setCountdown(AUTO_SEND_SEC); setPhase('review');
-      } catch (e) { setErr(e.message || 'Gagal memproses rekaman.'); setPhase('turn'); }
+      } catch (e) { setErr(e.message || t('Gagal memproses rekaman.')); setPhase('turn'); }
     },
   });
 
@@ -226,15 +227,15 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
   // Hitung detik saat merekam.
   useEffect(() => {
     if (phase !== 'recording') return undefined;
-    const t = setInterval(() => setSecs(Math.floor((Date.now() - startedAt.current) / 1000)), 250);
-    return () => clearInterval(t);
+    const iv = setInterval(() => setSecs(Math.floor((Date.now() - startedAt.current) / 1000)), 250);
+    return () => clearInterval(iv);
   }, [phase]);
   // Kirim otomatis beberapa detik setelah transkrip muncul (seperti percakapan telepon), kecuali dibatalkan.
   useEffect(() => {
     if (phase !== 'review') return undefined;
     if (countdown <= 0) { sendAnswer(); return undefined; }
-    const t = setTimeout(() => setCountdown(c => c - 1), 1000);
-    return () => clearTimeout(t);
+    const tm = setTimeout(() => setCountdown(c => c - 1), 1000);
+    return () => clearTimeout(tm);
   }, [phase, countdown]);
 
   const ask = async (message) => {
@@ -243,7 +244,7 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
     const data = await aiStream('chat', { set_id: set.id, message, mode: 'syafawi' }, () => {});
     if (!data.ok) {
       setSet(s => ({ ...s, chat: (s.chat || []).slice(0, -1) }));
-      setErr(errText('Duktur', data, 'Duktur belum bisa menjawab. Coba lagi.')); setPhase('error'); return null;
+      setErr(errText(t('Duktur'), data, t('Duktur belum bisa menjawab. Coba lagi.'))); setPhase('error'); return null;
     }
     setSet(s => ({ ...s, chat: [...(s.chat || []), { role: 'assistant', content: data.reply, mode: 'syafawi', model: data.model }] }));
     const p = parseDuktur(data.reply);
@@ -252,7 +253,7 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
     // Balasan tanpa soal yang terbaca (format di luar dugaan): jangan menutup layar diam-diam, tampilkan kendala + cuplikan balasan.
     if (!p.q) {
       console.warn('[syafawi] soal tidak terbaca dari balasan duktur:', String(data.reply || '').slice(0, 400));
-      setErr(`[Duktur] Soal dari duktur belum terbaca. Ketuk "Coba lagi".${data.reply ? ` · balasan: "${String(data.reply).replace(/\s+/g, ' ').slice(0, 140)}…"` : ''}`);
+      setErr(`[${t('Duktur')}] ${t('Soal dari duktur belum terbaca. Ketuk "Coba lagi".')}${data.reply ? ` · ${t('balasan:')} "${String(data.reply).replace(/\s+/g, ' ').slice(0, 140)}…"` : ''}`);
       setPhase('error');
       return null;
     }
@@ -285,7 +286,7 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
     if (!list.length) { onClose(); return; }
     setPhase('grading');
     const d = await aiCall('syafawi-report', { set_id: set.id, turns: list });
-    if (!d.ok) { setErr(errText('Laporan', d, 'Gagal membuat laporan. Coba lagi.')); setPhase('error'); return; }
+    if (!d.ok) { setErr(errText(t('Laporan'), d, t('Gagal membuat laporan. Coba lagi.'))); setPhase('error'); return; }
     setReport(d.report); setPhase('report');
     window.refreshAiStatus?.();
   };
@@ -296,14 +297,14 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
 
   const inCall = ['turn', 'recording', 'processing', 'review', 'asking'].includes(phase);
   const statusText = {
-    intro: 'Duktur AI siap menguji',
-    asking: 'Duktur sedang berpikir…',
-    turn: speaking ? 'Duktur sedang bertanya…' : voice.loading ? 'Duktur bersiap bicara…' : 'Giliranmu menjawab',
-    recording: 'Mendengarkan jawabanmu…',
-    processing: 'Mengubah suaramu jadi teks…',
-    review: 'Periksa jawabanmu',
-    grading: 'Duktur menyusun laporan nilaimu…',
-    error: 'Ada kendala',
+    intro: t('Duktur AI siap menguji'),
+    asking: t('Duktur sedang berpikir…'),
+    turn: speaking ? t('Duktur sedang bertanya…') : voice.loading ? t('Duktur bersiap bicara…') : t('Giliranmu menjawab'),
+    recording: t('Mendengarkan jawabanmu…'),
+    processing: t('Mengubah suaramu jadi teks…'),
+    review: t('Periksa jawabanmu'),
+    grading: t('Duktur menyusun laporan nilaimu…'),
+    error: t('Ada kendala'),
   }[phase] || '';
   const showMic = ['turn', 'recording'].includes(phase);
   const showEnd = turns.length > 0 && !['grading', 'report'].includes(phase);
@@ -316,12 +317,12 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
       <div className="shrink-0 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-2 md:pt-6">
         <div className="flex items-center justify-between gap-3 max-w-2xl w-full mx-auto">
           <div className="min-w-0">
-            <div className="text-[10px] md:text-[11px] uppercase tracking-[0.2em] text-gold-400">Simulasi syafawi · suara</div>
+            <div className="text-[10px] md:text-[11px] uppercase tracking-[0.2em] text-gold-400">{t('Simulasi syafawi · suara')}</div>
             <div className="text-sm text-ink truncate"><bdi>{set.title}</bdi></div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            {inCall && <span className="text-xs text-ink-muted tabular-nums rounded-full border border-white/10 px-2.5 py-1" data-syafawi-count>Soal {Math.min(n, 5)}/5</span>}
-            <button onClick={close} aria-label="Tutup" className="w-9 h-9 md:w-10 md:h-10 rounded-full border border-white/10 text-ink-muted hover:text-ink">✕</button>
+            {inCall && <span className="text-xs text-ink-muted tabular-nums rounded-full border border-white/10 px-2.5 py-1" data-syafawi-count>{t('Soal {n}/{total}', { n: Math.min(n, 5), total: 5 })}</span>}
+            <button onClick={close} aria-label={t('Tutup')} className="w-9 h-9 md:w-10 md:h-10 rounded-full border border-white/10 text-ink-muted hover:text-ink">✕</button>
           </div>
         </div>
       </div>
@@ -346,17 +347,17 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
                   <AiProgress compact kind={phase === 'asking' ? 'duktur' : 'transcribe'} className="mt-2 w-full max-w-[300px] md:mx-auto"/>
                 )}
                 {inCall && phase === 'turn' && cur?.q && (
-                  <button onClick={() => voice.speak(cur.q)} disabled={voice.loading} className="block md:inline md:ml-2 text-xs text-gold-300 hover:text-gold-200 disabled:opacity-50 mt-0.5" data-syafawi-replay>{voice.loading ? 'Menyiapkan suara…' : '🔊 Dengar lagi'}</button>
+                  <button onClick={() => voice.speak(cur.q)} disabled={voice.loading} className="block md:inline md:ml-2 text-xs text-gold-300 hover:text-gold-200 disabled:opacity-50 mt-0.5" data-syafawi-replay>{voice.loading ? t('Menyiapkan suara…') : `🔊 ${t('Dengar lagi')}`}</button>
                 )}
               </div>
             </div>
 
             {phase === 'intro' && (
               <div className="mt-6 max-w-md">
-                <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink">Latihan syafawi lewat suara</h2>
-                <p className="text-sm text-ink-muted mt-2 leading-relaxed">Duktur membacakan 5 pertanyaan bahasa Arab dari materimu. Jawab dengan suara, seperti ujian lisan sungguhan. Di akhir kamu dapat laporan: nilai, kelancaran, jawaban ideal, dan ungkapan Arab yang perlu diperbaiki.</p>
-                {!recorder.supported && <p className="text-xs text-rose-300 mt-3">Browser ini belum bisa merekam suara. Coba Chrome atau Safari terbaru.</p>}
-                <button onClick={begin} disabled={!recorder.supported} className="btn btn-primary w-full sm:w-auto px-7 py-3.5 text-sm mt-5 disabled:opacity-50" data-syafawi-start>📞 Mulai panggilan</button>
+                <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink">{t('Latihan syafawi lewat suara')}</h2>
+                <p className="text-sm text-ink-muted mt-2 leading-relaxed">{t('Duktur membacakan 5 pertanyaan bahasa Arab dari materimu. Jawab dengan suara, seperti ujian lisan sungguhan. Di akhir kamu dapat laporan: nilai, kelancaran, jawaban ideal, dan ungkapan Arab yang perlu diperbaiki.')}</p>
+                {!recorder.supported && <p className="text-xs text-rose-300 mt-3">{t('Browser ini belum bisa merekam suara. Coba Chrome atau Safari terbaru.')}</p>}
+                <button onClick={begin} disabled={!recorder.supported} className="btn btn-primary w-full sm:w-auto px-7 py-3.5 text-sm mt-5 disabled:opacity-50" data-syafawi-start>📞 {t('Mulai panggilan')}</button>
               </div>
             )}
 
@@ -374,14 +375,14 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
 
             {phase === 'review' && pending && (
               <div className="mt-3 w-full rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] px-4 py-3.5 text-left" data-syafawi-review>
-                <div className="text-[11px] uppercase tracking-wider text-emerald-300/80 mb-1">Jawabanmu</div>
+                <div className="text-[11px] uppercase tracking-wider text-emerald-300/80 mb-1">{t('Jawabanmu')}</div>
                 <div dir="auto" className="text-ink leading-relaxed" style={{ fontFamily: ARABIC_RE.test(pending.text) ? '"Noto Naskh Arabic", serif' : undefined, fontSize: ARABIC_RE.test(pending.text) ? 18 : 15 }}>{pending.text}</div>
               </div>
             )}
 
-            {phase === 'grading' && <AiProgress kind="report" label="Laporan syafawimu sedang dibuat" className="mt-4 w-full max-w-sm"/>}
+            {phase === 'grading' && <AiProgress kind="report" label={t('Laporan syafawimu sedang dibuat')} className="mt-4 w-full max-w-sm"/>}
             {err && <p className="text-sm text-rose-300 mt-4" role="alert">{err}</p>}
-            {phase === 'error' && <button onClick={() => (turns.length ? finish() : begin())} className="btn btn-primary px-5 py-2.5 text-sm mt-3">{turns.length ? 'Coba buat laporan lagi' : 'Coba lagi'}</button>}
+            {phase === 'error' && <button onClick={() => (turns.length ? finish() : begin())} className="btn btn-primary px-5 py-2.5 text-sm mt-3">{turns.length ? t('Coba buat laporan lagi') : t('Coba lagi')}</button>}
           </div>
         )}
       </div>
@@ -393,25 +394,25 @@ const SyafawiCall = ({ set, setSet, onClose, deps }) => {
             {phase === 'review' && pending && (
               <div className="w-full">
                 <div className="flex gap-2">
-                  <button onClick={() => { setPending(null); setPhase('turn'); }} className="btn btn-ghost flex-1 text-sm py-3" data-syafawi-redo>Rekam ulang</button>
-                  <button onClick={() => { setCountdown(0); }} className="btn btn-primary flex-[1.4] text-sm py-3">Kirim ({countdown})</button>
+                  <button onClick={() => { setPending(null); setPhase('turn'); }} className="btn btn-ghost flex-1 text-sm py-3" data-syafawi-redo>{t('Rekam ulang')}</button>
+                  <button onClick={() => { setCountdown(0); }} className="btn btn-primary flex-[1.4] text-sm py-3">{t('Kirim ({n})', { n: countdown })}</button>
                 </div>
-                <div className="text-[11px] text-ink-soft text-center mt-2">Terkirim otomatis dalam {countdown} detik</div>
+                <div className="text-[11px] text-ink-soft text-center mt-2">{t('Terkirim otomatis dalam {n} detik', { n: countdown })}</div>
               </div>
             )}
             {showMic && (
               <>
-                <button onClick={phase === 'recording' ? stopRec : startRec} aria-label={phase === 'recording' ? 'Selesai menjawab' : 'Mulai menjawab'} data-syafawi-mic
+                <button onClick={phase === 'recording' ? stopRec : startRec} aria-label={phase === 'recording' ? t('Selesai menjawab') : t('Mulai menjawab')} data-syafawi-mic
                   className="relative w-[72px] h-[72px] md:w-24 md:h-24 rounded-full flex items-center justify-center text-2xl md:text-3xl shadow-2xl transition-transform active:scale-95"
                   style={{ background: phase === 'recording' ? '#ef4444' : '#3ecf8e', color: '#0b0e0c' }}>
                   {phase === 'recording' && <span className="absolute inset-0 rounded-full animate-ping" style={{ background: 'rgba(239,68,68,0.35)' }}/>}
                   <span className="relative">{phase === 'recording' ? '■' : '🎙️'}</span>
                 </button>
-                <div className="text-[13px] md:text-sm text-ink mt-2 tabular-nums">{phase === 'recording' ? `${mmss(secs)} / ${mmss(MAX_SEC)} · ketuk untuk selesai` : 'Ketuk untuk menjawab'}</div>
+                <div className="text-[13px] md:text-sm text-ink mt-2 tabular-nums">{phase === 'recording' ? `${mmss(secs)} / ${mmss(MAX_SEC)} · ${t('ketuk untuk selesai')}` : t('Ketuk untuk menjawab')}</div>
               </>
             )}
             {showEnd && phase !== 'review' && (
-              <button onClick={() => finish()} className="mt-2 text-xs text-ink-soft hover:text-ink underline underline-offset-2">Akhiri dan lihat laporan ({turns.length} jawaban)</button>
+              <button onClick={() => finish()} className="mt-2 text-xs text-ink-soft hover:text-ink underline underline-offset-2">{t('Akhiri dan lihat laporan ({n} jawaban)', { n: turns.length })}</button>
             )}
           </div>
         </div>
@@ -431,7 +432,7 @@ const Feedback = ({ lines }) => {
       <div className={`space-y-1 leading-relaxed ${open ? 'max-h-64 overflow-y-auto' : 'max-h-[2.45rem] overflow-hidden'}`}>
         {lines.map((l, i) => <div key={i} dir="auto" style={{ unicodeBidi: 'plaintext' }}>{l}</div>)}
       </div>
-      {long && <button onClick={() => setOpen(o => !o)} className="mt-1 text-[11px] text-gold-300 hover:text-gold-200">{open ? 'Tutup' : 'Selengkapnya'}</button>}
+      {long && <button onClick={() => setOpen(o => !o)} className="mt-1 text-[11px] text-gold-300 hover:text-gold-200">{open ? t('Tutup') : t('Selengkapnya')}</button>}
     </div>
   );
 };

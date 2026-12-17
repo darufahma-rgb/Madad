@@ -1,32 +1,33 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { talkhisHtml, talkhisDocHtml } from '../talkhis-doc.js';
 import { baganHtml, baganDocHtml } from '../bagan-doc.js';
+import { t } from '../i18n.js';
 /* Talqeeh — Bank Talkhis (#/bank-talkhis, #/bank-talkhis/<kode>).
    Talkhis muqarrar yang diterbitkan admin. Semua orang membaca daftar isi + pembahasan pertama. Isi lengkap & PDF:
    akun yang membeli talkhis itu lewat Mayar (Rp20rb; member Paket Imtihan/berbayar Rp5rb), atau semua akun yang masuk
    kalau talkhisnya gratis. Server: api/login.js action talkhis-bank & checkout (plan 'talkhis_bank'). */
 
-const FAKULTAS_LABEL = { ushuluddin: 'Ushuluddin', syariah: 'Syariah', lughah: "Lughah 'Arabiyah", dirasat: 'Dirasat Islamiyah', dakwah: 'Dakwah', umum: 'Umum' };
+const FAKULTAS_LABEL = { ushuluddin: 'Ushuluddin', syariah: 'Syariah', lughah: "Lughah 'Arabiyah", dirasat: 'Dirasat Islamiyah', dakwah: 'Dakwah', umum: t('Umum') };
 const FASHL_LABEL = { awwal: 'Fashl Awwal', tsani: 'Fashl Tsani' };
-const tingkatLabel = (t) => (t ? `Tingkat ${t}` : '');
+const tingkatLabel = (n) => (n ? t('Tingkat {n}', { n }) : '');
 const rupiah = (n) => `Rp${Math.round(Number(n) || 0).toLocaleString('id-ID')}`;
 const rbLabel = (n) => (n % 1000 === 0 ? `Rp${n / 1000}rb` : rupiah(n));
 const BUY_ERRORS = {
-  already_owned: 'Talkhis ini sudah terbuka untuk akunmu. Muat ulang halaman.',
-  talkhis_not_found: 'Talkhis ini sudah ditarik atau tidak dijual lagi.',
-  talkhis_not_ready: 'Pembelian talkhis belum dibuka. Hubungi admin lewat WhatsApp.',
-  payments_disabled: 'Pembayaran online belum dibuka. Hubungi admin lewat WhatsApp.',
-  rate_limited: 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.',
-  coupon_invalid: 'Kode kupon tidak dikenal. Periksa lagi ejaannya.',
-  coupon_paket_only: 'Kupon ini khusus member Paket Imtihan. Ambil Paket dulu, lalu pakai kuponnya.',
-  network: 'Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.',
+  already_owned: t('Talkhis ini sudah terbuka untuk akunmu. Muat ulang halaman.'),
+  talkhis_not_found: t('Talkhis ini sudah ditarik atau tidak dijual lagi.'),
+  talkhis_not_ready: t('Pembelian talkhis belum dibuka. Hubungi admin lewat WhatsApp.'),
+  payments_disabled: t('Pembayaran online belum dibuka. Hubungi admin lewat WhatsApp.'),
+  rate_limited: t('Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.'),
+  coupon_invalid: t('Kode kupon tidak dikenal. Periksa lagi ejaannya.'),
+  coupon_paket_only: t('Kupon ini khusus member Paket Imtihan. Ambil Paket dulu, lalu pakai kuponnya.'),
+  network: t('Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.'),
 };
 // Jurusan & tingkat sebagai label yang menonjol; fashl & tahun lebih redup.
 const MetaChips = ({ x }) => (
   <div className="flex flex-wrap gap-1.5" data-bank-talkhis-meta>
-    <span className="text-[11px] font-semibold rounded-full px-2.5 py-1 bg-emerald-400/10 text-emerald-300 border border-emerald-400/25">Jurusan {FAKULTAS_LABEL[x.fakultas] || 'Umum'}</span>
+    <span className="text-[11px] font-semibold rounded-full px-2.5 py-1 bg-emerald-400/10 text-emerald-300 border border-emerald-400/25">{t('Jurusan {nama}', { nama: FAKULTAS_LABEL[x.fakultas] || t('Umum') })}</span>
     {x.tingkat ? <span className="text-[11px] font-semibold rounded-full px-2.5 py-1 bg-gold-500/10 text-gold-300 border border-gold-500/30">{tingkatLabel(x.tingkat)}</span> : null}
-    {[FASHL_LABEL[x.fashl], x.tahun].filter(Boolean).map(t => <span key={t} className="text-[11px] rounded-full px-2.5 py-1 bg-white/5 text-ink-soft border border-white/10">{t}</span>)}
+    {[FASHL_LABEL[x.fashl], x.tahun].filter(Boolean).map(v => <span key={v} className="text-[11px] rounded-full px-2.5 py-1 bg-white/5 text-ink-soft border border-white/10">{v}</span>)}
   </div>
 );
 
@@ -38,10 +39,10 @@ const callBank = async (body) => {
 
 // Halaman terakhir PDF unduhan: ajakan + tautan promo (sama dengan versi bagikan talkhis).
 const PDF_PROMO = `<div style="break-before:page;direction:ltr;text-align:center;font-family:system-ui,sans-serif;padding-top:60px">
-<div style="font-size:24px;font-weight:700;color:#0f5f46">Mau talkhis seperti ini untuk maddah lain?</div>
-<p style="font-size:14px;color:#444;max-width:440px;margin:12px auto;text-align:center">Unggah muqarrar atau diktatmu sendiri di Talqeeh. AI menyusunkan ringkasan, talkhis, flashcard, kuis, i'rab, dan latihan syafawi dari bab yang kamu pilih.</p>
+<div style="font-size:24px;font-weight:700;color:#0f5f46">${t('Mau talkhis seperti ini untuk maddah lain?')}</div>
+<p style="font-size:14px;color:#444;max-width:440px;margin:12px auto;text-align:center">${t("Unggah muqarrar atau diktatmu sendiri di Talqeeh. AI menyusunkan ringkasan, talkhis, flashcard, kuis, i'rab, dan latihan syafawi dari bab yang kamu pilih.")}</p>
 <div style="display:inline-block;margin-top:10px;border:2px solid #0f5f46;border-radius:14px;padding:12px 22px;font-size:18px;font-weight:700;color:#0f5f46">talqeeh.id/promo</div>
-<p style="font-size:12px;color:#777;text-align:center;margin-top:14px">Talkhis muqarrar lain ada di talqeeh.id/bank-talkhis</p></div>`;
+<p style="font-size:12px;color:#777;text-align:center;margin-top:14px">${t('Talkhis muqarrar lain ada di talqeeh.id/bank-talkhis')}</p></div>`;
 
 const BankTalkhisList = () => {
   const [items, setItems] = useState(null);
@@ -50,47 +51,47 @@ const BankTalkhisList = () => {
   const [fak, setFak] = useState('');
   useEffect(() => {
     window.logFunnel?.('visit', 'bank_talkhis');
-    callBank({ op: 'list' }).then(d => d.ok ? setItems(d.items || []) : setError(d.error || 'Gagal memuat.')).catch(() => setError('Gagal memuat. Periksa koneksi.'));
+    callBank({ op: 'list' }).then(d => d.ok ? setItems(d.items || []) : setError(d.error || t('Gagal memuat.'))).catch(() => setError(t('Gagal memuat. Periksa koneksi.')));
   }, []);
   const facs = useMemo(() => [...new Set((items || []).map(x => x.fakultas))], [items]);
   const shown = (items || []).filter(x => (!fak || x.fakultas === fak) && (!q || `${x.title} ${x.maddah} ${x.kitab || ''}`.toLowerCase().includes(q.toLowerCase())));
   return (
     <div className="container-x py-8 md:py-12 max-w-5xl">
-      <div className="text-xs uppercase tracking-[0.2em] text-gold-300 mb-2">Member Paket Imtihan cuma Rp5rb per talkhis</div>
+      <div className="text-xs uppercase tracking-[0.2em] text-gold-300 mb-2">{t('Member Paket Imtihan cuma Rp5rb per talkhis')}</div>
       <h1 className="font-display text-3xl md:text-4xl font-semibold text-ink">Bank Talkhis</h1>
-      <p className="text-ink-muted mt-2 max-w-2xl">Talkhis muqarrar Al-Azhar yang sudah diperiksa, disusun per maddah, lengkap dengan prediksi soal imtihan. Baca di sini atau unduh PDF-nya. Tetap cocokkan dengan muqarrar-mu sebelum dihafal.</p>
+      <p className="text-ink-muted mt-2 max-w-2xl">{t('Talkhis muqarrar Al-Azhar yang sudah diperiksa, disusun per maddah, lengkap dengan prediksi soal imtihan. Baca di sini atau unduh PDF-nya. Tetap cocokkan dengan muqarrar-mu sebelum dihafal.')}</p>
       <div className="flex flex-wrap gap-2 mt-6">
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Cari maddah atau kitab…" aria-label="Cari talkhis"
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('Cari maddah atau kitab…')} aria-label={t('Cari talkhis')}
           className="flex-1 min-w-[200px] bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-ink focus:outline-none focus:border-emerald-400/50"/>
         {facs.length > 1 && (
-          <select value={fak} onChange={e => setFak(e.target.value)} aria-label="Fakultas" className="bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-ink">
-            <option value="">Semua fakultas</option>
+          <select value={fak} onChange={e => setFak(e.target.value)} aria-label={t('Fakultas')} className="bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-ink">
+            <option value="">{t('Semua fakultas')}</option>
             {facs.map(f => <option key={f} value={f}>{FAKULTAS_LABEL[f] || f}</option>)}
           </select>
         )}
       </div>
       {error && <div className="mt-6 text-sm text-amber-300">{error}</div>}
       {!items && !error && <div className="grid sm:grid-cols-2 gap-3 mt-6">{[0, 1, 2, 3].map(i => <div key={i} className="h-32 rounded-2xl bg-white/[0.03] border border-white/5 animate-pulse"/>)}</div>}
-      {items && !shown.length && <div className="mt-10 text-center text-sm text-ink-muted">{items.length ? 'Tidak ada talkhis yang cocok.' : 'Talkhis pertama sedang disiapkan. Cek lagi sebentar lagi ya.'}</div>}
+      {items && !shown.length && <div className="mt-10 text-center text-sm text-ink-muted">{items.length ? t('Tidak ada talkhis yang cocok.') : t('Talkhis pertama sedang disiapkan. Cek lagi sebentar lagi ya.')}</div>}
       <div className="grid sm:grid-cols-2 gap-3 mt-6" data-bank-talkhis-list>
         {shown.map(x => (
           <button key={x.slug} onClick={() => navigate(`/bank-talkhis/${x.slug}`)}
             className="text-left rounded-2xl border border-white/10 bg-white/[0.02] hover:border-emerald-400/40 hover:bg-white/[0.04] p-5 transition">
             <MetaChips x={x}/>
-            <div className="text-[11px] uppercase tracking-wider text-ink-soft mt-3">Maddah</div>
+            <div className="text-[11px] uppercase tracking-wider text-ink-soft mt-3">{t('Maddah')}</div>
             <div className="font-display text-lg font-semibold text-ink leading-snug">{x.maddah}</div>
             {x.kitab && <div className="text-sm text-ink-muted mt-0.5" dir="rtl" style={{ textAlign: 'right' }}>{x.kitab}</div>}
             <div className="text-sm text-ink-muted mt-0.5">{x.title}</div>
             <div className="flex items-center justify-between mt-4 text-xs">
-              <span className="text-emerald-300 font-semibold">{x.topics} pembahasan{x.halaman ? <> · <bdi>{x.halaman}</bdi></> : ''}</span>
-              <span className="text-ink-soft">{x.price > 0 ? <b className="text-gold-300 font-semibold">{rbLabel(x.price)}</b> : 'Gratis'} · Baca →</span>
+              <span className="text-emerald-300 font-semibold">{t('{n} pembahasan', { n: x.topics })}{x.halaman ? <> · <bdi>{x.halaman}</bdi></> : ''}</span>
+              <span className="text-ink-soft">{x.price > 0 ? <b className="text-gold-300 font-semibold">{rbLabel(x.price)}</b> : t('Gratis')} · {t('Baca')} →</span>
             </div>
           </button>
         ))}
       </div>
       <div className="mt-10 rounded-2xl border border-gold-500/25 bg-gold-500/[0.06] p-5 flex flex-col sm:flex-row sm:items-center gap-3">
-        <div className="flex-1 text-sm text-ink-muted"><b className="text-ink">Maddah-mu belum ada?</b> Unggah muqarrar atau diktatmu ke AI Partner, talkhisnya jadi dalam beberapa menit.</div>
-        <button onClick={() => navigate('/ai-partner')} className="btn btn-gold text-sm px-4 py-2.5 justify-center">Bikin talkhis sendiri</button>
+        <div className="flex-1 text-sm text-ink-muted"><b className="text-ink">{t('Maddah-mu belum ada?')}</b> {t('Unggah muqarrar atau diktatmu ke AI Partner, talkhisnya jadi dalam beberapa menit.')}</div>
+        <button onClick={() => navigate('/ai-partner')} className="btn btn-gold text-sm px-4 py-2.5 justify-center">{t('Bikin talkhis sendiri')}</button>
       </div>
     </div>
   );
@@ -135,7 +136,7 @@ const BankTalkhisRead = ({ slug }) => {
     setError('');
     const saved = readSaved(slug, session?.code);
     callBank({ op: 'get', slug, have: saved?.u || undefined }).then(d => {
-      if (!d.ok) { setError(d.status === 'not_found' ? 'Talkhis ini tidak ditemukan atau sudah ditarik.' : (d.error || 'Gagal memuat.')); return; }
+      if (!d.ok) { setError(d.status === 'not_found' ? t('Talkhis ini tidak ditemukan atau sudah ditarik.') : (d.error || t('Gagal memuat.'))); return; }
       // Isi belum berubah sejak terakhir dibuka → pakai salinan di browser (server tidak mengirim ulang).
       if (d.cached) {
         if (!saved) { setReload(n => n + 1); return; }
@@ -143,7 +144,7 @@ const BankTalkhisRead = ({ slug }) => {
       } else if (!d.locked && d.md) saveCopy(slug, session?.code, d);
       setData(d);
       window.logFunnel?.('visit', d.locked ? 'bank_talkhis_preview' : 'bank_talkhis_full');
-    }).catch(() => setError('Gagal memuat. Periksa koneksi.'));
+    }).catch(() => setError(t('Gagal memuat. Periksa koneksi.')));
   }, [slug, session?.code, reload]);
   // Lunas (dicek pemantau tagihan global setelah kembali dari Mayar) → muat ulang supaya isi lengkap tampil.
   useEffect(() => {
@@ -159,7 +160,7 @@ const BankTalkhisRead = ({ slug }) => {
     const r = await window.createCheckout('talkhis_bank', { talkhis: slug });
     if (!r.ok || !r.checkout?.link) {
       setBuying(false);
-      setBuyErr(BUY_ERRORS[r.status] || 'Gagal membuat tagihan. Coba lagi sebentar, atau hubungi admin.');
+      setBuyErr(BUY_ERRORS[r.status] || t('Gagal membuat tagihan. Coba lagi sebentar, atau hubungi admin.'));
       if (r.status === 'already_owned') setReload(n => n + 1);
       return;
     }
@@ -175,7 +176,7 @@ const BankTalkhisRead = ({ slug }) => {
     const r = await window.createCheckout('talkhis_bank', { talkhis: slug, coupon: kupon.trim() });
     setKuponBusy(false);
     if (r.ok && r.free) { window.logFunnel?.('coupon', 'bank_talkhis_grupwa'); setReload(n => n + 1); return; }
-    setBuyErr(BUY_ERRORS[r.status] || 'Kupon belum bisa dipakai. Coba lagi sebentar, atau hubungi admin.');
+    setBuyErr(BUY_ERRORS[r.status] || t('Kupon belum bisa dipakai. Coba lagi sebentar, atau hubungi admin.'));
     if (r.status === 'already_owned') setReload(n => n + 1);
   };
   // Tampilan: 'full' = talkhis lengkap, 'bagan' = versi bagan (kalau talkhis ini punya).
@@ -209,29 +210,29 @@ const BankTalkhisRead = ({ slug }) => {
         <>
           <div className="mt-4">
             <MetaChips x={data.item}/>
-            <div className="text-[11px] uppercase tracking-wider text-ink-soft mt-3">Maddah</div>
+            <div className="text-[11px] uppercase tracking-wider text-ink-soft mt-3">{t('Maddah')}</div>
             <h1 className="font-display text-2xl md:text-3xl font-semibold text-ink leading-tight">{data.item.maddah}</h1>
             {data.item.kitab && <div className="text-ink-muted mt-1" dir="rtl" style={{ textAlign: 'right' }}>{data.item.kitab}{data.item.halaman ? ` (${data.item.halaman})` : ''}</div>}
             <div className="text-ink-muted mt-1">{data.item.title}{!data.item.kitab && data.item.halaman ? <> · <bdi>{data.item.halaman}</bdi></> : ''}</div>
             <div className="flex flex-wrap items-center gap-2 mt-4">
-              {data.access && <button onClick={download} className="btn btn-gold text-sm px-4 py-2.5" data-bank-talkhis-pdf>{bagan ? 'Unduh PDF bagan' : 'Unduh PDF'}</button>}
+              {data.access && <button onClick={download} className="btn btn-gold text-sm px-4 py-2.5" data-bank-talkhis-pdf>{bagan ? t('Unduh PDF bagan') : t('Unduh PDF')}</button>}
               {data.access === 'bought' && (
                 <span className="text-[11px] rounded-full px-2.5 py-1 text-emerald-200" style={{ background: 'rgba(62,207,142,0.12)', border: '1px solid rgba(62,207,142,0.25)' }} data-bank-talkhis-access>
-                  Sudah kamu beli
+                  {t('Sudah kamu beli')}
                 </span>
               )}
               {!data.access && data.price > 0 && (
                 <span className="text-sm font-semibold text-gold-300">
                   {data.paket && data.basePrice > data.price && <s className="text-ink-soft font-normal mr-1.5">{rupiah(data.basePrice)}</s>}
-                  {rupiah(data.price)}{data.paket && data.basePrice > data.price ? ' · harga member' : ''}
+                  {rupiah(data.price)}{data.paket && data.basePrice > data.price ? ` · ${t('harga member')}` : ''}
                 </span>
               )}
-              <span className="text-xs text-ink-soft">{topics.length} pembahasan · disusun dengan Talqeeh, cocokkan dengan muqarrar sebelum dihafal</span>
+              <span className="text-xs text-ink-soft">{t('{n} pembahasan · disusun dengan Talqeeh, cocokkan dengan muqarrar sebelum dihafal', { n: topics.length })}</span>
             </div>
           </div>
           {data.hasBagan && (
             <div className="mt-5 inline-flex rounded-xl border border-white/10 bg-white/[0.03] p-1" role="tablist" data-bank-talkhis-views>
-              {[['full', 'Talkhis lengkap'], ['bagan', 'Versi bagan']].map(([k, l]) => (
+              {[['full', t('Talkhis lengkap')], ['bagan', t('Versi bagan')]].map(([k, l]) => (
                 <button key={k} role="tab" aria-selected={view === k} onClick={() => { setView(k); window.logFunnel?.('visit', `bank_talkhis_view_${k}`); }}
                   className={`text-sm px-4 py-2 rounded-lg transition ${view === k ? 'bg-emerald-500/15 text-emerald-200' : 'text-ink-muted hover:text-ink'}`} data-bank-talkhis-view={k}>{l}</button>
               ))}
@@ -239,23 +240,23 @@ const BankTalkhisRead = ({ slug }) => {
           )}
           {!bagan && data.locked && topics.length > 1 && (
             <details className="mt-5 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
-              <summary className="cursor-pointer text-sm text-ink">Daftar isi ({topics.length} pembahasan)</summary>
+              <summary className="cursor-pointer text-sm text-ink">{t('Daftar isi ({n} pembahasan)', { n: topics.length })}</summary>
               <ol className="tk-mini mt-3">{topics.map((h, i) => <li key={i}>{h.text}</li>)}</ol>
             </details>
           )}
           {data.locked && (
             <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-gold-500/25 bg-gold-500/[0.06] px-4 py-3 text-sm text-ink-muted" data-bank-talkhis-preview-note>
-              <span className="text-gold-300 font-semibold shrink-0">Pratinjau gratis</span>
+              <span className="text-gold-300 font-semibold shrink-0">{t('Pratinjau gratis')}</span>
               <span>{bagan
-                ? "Awal versi bagan: pohon pembagian dan kotak, jauh lebih tipis dari talkhis lengkap, enak buat muraja'ah malam imtihan."
-                : `Bagian awal${data.sample ? ' dan satu pembahasan dari tengah talkhis' : ''}, persis seperti yang kamu dapat setelah membuka.`}</span>
+                ? t("Awal versi bagan: pohon pembagian dan kotak, jauh lebih tipis dari talkhis lengkap, enak buat muraja'ah malam imtihan.")
+                : data.sample ? t('Bagian awal dan satu pembahasan dari tengah talkhis, persis seperti yang kamu dapat setelah membuka.') : t('Bagian awal, persis seperti yang kamu dapat setelah membuka.')}</span>
             </div>
           )}
           {bagan && !data.bagan && (
             <div className="relative mt-4 rounded-2xl border border-white/10 bg-white/[0.02] p-4 md:p-6 overflow-hidden" data-bank-talkhis-bagan-locked>
               {baganPreviewHtml
                 ? <div className="bg-body" dir="rtl" dangerouslySetInnerHTML={{ __html: baganPreviewHtml }} data-bank-talkhis-bagan-preview/>
-                : <div className="text-sm text-ink-muted">Versi bagan terbuka bersama talkhis lengkapnya, sudah termasuk PDF.</div>}
+                : <div className="text-sm text-ink-muted">{t('Versi bagan terbuka bersama talkhis lengkapnya, sudah termasuk PDF.')}</div>}
               {baganPreviewHtml && <div className="absolute inset-x-0 bottom-0 h-32 pointer-events-none" style={{ background: 'linear-gradient(transparent, var(--bg-0, #0c0c0c))' }}/>}
             </div>
           )}
@@ -274,7 +275,7 @@ const BankTalkhisRead = ({ slug }) => {
             <>
               <div className="mt-5 flex items-center gap-3 text-xs text-ink-soft" data-bank-talkhis-sample-label>
                 <span className="h-px flex-1 bg-white/10"/>
-                <span>Lompat ke tengah talkhis · pembahasan {data.sample.no} dari {topics.length}{data.sample.chapter ? <> · <bdi>{data.sample.chapter}</bdi></> : ''}</span>
+                <span>{t('Lompat ke tengah talkhis · pembahasan {a} dari {b}', { a: data.sample.no, b: topics.length })}{data.sample.chapter ? <> · <bdi>{data.sample.chapter}</bdi></> : ''}</span>
                 <span className="h-px flex-1 bg-white/10"/>
               </div>
               <div className="relative mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 md:p-6 overflow-hidden" data-bank-talkhis-sample>
@@ -285,46 +286,48 @@ const BankTalkhisRead = ({ slug }) => {
           )}
           {data.locked && data.gate === 'login' && (
             <div className="mt-4 rounded-2xl border border-emerald-400/30 bg-emerald-500/[0.07] p-5 text-center" data-bank-talkhis-gate="login">
-              <div className="font-display text-xl font-semibold text-ink">Buka semua {topics.length} pembahasan</div>
+              <div className="font-display text-xl font-semibold text-ink">{t('Buka semua {n} pembahasan', { n: topics.length })}</div>
               <p className="text-sm text-ink-muted mt-1.5 max-w-md mx-auto">
-                Masuk dengan Google dulu, lalu bayar {rupiah(data.price)} sekali untuk talkhis ini, sudah termasuk PDF-nya. Member Paket Imtihan cukup bayar {rupiah(data.memberPrice ?? 5000)}.
+                {t('Masuk dengan Google dulu, lalu bayar {harga} sekali untuk talkhis ini, sudah termasuk PDF-nya. Member Paket Imtihan cukup bayar {member}.', { harga: rupiah(data.price), member: rupiah(data.memberPrice ?? 5000) })}
               </p>
-              <button onClick={join} className="btn btn-gold text-sm px-5 py-3 mt-4 justify-center">Masuk untuk membuka</button>
+              <button onClick={join} className="btn btn-gold text-sm px-5 py-3 mt-4 justify-center">{t('Masuk untuk membuka')}</button>
             </div>
           )}
           {data.locked && data.gate === 'buy' && (
             <div className="mt-4 rounded-2xl border border-emerald-400/30 bg-emerald-500/[0.07] p-5 text-center" data-bank-talkhis-gate="buy">
-              <div className="font-display text-xl font-semibold text-ink">Buka talkhis lengkap · {rupiah(data.price)}</div>
+              <div className="font-display text-xl font-semibold text-ink">{t('Buka talkhis lengkap')} · {rupiah(data.price)}</div>
               <p className="text-sm text-ink-muted mt-1.5 max-w-md mx-auto">
-                {topics.length} pembahasan beserta prediksi soal imtihan{data.hasBagan ? ', versi bagan yang ringkas,' : ''} plus PDF untuk dicetak. Sekali bayar lewat QRIS, VA, atau e-wallet, terbuka selamanya di akunmu.
+                {data.hasBagan
+                  ? t('{n} pembahasan beserta prediksi soal imtihan, versi bagan yang ringkas, plus PDF untuk dicetak. Sekali bayar lewat QRIS, VA, atau e-wallet, terbuka selamanya di akunmu.', { n: topics.length })
+                  : t('{n} pembahasan beserta prediksi soal imtihan plus PDF untuk dicetak. Sekali bayar lewat QRIS, VA, atau e-wallet, terbuka selamanya di akunmu.', { n: topics.length })}
               </p>
               <button onClick={buy} disabled={buying} className={`btn btn-gold text-sm px-5 py-3 mt-4 justify-center ${buying ? 'opacity-60 cursor-wait' : ''}`} data-bank-talkhis-buy>
-                {buying ? 'Menyiapkan tagihan…' : `Beli talkhis ini · ${rupiah(data.price)}`}
+                {buying ? t('Menyiapkan tagihan…') : `${t('Beli talkhis ini')} · ${rupiah(data.price)}`}
               </button>
               {buyErr && <p className="text-xs text-rose-300 mt-2" role="alert">{buyErr}</p>}
               {kuponOpen ? (
                 <form onSubmit={redeem} className="mt-3 flex gap-2 max-w-xs mx-auto" data-bank-talkhis-kupon>
-                  <label htmlFor="bt-kupon" className="sr-only">Kode kupon</label>
-                  <input id="bt-kupon" value={kupon} onChange={e => setKupon(e.target.value.toUpperCase())} placeholder="Kode kupon" autoComplete="off" autoCapitalize="characters"
+                  <label htmlFor="bt-kupon" className="sr-only">{t('Kode kupon')}</label>
+                  <input id="bt-kupon" value={kupon} onChange={e => setKupon(e.target.value.toUpperCase())} placeholder={t('Kode kupon')} autoComplete="off" autoCapitalize="characters"
                     className="flex-1 min-w-0 rounded-xl bg-black/30 border border-white/15 px-3 py-2.5 text-sm text-ink tracking-wider focus:outline-none focus:border-emerald-400/60"/>
-                  <button type="submit" disabled={kuponBusy || !kupon.trim()} className="btn btn-ghost text-sm px-4 py-2.5 disabled:opacity-50">{kuponBusy ? 'Memeriksa…' : 'Pakai'}</button>
+                  <button type="submit" disabled={kuponBusy || !kupon.trim()} className="btn btn-ghost text-sm px-4 py-2.5 disabled:opacity-50">{kuponBusy ? t('Memeriksa…') : t('Pakai')}</button>
                 </form>
               ) : (
-                <button onClick={() => setKuponOpen(true)} className="mt-3 text-xs text-ink-muted underline underline-offset-2 hover:text-ink" data-bank-talkhis-kupon-buka>Punya kode kupon?</button>
+                <button onClick={() => setKuponOpen(true)} className="mt-3 text-xs text-ink-muted underline underline-offset-2 hover:text-ink" data-bank-talkhis-kupon-buka>{t('Punya kode kupon?')}</button>
               )}
               {data.paket ? (
-                <div className="mt-3 text-xs text-emerald-300">Harga member Paket{data.basePrice > data.price ? `, biasanya ${rupiah(data.basePrice)}` : ''}.</div>
+                <div className="mt-3 text-xs text-emerald-300">{data.basePrice > data.price ? t('Harga member Paket, biasanya {harga}.', { harga: rupiah(data.basePrice) }) : t('Harga member Paket.')}</div>
               ) : (data.memberPrice ?? 5000) < data.price && (
                 <div className="mt-4 pt-4 border-t border-white/10 text-sm text-ink-muted">
-                  Sering butuh talkhis? <button onClick={() => navigate('/gabung')} className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200">Ambil Paket Imtihan</button>: semua talkhis di Bank Talkhis cuma {rupiah(data.memberPrice ?? 5000)}, plus AI Partner untuk kuis & latihan syafawi.
+                  {t('Sering butuh talkhis?')} <button onClick={() => navigate('/gabung')} className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200">{t('Ambil Paket Imtihan')}</button>: {t('semua talkhis di Bank Talkhis cuma {harga}, plus AI Partner untuk kuis & latihan syafawi.', { harga: rupiah(data.memberPrice ?? 5000) })}
                 </div>
               )}
             </div>
           )}
           {data.access && (
             <div className="mt-6 rounded-2xl border border-gold-500/25 bg-gold-500/[0.06] p-5 flex flex-col sm:flex-row sm:items-center gap-3">
-              <div className="flex-1 text-sm text-ink-muted"><b className="text-ink">Ujikan dirimu:</b> unggah bab ini ke AI Partner untuk kuis, flashcard, dan latihan syafawi dari teks aslinya.</div>
-              <button onClick={() => navigate('/ai-partner')} className="btn btn-primary text-sm px-4 py-2.5 justify-center">Buka AI Partner</button>
+              <div className="flex-1 text-sm text-ink-muted"><b className="text-ink">{t('Ujikan dirimu:')}</b> {t('unggah bab ini ke AI Partner untuk kuis, flashcard, dan latihan syafawi dari teks aslinya.')}</div>
+              <button onClick={() => navigate('/ai-partner')} className="btn btn-primary text-sm px-4 py-2.5 justify-center">{t('Buka AI Partner')}</button>
             </div>
           )}
         </>

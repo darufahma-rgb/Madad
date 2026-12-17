@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { JENIS, kalimat, hukumTaqabul } from '../mantiq-engine.js';
 import { terjemah, artiHad } from '../mantiq-terjemah.js';
 import { AR, Arti, Langkah } from './lab-ui.jsx';
+import { t } from '../i18n.js';
 /* Talqeeh — Lab Mantiq, tab Murabba' Aristoteles (مربع التقابل).
    Pilih satu sudut, tandai benar atau salah, lalu tiga sudut lain langsung terisi: pasti benar, pasti salah, atau tidak pasti.
    Status dihitung hukumTaqabul() di src/mantiq-engine.js, sama dengan latihan di tab Tanaqudh. */
@@ -10,17 +11,17 @@ const PASANGAN = [['طالب', 'مجتهد'], ['حيوان', 'أبيض'], ['جس
 // Kanan-ke-kiri seperti di kitab: kulliyyah mujabah di kanan atas.
 const POS = { A: [308, 58], E: [92, 58], I: [308, 222], O: [92, 222] };
 const STATUS = {
-  benar: { ar: 'صادقة', la: 'Pasti benar', isi: '#34d399', teks: '#062b1d' },
-  salah: { ar: 'كاذبة', la: 'Pasti salah', isi: '#fb7185', teks: '#3b0712' },
-  majhul: { ar: 'مجهولة', la: 'Tidak pasti', isi: '#3a3a3a', teks: '#eeeeee' },
+  benar: { ar: 'صادقة', la: t('Pasti benar'), isi: '#34d399', teks: '#062b1d' },
+  salah: { ar: 'كاذبة', la: t('Pasti salah'), isi: '#fb7185', teks: '#3b0712' },
+  majhul: { ar: 'مجهولة', la: t('Tidak pasti'), isi: '#3a3a3a', teks: '#eeeeee' },
 };
 const HUB = {
-  AE: ['تضاد', 'Tadhadd', 'Tidak mungkin sama-sama benar, tapi bisa sama-sama salah.'],
-  IO: ['دخول تحت التضاد', 'Dukhul taht at-tadhadd', 'Tidak mungkin sama-sama salah, tapi bisa sama-sama benar.'],
-  AO: ['تناقض', 'Tanaqudh', 'Tidak mungkin sama-sama benar dan tidak mungkin sama-sama salah: pasti satu benar, satu salah.'],
-  EI: ['تناقض', 'Tanaqudh', 'Tidak mungkin sama-sama benar dan tidak mungkin sama-sama salah: pasti satu benar, satu salah.'],
-  AI: ['تداخل', 'Tadakhul', "Kalau kulliyyah benar, juz'iyyah-nya pasti benar. Kalau juz'iyyah salah, kulliyyah-nya pasti salah. Selain itu tidak pasti."],
-  EO: ['تداخل', 'Tadakhul', "Kalau kulliyyah benar, juz'iyyah-nya pasti benar. Kalau juz'iyyah salah, kulliyyah-nya pasti salah. Selain itu tidak pasti."],
+  AE: ['تضاد', 'Tadhadd', t('Tidak mungkin sama-sama benar, tapi bisa sama-sama salah.')],
+  IO: ['دخول تحت التضاد', 'Dukhul taht at-tadhadd', t('Tidak mungkin sama-sama salah, tapi bisa sama-sama benar.')],
+  AO: ['تناقض', 'Tanaqudh', t('Tidak mungkin sama-sama benar dan tidak mungkin sama-sama salah: pasti satu benar, satu salah.')],
+  EI: ['تناقض', 'Tanaqudh', t('Tidak mungkin sama-sama benar dan tidak mungkin sama-sama salah: pasti satu benar, satu salah.')],
+  AI: ['تداخل', 'Tadakhul', t("Kalau kulliyyah benar, juz'iyyah-nya pasti benar. Kalau juz'iyyah salah, kulliyyah-nya pasti salah. Selain itu tidak pasti.")],
+  EO: ['تداخل', 'Tadakhul', t("Kalau kulliyyah benar, juz'iyyah-nya pasti benar. Kalau juz'iyyah salah, kulliyyah-nya pasti salah. Selain itu tidak pasti.")],
 };
 const hub = (a, b) => HUB[[a, b].sort().join('')];
 
@@ -51,7 +52,7 @@ const Bagan = ({ dari, nilai, status, pilih }) => {
             {q === dari && <rect x={x - 66} y={y - 30} width="132" height="60" rx="20" fill="none" stroke="#d9b66a" strokeWidth="3"/>}
             <rect x={x - 60} y={y - 24} width="120" height="48" rx="16" fill={st.isi}/>
             <text x={x} y={y - 3} textAnchor="middle" fontSize="15" fill={st.teks} style={AR}>{JENIS[q].nama}</text>
-            <text x={x} y={y + 16} textAnchor="middle" fontSize="11" fill={st.teks} opacity="0.85">{q === dari ? 'diketahui' : st.la.toLowerCase()}</text>
+            <text x={x} y={y + 16} textAnchor="middle" fontSize="11" fill={st.teks} opacity="0.85">{q === dari ? t('diketahui') : st.la.toLowerCase()}</text>
           </g>
         );
       })}
@@ -70,7 +71,7 @@ export const MurabbaAristoteles = () => {
   return (
     <div className="mt-5 space-y-3" data-murabba>
       <div className="rounded-2xl bg-white/[0.04] p-4">
-        <h2 className="text-base font-semibold text-ink">Pilih maudhu' dan mahmul</h2>
+        <h2 className="text-base font-semibold text-ink">{t("Pilih maudhu' dan mahmul")}</h2>
         <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1" dir="rtl">
           {PASANGAN.map(([a, b], i) => (
             <button key={i} onClick={() => setPi(i)} aria-pressed={pi === i} data-murabba-pasangan
@@ -81,8 +82,8 @@ export const MurabbaAristoteles = () => {
           ))}
         </div>
 
-        <h2 className="mt-4 text-base font-semibold text-ink">Qadhiyyah mana yang diketahui?</h2>
-        <div className="mt-2 grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Qadhiyyah yang diketahui">
+        <h2 className="mt-4 text-base font-semibold text-ink">{t('Qadhiyyah mana yang diketahui?')}</h2>
+        <div className="mt-2 grid grid-cols-2 gap-1.5" role="radiogroup" aria-label={t('Qadhiyyah yang diketahui')}>
           {['A', 'E', 'I', 'O'].map(q => (
             <button key={q} role="radio" aria-checked={dari === q} onClick={() => setDari(q)} data-murabba-dari={q}
               className={`rounded-xl px-2 py-2 text-center transition-[background-color,transform] active:scale-[0.98] ${dari === q ? 'bg-gold-500 text-black' : 'bg-white/[0.06] text-ink hover:bg-white/[0.11]'}`}>
@@ -92,8 +93,8 @@ export const MurabbaAristoteles = () => {
           ))}
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Nilainya">
-          {[[true, 'Andaikan benar', 'صادقة'], [false, 'Andaikan salah', 'كاذبة']].map(([v, la, ar]) => (
+        <div className="mt-3 grid grid-cols-2 gap-1.5" role="radiogroup" aria-label={t('Nilainya')}>
+          {[[true, t('Andaikan benar'), 'صادقة'], [false, t('Andaikan salah'), 'كاذبة']].map(([v, la, ar]) => (
             <button key={la} role="radio" aria-checked={nilai === v} onClick={() => setNilai(v)} data-murabba-nilai={v ? 'benar' : 'salah'}
               className={`rounded-xl px-2 py-2 text-center font-semibold transition-colors ${nilai === v ? (v ? 'bg-emerald-400 text-black' : 'bg-rose-400 text-black') : 'bg-white/[0.06] text-ink hover:bg-white/[0.11]'}`}>
               {la} <span lang="ar" style={AR} className="text-lg font-normal">({ar})</span>
@@ -104,10 +105,10 @@ export const MurabbaAristoteles = () => {
 
       <div className="rounded-2xl bg-black/25 p-3">
         <Bagan dari={dari} nilai={nilai} status={status} pilih={setDari}/>
-        <p className="mt-1 text-center text-[12px] text-ink-muted">Ketuk sudut mana pun untuk menjadikannya qadhiyyah yang diketahui.</p>
+        <p className="mt-1 text-center text-[12px] text-ink-muted">{t('Ketuk sudut mana pun untuk menjadikannya qadhiyyah yang diketahui.')}</p>
       </div>
 
-      <Langkah n="1" judul="Hasilnya untuk tiga qadhiyyah lain" ket={`Seandainya «${kalimat(dari, s, p)}» ${nilai ? 'benar' : 'salah'}.`}>
+      <Langkah n="1" judul={t('Hasilnya untuk tiga qadhiyyah lain')} ket={nilai ? t('Seandainya «{q}» benar.', { q: kalimat(dari, s, p) }) : t('Seandainya «{q}» salah.', { q: kalimat(dari, s, p) })}>
         <ul className="space-y-2" data-murabba-hasil>
           {lain.map(q => {
             const st = STATUS[status[q]];
@@ -131,7 +132,7 @@ export const MurabbaAristoteles = () => {
       </Langkah>
 
       <details className="rounded-2xl bg-white/[0.04] px-4 py-3">
-        <summary className="text-sm font-semibold text-ink cursor-pointer">Tabel lengkap hukum murabba'</summary>
+        <summary className="text-sm font-semibold text-ink cursor-pointer">{t("Tabel lengkap hukum murabba'")}</summary>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full text-[14px]" dir="rtl">
             <thead><tr className="text-[12px] text-ink-muted"><th className="text-right font-normal py-1">إذا</th>{['A', 'E', 'I', 'O'].map(q => <th key={q} className="text-right font-normal" style={AR}>{JENIS[q].nama}</th>)}</tr></thead>

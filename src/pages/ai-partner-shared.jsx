@@ -2,6 +2,7 @@ import React, { useState, useEffect, useSyncExternalStore, useRef } from 'react'
 import { AI_PROGRESS, etaSeconds, estimatePct } from '../ai-progress.js';
 import { usePopupTurn } from '../popup-gate.js';
 import { nudgeKind, nudgeDue, readNudge, writeNudge } from '../token-nudge.js';
+import { t } from '../i18n.js';
 /* Talqeeh — AI Partner: helper & komponen kecil yang dipakai halaman daftar, wizard, dan tab belajar */
 
 // Profil belajar (onboarding) → ringkas untuk server, supaya AI menyesuaikan gaya penyajian.
@@ -34,14 +35,14 @@ const learnerPayload = (profile = window.getProfile?.()) => {
 // Ringkasan profil untuk ditampilkan ("Disesuaikan untukmu: …").
 const learnerSummary = (profile = window.getProfile?.()) => {
   if (!profile) return '';
-  const styles = (profile.learningStyle || []).map(id => window.LEARNING_STYLES?.find(s => s.id === id)?.label).filter(Boolean);
+  const styles = (profile.learningStyle || []).map(id => window.LEARNING_STYLES?.find(s => s.id === id)?.label).filter(Boolean).map(l => t(l));
   const arabic = window.ARABIC_LEVELS?.find(a => a.id === profile.arabicLevel)?.label;
   const goal = window.STUDY_GOALS?.find(g => g.id === profile.studyGoal)?.label;
   return [
     styles.length ? styles.join(' & ') : null,
-    arabic ? `bahasa Arab: ${arabic.toLowerCase()}` : null,
-    goal ? `target: ${goal.toLowerCase()}` : null,
-    profile.cognitive?.scores ? 'profil belajar ✓' : null,
+    arabic ? t('bahasa Arab: {level}', { level: t(arabic).toLowerCase() }) : null,
+    goal ? t('target: {goal}', { goal: t(goal).toLowerCase() }) : null,
+    profile.cognitive?.scores ? t('profil belajar ✓') : null,
   ].filter(Boolean).join(' · ');
 };
 
@@ -74,6 +75,7 @@ const aiCall = async (action, payload = {}) => {
        dulu ikut tercatat "jaringan" sehingga tidak bisa dibedakan dari internet putus. Sekarang kodenya status HTTP-nya. */
     const text = await res.text();
     try { data = JSON.parse(text); }
+    // Pesan galat aiCall sengaja tetap bahasa Indonesia: isTransientOcrError (src/ocr-pool.js) mencocokkan katanya untuk coba ulang.
     catch { data = { ok: false, error: res.status === 504 ? 'AI terlalu lama merespons. Coba lagi, atau pilih bagian materi yang lebih pendek.' : 'Server sedang bermasalah. Coba lagi sebentar.', httpStatus: res.status || 'bukan-json', detail: text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) }; }
     if (data && !data.ok && !data.httpStatus) data.httpStatus = res.status;
   } catch (err) {
@@ -89,7 +91,7 @@ const normalizeAiError = (data) => {
   if (!data.ok && data.error === 'quota' && data.scope === 'tokens') { openAiUpgrade('tokens'); refreshAiStatus(); }
   if (!data.ok && data.error === 'quota') data.error = data.message;
   if (!data.ok && data.error === 'upgrade') { data.upgrade = true; data.error = data.message; }
-  if (!data.ok && data.error === 'not_member') data.error = 'Fitur ini untuk member Talqeeh.';
+  if (!data.ok && data.error === 'not_member') data.error = t('Fitur ini untuk member Talqeeh.');
   return data;
 };
 
@@ -122,9 +124,9 @@ const aiStream = async (action, payload = {}, onDelta) => {
     handle(buffer);
     // partial: teks yang sempat diterima, supaya pemanggil bisa menyimpannya alih-alih membuang.
     scheduleTokenRefresh(action, result);
-    return result || { ok: false, error: 'Koneksi terputus sebelum AI selesai. Coba lagi.', partial: text };
+    return result || { ok: false, error: t('Koneksi terputus sebelum AI selesai. Coba lagi.'), partial: text };
   } catch {
-    return { ok: false, error: 'Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.' };
+    return { ok: false, error: t('Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.') };
   }
 };
 
@@ -181,31 +183,31 @@ const AccessProblem = ({ status }) => {
   if (status.tier === 'error') {
     return (
       <div className="card-glass p-8 text-center max-w-xl mx-auto">
-        <h3 className="font-display text-lg font-semibold text-ink mb-2">Status langgananmu belum termuat</h3>
+        <h3 className="font-display text-lg font-semibold text-ink mb-2">{t('Status langgananmu belum termuat')}</h3>
         <p className="text-sm text-ink-muted mb-5 leading-relaxed">
           {status.code === 'jaringan'
-            ? 'Perangkat ini tidak tersambung ke server Talqeeh. Langgananmu aman.'
-            : 'Server Talqeeh sedang tersendat. Langgananmu aman, coba muat lagi sebentar.'}
+            ? t('Perangkat ini tidak tersambung ke server Talqeeh. Langgananmu aman.')
+            : t('Server Talqeeh sedang tersendat. Langgananmu aman, coba muat lagi sebentar.')}
         </p>
-        <button onClick={() => window.location.reload()} className="btn btn-primary text-sm px-6 py-3">Muat ulang</button>
+        <button onClick={() => window.location.reload()} className="btn btn-primary text-sm px-6 py-3">{t('Muat ulang')}</button>
         {status.code === 'jaringan' && (
           <ul className="text-left text-[13px] text-ink-muted leading-relaxed mt-5 space-y-1 list-disc pl-5 max-w-sm mx-auto" data-network-tips>
-            <li>Ganti jaringan: WiFi ↔ data seluler.</li>
-            <li>Matikan VPN atau aplikasi pemblokir iklan sementara.</li>
-            <li>Buka talqeeh.id di browser lain (Chrome/Safari) atau tab baru.</li>
-            <li>Masih sama? Kirim screenshot ini ke admin Talqeeh.</li>
+            <li>{t('Ganti jaringan: WiFi ↔ data seluler.')}</li>
+            <li>{t('Matikan VPN atau aplikasi pemblokir iklan sementara.')}</li>
+            <li>{t('Buka talqeeh.id di browser lain (Chrome/Safari) atau tab baru.')}</li>
+            <li>{t('Masih sama? Kirim screenshot ini ke admin Talqeeh.')}</li>
           </ul>
         )}
-        {status.code && <div className="text-[11px] text-ink-soft mt-4 break-words" data-status-code>kode {String(status.code)}{status.detail ? ` · ${status.detail}` : ''}</div>}
+        {status.code && <div className="text-[11px] text-ink-soft mt-4 break-words" data-status-code>{t('kode {code}', { code: String(status.code) })}{status.detail ? ` · ${status.detail}` : ''}</div>}
       </div>
     );
   }
   if (status.tier === 'none' && status.reason === 'login') {
     return (
       <div className="card-glass p-8 text-center max-w-xl mx-auto">
-        <h3 className="font-display text-lg font-semibold text-ink mb-2">Masuk lagi dulu, ya</h3>
-        <p className="text-sm text-ink-muted mb-5 leading-relaxed">Sesi login di perangkat ini sudah habis. Masuk lagi dengan akun Google yang dipakai saat berlangganan, nanti langgananmu langsung terbuka.</p>
-        <button onClick={() => window.dispatchEvent(new CustomEvent('talqeeh:open-login'))} className="btn btn-primary text-sm px-6 py-3">Masuk dengan Google</button>
+        <h3 className="font-display text-lg font-semibold text-ink mb-2">{t('Masuk lagi dulu, ya')}</h3>
+        <p className="text-sm text-ink-muted mb-5 leading-relaxed">{t('Sesi login di perangkat ini sudah habis. Masuk lagi dengan akun Google yang dipakai saat berlangganan, nanti langgananmu langsung terbuka.')}</p>
+        <button onClick={() => window.dispatchEvent(new CustomEvent('talqeeh:open-login'))} className="btn btn-primary text-sm px-6 py-3">{t('Masuk dengan Google')}</button>
       </div>
     );
   }
@@ -221,10 +223,10 @@ const TokenMeaning = ({ balance, guide }) => {
   const b = Math.max(0, balance || 0);
   const chats = Math.floor(b / (guide.chat || 100));
   const sets = Math.floor(b / (guide.generate || 600));
-  if (b <= 0) return <p className="text-sm text-rose-300 mb-3" data-token-meaning>Token kamu habis. Isi token supaya fitur AI bisa dipakai lagi. Materi dan hasil yang sudah dibuat tetap bisa dibuka.</p>;
+  if (b <= 0) return <p className="text-sm text-rose-300 mb-3" data-token-meaning>{t('Token kamu habis. Isi token supaya fitur AI bisa dipakai lagi. Materi dan hasil yang sudah dibuat tetap bisa dibuka.')}</p>;
   return (
     <p className="text-sm text-ink-muted mb-3" data-token-meaning>
-      Cukup untuk sekitar <b className="text-ink">{formatTokens(chats)}</b> pesan ke tutor, atau <b className="text-ink">{formatTokens(sets)}</b> kali membuat ringkasan/kuis/flashcard.
+      {t('Cukup untuk sekitar {chats} pesan ke tutor, atau {sets} kali membuat ringkasan/kuis/flashcard.', { chats: formatTokens(chats), sets: formatTokens(sets) })}
     </p>
   );
 };
@@ -233,12 +235,12 @@ const TokenMeaning = ({ balance, guide }) => {
    Diketuk → rincian saldo + beli token. Tidak tampil bila akun belum punya saldo token / model token tidak berlaku. */
 // Akun tanpa batas (bebas kuota): simbol ∞ menggantikan saldo token.
 const UnlimitedPill = ({ className = '', label = true }) => (
-  <span data-token-unlimited title="Akun tanpa batas: pemakaian AI tidak memotong token"
+  <span data-token-unlimited title={t('Akun tanpa batas: pemakaian AI tidak memotong token')}
     className={`inline-flex items-center gap-1.5 rounded-full border border-gold-400/50 px-2.5 md:px-3 py-1.5 text-xs flex-shrink-0 ${className}`}
     style={{ background: 'linear-gradient(135deg, rgba(201,168,106,0.20), rgba(62,207,142,0.14))' }}>
     <span aria-hidden="true" className="font-semibold leading-none text-gold-300" style={{ fontSize: '1.7em', marginTop: '-0.12em' }}>∞</span>
-    {label && <span className="hidden sm:inline font-semibold text-gold-100">Tanpa batas</span>}
-    <span className="sr-only">Token tanpa batas</span>
+    {label && <span className="hidden sm:inline font-semibold text-gold-100">{t('Tanpa batas')}</span>}
+    <span className="sr-only">{t('Token tanpa batas')}</span>
   </span>
 );
 
@@ -246,23 +248,23 @@ const TokenMeter = () => {
   const status = useAiStatus();
   const [open, setOpen] = useState(false);
   if (status.unlimited) return <UnlimitedPill/>;
-  const t = status.tokens;
-  if (!t || typeof t.balance !== 'number') return null;
-  const balance = Math.max(0, t.balance);
+  const tk = status.tokens;
+  if (!tk || typeof tk.balance !== 'number') return null;
+  const balance = Math.max(0, tk.balance);
   const level = balance <= 0 ? 'empty' : balance < 5000 ? 'low' : 'ok';
   const tone = { ok: 'border-white/10 bg-white/[0.04] text-ink hover:border-emerald-500/40', low: 'border-amber-400/50 bg-amber-400/[0.10] text-amber-100', empty: 'border-rose-400/60 bg-rose-500/[0.12] text-rose-100' }[level];
-  const hint = { ok: '', low: 'Hampir habis', empty: 'Habis' }[level];
+  const hint = { ok: '', low: t('Hampir habis'), empty: t('Habis') }[level];
   return (
     <>
-      <button onClick={() => setOpen(true)} data-token-meter={level} aria-label={`Sisa token ${formatTokens(balance)}`}
+      <button onClick={() => setOpen(true)} data-token-meter={level} aria-label={t('Sisa token {n}', { n: formatTokens(balance) })}
         className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 md:px-3 py-1.5 text-xs transition-colors flex-shrink-0 ${tone}`}>
         <Icon name="sparkles" className="w-3.5 h-3.5 flex-shrink-0"/>
-        <span className="hidden sm:inline text-ink-muted">Sisa token</span>
+        <span className="hidden sm:inline text-ink-muted">{t('Sisa token')}</span>
         <span className="font-semibold tabular-nums">{formatTokens(balance)}</span>
         <span className="sm:hidden text-ink-muted">token</span>
         {hint && <span className="hidden md:inline font-medium">· {hint}</span>}
       </button>
-      <TokenShopModal open={open} onClose={() => setOpen(false)} tokens={t}/>
+      <TokenShopModal open={open} onClose={() => setOpen(false)} tokens={tk}/>
     </>
   );
 };
@@ -296,11 +298,11 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
   const g = tokens?.guide || shop?.guide || {};
   const balance = tokens?.balance ?? null;
   const rows = [
-    ['Tanya tutor / Tanya AI', `±${formatTokens(g.chat || 100)} per pesan`],
-    ["Terjemah & i'rab", `±${formatTokens(g.analyze || 200)} per kalimat`],
-    ['Ringkasan, kuis, flashcard', `±${formatTokens(g.generate || 600)} per pembuatan`],
-    ['Live Caption', `±${formatTokens(g.livePerMinute || 70)} per menit`],
-    ['Talkhis muqarrar', `±${formatTokens(g.talkhis || 15000)} per muqarrar`],
+    [t('Tanya tutor / Tanya AI'), t('±{n} per pesan', { n: formatTokens(g.chat || 100) })],
+    [t("Terjemah & i'rab"), t('±{n} per kalimat', { n: formatTokens(g.analyze || 200) })],
+    [t('Ringkasan, kuis, flashcard'), t('±{n} per pembuatan', { n: formatTokens(g.generate || 600) })],
+    ['Live Caption', t('±{n} per menit', { n: formatTokens(g.livePerMinute || 70) })],
+    [t('Talkhis muqarrar'), t('±{n} per muqarrar', { n: formatTokens(g.talkhis || 15000) })],
   ];
   return (
     <Modal open={open} onClose={onClose} size="md">
@@ -316,7 +318,7 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
           <>
             {addons.length > 0 && (
               <>
-                <div className="text-xs text-ink-soft mb-2">Isi ulang token <span className="text-ink-soft">(tanpa membayar Library lagi)</span></div>
+                <div className="text-xs text-ink-soft mb-2">{t('Isi ulang token')} <span className="text-ink-soft">{t('(tanpa membayar Library lagi)')}</span></div>
                 <div className="grid grid-cols-2 gap-3 mb-4">
                   {addons.map(p => (
                     <button key={p.id} onClick={() => buy(p)} disabled={checkout.status === 'creating'}
@@ -324,20 +326,22 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
                       <div className="text-[11px] text-gold-300 mb-0.5">{p.name}</div>
                       <div className="font-display text-xl font-semibold text-ink">+{formatTokens(p.tokens)} <span className="text-xs text-ink-muted font-normal">token</span></div>
                       <div className="text-sm text-gold-200">{formatRupiah(p.price)}</div>
-                      <div className="text-[11px] text-ink-muted mt-0.5">≈ {formatTokens(Math.floor(p.tokens / (g.chat || 100)))} pesan tutor{g.talkhis && p.tokens >= g.talkhis ? ` atau ${Math.floor(p.tokens / g.talkhis)} talkhis` : ''}</div>
+                      <div className="text-[11px] text-ink-muted mt-0.5">{g.talkhis && p.tokens >= g.talkhis
+                        ? t('≈ {chats} pesan tutor atau {talkhis} talkhis', { chats: formatTokens(Math.floor(p.tokens / (g.chat || 100))), talkhis: Math.floor(p.tokens / g.talkhis) })
+                        : t('≈ {chats} pesan tutor', { chats: formatTokens(Math.floor(p.tokens / (g.chat || 100))) })}</div>
                     </button>
                   ))}
                 </div>
               </>
             )}
-            <div className="text-xs text-ink-soft mb-2">{addons.length ? 'Paket token (lebih hemat per token)' : 'Beli token'}</div>
+            <div className="text-xs text-ink-soft mb-2">{addons.length ? t('Paket token (lebih hemat per token)') : t('Beli token')}</div>
             <div className="grid grid-cols-2 gap-3 mb-5">
               {packs.map(p => (
                 <button key={p.id} onClick={() => buy(p)} disabled={checkout.status === 'creating'} data-pack={p.id}
                   className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] hover:bg-emerald-500/[0.12] px-4 py-3 text-left transition-colors disabled:opacity-60">
                   <div className="text-[11px] text-emerald-300 mb-0.5">{p.name}</div>
                   <div className="font-display text-xl font-semibold text-ink">{formatTokens(p.tokens)} <span className="text-xs text-ink-muted font-normal">token</span></div>
-                  {packMonthly(p) && <div className="text-[11px] text-ink-muted">+ isi ulang {formatTokens(p.refill)} bulan depan</div>}
+                  {packMonthly(p) && <div className="text-[11px] text-ink-muted">{t('+ isi ulang {n} bulan depan', { n: formatTokens(p.refill) })}</div>}
                   <div className="text-sm text-emerald-200">
                     {p.id === bigId && imtihan.total < p.price && <span className="text-ink-soft line-through mr-1.5">{formatRupiah(p.price)}</span>}
                     {formatRupiah(p.id === bigId ? Math.min(imtihan.total, p.price) : p.price)}
@@ -346,25 +350,25 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
               ))}
             </div>
           </>
-        ) : <div className="text-sm text-ink-muted mb-5">Pembayaran online belum dibuka. Hubungi admin untuk membeli token.</div>}
+        ) : <div className="text-sm text-ink-muted mb-5">{t('Pembayaran online belum dibuka. Hubungi admin untuk membeli token.')}</div>}
         {/* Alternatif gratis (challenge) di bawah pilihan beli, supaya tidak menyaingi tombol isi token. */}
-        {checkout.status === 'creating' && <div className="text-xs text-ink-muted mb-3">Menyiapkan tagihan…</div>}
+        {checkout.status === 'creating' && <div className="text-xs text-ink-muted mb-3">{t('Menyiapkan tagihan…')}</div>}
         {checkout.status === 'error' && <div className="text-xs text-rose-300 mb-3">{checkout.error}</div>}
         {(checkout.status === 'waiting' || checkout.status === 'timeout') && (
           <div className="text-xs text-ink-muted mb-3">
-            Menunggu pembayaran… token masuk otomatis setelah lunas.{' '}
-            <button onClick={checkout.reopen} className="text-emerald-300 underline underline-offset-2">Lanjutkan pembayaran</button>
-            {' · '}<button onClick={checkout.cancel} className="hover:text-ink underline underline-offset-2">Batalkan</button>
+            {t('Menunggu pembayaran… token masuk otomatis setelah lunas.')}{' '}
+            <button onClick={checkout.reopen} className="text-emerald-300 underline underline-offset-2">{t('Lanjutkan pembayaran')}</button>
+            {' · '}<button onClick={checkout.cancel} className="hover:text-ink underline underline-offset-2">{t('Batalkan')}</button>
           </div>
         )}
 
         <a href="/challenge" onClick={(e) => { e.preventDefault(); onClose(); window.navigate ? window.navigate('/challenge') : (window.location.href = '/challenge'); }}
           className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm hover:bg-emerald-500/15" data-challenge-promo>
-          <span><b className="text-emerald-200">Dapat 25.000 token gratis:</b> <span className="text-ink-muted">upload story atau reels tentang Talqeeh.</span></span>
-          <span className="text-emerald-200 font-semibold whitespace-nowrap">Ikut →</span>
+          <span><b className="text-emerald-200">{t('Dapat 25.000 token gratis:')}</b> <span className="text-ink-muted">{t('upload story atau reels tentang Talqeeh.')}</span></span>
+          <span className="text-emerald-200 font-semibold whitespace-nowrap">{t('Ikut →')}</span>
         </a>
         <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
-          <div className="text-xs text-ink-soft mb-2.5">Kira-kira pemakaian token</div>
+          <div className="text-xs text-ink-soft mb-2.5">{t('Kira-kira pemakaian token')}</div>
           <div className="space-y-2">
             {rows.map(([name, price]) => (
               <div key={name} className="flex items-start justify-between gap-3 text-sm">
@@ -373,7 +377,7 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-ink-soft leading-relaxed mt-3">Angka perkiraan. Potongan sebenarnya mengikuti panjang materi dan jawaban AI. Membuka materi, flashcard, dan hasil yang sudah dibuat tidak memakai token.</p>
+          <p className="text-[11px] text-ink-soft leading-relaxed mt-3">{t('Angka perkiraan. Potongan sebenarnya mengikuti panjang materi dan jawaban AI. Membuka materi, flashcard, dan hasil yang sudah dibuat tidak memakai token.')}</p>
         </div>
         <CheckoutPayModal checkout={checkout} email={session?.email}/>
       </div>
@@ -395,7 +399,7 @@ const TokenBadge = ({ tokens, className = '' }) => {
         className={`inline-flex items-center gap-2 text-xs rounded-full border px-3 py-1.5 transition-colors ${low ? 'border-amber-400/40 bg-amber-400/[0.08] text-amber-200' : 'border-white/10 bg-white/[0.03] text-ink-muted hover:text-ink'} ${className}`}>
         <Icon name="sparkles" className="w-3.5 h-3.5"/>
         Token: <span className="font-medium text-ink">{formatTokens(balance)}</span>
-        <span className="text-emerald-300">{low ? 'Beli token' : 'Lihat'}</span>
+        <span className="text-emerald-300">{low ? t('Beli token') : t('Lihat')}</span>
       </button>
       <TokenShopModal open={open} onClose={() => setOpen(false)} tokens={tokens}/>
     </>
@@ -440,9 +444,9 @@ const TokenAnnouncement = () => {
   if (!open || !shop) return null;
   const big = shop.big, small = shop.small;
   const perks = [
-    ['sparkles', 'Semua fitur AI terbuka', 'tanpa batas harian'],
-    ['check', 'Token tidak hangus', 'habis, tinggal isi lagi'],
-    ['bookOpen', 'Library selamanya', 'ikut di setiap paket'],
+    ['sparkles', t('Semua fitur AI terbuka'), t('tanpa batas harian')],
+    ['check', t('Token tidak hangus'), t('habis, tinggal isi lagi')],
+    ['bookOpen', t('Library selamanya'), t('ikut di setiap paket')],
   ];
   return (
     <div className="fixed inset-0 z-[180] flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="token-announce-title">
@@ -454,32 +458,32 @@ const TokenAnnouncement = () => {
           {/* Kepala */}
           <div className="relative px-6 pt-7 pb-6 text-center overflow-hidden" style={{ background: 'radial-gradient(120% 90% at 50% 0%, rgba(62,207,142,0.28), rgba(201,168,106,0.10) 55%, transparent 80%)' }}>
             <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-56 h-56 rounded-full blur-3xl" style={{ background: 'rgba(62,207,142,0.25)', animation: 'ta-glow 3s ease-in-out infinite' }}/>
-            <button onClick={close} aria-label="Tutup" className="absolute top-3 right-3 w-9 h-9 rounded-xl text-ink-muted hover:text-ink hover:bg-white/5 flex items-center justify-center">
+            <button onClick={close} aria-label={t('Tutup')} className="absolute top-3 right-3 w-9 h-9 rounded-xl text-ink-muted hover:text-ink hover:bg-white/5 flex items-center justify-center">
               <Icon name="x" className="w-4 h-4"/>
             </button>
             <div className="relative inline-flex items-center gap-1.5 rounded-full border border-gold-500/40 bg-gold-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-300 mb-4">
-              ✨ Baru di Talqeeh
+              ✨ {t('Baru di Talqeeh')}
             </div>
             <h2 id="token-announce-title" className="relative font-display text-[28px] sm:text-3xl font-bold leading-[1.15] text-ink">
-              AI Talqeeh sekarang<br/>pakai <span style={{ background: 'linear-gradient(135deg,#3ecf8e,#c9a86a)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>token</span>
+              {t('AI Talqeeh sekarang')}<br/>{t('pakai')} <span style={{ background: 'linear-gradient(135deg,#3ecf8e,#c9a86a)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>token</span>
             </h2>
-            <p className="relative text-sm text-ink-muted mt-2">Bayar sesuai pemakaian. Tanpa masa aktif, tanpa langganan.</p>
+            <p className="relative text-sm text-ink-muted mt-2">{t('Bayar sesuai pemakaian. Tanpa masa aktif, tanpa langganan.')}</p>
           </div>
 
           {/* Paket */}
           <div className="px-5 grid grid-cols-2 gap-3">
             <div className="relative rounded-2xl p-4 border-2 border-emerald-400/60 bg-emerald-500/[0.09]">
-              <div className="absolute -top-2.5 left-3 rounded-full bg-emerald-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-black">Paling hemat</div>
+              <div className="absolute -top-2.5 left-3 rounded-full bg-emerald-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-black">{t('Paling hemat')}</div>
               <div className="text-[13px] font-semibold text-emerald-200 mt-1">{big.name}</div>
               <div className="font-display text-xl font-bold text-ink mt-1">{formatRupiah(big.price)}</div>
               <div className="text-[12px] text-ink mt-2 leading-snug"><b>{formatTokens(big.tokens)}</b> token</div>
-              {packMonthly(big) && <div className="text-[11px] text-emerald-300 leading-snug">+ isi ulang {formatTokens(big.refill)} bulan depan</div>}
+              {packMonthly(big) && <div className="text-[11px] text-emerald-300 leading-snug">{t('+ isi ulang {n} bulan depan', { n: formatTokens(big.refill) })}</div>}
             </div>
             <div className="rounded-2xl p-4 border border-white/10 bg-white/[0.03]">
               <div className="text-[13px] font-semibold text-gold-300 mt-1">{small.name}</div>
               <div className="font-display text-xl font-bold text-ink mt-1">{formatRupiah(small.price)}</div>
               <div className="text-[12px] text-ink mt-2 leading-snug"><b>{formatTokens(small.tokens)}</b> token</div>
-              <div className="text-[11px] text-ink-soft leading-snug">sekali, tanpa isi ulang</div>
+              <div className="text-[11px] text-ink-soft leading-snug">{t('sekali, tanpa isi ulang')}</div>
             </div>
           </div>
 
@@ -499,13 +503,13 @@ const TokenAnnouncement = () => {
             <div className="flex gap-3 rounded-xl border border-gold-500/25 bg-gold-500/[0.06] px-3.5 py-3">
               <Icon name="crown" className="w-4 h-4 text-gold-300 flex-shrink-0 mt-0.5"/>
               <div className="text-[12.5px] leading-snug text-ink-muted">
-                <span className="text-ink font-medium">Member lama tetap aman.</span> Paket lamamu jadi {formatTokens(shop.legacy?.imtihan || 30000)} token yang diisi ulang tiap bulan selama masa paketmu. Member Library: Library selamanya + hadiah token.
+                <span className="text-ink font-medium">{t('Member lama tetap aman.')}</span> {t('Paket lamamu jadi {n} token yang diisi ulang tiap bulan selama masa paketmu. Member Library: Library selamanya + hadiah token.', { n: formatTokens(shop.legacy?.imtihan || 30000) })}
               </div>
             </div>
             {shop.free > 0 && (
               <div className="flex gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3.5 py-3">
                 <Icon name="heart" className="w-4 h-4 text-emerald-300 flex-shrink-0 mt-0.5"/>
-                <div className="text-[12.5px] leading-snug text-ink-muted"><span className="text-ink font-medium">Akun baru?</span> Dapat {formatTokens(shop.free)} token gratis untuk mencoba AI Partner.</div>
+                <div className="text-[12.5px] leading-snug text-ink-muted"><span className="text-ink font-medium">{t('Akun baru?')}</span> {t('Dapat {n} token gratis untuk mencoba AI Partner.', { n: formatTokens(shop.free) })}</div>
               </div>
             )}
           </div>
@@ -513,9 +517,9 @@ const TokenAnnouncement = () => {
 
         {/* Tombol selalu terlihat */}
         <div className="border-t border-white/[0.07] bg-[#0f1311] px-5 pt-3.5 flex gap-3" style={{ paddingBottom: 'calc(14px + env(safe-area-inset-bottom, 0px))' }}>
-          <button onClick={close} className="btn btn-ghost flex-1 justify-center text-sm py-3">Nanti saja</button>
+          <button onClick={close} className="btn btn-ghost flex-1 justify-center text-sm py-3">{t('Nanti saja')}</button>
           <button onClick={() => { close(); navigate('/gabung'); }} className="btn btn-primary flex-[1.4] justify-center text-sm py-3 font-semibold">
-            Lihat paket <Icon name="arrowRight" className="w-4 h-4"/>
+            {t('Lihat paket')} <Icon name="arrowRight" className="w-4 h-4"/>
           </button>
         </div>
       </div>
@@ -533,14 +537,14 @@ const markNewsSeen = (ids) => {
 };
 const newsCopy = (n) => {
   const amount = formatTokens(n.amount);
-  if (n.reason === 'gift') return { icon: 'crown', title: `Hadiah untukmu: ${amount} token`, text: 'Terima kasih sudah jadi member Library Talqeeh. Library-mu sekarang berlaku selamanya, dan token ini bisa langsung kamu pakai untuk mencoba semua fitur AI Partner.' };
+  if (n.reason === 'gift') return { icon: 'crown', title: t('Hadiah untukmu: {amount} token', { amount }), text: t('Terima kasih sudah jadi member Library Talqeeh. Library-mu sekarang berlaku selamanya, dan token ini bisa langsung kamu pakai untuk mencoba semua fitur AI Partner.') };
   if (String(n.reason).startsWith('reset:')) {
     const [k, total] = String(n.reason).slice(6).split('/');
-    return { icon: 'refresh', title: `Jatah token bulan ke-${k}${total && total !== '1' ? ` dari ${total}` : ''} sudah masuk`, text: `Paket lamamu sekarang memakai token. Saldomu diisi ulang (+${amount} token) dan akan diisi lagi tiap bulan selama masa paketmu berjalan. Token yang kamu beli sendiri tidak terhapus.` };
+    return { icon: 'refresh', title: total && total !== '1' ? t('Jatah token bulan ke-{k} dari {total} sudah masuk', { k, total }) : t('Jatah token bulan ke-{k} sudah masuk', { k }), text: t('Paket lamamu sekarang memakai token. Saldomu diisi ulang (+{amount} token) dan akan diisi lagi tiap bulan selama masa paketmu berjalan. Token yang kamu beli sendiri tidak terhapus.', { amount }) };
   }
-  if (n.reason === 'convert') return { icon: 'refresh', title: `Paket lamamu jadi ${amount} token`, text: 'Pembelianmu sebelumnya sudah dikonversi jadi token. Pakai untuk fitur AI apa saja, token tidak hangus.' };
-  if (n.reason === 'free') return { icon: 'heart', title: `Selamat datang! ${amount} token gratis`, text: 'Untuk mencoba AI Partner dari materimu sendiri, misalnya ringkasan dan tanya tutor.' };
-  return { icon: 'sparkles', title: `+${amount} token dari admin Talqeeh`, text: 'Token sudah masuk ke akunmu dan bisa langsung dipakai.' };
+  if (n.reason === 'convert') return { icon: 'refresh', title: t('Paket lamamu jadi {amount} token', { amount }), text: t('Pembelianmu sebelumnya sudah dikonversi jadi token. Pakai untuk fitur AI apa saja, token tidak hangus.') };
+  if (n.reason === 'free') return { icon: 'heart', title: t('Selamat datang! {amount} token gratis', { amount }), text: t('Untuk mencoba AI Partner dari materimu sendiri, misalnya ringkasan dan tanya tutor.') };
+  return { icon: 'sparkles', title: t('+{amount} token dari admin Talqeeh', { amount }), text: t('Token sudah masuk ke akunmu dan bisa langsung dipakai.') };
 };
 
 /* ── Pengingat token: bawa ke pembelian ──
@@ -556,20 +560,20 @@ const TokenNudge = () => {
   const shop = useTokens();
   const [dismissed, setDismissed] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
-  const t = status.tokens;
-  const kind = !status.unlimited && t && typeof t.balance === 'number' && session?.code
-    ? nudgeKind({ balance: t.balance, hasLibrary: session.tier !== 'free' }) : null;
+  const tk = status.tokens;
+  const kind = !status.unlimited && tk && typeof tk.balance === 'number' && session?.code
+    ? nudgeKind({ balance: tk.balance, hasLibrary: session.tier !== 'free' }) : null;
   const quiet = /^\/(admin|onboarding|gabung|panitia|seminar|event)/.test(String(path || ''));
   const due = kind && nudgeDue(readNudge(session.code), kind);
   const open = usePopupTurn('tokenNudge', !!due && !quiet && !dismissed && !shopOpen);
   useEffect(() => { if (open) { writeNudge(session.code, kind); window.logFunnel?.('paywall', `nudge_${kind}`); } }, [open]);
-  if (shopOpen) return <TokenShopModal open onClose={() => setShopOpen(false)} tokens={t}/>;
+  if (shopOpen) return <TokenShopModal open onClose={() => setShopOpen(false)} tokens={tk}/>;
   if (!open) return null;
-  const balance = Math.max(0, t.balance);
+  const balance = Math.max(0, tk.balance);
   const close = () => setDismissed(true);
   const pack = shop?.imtihanPack || shop?.big;
   const isFree = kind === 'free_low' || kind === 'free_empty';
-  const title = { free_empty: 'Token gratismu sudah habis', free_low: `Token gratismu tinggal ${formatTokens(balance)}`, paid_empty: 'Tokenmu habis', paid_low: `Tokenmu tinggal ${formatTokens(balance)}` }[kind];
+  const title = { free_empty: t('Token gratismu sudah habis'), free_low: t('Token gratismu tinggal {n}', { n: formatTokens(balance) }), paid_empty: t('Tokenmu habis'), paid_low: t('Tokenmu tinggal {n}', { n: formatTokens(balance) }) }[kind];
   const go = () => {
     window.logFunnel?.('click_pay', `nudge_${kind}`);
     setDismissed(true);
@@ -584,21 +588,21 @@ const TokenNudge = () => {
         <h2 className="font-display text-xl font-semibold text-ink leading-snug mb-2">{title}</h2>
         {isFree ? (
           <>
-            <p className="text-sm text-ink-muted leading-relaxed">Kamu sudah merasakan AI Partner. Lanjutkan belajar tanpa terputus sampai imtihan dengan {pack?.name || 'Paket Imtihan'}:</p>
+            <p className="text-sm text-ink-muted leading-relaxed">{t('Kamu sudah merasakan AI Partner. Lanjutkan belajar tanpa terputus sampai imtihan dengan {pack}:', { pack: pack?.name || 'Paket Imtihan' })}</p>
             <ul className="mt-3 space-y-1.5 text-sm text-ink">
-              <li className="flex gap-2"><Icon name="check" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ stroke: '#6ee7b7' }}/>Library selamanya: semua maddah & bank soal</li>
-              {pack && <li className="flex gap-2"><Icon name="check" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ stroke: '#6ee7b7' }}/>{formatTokens(pack.tokens)} token AI{packMonthly(pack) ? ` + isi ulang ${formatTokens(pack.refill)} bulan depan` : ''}</li>}
-              <li className="flex gap-2"><Icon name="check" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ stroke: '#6ee7b7' }}/>Talkhis, simulasi syafawi & tahriri, i'rab, tutor</li>
+              <li className="flex gap-2"><Icon name="check" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ stroke: '#6ee7b7' }}/>{t('Library selamanya: semua maddah & bank soal')}</li>
+              {pack && <li className="flex gap-2"><Icon name="check" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ stroke: '#6ee7b7' }}/>{packMonthly(pack) ? t('{n} token AI + isi ulang {refill} bulan depan', { n: formatTokens(pack.tokens), refill: formatTokens(pack.refill) }) : t('{n} token AI', { n: formatTokens(pack.tokens) })}</li>}
+              <li className="flex gap-2"><Icon name="check" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ stroke: '#6ee7b7' }}/>{t("Talkhis, simulasi syafawi & tahriri, i'rab, tutor")}</li>
             </ul>
           </>
         ) : (
-          <p className="text-sm text-ink-muted leading-relaxed">{balance <= 0 ? 'Fitur AI berhenti sampai tokenmu diisi lagi.' : 'Isi sekarang supaya tidak terputus di tengah belajar.'} Isi ulang tanpa membayar Library lagi, dan token tidak hangus. Materi, flashcard, dan progresmu tetap tersimpan.</p>
+          <p className="text-sm text-ink-muted leading-relaxed">{balance <= 0 ? t('Fitur AI berhenti sampai tokenmu diisi lagi.') : t('Isi sekarang supaya tidak terputus di tengah belajar.')} {t('Isi ulang tanpa membayar Library lagi, dan token tidak hangus. Materi, flashcard, dan progresmu tetap tersimpan.')}</p>
         )}
         <div className="flex gap-3 mt-6">
           <button onClick={go} className="btn btn-primary flex-1 justify-center text-sm py-3" data-token-nudge-go>
-            {isFree ? `Lihat ${pack?.name || 'paket'}${pack ? ` · ${formatRupiah(pack.price)}` : ''}` : 'Isi token'}
+            {isFree ? `${t('Lihat {name}', { name: pack?.name || t('paket') })}${pack ? ` · ${formatRupiah(pack.price)}` : ''}` : t('Isi token')}
           </button>
-          <button onClick={close} className="btn btn-ghost justify-center text-sm py-3 px-5">Nanti</button>
+          <button onClick={close} className="btn btn-ghost justify-center text-sm py-3 px-5">{t('Nanti')}</button>
         </div>
       </div>
     </Modal>
@@ -631,12 +635,12 @@ const TokenNews = () => {
           </ul>
         )}
         <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 flex items-center justify-between gap-3">
-          <span className="text-sm text-ink-muted">Saldo tokenmu</span>
+          <span className="text-sm text-ink-muted">{t('Saldo tokenmu')}</span>
           <span className="font-display text-xl font-semibold text-emerald-300">{formatTokens(Math.max(0, status.tokens?.balance || 0))}</span>
         </div>
         <div className="flex gap-3 mt-5">
-          <button onClick={() => { close(); navigate('/ai-partner'); }} className="btn btn-primary flex-1 justify-center text-sm py-3">Pakai di AI Partner</button>
-          <button onClick={close} className="btn btn-ghost flex-1 justify-center text-sm py-3">Nanti saja</button>
+          <button onClick={() => { close(); navigate('/ai-partner'); }} className="btn btn-primary flex-1 justify-center text-sm py-3">{t('Pakai di AI Partner')}</button>
+          <button onClick={close} className="btn btn-ghost flex-1 justify-center text-sm py-3">{t('Nanti saja')}</button>
         </div>
       </div>
     </Modal>
@@ -654,9 +658,9 @@ const refreshAiStatus = () => window.dispatchEvent(new Event('talqeeh:ai-status-
    can = boleh dipakai sekarang; left/limit untuk ditampilkan. Pelanggan: selalu boleh. */
 const trialTaste = (access, which) => {
   if (access?.tier === 'pro') return { can: true, pro: true, left: null, limit: null };
-  const t = access?.trial || {};
-  const left = Number.isFinite(t[`${which}_left`]) ? t[`${which}_left`] : 0;
-  const limit = Number.isFinite(t[`${which}_limit`]) ? t[`${which}_limit`] : 0;
+  const tr = access?.trial || {};
+  const left = Number.isFinite(tr[`${which}_left`]) ? tr[`${which}_left`] : 0;
+  const limit = Number.isFinite(tr[`${which}_limit`]) ? tr[`${which}_limit`] : 0;
   return { can: !!access?.isTrialSet && left > 0, pro: false, left, limit, onTrialSet: !!access?.isTrialSet };
 };
 
@@ -900,18 +904,18 @@ const AiProgress = ({ kind = 'generic', label, stage, eta, since, streamed, flow
   const start = useRef(since || Date.now());
   const [secs, setSecs] = useState(() => Math.max(0, Math.floor((Date.now() - start.current) / 1000)));
   useEffect(() => {
-    const t = setInterval(() => setSecs(Math.max(0, Math.floor((Date.now() - start.current) / 1000))), 500);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setSecs(Math.max(0, Math.floor((Date.now() - start.current) / 1000))), 500);
+    return () => clearInterval(timer);
   }, []);
   const timePct = estimatePct(secs, etaSec);
   const pct = Math.round(typeof streamed === 'number' ? Math.max(timePct * 0.5, Math.min(95, streamed * 95)) : timePct);
   const stages = cfg.stages;
   const idx = Math.min(stages.length - 1, Math.floor(pct / (100 / stages.length)));
-  const current = stage || stages[idx];
+  const current = stage || t(stages[idx]);
   const slow = !flowing && secs > etaSec * 1.6;
   const verySlow = !flowing && secs > etaSec * 4;
   const remain = Math.max(0, etaSec - secs);
-  const timeText = flowing ? `${secs} dtk` : secs <= etaSec ? `${secs} dtk · ±${remain} dtk lagi` : `${secs} dtk`;
+  const timeText = flowing ? t('{s} dtk', { s: secs }) : secs <= etaSec ? t('{s} dtk · ±{r} dtk lagi', { s: secs, r: remain }) : t('{s} dtk', { s: secs });
   const bar = (
     <div className="h-1.5 rounded-full bg-white/10 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={label || current}>
       <div className="h-full rounded-full bg-emerald-400 transition-[width] duration-700 ease-out" style={{ width: `${Math.max(4, pct)}%` }}/>
@@ -920,8 +924,8 @@ const AiProgress = ({ kind = 'generic', label, stage, eta, since, streamed, flow
   const note = slow && (
     <div className="text-[11px] leading-relaxed mt-2 rounded-lg px-2.5 py-1.5 text-amber-200 bg-amber-500/10 border border-amber-500/25" data-ai-slow>
       {verySlow
-        ? 'Sudah jauh lebih lama dari biasanya. Kalau belum selesai juga, muat ulang halaman lalu coba lagi.'
-        : 'Lebih lama dari biasanya (AI sedang sibuk atau isinya panjang). Prosesnya tetap berjalan, jangan tutup halaman.'}
+        ? t('Sudah jauh lebih lama dari biasanya. Kalau belum selesai juga, muat ulang halaman lalu coba lagi.')
+        : t('Lebih lama dari biasanya (AI sedang sibuk atau isinya panjang). Prosesnya tetap berjalan, jangan tutup halaman.')}
     </div>
   );
   if (compact) {
@@ -944,7 +948,7 @@ const AiProgress = ({ kind = 'generic', label, stage, eta, since, streamed, flow
           <Icon name="sparkles" className="w-4 h-4 animate-pulse" style={{ stroke: '#6ee7b7' }}/>
         </span>
         <div className="min-w-0 flex-1">
-          <div className="text-sm text-ink font-medium">{label || 'AI sedang bekerja…'}</div>
+          <div className="text-sm text-ink font-medium">{label || t('AI sedang bekerja…')}</div>
           <div className="text-xs text-ink-soft tabular-nums">{timeText}{detail ? ` · ${detail}` : ''}</div>
         </div>
         <span className="text-sm font-semibold text-emerald-300 tabular-nums flex-shrink-0">±{pct}%</span>
@@ -958,23 +962,26 @@ const AiProgress = ({ kind = 'generic', label, stage, eta, since, streamed, flow
               <span className="w-4 h-4 flex items-center justify-center flex-shrink-0">
                 {done ? <Icon name="check" className="w-3.5 h-3.5" style={{ stroke: '#6ee7b7' }}/> : now ? <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"/> : <span className="w-1.5 h-1.5 rounded-full bg-white/20"/>}
               </span>
-              <span>{now && stage ? stage : st}</span>
+              <span>{now && stage ? stage : t(st)}</span>
             </li>
           );
         })}
       </ul>
-      <div className="text-[11px] text-ink-soft mt-3">Persen dan sisa waktu adalah perkiraan. Jangan tutup halaman ini.</div>
+      <div className="text-[11px] text-ink-soft mt-3">{t('Persen dan sisa waktu adalah perkiraan. Jangan tutup halaman ini.')}</div>
       {note}
     </div>
   );
 };
+
+// "10–30 detik" → satuan waktunya ikut bahasa tampilan (angkanya tetap).
+const etaText = (eta) => String(eta).replace(/detik/g, t('detik')).replace(/menit/g, t('menit'));
 
 // Kartu "belum ada hasil" dengan satu tombol buat — dipakai semua tab yang dihasilkan AI.
 const GeneratePanel = ({ icon, title, desc, eta = '10–30 detik', kind, cta, onGenerate, busy, children }) => (
   <div className="card-glass p-6 md:p-10 text-center">
     {busy ? (
       <div className="max-w-md mx-auto">
-        <AiProgress kind={kind || 'generic'} eta={eta} label={`AI sedang menyusun ${title.toLowerCase()}…`}/>
+        <AiProgress kind={kind || 'generic'} eta={eta} label={t('AI sedang menyusun {what}…', { what: title.toLowerCase() })}/>
       </div>
     ) : (
       <>
@@ -987,23 +994,23 @@ const GeneratePanel = ({ icon, title, desc, eta = '10–30 detik', kind, cta, on
         <button onClick={onGenerate} className="btn btn-primary text-sm px-6 py-3">
           <Icon name="sparkles" className="w-4 h-4"/> {cta}
         </button>
-        <div className="text-[11px] text-ink-soft mt-3">Perkiraan {eta}</div>
+        <div className="text-[11px] text-ink-soft mt-3">{t('Perkiraan {eta}', { eta: etaText(eta) })}</div>
       </>
     )}
   </div>
 );
 
-const UpgradeCard = ({ title = 'Fitur khusus pelanggan', message, compact }) => (
+const UpgradeCard = ({ title = t('Fitur khusus pelanggan'), message, compact }) => (
   <div className={`card-glass ${compact ? 'p-5' : 'p-8 md:p-10'} text-center`} style={{ border: '1px solid rgba(201,168,106,0.28)' }}>
     <div className="w-12 h-12 rounded-2xl mx-auto mb-4 flex items-center justify-center bg-gold-500/12 border border-gold-500/25">
       <Icon name="crown" className="w-5 h-5 text-gold-300"/>
     </div>
     <h3 className="font-display text-lg font-semibold text-ink mb-2">{title}</h3>
     <p className="text-sm text-ink-muted max-w-md mx-auto leading-relaxed mb-5">
-      {message || 'Berlangganan AI Partner untuk membuka semua fitur: materi tanpa batas, audio & video, peta konsep, terjemah & i\'rab, latihan tahriri, dan tutor.'}
+      {message || t("Berlangganan AI Partner untuk membuka semua fitur: materi tanpa batas, audio & video, peta konsep, terjemah & i'rab, latihan tahriri, dan tutor.")}
     </p>
     <button onClick={openAiUpgrade} className="btn btn-gold text-sm px-6 py-3">
-      Berlangganan AI Partner <Icon name="arrowRight" className="w-4 h-4"/>
+      {t('Berlangganan AI Partner')} <Icon name="arrowRight" className="w-4 h-4"/>
     </button>
   </div>
 );
@@ -1037,12 +1044,13 @@ const SpeakButton = ({ text, label, className = '', size = 'sm', showLabel = fal
     e.stopPropagation();
     if (playing) return TTS.pause();
     if (mine) return TTS.resume();
-    if (!TTS.speak(text, { label })) toast.push(hasArabic(text) && !isMostlyArabic(text) ? 'Perangkat ini belum punya suara bahasa Arab — hanya bagian Indonesia yang dibacakan.' : 'Perangkat ini belum punya suara bahasa Arab.');
+    if (!TTS.speak(text, { label })) toast.push(hasArabic(text) && !isMostlyArabic(text) ? t('Perangkat ini belum punya suara bahasa Arab — hanya bagian Indonesia yang dibacakan.') : t('Perangkat ini belum punya suara bahasa Arab.'));
   };
   const dim = showLabel ? 'h-9 px-3 gap-1.5 text-xs' : size === 'md' ? 'w-10 h-10' : 'w-8 h-8';
-  const text_ = playing ? 'Jeda' : mine ? 'Lanjutkan' : 'Dengarkan';
+  const text_ = playing ? t('Jeda') : mine ? t('Lanjutkan') : t('Dengarkan');
+  const tip = playing ? t('Jeda suara') : mine ? t('Lanjutkan suara') : t('Dengarkan suara');
   return (
-    <button type="button" onClick={onClick} title={`${text_} suara`} aria-label={playing ? 'Jeda suara' : mine ? 'Lanjutkan suara' : 'Dengarkan'}
+    <button type="button" onClick={onClick} title={tip} aria-label={playing ? t('Jeda suara') : mine ? t('Lanjutkan suara') : t('Dengarkan')}
       className={`${dim} rounded-lg inline-flex items-center justify-center flex-shrink-0 ${mine ? 'text-emerald-300 bg-emerald-500/12' : 'text-ink-muted hover:text-emerald-300 hover:bg-white/5'} ${className}`}>
       <Icon name={playing ? 'pause' : mine ? 'play' : 'headphones'} className="w-4 h-4"/>{showLabel && text_}
     </button>
@@ -1066,8 +1074,8 @@ const SpeechPlayer = () => {
   return (
     <div className="fixed left-1/2 -translate-x-1/2 z-[75] w-[calc(100%-24px)] max-w-md rounded-2xl border border-emerald-500/30 shadow-2xl px-2.5 py-2 flex items-center gap-2"
       style={{ bottom: 'calc(var(--tabbar-height, 0px) + var(--safe-bottom, 0px) + 12px)', background: '#151515' }}
-      role="region" aria-label="Pemutar suara">
-      <button onClick={() => (playing ? TTS.pause() : TTS.resume())} aria-label={playing ? 'Jeda' : 'Lanjutkan'}
+      role="region" aria-label={t('Pemutar suara')}>
+      <button onClick={() => (playing ? TTS.pause() : TTS.resume())} aria-label={playing ? t('Jeda') : t('Lanjutkan')}
         className="w-10 h-10 rounded-xl bg-emerald-500 text-black flex items-center justify-center flex-shrink-0">
         <Icon name={playing ? 'pause' : 'play'} className="w-4 h-4" style={{ fill: 'currentColor' }}/>
       </button>
@@ -1077,15 +1085,15 @@ const SpeechPlayer = () => {
           <div className="flex-1 h-1 rounded-full bg-white/10 overflow-hidden">
             <div className="h-full bg-emerald-400 transition-all" style={{ width: `${tts.total ? ((tts.index + (playing ? 0.5 : 0)) / tts.total) * 100 : 0}%` }}/>
           </div>
-          <span className="text-[10.5px] text-ink-soft tabular-nums">{playing ? 'Membaca' : 'Dijeda'}</span>
+          <span className="text-[10.5px] text-ink-soft tabular-nums">{playing ? t('Membaca') : t('Dijeda')}</span>
         </div>
       </div>
       <button onClick={() => { const i = TTS_RATES.findIndex(r => r.id === tts.rate); TTS.setRate(TTS_RATES[(i + 1) % TTS_RATES.length].id); }}
-        aria-label="Kecepatan suara" title="Kecepatan suara"
+        aria-label={t('Kecepatan suara')} title={t('Kecepatan suara')}
         className="h-10 min-w-[44px] px-2 rounded-xl border border-white/10 text-xs text-ink-muted hover:text-ink flex-shrink-0">
         {TTS_RATES.find(r => r.id === tts.rate)?.label || '1×'}
       </button>
-      <button onClick={() => TTS.stop()} aria-label="Berhenti" title="Berhenti"
+      <button onClick={() => TTS.stop()} aria-label={t('Berhenti')} title={t('Berhenti')}
         className="w-10 h-10 rounded-xl text-ink-muted hover:text-ink hover:bg-white/5 flex items-center justify-center flex-shrink-0">
         <Icon name="x" className="w-4 h-4"/>
       </button>
@@ -1114,7 +1122,7 @@ const hashRef = (s) => {
 };
 const readFeedback = (key) => { try { return Number(localStorage.getItem(key)) || 0; } catch { return 0; } };
 
-const FeedbackBar = ({ setId, kind, refId, content, model, label = 'Hasil ini membantu?', compact = false, className = '' }) => {
+const FeedbackBar = ({ setId, kind, refId, content, model, label = t('Hasil ini membantu?'), compact = false, className = '' }) => {
   const toast = useToast();
   const text = typeof content === 'string' ? content : JSON.stringify(content || '');
   const ref = refId != null ? String(refId) : hashRef(`${kind}:${text}`);
@@ -1130,7 +1138,7 @@ const FeedbackBar = ({ setId, kind, refId, content, model, label = 'Hasil ini me
     setSending(true);
     const d = await aiCall('feedback', { set_id: setId, kind, ref, rating: value, snippet: text.slice(0, 1500), ...(model ? { model } : {}), ...extra });
     setSending(false);
-    if (!d.ok) { toast.push(d.error || 'Gagal mengirim masukan'); return false; }
+    if (!d.ok) { toast.push(d.error || t('Gagal mengirim masukan')); return false; }
     setRating(value);
     try { localStorage.setItem(storeKey, String(value)); } catch {}
     return true;
@@ -1138,12 +1146,12 @@ const FeedbackBar = ({ setId, kind, refId, content, model, label = 'Hasil ini me
   const thumbsUp = async () => {
     if (rating === 1 || sending) return;
     setOpen(false);
-    if (await send(1)) toast.push('Terima kasih atas masukannya!');
+    if (await send(1)) toast.push(t('Terima kasih atas masukannya!'));
   };
   const submitReport = async () => {
     if (await send(-1, { category: category || 'lainnya', note })) {
       setOpen(false);
-      toast.push('Laporan terkirim. Terima kasih sudah membantu Talqeeh makin akurat.');
+      toast.push(t('Laporan terkirim. Terima kasih sudah membantu Talqeeh makin akurat.'));
     }
   };
 
@@ -1154,37 +1162,37 @@ const FeedbackBar = ({ setId, kind, refId, content, model, label = 'Hasil ini me
   return (
     <div className={className}>
       <div className="flex items-center gap-2 flex-wrap">
-        {!compact && <span className="text-xs text-ink-soft">{rating ? 'Terima kasih atas masukanmu' : label}</span>}
-        <button onClick={thumbsUp} disabled={sending} title="Membantu" aria-label="Membantu" className={btn(rating === 1, 'up')}>
+        {!compact && <span className="text-xs text-ink-soft">{rating ? t('Terima kasih atas masukanmu') : label}</span>}
+        <button onClick={thumbsUp} disabled={sending} title={t('Membantu')} aria-label={t('Membantu')} className={btn(rating === 1, 'up')}>
           <Icon name="thumbUp" className="w-4 h-4" style={{ stroke: 'currentColor' }}/>
         </button>
-        <button onClick={() => setOpen(o => !o)} disabled={sending} title="Ada yang salah" aria-label="Ada yang salah" className={btn(rating === -1, 'down')}>
+        <button onClick={() => setOpen(o => !o)} disabled={sending} title={t('Ada yang salah')} aria-label={t('Ada yang salah')} className={btn(rating === -1, 'down')}>
           <Icon name="thumbDown" className="w-4 h-4" style={{ stroke: 'currentColor' }}/>
         </button>
         {!compact && rating !== -1 && (
           <button onClick={() => setOpen(true)} className="text-xs text-ink-soft hover:text-rose-300 inline-flex items-center gap-1 ms-1">
-            <Icon name="flag" className="w-3.5 h-3.5" style={{ stroke: 'currentColor' }}/> Laporkan kesalahan
+            <Icon name="flag" className="w-3.5 h-3.5" style={{ stroke: 'currentColor' }}/> {t('Laporkan kesalahan')}
           </button>
         )}
       </div>
       {open && (
         <div className="mt-2.5 rounded-xl border border-rose-500/25 bg-rose-500/[0.06] p-3.5 max-w-lg">
-          <div className="text-xs font-medium text-ink mb-2">Apa yang salah?</div>
+          <div className="text-xs font-medium text-ink mb-2">{t('Apa yang salah?')}</div>
           <div className="flex flex-wrap gap-1.5 mb-2.5">
             {FEEDBACK_CATEGORY_OPTIONS.map(([id, text]) => (
               <button key={id} onClick={() => setCategory(id)}
                 className={`text-[11px] px-2.5 py-1 rounded-full border transition ${category === id ? 'bg-rose-500/20 border-rose-400/50 text-rose-100' : 'border-white/10 text-ink-muted hover:text-ink'}`}>
-                {text}
+                {t(text)}
               </button>
             ))}
           </div>
           <textarea value={note} onChange={e => setNote(e.target.value)} rows={2} maxLength={1000} dir="auto"
-            placeholder="Opsional: tulis yang benar atau bagian mana yang salah"
+            placeholder={t('Opsional: tulis yang benar atau bagian mana yang salah')}
             className={`${aiInputClass} text-sm resize-none`}/>
           <div className="flex justify-end gap-2 mt-2.5">
-            <button onClick={() => setOpen(false)} className="text-xs text-ink-soft hover:text-ink px-3 py-1.5">Batal</button>
+            <button onClick={() => setOpen(false)} className="text-xs text-ink-soft hover:text-ink px-3 py-1.5">{t('Batal')}</button>
             <button onClick={submitReport} disabled={sending} className="btn text-xs px-4 py-2 text-white" style={{ background: '#e11d48' }}>
-              {sending ? 'Mengirim…' : 'Kirim laporan'}
+              {sending ? t('Mengirim…') : t('Kirim laporan')}
             </button>
           </div>
         </div>

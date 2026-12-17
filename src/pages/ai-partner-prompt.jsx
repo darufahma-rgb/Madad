@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import AiRichText, { aiTextForCopy } from '../components/AiRichText.jsx';
 import ReferenceEvidence, { referenceText } from '../components/ReferenceEvidence.jsx';
+import { t, uiLang } from '../i18n.js';
+
+const dateLocale = () => ({ ms: 'ms-MY', en: 'en-GB' }[uiLang()] || 'id-ID');
 /* Talqeeh — AI Partner: jalankan prompt Talqeeh langsung di sini, tanpa salin-tempel ke AI lain.
    Tombol "Jalankan di Talqeeh" di halaman prompt memanggil runPromptInTalqeeh(); percakapan disimpan di perangkat. */
 
@@ -34,7 +37,7 @@ const askAiForSoal = (text, opts = {}) => {
 };
 // Hapus percakapan dari perangkat ini (dipakai halaman Tanya AI dan kartu "Percakapan terakhir").
 const deletePromptThread = (threadId) => {
-  const next = readThreads().filter(t => t.id !== threadId);
+  const next = readThreads().filter(th => th.id !== threadId);
   writeThreads(next);
   return next;
 };
@@ -49,7 +52,7 @@ const takePending = () => {
 
 // Tombol yang dipasang di samping "Salin Prompt". getText boleh fungsi supaya prompt dibaca saat diklik.
 // autoSend: langsung dikirim ke AI (dipakai Bank Soal: "minta jawaban"); tanpa itu, prompt dimuat di kotak ketik untuk diedit dulu.
-const RunInTalqeehButton = ({ getText, title, source, className = 'btn-ghost text-xs px-4 py-2.5', label = 'Jalankan di Talqeeh', autoSend = false }) => (
+const RunInTalqeehButton = ({ getText, title, source, className = 'btn-ghost text-xs px-4 py-2.5', label = t('Jalankan di Talqeeh'), autoSend = false }) => (
   <button
     onClick={() => (autoSend ? askAiForSoal : runPromptInTalqeeh)(typeof getText === 'function' ? getText() : getText, { title, source, autoSend })}
     className={`${className} inline-flex items-center gap-1.5`}
@@ -69,7 +72,7 @@ const newThread = (pending) => ({
   updatedAt: new Date().toISOString(),
 });
 
-const threadTitle = (t) => t.title || t.messages.find(m => m.role === 'user')?.content.slice(0, 60) || 'Percakapan';
+const threadTitle = (th) => th.title || th.messages.find(m => m.role === 'user')?.content.slice(0, 60) || t('Percakapan');
 
 // Pengguna coba gratis: satu percakapan (dicatat di perangkat); jumlah pesannya dibatasi server.
 const TRIAL_THREAD_KEY = 'talqeeh_trial_prompt_thread';
@@ -108,7 +111,7 @@ const PromptChat = ({ trial = null }) => {
   useEffect(() => {
     const pending = takePending();
     if (pending?.threadId) {
-      const found = readThreads().find(t => t.id === pending.threadId);
+      const found = readThreads().find(th => th.id === pending.threadId);
       if (found) setThread(found);
     } else if (pending?.text && pending.autoSend) {
       send(pending.text.slice(0, MAX_INPUT), newThread({ ...pending, title: pending.title || pending.text.slice(0, 60) }));
@@ -151,8 +154,8 @@ const PromptChat = ({ trial = null }) => {
     else setShowJump(true);
   }, [thread?.messages.length, sending, Math.floor(live.length / 120)]);
 
-  const persist = (t) => {
-    const next = [t, ...readThreads().filter(x => x.id !== t.id)];
+  const persist = (th) => {
+    const next = [th, ...readThreads().filter(x => x.id !== th.id)];
     writeThreads(next);
     setThreads(next.slice(0, MAX_THREADS));
   };
@@ -164,8 +167,8 @@ const PromptChat = ({ trial = null }) => {
     if (isTrial) {
       if (trialLeft <= 0) { openAiUpgrade('prompt'); return; }
       const trialId = readTrialThread();
-      if (trialId && trialId !== base.id && readThreads().some(t => t.id === trialId)) {
-        toast.push('Percakapan gratismu cuma satu — lanjutkan di percakapan itu, atau berlangganan.');
+      if (trialId && trialId !== base.id && readThreads().some(th => th.id === trialId)) {
+        toast.push(t('Percakapan gratismu cuma satu — lanjutkan di percakapan itu, atau berlangganan.'));
         if (startThread) setInput(message);
         return;
       }
@@ -189,11 +192,11 @@ const PromptChat = ({ trial = null }) => {
     // Koneksi putus di tengah jawaban: simpan yang sudah diterima, pengguna bisa minta lanjutkan.
     if (!data.ok && data.partial?.trim()) {
       data.ok = true;
-      data.reply = `${data.partial.trimEnd()}\n\n_(Koneksi terputus sebelum jawaban selesai — ketik **lanjutkan** untuk meneruskan.)_`;
+      data.reply = `${data.partial.trimEnd()}\n\n_(${t('Koneksi terputus sebelum jawaban selesai — ketik **lanjutkan** untuk meneruskan.')})_`;
     }
     if (!data.ok && data.upgrade && isTrial) setTrialLeft(0);
     if (!data.ok) {
-      setError(data.error || 'Gagal mengirim pesan');
+      setError(data.error || t('Gagal mengirim pesan'));
       setThread(base);
       setInput(message);
       return;
@@ -210,8 +213,8 @@ const PromptChat = ({ trial = null }) => {
 
   const startNew = () => {
     const trialId = isTrial && readTrialThread();
-    if (trialId && readThreads().some(t => t.id === trialId)) {
-      toast.push('Percakapan gratis cuma satu. Berlangganan AI Partner untuk percakapan tanpa batas.');
+    if (trialId && readThreads().some(th => th.id === trialId)) {
+      toast.push(t('Percakapan gratis cuma satu. Berlangganan AI Partner untuk percakapan tanpa batas.'));
       return;
     }
     setThread(null); setInput(''); setError('');
@@ -223,64 +226,64 @@ const PromptChat = ({ trial = null }) => {
     setThreads(deletePromptThread(id));
     setConfirmDelete(null);
     if (thread?.id === id) startNew();
-    toast.push('Percakapan dihapus.');
+    toast.push(t('Percakapan dihapus.'));
   };
 
   const copy = (text) => {
     navigator.clipboard?.writeText(text);
-    toast.push('Jawaban tersalin.');
+    toast.push(t('Jawaban tersalin.'));
   };
 
   const saveNote = (text) => {
-    saveToKurasah(thread?.title || 'Jawaban AI', text, ['prompt']);
-    toast.push('Tersimpan di Kurasah.');
+    saveToKurasah(thread?.title || t('Jawaban AI'), text, ['prompt']);
+    toast.push(t('Tersimpan di Kurasah.'));
   };
 
   const messages = thread?.messages || [];
   const hasPlaceholder = PLACEHOLDER_RE.test(input);
-  const pickThread = (t) => { setThread(t); setInput(''); setError(''); setHistoryOpen(false); };
+  const pickThread = (th) => { setThread(th); setInput(''); setError(''); setHistoryOpen(false); };
 
   return (
     <div className="flex flex-col" style={{ minHeight: 'calc(100vh - var(--app-header-h, 64px) - var(--tabbar-height, 0px))' }}>
       {/* Bar atas: kembali · judul · riwayat · percakapan baru */}
       <div className="container-x w-full pt-3 md:pt-5">
         <div className="max-w-3xl mx-auto flex items-center gap-2">
-          <button onClick={() => navigate('/ai-partner')} aria-label="Kembali ke AI Partner"
+          <button onClick={() => navigate('/ai-partner')} aria-label={t('Kembali ke AI Partner')}
             className="w-9 h-9 -ml-2 rounded-lg flex items-center justify-center text-ink-soft hover:text-ink hover:bg-white/5 flex-shrink-0">
             <Icon name="chevronLeft" className="w-5 h-5"/>
           </button>
           <div className="min-w-0 flex-1">
-            <div className="text-sm text-ink font-medium truncate">{thread ? threadTitle(thread) : 'Percakapan baru'}</div>
+            <div className="text-sm text-ink font-medium truncate">{thread ? threadTitle(thread) : t('Percakapan baru')}</div>
             {thread?.source && <div className="text-[11px] text-ink-soft truncate">{thread.source}</div>}
           </div>
           <div className="relative flex-shrink-0">
             <button onClick={() => setHistoryOpen(o => !o)} aria-expanded={historyOpen}
               className="h-9 px-3 rounded-lg text-xs text-ink-muted hover:text-ink hover:bg-white/5 inline-flex items-center gap-1.5">
-              <Icon name="messageSquare" className="w-4 h-4"/> <span className="hidden sm:inline">Riwayat</span>
+              <Icon name="messageSquare" className="w-4 h-4"/> <span className="hidden sm:inline">{t('Riwayat')}</span>
             </button>
             {historyOpen && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setHistoryOpen(false)}/>
                 <div className="absolute right-0 top-11 z-50 w-[300px] max-w-[85vw] rounded-2xl border border-white/10 p-2 shadow-2xl shadow-black/50"
                   style={{ background: 'var(--bg-2, #161616)' }}>
-                  <div className="px-2.5 py-1.5 text-[11px] uppercase tracking-wider text-ink-soft">Riwayat · disimpan di perangkat ini</div>
+                  <div className="px-2.5 py-1.5 text-[11px] uppercase tracking-wider text-ink-soft">{t('Riwayat · disimpan di perangkat ini')}</div>
                   {threads.length === 0
-                    ? <p className="px-2.5 py-3 text-xs text-ink-soft">Belum ada percakapan.</p>
+                    ? <p className="px-2.5 py-3 text-xs text-ink-soft">{t('Belum ada percakapan.')}</p>
                     : <div className="max-h-[360px] overflow-y-auto">
-                        {threads.map(t => (
-                          <div key={t.id} onClick={() => pickThread(t)}
-                            className={`flex items-center gap-2 rounded-lg px-2.5 py-2 cursor-pointer ${thread?.id === t.id ? 'bg-emerald-500/12' : 'hover:bg-white/5'}`}>
+                        {threads.map(th => (
+                          <div key={th.id} onClick={() => pickThread(th)}
+                            className={`flex items-center gap-2 rounded-lg px-2.5 py-2 cursor-pointer ${thread?.id === th.id ? 'bg-emerald-500/12' : 'hover:bg-white/5'}`}>
                             <div className="min-w-0 flex-1">
-                              <div className="text-xs text-ink truncate">{threadTitle(t)}</div>
-                              <div className="text-[10px] text-ink-soft">{new Date(t.updatedAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })} · {t.messages.length} pesan</div>
+                              <div className="text-xs text-ink truncate">{threadTitle(th)}</div>
+                              <div className="text-[10px] text-ink-soft">{new Date(th.updatedAt).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })} · {t('{n} pesan', { n: th.messages.length })}</div>
                             </div>
-                            {confirmDelete === t.id ? (
+                            {confirmDelete === th.id ? (
                               <span className="flex items-center gap-1 flex-shrink-0" onClick={e => e.stopPropagation()}>
-                                <button onClick={() => removeThread(t.id)} className="text-[11px] px-2 py-1 rounded-md bg-rose-500/15 text-rose-300 hover:bg-rose-500/25">Hapus</button>
-                                <button onClick={() => setConfirmDelete(null)} className="text-[11px] px-2 py-1 rounded-md text-ink-soft hover:text-ink">Batal</button>
+                                <button onClick={() => removeThread(th.id)} className="text-[11px] px-2 py-1 rounded-md bg-rose-500/15 text-rose-300 hover:bg-rose-500/25">{t('Hapus')}</button>
+                                <button onClick={() => setConfirmDelete(null)} className="text-[11px] px-2 py-1 rounded-md text-ink-soft hover:text-ink">{t('Batal')}</button>
                               </span>
                             ) : (
-                              <button onClick={e => { e.stopPropagation(); setConfirmDelete(t.id); }} className="text-ink-soft hover:text-rose-300 p-1" aria-label="Hapus percakapan">
+                              <button onClick={e => { e.stopPropagation(); setConfirmDelete(th.id); }} className="text-ink-soft hover:text-rose-300 p-1" aria-label={t('Hapus percakapan')}>
                                 <Icon name="trash" className="w-3.5 h-3.5"/>
                               </button>
                             )}
@@ -291,9 +294,9 @@ const PromptChat = ({ trial = null }) => {
               </>
             )}
           </div>
-          <button onClick={startNew} title="Percakapan baru"
+          <button onClick={startNew} title={t('Percakapan baru')}
             className="h-9 px-3 rounded-lg text-xs text-ink-muted hover:text-ink hover:bg-white/5 inline-flex items-center gap-1.5 flex-shrink-0">
-            <Icon name="pen" className="w-4 h-4"/> <span className="hidden sm:inline">Baru</span>
+            <Icon name="pen" className="w-4 h-4"/> <span className="hidden sm:inline">{t('Baru')}</span>
           </button>
         </div>
       </div>
@@ -306,12 +309,12 @@ const PromptChat = ({ trial = null }) => {
               <LogoMark size={44} className="mb-4"/>
               <p className="text-ink-muted text-sm leading-relaxed">
                 {input
-                  ? 'Prompt sudah siap di kotak bawah. Lengkapi bagian dalam [kurung siku] kalau ada, lalu kirim.'
-                  : 'Tanya seputar ilmu keislaman, bahasa Arab, dan maddahmu — atau tempel prompt Talqeeh.'}
+                  ? t('Prompt sudah siap di kotak bawah. Lengkapi bagian dalam [kurung siku] kalau ada, lalu kirim.')
+                  : t('Tanya seputar ilmu keislaman, bahasa Arab, dan maddahmu — atau tempel prompt Talqeeh.')}
               </p>
               {!input && (
                 <button onClick={() => navigate('/maddah')} className="mt-4 h-9 px-3.5 rounded-xl border border-white/10 text-xs text-ink-muted hover:text-ink hover:bg-white/5 inline-flex items-center gap-1.5">
-                  <Icon name="layers" className="w-3.5 h-3.5"/> Pilih prompt dari Maddah
+                  <Icon name="layers" className="w-3.5 h-3.5"/> {t('Pilih prompt dari Maddah')}
                 </button>
               )}
             </div>
@@ -331,13 +334,13 @@ const PromptChat = ({ trial = null }) => {
                 <ReferenceEvidence refs={m.refs} needsClarification={m.needs_clarification} general={m.general}/>
                 <div className="mt-2 flex gap-1 text-xs text-ink-soft">
                   <button onClick={() => copy(aiTextForCopy(referenceText(m)))} className="h-7 px-2 rounded-md inline-flex items-center gap-1 hover:text-ink hover:bg-white/5">
-                    <Icon name="copy" className="w-3.5 h-3.5"/> Salin
+                    <Icon name="copy" className="w-3.5 h-3.5"/> {t('Salin')}
                   </button>
                   <button onClick={() => saveNote(aiTextForCopy(referenceText(m)))} className="h-7 px-2 rounded-md inline-flex items-center gap-1 hover:text-ink hover:bg-white/5">
-                    <Icon name="bookmark" className="w-3.5 h-3.5"/> Simpan ke Kurasah
+                    <Icon name="bookmark" className="w-3.5 h-3.5"/> {t('Simpan ke Kurasah')}
                   </button>
                   <KanvasButton compact open={() => window.openKanvas({
-                    key: `tanya:${thread?.id || 'baru'}:${i}`, title: thread?.title || 'Jawaban AI', md: aiTextForCopy(referenceText(m)), kind: 'ai', tags: ['prompt'],
+                    key: `tanya:${thread?.id || 'baru'}:${i}`, title: thread?.title || t('Jawaban AI'), md: aiTextForCopy(referenceText(m)), kind: 'ai', tags: ['prompt'],
                   })}/>
                 </div>
               </div>
@@ -350,8 +353,8 @@ const PromptChat = ({ trial = null }) => {
               <div className="min-w-0 flex-1">
                 {live.trim()
                   ? <><AiRichText content={live} size="md"/><span className="inline-block w-2 h-4 bg-emerald-400/80 align-middle animate-pulse mt-1"/>
-                      <AiProgress compact flowing kind="chat" label="Sedang menulis jawaban…" detail={`${live.trim().split(/\s+/).length} kata`} className="mt-2.5 max-w-sm"/></>
-                  : <AiProgress compact kind="chat" label="Sedang berpikir…" className="pt-1 max-w-sm"/>}
+                      <AiProgress compact flowing kind="chat" label={t('Sedang menulis jawaban…')} detail={t('{n} kata', { n: live.trim().split(/\s+/).length })} className="mt-2.5 max-w-sm"/></>
+                  : <AiProgress compact kind="chat" label={t('Sedang berpikir…')} className="pt-1 max-w-sm"/>}
               </div>
             </div>
           )}
@@ -366,23 +369,23 @@ const PromptChat = ({ trial = null }) => {
               <button onClick={() => { followRef.current = true; setShowJump(false); toBottom(); }}
                 className="absolute left-1/2 -translate-x-1/2 -top-11 h-9 px-3.5 rounded-full text-xs text-ink inline-flex items-center gap-1.5 border border-white/15 shadow-lg shadow-black/40 hover:bg-white/10"
                 style={{ background: '#1f1f1f' }}>
-                <span aria-hidden>↓</span> {sending ? 'Jawaban sedang ditulis' : 'Jawaban terbaru'}
+                <span aria-hidden>↓</span> {sending ? t('Jawaban sedang ditulis') : t('Jawaban terbaru')}
               </button>
             )}
             {isTrial && trialLeft > 0 && (
               <div className="flex items-center justify-between gap-3 mb-2 px-3 py-2 rounded-xl text-xs"
                 style={{ background: 'rgba(201,168,106,0.08)', border: '1px solid rgba(201,168,106,0.25)' }}>
-                <span className="text-ink-muted">Coba gratis · 1 percakapan · <span className="text-gold-300 font-medium">sisa {trialLeft} dari {trial.limit} pesan</span></span>
-                <button onClick={openAiUpgrade} className="text-gold-300 hover:text-gold-200 underline underline-offset-2 flex-shrink-0">Berlangganan</button>
+                <span className="text-ink-muted">{t('Coba gratis · 1 percakapan ·')} <span className="text-gold-300 font-medium">{t('sisa {left} dari {limit} pesan', { left: trialLeft, limit: trial.limit })}</span></span>
+                <button onClick={openAiUpgrade} className="text-gold-300 hover:text-gold-200 underline underline-offset-2 flex-shrink-0">{t('Berlangganan')}</button>
               </div>
             )}
             {isTrial && trialLeft <= 0 ? (
-              <UpgradeCard compact title="Percakapan gratismu sudah terpakai"
-                message="Berlangganan AI Partner untuk bertanya tanpa batas, lanjutkan percakapan, dan jalankan semua prompt Talqeeh di sini."/>
+              <UpgradeCard compact title={t('Percakapan gratismu sudah terpakai')}
+                message={t('Berlangganan AI Partner untuk bertanya tanpa batas, lanjutkan percakapan, dan jalankan semua prompt Talqeeh di sini.')}/>
             ) : <>
             {error && <div className="text-sm text-rose-400 mb-2 px-1">{error}</div>}
             {hasPlaceholder && !sending && (
-              <div className="text-xs text-amber-400/90 mb-2 px-1">💡 Masih ada bagian [dalam kurung siku] — isi dulu supaya jawabannya pas.</div>
+              <div className="text-xs text-amber-400/90 mb-2 px-1">💡 {t('Masih ada bagian [dalam kurung siku] — isi dulu supaya jawabannya pas.')}</div>
             )}
             <div className="flex items-end sm:block rounded-2xl border border-white/12 bg-[#1a1a1a] shadow-2xl shadow-black/40 focus-within:border-emerald-500/40 transition-colors">
               <textarea ref={inputRef} value={input} onChange={e => setInput(e.target.value)} maxLength={MAX_INPUT} rows={1} dir="auto"
@@ -391,14 +394,14 @@ const PromptChat = ({ trial = null }) => {
                   // Prompt panjang yang sedang diedit: Enter = baris baru, Ctrl/Cmd+Enter = kirim.
                   if (input.length < 200 || e.metaKey || e.ctrlKey) { e.preventDefault(); send(); }
                 }}
-                placeholder={messages.length ? 'Balas…' : 'Tulis pertanyaan atau tempel prompt…'}
+                placeholder={messages.length ? t('Balas…') : t('Tulis pertanyaan atau tempel prompt…')}
                 className="flex-1 min-w-0 w-full bg-transparent resize-none outline-none focus-visible:outline-none pl-4 pr-2 py-2.5 sm:px-4 sm:pt-3.5 sm:pb-0 text-ink placeholder-ink-soft leading-normal sm:leading-relaxed min-h-[44px] sm:min-h-[52px]"
                 style={{ fontSize: 16 }}/>
               <div className="flex items-center justify-between gap-2 pr-1.5 pb-1.5 sm:px-2.5 sm:pb-2.5 flex-shrink-0">
                 <span className="text-[11px] text-ink-soft px-1.5 hidden sm:inline">
-                  {input.length >= 200 ? 'Ctrl + Enter untuk kirim' : 'Enter kirim · Shift + Enter baris baru'}
+                  {input.length >= 200 ? t('Ctrl + Enter untuk kirim') : t('Enter kirim · Shift + Enter baris baru')}
                 </span>
-                <button onClick={send} disabled={sending || !input.trim()} aria-label="Kirim"
+                <button onClick={send} disabled={sending || !input.trim()} aria-label={t('Kirim')}
                   className="ml-auto w-9 h-9 rounded-xl flex items-center justify-center transition-colors disabled:opacity-40"
                   style={{ background: input.trim() && !sending ? '#3ecf8e' : 'rgba(var(--fg, 255,255,255),0.08)' }}>
                   <Icon name="arrowRight" className="w-4 h-4" style={{ stroke: input.trim() && !sending ? '#0b0b0b' : 'currentColor' }}/>
@@ -406,7 +409,7 @@ const PromptChat = ({ trial = null }) => {
               </div>
             </div>
             </>}
-            <p className="text-[10.5px] sm:text-[11px] text-ink-soft text-center mt-1.5 sm:mt-2">AI bisa keliru. Cek kembali ke kitab muqarrar atau duktur.</p>
+            <p className="text-[10.5px] sm:text-[11px] text-ink-soft text-center mt-1.5 sm:mt-2">{t('AI bisa keliru. Cek kembali ke kitab muqarrar atau duktur.')}</p>
           </div>
         </div>
       </div>
@@ -423,7 +426,7 @@ const UserMessage = ({ text }) => {
       <span className="whitespace-pre-wrap break-words" dir="auto">{long && !open ? text.slice(0, 400) + '…' : text}</span>
       {long && (
         <button onClick={() => setOpen(o => !o)} className="block mt-1.5 text-xs text-emerald-300 hover:text-emerald-200">
-          {open ? 'Ringkas' : 'Lihat prompt lengkap'}
+          {open ? t('Ringkas') : t('Lihat prompt lengkap')}
         </button>
       )}
     </>
@@ -444,8 +447,8 @@ const AiPromptPage = () => {
             ? <PromptChat trial={{ left: status.trial?.prompt_left ?? 0, limit: status.trial?.prompt_limit ?? 2 }}/>
           : <div className="container-x pt-10 pb-24 max-w-2xl mx-auto">
               <UpgradeCard
-                title={status.tier === 'none' ? 'Khusus member Talqeeh' : 'Tanya AI khusus pelanggan AI Partner'}
-                message="Jalankan semua prompt Talqeeh langsung di sini dan lanjutkan percakapannya, tanpa salin-tempel ke AI lain."/>
+                title={status.tier === 'none' ? t('Khusus member Talqeeh') : t('Tanya AI khusus pelanggan AI Partner')}
+                message={t('Jalankan semua prompt Talqeeh langsung di sini dan lanjutkan percakapannya, tanpa salin-tempel ke AI lain.')}/>
             </div>}
     </div>
   );

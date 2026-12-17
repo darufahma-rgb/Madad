@@ -1,15 +1,16 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
 import { DeenmeCard } from '../components/DeenmeCard.jsx';
+import { t } from '../i18n.js';
 /* Talqih, Personal Dashboard — Prompt 4: Maddah-First */
 
 const getCairoGreeting = () => {
   const h = (new Date().getUTCHours() + 3) % 24;
-  if (h >= 3  && h < 6)  return { text: "Marhaban, ya Syahid al-Fajr", arabic: "مَرْحَباً يَا شَاهِدَ الفَجْرِ", sub: "Waktu yang paling mulia untuk menuntut ilmu." };
-  if (h >= 6  && h < 12) return { text: "Selamat pagi dari Kairo",     arabic: "صَبَاحُ الخَيْرِ",           sub: "Semoga pagi ini penuh barakah dan faedah." };
-  if (h >= 12 && h < 15) return { text: "Selamat siang",               arabic: "نَهَارُكُمْ سَعِيدٌ",        sub: "Teruskan dars dan catatanmu hari ini." };
-  if (h >= 15 && h < 18) return { text: "Selamat sore",                arabic: "مَسَاءُ الخَيْرِ",           sub: "Waktu Ashar. Waktunya murajaah yang tenang." };
-  if (h >= 18 && h < 22) return { text: "Selamat malam",               arabic: "مَسَاءُ النُّورِ",           sub: "Malam yang tenang di Kairo. Waktumu untuk refleksi." };
-  return                         { text: "Selamat malam",               arabic: "لَيْلَةٌ مُبَارَكَةٌ",      sub: "Istirahat yang cukup adalah bagian dari belajar." };
+  if (h >= 3  && h < 6)  return { text: "Marhaban, ya Syahid al-Fajr", arabic: "مَرْحَباً يَا شَاهِدَ الفَجْرِ", sub: t("Waktu yang paling mulia untuk menuntut ilmu.") };
+  if (h >= 6  && h < 12) return { text: t("Selamat pagi dari Kairo"),  arabic: "صَبَاحُ الخَيْرِ",           sub: t("Semoga pagi ini penuh barakah dan faedah.") };
+  if (h >= 12 && h < 15) return { text: t("Selamat siang"),            arabic: "نَهَارُكُمْ سَعِيدٌ",        sub: t("Teruskan dars dan catatanmu hari ini.") };
+  if (h >= 15 && h < 18) return { text: t("Selamat sore"),             arabic: "مَسَاءُ الخَيْرِ",           sub: t("Waktu Ashar. Waktunya murajaah yang tenang.") };
+  if (h >= 18 && h < 22) return { text: t("Selamat malam"),            arabic: "مَسَاءُ النُّورِ",           sub: t("Malam yang tenang di Kairo. Waktumu untuk refleksi.") };
+  return                         { text: t("Selamat malam"),            arabic: "لَيْلَةٌ مُبَارَكَةٌ",      sub: t("Istirahat yang cukup adalah bagian dari belajar.") };
 };
 
 
@@ -37,7 +38,7 @@ const RecentMaddahRow = () => {
         <Reveal className="mb-4 flex items-center justify-between">
           <div className="text-xs uppercase tracking-[0.2em] text-gold-400 flex items-center gap-2">
             <span className="w-5 h-px bg-gold-500/60"/>
-            Terakhir kamu buka
+            {t("Terakhir kamu buka")}
           </div>
         </Reveal>
         <Reveal>
@@ -51,7 +52,7 @@ const RecentMaddahRow = () => {
                   <div className="arabic-display text-gold-300 text-lg mb-1" style={{direction:"rtl"}}>{m.nameArabic}</div>
                   <div className="font-display text-sm font-semibold text-ink mb-1">{m.name}</div>
                   {act?.promptsCopied > 0 && (
-                    <div className="text-[11px] text-emerald-300">{act.promptsCopied} prompt dipakai</div>
+                    <div className="text-[11px] text-emerald-300">{t("{n} prompt dipakai", { n: act.promptsCopied })}</div>
                   )}
                 </div>
               );
@@ -81,9 +82,9 @@ const MaddahHeroSection = ({ profile }) => {
       <section className="pb-8">
         <div className="container-x">
           <div className="card-glass p-6 text-center">
-            <p className="text-ink-muted mb-3">Belum ada Maddah yang cocok dengan profilmu.</p>
+            <p className="text-ink-muted mb-3">{t("Belum ada Maddah yang cocok dengan profilmu.")}</p>
             <button onClick={() => navigate("/maddah")} className="btn btn-ghost text-sm">
-              Lihat semua Maddah
+              {t("Lihat semua Maddah")}
             </button>
           </div>
         </div>
@@ -98,17 +99,17 @@ const MaddahHeroSection = ({ profile }) => {
           <div>
             <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-3 flex items-center gap-2">
               <span className="w-6 h-px bg-gold-500/60"/>
-              Maddah untuk fakultas & tingkatmu
+              {t("Maddah untuk fakultas & tingkatmu")}
             </div>
             <h2 className="font-display text-3xl md:text-4xl font-semibold text-ink">
-              Maddah-mu
+              {t("Maddah-mu")}
             </h2>
           </div>
           <button
             onClick={() => navigate("/maddah")}
             className="text-sm text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1.5 transition-colors"
           >
-            Semua {typeof MADDAHS !== "undefined" ? MADDAHS.length : 55} Maddah S1 <Icon name="arrowRight" className="w-3.5 h-3.5"/>
+            {t("Semua {n} Maddah S1", { n: typeof MADDAHS !== "undefined" ? MADDAHS.length : 55 })} <Icon name="arrowRight" className="w-3.5 h-3.5"/>
           </button>
         </Reveal>
 
@@ -129,7 +130,7 @@ const MaddahDashCard = ({ maddah }) => {
     ? Object.values(maddah.prompts).reduce((s, arr) => s + arr.length, 0)
     : 0;
   const topAI = maddah.recommendedAI?.[0];
-  const topAITool = topAI ? AI_TOOLS.find(t => t.id === topAI.tool) : null;
+  const topAITool = topAI ? AI_TOOLS.find(x => x.id === topAI.tool) : null;
 
   return (
     <div
@@ -151,7 +152,7 @@ const MaddahDashCard = ({ maddah }) => {
           </div>
           {!hasContent && (
             <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 flex-shrink-0 mt-1">
-              Segera
+              {t("Segera")}
             </span>
           )}
         </div>
@@ -160,7 +161,7 @@ const MaddahDashCard = ({ maddah }) => {
           <div className="flex items-center gap-2 md:gap-2.5 mb-2.5 md:mb-3 p-2 md:p-2.5 rounded-xl" style={{background:"rgba(var(--fg, 255,255,255),0.03)",border:"1px solid rgba(var(--fg, 255,255,255),0.08)"}}>
             <ToolIcon tool={topAITool} size="w-7 h-7 md:w-8 md:h-8"/>
             <div className="flex-1 min-w-0">
-              <div className="hidden md:block text-[10px] text-ink-soft uppercase tracking-wider">AI rekomendasi</div>
+              <div className="hidden md:block text-[10px] text-ink-soft uppercase tracking-wider">{t("AI rekomendasi")}</div>
               <div className="text-sm text-ink font-medium truncate">{topAITool.name}</div>
             </div>
           </div>
@@ -169,13 +170,13 @@ const MaddahDashCard = ({ maddah }) => {
         <div className="flex items-center justify-between text-xs">
           {hasContent ? (
             <>
-              <span className="text-gold-400 text-[11px] md:text-xs">{totalPrompts} prompt<span className="hidden md:inline"> template</span></span>
+              <span className="text-gold-400 text-[11px] md:text-xs">{t("{n} prompt", { n: totalPrompts })}<span className="hidden md:inline"> template</span></span>
               <span className="inline-flex items-center gap-1 text-emerald-400 group-hover:gap-2 transition-all">
-                <span className="hidden md:inline">Buka</span> <Icon name="arrowRight" className="w-3 h-3"/>
+                <span className="hidden md:inline">{t("Buka")}</span> <Icon name="arrowRight" className="w-3 h-3"/>
               </span>
             </>
           ) : (
-            <span className="text-ink-soft">Konten segera hadir</span>
+            <span className="text-ink-soft">{t("Konten segera hadir")}</span>
           )}
         </div>
       </div>
@@ -191,10 +192,10 @@ const SanctuaryRow = () => {
         <Reveal className="mb-5">
           <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-3 flex items-center gap-2">
             <span className="w-6 h-px bg-gold-500/60"/>
-            Teman belajarmu
+            {t("Teman belajarmu")}
           </div>
           <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink">
-            Ditemani sepanjang belajar
+            {t("Ditemani sepanjang belajar")}
           </h2>
         </Reveal>
 
@@ -328,7 +329,7 @@ Kalau paham, jawab singkat: "Wa'alaikumussalam, siap membantu." Lalu tunggu pert
 
   const handleCopy = () => {
     navigator.clipboard.writeText(prompt);
-    toast.push("Starter Pack tersalin — paste ke AI di awal chat.");
+    toast.push(t("Starter Pack tersalin — paste ke AI di awal chat."));
   };
 
   const inputStyle = {
@@ -358,10 +359,10 @@ Kalau paham, jawab singkat: "Wa'alaikumussalam, siap membantu." Lalu tunggu pert
                     ✦ Starter Pack
                   </div>
                   <h3 className="font-display text-lg md:text-xl font-semibold text-ink mb-1">
-                    Kenalkan dirimu ke AI
+                    {t("Kenalkan dirimu ke AI")}
                   </h3>
                   <p className="text-sm text-ink-muted leading-relaxed max-w-lg">
-                    Sesuaikan nama dan catatan di bawah — prompt otomatis terupdate.
+                    {t("Sesuaikan nama dan catatan di bawah — prompt otomatis terupdate.")}
                   </p>
                 </div>
                 <button
@@ -369,7 +370,7 @@ Kalau paham, jawab singkat: "Wa'alaikumussalam, siap membantu." Lalu tunggu pert
                   className="btn-primary text-sm px-5 py-2.5 flex items-center gap-2 flex-shrink-0 self-start"
                 >
                   <Icon name="copy" className="w-3.5 h-3.5"/>
-                  Salin Starter Pack
+                  {t("Salin Starter Pack")}
                 </button>
               </div>
 
@@ -377,7 +378,7 @@ Kalau paham, jawab singkat: "Wa'alaikumussalam, siap membantu." Lalu tunggu pert
               <div className="grid md:grid-cols-2 gap-3 mb-4">
                 <div>
                   <label className="block text-[11px] uppercase tracking-[0.15em] text-ink-soft mb-1.5">
-                    Nama panggilan
+                    {t("Nama panggilan")}
                   </label>
                   <input
                     type="text"
@@ -391,13 +392,13 @@ Kalau paham, jawab singkat: "Wa'alaikumussalam, siap membantu." Lalu tunggu pert
                 </div>
                 <div>
                   <label className="block text-[11px] uppercase tracking-[0.15em] text-ink-soft mb-1.5">
-                    Info tambahan <span className="normal-case text-ink-soft/60">(opsional)</span>
+                    {t("Info tambahan")} <span className="normal-case text-ink-soft/60">({t("opsional")})</span>
                   </label>
                   <input
                     type="text"
                     value={catatanTambahan}
                     onChange={e => setCatatanTambahan(e.target.value)}
-                    placeholder="cth: aku punya ujian minggu depan, fokus ke Fiqh Hanafi"
+                    placeholder={t("cth: aku punya ujian minggu depan, fokus ke Fiqh Hanafi")}
                     style={inputStyle}
                     onFocus={e => e.target.style.borderColor = "rgba(62,207,142,0.5)"}
                     onBlur={e => e.target.style.borderColor = "rgba(var(--fg, 255,255,255),0.10)"}
@@ -415,7 +416,7 @@ Kalau paham, jawab singkat: "Wa'alaikumussalam, siap membantu." Lalu tunggu pert
                   className="w-full text-center text-[11px] text-ink-soft/60 hover:text-ink-soft py-1.5 border-t transition-colors"
                   style={{borderColor:"rgba(var(--fg, 255,255,255),0.06)"}}
                 >
-                  {expanded ? "Sembunyikan ↑" : "Lihat selengkapnya ↓"}
+                  {expanded ? t("Sembunyikan ↑") : t("Lihat selengkapnya ↓")}
                 </button>
               </div>
             </div>
@@ -431,17 +432,17 @@ Kalau paham, jawab singkat: "Wa'alaikumussalam, siap membantu." Lalu tunggu pert
    BERANDA MEMBER — pilih masuk ke Library atau AI Partner
    ══════════════════════════════════════════════════════════════ */
 const HomeChoiceCard = ({ tone, arabic, title, badge, desc, points, cta, onClick }) => {
-  const t = tone === "gold"
+  const c = tone === "gold"
     ? { border: "rgba(201,168,106,0.28)", glow: "rgba(201,168,106,0.14)", arabic: "text-gold-300", check: "text-gold-400", btn: "btn btn-gold" }
     : { border: "rgba(62,207,142,0.32)",  glow: "rgba(62,207,142,0.16)",  arabic: "text-emerald-300", check: "text-emerald-400", btn: "btn btn-primary" };
   return (
     <button onClick={onClick}
       className="card-glass-strong p-4 md:p-8 text-left relative overflow-hidden hov-lift flex flex-col h-full w-full min-w-0"
-      style={{ border: `1px solid ${t.border}` }}>
-      <div className="absolute -top-20 -right-20 w-60 h-60 rounded-full blur-3xl pointer-events-none" style={{ background: t.glow }}/>
+      style={{ border: `1px solid ${c.border}` }}>
+      <div className="absolute -top-20 -right-20 w-60 h-60 rounded-full blur-3xl pointer-events-none" style={{ background: c.glow }}/>
       <div className="relative flex flex-col flex-1">
         <div className="flex flex-col-reverse md:flex-row items-start md:justify-between gap-2 md:gap-3 mb-3 md:mb-5">
-          <div className={`arabic-display text-xl md:text-3xl ${t.arabic}`} style={{ direction: "rtl" }}>{arabic}</div>
+          <div className={`arabic-display text-xl md:text-3xl ${c.arabic}`} style={{ direction: "rtl" }}>{arabic}</div>
           {badge}
         </div>
         <h2 className="font-display text-lg md:text-3xl font-semibold text-ink mb-1.5 md:mb-2 leading-tight">{title}</h2>
@@ -449,11 +450,11 @@ const HomeChoiceCard = ({ tone, arabic, title, badge, desc, points, cta, onClick
         <ul className="hidden md:block space-y-2 mb-7 flex-1">
           {points.map(p => (
             <li key={p} className="flex items-start gap-2.5 text-sm text-ink">
-              <Icon name="check" className={`w-4 h-4 mt-0.5 flex-shrink-0 ${t.check}`}/>{p}
+              <Icon name="check" className={`w-4 h-4 mt-0.5 flex-shrink-0 ${c.check}`}/>{p}
             </li>
           ))}
         </ul>
-        <span className={`${t.btn} w-full py-2.5 md:py-3.5 text-xs md:text-sm font-medium justify-center pointer-events-none`}>
+        <span className={`${c.btn} w-full py-2.5 md:py-3.5 text-xs md:text-sm font-medium justify-center pointer-events-none`}>
           {cta} <Icon name="arrowRight" className="w-4 h-4 hidden md:block"/>
         </span>
       </div>
@@ -483,17 +484,17 @@ const FreeTierBanner = ({ compact }) => {
         <Icon name="crown" className="w-5 h-5 text-gold-300"/>
       </span>
       <div className="flex-1 min-w-[220px]">
-        <div className="text-sm text-ink font-medium">{isTrial ? 'Aksesmu masih trial (sementara)' : 'Kamu memakai akun gratis'}</div>
+        <div className="text-sm text-ink font-medium">{isTrial ? t('Aksesmu masih trial (sementara)') : t('Kamu memakai akun gratis')}</div>
         <div className="text-xs text-ink-muted leading-relaxed">
           {isTrial
-            ? `Akses trial bisa berakhir dan jatah AI-nya lebih kecil. Paket Imtihan mengamankan Library selamanya + ${imtihanAi()} tanpa kuota bulanan.`
-            : `Terbuka: Nahwu + 1 maddah pilihan, 2 soal bank soal, dan coba AI Partner 1 materi. Paket Imtihan membuka ${CATALOG.maddah} maddah selamanya + ${imtihanAi()}.`}
-          {imtihan.promo && <span className="text-gold-300"> Harga {imtihan.promo.name}: {formatRupiah(imtihan.total)} (normal {formatRupiah(imtihan.promo.normal)}), sampai {imtihan.promo.endLabel}.</span>}
+            ? t('Akses trial bisa berakhir dan jatah AI-nya lebih kecil. Paket Imtihan mengamankan Library selamanya + {ai} tanpa kuota bulanan.', { ai: imtihanAi() })
+            : t('Terbuka: Nahwu + 1 maddah pilihan, 2 soal bank soal, dan coba AI Partner 1 materi. Paket Imtihan membuka {n} maddah selamanya + {ai}.', { n: CATALOG.maddah, ai: imtihanAi() })}
+          {imtihan.promo && <span className="text-gold-300"> {t("Harga {name}: {price} (normal {normal}), sampai {end}.", { name: imtihan.promo.name, price: formatRupiah(imtihan.total), normal: formatRupiah(imtihan.promo.normal), end: imtihan.promo.endLabel })}</span>}
         </div>
       </div>
       <div className="flex flex-col items-stretch gap-1.5">
-        <button onClick={go} className="btn btn-gold text-xs px-4 py-2 justify-center">Ambil Paket Imtihan · {formatRupiah(imtihan.total)}</button>
-        <button onClick={() => navigate('/gabung')} className="text-[11px] text-ink-soft hover:text-ink underline underline-offset-2">Lihat semua paket</button>
+        <button onClick={go} className="btn btn-gold text-xs px-4 py-2 justify-center">{t("Ambil Paket Imtihan")} · {formatRupiah(imtihan.total)}</button>
+        <button onClick={() => navigate('/gabung')} className="text-[11px] text-ink-soft hover:text-ink underline underline-offset-2">{t("Lihat semua paket")}</button>
       </div>
     </div>
   );
@@ -510,9 +511,9 @@ const PersonalizeCard = () => {
   if (!profile?.onboarded || hidden || (profile.arabicLevel && profile.studyGoal)) return null;
 
   const questions = [
-    { key: 'arabicLevel', title: 'Seberapa lancar kamu membaca teks Arab?', options: ARABIC_LEVELS },
-    { key: 'studyGoal',   title: 'Target utamamu semester ini?',             options: STUDY_GOALS },
-    { key: 'examWindow',  title: 'Kapan imtihan terdekatmu?',                options: EXAM_WINDOWS },
+    { key: 'arabicLevel', title: t('Seberapa lancar kamu membaca teks Arab?'), options: ARABIC_LEVELS },
+    { key: 'studyGoal',   title: t('Target utamamu semester ini?'),             options: STUDY_GOALS },
+    { key: 'examWindow',  title: t('Kapan imtihan terdekatmu?'),                options: EXAM_WINDOWS },
   ];
   const step = questions.findIndex(q => !answers[q.key]);
   const q = questions[step];
@@ -533,18 +534,18 @@ const PersonalizeCard = () => {
     <div className="card-glass p-5 md:p-6 max-w-5xl mb-5" style={{ border: '1px solid rgba(62,207,142,0.3)' }}>
       <div className="flex items-start justify-between gap-3 mb-4">
         <div>
-          <div className="text-xs uppercase tracking-[0.18em] text-emerald-300 mb-1">Personalisasi · {step + 1}/{questions.length}</div>
+          <div className="text-xs uppercase tracking-[0.18em] text-emerald-300 mb-1">{t("Personalisasi")} · {step + 1}/{questions.length}</div>
           <div className="font-display text-lg font-semibold text-ink">{q.title}</div>
-          <div className="text-xs text-ink-muted mt-0.5">Supaya ringkasan, soal, dan tutor AI menyesuaikan caramu belajar.</div>
+          <div className="text-xs text-ink-muted mt-0.5">{t("Supaya ringkasan, soal, dan tutor AI menyesuaikan caramu belajar.")}</div>
         </div>
-        <button onClick={later} className="text-xs text-ink-soft hover:text-ink flex-shrink-0">Nanti saja</button>
+        <button onClick={later} className="text-xs text-ink-soft hover:text-ink flex-shrink-0">{t("Nanti saja")}</button>
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
         {q.options.map(o => (
           <button key={o.id} onClick={() => pick(o.id)}
             className="text-left p-3 rounded-xl border border-white/10 bg-white/3 hover:border-emerald-500/40 hover:bg-emerald-500/8 transition">
-            <div className="text-sm text-ink font-medium"><span className="mr-1.5">{o.emoji}</span>{o.label}</div>
-            {o.desc && <div className="text-[11px] text-ink-muted mt-0.5 leading-snug">{o.desc}</div>}
+            <div className="text-sm text-ink font-medium"><span className="mr-1.5">{o.emoji}</span>{t(o.label)}</div>
+            {o.desc && <div className="text-[11px] text-ink-muted mt-0.5 leading-snug">{t(o.desc)}</div>}
           </button>
         ))}
       </div>
@@ -592,14 +593,14 @@ const NextStepCard = ({ sets }) => {
   const totalDue = sorted.reduce((n, x) => n + (x.cards_due || 0), 0);
   let step = null;
   if (!sets.length && !starter.seen) {
-    step = { kicker: 'Langkah berikutnya', title: 'Rasakan Talqeeh dalam 1 menit', sub: 'Tanpa mengunggah apa pun: baca matan contoh, lihat ringkasannya, lalu uji dirimu. Gratis.', cta: 'Coba sekarang', go: () => navigate('/mulai') };
+    step = { kicker: t('Langkah berikutnya'), title: t('Rasakan Talqeeh dalam 1 menit'), sub: t('Tanpa mengunggah apa pun: baca matan contoh, lihat ringkasannya, lalu uji dirimu. Gratis.'), cta: t('Coba sekarang'), go: () => navigate('/mulai') };
   } else if (!sets.length) {
-    step = { kicker: 'Langkah berikutnya', title: 'Unggah muqarrarmu sendiri', sub: 'Satu bab saja cukup. Foto halaman kitab, PDF, atau tempel teks, lalu jadi ringkasan, kartu, dan kuis.', cta: 'Unggah materi', go: () => navigate('/ai-partner'),
-      alt: { label: 'Ulangi contoh 1 menit', go: () => navigate('/mulai') } };
+    step = { kicker: t('Langkah berikutnya'), title: t('Unggah muqarrarmu sendiri'), sub: t('Satu bab saja cukup. Foto halaman kitab, PDF, atau tempel teks, lalu jadi ringkasan, kartu, dan kuis.'), cta: t('Unggah materi'), go: () => navigate('/ai-partner'),
+      alt: { label: t('Ulangi contoh 1 menit'), go: () => navigate('/mulai') } };
   } else if (totalDue > 0) {
-    step = { kicker: 'Langkah berikutnya', title: `Ulang ${totalDue} kartu yang jatuh tempo`, sub: `dari «${due.title}»`, cta: 'Ulang sekarang', go: () => window.openSetTab(due.id, 'hafalkan', 'cards') };
+    step = { kicker: t('Langkah berikutnya'), title: t('Ulang {n} kartu yang jatuh tempo', { n: totalDue }), sub: t('dari «{title}»', { title: due.title }), cta: t('Ulang sekarang'), go: () => window.openSetTab(due.id, 'hafalkan', 'cards') };
   } else if (sets.every(x => x.quiz_best_score == null)) {
-    step = { kicker: 'Langkah berikutnya', title: 'Uji dirimu dari materimu', sub: `Kerjakan kuis dari «${latest.title}». Soal yang salah jadi bahan belajarmu.`, cta: 'Mulai kuis', go: () => window.openSetTab(latest.id, 'uji', 'quiz') };
+    step = { kicker: t('Langkah berikutnya'), title: t('Uji dirimu dari materimu'), sub: t('Kerjakan kuis dari «{title}». Soal yang salah jadi bahan belajarmu.', { title: latest.title }), cta: t('Mulai kuis'), go: () => window.openSetTab(latest.id, 'uji', 'quiz') };
   }
   if (!step) return null;
   return (
@@ -633,67 +634,67 @@ const TodaySessionCard = ({ sets }) => {
 
   const tasks = [];
   if (totalDue > 0) {
-    tasks.push({ method: 'spaced-repetition', title: `Ulang ${Math.min(totalDue, advice?.cards || totalDue)} kartu yang jatuh tempo`, sub: dueSet.title,
+    tasks.push({ method: 'spaced-repetition', title: t('Ulang {n} kartu yang jatuh tempo', { n: Math.min(totalDue, advice?.cards || totalDue) }), sub: dueSet.title,
       action: () => window.openSetTab(dueSet.id, 'hafalkan', 'cards') });
   }
   tasks.push(latest
-    ? { method: 'retrieval-practice', title: 'Uji diri: 1 level Arena Imtihan', sub: `dari «${latest.title}»`, action: () => window.launchBattleFromSet({ id: latest.id }) }
-    : { method: 'retrieval-practice', title: 'Uji diri: 1 level Arena Imtihan', sub: 'Balaghah, Nahwu, atau Ushul Fiqh — gratis', action: () => navigate('/battle') });
+    ? { method: 'retrieval-practice', title: t('Uji diri: 1 level Arena Imtihan'), sub: t('dari «{title}»', { title: latest.title }), action: () => window.launchBattleFromSet({ id: latest.id }) }
+    : { method: 'retrieval-practice', title: t('Uji diri: 1 level Arena Imtihan'), sub: t('Balaghah, Nahwu, atau Ushul Fiqh — gratis'), action: () => navigate('/battle') });
   tasks.push(recent.length >= 2
-    ? { method: 'interleaving', title: 'Arena campuran', sub: recent.slice(0, 3).map(s => s.title).join(' · '), action: () => window.launchMixedArena(recent.slice(0, 3)) }
-    : { method: 'interleaving', title: 'Selang-seling: coba dunia Arena yang lain', sub: 'Pindah maddah membuat ingatan lebih tahan lama', action: () => navigate('/battle') });
+    ? { method: 'interleaving', title: t('Arena campuran'), sub: recent.slice(0, 3).map(s => s.title).join(' · '), action: () => window.launchMixedArena(recent.slice(0, 3)) }
+    : { method: 'interleaving', title: t('Selang-seling: coba dunia Arena yang lain'), sub: t('Pindah maddah membuat ingatan lebih tahan lama'), action: () => navigate('/battle') });
   if (latest) {
     const copy = {
-      'feynman-technique': ['Jelaskan ulang satu kaidah ke tutor', 'Tutor menilai penjelasanmu sendiri'],
-      'elaborative-interrogation': ['Jawab 3 pertanyaan "mengapa" dari tutor', 'Paham alasan kaidah, bukan hafal saja'],
-      'dual-coding': ['Baca peta konsep taqsimat', 'Teks + skema lebih kuat diingat'],
+      'feynman-technique': [t('Jelaskan ulang satu kaidah ke tutor'), t('Tutor menilai penjelasanmu sendiri')],
+      'elaborative-interrogation': [t('Jawab 3 pertanyaan "mengapa" dari tutor'), t('Paham alasan kaidah, bukan hafal saja')],
+      'dual-coding': [t('Baca peta konsep taqsimat'), t('Teks + skema lebih kuat diingat')],
     }[rotating];
     tasks.push({ method: rotating, title: copy[0], sub: `${copy[1]} · «${latest.title}»`, action: () => window.practiceMethod(rotating, recent) });
   } else {
-    tasks.push({ method: null, title: hasAi ? 'Unggah materi kuliahmu' : 'Belajar dari muqarrarmu sendiri',
-      sub: 'Flashcard berjadwal, tutor, peta konsep & Arena dari materimu', action: () => navigate(hasAi ? '/ai-partner' : '/gabung?plan=imtihan') });
+    tasks.push({ method: null, title: hasAi ? t('Unggah materi kuliahmu') : t('Belajar dari muqarrarmu sendiri'),
+      sub: t('Flashcard berjadwal, tutor, peta konsep & Arena dari materimu'), action: () => navigate(hasAi ? '/ai-partner' : '/gabung?plan=imtihan') });
   }
 
-  const doneCount = tasks.filter(t => t.method && usage.today.includes(t.method)).length;
+  const doneCount = tasks.filter(task => task.method && usage.today.includes(task.method)).length;
   return (
     <div className="card-glass p-4 sm:p-5 max-w-5xl mb-5 min-w-0" style={{ border: '1px solid rgba(62,207,142,0.28)' }}>
       <div className="flex items-start justify-between gap-3 mb-4 flex-wrap">
         <div>
-          <div className="text-xs uppercase tracking-[0.18em] text-gold-400">Sesi hari ini</div>
+          <div className="text-xs uppercase tracking-[0.18em] text-gold-400">{t("Sesi hari ini")}</div>
           <div className="text-sm text-ink-muted mt-1">
-            Disusun dari metode belajar berbasis riset{advice ? ` · ±${advice.count} × ${advice.minutes} menit, istirahat ${advice.rest} menit` : ''}.
+            {t("Disusun dari metode belajar berbasis riset")}{advice ? ' · ' + t('±{count} × {minutes} menit, istirahat {rest} menit', advice) : ''}.
           </div>
         </div>
-        <span className="text-xs px-3 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-200">{doneCount}/{tasks.filter(t => t.method).length} selesai</span>
+        <span className="text-xs px-3 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-200">{t("{done}/{total} selesai", { done: doneCount, total: tasks.filter(task => task.method).length })}</span>
       </div>
       {/* minmax(0,1fr) + min-w-0: subjudul panjang (judul materi Arab) tetap terpotong "…", tidak melebarkan kartu di HP */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
-        {tasks.map((t, i) => {
-          const done = t.method && usage.today.includes(t.method);
+        {tasks.map((task, i) => {
+          const done = task.method && usage.today.includes(task.method);
           return (
             <div key={i} className={`min-w-0 flex items-center gap-3 rounded-xl border px-3 py-3 ${done ? 'border-emerald-500/25 bg-emerald-500/5' : 'border-white/10 bg-white/[0.03]'}`}>
               <span className={`w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center border ${done ? 'bg-emerald-500 border-emerald-400' : 'border-white/20'}`}>
                 {done ? <Icon name="check" className="w-3.5 h-3.5" style={{ stroke: '#000' }}/> : <span className="text-[11px] text-ink-soft">{i + 1}</span>}
               </span>
               <div className="flex-1 min-w-0">
-                <div className={`text-sm ${done ? 'text-ink-muted line-through' : 'text-ink'}`}>{t.title}</div>
-                <div className="text-xs text-ink-soft truncate [unicode-bidi:plaintext] text-left" title={t.sub}>{t.sub}</div>
-                {t.method && (
-                  <button onClick={() => navigate(`/framework/${t.method}`)} className="text-[11px] text-emerald-300/90 hover:text-emerald-200 mt-0.5">
-                    {methodName(t.method)} · kenapa?
+                <div className={`text-sm ${done ? 'text-ink-muted line-through' : 'text-ink'}`}>{task.title}</div>
+                <div className="text-xs text-ink-soft truncate [unicode-bidi:plaintext] text-left" title={task.sub}>{task.sub}</div>
+                {task.method && (
+                  <button onClick={() => navigate(`/framework/${task.method}`)} className="text-[11px] text-emerald-300/90 hover:text-emerald-200 mt-0.5">
+                    {methodName(task.method)} · {t("kenapa?")}
                   </button>
                 )}
               </div>
-              <button onClick={run(i, t.action)} disabled={busy !== null}
+              <button onClick={run(i, task.action)} disabled={busy !== null}
                 className={`btn ${done ? 'btn-ghost' : 'btn-primary'} text-xs px-3.5 py-2 flex-shrink-0 disabled:opacity-60`}>
-                {busy === i ? 'Membuka…' : done ? 'Lagi' : 'Mulai'}
+                {busy === i ? t('Membuka…') : done ? t('Lagi') : t('Mulai')}
               </button>
             </div>
           );
         })}
       </div>
       <div className="mt-4 pt-3 border-t border-white/8 flex items-center gap-3 flex-wrap">
-        <span className="text-xs text-ink-muted">Minggu ini: <span className="text-ink">{usage.week.length}/6 metode</span></span>
+        <span className="text-xs text-ink-muted">{t("Minggu ini:")} <span className="text-ink">{t("{n}/6 metode", { n: usage.week.length })}</span></span>
         <div className="flex gap-1.5 flex-wrap">
           {(window.METHOD_IDS || []).map(id => (
             <button key={id} onClick={() => navigate(`/framework/${id}`)} title={methodName(id)}
@@ -723,13 +724,13 @@ const DailyAdviceCard = () => {
           <Icon name="target" className="w-5 h-5 text-emerald-300"/>
         </span>
         <div className="flex-1 min-w-[220px]">
-          <div className="text-sm text-ink font-medium">Kenali cara belajarmu · 3 menit</div>
-          <div className="text-xs text-ink-muted leading-relaxed">16 pernyataan singkat → profil 8 dimensi. AI Partner, prompt Library, dan saran harianmu ikut menyesuaikan.</div>
+          <div className="text-sm text-ink font-medium">{t("Kenali cara belajarmu · 3 menit")}</div>
+          <div className="text-xs text-ink-muted leading-relaxed">{t("16 pernyataan singkat → profil 8 dimensi. AI Partner, prompt Library, dan saran harianmu ikut menyesuaikan.")}</div>
         </div>
         <div className="flex gap-2">
           <button onClick={() => { try { localStorage.setItem(PROFILE_INVITE_KEY, String(Date.now())); } catch {} setHidden(true); }}
-            className="text-xs text-ink-soft hover:text-ink px-2">Nanti</button>
-          <button onClick={() => navigate('/profil-belajar')} className="btn btn-primary text-xs px-4 py-2">Mulai</button>
+            className="text-xs text-ink-soft hover:text-ink px-2">{t("Nanti")}</button>
+          <button onClick={() => navigate('/profil-belajar')} className="btn btn-primary text-xs px-4 py-2">{t("Mulai")}</button>
         </div>
       </div>
     );
@@ -738,15 +739,15 @@ const DailyAdviceCard = () => {
   return (
     <div className="card-glass p-5 max-w-5xl mb-5">
       <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
-        <div className="text-xs uppercase tracking-[0.18em] text-gold-400">Saran belajar hari ini</div>
-        <button onClick={() => navigate('/profil-belajar')} className="text-xs text-emerald-300 hover:text-emerald-200 underline underline-offset-2">Lihat profil belajarku</button>
+        <div className="text-xs uppercase tracking-[0.18em] text-gold-400">{t("Saran belajar hari ini")}</div>
+        <button onClick={() => navigate('/profil-belajar')} className="text-xs text-emerald-300 hover:text-emerald-200 underline underline-offset-2">{t("Lihat profil belajarku")}</button>
       </div>
       <div className="flex flex-wrap gap-2 mb-3">
-        <span className="text-xs px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-ink">⏱️ {advice.count} × {advice.minutes} menit</span>
-        <span className="text-xs px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-ink">☕ istirahat {advice.rest} menit</span>
-        <span className="text-xs px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-ink">🗂️ {advice.cards} flashcard</span>
+        <span className="text-xs px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-ink">⏱️ {t("{count} × {minutes} menit", advice)}</span>
+        <span className="text-xs px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-ink">☕ {t("istirahat {rest} menit", advice)}</span>
+        <span className="text-xs px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-ink">🗂️ {t("{cards} flashcard", advice)}</span>
       </div>
-      <ul className="space-y-1 text-sm text-ink-muted">{advice.tips.map(t => <li key={t}>• {t}</li>)}</ul>
+      <ul className="space-y-1 text-sm text-ink-muted">{advice.tips.map(tip => <li key={tip}>• {tip}</li>)}</ul>
     </div>
   );
 };
@@ -757,9 +758,9 @@ const DashboardOnboarding = ({ name }) => (
     <section className="relative pt-10 md:pt-16 pb-16 overflow-x-clip">
       <GlowBlob color="rgba(62,207,142,0.20)" size={600} top={-200} right={-100}/>
       <div className="container-x relative">
-        <div className="text-xs uppercase tracking-[0.2em] text-gold-400 mb-3">Beranda</div>
-        <h1 className="font-display text-4xl md:text-6xl font-semibold text-ink leading-tight">Ahlan, {name}.</h1>
-        <p className="text-ink-muted mt-3 max-w-xl">Dashboard-mu sedang disiapkan sesuai tingkat dan fakultasmu.</p>
+        <div className="text-xs uppercase tracking-[0.2em] text-gold-400 mb-3">{t("Beranda")}</div>
+        <h1 className="font-display text-4xl md:text-6xl font-semibold text-ink leading-tight">{t("Ahlan, {name}.", { name })}</h1>
+        <p className="text-ink-muted mt-3 max-w-xl">{t("Dashboard-mu sedang disiapkan sesuai tingkat dan fakultasmu.")}</p>
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mt-8 opacity-50">
           {[0, 1, 2].map(i => <div key={i} className="card-glass p-5 h-28"/>)}
         </div>
@@ -819,7 +820,7 @@ const DashboardHomePage = () => {
             <h1 className="font-display text-3xl md:text-5xl font-semibold text-ink leading-tight mb-3">
               Assalamu'alaikum, <span className="gradient-text-anim">{firstName}</span> <span className="text-gold-300">🌙</span>
             </h1>
-            <p className="text-base md:text-lg text-ink-muted">Mau belajar pakai apa hari ini?</p>
+            <p className="text-base md:text-lg text-ink-muted">{t("Mau belajar pakai apa hari ini?")}</p>
           </Reveal>
 
           <NextStepCard sets={dashList}/>
@@ -834,14 +835,14 @@ const DashboardHomePage = () => {
                 tone="gold"
                 arabic="المكتبة"
                 title="Library"
-                badge={isFree ? <HomeBadge>Gratis · terbatas</HomeBadge> : <HomeBadge tone="gold">Aktif · selamanya</HomeBadge>}
-                desc="Prompt siap pakai untuk tiap maddah — salin, lalu tempel ke AI favoritmu."
+                badge={isFree ? <HomeBadge>{t("Gratis · terbatas")}</HomeBadge> : <HomeBadge tone="gold">{t("Aktif · selamanya")}</HomeBadge>}
+                desc={t("Prompt siap pakai untuk tiap maddah — salin, lalu tempel ke AI favoritmu.")}
                 points={[
-                  myMaddahCount ? `${myMaddahCount} maddah sesuai fakultas & tingkatmu` : `${CATALOG.maddah} maddah Al-Azhar`,
-                  "Bank soal imtihan & Siap Imtihan",
-                  "Muqaranah, Kurasah, dan Learning Path",
+                  myMaddahCount ? t('{n} maddah sesuai fakultas & tingkatmu', { n: myMaddahCount }) : t('{n} maddah Al-Azhar', { n: CATALOG.maddah }),
+                  t("Bank soal imtihan & Siap Imtihan"),
+                  t("Muqaranah, Kurasah, dan Learning Path"),
                 ]}
-                cta="Masuk Library"
+                cta={t("Masuk Library")}
                 onClick={() => navigate("/library")}
               />
             </Reveal>
@@ -849,21 +850,21 @@ const DashboardHomePage = () => {
               <HomeChoiceCard
                 tone="emerald"
                 arabic="رفيق الدراسة"
-                title="AI Partner Belajar"
-                badge={aiAccess === "checking" ? <HomeBadge>Memeriksa…</HomeBadge>
-                  : aiActive ? <HomeBadge tone="emerald">Aktif</HomeBadge>
-                  : aiAccess === "trial" ? <HomeBadge tone="gold">Coba gratis</HomeBadge>
-                  : aiAccess === "trial_used" ? <HomeBadge>Uji coba terpakai</HomeBadge>
-                  : <HomeBadge>Belum berlangganan</HomeBadge>}
-                desc="Unggah diktat, slide, foto kitab, atau rekaman kuliah — Talqeeh mengolahnya jadi bahan belajar."
+                title={t("AI Partner Belajar")}
+                badge={aiAccess === "checking" ? <HomeBadge>{t("Memeriksa…")}</HomeBadge>
+                  : aiActive ? <HomeBadge tone="emerald">{t("Aktif")}</HomeBadge>
+                  : aiAccess === "trial" ? <HomeBadge tone="gold">{t("Coba gratis")}</HomeBadge>
+                  : aiAccess === "trial_used" ? <HomeBadge>{t("Uji coba terpakai")}</HomeBadge>
+                  : <HomeBadge>{t("Belum berlangganan")}</HomeBadge>}
+                desc={t("Unggah diktat, slide, foto kitab, atau rekaman kuliah — Talqeeh mengolahnya jadi bahan belajar.")}
                 points={[
-                  "Ringkasan gaya kitab & peta konsep",
-                  "Terjemah & i'rab, mufradat, flashcard",
-                  "Kuis, latihan tahriri, simulasi syafawi",
+                  t("Ringkasan gaya kitab & peta konsep"),
+                  t("Terjemah & i'rab, mufradat, flashcard"),
+                  t("Kuis, latihan tahriri, simulasi syafawi"),
                 ]}
-                cta={aiActive || aiAccess === "checking" ? "Buka AI Partner"
-                  : aiAccess === "trial" ? "Coba gratis 1 materi"
-                  : "Lihat & berlangganan"}
+                cta={aiActive || aiAccess === "checking" ? t("Buka AI Partner")
+                  : aiAccess === "trial" ? t("Coba gratis 1 materi")
+                  : t("Lihat & berlangganan")}
                 onClick={() => navigate("/ai-partner")}
               />
             </Reveal>
@@ -871,13 +872,13 @@ const DashboardHomePage = () => {
 
           <div className="mt-6 flex flex-wrap gap-2">
             <button onClick={() => navigate("/bank-soal")} className="btn btn-ghost text-xs inline-flex items-center gap-1.5" data-bank-soal>
-              <Icon name="clipboard" className="w-3.5 h-3.5"/> Bank Soal Imtihan
+              <Icon name="clipboard" className="w-3.5 h-3.5"/> {t("Bank Soal Imtihan")}
             </button>
             <button onClick={() => navigate("/statistik")} className="btn btn-ghost text-xs inline-flex items-center gap-1.5">
-              <Icon name="target" className="w-3.5 h-3.5"/> Statistik Belajarku
+              <Icon name="target" className="w-3.5 h-3.5"/> {t("Statistik Belajarku")}
             </button>
             <button onClick={() => navigate("/onboarding?edit=1")} className="btn btn-ghost text-xs inline-flex items-center gap-1.5">
-              <Icon name="pen" className="w-3.5 h-3.5"/> Ubah Profil
+              <Icon name="pen" className="w-3.5 h-3.5"/> {t("Ubah Profil")}
             </button>
           </div>
         </div>
@@ -1004,7 +1005,7 @@ const LibraryPage = () => {
                 )}
               </div>
               <p style={{fontSize:"14px",color:"rgba(var(--fg, 255,255,255),0.5)",fontStyle:"italic",marginTop:"12px"}}>
-                Talqeeh siap menemani belajarmu hari ini.
+                {t("Talqeeh siap menemani belajarmu hari ini.")}
               </p>
             </div>
             {/* ── DESKTOP ── */}
@@ -1021,7 +1022,7 @@ const LibraryPage = () => {
                 <div className="mt-5 flex items-center gap-3">
                   <MahadBadge profile={profile}/>
                   <span className="text-ink-muted text-lg">
-                    Ma'had Al-Azhar · Talqeeh siap menemani belajarmu hari ini.
+                    Ma'had Al-Azhar · {t("Talqeeh siap menemani belajarmu hari ini.")}
                   </span>
                 </div>
               ) : isDL ? (
@@ -1029,7 +1030,7 @@ const LibraryPage = () => {
                   <span className="text-ink font-medium">Darul Lughah</span>
                   {dlMustawaLabel ? <> · <span className="text-ink font-medium">Mustawa {dlMustawaLabel}</span></> : null}
                   {". "}
-                  Talqeeh siap menemani belajarmu hari ini.
+                  {t("Talqeeh siap menemani belajarmu hari ini.")}
                 </p>
               ) : (
                 <p className="mt-5 text-ink-muted text-lg max-w-2xl leading-relaxed">
@@ -1037,7 +1038,7 @@ const LibraryPage = () => {
                   {majorLabel ? <> · <span className="text-ink font-medium">{majorLabel}</span></> : null}
                   {levelLabel ? <> · <span className="text-ink font-medium">{levelLabel}</span></> : null}
                   {". "}
-                  Talqeeh siap menemani belajarmu hari ini.
+                  {t("Talqeeh siap menemani belajarmu hari ini.")}
                 </p>
               )}
             </div>
@@ -1046,12 +1047,12 @@ const LibraryPage = () => {
             <button
               onClick={() => navigate("/dashboard")}
               className="btn btn-ghost text-xs inline-flex items-center gap-1.5">
-              <Icon name="arrowLeft" className="w-3.5 h-3.5"/> Beranda
+              <Icon name="arrowLeft" className="w-3.5 h-3.5"/> {t("Beranda")}
             </button>
             <button
               onClick={() => navigate("/onboarding?edit=1")}
               className="btn btn-ghost text-xs inline-flex items-center gap-1.5">
-              <Icon name="pen" className="w-3.5 h-3.5"/> Ubah Profil
+              <Icon name="pen" className="w-3.5 h-3.5"/> {t("Ubah Profil")}
             </button>
           </div>
         </div>
@@ -1096,12 +1097,12 @@ const LibraryPage = () => {
                       </span>
                     </div>
                     <h3 className="font-display text-lg font-semibold text-ink mb-1">
-                      Maddah S2-mu
+                      {t("Maddah S2-mu")}
                     </h3>
                     <p className="text-sm text-ink-muted leading-relaxed">
                       {(profile.s2Maddah || []).length > 0
-                        ? `${profile.s2Maddah.length} maddah · Prompt riset + risalah tersedia`
-                        : "Tambahkan maddah yang sedang kamu ambil"
+                        ? t('{n} maddah · Prompt riset + risalah tersedia', { n: profile.s2Maddah.length })
+                        : t("Tambahkan maddah yang sedang kamu ambil")
                       }
                     </p>
                     {(profile.s2Maddah || []).slice(0, 3).map(m => (
@@ -1139,14 +1140,14 @@ const LibraryPage = () => {
                       </span>
                     </div>
                     <h3 className="font-display text-lg font-semibold text-ink mb-1">
-                      Maddah Ma'had-mu
+                      {t("Maddah Ma'had-mu")}
                     </h3>
                     <p className="text-sm text-ink-muted leading-relaxed">
                       {(typeof getMahadMaddahByJenjang !== "undefined")
-                        ? `${getMahadMaddahByJenjang(profile.level).length} maddah tersedia`
-                        : "Maddah tersedia"
+                        ? t('{n} maddah tersedia', { n: getMahadMaddahByJenjang(profile.level).length })
+                        : t("Maddah tersedia")
                       }
-                      {" "}— agama + umum
+                      {" "}— {t("agama + umum")}
                     </p>
                   </div>
                   <Icon name="arrowRight" className="w-5 h-5 text-ink-soft flex-shrink-0 mt-1"/>
@@ -1162,9 +1163,9 @@ const LibraryPage = () => {
         <div className="container-x">
           <Reveal className="mb-6">
             <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-3 flex items-center gap-2">
-              <span className="w-6 h-px bg-gold-500/60"/>Aksi cepat
+              <span className="w-6 h-px bg-gold-500/60"/>{t("Aksi cepat")}
             </div>
-            <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink">Aksi cepat</h2>
+            <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink">{t("Aksi cepat")}</h2>
           </Reveal>
           <Reveal stagger className="flex flex-col gap-3">
 
@@ -1233,10 +1234,10 @@ const LibraryPage = () => {
                 <div className="font-display" style={{
                   fontSize: 18, fontWeight: 800, color: 'var(--t-1, #fff)', marginBottom: 4,
                 }}>
-                  Submit Soal Imtihan → Dapat Reward!
+                  {t("Submit Soal Imtihan → Dapat Reward!")}
                 </div>
                 <div style={{ fontSize: 13, color: 'var(--t-2, #aaa)', lineHeight: 1.5 }}>
-                  Punya soal ujian Al-Azhar tahun lalu? Submit & dapat <strong style={{ color: 'var(--a-green, #3ecf8e)' }}>voucher makan siang</strong> sampai Rp 50.000.
+                  {t("Punya soal ujian Al-Azhar tahun lalu? Submit & dapat")} <strong style={{ color: 'var(--a-green, #3ecf8e)' }}>{t("voucher makan siang")}</strong> {t("sampai Rp 50.000.")}
                 </div>
               </div>
 
@@ -1249,14 +1250,14 @@ const LibraryPage = () => {
 
             {/* ── Grid 3 kolom — fitur lainnya ── */}
             <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2 md:gap-3">
-              <QuickAction icon="gamepad"  title="Arena Imtihan" desc="Muthola'ah lalu jawab ujian para masyayikh"        to="/battle"          color="gold"/>
-              <QuickAction icon="layers"   title="Semua Maddah"  desc={`${totalS1} maddah S1 · ${promptDisplay} prompt template`} to="/maddah"          color="violet"/>
-              <QuickAction icon="target"   title="Siap Imtihan"  desc="6 mode persiapan ujian gaya Azhari"                        to="/siap-imtihan"    color="gold"/>
-              <QuickAction icon="scale"    title="Muqaranah"     desc="Banding qoul ulama 4 madzhab"                              to="/paths/muqaranah" color="violet"/>
-              <QuickAction icon="notebook" title="Kurasah"       desc="Catatan & ta'liq belajarmu"                               to="/kurasah"         color="gold"/>
-              <QuickAction icon="bookOpen" title="Bank Soal"     desc="Soal imtihan tahun-tahun sebelumnya"                      to="/bank-soal"       color="violet"/>
-              <QuickAction icon="pen"      title="Learning Path" desc="Modul bertahap dari pemula ke AI-ready"                   to="/paths"           color="violet"/>
-              <QuickAction icon="bookOpen" title="Tutorial"      desc="Panduan lengkap 13 langkah"                               to="/tutorial"        color="gold"/>
+              <QuickAction icon="gamepad"  title="Arena Imtihan" desc={t("Muthola'ah lalu jawab ujian para masyayikh")}        to="/battle"          color="gold"/>
+              <QuickAction icon="layers"   title={t("Semua Maddah")}  desc={t("{n} maddah S1 · {prompts} prompt template", { n: totalS1, prompts: promptDisplay })} to="/maddah"          color="violet"/>
+              <QuickAction icon="target"   title="Siap Imtihan"  desc={t("6 mode persiapan ujian gaya Azhari")}                        to="/siap-imtihan"    color="gold"/>
+              <QuickAction icon="scale"    title="Muqaranah"     desc={t("Banding qoul ulama 4 madzhab")}                              to="/paths/muqaranah" color="violet"/>
+              <QuickAction icon="notebook" title="Kurasah"       desc={t("Catatan & ta'liq belajarmu")}                               to="/kurasah"         color="gold"/>
+              <QuickAction icon="bookOpen" title="Bank Soal"     desc={t("Soal imtihan tahun-tahun sebelumnya")}                      to="/bank-soal"       color="violet"/>
+              <QuickAction icon="pen"      title="Learning Path" desc={t("Modul bertahap dari pemula ke AI-ready")}                   to="/paths"           color="violet"/>
+              <QuickAction icon="bookOpen" title="Tutorial"      desc={t("Panduan lengkap 13 langkah")}                               to="/tutorial"        color="gold"/>
               <StarterPackDashCard/>
             </div>
 
@@ -1283,12 +1284,12 @@ const LibraryPage = () => {
           <Reveal className="mb-6 flex items-end justify-between flex-wrap gap-3">
             <div>
               <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-3 flex items-center gap-2">
-                <span className="w-6 h-px bg-gold-500/60"/>Rekomendasi personal
+                <span className="w-6 h-px bg-gold-500/60"/>{t("Rekomendasi personal")}
               </div>
-              <h2 className="font-display text-3xl md:text-4xl font-semibold text-ink">AI yang cocok untuk gaya belajarmu</h2>
+              <h2 className="font-display text-3xl md:text-4xl font-semibold text-ink">{t("AI yang cocok untuk gaya belajarmu")}</h2>
             </div>
             <a href="#/tools" onClick={(e)=>{e.preventDefault(); navigate("/tools");}} className="text-sm text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1.5 transition-colors">
-              Semua adaptive guide <Icon name="arrowRight" className="w-3.5 h-3.5"/>
+              {t("Semua adaptive guide")} <Icon name="arrowRight" className="w-3.5 h-3.5"/>
             </a>
           </Reveal>
           {/* Mobile: horizontal scroll carousel */}
@@ -1315,7 +1316,7 @@ const LibraryPage = () => {
             <div>
               <div className="text-xs uppercase tracking-[0.2em] text-gold-400 mb-2 flex items-center gap-2">
                 <span className="w-5 h-px bg-gold-500/60"/>
-                Persiapan ujian
+                {t("Persiapan ujian")}
               </div>
               <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink flex items-center gap-3">
                 Siap Imtihan
@@ -1324,7 +1325,7 @@ const LibraryPage = () => {
             </div>
             <button onClick={() => navigate("/siap-imtihan")}
               className="text-sm text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1.5 transition-colors">
-              Buka lengkap <Icon name="arrowRight" className="w-3.5 h-3.5"/>
+              {t("Buka lengkap")} <Icon name="arrowRight" className="w-3.5 h-3.5"/>
             </button>
           </Reveal>
 
@@ -1359,11 +1360,11 @@ const LibraryPage = () => {
                 <div className="w-8 h-8 rounded-lg flex items-center justify-center mb-3 bg-gold-500/15">
                   <div className="arabic-display text-gold-300 text-base" style={{direction:"rtl"}}>ت</div>
                 </div>
-                <div className="font-display text-sm font-semibold text-ink mb-1">Bedah Talkhisan</div>
+                <div className="font-display text-sm font-semibold text-ink mb-1">{t("Bedah Talkhisan")}</div>
                 <div className="text-[11px] text-ink-muted leading-relaxed line-clamp-2">
-                  Punya talkhisan ujian? Faham, hafal, drill, atau mock syafawi dari talkhisanmu
+                  {t("Punya talkhisan ujian? Faham, hafal, drill, atau mock syafawi dari talkhisanmu")}
                 </div>
-                <div className="mt-2 text-[10px] font-medium text-gold-400">Teks · Foto</div>
+                <div className="mt-2 text-[10px] font-medium text-gold-400">{t("Teks · Foto")}</div>
               </button>
               <button
                 onClick={() => navigate("/ai-partner")}
@@ -1373,11 +1374,11 @@ const LibraryPage = () => {
                 <div className="w-8 h-8 rounded-lg flex items-center justify-center mb-3 bg-emerald-500/15">
                   <Icon name="sparkles" className="w-4 h-4 text-emerald-300"/>
                 </div>
-                <div className="font-display text-sm font-semibold text-ink mb-1">AI Partner Belajar</div>
+                <div className="font-display text-sm font-semibold text-ink mb-1">{t("AI Partner Belajar")}</div>
                 <div className="text-[11px] text-ink-muted leading-relaxed line-clamp-2">
-                  Upload materi → ringkasan, flashcard, kuis & tutor AI dari muqarrar-mu
+                  {t("Upload materi → ringkasan, flashcard, kuis & tutor AI dari muqarrar-mu")}
                 </div>
-                <div className="mt-2 text-[10px] font-medium text-emerald-400">Tambahan · Langganan bulanan</div>
+                <div className="mt-2 text-[10px] font-medium text-emerald-400">{t("Tambahan · Langganan bulanan")}</div>
               </button>
             </div>
           </Reveal>
@@ -1391,16 +1392,16 @@ const LibraryPage = () => {
             <div>
               <div className="text-xs uppercase tracking-[0.2em] text-gold-400 mb-2 flex items-center gap-2">
                 <span className="w-5 h-px bg-gold-500/60"/>
-                Metode belajar berbasis riset
+                {t("Metode belajar berbasis riset")}
               </div>
               <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink flex items-center gap-3">
-                Framework Belajar
+                {t("Framework Belajar")}
                 <span className="arabic-display text-base text-gold-400" style={{direction:"rtl"}}>مَنْهَجِيَّةُ التَّعَلُّم</span>
               </h2>
             </div>
             <button onClick={() => navigate("/framework")}
               className="text-sm text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1.5 transition-colors">
-              Lihat semua <Icon name="arrowRight" className="w-3.5 h-3.5"/>
+              {t("Lihat semua")} <Icon name="arrowRight" className="w-3.5 h-3.5"/>
             </button>
           </Reveal>
 
@@ -1414,13 +1415,13 @@ const LibraryPage = () => {
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="font-display text-lg font-semibold text-ink mb-1">
-                    6 metode belajar yang terbukti secara ilmiah
+                    {t("6 metode belajar yang terbukti secara ilmiah")}
                   </h3>
                   <p className="text-sm text-ink-muted leading-relaxed">
-                    Spaced repetition, retrieval practice, interleaving, dan lainnya, lengkap dengan rutinitas, contoh per maddah, dan prompt AI siap pakai.
+                    {t("Spaced repetition, retrieval practice, interleaving, dan lainnya, lengkap dengan rutinitas, contoh per maddah, dan prompt AI siap pakai.")}
                   </p>
                   <div className="mt-3 inline-flex items-center gap-1.5 text-sm text-emerald-400 font-medium">
-                    Mulai belajar lebih efektif <Icon name="arrowRight" className="w-3.5 h-3.5"/>
+                    {t("Mulai belajar lebih efektif")} <Icon name="arrowRight" className="w-3.5 h-3.5"/>
                   </div>
                 </div>
               </div>
@@ -1434,7 +1435,7 @@ const LibraryPage = () => {
         <div className="container-x">
           <Reveal className="mb-6">
             <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-3 flex items-center gap-2">
-              <span className="w-6 h-px bg-gold-500/60"/>Perjalanan belajarmu
+              <span className="w-6 h-px bg-gold-500/60"/>{t("Perjalanan belajarmu")}
             </div>
             <h2 className="font-display text-3xl md:text-4xl font-semibold text-ink">Learning path</h2>
           </Reveal>
@@ -1461,9 +1462,9 @@ const LibraryPage = () => {
                         style={{width: `${pct}%`, background: `linear-gradient(90deg, ${path.color}, #C9A86A)`}}/>
                     </div>
                     <div className="flex items-center justify-between text-xs text-ink-muted">
-                      <span>{path.modules.length} modul</span>
+                      <span>{t("{n} modul", { n: path.modules.length })}</span>
                       <span className="inline-flex items-center gap-1 text-emerald-400">
-                        Mulai <Icon name="arrowRight" className="w-3 h-3"/>
+                        {t("Mulai")} <Icon name="arrowRight" className="w-3 h-3"/>
                       </span>
                     </div>
                   </div>
@@ -1480,12 +1481,12 @@ const LibraryPage = () => {
           <Reveal className="mb-5 flex items-end justify-between flex-wrap gap-3">
             <div>
               <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-3 flex items-center gap-2">
-                <span className="w-6 h-px bg-gold-500/60"/>Kurasahku
+                <span className="w-6 h-px bg-gold-500/60"/>{t("Kurasahku")}
               </div>
-              <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink">Catatan Terakhir</h2>
+              <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink">{t("Catatan Terakhir")}</h2>
             </div>
             <button onClick={() => navigate("/kurasah")} className="text-sm text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1.5 transition-colors">
-              Lihat semua kurasah <Icon name="arrowRight" className="w-3.5 h-3.5"/>
+              {t("Lihat semua kurasah")} <Icon name="arrowRight" className="w-3.5 h-3.5"/>
             </button>
           </Reveal>
           <KurasahRecentCards/>
@@ -1516,9 +1517,9 @@ const KurasahRecentCards = () => {
         <div className="card-glass rounded-xl p-7 flex flex-col sm:flex-row items-center gap-6">
           <div className="flex-1 text-center sm:text-left">
             <div className="arabic-display-classical text-gold-300 text-xl leading-loose mb-1" style={{direction:"rtl"}}>قَيِّدُوا الْعِلْمَ بِالْكِتَابَةِ</div>
-            <p className="text-sm text-ink-muted italic mb-4">Ikatlah ilmu dengan tulisan. <span className="text-ink-soft">Atsar</span></p>
+            <p className="text-sm text-ink-muted italic mb-4">{t("Ikatlah ilmu dengan tulisan.")} <span className="text-ink-soft">Atsar</span></p>
             <button onClick={() => navigate("/kurasah")} className="btn btn-ghost text-sm py-2 px-4">
-              <Icon name="pen" className="w-3.5 h-3.5"/> Mulai menulis
+              <Icon name="pen" className="w-3.5 h-3.5"/> {t("Mulai menulis")}
             </button>
           </div>
         </div>
@@ -1533,11 +1534,11 @@ const KurasahRecentCards = () => {
           <button key={note.id} onClick={() => navigate("/kurasah?id=" + note.id)}
             className="card-glass hov-lift text-left p-4 rounded-xl border border-white/8 hover:border-emerald-400/30 transition-all">
             <div className="flex flex-wrap gap-1 mb-2">
-              {note.tags.slice(0,2).map(t => (
-                <span key={t} className="badge-purple text-[10px]">{t}</span>
+              {note.tags.slice(0,2).map(tag => (
+                <span key={tag} className="badge-purple text-[10px]">{tag}</span>
               ))}
             </div>
-            <div className="font-display text-sm font-semibold text-ink mb-1 leading-snug">{note.title || "Tanpa judul"}</div>
+            <div className="font-display text-sm font-semibold text-ink mb-1 leading-snug">{note.title || t("Tanpa judul")}</div>
             {snippet && <p className="text-xs text-ink-soft leading-relaxed" style={{display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{snippet}</p>}
           </button>
         );
@@ -1559,18 +1560,17 @@ const ContinueCard = ({ className = "", progress }) => {
             <Icon name="sparkles" className="w-5 h-5"/>
           </span>
           <div className="flex-1">
-            <div className="text-[11px] uppercase tracking-wider text-gold-400 mb-1.5">Mulai journey-mu</div>
-            <div className="font-display text-xl text-ink font-semibold mb-2">Belum ada aktivitas</div>
+            <div className="text-[11px] uppercase tracking-wider text-gold-400 mb-1.5">{t("Mulai journey-mu")}</div>
+            <div className="font-display text-xl text-ink font-semibold mb-2">{t("Belum ada aktivitas")}</div>
             <p className="text-sm text-ink-muted mb-5 leading-relaxed">
-              Mulai dari Maddah yang cocok untuk profilmu, atau buka adaptive guide
-              untuk AI yang direkomendasikan.
+              {t("Mulai dari Maddah yang cocok untuk profilmu, atau buka adaptive guide untuk AI yang direkomendasikan.")}
             </p>
             <div className="flex gap-2 flex-wrap">
               <a href="#/maddah" onClick={(e)=>{e.preventDefault(); navigate("/maddah");}} className="btn btn-primary text-sm py-2.5 px-4">
-                Buka Maddah <Icon name="arrowRight" className="w-3.5 h-3.5"/>
+                {t("Buka Maddah")} <Icon name="arrowRight" className="w-3.5 h-3.5"/>
               </a>
               <a href="#/tools" onClick={(e)=>{e.preventDefault(); navigate("/tools");}} className="btn btn-ghost text-sm py-2.5 px-4">
-                Buka tool guide
+                {t("Buka tool guide")}
               </a>
             </div>
           </div>
@@ -1586,9 +1586,9 @@ const ContinueCard = ({ className = "", progress }) => {
           <span className="badge-purple text-[10px]">Continue Learning</span>
         </div>
         <div className="font-display text-2xl text-ink font-semibold mb-2 leading-tight">{last.label}</div>
-        <p className="text-sm text-ink-muted mb-5 leading-relaxed">Lanjut dari terakhir kamu berhenti, progresmu tersimpan.</p>
+        <p className="text-sm text-ink-muted mb-5 leading-relaxed">{t("Lanjut dari terakhir kamu berhenti, progresmu tersimpan.")}</p>
         <a href={`#/paths`} onClick={(e)=>{e.preventDefault(); navigate("/paths");}} className="btn btn-gold text-sm py-2.5 px-5">
-          Lanjutkan <Icon name="arrowRight" className="w-3.5 h-3.5"/>
+          {t("Lanjutkan")} <Icon name="arrowRight" className="w-3.5 h-3.5"/>
         </a>
       </div>
     </div>
@@ -1601,15 +1601,15 @@ const StageCard = ({ className = "", stage }) => (
     <div className="absolute -top-10 -right-10 w-36 h-36 rounded-full opacity-25 pointer-events-none"
       style={{background: "radial-gradient(circle, #C9A86A, transparent 60%)"}}/>
     <div className="relative">
-      <div className="text-[11px] uppercase tracking-wider text-gold-400 mb-3 font-semibold">Tahap belajarmu</div>
+      <div className="text-[11px] uppercase tracking-wider text-gold-400 mb-3 font-semibold">{t("Tahap belajarmu")}</div>
       <div className="flex items-center gap-3 mb-3">
         <div className="text-4xl">{stage.icon}</div>
         <div className="font-display text-2xl font-semibold text-ink">{stage.label}</div>
       </div>
       <p className="text-xs text-ink-muted leading-relaxed">
-        {stage.id === "starting" && "Baru mulai, fokus di learning path Beginner dulu."}
-        {stage.id === "growing" && "Berkembang pesat, lanjut ke Intermediate untuk workflow lebih dalam."}
-        {stage.id === "ready" && "Siap menjelajah, kamu siap untuk multi-AI workflow riset advanced."}
+        {stage.id === "starting" && t("Baru mulai, fokus di learning path Beginner dulu.")}
+        {stage.id === "growing" && t("Berkembang pesat, lanjut ke Intermediate untuk workflow lebih dalam.")}
+        {stage.id === "ready" && t("Siap menjelajah, kamu siap untuk multi-AI workflow riset advanced.")}
       </p>
     </div>
   </div>
@@ -1637,15 +1637,15 @@ const RecommendationCard = ({ rec, index, profile }) => {
         </div>
 
         <div className="mb-4">
-          <div className="text-[11px] uppercase tracking-wider text-gold-400 font-semibold mb-1.5">Kenapa cocok untukmu</div>
+          <div className="text-[11px] uppercase tracking-wider text-gold-400 font-semibold mb-1.5">{t("Kenapa cocok untukmu")}</div>
           <p className="text-sm text-ink-muted leading-relaxed">
-            Kamu pilih <span className="text-ink font-medium">{styleLabel ? styleLabel.toLowerCase() : "campuran gaya"}</span>
+            {t("Kamu pilih")} <span className="text-ink font-medium">{styleLabel ? styleLabel.toLowerCase() : t("campuran gaya")}</span>
             , {reason}.
           </p>
         </div>
 
         <div className="mb-5">
-          <div className="text-[11px] uppercase tracking-wider text-ink-muted mb-2">Paling unggul di</div>
+          <div className="text-[11px] uppercase tracking-wider text-ink-muted mb-2">{t("Paling unggul di")}</div>
           <div className="flex flex-wrap gap-1.5">
             {tool.bestAt.map((b, i) => (
               <span key={i} className="badge-neutral text-[11px]">{b}</span>
@@ -1655,7 +1655,7 @@ const RecommendationCard = ({ rec, index, profile }) => {
 
         <div className="mt-auto flex items-center gap-2 pt-4 border-t border-line">
           <a href={tool.link} target="_blank" rel="noreferrer" className="btn btn-primary text-sm py-2.5 flex-1">
-            Buka {tool.name} <Icon name="arrowRight" className="w-3.5 h-3.5"/>
+            {t("Buka {name}", { name: tool.name })} <Icon name="arrowRight" className="w-3.5 h-3.5"/>
           </a>
           <a href={`#/tools?id=${tool.id}`}
             onClick={(e)=>{e.preventDefault(); navigate(`/tools?id=${tool.id}`);}}
@@ -1667,7 +1667,7 @@ const RecommendationCard = ({ rec, index, profile }) => {
         <a href={`#/tools?id=${tool.id}`}
           onClick={(e)=>{e.preventDefault(); navigate(`/tools?id=${tool.id}`);}}
           className="mt-2 text-xs text-emerald-400 hover:text-emerald-300 text-center transition-colors">
-          ✨ Tunjukkan cara mulai
+          ✨ {t("Tunjukkan cara mulai")}
         </a>
       </div>
     </div>
@@ -1687,7 +1687,7 @@ const AdaptiveGuideQuick = ({ profile, topRec }) => {
       <div className="container-x">
         <Reveal className="mb-6">
           <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-3 flex items-center gap-2">
-            <span className="w-6 h-px bg-gold-500/60"/>Cara pakai AI sesuai gaya belajarmu
+            <span className="w-6 h-px bg-gold-500/60"/>{t("Cara pakai AI sesuai gaya belajarmu")}
           </div>
           <h2 className="font-display text-3xl md:text-4xl font-semibold text-ink">
             Adaptive guide · <span className="text-emerald-300">{tool.name}</span>
@@ -1704,7 +1704,7 @@ const AdaptiveGuideQuick = ({ profile, topRec }) => {
                 <ToolIcon tool={tool} size="w-14 h-14" rounded="rounded-2xl"/>
                 <div>
                   <div className="text-[11px] uppercase tracking-wider text-gold-400 font-semibold">
-                    {style?.emoji} Guide untuk gaya {style?.label}
+                    {style?.emoji} {t("Guide untuk gaya {style}", { style: t(style?.label || "") })}
                   </div>
                   <div className="font-display text-2xl font-semibold text-ink leading-tight">
                     {tool.name} · mode {style?.label?.toLowerCase()}
@@ -1717,7 +1717,7 @@ const AdaptiveGuideQuick = ({ profile, topRec }) => {
               </p>
 
               <div className="text-[11px] uppercase tracking-wider text-gold-400 font-semibold mb-3">
-                Cara mulai · 3 langkah pertama
+                {t("Cara mulai · 3 langkah pertama")}
               </div>
               <ol className="space-y-3">
                 {guide.steps.slice(0, 3).map((step, i) => (
@@ -1738,9 +1738,9 @@ const AdaptiveGuideQuick = ({ profile, topRec }) => {
                     <Icon name="cpu" className="w-3 h-3"/> Starter prompt
                   </div>
                   <button
-                    onClick={() => { navigator.clipboard.writeText(guide.starterPrompt); toast.push("Prompt tersalin ✓"); }}
+                    onClick={() => { navigator.clipboard.writeText(guide.starterPrompt); toast.push(t("Prompt tersalin ✓")); }}
                     className="text-[11px] text-gold-400 hover:text-gold-300 transition-colors px-2 py-1 rounded-md hover:bg-white/5">
-                    Salin
+                    {t("Salin")}
                   </button>
                 </div>
                 <div className="font-mono text-[12px] text-ink-muted leading-relaxed p-4 bg-night-900/50 overflow-hidden"
@@ -1752,10 +1752,10 @@ const AdaptiveGuideQuick = ({ profile, topRec }) => {
               <a href={`#/tools?id=${tool.id}`}
                 onClick={(e)=>{e.preventDefault(); navigate(`/tools?id=${tool.id}`);}}
                 className="btn btn-primary w-full text-sm py-3.5">
-                ✨ Tunjukkan cara mulai lengkap <Icon name="arrowRight" className="w-4 h-4"/>
+                ✨ {t("Tunjukkan cara mulai lengkap")} <Icon name="arrowRight" className="w-4 h-4"/>
               </a>
               <div className="mt-3 text-center text-xs text-ink-soft">
-                Guide lengkap tersedia untuk semua 6 gaya belajar
+                {t("Guide lengkap tersedia untuk semua 6 gaya belajar")}
               </div>
             </div>
           </div>
@@ -1772,15 +1772,15 @@ const StarterPackDashCard = () => {
   const handleCopy = () => {
     const pack = generateStarterPack(profile, session);
     navigator.clipboard.writeText(pack);
-    toast.push("Starter Pack tersalin. Paste ke AI di awal chat.");
+    toast.push(t("Starter Pack tersalin. Paste ke AI di awal chat."));
   };
   return (
     <button onClick={handleCopy} className="card-glass p-5 hov-lift text-left group w-full">
       <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-3.5 bg-gold-500/12 text-gold-300 group-hover:bg-gold-500/20 transition-colors">
         <Icon name="copy" className="w-5 h-5"/>
       </div>
-      <div className="font-display text-base font-semibold text-ink mb-1.5">Salin Starter Pack</div>
-      <p className="text-xs text-ink-muted leading-relaxed">Kenalkan dirimu ke AI di awal sesi. Jawaban jadi lebih tepat sasaran.</p>
+      <div className="font-display text-base font-semibold text-ink mb-1.5">{t("Salin Starter Pack")}</div>
+      <p className="text-xs text-ink-muted leading-relaxed">{t("Kenalkan dirimu ke AI di awal sesi. Jawaban jadi lebih tepat sasaran.")}</p>
     </button>
   );
 };

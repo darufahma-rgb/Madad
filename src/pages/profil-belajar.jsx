@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { t, uiLang } from '../i18n.js';
 /* Talqeeh — Profil Belajar: 16 pernyataan → radar 8 dimensi → penyesuaian AI, prompt, & saran harian.
    Kuesioner isian diri, bukan tes psikologi. Hasil disimpan di profile.cognitive. */
 
@@ -10,6 +11,7 @@ const ANALYZE_STEPS = [
   { dim: 'praktik', text: 'Menyesuaikan AI Partner & prompt untukmu…' },
 ];
 
+const DATE_LOCALE = { id: 'id-ID', ms: 'ms-MY', en: 'en-GB' }[uiLang()] || 'id-ID';
 const queryParam = (key) => new URLSearchParams(window.location.hash.split('?')[1] || '').get(key);
 
 const LevelPill = ({ value, dim }) => {
@@ -22,7 +24,7 @@ const LevelPill = ({ value, dim }) => {
     : bad ? 'text-amber-300 border-amber-500/30 bg-amber-500/10'
     : 'text-ink-muted border-white/10 bg-white/5';
   const label = dim === 'praktik' ? (value >= 65 ? 'condong praktik' : value <= 35 ? 'condong teori' : 'seimbang') : level;
-  return <span className={`text-[10px] px-2 py-0.5 rounded-full border ${tone}`}>{label}</span>;
+  return <span className={`text-[10px] px-2 py-0.5 rounded-full border ${tone}`}>{t('level|' + label)}</span>;
 };
 
 const ProfilBelajarPage = () => {
@@ -84,11 +86,10 @@ const ProfilBelajarPage = () => {
   if (stage === 'intro') {
     return (
       <div className="page-enter container-x py-10 md:py-16 max-w-2xl text-center">
-        <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-3">Profil Belajar</div>
-        <h1 className="font-display text-3xl md:text-5xl font-semibold text-ink leading-tight mb-4">Kenali cara belajarmu</h1>
+        <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-3">{t("Profil Belajar")}</div>
+        <h1 className="font-display text-3xl md:text-5xl font-semibold text-ink leading-tight mb-4">{t("Kenali cara belajarmu")}</h1>
         <p className="text-ink-muted leading-relaxed mb-6">
-          16 pernyataan singkat (±3 menit) tentang kebiasaan belajarmu. Hasilnya dipakai untuk menyesuaikan
-          ringkasan & tutor AI Partner, prompt Library, dan saran belajar harianmu.
+          {t("16 pernyataan singkat (±3 menit) tentang kebiasaan belajarmu. Hasilnya dipakai untuk menyesuaikan ringkasan & tutor AI Partner, prompt Library, dan saran belajar harianmu.")}
         </p>
         <div className="card-glass p-5 text-left mb-6">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
@@ -97,15 +98,14 @@ const ProfilBelajarPage = () => {
             ))}
           </div>
           <p className="text-[11px] text-ink-soft leading-relaxed">
-            Ini kuesioner isian diri, bukan tes psikologi atau diagnosis. Tidak ada jawaban benar atau salah —
-            jawab sesuai kebiasaanmu sehari-hari. Bisa diulang kapan saja.
+            {t("Ini kuesioner isian diri, bukan tes psikologi atau diagnosis. Tidak ada jawaban benar atau salah — jawab sesuai kebiasaanmu sehari-hari. Bisa diulang kapan saja.")}
           </p>
         </div>
         <button onClick={() => setStage('quiz')} className="btn btn-primary text-base px-7 py-3.5">
-          Mulai <Icon name="arrowRight" className="w-4 h-4"/>
+          {t("Mulai")} <Icon name="arrowRight" className="w-4 h-4"/>
         </button>
         <div className="mt-4">
-          <button onClick={finishLater} className="text-sm text-ink-soft hover:text-ink">Lewati dulu</button>
+          <button onClick={finishLater} className="text-sm text-ink-soft hover:text-ink">{t("Lewati dulu")}</button>
         </div>
       </div>
     );
@@ -118,14 +118,14 @@ const ProfilBelajarPage = () => {
     return (
       <div className="page-enter container-x py-8 md:py-14 max-w-2xl">
         <div className="flex items-center justify-between text-xs mb-2">
-          <span className="text-gold-400 uppercase tracking-wider">Pernyataan {idx + 1} dari {COGNITIVE_ITEMS.length}</span>
-          <button onClick={finishLater} className="text-ink-soft hover:text-ink">Lewati</button>
+          <span className="text-gold-400 uppercase tracking-wider">{t("Pernyataan {n} dari {total}", { n: idx + 1, total: COGNITIVE_ITEMS.length })}</span>
+          <button onClick={finishLater} className="text-ink-soft hover:text-ink">{t("Lewati")}</button>
         </div>
         <div className="h-1.5 bg-white/5 rounded-full overflow-hidden mb-10">
           <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-gold-400 transition-all duration-300" style={{ width: `${pct}%` }}/>
         </div>
         <div key={item.id} className="page-enter">
-          <div className="text-xs text-ink-soft mb-3">Seberapa sesuai dengan dirimu?</div>
+          <div className="text-xs text-ink-soft mb-3">{t("Seberapa sesuai dengan dirimu?")}</div>
           <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink leading-snug mb-8">"{item.text}"</h2>
           <div className="space-y-2.5">
             {LIKERT.map(o => {
@@ -146,7 +146,7 @@ const ProfilBelajarPage = () => {
         </div>
         {idx > 0 && (
           <button onClick={() => setIdx(idx - 1)} className="btn btn-ghost text-sm mt-8">
-            <Icon name="chevronLeft" className="w-4 h-4"/> Sebelumnya
+            <Icon name="chevronLeft" className="w-4 h-4"/> {t("Sebelumnya")}
           </button>
         )}
       </div>
@@ -158,11 +158,11 @@ const ProfilBelajarPage = () => {
     const step = ANALYZE_STEPS[stepText];
     return (
       <div className="page-enter container-x py-10 md:py-16 max-w-xl text-center">
-        <h1 className="font-display text-2xl md:text-3xl font-semibold text-ink mb-6">Menyusun profil belajarmu…</h1>
+        <h1 className="font-display text-2xl md:text-3xl font-semibold text-ink mb-6">{t("Menyusun profil belajarmu…")}</h1>
         <div className="flex justify-center mb-6">
           <RadarChart dims={COGNITIVE_DIMS} values={scores} progress={progress} highlight={step.dim} color="#3ecf8e"/>
         </div>
-        <div className="text-emerald-300 font-medium mb-4 min-h-[24px]">{step.text}</div>
+        <div className="text-emerald-300 font-medium mb-4 min-h-[24px]">{t(step.text)}</div>
         <div className="h-2 bg-white/6 rounded-full overflow-hidden max-w-sm mx-auto">
           <div className="h-full bg-emerald-400 rounded-full" style={{ width: `${Math.round(progress * 100)}%` }}/>
         </div>
@@ -179,9 +179,9 @@ const ProfilBelajarPage = () => {
   // Daftar centang: hanya penyesuaian yang benar-benar dilakukan Talqeeh untuk profil ini.
   const checklist = [
     ...insights.adaptations.slice(0, 2),
-    advice && `Ritme ${advice.count} × ${advice.minutes} menit per hari, istirahat ${advice.rest} menit`,
-    advice && `${advice.cards} flashcard per hari dengan pengulangan berjarak`,
-    'Prompt Library otomatis menyertakan cara belajarmu',
+    advice && t('Ritme {count} × {minutes} menit per hari, istirahat {rest} menit', advice),
+    advice && t('{cards} flashcard per hari dengan pengulangan berjarak', advice),
+    t('Prompt Library otomatis menyertakan cara belajarmu'),
   ].filter(Boolean).slice(0, 5);
   const answeredCount = COGNITIVE_ITEMS.length +
     ['level', 'faculty', 'arabicLevel', 'studyGoal', 'examWindow'].filter(k => profile?.[k]).length +
@@ -189,11 +189,11 @@ const ProfilBelajarPage = () => {
 
   // Tawaran lanjutan sesuai status: akun gratis → Library, member Library → AI Partner, pelanggan → tanpa tawaran.
   const offer = isFree
-    ? { price: LIBRARY_PRICE, per: 'sekali bayar', cta: 'Buka semua dengan Library', later: 'Nanti aja, pakai gratisan dulu',
+    ? { price: LIBRARY_PRICE, per: t('sekali bayar'), cta: t('Buka semua dengan Library'), later: t('Nanti aja, pakai gratisan dulu'),
         onClick: () => navigate('/gabung?plan=library') }
     : aiStatus.loading || aiStatus.tier === 'pro' ? null
-    : { price: formatRupiah(AI_RENEW_PRICE_IDR), per: '/30 hari', cta: 'Mulai AI Partner', later: 'Nanti saja',
-        note: 'Ringkasan, flashcard, kuis, dan tutor dari materimu — disesuaikan dengan profil ini.',
+    : { price: formatRupiah(AI_RENEW_PRICE_IDR), per: t('/30 hari'), cta: t('Mulai AI Partner'), later: t('Nanti saja'),
+        note: t('Ringkasan, flashcard, kuis, dan tutor dari materimu — disesuaikan dengan profil ini.'),
         onClick: () => window.dispatchEvent(new CustomEvent('talqeeh:open-join', { detail: { plan: 'library_ai' } })) };
 
   return (
@@ -204,13 +204,13 @@ const ProfilBelajarPage = () => {
           <div className="flex justify-center"><RadarChart dims={COGNITIVE_DIMS} values={scores} size={380}/></div>
           <div>
             <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm font-semibold text-emerald-300 bg-emerald-500/12 border border-emerald-500/25 mb-4">
-              <Icon name="sparkles" className="w-4 h-4"/> Profil selesai
+              <Icon name="sparkles" className="w-4 h-4"/> {t("Profil selesai")}
             </span>
             <h1 className="font-display text-3xl md:text-4xl font-semibold text-ink leading-tight mb-3">
-              Teman belajarmu sudah disesuaikan!
+              {t("Teman belajarmu sudah disesuaikan!")}
             </h1>
             <p className="text-ink-muted leading-relaxed mb-5">
-              Berdasarkan {answeredCount} jawabanmu, Talqeeh menyiapkan cara belajar yang pas untukmu:
+              {t("Berdasarkan {n} jawabanmu, Talqeeh menyiapkan cara belajar yang pas untukmu:", { n: answeredCount })}
             </p>
             <ul className="space-y-2.5 mb-6">
               {checklist.map(item => (
@@ -239,7 +239,7 @@ const ProfilBelajarPage = () => {
               </>
             ) : (
               <button onClick={nextStep} className="btn btn-primary w-full text-base py-4 font-semibold">
-                Mulai belajar <Icon name="arrowRight" className="w-4 h-4"/>
+                {t("Mulai belajar")} <Icon name="arrowRight" className="w-4 h-4"/>
               </button>
             )}
           </div>
@@ -249,8 +249,8 @@ const ProfilBelajarPage = () => {
       {/* Rincian */}
       <div className="flex items-end justify-between gap-3 mb-4 flex-wrap">
         <div>
-          <div className="text-xs uppercase tracking-[0.2em] text-gold-400">Rincian profilmu</div>
-          {takenAt && <p className="text-[11px] text-ink-soft mt-1">Diisi {new Date(takenAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>}
+          <div className="text-xs uppercase tracking-[0.2em] text-gold-400">{t("Rincian profilmu")}</div>
+          {takenAt && <p className="text-[11px] text-ink-soft mt-1">{t("Diisi {date}", { date: new Date(takenAt).toLocaleDateString(DATE_LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }) })}</p>}
         </div>
       </div>
       <div className="mb-5">
@@ -271,42 +271,42 @@ const ProfilBelajarPage = () => {
 
       <div className="grid md:grid-cols-3 gap-4 mb-5">
         <div className="card-glass p-5">
-          <div className="text-xs uppercase tracking-wider text-emerald-300 mb-3">Kekuatanmu</div>
+          <div className="text-xs uppercase tracking-wider text-emerald-300 mb-3">{t("Kekuatanmu")}</div>
           <ul className="space-y-2 text-sm text-ink">{insights.strengths.map(s => <li key={s}>✓ {s}</li>)}</ul>
         </div>
         <div className="card-glass p-5">
-          <div className="text-xs uppercase tracking-wider text-amber-300 mb-3">Yang perlu dibantu</div>
+          <div className="text-xs uppercase tracking-wider text-amber-300 mb-3">{t("Yang perlu dibantu")}</div>
           {insights.challenges.length
             ? <ul className="space-y-2 text-sm text-ink">{insights.challenges.map(s => <li key={s}>• {s}</li>)}</ul>
-            : <p className="text-sm text-ink-muted">Tidak ada yang menonjol. Pertahankan ritmemu.</p>}
+            : <p className="text-sm text-ink-muted">{t("Tidak ada yang menonjol. Pertahankan ritmemu.")}</p>}
         </div>
         <div className="card-glass p-5" style={{ border: '1px solid rgba(62,207,142,0.25)' }}>
-          <div className="text-xs uppercase tracking-wider text-gold-400 mb-3">Talqeeh menyesuaikan diri</div>
+          <div className="text-xs uppercase tracking-wider text-gold-400 mb-3">{t("Talqeeh menyesuaikan diri")}</div>
           <ul className="space-y-2 text-sm text-ink">{insights.adaptations.map(s => <li key={s}>→ {s}</li>)}</ul>
         </div>
       </div>
 
       {advice && (
         <div className="card-glass p-5 mb-8">
-          <div className="text-xs uppercase tracking-wider text-gold-400 mb-3">Saran ritme belajarmu</div>
+          <div className="text-xs uppercase tracking-wider text-gold-400 mb-3">{t("Saran ritme belajarmu")}</div>
           <div className="grid grid-cols-3 gap-2 md:gap-3 mb-3">
-            <div className="rounded-xl bg-white/4 p-3"><div className="font-display text-base md:text-xl text-ink">{advice.minutes} menit</div><div className="text-[11px] text-ink-soft">per sesi · {advice.count} sesi/hari</div></div>
-            <div className="rounded-xl bg-white/4 p-3"><div className="font-display text-base md:text-xl text-ink">{advice.rest} menit</div><div className="text-[11px] text-ink-soft">istirahat antar sesi</div></div>
-            <div className="rounded-xl bg-white/4 p-3"><div className="font-display text-base md:text-xl text-ink">{advice.cards} kartu</div><div className="text-[11px] text-ink-soft">flashcard per hari</div></div>
+            <div className="rounded-xl bg-white/4 p-3"><div className="font-display text-base md:text-xl text-ink">{t("{n} menit", { n: advice.minutes })}</div><div className="text-[11px] text-ink-soft">{t("per sesi · {n} sesi/hari", { n: advice.count })}</div></div>
+            <div className="rounded-xl bg-white/4 p-3"><div className="font-display text-base md:text-xl text-ink">{t("{n} menit", { n: advice.rest })}</div><div className="text-[11px] text-ink-soft">{t("istirahat antar sesi")}</div></div>
+            <div className="rounded-xl bg-white/4 p-3"><div className="font-display text-base md:text-xl text-ink">{t("{n} kartu", { n: advice.cards })}</div><div className="text-[11px] text-ink-soft">{t("flashcard per hari")}</div></div>
           </div>
-          <ul className="space-y-1.5 text-sm text-ink-muted">{advice.tips.map(t => <li key={t}>• {t}</li>)}</ul>
+          <ul className="space-y-1.5 text-sm text-ink-muted">{advice.tips.map(tip => <li key={tip}>• {tip}</li>)}</ul>
         </div>
       )}
 
       <p className="text-[11px] text-ink-soft text-center mb-6">
-        Profil ini berasal dari jawabanmu sendiri dan bisa berubah seiring waktu — ulangi tesnya kapan saja.
+        {t("Profil ini berasal dari jawabanmu sendiri dan bisa berubah seiring waktu — ulangi tesnya kapan saja.")}
       </p>
       <div className="flex gap-2 justify-center flex-wrap">
         <button onClick={nextStep} className="btn btn-ghost text-sm px-6 py-3">
-          {fromOnboarding ? 'Lanjut ke Talqeeh' : 'Ke Beranda'} <Icon name="arrowRight" className="w-4 h-4"/>
+          {fromOnboarding ? t('Lanjut ke Talqeeh') : t('Ke Beranda')} <Icon name="arrowRight" className="w-4 h-4"/>
         </button>
         <button onClick={restart} className="btn btn-ghost text-sm px-5 py-3">
-          <Icon name="refresh" className="w-4 h-4"/> Ulangi tes
+          <Icon name="refresh" className="w-4 h-4"/> {t("Ulangi tes")}
         </button>
       </div>
     </div>

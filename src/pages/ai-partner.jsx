@@ -1,6 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ImtihanTools } from '../components/feature-guide.jsx';
 import { forgetPdfContinuation, getPdfContinuation, nextPdfRange } from '../pdf-continuation.js';
+import { t, uiLang } from '../i18n.js';
+
+// Tanggal pendek ("17 Des") mengikuti bahasa tampilan.
+const dateLocale = () => ({ ms: 'ms-MY', en: 'en-GB' }[uiLang()] || 'id-ID');
 /* Talqeeh — AI Partner Belajar Muqarrar: daftar materi & halaman belajar per materi.
    Helper di ai-partner-shared.jsx, wizard di ai-partner-create.jsx, tab di ai-partner-study.jsx. */
 
@@ -11,15 +15,15 @@ const TrialBanner = ({ trial }) => (
     </span>
     <div className="flex-1 min-w-[220px]">
       <div className="text-sm text-ink font-medium">
-        {trial?.used ? 'Jatah coba gratismu sudah dipakai' : 'Kamu sedang mencoba AI Partner gratis'}
+        {trial?.used ? t('Jatah coba gratismu sudah dipakai') : t('Kamu sedang mencoba AI Partner gratis')}
       </div>
       <div className="text-xs text-ink-muted leading-relaxed">
         {trial?.used
-          ? 'Materi coba gratismu tetap bisa dibuka. Berlangganan untuk menambah materi dan membuka semua fitur.'
-          : '1 materi (teks, dokumen, atau foto) dengan ringkasan, flashcard, kuis, dan mufradat. Audio/video, peta konsep, i\'rab, tahriri, dan tutor khusus pelanggan.'}
+          ? t('Materi coba gratismu tetap bisa dibuka. Berlangganan untuk menambah materi dan membuka semua fitur.')
+          : t("1 materi (teks, dokumen, atau foto) dengan ringkasan, flashcard, kuis, dan mufradat. Audio/video, peta konsep, i'rab, tahriri, dan tutor khusus pelanggan.")}
       </div>
     </div>
-    <button onClick={openAiUpgrade} className="btn btn-gold text-xs px-4 py-2">Berlangganan</button>
+    <button onClick={openAiUpgrade} className="btn btn-gold text-xs px-4 py-2">{t('Berlangganan')}</button>
   </div>
 );
 
@@ -35,7 +39,7 @@ const useMaterialDonation = (setId) => {
 const DonateMaterialButton = ({ info, onOpen }) => {
   if (!info?.available || (info.blocked && !info.submission)) return null;
   const s = info.submission?.status;
-  const label = s === 'pending' ? 'Sumbangan diperiksa' : s === 'approved' ? 'Sudah disumbangkan' : s === 'rejected' ? 'Sumbangan ditolak' : 'Sumbangkan materi';
+  const label = s === 'pending' ? t('Sumbangan diperiksa') : s === 'approved' ? t('Sudah disumbangkan') : s === 'rejected' ? t('Sumbangan ditolak') : t('Sumbangkan materi');
   return (
     <button onClick={onOpen}
       className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg transition ${s === 'approved' ? 'text-emerald-300 hover:bg-emerald-500/10' : 'text-ink-soft hover:text-ink hover:bg-white/5'}`}>
@@ -55,24 +59,24 @@ const DonateMaterialDialog = ({ set, info, onChange, onClose }) => {
     setBusy(true); setError('');
     const d = await aiCall('material-donate', { op: 'submit', set_id: set.id, source_kind: kind, consent: info.consent_version });
     setBusy(false);
-    if (!d.ok) { setError(d.error || 'Sumbangan gagal dikirim.'); return; }
+    if (!d.ok) { setError(d.error || t('Sumbangan gagal dikirim.')); return; }
     onChange({ ...info, submission: d.submission });
-    toast.push('Terima kasih, sumbanganmu masuk antrean pemeriksaan.');
+    toast.push(t('Terima kasih, sumbanganmu masuk antrean pemeriksaan.'));
     onClose();
   };
   const withdraw = async () => {
     setBusy(true); setError('');
     const d = await aiCall('material-donate', { op: 'withdraw', set_id: set.id });
     setBusy(false);
-    if (!d.ok) { setError(d.error || 'Gagal membatalkan.'); return; }
+    if (!d.ok) { setError(d.error || t('Gagal membatalkan.')); return; }
     onChange({ ...info, submission: null });
-    toast.push('Sumbangan dibatalkan.');
+    toast.push(t('Sumbangan dibatalkan.'));
     onClose();
   };
-  const status = sub?.status === 'pending' ? ['text-gold-300', 'Sumbanganmu sedang diperiksa admin', 'Materinya belum dipakai untuk pengguna lain. Kamu masih bisa membatalkannya.']
-    : sub?.status === 'approved' ? ['text-emerald-300', 'Sumbanganmu diterima', 'Terima kasih. Materi di akunmu tetap milikmu dan tetap privat. Untuk mencabut salinan yang diterima, hubungi admin Talqeeh.']
-    : sub?.status === 'rejected' ? ['text-ink', 'Sumbanganmu belum bisa diterima', sub.review_note ? `Catatan admin: ${sub.review_note}` : '']
-    : info.taken ? ['text-ink-muted', 'Materi yang sama sudah disumbangkan atau sedang diperiksa', 'Terima kasih sudah mau berbagi.']
+  const status = sub?.status === 'pending' ? ['text-gold-300', t('Sumbanganmu sedang diperiksa admin'), t('Materinya belum dipakai untuk pengguna lain. Kamu masih bisa membatalkannya.')]
+    : sub?.status === 'approved' ? ['text-emerald-300', t('Sumbanganmu diterima'), t('Terima kasih. Materi di akunmu tetap milikmu dan tetap privat. Untuk mencabut salinan yang diterima, hubungi admin Talqeeh.')]
+    : sub?.status === 'rejected' ? ['text-ink', t('Sumbanganmu belum bisa diterima'), sub.review_note ? t('Catatan admin: {note}', { note: sub.review_note }) : '']
+    : info.taken ? ['text-ink-muted', t('Materi yang sama sudah disumbangkan atau sedang diperiksa'), t('Terima kasih sudah mau berbagi.')]
     : null;
   return (
     <Modal open onClose={busy ? () => {} : onClose} size="md" closable={!busy}>
@@ -81,9 +85,9 @@ const DonateMaterialDialog = ({ set, info, onChange, onClose }) => {
           <span className="w-11 h-11 rounded-xl bg-emerald-500/12 border border-emerald-500/25 flex items-center justify-center mb-4">
             <Icon name="heart" className="w-5 h-5 text-emerald-300"/>
           </span>
-          <h3 className="font-display text-xl font-semibold text-ink mb-1">Sumbangkan materi ke Talqeeh</h3>
+          <h3 className="font-display text-xl font-semibold text-ink mb-1">{t('Sumbangkan materi ke Talqeeh')}</h3>
           <p className="text-sm text-ink-muted leading-relaxed">
-            Kalau ini kitab atau muqarrar cetak, isinya bisa membantu pelajar lain yang belajar muqarrar yang sama. Materimu tetap privat kalau tidak kamu sumbangkan.
+            {t('Kalau ini kitab atau muqarrar cetak, isinya bisa membantu pelajar lain yang belajar muqarrar yang sama. Materimu tetap privat kalau tidak kamu sumbangkan.')}
           </p>
         </div>
         {status ? (
@@ -94,34 +98,34 @@ const DonateMaterialDialog = ({ set, info, onChange, onClose }) => {
         ) : (
           <>
             <div>
-              <div className="text-xs text-ink-muted mb-2">Materi ini apa?</div>
-              <div className="grid sm:grid-cols-2 gap-2" role="radiogroup" aria-label="Jenis materi">
-                {[['kitab', 'Kitab cetak', 'Kitab terbitan, per jilid atau utuh.'], ['muqarrar', 'Muqarrar kuliah', 'Muqarrar resmi, bukan ringkasan buatan sendiri.']].map(([v, t, s]) => (
+              <div className="text-xs text-ink-muted mb-2">{t('Materi ini apa?')}</div>
+              <div className="grid sm:grid-cols-2 gap-2" role="radiogroup" aria-label={t('Jenis materi')}>
+                {[['kitab', t('Kitab cetak'), t('Kitab terbitan, per jilid atau utuh.')], ['muqarrar', t('Muqarrar kuliah'), t('Muqarrar resmi, bukan ringkasan buatan sendiri.')]].map(([v, name, s]) => (
                   <button key={v} role="radio" aria-checked={kind === v} onClick={() => setKind(v)}
                     className={`text-start rounded-xl border p-3 transition-colors ${kind === v ? 'border-emerald-400/60 bg-emerald-400/[0.07]' : 'border-white/10 hover:border-white/20'}`}>
-                    <div className="text-sm text-ink font-medium">{t}</div>
+                    <div className="text-sm text-ink font-medium">{name}</div>
                     <div className="text-xs text-ink-muted mt-0.5">{s}</div>
                   </button>
                 ))}
               </div>
             </div>
             <ul className="text-xs text-ink-muted leading-relaxed space-y-1.5 list-disc ps-4">
-              <li>Admin Talqeeh akan membaca teks materi ini untuk memeriksanya.</li>
-              <li>Kalau diterima, teks materi dan talkhisnya disalin ke Talqeeh dan bisa dipakai untuk membantu pengguna lain, misalnya talkhis bersama atau rujukan jawaban.</li>
-              <li>Salinan itu tetap ada walau materi ini kamu hapus dari akunmu. Untuk mencabutnya, hubungi admin Talqeeh.</li>
-              <li>Namamu tidak ditampilkan ke pengguna lain. File aslimu tidak dikirim, hanya teks hasil bacaannya.</li>
+              <li>{t('Admin Talqeeh akan membaca teks materi ini untuk memeriksanya.')}</li>
+              <li>{t('Kalau diterima, teks materi dan talkhisnya disalin ke Talqeeh dan bisa dipakai untuk membantu pengguna lain, misalnya talkhis bersama atau rujukan jawaban.')}</li>
+              <li>{t('Salinan itu tetap ada walau materi ini kamu hapus dari akunmu. Untuk mencabutnya, hubungi admin Talqeeh.')}</li>
+              <li>{t('Namamu tidak ditampilkan ke pengguna lain. File aslimu tidak dikirim, hanya teks hasil bacaannya.')}</li>
             </ul>
             <label className="flex items-start gap-2.5 text-sm text-ink cursor-pointer">
               <input type="checkbox" className="mt-1" checked={agreed} onChange={e => setAgreed(e.target.checked)}/>
-              <span>Saya setuju dengan hal di atas. Materi ini kitab atau muqarrar cetak, bukan catatan pribadi, tidak memuat data pribadi, dan setahu saya boleh dibagikan.</span>
+              <span>{t('Saya setuju dengan hal di atas. Materi ini kitab atau muqarrar cetak, bukan catatan pribadi, tidak memuat data pribadi, dan setahu saya boleh dibagikan.')}</span>
             </label>
           </>
         )}
         {error && <p className="text-sm text-rose-400">{error}</p>}
         <div className="flex gap-2 justify-end">
-          <button className="btn btn-ghost text-sm" disabled={busy} onClick={onClose}>{status ? 'Tutup' : 'Batal'}</button>
-          {sub?.status === 'pending' && <button className="btn btn-ghost text-sm" disabled={busy} onClick={withdraw}>{busy ? 'Membatalkan…' : 'Batalkan sumbangan'}</button>}
-          {!status && <button className="btn btn-primary text-sm disabled:opacity-50" disabled={busy || !kind || !agreed} onClick={submit}>{busy ? 'Mengirim…' : 'Kirim untuk diperiksa'}</button>}
+          <button className="btn btn-ghost text-sm" disabled={busy} onClick={onClose}>{status ? t('Tutup') : t('Batal')}</button>
+          {sub?.status === 'pending' && <button className="btn btn-ghost text-sm" disabled={busy} onClick={withdraw}>{busy ? t('Membatalkan…') : t('Batalkan sumbangan')}</button>}
+          {!status && <button className="btn btn-primary text-sm disabled:opacity-50" disabled={busy || !kind || !agreed} onClick={submit}>{busy ? t('Mengirim…') : t('Kirim untuk diperiksa')}</button>}
         </div>
       </div>
     </Modal>
@@ -150,7 +154,7 @@ const DeleteSetDialog = ({ set, isTrialSet, onClose, onDeleted }) => {
     const d = await aiCall('delete', { set_id: set.id });
     setDeleting(false);
     if (d.ok) onDeleted(set);
-    else setError(d.error || 'Gagal menghapus materi. Coba lagi sebentar.');
+    else setError(d.error || t('Gagal menghapus materi. Coba lagi sebentar.'));
   };
   return (
     <Modal open onClose={deleting ? () => {} : onClose} size="md" closable={!deleting}>
@@ -158,22 +162,22 @@ const DeleteSetDialog = ({ set, isTrialSet, onClose, onDeleted }) => {
         <span className="w-11 h-11 rounded-xl bg-rose-500/12 border border-rose-500/25 flex items-center justify-center mb-4">
           <Icon name="trash" className="w-5 h-5" style={{ stroke: '#fb7185' }}/>
         </span>
-        <h3 className="font-display text-xl font-semibold text-ink mb-1">Hapus materi ini?</h3>
+        <h3 className="font-display text-xl font-semibold text-ink mb-1">{t('Hapus materi ini?')}</h3>
         <p className="text-sm text-ink-muted leading-relaxed mb-1">
-          <span className="text-ink">"{set.title}"</span> akan dihapus permanen beserta ringkasan, peta konsep, flashcard, kuis, latihan tahriri, dan percakapan tutornya.
+          <span className="text-ink">"{set.title}"</span> {t('akan dihapus permanen beserta ringkasan, peta konsep, flashcard, kuis, latihan tahriri, dan percakapan tutornya.')}
         </p>
         {isTrialSet && (
           <p className="text-xs text-amber-300/90 leading-relaxed mt-2">
-            Ini materi coba gratismu. Jatah coba gratis tidak kembali setelah materi dihapus.
+            {t('Ini materi coba gratismu. Jatah coba gratis tidak kembali setelah materi dihapus.')}
           </p>
         )}
         {error && <div className="text-sm text-rose-400 mt-3">{error}</div>}
         <div className="flex gap-2 mt-6">
-          <button onClick={onClose} disabled={deleting} className="btn btn-ghost flex-1 text-sm justify-center">Batal</button>
+          <button onClick={onClose} disabled={deleting} className="btn btn-ghost flex-1 text-sm justify-center">{t('Batal')}</button>
           <button onClick={handleDelete} disabled={deleting}
             className="btn flex-1 text-sm justify-center font-semibold text-white"
             style={{ background: deleting ? 'rgba(244,63,94,0.5)' : '#e11d48' }}>
-            {deleting ? 'Menghapus…' : 'Ya, hapus'}
+            {deleting ? t('Menghapus…') : t('Ya, hapus')}
           </button>
         </div>
       </div>
@@ -192,20 +196,20 @@ const SetCard = ({ s, isTrialSet, onDelete }) => {
           <Icon name={meta.icon} className="w-4 h-4 text-emerald-300"/>
         </span>
         <div className="flex items-center gap-1 md:gap-2">
-          <button onClick={e => { e.stopPropagation(); onDelete(s); }} title="Hapus materi" aria-label={`Hapus materi ${s.title}`}
+          <button onClick={e => { e.stopPropagation(); onDelete(s); }} title={t('Hapus materi')} aria-label={t('Hapus materi {title}', { title: s.title })}
             className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-soft hover:text-rose-400 hover:bg-rose-500/10 transition md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100">
             <Icon name="trash" className="w-4 h-4" style={{ stroke: 'currentColor' }}/>
           </button>
           <ProgressRing percent={studyPercent(s)} size={40}/>
         </div>
       </div>
-      <div className="text-[10px] md:text-[11px] uppercase tracking-wider text-gold-400 mb-1 truncate">{maddahName(s.maddah_id) || 'Materi umum'}</div>
+      <div className="text-[10px] md:text-[11px] uppercase tracking-wider text-gold-400 mb-1 truncate">{maddahName(s.maddah_id) || t('Materi umum')}</div>
       <div className="font-display text-sm md:text-lg font-semibold text-ink leading-snug mb-3 line-clamp-2 break-words">{s.title}</div>
       <div className="mt-auto flex items-center gap-1.5 flex-wrap">
-        <Pill>{meta.label}</Pill>
-        {s.cards_due > 0 && <Pill tone="emerald">{s.cards_due} kartu<span className="hidden md:inline">&nbsp;perlu diulang</span></Pill>}
-        {isTrialSet && <Pill tone="gold">Coba gratis</Pill>}
-        <span className="hidden md:inline text-[11px] text-ink-soft ml-auto">{new Date(s.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</span>
+        <Pill>{t(meta.label)}</Pill>
+        {s.cards_due > 0 && <Pill tone="emerald">{t('{n} kartu', { n: s.cards_due })}<span className="hidden md:inline">&nbsp;{t('perlu diulang')}</span></Pill>}
+        {isTrialSet && <Pill tone="gold">{t('Coba gratis')}</Pill>}
+        <span className="hidden md:inline text-[11px] text-ink-soft ml-auto">{new Date(s.created_at).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })}</span>
       </div>
     </div>
   );
@@ -214,14 +218,14 @@ const SetCard = ({ s, isTrialSet, onDelete }) => {
 const HowItWorksStrip = () => (
   <div className="grid grid-cols-3 gap-2.5 md:gap-3 mb-8">
     {[
-      ['1', 'Unggah materi', 'PDF, Word, slide, foto diktat, atau rekaman kuliah.'],
-      ['2', 'AI menyiapkan', 'Ringkasan, peta konsep, mufradat, flashcard, dan soal.'],
-      ['3', 'Belajar & uji diri', 'Pahami → hafalkan → uji → tanya duktur AI.'],
-    ].map(([n, t, d]) => (
+      ['1', t('Unggah materi'), t('PDF, Word, slide, foto diktat, atau rekaman kuliah.')],
+      ['2', t('AI menyiapkan'), t('Ringkasan, peta konsep, mufradat, flashcard, dan soal.')],
+      ['3', t('Belajar & uji diri'), t('Pahami → hafalkan → uji → tanya duktur AI.')],
+    ].map(([n, name, d]) => (
       <div key={n} className="flex flex-col md:flex-row gap-2 md:gap-3 items-start">
         <span className="w-7 h-7 md:w-8 md:h-8 rounded-full bg-emerald-500 text-black text-sm font-semibold flex items-center justify-center flex-shrink-0">{n}</span>
         <div>
-          <div className="text-[13px] md:text-sm text-ink font-medium leading-tight">{t}</div>
+          <div className="text-[13px] md:text-sm text-ink font-medium leading-tight">{name}</div>
           <div className="text-[11px] md:text-xs text-ink-muted leading-relaxed mt-0.5">{d}</div>
         </div>
       </div>
@@ -238,17 +242,18 @@ const NewSetArenaCard = ({ title, count = 1, onArena, onDismiss }) => (
         <img src="/assets/boss-syaikh-kabir-voxel.png" alt="" className="w-full h-full object-contain"/>
       </div>
       <div className="flex-1 min-w-[220px]">
-        <div className="text-[11px] uppercase tracking-wider text-gold-400 mb-1">{count > 1 ? `${count} materi siap` : 'Materi siap'}</div>
-        <div className="font-display text-xl text-ink leading-snug">Langsung uji kemampuanmu di Arena Imtihan?</div>
+        <div className="text-[11px] uppercase tracking-wider text-gold-400 mb-1">{count > 1 ? t('{n} materi siap', { n: count }) : t('Materi siap')}</div>
+        <div className="font-display text-xl text-ink leading-snug">{t('Langsung uji kemampuanmu di Arena Imtihan?')}</div>
         <p className="text-sm text-ink-muted mt-1 leading-relaxed">
-          AI menyusun soal imtihan berbahasa Arab {count > 1 ? 'dari bab pertama' : <>dari <span className="text-ink">{title}</span></>} — 4 tingkat ujian, makin sulit
-          sampai ujian akhir, lengkap dengan pembahasan tiap jawaban yang salah.
+          {count > 1
+            ? t('AI menyusun soal imtihan berbahasa Arab dari bab pertama — 4 tingkat ujian, makin sulit sampai ujian akhir, lengkap dengan pembahasan tiap jawaban yang salah.')
+            : t('AI menyusun soal imtihan berbahasa Arab dari {title} — 4 tingkat ujian, makin sulit sampai ujian akhir, lengkap dengan pembahasan tiap jawaban yang salah.', { title })}
         </p>
         <div className="flex gap-2 flex-wrap mt-3">
           <button onClick={onArena} className="btn btn-gold text-sm px-5 py-2.5 flex items-center gap-2">
-            <Icon name="gamepad" className="w-4 h-4"/> Uji di Arena Imtihan
+            <Icon name="gamepad" className="w-4 h-4"/> {t('Uji di Arena Imtihan')}
           </button>
-          <button onClick={onDismiss} className="btn btn-ghost text-sm px-4 py-2.5">{count > 1 ? 'Nanti saja' : 'Baca ringkasan dulu'}</button>
+          <button onClick={onDismiss} className="btn btn-ghost text-sm px-4 py-2.5">{count > 1 ? t('Nanti saja') : t('Baca ringkasan dulu')}</button>
         </div>
       </div>
     </div>
@@ -268,11 +273,11 @@ const AiPartnerList = ({ status, creating, setCreating }) => {
   const handleDeleted = (set) => {
     setToDelete(null);
     setSets(prev => (prev || []).filter(s => s.id !== set.id));
-    toast.push('Materi dihapus.');
+    toast.push(t('Materi dihapus.'));
   };
 
   useEffect(() => {
-    aiCall('list').then(d => d.ok ? setSets(d.data) : setError(d.error || 'Gagal memuat materi'));
+    aiCall('list').then(d => d.ok ? setSets(d.data) : setError(d.error || t('Gagal memuat materi')));
   }, []);
 
   const empty = sets?.length === 0;
@@ -289,38 +294,38 @@ const AiPartnerList = ({ status, creating, setCreating }) => {
             <Icon name="upload" className="w-5 h-5 text-gold-300"/>
           </span>
           <div className="flex-1 min-w-0">
-            <div className="text-sm font-medium text-ink">Belajar dari materimu sendiri</div>
-            <div className="text-xs text-ink-muted leading-relaxed mt-0.5">Unggah diktat, slide, foto kitab, atau rekaman kuliah — dapat ringkasan, peta konsep, flashcard, kuis, dan tutor yang menjawab dari materimu.</div>
+            <div className="text-sm font-medium text-ink">{t('Belajar dari materimu sendiri')}</div>
+            <div className="text-xs text-ink-muted leading-relaxed mt-0.5">{t('Unggah diktat, slide, foto kitab, atau rekaman kuliah — dapat ringkasan, peta konsep, flashcard, kuis, dan tutor yang menjawab dari materimu.')}</div>
           </div>
           <button onClick={() => trialUsed ? openAiUpgrade('materi') : setCreating(true)} className="btn btn-primary text-sm px-5 py-2.5 flex-shrink-0">
-            <Icon name="upload" className="w-4 h-4"/> Unggah materi
+            <Icon name="upload" className="w-4 h-4"/> {t('Unggah materi')}
           </button>
         </div>
       )}
 
       {creating && (
         trialUsed
-          ? <div className="mb-8"><UpgradeCard title="Tambah materi baru" message="Jatah coba gratis (1 materi) sudah terpakai. Berlangganan AI Partner untuk menambah materi tanpa batas, termasuk rekaman audio & video."/></div>
+          ? <div className="mb-8"><UpgradeCard title={t('Tambah materi baru')} message={t('Jatah coba gratis (1 materi) sudah terpakai. Berlangganan AI Partner untuk menambah materi tanpa batas, termasuk rekaman audio & video.')}/></div>
           : <>
               {empty && <HowItWorksStrip/>}
               <CreateWizard tier={status.tier} onCancel={() => setCreating(false)}
-                onCreated={(ids) => { setCreating(false); if (Array.isArray(ids) && ids.length) setJustCreated(ids); aiCall('list').then(d => d.ok ? setSets(d.data) : setError(d.error || 'Gagal memuat materi')); }}/>
+                onCreated={(ids) => { setCreating(false); if (Array.isArray(ids) && ids.length) setJustCreated(ids); aiCall('list').then(d => d.ok ? setSets(d.data) : setError(d.error || t('Gagal memuat materi'))); }}/>
             </>
       )}
 
       {sets?.length > 0 && !creating && (
         <div className="flex items-center justify-between mb-4 gap-3">
-          <h2 className="font-display text-xl font-semibold text-ink">Materimu</h2>
+          <h2 className="font-display text-xl font-semibold text-ink">{t('Materimu')}</h2>
           <div className="flex gap-2 flex-wrap justify-end">
             {sets.length >= 2 && (
               // Interleaving: soal dari 3 materi terakhir diacak dalam satu Arena Imtihan.
               <button onClick={() => window.launchMixedArena?.([...sets].sort((a, b) => Date.parse(b.updated_at || b.created_at) - Date.parse(a.updated_at || a.created_at)).slice(0, 3))}
-                className="btn btn-ghost text-sm px-4 py-2.5" title="Soal dari 3 materi terakhir diacak dalam satu ujian">
-                <Icon name="gamepad" className="w-4 h-4"/> Arena campuran
+                className="btn btn-ghost text-sm px-4 py-2.5" title={t('Soal dari 3 materi terakhir diacak dalam satu ujian')}>
+                <Icon name="gamepad" className="w-4 h-4"/> {t('Arena campuran')}
               </button>
             )}
             <button onClick={() => trialUsed ? openAiUpgrade('materi') : setCreating(true)} className="btn btn-primary text-sm px-5 py-2.5">
-              <Icon name="upload" className="w-4 h-4"/> Tambah materi
+              <Icon name="upload" className="w-4 h-4"/> {t('Tambah materi')}
             </button>
           </div>
         </div>
@@ -328,9 +333,9 @@ const AiPartnerList = ({ status, creating, setCreating }) => {
 
       {sets?.length > 0 && !creating && (
         <div className="grid grid-cols-3 gap-3 mb-5">
-          <StatTile icon="book" value={sets.length} label="Materi"/>
-          <StatTile icon="layers" value={totalDue} label="Kartu perlu diulang"/>
-          <StatTile icon="target" value={quizzed} label="Kuis dikerjakan"/>
+          <StatTile icon="book" value={sets.length} label={t('Materi')}/>
+          <StatTile icon="layers" value={totalDue} label={t('Kartu perlu diulang')}/>
+          <StatTile icon="target" value={quizzed} label={t('Kuis dikerjakan')}/>
         </div>
       )}
 
@@ -366,10 +371,10 @@ const PersonalizationChip = () => {
     <div className="mt-4 inline-flex items-center gap-2 flex-wrap px-3 py-2 rounded-xl bg-emerald-500/8 border border-emerald-500/20 text-xs">
       <Icon name="sparkles" className="w-3.5 h-3.5 text-emerald-300"/>
       {summary
-        ? <span className="text-ink-muted">Disesuaikan untukmu: <span className="text-ink">{summary}</span></span>
-        : <span className="text-ink-muted">Hasil AI bisa disesuaikan dengan gaya belajarmu.</span>}
+        ? <span className="text-ink-muted">{t('Disesuaikan untukmu:')} <span className="text-ink">{summary}</span></span>
+        : <span className="text-ink-muted">{t('Hasil AI bisa disesuaikan dengan gaya belajarmu.')}</span>}
       <button onClick={() => navigate('/onboarding?edit=1')} className="text-emerald-300 hover:text-emerald-200 underline underline-offset-2">
-        {incomplete ? 'Lengkapi profil' : 'Ubah'}
+        {incomplete ? t('Lengkapi profil') : t('Ubah')}
       </button>
     </div>
   );
@@ -379,7 +384,7 @@ const GateLoading = () => (
   <div className="container-x pb-24"><div className="card-glass p-6 max-w-xl"><Skeleton lines={3}/></div></div>
 );
 
-const BackToHome = ({ to = '/dashboard', label = 'Beranda' }) => (
+const BackToHome = ({ to = '/dashboard', label = t('Beranda') }) => (
   <div className="container-x pt-4 md:pt-8">
     <button onClick={() => navigate(to)} className="text-sm text-ink-soft hover:text-ink inline-flex items-center gap-1.5" style={{ minHeight: 40 }}>
       <Icon name="chevronLeft" className="w-4 h-4"/> {label}
@@ -391,21 +396,22 @@ const BackToHome = ({ to = '/dashboard', label = 'Beranda' }) => (
 
 const greetingNow = () => {
   const h = new Date().getHours();
-  if (h < 4)  return 'Selamat malam';
-  if (h < 11) return 'Selamat pagi';
-  if (h < 15) return 'Selamat siang';
-  if (h < 18) return 'Selamat sore';
-  return 'Selamat malam';
+  if (h < 4)  return t('Selamat malam');
+  if (h < 11) return t('Selamat pagi');
+  if (h < 15) return t('Selamat siang');
+  if (h < 18) return t('Selamat sore');
+  return t('Selamat malam');
 };
 
 // Chip mengisi kotak tanya (tidak langsung terkirim) supaya pengguna bisa melengkapi [bagian] dulu.
+// Teksnya draf pesan pengguna yang tampil di kotak tanya (bisa diedit), jadi ikut bahasa tampilan.
 const STARTERS = [
-  { icon: 'lightbulb', label: 'Jelaskan konsep', text: 'Jelaskan konsep [tulis topik] dengan bahasa sederhana, lengkap dengan contoh dan istilah Arabnya.' },
-  { icon: 'target',    label: 'Latihan soal',    text: 'Buat 5 soal latihan gaya imtihan Azhar tentang [tulis topik]. Jangan beri jawaban dulu — tunggu aku jawab, lalu koreksi.' },
-  { icon: 'type',      label: "I'rab kalimat",   text: "I'rab-kan kalimat berikut kata per kata, lalu terjemahkan:\n[tempel kalimat Arab]" },
-  { icon: 'network',   label: 'Buat mindmap',    text: "Buatkan mindmap bab [tulis topik]: ta'rif, pembagian, syarat/rukun, hukum, dan khilafnya, lengkap dengan istilah Arabnya." },
-  { icon: 'scale',     label: 'Bandingkan madzhab', text: 'Bandingkan pendapat 4 madzhab tentang [tulis masalah], sertakan dalil singkat tiap pendapat.' },
-  { icon: 'list',      label: "Rencana muraja'ah", text: "Buatkan rencana muraja'ah 7 hari untuk maddah [nama maddah] menjelang imtihan." },
+  { icon: 'lightbulb', key: 'konsep', label: t('Jelaskan konsep'), text: t('Jelaskan konsep [tulis topik] dengan bahasa sederhana, lengkap dengan contoh dan istilah Arabnya.') },
+  { icon: 'target',    key: 'latihan', label: t('Latihan soal'),    text: t('Buat 5 soal latihan gaya imtihan Azhar tentang [tulis topik]. Jangan beri jawaban dulu — tunggu aku jawab, lalu koreksi.') },
+  { icon: 'type',      key: 'irab', label: t("I'rab kalimat"),   text: t("I'rab-kan kalimat berikut kata per kata, lalu terjemahkan:\n[tempel kalimat Arab]") },
+  { icon: 'network',   key: 'mindmap', label: t('Buat mindmap'),    text: t("Buatkan mindmap bab [tulis topik]: ta'rif, pembagian, syarat/rukun, hukum, dan khilafnya, lengkap dengan istilah Arabnya.") },
+  { icon: 'scale',     key: 'madzhab', label: t('Bandingkan madzhab'), text: t('Bandingkan pendapat 4 madzhab tentang [tulis masalah], sertakan dalil singkat tiap pendapat.') },
+  { icon: 'list',      key: 'murajaah', label: t("Rencana muraja'ah"), text: t("Buatkan rencana muraja'ah 7 hari untuk maddah [nama maddah] menjelang imtihan.") },
 ];
 
 const Composer = ({ tier, trial, onUpload }) => {
@@ -426,7 +432,7 @@ const Composer = ({ tier, trial, onUpload }) => {
     const msg = text.trim();
     if (!msg) return;
     // Coba gratis: satu percakapan; kalau jatahnya habis, tawarkan berlangganan.
-    if (tier !== 'pro' && !(trial?.prompt_left > 0)) { toast.push('Percakapan gratismu sudah terpakai.'); openAiUpgrade('prompt'); return; }
+    if (tier !== 'pro' && !(trial?.prompt_left > 0)) { toast.push(t('Percakapan gratismu sudah terpakai.')); openAiUpgrade('prompt'); return; }
     runPromptInTalqeeh(msg, { autoSend: true, source: 'AI Partner' });
   };
 
@@ -454,27 +460,27 @@ const Composer = ({ tier, trial, onUpload }) => {
         <div className="rounded-2xl border border-white/12 bg-white/[0.045] shadow-2xl shadow-black/30 focus-within:border-emerald-500/40 transition-colors">
           <textarea ref={ref} value={text} onChange={e => setText(e.target.value)} rows={2} maxLength={12000} dir="auto"
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }}
-            placeholder="Mau belajar apa hari ini? Tanya seputar ilmu keislaman & maddahmu, atau tempel prompt Talqeeh…"
+            placeholder={t('Mau belajar apa hari ini? Tanya seputar ilmu keislaman & maddahmu, atau tempel prompt Talqeeh…')}
             className="w-full bg-transparent resize-none outline-none focus-visible:outline-none px-4 md:px-5 pt-4 text-ink placeholder-ink-soft leading-relaxed"
             style={{ fontSize: 16, minHeight: 64 }}/>
           <div className="flex items-center gap-2 px-2.5 md:px-3 pb-2.5 md:pb-3">
-            <button onClick={onUpload} title="Unggah materi (PDF, foto, slide, audio)"
+            <button onClick={onUpload} title={t('Unggah materi (PDF, foto, slide, audio)')}
               className="h-9 px-3 rounded-xl border border-white/10 text-ink-muted hover:text-ink hover:bg-white/5 inline-flex items-center gap-1.5 text-xs">
-              <Icon name="upload" className="w-4 h-4"/> <span className="hidden sm:inline">Unggah materi</span>
+              <Icon name="upload" className="w-4 h-4"/> <span className="hidden sm:inline">{t('Unggah materi')}</span>
             </button>
-            <button onClick={() => navigate('/ai-partner/live')} title="Live Caption: terjemah kuliah duktur secara langsung"
+            <button onClick={() => navigate('/ai-partner/live')} title={t('Live Caption: terjemah kuliah duktur secara langsung')}
               className="h-9 px-3 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] text-emerald-200 hover:bg-emerald-500/10 inline-flex items-center gap-1.5 text-xs">
               <Icon name="mic" className="w-4 h-4"/> <span className="hidden sm:inline">Live Caption</span>
             </button>
-            <button onClick={() => navigate('/ilmi-index')} title="Ilmi Index: peta pembahasan & penelusur kutipan muqarrar per halaman PDF"
+            <button onClick={() => navigate('/ilmi-index')} title={t('Ilmi Index: peta pembahasan & penelusur kutipan muqarrar per halaman PDF')}
               className="h-9 px-3 rounded-xl border border-gold-500/25 bg-gold-500/[0.06] text-gold-200 hover:bg-gold-500/10 inline-flex items-center gap-1.5 text-xs">
               <Icon name="list" className="w-4 h-4"/> <span className="hidden sm:inline">Ilmi Index</span>
             </button>
-            <button onClick={() => navigate('/maddah')} title="Pilih prompt dari Maddah"
+            <button onClick={() => navigate('/maddah')} title={t('Pilih prompt dari Maddah')}
               className="h-9 px-3 rounded-xl border border-white/10 text-ink-muted hover:text-ink hover:bg-white/5 inline-flex items-center gap-1.5 text-xs">
-              <Icon name="layers" className="w-4 h-4"/> <span className="hidden sm:inline">Prompt Maddah</span>
+              <Icon name="layers" className="w-4 h-4"/> <span className="hidden sm:inline">{t('Prompt Maddah')}</span>
             </button>
-            <button onClick={submit} disabled={!text.trim()} aria-label="Kirim"
+            <button onClick={submit} disabled={!text.trim()} aria-label={t('Kirim')}
               className="ml-auto w-9 h-9 rounded-xl flex items-center justify-center transition-colors disabled:opacity-40"
               style={{ background: text.trim() ? '#3ecf8e' : 'rgba(var(--fg, 255,255,255),0.08)' }}>
               <Icon name="arrowRight" className="w-4 h-4" style={{ stroke: text.trim() ? '#0b0b0b' : 'currentColor' }}/>
@@ -484,7 +490,7 @@ const Composer = ({ tier, trial, onUpload }) => {
 
         <div className="flex flex-wrap justify-center gap-2 mt-4">
           {STARTERS.map(s => (
-            <button key={s.label} onClick={() => pick(s)}
+            <button key={s.key} onClick={() => pick(s)}
               className="h-9 px-3.5 rounded-xl border border-white/10 bg-white/[0.02] text-xs text-ink-muted hover:text-ink hover:bg-white/[0.06] inline-flex items-center gap-1.5">
               <Icon name={s.icon} className="w-3.5 h-3.5"/> {s.label}
             </button>
@@ -494,9 +500,9 @@ const Composer = ({ tier, trial, onUpload }) => {
         {tier !== 'pro' && trial?.prompt_limit && (
           <p className="text-center text-xs text-ink-soft mt-3">
             {trial.prompt_left > 0
-              ? <>Coba gratis: <span className="text-gold-300">1 percakapan · sisa {trial.prompt_left} dari {trial.prompt_limit} pesan</span></>
-              : <>Percakapan gratismu sudah terpakai · </>}
-            <button onClick={openAiUpgrade} className="text-gold-300 hover:text-gold-200 underline underline-offset-2 ml-1">Berlangganan</button>
+              ? <>{t('Coba gratis:')} <span className="text-gold-300">{t('1 percakapan · sisa {left} dari {limit} pesan', { left: trial.prompt_left, limit: trial.prompt_limit })}</span></>
+              : <>{t('Percakapan gratismu sudah terpakai')} · </>}
+            <button onClick={openAiUpgrade} className="text-gold-300 hover:text-gold-200 underline underline-offset-2 ml-1">{t('Berlangganan')}</button>
           </p>
         )}
         <div className="flex justify-center"><PersonalizationChip/></div>
@@ -517,34 +523,34 @@ const RecentChats = () => {
   const remove = (id) => {
     setAll(window.deletePromptThread?.(id) || []);
     setConfirmId(null);
-    toast.push('Percakapan dihapus.');
+    toast.push(t('Percakapan dihapus.'));
   };
 
   return (
     <div className="mt-10">
       <div className="flex items-center justify-between mb-2.5 px-1">
-        <div className="text-xs text-ink-soft inline-flex items-center gap-1.5"><Icon name="messageSquare" className="w-3.5 h-3.5"/> Percakapan terakhir</div>
-        <button onClick={() => navigate('/ai-partner/prompt')} className="text-xs text-emerald-300 hover:text-emerald-200">Lihat semua</button>
+        <div className="text-xs text-ink-soft inline-flex items-center gap-1.5"><Icon name="messageSquare" className="w-3.5 h-3.5"/> {t('Percakapan terakhir')}</div>
+        <button onClick={() => navigate('/ai-partner/prompt')} className="text-xs text-emerald-300 hover:text-emerald-200">{t('Lihat semua')}</button>
       </div>
       <div className="grid sm:grid-cols-2 gap-2">
-        {threads.map(t => (
-          <div key={t.id} className="relative rounded-xl border border-white/8 bg-white/[0.02] hover:bg-white/[0.05] min-w-0">
-            <button onClick={() => openPromptThread(t.id)} className="w-full text-left pl-3.5 pr-11 py-3 min-w-0">
-              <div className="text-sm text-ink truncate">{promptThreadTitle(t)}</div>
+        {threads.map(th => (
+          <div key={th.id} className="relative rounded-xl border border-white/8 bg-white/[0.02] hover:bg-white/[0.05] min-w-0">
+            <button onClick={() => openPromptThread(th.id)} className="w-full text-left pl-3.5 pr-11 py-3 min-w-0">
+              <div className="text-sm text-ink truncate">{promptThreadTitle(th)}</div>
               <div className="text-[11px] text-ink-soft mt-0.5">
-                {new Date(t.updatedAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })} · {t.messages.length} pesan
+                {new Date(th.updatedAt).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })} · {t('{n} pesan', { n: th.messages.length })}
               </div>
             </button>
-            {confirmId === t.id ? (
+            {confirmId === th.id ? (
               <div className="absolute inset-0 rounded-xl flex items-center justify-between gap-2 px-3.5" style={{ background: 'rgba(var(--surf, 20,20,20),0.96)' }}>
-                <span className="text-xs text-ink-muted">Hapus percakapan ini?</span>
+                <span className="text-xs text-ink-muted">{t('Hapus percakapan ini?')}</span>
                 <span className="flex gap-1.5 flex-shrink-0">
-                  <button onClick={() => setConfirmId(null)} className="text-xs px-3 py-1.5 rounded-lg text-ink-soft hover:text-ink">Batal</button>
-                  <button onClick={() => remove(t.id)} className="text-xs px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-300 hover:bg-rose-500/25">Hapus</button>
+                  <button onClick={() => setConfirmId(null)} className="text-xs px-3 py-1.5 rounded-lg text-ink-soft hover:text-ink">{t('Batal')}</button>
+                  <button onClick={() => remove(th.id)} className="text-xs px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-300 hover:bg-rose-500/25">{t('Hapus')}</button>
                 </span>
               </div>
             ) : (
-              <button onClick={() => setConfirmId(t.id)} aria-label="Hapus percakapan"
+              <button onClick={() => setConfirmId(th.id)} aria-label={t('Hapus percakapan')}
                 className="absolute top-1/2 -translate-y-1/2 right-1.5 w-9 h-9 rounded-lg flex items-center justify-center text-ink-soft hover:text-rose-300 hover:bg-white/5">
                 <Icon name="trash" className="w-4 h-4"/>
               </button>
@@ -575,7 +581,7 @@ const AiPartnerPage = () => {
         : status.tier === 'none'
           ? <>
               <BackToHome/>
-              <div className="container-x pt-6 pb-24"><UpgradeCard title="Khusus member Talqeeh" message="Masuk dengan Google dan buat akun gratis untuk mencoba AI Partner 1 materi."/></div>
+              <div className="container-x pt-6 pb-24"><UpgradeCard title={t('Khusus member Talqeeh')} message={t('Masuk dengan Google dan buat akun gratis untuk mencoba AI Partner 1 materi.')}/></div>
             </>
           : <>
               {status.tokens && <div className="container-x pt-4 flex justify-end"><TokenBadge tokens={status.tokens}/></div>}
@@ -596,7 +602,7 @@ const SUB_TABS = {
              { id: 'read-muqarrar', label: 'Baca Muqarrar', icon: 'bookOpen', C: 'TalkhisTab', pro: true },
              { id: 'talkhis', label: 'Talkhis', icon: 'list', C: 'TalkhisTab', pro: true },
              { id: 'mindmap', label: 'Peta Konsep', icon: 'network', C: 'MindmapTab', pro: true },
-             { id: 'material', label: 'Materi & I\'rab', icon: 'type', C: 'MaterialTab' }],
+             { id: 'material', label: "Materi & I'rab", icon: 'type', C: 'MaterialTab' }],
   hafalkan: [{ id: 'cards', label: 'Flashcard', icon: 'layers', C: 'FlashcardTab' },
              { id: 'glossary', label: 'Mufradat', icon: 'type', C: 'GlossaryTab' }],
   uji:      [{ id: 'quiz', label: 'Kuis', icon: 'target', C: 'QuizTab' },
@@ -626,7 +632,7 @@ const AiPartnerDetail = ({ setId, status }) => {
     const saved = await getPdfContinuation(window.getSession?.()?.code, set.id);
     setCheckingPdf(false);
     if (saved?.from > saved?.numPages) {
-      toast.push('Materi ini sudah mencapai halaman terakhir PDF.');
+      toast.push(t('Materi ini sudah mencapai halaman terakhir PDF.'));
       return;
     }
     setPdfContinuation({ ...(saved || nextPdfRange(set.title)), maddahId: set.maddah_id });
@@ -639,7 +645,7 @@ const AiPartnerDetail = ({ setId, status }) => {
 
   useEffect(() => {
     aiCall('get', { set_id: setId }).then(d => {
-      if (!d.ok) { setError(d.error || 'Materi tidak ditemukan'); return; }
+      if (!d.ok) { setError(d.error || t('Materi tidak ditemukan')); return; }
       setSet(d.data);
       // Dibuka dari "Sesi hari ini" / halaman Framework: langsung ke tab yang dituju (learning-methods.jsx).
       const open = window.takeOpenTab?.(setId);
@@ -653,7 +659,7 @@ const AiPartnerDetail = ({ setId, status }) => {
 
   const handleDeleted = () => {
     forgetPdfContinuation(window.getSession?.()?.code, setId);
-    toast.push('Materi dihapus.');
+    toast.push(t('Materi dihapus.'));
     navigate('/ai-partner');
   };
 
@@ -672,7 +678,7 @@ const AiPartnerDetail = ({ setId, status }) => {
     syafawi: status.syafawi ?? isPro };
   const extra = { quiz_done: set.quiz_best_score != null, chatted: (set.chat || []).length > 0 };
   const meta = SOURCE_META[set.source_type] || SOURCE_META.teks;
-  const current = SUB_TABS[step].find(t => t.id === sub[step]) || SUB_TABS[step][0];
+  const current = SUB_TABS[step].find(tab => tab.id === sub[step]) || SUB_TABS[step][0];
   const TabBody = window[current.C];
   // Di HP tahapan menempel di atas layar; saat pindah tahap/tab, langsung tampilkan awal kontennya
   // (bukan tetap di tengah halaman tab sebelumnya).
@@ -701,26 +707,26 @@ const AiPartnerDetail = ({ setId, status }) => {
       <div className="flex items-start justify-between gap-4 mb-4 md:mb-6">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 flex-wrap mb-2">
-            <Pill tone="gold">{maddahName(set.maddah_id) || 'Materi umum'}</Pill>
-            <Pill><Icon name={meta.icon} className="w-3 h-3"/>{meta.label}</Pill>
-            {access.isTrialSet && <Pill tone="gold"><Icon name="crown" className="w-3 h-3"/>Coba gratis</Pill>}
+            <Pill tone="gold">{maddahName(set.maddah_id) || t('Materi umum')}</Pill>
+            <Pill><Icon name={meta.icon} className="w-3 h-3"/>{t(meta.label)}</Pill>
+            {access.isTrialSet && <Pill tone="gold"><Icon name="crown" className="w-3 h-3"/>{t('Coba gratis')}</Pill>}
           </div>
           <h1 className="font-display text-lg md:text-4xl font-semibold text-ink leading-tight" style={narrow ? { fontSize: 21 } : undefined}>{set.title}</h1>
           <div className="flex items-center gap-2 mt-2 flex-wrap">
             {isPro && set.source_type === 'pdf' && <button type="button" onClick={openNextPages} disabled={checkingPdf}
               className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10 disabled:opacity-50">
-              <Icon name="arrowRight" className="w-3.5 h-3.5"/> {checkingPdf ? 'Mencari PDF…' : 'Lanjut halaman berikutnya'}
+              <Icon name="arrowRight" className="w-3.5 h-3.5"/> {checkingPdf ? t('Mencari PDF…') : t('Lanjut halaman berikutnya')}
             </button>}
             <button
               onClick={() => window.launchBattleFromSet?.(set)}
               className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-white/15 bg-white/5 text-ink hover:bg-white/10 transition"
             >
               <Icon name="gamepad" className="w-3.5 h-3.5"/>
-              <span>Uji di Arena Imtihan</span>
+              <span>{t('Uji di Arena Imtihan')}</span>
             </button>
             <button onClick={() => setConfirmDelete(true)}
               className="inline-flex items-center gap-1.5 text-xs text-ink-soft hover:text-rose-400 px-2.5 py-1.5 rounded-lg hover:bg-rose-500/10 transition">
-              <Icon name="trash" className="w-3.5 h-3.5" style={{ stroke: 'currentColor' }}/> Hapus materi
+              <Icon name="trash" className="w-3.5 h-3.5" style={{ stroke: 'currentColor' }}/> {t('Hapus materi')}
             </button>
             <DonateMaterialButton info={donation} onOpen={() => setDonateOpen(true)}/>
           </div>
@@ -753,7 +759,7 @@ const AiPartnerDetail = ({ setId, status }) => {
                 <span className={`w-5 h-5 md:w-6 md:h-6 rounded-full text-[10px] md:text-[11px] font-semibold flex items-center justify-center flex-shrink-0 ${done ? 'bg-emerald-500 text-black' : active ? 'bg-white/15 text-ink' : 'bg-white/8 text-ink-soft'}`}>
                   {done ? <Icon name="check" className="w-3 h-3 md:w-3.5 md:h-3.5" strokeWidth={2.4}/> : i + 1}
                 </span>
-                <span className={`text-[11.5px] md:text-sm font-medium leading-tight ${active ? 'text-ink' : 'text-ink-muted'}`}>{s.label}</span>
+                <span className={`text-[11.5px] md:text-sm font-medium leading-tight ${active ? 'text-ink' : 'text-ink-muted'}`}>{t(s.label)}</span>
               </div>
               <div dir="rtl" className="hidden md:block text-gold-300/70 text-right" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 15 }}>{s.ar}</div>
             </button>
@@ -768,13 +774,13 @@ const AiPartnerDetail = ({ setId, status }) => {
       {/* Sub-tab */}
       {SUB_TABS[step].length > 1 && (
         <div className="flex gap-2 mb-4 md:mb-5 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0">
-          {SUB_TABS[step].map(t => (
-            <button key={t.id} onClick={() => goSub(t.id)}
-              className={`flex-shrink-0 text-[13px] md:text-sm px-3 md:px-4 py-2 rounded-xl border font-medium flex items-center gap-2 transition ${sub[step] === t.id
+          {SUB_TABS[step].map(tab => (
+            <button key={tab.id} onClick={() => goSub(tab.id)}
+              className={`flex-shrink-0 text-[13px] md:text-sm px-3 md:px-4 py-2 rounded-xl border font-medium flex items-center gap-2 transition ${sub[step] === tab.id
                 ? 'text-emerald-200 border-emerald-600/35 bg-emerald-500/15'
                 : 'bg-white/4 text-ink-muted border-white/8 hover:bg-white/7'}`}>
-              <Icon name={t.icon} className="w-4 h-4"/>{t.label}
-              {t.pro && !isPro && <Icon name="crown" className="w-3.5 h-3.5 text-gold-300"/>}
+              <Icon name={tab.icon} className="w-4 h-4"/>{t(tab.label)}
+              {tab.pro && !isPro && <Icon name="crown" className="w-3.5 h-3.5 text-gold-300"/>}
             </button>
           ))}
         </div>
@@ -792,12 +798,12 @@ const AiPartnerDetailPage = ({ setId }) => {
   const status = useAiStatus({ welcome: true });
   return (
     <div className="page-enter">
-      <BackToHome to="/ai-partner" label="Semua materi"/>
+      <BackToHome to="/ai-partner" label={t('Semua materi')}/>
       <div className="pt-4">
         {status.loading ? <GateLoading/>
           : accessProblem(status) ? <div className="container-x pb-24"><AccessProblem status={status}/></div>
           : status.tier === 'none'
-            ? <div className="container-x pb-24"><UpgradeCard title="Khusus member Talqeeh"/></div>
+            ? <div className="container-x pb-24"><UpgradeCard title={t('Khusus member Talqeeh')}/></div>
             : <AiPartnerDetail key={setId} setId={setId} status={status}/>}
       </div>
     </div>

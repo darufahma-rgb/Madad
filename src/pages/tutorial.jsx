@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { t, uiLang } from '../i18n.js';
 
 /* ════════════════════════════════════════════════════════════════
    TUTORIAL — video singkat per fitur (bersuara). Publik, tanpa login. Route: #/tutorial.
@@ -42,6 +43,15 @@ const KEYS = {
   '11': 'kupon instagram diskon promo', '12': 'tema terang gelap mode', '13': 'mawaris waris faraidh warisan', '14': 'coba gratis mulai pertama',
   '15': 'bayar langganan token paket harga mayar beli', '16': 'beranda sesi harian rutin', '17': 'arena latihan soal game', '18': 'benar salah soal tashwib',
   '19': 'talkhis beli bank pdf', '20': 'arudh taqthi bahr syair bait wazan', '21': 'mantiq qiyas murabba nisab natijah', '22': 'kanvas baca catatan stabilo pdf dokumen', '23': 'persiapan imtihan ujian dari nol mulai belajar urutan langkah cara pakai benar',
+};
+/* Kata kunci bahasa Melayu & Inggris (ditambahkan ke pencarian, tanpa mengubah KEYS). */
+const KEYS_X = {
+  '01': 'upload muat naik notes nota photo gambar book buku', '02': 'summary ringkasan chapter', '03': 'translate terjemahan grammar tatabahasa arabic',
+  '04': 'summary quiz memorize hafal vocabulary', '05': 'lecture kuliah lecturer pensyarah record rakam voice', '06': 'ask question soalan',
+  '07': 'oral exam lisan peperiksaan voice', '08': 'subject book template', '09': 'past papers soalan lepas exam peperiksaan', '10': 'notes nota save simpan',
+  '11': 'coupon kupon discount diskaun', '12': 'theme tema light dark cerah gelap', '13': 'inheritance pusaka faraid', '14': 'try cuba free percuma start mula',
+  '15': 'pay bayar subscribe langgan price harga buy beli', '16': 'home utama daily harian session sesi', '17': 'practice latihan quiz game permainan', '18': 'true false betul salah',
+  '19': 'buy beli summary ringkasan', '20': 'poetry puisi syair meter', '21': 'logic logik syllogism silogisme', '22': 'canvas read baca highlight notes nota document dokumen', '23': 'exam peperiksaan prepare persediaan start mula steps langkah',
 };
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ'’`]/g, '').replace(/\s+/g, ' ').trim();
 /* Panduan "Persiapan imtihan dari nol": urutan langkah, tiap langkah menautkan ke videonya. */
@@ -106,15 +116,15 @@ const Player = ({ list, index, desk, onClose, onGo }) => {
     return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
   }, [index]);
   return (
-    <div className="fixed inset-0 z-[140] flex items-center justify-center p-3" role="dialog" aria-modal="true" aria-label={v.title}
+    <div className="fixed inset-0 z-[140] flex items-center justify-center p-3" role="dialog" aria-modal="true" aria-label={t(v.title)}
       style={{ background: 'rgba(0,0,0,0.9)' }} onClick={onClose}>
       <div className="relative w-full flex flex-col items-center" style={{ maxWidth: desk ? 'min(1120px, calc((100dvh - 150px) * 16 / 9))' : 420 }} onClick={e => e.stopPropagation()}>
         <div className="w-full flex items-center justify-between gap-3 mb-2 px-1">
           <div className="min-w-0">
-            <div className="text-[11px] tracking-wider font-semibold" style={{ color: '#86efac' }}>VIDEO {index + 1} DARI {list.length}</div>
-            <div className="font-semibold text-[15px] truncate" style={{ color: '#fff' }}>{v.title}</div>
+            <div className="text-[11px] tracking-wider font-semibold" style={{ color: '#86efac' }}>{t('VIDEO {i} DARI {n}', { i: index + 1, n: list.length })}</div>
+            <div className="font-semibold text-[15px] truncate" style={{ color: '#fff' }}>{t(v.title)}</div>
           </div>
-          <button onClick={onClose} aria-label="Tutup video" className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+          <button onClick={onClose} aria-label={t('Tutup video')} className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
             style={{ background: 'rgba(255,255,255,0.12)' }}>
             <Icon name="x" className="w-5 h-5" style={{ stroke: '#fff' }}/>
           </button>
@@ -124,9 +134,9 @@ const Player = ({ list, index, desk, onClose, onGo }) => {
           className="w-full rounded-2xl" style={{ background: '#000', aspectRatio: desk ? '16 / 9' : '9 / 16', maxHeight: 'calc(100dvh - 150px)', objectFit: 'contain' }}/>
         <div className="w-full flex justify-between gap-2 mt-3">
           <button disabled={index === 0} onClick={() => onGo(index - 1)} className="px-4 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-30"
-            style={{ background: 'rgba(255,255,255,0.12)', color: '#fff' }}>← Sebelumnya</button>
+            style={{ background: 'rgba(255,255,255,0.12)', color: '#fff' }}>← {t('Sebelumnya')}</button>
           <button disabled={index === list.length - 1} onClick={() => onGo(index + 1)} className="px-4 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-30"
-            style={{ background: '#3ecf8e', color: '#04140c' }}>Berikutnya →</button>
+            style={{ background: '#3ecf8e', color: '#04140c' }}>{t('Berikutnya')} →</button>
         </div>
       </div>
     </div>
@@ -135,7 +145,7 @@ const Player = ({ list, index, desk, onClose, onGo }) => {
 
 const VideoCard = ({ v, desk, onPlay }) => (
   <button onClick={onPlay} className="group text-left rounded-2xl overflow-hidden border border-white/10 bg-white/[0.03] hover:border-emerald-500/40 transition-colors"
-    aria-label={`Putar video: ${v.title}`}>
+    aria-label={t('Putar video: {judul}', { judul: t(v.title) })}>
     <div className="relative" style={{ aspectRatio: desk ? '16 / 9' : '9 / 16', background: '#0b0f0d' }}>
       <img src={src(v.n, 'jpg', desk)} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover"/>
       <span className="absolute inset-0 flex items-center justify-center" style={{ paddingTop: desk ? 0 : '38%', paddingLeft: desk ? '42%' : 0 }}>
@@ -147,8 +157,8 @@ const VideoCard = ({ v, desk, onPlay }) => (
       <span className="absolute bottom-2 right-2 text-[11px] font-semibold px-2 py-0.5 rounded-md" style={{ background: 'rgba(0,0,0,0.72)', color: '#fff' }}>{v.dur}</span>
     </div>
     <div className="p-3">
-      <div className="text-sm font-semibold text-ink leading-snug">{v.title}</div>
-      <div className="text-xs text-ink-muted leading-relaxed mt-1 line-clamp-2">{v.desc}</div>
+      <div className="text-sm font-semibold text-ink leading-snug">{t(v.title)}</div>
+      <div className="text-xs text-ink-muted leading-relaxed mt-1 line-clamp-2">{t(v.desc)}</div>
     </div>
   </button>
 );
@@ -166,10 +176,11 @@ function TutorialPage() {
   // Daftar yang benar-benar tampil: dipakai untuk jumlah video, penghitung di pemutar, dan tombol berikutnya.
   const all = VIDEOS.filter(v => !(couponPaused && v.n === '11'));
   const words = norm(q).split(' ').filter(Boolean);
-  const hay = (v) => norm(`${v.title} ${v.desc} ${v.group} ${KEYS[v.n] || ''} ${NEEDS.filter(x => x.n === v.n).map(x => x.q).join(' ')} ${PLAN.some(s => s.v.includes(v.n)) ? 'persiapan imtihan dari nol' : ''}`);
+  const both = (s) => (s ? `${s} ${t(s)}` : '');
+  const hay = (v) => norm(`${both(v.title)} ${both(v.desc)} ${both(v.group)} ${KEYS[v.n] || ''} ${KEYS_X[v.n] || ''} ${NEEDS.filter(x => x.n === v.n).map(x => both(x.q)).join(' ')} ${PLAN.some(s => s.v.includes(v.n)) ? both('Persiapan imtihan dari nol') : ''}`);
   const shown = words.length
     ? all.filter(v => { const h = hay(v); return words.every(w => h.includes(w)); })
-        .sort((a, b) => Number(!words.every(w => norm(a.title).includes(w))) - Number(!words.every(w => norm(b.title).includes(w))))
+        .sort((a, b) => Number(!words.every(w => norm(both(a.title)).includes(w))) - Number(!words.every(w => norm(both(b.title)).includes(w))))
     : all.filter(v => group === 'Semua' || v.group === group);
   const play = (v) => { setPlaying(all.indexOf(v)); window.logFunnel?.('tutorial_video', `${desk ? 'd' : 'm'}${v.n}`); };
   const settings = useAppSettings() || {};
@@ -179,32 +190,33 @@ function TutorialPage() {
     <div className="container-x pb-24">
       <div className="max-w-5xl mx-auto">
         <header className="pt-7 md:pt-12 pb-5">
-          <div className="text-[11px] font-semibold tracking-[0.18em] uppercase text-gold-400">Video tutorial</div>
-          <h1 className="font-display text-3xl md:text-4xl font-bold text-ink mt-1.5 leading-tight">Cara pakai Talqeeh</h1>
+          <div className="text-[11px] font-semibold tracking-[0.18em] uppercase text-gold-400">{t('Video tutorial')}</div>
+          <h1 className="font-display text-3xl md:text-4xl font-bold text-ink mt-1.5 leading-tight">{t('Cara pakai Talqeeh')}</h1>
           <p className="text-[15px] text-ink-muted mt-2 max-w-xl leading-relaxed">
-            {all.length} video singkat dengan tampilan asli dan suara. Baru pertama kali? Mulai dari kelompok <b className="text-ink">Mulai di sini</b>.
+            {t('{n} video singkat dengan tampilan asli dan suara. Baru pertama kali? Mulai dari kelompok', { n: all.length })} <b className="text-ink">{t('Mulai di sini')}</b>.
           </p>
-          <div className="mt-4 inline-flex rounded-xl border border-white/10 p-1 bg-white/[0.03]" role="radiogroup" aria-label="Versi tampilan video">
+          {uiLang() !== 'id' && <p className="text-xs text-ink-soft mt-1.5 max-w-xl" data-tut-voice-note>{t('Suara di video memakai bahasa Indonesia.')}</p>}
+          <div className="mt-4 inline-flex rounded-xl border border-white/10 p-1 bg-white/[0.03]" role="radiogroup" aria-label={t('Versi tampilan video')}>
             {[['mobile', 'smartphone', 'Tampilan HP'], ['desktop', 'monitor', 'Tampilan laptop']].map(([id, , label]) => (
               <button key={id} role="radio" aria-checked={variant === id} onClick={() => chooseVariant(id)}
                 className={`px-3.5 py-1.5 rounded-lg text-[13px] transition-colors ${variant === id ? 'bg-emerald-500/15 text-emerald-200 font-semibold' : 'text-ink-muted hover:text-ink'}`}>
-                {label}
+                {t(label)}
               </button>
             ))}
           </div>
         </header>
 
         <section className="mb-7" aria-labelledby="tut-needs">
-          <h2 id="tut-needs" className="text-base font-semibold text-ink">Butuh bantuan apa?</h2>
-          <p className="text-xs text-ink-muted mt-0.5 mb-3">Pilih yang paling mirip dengan kebutuhanmu, videonya langsung diputar.</p>
+          <h2 id="tut-needs" className="text-base font-semibold text-ink">{t('Butuh bantuan apa?')}</h2>
+          <p className="text-xs text-ink-muted mt-0.5 mb-3">{t('Pilih yang paling mirip dengan kebutuhanmu, videonya langsung diputar.')}</p>
           <div className="mb-2 rounded-2xl border border-gold-400/30 bg-gold-400/[0.06]" data-tut-plan>
             <button onClick={() => setPlanOpen(o => !o)} aria-expanded={planOpen} className="w-full flex items-center gap-3 px-4 py-3.5 text-left">
               <span className="w-9 h-9 rounded-full flex-shrink-0 flex items-center justify-center" style={{ background: 'rgba(227,200,141,0.16)' }}>
                 <Icon name="target" className="w-4 h-4" style={{ stroke: '#e3c88d' }}/>
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-semibold text-ink leading-snug">Persiapan imtihan dari nol</span>
-                <span className="block text-xs text-ink-muted mt-0.5">6 langkah berurutan. Tonton videonya, atau ketuk untuk melihat langkah dan video tiap langkah.</span>
+                <span className="block text-[15px] font-semibold text-ink leading-snug">{t('Persiapan imtihan dari nol')}</span>
+                <span className="block text-xs text-ink-muted mt-0.5">{t('6 langkah berurutan. Tonton videonya, atau ketuk untuk melihat langkah dan video tiap langkah.')}</span>
               </span>
               <Icon name={planOpen ? 'chevronUp' : 'chevronDown'} className="w-4 h-4 text-ink-muted flex-shrink-0"/>
             </button>
@@ -212,7 +224,7 @@ function TutorialPage() {
               <div className="px-4 -mt-1 pb-3.5">
                 <button onClick={() => play(all.find(v => v.n === '23'))} data-tut-plan-play
                   className="inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold" style={{ background: '#e3c88d', color: '#1a1408' }}>
-                  <Icon name="play" className="w-3.5 h-3.5" style={{ stroke: '#1a1408', fill: '#1a1408' }}/>Tonton videonya · 0:42
+                  <Icon name="play" className="w-3.5 h-3.5" style={{ stroke: '#1a1408', fill: '#1a1408' }}/>{t('Tonton videonya')} · 0:42
                 </button>
               </div>
             )}
@@ -222,13 +234,13 @@ function TutorialPage() {
                   <li key={s.t} className="flex gap-3">
                     <span className="w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center text-xs font-bold mt-0.5" style={{ background: '#e3c88d', color: '#1a1408' }}>{i + 1}</span>
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold text-ink">{s.t}</div>
-                      <div className="text-xs text-ink-muted leading-relaxed mt-0.5">{s.d}</div>
+                      <div className="text-sm font-semibold text-ink">{t(s.t)}</div>
+                      <div className="text-xs text-ink-muted leading-relaxed mt-0.5">{t(s.d)}</div>
                       <div className="flex flex-wrap gap-1.5 mt-2">
                         {s.v.map(n => all.find(v => v.n === n)).filter(Boolean).map(v => (
                           <button key={v.n} onClick={() => play(v)} data-tut-plan-video={v.n}
                             className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] hover:border-emerald-500/40 px-2.5 py-1.5 text-[12px] text-ink">
-                            <Icon name="play" className="w-3 h-3" style={{ stroke: '#3ecf8e', fill: '#3ecf8e' }}/>{v.title}<span className="text-ink-soft">· {v.dur}</span>
+                            <Icon name="play" className="w-3 h-3" style={{ stroke: '#3ecf8e', fill: '#3ecf8e' }}/>{t(v.title)}<span className="text-ink-soft">· {v.dur}</span>
                           </button>
                         ))}
                       </div>
@@ -246,28 +258,28 @@ function TutorialPage() {
                   <Icon name="play" className="w-3.5 h-3.5" style={{ stroke: '#3ecf8e', fill: '#3ecf8e' }}/>
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-ink leading-snug">{NEEDS[i].q}</span>
-                  <span className="block text-[11px] text-ink-muted truncate mt-0.5">{v.title} · {v.dur}</span>
+                  <span className="block text-sm font-semibold text-ink leading-snug">{t(NEEDS[i].q)}</span>
+                  <span className="block text-[11px] text-ink-muted truncate mt-0.5">{t(v.title)} · {v.dur}</span>
                 </span>
               </button>
             ))}
           </div>
-          {!allNeeds && <button onClick={() => setAllNeeds(true)} className="sm:hidden mt-2 w-full rounded-xl border border-white/10 py-2.5 text-sm text-emerald-300" data-tut-needs-more>Lihat kebutuhan lain ({NEEDS.length - 6})</button>}
+          {!allNeeds && <button onClick={() => setAllNeeds(true)} className="sm:hidden mt-2 w-full rounded-xl border border-white/10 py-2.5 text-sm text-emerald-300" data-tut-needs-more>{t('Lihat kebutuhan lain ({n})', { n: NEEDS.length - 6 })}</button>}
         </section>
 
-        <h2 className="text-base font-semibold text-ink mb-3">Semua video</h2>
+        <h2 className="text-base font-semibold text-ink mb-3">{t('Semua video')}</h2>
         <div className="relative mb-3">
           <Icon name="search" className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"/>
-          <label htmlFor="tut-cari" className="sr-only">Cari video</label>
-          <input id="tut-cari" type="text" inputMode="search" enterKeyHint="search" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} placeholder="Cari video, misalnya: bayar, i'rab, mantiq"
+          <label htmlFor="tut-cari" className="sr-only">{t('Cari video')}</label>
+          <input id="tut-cari" type="text" inputMode="search" enterKeyHint="search" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} placeholder={t("Cari video, misalnya: bayar, i'rab, mantiq")}
             className="w-full rounded-xl bg-white/[0.04] border border-white/10 pl-10 pr-10 py-3 text-[15px] text-ink placeholder:text-ink-soft focus:outline-none focus:border-emerald-500/50" data-tut-cari/>
-          {q && <button onClick={() => setQ('')} aria-label="Hapus pencarian" className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg hover:bg-white/5 flex items-center justify-center"><Icon name="x" className="w-4 h-4 text-ink-muted"/></button>}
+          {q && <button onClick={() => setQ('')} aria-label={t('Hapus pencarian')} className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg hover:bg-white/5 flex items-center justify-center"><Icon name="x" className="w-4 h-4 text-ink-muted"/></button>}
         </div>
-        {words.length ? <p className="text-sm text-ink-muted mb-4" role="status">{shown.length ? `${shown.length} video cocok dengan «${q.trim()}»` : `Belum ada video untuk «${q.trim()}». Coba kata lain, atau tanya admin di bawah.`}</p> : <div className="flex gap-2 overflow-x-auto pb-1 mb-5 -mx-1 px-1" style={{ scrollbarWidth: 'none' }} role="tablist" aria-label="Kelompok video">
+        {words.length ? <p className="text-sm text-ink-muted mb-4" role="status">{shown.length ? t('{n} video cocok dengan «{q}»', { n: shown.length, q: q.trim() }) : t('Belum ada video untuk «{q}». Coba kata lain, atau tanya admin di bawah.', { q: q.trim() })}</p> : <div className="flex gap-2 overflow-x-auto pb-1 mb-5 -mx-1 px-1" style={{ scrollbarWidth: 'none' }} role="tablist" aria-label={t('Kelompok video')}>
           {GROUPS.map(g => (
             <button key={g} role="tab" aria-selected={group === g} onClick={() => setGroup(g)}
               className={`flex-shrink-0 px-3.5 py-2 rounded-full text-sm border transition-colors ${group === g ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200 font-semibold' : 'border-white/10 text-ink-muted hover:text-ink hover:bg-white/5'}`}>
-              {g}
+              {t(g)}
             </button>
           ))}
         </div>}
@@ -278,12 +290,12 @@ function TutorialPage() {
 
         <div className="mt-10 rounded-2xl border border-white/10 bg-white/[0.03] p-5 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
           <div>
-            <div className="text-sm font-semibold text-ink">Masih bingung?</div>
-            <div className="text-xs text-ink-muted mt-0.5">Tanya admin Talqeeh lewat WhatsApp, kami bantu langsung.</div>
+            <div className="text-sm font-semibold text-ink">{t('Masih bingung?')}</div>
+            <div className="text-xs text-ink-muted mt-0.5">{t('Tanya admin Talqeeh lewat WhatsApp, kami bantu langsung.')}</div>
           </div>
           {wa && (
-            <a href={`https://wa.me/${wa}?text=${encodeURIComponent('Assalamualaikum, saya mau tanya cara pakai Talqeeh.')}`} target="_blank" rel="noopener noreferrer"
-              className="btn btn-ghost text-sm px-4 py-2.5 justify-center">Chat admin</a>
+            <a href={`https://wa.me/${wa}?text=${encodeURIComponent(t('Assalamualaikum, saya mau tanya cara pakai Talqeeh.'))}`} target="_blank" rel="noopener noreferrer"
+              className="btn btn-ghost text-sm px-4 py-2.5 justify-center">{t('Chat admin')}</a>
           )}
         </div>
       </div>

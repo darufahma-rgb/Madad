@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
+import { t } from '../i18n.js';
 /* Talqeeh — Welcome Page (muncul sekali setelah onboarding selesai) */
 
 const WelcomePage = () => {
@@ -33,7 +34,7 @@ const WelcomePage = () => {
   const handleCopyStarter = () => {
     if (!starterPack) return;
     navigator.clipboard.writeText(starterPack);
-    toast.push("Starter Pack tersalin — paste ke AI di awal chat.");
+    toast.push(t("Starter Pack tersalin — paste ke AI di awal chat."));
   };
 
   const inputStyle = {
@@ -63,11 +64,11 @@ const WelcomePage = () => {
             أَهْلاً وَسَهْلاً
           </div>
           <h1 className="font-display text-5xl md:text-6xl font-semibold text-ink leading-tight mb-4">
-            Selamat datang,<br/>
+            {t("Selamat datang,")}<br/>
             <span className="bg-gradient-to-br from-emerald-300 to-gold-400 bg-clip-text text-transparent">{firstName}.</span>
           </h1>
           <p className="text-lg text-ink-muted max-w-lg mx-auto leading-relaxed">
-            Talqeeh sudah mengenalmu. Dashboard sudah disiapkan khusus untukmu.
+            {t("Talqeeh sudah mengenalmu. Dashboard sudah disiapkan khusus untukmu.")}
           </p>
         </Reveal>
 
@@ -76,7 +77,7 @@ const WelcomePage = () => {
           <Reveal className="mb-10">
             <div className="text-xs uppercase tracking-[0.2em] text-gold-400 mb-4 flex items-center gap-2">
               <span className="w-5 h-px bg-gold-500/60"/>
-              Maddah untuk fakultas & tingkatmu
+              {t("Maddah untuk fakultas & tingkatmu")}
             </div>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 md:gap-3">
               {myMaddahs.map(m => (
@@ -85,7 +86,7 @@ const WelcomePage = () => {
                   <div className="arabic-display text-gold-300 text-lg md:text-xl mb-1" style={{direction:"rtl"}}>{m.nameArabic}</div>
                   <div className="font-display text-sm md:text-base font-semibold text-ink mb-1 leading-snug">{m.name}</div>
                   <div className="text-xs text-ink-soft">
-                    {Object.values(m.prompts).reduce((s, a) => s + a.length, 0)} prompt
+                    {t("{n} prompt", { n: Object.values(m.prompts).reduce((s, a) => s + a.length, 0) })}
                   </div>
                 </div>
               ))}
@@ -99,17 +100,17 @@ const WelcomePage = () => {
             <div className="card-glass-strong p-6 relative overflow-hidden">
               <div className="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-gold-500/10 blur-3xl pointer-events-none"/>
               <div className="relative">
-                <div className="text-xs uppercase tracking-[0.2em] text-gold-400 mb-2 font-medium">✦ Langkah pertama</div>
-                <h3 className="font-display text-xl font-semibold text-ink mb-2">Kenalkan dirimu ke AI</h3>
+                <div className="text-xs uppercase tracking-[0.2em] text-gold-400 mb-2 font-medium">✦ {t("Langkah pertama")}</div>
+                <h3 className="font-display text-xl font-semibold text-ink mb-2">{t("Kenalkan dirimu ke AI")}</h3>
                 <p className="text-sm text-ink-muted mb-4 leading-relaxed">
-                  Sesuaikan nama dan info di bawah — prompt otomatis terupdate. Lalu paste ke AI favoritmu.
+                  {t("Sesuaikan nama dan info di bawah — prompt otomatis terupdate. Lalu paste ke AI favoritmu.")}
                 </p>
 
                 {/* Input fields */}
                 <div className="grid md:grid-cols-2 gap-3 mb-4">
                   <div>
                     <label className="block text-[11px] uppercase tracking-[0.15em] text-ink-soft mb-1.5">
-                      Nama panggilan
+                      {t("Nama panggilan")}
                     </label>
                     <input
                       type="text"
@@ -123,13 +124,13 @@ const WelcomePage = () => {
                   </div>
                   <div>
                     <label className="block text-[11px] uppercase tracking-[0.15em] text-ink-soft mb-1.5">
-                      Info tambahan <span className="normal-case text-ink-soft/60">(opsional)</span>
+                      {t("Info tambahan")} <span className="normal-case text-ink-soft/60">({t("opsional")})</span>
                     </label>
                     <input
                       type="text"
                       value={catatanTambahan}
                       onChange={e => setCatatanTambahan(e.target.value)}
-                      placeholder="cth: aku punya ujian minggu depan, fokus ke Nahwu"
+                      placeholder={t("cth: aku punya ujian minggu depan, fokus ke Nahwu")}
                       style={inputStyle}
                       onFocus={e => e.target.style.borderColor = "rgba(62,207,142,0.5)"}
                       onBlur={e => e.target.style.borderColor = "rgba(var(--fg, 255,255,255),0.10)"}
@@ -147,13 +148,13 @@ const WelcomePage = () => {
                     className="w-full text-center text-[11px] text-ink-soft/60 hover:text-ink-soft py-1.5 border-t transition-colors"
                     style={{borderColor:"rgba(var(--fg, 255,255,255),0.06)"}}
                   >
-                    {expandedPreview ? "Sembunyikan ↑" : "Lihat selengkapnya ↓"}
+                    {expandedPreview ? t("Sembunyikan ↑") : t("Lihat selengkapnya ↓")}
                   </button>
                 </div>
 
                 <button onClick={handleCopyStarter} className="btn btn-primary px-5 py-2.5 text-sm flex items-center gap-2">
                   <Icon name="copy" className="w-3.5 h-3.5"/>
-                  Salin Starter Pack
+                  {t("Salin Starter Pack")}
                 </button>
               </div>
             </div>
@@ -169,10 +170,10 @@ const WelcomePage = () => {
               <Icon name="sparkles" className="w-5 h-5 text-emerald-300"/>
             </div>
             <div className="flex-1">
-              <div className="font-display text-base font-semibold text-ink mb-1">Punya diktat atau catatan kuliah?</div>
+              <div className="font-display text-base font-semibold text-ink mb-1">{t("Punya diktat atau catatan kuliah?")}</div>
               <p className="text-sm text-ink-muted leading-relaxed">
-                AI Partner bisa mengubahnya jadi ringkasan, flashcard, dan kuis — plus tutor AI yang menjawab dari materimu.
-                Tersedia sebagai langganan bulanan tambahan.
+                {t("AI Partner bisa mengubahnya jadi ringkasan, flashcard, dan kuis — plus tutor AI yang menjawab dari materimu.")}{' '}
+                {t("Tersedia sebagai langganan bulanan tambahan.")}
               </p>
             </div>
             <Icon name="arrowRight" className="w-4 h-4 text-emerald-300 flex-shrink-0 mt-1"/>
@@ -185,10 +186,10 @@ const WelcomePage = () => {
             onClick={() => navigate("/dashboard")}
             className="btn btn-primary px-8 py-4 text-base font-medium"
           >
-            Masuk ke Dashboardku →
+            {t("Masuk ke Dashboardku →")}
           </button>
           <p className="text-xs text-ink-soft mt-3">
-            Halaman ini hanya muncul sekali. Selamat belajar!
+            {t("Halaman ini hanya muncul sekali. Selamat belajar!")}
           </p>
         </Reveal>
 

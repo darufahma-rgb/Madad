@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { renderAiHtml, aiTextForCopy } from './AiRichText.jsx';
 import { talkhisHtml, talkhisDocHtml } from '../talkhis-doc.js';
 import { splitSections } from '../kanvas-doc.js';
+import { t, uiLang } from '../i18n.js';
 
 /* ════════════════════════════════════════════════════════════════
    KANVAS — hasil AI dibuka sebagai dokumen yang nyaman dibaca, seperti Notion.
@@ -16,7 +17,7 @@ import { splitSections } from '../kanvas-doc.js';
    ════════════════════════════════════════════════════════════════ */
 
 const ARABIC = /[؀-ۿ]/;
-const isArabic = (s) => { const t = String(s || '').replace(/\s/g, ''); if (!t) return false; const ar = (t.match(/[؀-ۿ]/g) || []).length; return ar / t.length >= 0.5; };
+const isArabic = (s) => { const str = String(s || '').replace(/\s/g, ''); if (!str) return false; const ar = (str.match(/[؀-ۿ]/g) || []).length; return ar / str.length >= 0.5; };
 const FONT_KEY = 'talqeeh_kanvas_font';
 const TIP_KEY = 'talqeeh_kanvas_tip';
 const SAVE_DELAY = 2500;
@@ -25,7 +26,7 @@ const NOTE_TYPES = [
   { id: 'hafal', label: 'Poin hafalan', hint: 'Yang wajib dihafal untuk imtihan', border: '#d4a84b', icon: 'star' },
   { id: 'tanya', label: 'Pertanyaan', hint: 'Yang masih belum jelas', border: '#60a5fa', icon: 'messageSquare' },
 ];
-const typeOf = (id) => NOTE_TYPES.find(t => t.id === id) || NOTE_TYPES[0];
+const typeOf = (id) => NOTE_TYPES.find(nt => nt.id === id) || NOTE_TYPES[0];
 const COLORS = [
   { id: 'kuning', label: 'Kuning', bg: 'rgba(250, 204, 21, 0.38)' },
   { id: 'hijau', label: 'Hijau', bg: 'rgba(62, 207, 142, 0.35)' },
@@ -141,10 +142,10 @@ const useSaver = (opts, sections) => {
 const useSelectionIn = (rootRef) => {
   const [sel, setSel] = useState(null);
   useEffect(() => {
-    let t = null;
+    let timer = null;
     const onChange = () => {
-      clearTimeout(t);
-      t = setTimeout(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
         const s = window.getSelection?.();
         const text = s && !s.isCollapsed ? s.toString().replace(/\s+/g, ' ').trim() : '';
         if (!text || !rootRef.current) { setSel(null); return; }
@@ -155,7 +156,7 @@ const useSelectionIn = (rootRef) => {
       }, 180);
     };
     document.addEventListener('selectionchange', onChange);
-    return () => { clearTimeout(t); document.removeEventListener('selectionchange', onChange); };
+    return () => { clearTimeout(timer); document.removeEventListener('selectionchange', onChange); };
   }, []);
   return [sel, () => { window.getSelection?.()?.removeAllRanges(); setSel(null); }];
 };
@@ -184,16 +185,16 @@ const NoteCard = ({ n, onSave, onDelete, onAsk }) => {
     <div className="group rounded-xl bg-white/[0.04] pl-3 pr-2 py-2.5 text-sm" style={{ borderLeft: `3px solid ${tp.border}` }} dir="ltr">
       <div className="flex items-start gap-2">
         <div className="flex-1 min-w-0">
-          <div className="text-[11px] font-semibold mb-0.5" style={{ color: tp.border }}>{tp.label}</div>
+          <div className="text-[11px] font-semibold mb-0.5" style={{ color: tp.border }}>{t(tp.label)}</div>
           {n.quote && <div className="text-xs text-ink-muted mb-1 line-clamp-2">«<bdi>{n.quote}</bdi>»</div>}
           <div className="text-ink whitespace-pre-wrap leading-relaxed text-left"><bdi>{val}</bdi></div>
           {n.type === 'tanya' && onAsk && (
-            <button onClick={() => onAsk(`${n.quote ? `Tentang «${n.quote}»: ` : ''}${n.text}`)} className="mt-2 text-xs text-sky-300 hover:text-sky-200 underline underline-offset-2">Tanyakan ke tutor</button>
+            <button onClick={() => onAsk(`${n.quote ? `Tentang «${n.quote}»: ` : ''}${n.text}`)} className="mt-2 text-xs text-sky-300 hover:text-sky-200 underline underline-offset-2">{t('Tanyakan ke tutor')}</button>
           )}
         </div>
         <div className="flex gap-1 flex-shrink-0">
-          <button onClick={() => { setVal(n.text); setEdit(true); }} aria-label="Ubah catatan" className="w-8 h-8 rounded-lg hover:bg-white/5 flex items-center justify-center text-ink-soft hover:text-ink"><Icon name="pen" className="w-3.5 h-3.5"/></button>
-          <button onClick={onDelete} aria-label="Hapus catatan" className="w-8 h-8 rounded-lg hover:bg-white/5 flex items-center justify-center text-ink-soft hover:text-rose-300"><Icon name="trash" className="w-3.5 h-3.5"/></button>
+          <button onClick={() => { setVal(n.text); setEdit(true); }} aria-label={t('Ubah catatan')}className="w-8 h-8 rounded-lg hover:bg-white/5 flex items-center justify-center text-ink-soft hover:text-ink"><Icon name="pen" className="w-3.5 h-3.5"/></button>
+          <button onClick={onDelete} aria-label={t('Hapus catatan')}className="w-8 h-8 rounded-lg hover:bg-white/5 flex items-center justify-center text-ink-soft hover:text-rose-300"><Icon name="trash" className="w-3.5 h-3.5"/></button>
         </div>
       </div>
     </div>
@@ -207,40 +208,40 @@ const NoteComposer = ({ initial, onSave, onCancel }) => {
   const [slash, setSlash] = useState(false);
   const ref = useRef(null);
   useEffect(() => { ref.current?.focus(); }, []);
-  const pick = (id) => { setType(id); setSlash(false); setText(t => t.replace(/^\/\S*\s?/, '')); ref.current?.focus(); };
+  const pick = (id) => { setType(id); setSlash(false); setText(prev => prev.replace(/^\/\S*\s?/, '')); ref.current?.focus(); };
   const save = () => { const v = text.trim(); if (!v) { onCancel(); return; } onSave({ ...(initial || {}), type, text: v }); };
   const tp = typeOf(type);
   return (
     <div className="rounded-xl bg-white/[0.05] p-3 relative" style={{ borderLeft: `3px solid ${tp.border}` }} dir="ltr" data-kv-composer>
       {initial?.quote && <div className="text-xs text-ink-muted mb-2 line-clamp-2">«<bdi>{initial.quote}</bdi>»</div>}
-      <div className="flex flex-wrap gap-1.5 mb-2" role="radiogroup" aria-label="Jenis catatan">
+      <div className="flex flex-wrap gap-1.5 mb-2" role="radiogroup" aria-label={t('Jenis catatan')}>
         {NOTE_TYPES.map(x => (
           <button key={x.id} role="radio" aria-checked={type === x.id} onClick={() => pick(x.id)}
             className={`px-2.5 py-1 rounded-full text-[11px] border transition-colors ${type === x.id ? 'text-ink font-semibold' : 'border-white/10 text-ink-muted hover:text-ink'}`}
-            style={type === x.id ? { borderColor: x.border, background: 'rgba(255,255,255,0.06)' } : undefined}>{x.label}</button>
+            style={type === x.id ? { borderColor: x.border, background: 'rgba(255,255,255,0.06)' } : undefined}>{t(x.label)}</button>
         ))}
       </div>
-      <label className="sr-only" htmlFor="kv-note-input">Isi catatan</label>
+      <label className="sr-only" htmlFor="kv-note-input">{t('Isi catatan')}</label>
       <textarea id="kv-note-input" ref={ref} value={text} rows={3} dir="auto"
         onChange={e => { const v = e.target.value; setText(v); setSlash(/^\/\S*$/.test(v)); }}
         onKeyDown={e => {
           if (e.key === 'Escape') { e.preventDefault(); slash ? setSlash(false) : onCancel(); }
           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(); }
         }}
-        placeholder={`${tp.hint}… (ketik / untuk ganti jenis)`}
+        placeholder={`${t(tp.hint)}… ${t('(ketik / untuk ganti jenis)')}`}
         className="w-full rounded-lg bg-black/25 border border-white/10 px-3 py-2 text-sm text-ink leading-relaxed focus:outline-none focus:border-emerald-400/50 resize-y"/>
       {slash && (
-        <div className="absolute left-3 right-3 z-10 rounded-xl border border-white/10 shadow-2xl p-1 mt-1" style={{ background: 'var(--bg-2, #171717)' }} role="listbox" aria-label="Pilih jenis blok">
-          {NOTE_TYPES.filter(x => x.label.toLowerCase().includes(text.slice(1).toLowerCase())).map(x => (
+        <div className="absolute left-3 right-3 z-10 rounded-xl border border-white/10 shadow-2xl p-1 mt-1" style={{ background: 'var(--bg-2, #171717)' }} role="listbox" aria-label={t('Pilih jenis blok')}>
+          {NOTE_TYPES.filter(x => t(x.label).toLowerCase().includes(text.slice(1).toLowerCase())).map(x => (
             <button key={x.id} role="option" aria-selected={false} onClick={() => pick(x.id)} className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-ink rounded-lg hover:bg-white/5 text-left">
-              <span className="w-1 h-6 rounded-full" style={{ background: x.border }}/><span className="flex-1"><b className="font-semibold">{x.label}</b><span className="block text-[11px] text-ink-muted">{x.hint}</span></span>
+              <span className="w-1 h-6 rounded-full" style={{ background: x.border }}/><span className="flex-1"><b className="font-semibold">{t(x.label)}</b><span className="block text-[11px] text-ink-muted">{t(x.hint)}</span></span>
             </button>
           ))}
         </div>
       )}
       <div className="flex justify-end gap-2 mt-2">
-        <button onClick={onCancel} className="btn btn-ghost text-xs px-3 py-2">Batal</button>
-        <button onClick={save} className="btn btn-primary text-xs px-4 py-2">Simpan</button>
+        <button onClick={onCancel} className="btn btn-ghost text-xs px-3 py-2">{t('Batal')}</button>
+        <button onClick={save} className="btn btn-primary text-xs px-4 py-2">{t('Simpan')}</button>
       </div>
     </div>
   );
@@ -251,19 +252,19 @@ const AnalyzePanel = ({ job, onClose, onNote, onCard }) => {
   const d = job.data;
   const translation = job.mode === 'terjemah' ? (typeof d === 'string' ? d : d?.terjemah || d?.text || '') : (d?.terjemah_bebas || '');
   return (
-    <div className="fixed inset-x-0 bottom-0 z-[162] flex justify-center p-3" role="dialog" aria-label={job.mode === 'irab' ? "Hasil i'rab" : 'Hasil terjemah'}>
+    <div className="fixed inset-x-0 bottom-0 z-[162] flex justify-center p-3" role="dialog" aria-label={job.mode === 'irab' ? t("Hasil i'rab") : t('Hasil terjemah')}>
       <div className="w-full max-w-2xl max-h-[65vh] overflow-y-auto rounded-2xl border border-white/10 shadow-2xl p-4" style={{ background: 'var(--bg-2, #171717)' }}>
         <div className="flex items-center justify-between gap-3 mb-2">
-          <div className="font-semibold text-ink text-sm">{job.mode === 'irab' ? "I'rab & terjemah" : 'Terjemah'}</div>
-          <button onClick={onClose} aria-label="Tutup" className="w-9 h-9 rounded-lg hover:bg-white/5 flex items-center justify-center"><Icon name="x" className="w-4 h-4 text-ink-muted"/></button>
+          <div className="font-semibold text-ink text-sm">{job.mode === 'irab' ? t("I'rab & terjemah") : t('Terjemah')}</div>
+          <button onClick={onClose} aria-label={t('Tutup')}className="w-9 h-9 rounded-lg hover:bg-white/5 flex items-center justify-center"><Icon name="x" className="w-4 h-4 text-ink-muted"/></button>
         </div>
         <div className="text-[17px] text-ink leading-loose mb-2" dir="rtl" style={{ fontFamily: '"Noto Naskh Arabic", Amiri, serif' }}>{job.text}</div>
-        {job.loading && <div className="text-sm text-ink-muted py-3 flex items-center gap-2"><span className="w-4 h-4 border-2 border-white/20 border-t-emerald-300 rounded-full animate-spin"/> AI sedang menganalisis…</div>}
+        {job.loading && <div className="text-sm text-ink-muted py-3 flex items-center gap-2"><span className="w-4 h-4 border-2 border-white/20 border-t-emerald-300 rounded-full animate-spin"/> {t('AI sedang menganalisis…')}</div>}
         {job.error && <div className="text-sm text-rose-300 py-2" role="alert">{job.error}</div>}
         {!job.loading && !job.error && (
           <>
-            {job.mode === 'irab' && d?.terjemah_harfiyah && <p className="text-sm text-ink-muted mb-1"><b className="text-ink">Harfiyah:</b> {d.terjemah_harfiyah}</p>}
-            {translation && <p className="text-sm text-ink leading-relaxed mb-2"><b>Terjemah:</b> {translation}</p>}
+            {job.mode === 'irab' && d?.terjemah_harfiyah && <p className="text-sm text-ink-muted mb-1"><b className="text-ink">{t('Harfiyah:')}</b> {d.terjemah_harfiyah}</p>}
+            {translation && <p className="text-sm text-ink leading-relaxed mb-2"><b>{t('Terjemah:')}</b> {translation}</p>}
             {job.mode === 'irab' && Array.isArray(d?.irab) && (
               <div className="space-y-1.5 mt-2">
                 {d.irab.map((w, i) => (
@@ -276,8 +277,8 @@ const AnalyzePanel = ({ job, onClose, onNote, onCard }) => {
               </div>
             )}
             <div className="flex flex-wrap gap-2 mt-3">
-              {translation && <button onClick={() => onNote(translation)} className="btn btn-ghost text-xs px-3 py-2"><Icon name="feather" className="w-3.5 h-3.5"/> Jadikan catatan</button>}
-              {onCard && <button onClick={() => onCard(translation)} className="btn btn-ghost text-xs px-3 py-2"><Icon name="layers" className="w-3.5 h-3.5"/> Jadikan flashcard</button>}
+              {translation && <button onClick={() => onNote(translation)} className="btn btn-ghost text-xs px-3 py-2"><Icon name="feather" className="w-3.5 h-3.5"/> {t('Jadikan catatan')}</button>}
+              {onCard && <button onClick={() => onCard(translation)} className="btn btn-ghost text-xs px-3 py-2"><Icon name="layers" className="w-3.5 h-3.5"/> {t('Jadikan flashcard')}</button>}
             </div>
           </>
         )}
@@ -291,16 +292,16 @@ const CardForm = ({ q, a, onClose, onSave }) => {
   const [back, setBack] = useState(a || '');
   const [busy, setBusy] = useState(false);
   return (
-    <div className="fixed inset-0 z-[163] flex items-end sm:items-center justify-center p-3" style={{ background: 'rgba(0,0,0,0.6)' }} onClick={onClose} role="dialog" aria-label="Buat flashcard">
+    <div className="fixed inset-0 z-[163] flex items-end sm:items-center justify-center p-3" style={{ background: 'rgba(0,0,0,0.6)' }} onClick={onClose} role="dialog" aria-label={t('Buat flashcard')}>
       <div className="w-full max-w-md rounded-2xl border border-white/10 p-4" style={{ background: 'var(--bg-2, #171717)' }} onClick={e => e.stopPropagation()}>
-        <div className="font-semibold text-ink mb-3">Jadikan flashcard</div>
-        <label className="text-xs text-ink-muted" htmlFor="kv-card-q">Depan (pertanyaan)</label>
+        <div className="font-semibold text-ink mb-3">{t('Jadikan flashcard')}</div>
+        <label className="text-xs text-ink-muted" htmlFor="kv-card-q">{t('Depan (pertanyaan)')}</label>
         <textarea id="kv-card-q" value={front} onChange={e => setFront(e.target.value)} rows={2} dir="auto" className="w-full mt-1 mb-3 rounded-lg bg-black/25 border border-white/10 px-3 py-2 text-sm text-ink"/>
-        <label className="text-xs text-ink-muted" htmlFor="kv-card-a">Belakang (jawaban)</label>
-        <textarea id="kv-card-a" value={back} onChange={e => setBack(e.target.value)} rows={2} dir="auto" placeholder="Arti atau penjelasan singkat" className="w-full mt-1 rounded-lg bg-black/25 border border-white/10 px-3 py-2 text-sm text-ink"/>
+        <label className="text-xs text-ink-muted" htmlFor="kv-card-a">{t('Belakang (jawaban)')}</label>
+        <textarea id="kv-card-a" value={back} onChange={e => setBack(e.target.value)} rows={2} dir="auto" placeholder={t('Arti atau penjelasan singkat')}className="w-full mt-1 rounded-lg bg-black/25 border border-white/10 px-3 py-2 text-sm text-ink"/>
         <div className="flex justify-end gap-2 mt-3">
-          <button onClick={onClose} className="btn btn-ghost text-xs px-3 py-2">Batal</button>
-          <button disabled={busy || !front.trim() || !back.trim()} onClick={async () => { setBusy(true); await onSave(front.trim(), back.trim()); setBusy(false); }} className="btn btn-primary text-xs px-4 py-2 disabled:opacity-50">{busy ? 'Menyimpan…' : 'Simpan ke Flashcard'}</button>
+          <button onClick={onClose} className="btn btn-ghost text-xs px-3 py-2">{t('Batal')}</button>
+          <button disabled={busy || !front.trim() || !back.trim()} onClick={async () => { setBusy(true); await onSave(front.trim(), back.trim()); setBusy(false); }} className="btn btn-primary text-xs px-4 py-2 disabled:opacity-50">{busy ? t('Menyimpan…') : t('Simpan ke Flashcard')}</button>
         </div>
       </div>
     </div>
@@ -310,7 +311,7 @@ const CardForm = ({ q, a, onClose, onSave }) => {
 /* PDF: dibuat di browser (jendela cetak), tanpa server. Talkhis memakai tata letak PDF talkhis yang sudah ada. */
 const exportPdf = (opts, sections, st, fontScale) => {
   const w = window.open('', '_blank');
-  if (!w) { alert('Jendela PDF diblokir browser. Izinkan pop-up untuk Talqeeh lalu coba lagi.'); return; }
+  if (!w) { alert(t('Jendela PDF diblokir browser. Izinkan pop-up untuk Talqeeh lalu coba lagi.')); return; }
   const visible = sections.filter(s => !st.hidden[s.key]);
   if (opts.kind === 'talkhis') {
     const md = visible.map(s => {
@@ -325,7 +326,7 @@ const exportPdf = (opts, sections, st, fontScale) => {
   const body = visible.map(s => {
     tmp.innerHTML = renderAiHtml(aiTextForCopy(s.md));
     st.marks.filter(m => m.sec === s.key).forEach(m => applyMark(tmp, m));
-    const notes = (st.notes[s.key] || []).map(n => `<div class="note note-${n.type}"><b>${typeOf(n.type).label}</b>${n.quote ? `<div class="q">«${escapeHtml(n.quote)}»</div>` : ''}<div>${escapeHtml(n.text).replace(/\n/g, '<br>')}</div></div>`).join('');
+    const notes = (st.notes[s.key] || []).map(n => `<div class="note note-${n.type}"><b>${escapeHtml(t(typeOf(n.type).label))}</b>${n.quote ? `<div class="q">«${escapeHtml(n.quote)}»</div>` : ''}<div>${escapeHtml(n.text).replace(/\n/g, '<br>')}</div></div>`).join('');
     return `<section>${tmp.innerHTML}${notes}</section>`;
   }).join('');
   const css = `@page{size:A4;margin:16mm 15mm 18mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -338,9 +339,9 @@ blockquote{border-left:3px solid #2e9e6b;margin:10px 0;padding:4px 12px;color:#3
 .note{border-left:3px solid #2e9e6b;background:#f3faf6;padding:8px 12px;margin:10px 0;font-size:.92em;page-break-inside:avoid}
 .note-hafal{border-color:#c9962b;background:#fdf7e8}.note-tanya{border-color:#3b74c4;background:#eef4fb}.note .q{color:#555;font-size:.9em}
 .ai-tr{display:block;font-family:system-ui,sans-serif;font-size:.8em;color:#555;text-align:left;direction:ltr}`;
-  w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${escapeHtml(opts.title)}</title>
+  w.document.write(`<!doctype html><html lang="${uiLang()}"><head><meta charset="utf-8"><title>${escapeHtml(opts.title)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
-<style>${css}</style></head><body><h1 class="doc">${escapeHtml(opts.title)}</h1><div class="sub">Talqeeh · dokumen Kanvas beserta tanda & catatanmu</div>${body}
+<style>${css}</style></head><body><h1 class="doc">${escapeHtml(opts.title)}</h1><div class="sub">Talqeeh · ${escapeHtml(t('dokumen Kanvas beserta tanda & catatanmu'))}</div>${body}
 <script>window.onload=function(){setTimeout(function(){window.print()},600)}<\/script></body></html>`);
   w.document.close();
 };
@@ -364,7 +365,7 @@ function Kanvas({ opts, onClose }) {
   const [sel, clearSel] = useSelectionIn(rootRef);
 
   useEffect(() => { localStorage.setItem(FONT_KEY, String(fontScale)); }, [fontScale]);
-  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2600); return () => clearTimeout(t); }, [toast]);
+  useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 2600); return () => clearTimeout(timer); }, [toast]);
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape' && !composer && !job && !card && !tocOpen) onClose(); };
     window.addEventListener('keydown', onKey);
@@ -386,7 +387,7 @@ function Kanvas({ opts, onClose }) {
     const mark = { id: uid(), sec: sel.sec, text: sel.text.slice(0, 400), color };
     const el = document.querySelector(`[data-kv-body="${CSS.escape(sel.sec)}"]`);
     const probe = el?.cloneNode(true);
-    if (probe && !applyMark(probe, mark)) { setToast('Bagian ini belum bisa ditandai. Coba blok teks yang lebih pendek.'); return; }
+    if (probe && !applyMark(probe, mark)) { setToast(t('Bagian ini belum bisa ditandai. Coba blok teks yang lebih pendek.')); return; }
     update(s => ({ ...s, marks: [...s.marks, mark] }));
     clearSel();
   };
@@ -401,37 +402,37 @@ function Kanvas({ opts, onClose }) {
     if (!sel) return;
     const text = sel.text;
     const max = mode === 'irab' ? 400 : 3000;
-    if (text.length > max) { setToast(mode === 'irab' ? "I'rab maksimal satu kalimat (400 huruf). Blok kalimat yang lebih pendek." : 'Teks terlalu panjang untuk diterjemah sekaligus.'); return; }
+    if (text.length > max) { setToast(mode === 'irab' ? t("I'rab maksimal satu kalimat (400 huruf). Blok kalimat yang lebih pendek.") : t('Teks terlalu panjang untuk diterjemah sekaligus.')); return; }
     setJob({ mode, text, sec: sel.sec, loading: true });
     clearSel();
     const d = await window.aiCall?.('analyze', { set_id: opts.setId, mode, text }).catch(() => null);
     if (!d?.ok) {
       if (d?.upgrade) window.openAiUpgrade?.();
-      setJob(j => j && { ...j, loading: false, error: d?.error || 'Gagal menganalisis. Coba lagi sebentar.' });
+      setJob(j => j && { ...j, loading: false, error: d?.error || t('Gagal menganalisis. Coba lagi sebentar.') });
       return;
     }
     setJob(j => j && { ...j, loading: false, data: d.data });
   };
   const saveCard = async (q, a) => {
     const d = await window.aiCall?.('add-cards', { set_id: opts.setId, cards: [{ q, a }] }).catch(() => null);
-    if (!d?.ok) { setToast(d?.error || 'Gagal menyimpan flashcard.'); return; }
+    if (!d?.ok) { setToast(d?.error || t('Gagal menyimpan flashcard.')); return; }
     opts.onCards?.(d.data);
     setCard(null);
-    setToast(d.added ? 'Flashcard tersimpan. Buka di tab Hafalkan.' : 'Flashcard ini sudah ada.');
+    setToast(d.added ? t('Flashcard tersimpan. Buka di tab Hafalkan.') : t('Flashcard ini sudah ada.'));
   };
   const close = () => { flush(); onClose(); };
   // Pindah ke tutor: Kanvas ditutup tanpa history.back(), supaya perpindahan tab/halaman oleh onAsk tidak ikut dibatalkan.
-  const askAndClose = (t) => { flush(); onClose(true); setTimeout(() => opts.onAsk(t), 0); };
-  const statusText = status === 'saving' ? 'Menyimpan…' : status === 'saved' ? 'Tersimpan di Kurasah' : status === 'error' ? 'Gagal menyimpan' : '';
+  const askAndClose = (q) => { flush(); onClose(true); setTimeout(() => opts.onAsk(q), 0); };
+  const statusText = status === 'saving' ? t('Menyimpan…') : status === 'saved' ? t('Tersimpan di Kurasah') : status === 'error' ? t('Gagal menyimpan') : '';
   const canAi = !!opts.setId;
   const selArabic = sel && isArabic(sel.text);
 
   const Toc = (
-    <nav aria-label="Daftar isi">
-      <div className="text-xs font-semibold text-ink-muted mb-2">Daftar isi</div>
+    <nav aria-label={t('Daftar isi')}>
+      <div className="text-xs font-semibold text-ink-muted mb-2">{t('Daftar isi')}</div>
       {readable.length > 1 && (
         <div className="mb-3">
-          <div className="text-[11px] text-ink-soft mb-1">{doneCount} dari {readable.length} bagian dipahami</div>
+          <div className="text-[11px] text-ink-soft mb-1">{t('{k} dari {n} bagian dipahami', { k: doneCount, n: readable.length })}</div>
           <div className="h-1.5 rounded-full bg-white/10 overflow-hidden"><div className="h-full bg-emerald-400 transition-all" style={{ width: `${Math.round(doneCount / Math.max(1, readable.length) * 100)}%` }}/></div>
         </div>
       )}
@@ -454,21 +455,21 @@ function Kanvas({ opts, onClose }) {
   return (
     <div className="fixed inset-0 z-[150] flex flex-col" style={{ background: 'var(--bg, #0b0d0c)' }} role="dialog" aria-modal="true" aria-label={`Kanvas: ${opts.title}`} data-kanvas>
       <header className="flex items-center gap-2 px-3 sm:px-5 h-14 border-b border-white/10 flex-shrink-0">
-        <button onClick={close} className="h-10 px-3 rounded-xl hover:bg-white/5 flex items-center gap-1.5 text-sm text-ink" aria-label="Tutup Kanvas" data-kanvas-close>
-          <Icon name="chevronLeft" className="w-4 h-4"/><span className="hidden sm:inline">Kembali</span>
+        <button onClick={close} className="h-10 px-3 rounded-xl hover:bg-white/5 flex items-center gap-1.5 text-sm text-ink" aria-label={t('Tutup Kanvas')} data-kanvas-close>
+          <Icon name="chevronLeft" className="w-4 h-4"/><span className="hidden sm:inline">{t('Kembali')}</span>
         </button>
         <div className="min-w-0 flex-1">
           <div className="text-sm font-semibold text-ink truncate">{opts.title}</div>
           <div className="text-[11px] text-ink-soft h-4" aria-live="polite">{statusText}</div>
         </div>
-        <div className="hidden sm:flex items-center rounded-xl border border-white/10" role="group" aria-label="Ukuran huruf">
-          <button onClick={() => setFontScale(v => Math.max(0.85, +(v - 0.1).toFixed(2)))} className="w-9 h-9 text-xs text-ink-muted hover:text-ink" aria-label="Perkecil huruf">A−</button>
-          <button onClick={() => setFontScale(v => Math.min(1.4, +(v + 0.1).toFixed(2)))} className="w-9 h-9 text-sm text-ink-muted hover:text-ink" aria-label="Perbesar huruf">A+</button>
+        <div className="hidden sm:flex items-center rounded-xl border border-white/10" role="group" aria-label={t('Ukuran huruf')}>
+          <button onClick={() => setFontScale(v => Math.max(0.85, +(v - 0.1).toFixed(2)))} className="w-9 h-9 text-xs text-ink-muted hover:text-ink" aria-label={t('Perkecil huruf')}>A−</button>
+          <button onClick={() => setFontScale(v => Math.min(1.4, +(v + 0.1).toFixed(2)))} className="w-9 h-9 text-sm text-ink-muted hover:text-ink" aria-label={t('Perbesar huruf')}>A+</button>
         </div>
         <button onClick={() => { flush(); exportPdf(opts, sections, st, fontScale); }} className="h-10 px-3 rounded-xl hover:bg-white/5 flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink" data-kanvas-pdf>
           <Icon name="download" className="w-4 h-4"/><span className="hidden sm:inline">PDF</span>
         </button>
-        <button onClick={() => setTocOpen(true)} className="lg:hidden h-10 px-3 rounded-xl hover:bg-white/5 flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink" aria-label="Daftar isi" data-kanvas-toc-open>
+        <button onClick={() => setTocOpen(true)} className="lg:hidden h-10 px-3 rounded-xl hover:bg-white/5 flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink" aria-label={t('Daftar isi')} data-kanvas-toc-open>
           <Icon name="list" className="w-4 h-4"/>
         </button>
       </header>
@@ -478,17 +479,17 @@ function Kanvas({ opts, onClose }) {
         <div ref={scrollRef} className="flex-1 overflow-y-auto" onClick={() => setMenu(null)}>
           <article ref={rootRef} className="max-w-3xl mx-auto px-4 sm:px-8 pt-6 pb-40">
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink leading-tight mb-1" dir="auto">{opts.title}</h1>
-            <p className="text-xs text-ink-soft mb-5">{readable.length} bagian{doneCount ? ` · ${doneCount} sudah dipahami` : ''}{hiddenCount ? ` · ${hiddenCount} disembunyikan` : ''}</p>
+            <p className="text-xs text-ink-soft mb-5">{t('{n} bagian', { n: readable.length })}{doneCount ? ` · ${t('{n} sudah dipahami', { n: doneCount })}` : ''}{hiddenCount ? ` · ${t('{n} disembunyikan', { n: hiddenCount })}` : ''}</p>
 
             {tip && (
               <div className="mb-6 rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.07] p-4 text-sm" data-kanvas-tip>
-                <div className="font-semibold text-ink mb-1.5">Cara pakai Kanvas</div>
+                <div className="font-semibold text-ink mb-1.5">{t('Cara pakai Kanvas')}</div>
                 <ul className="space-y-1 text-ink-muted leading-relaxed">
-                  <li><b className="text-ink">Blok teks</b> untuk memberi warna, menulis catatan{canAi ? ", menerjemahkan, atau melihat i'rab" : ''}.</li>
-                  <li><b className="text-ink">Ketuk ✓</b> di samping judul kalau bagian itu sudah kamu pahami.</li>
-                  <li>Semua tanda & catatan <b className="text-ink">tersimpan otomatis</b> ke Kurasah. Unduh lengkap lewat tombol PDF.</li>
+                  <li><b className="text-ink">{t('Blok teks')}</b> {canAi ? t("untuk memberi warna, menulis catatan, menerjemahkan, atau melihat i'rab.") : t('untuk memberi warna atau menulis catatan.')}</li>
+                  <li><b className="text-ink">{t('Ketuk ✓')}</b> {t('di samping judul kalau bagian itu sudah kamu pahami.')}</li>
+                  <li>{t('Semua tanda & catatan tersimpan otomatis ke Kurasah. Unduh lengkap lewat tombol PDF.')}</li>
                 </ul>
-                <button onClick={() => { localStorage.setItem(TIP_KEY, '1'); setTip(false); }} className="btn btn-primary text-xs px-4 py-2 mt-3">Mengerti</button>
+                <button onClick={() => { localStorage.setItem(TIP_KEY, '1'); setTip(false); }} className="btn btn-primary text-xs px-4 py-2 mt-3">{t('Mengerti')}</button>
               </div>
             )}
 
@@ -497,8 +498,8 @@ function Kanvas({ opts, onClose }) {
               if (st.hidden[s.key]) {
                 return (
                   <div key={s.key} id={id} className="my-3 rounded-xl border border-dashed border-white/10 px-4 py-2.5 flex items-center gap-3 text-xs text-ink-soft">
-                    <span className="flex-1 truncate" dir="auto">Disembunyikan: {s.label}</span>
-                    <button onClick={() => toggle('hidden', s.key)} className="text-emerald-300 hover:text-emerald-200 underline underline-offset-2">Tampilkan</button>
+                    <span className="flex-1 truncate" dir="auto">{t('Disembunyikan:')} {s.label}</span>
+                    <button onClick={() => toggle('hidden', s.key)} className="text-emerald-300 hover:text-emerald-200 underline underline-offset-2">{t('Tampilkan')}</button>
                   </div>
                 );
               }
@@ -509,31 +510,31 @@ function Kanvas({ opts, onClose }) {
                 <section key={s.key} id={id} className="relative group/sec scroll-mt-4" data-kv-sec>
                   {s.hasBody && (
                     <div className="flex items-center gap-1 mt-5 -mb-1" dir="ltr">
-                      <button onClick={() => setFolded(f => ({ ...f, [s.key]: !isFolded }))} aria-expanded={!isFolded} aria-label={isFolded ? `Buka ${s.label}` : `Lipat ${s.label}`}
+                      <button onClick={() => setFolded(f => ({ ...f, [s.key]: !isFolded }))} aria-expanded={!isFolded} aria-label={isFolded ? t('Buka {s}', { s: s.label }) : t('Lipat {s}', { s: s.label })}
                         className="w-8 h-8 rounded-lg hover:bg-white/5 flex items-center justify-center text-ink-soft hover:text-ink">
                         <Icon name={isFolded ? 'chevronRight' : 'chevronDown'} className="w-4 h-4"/>
                       </button>
                       <button onClick={() => toggle('done', s.key)} aria-pressed={!!st.done[s.key]} data-kanvas-done
                         className={`h-8 px-2.5 rounded-lg text-[11px] flex items-center gap-1.5 border transition-colors ${st.done[s.key] ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200' : 'border-white/10 text-ink-soft hover:text-ink'}`}>
-                        <Icon name="check" className="w-3.5 h-3.5"/>{st.done[s.key] ? 'Dipahami' : 'Tandai dipahami'}
+                        <Icon name="check" className="w-3.5 h-3.5"/>{st.done[s.key] ? t('Dipahami') : t('Tandai dipahami')}
                       </button>
                       <div className="relative ml-auto">
-                        <button onClick={(e) => { e.stopPropagation(); setMenu(m => (m === s.key ? null : s.key)); }} aria-label={`Aksi untuk ${s.label}`} aria-expanded={menu === s.key}
+                        <button onClick={(e) => { e.stopPropagation(); setMenu(m => (m === s.key ? null : s.key)); }} aria-label={t('Aksi untuk {s}', { s: s.label })} aria-expanded={menu === s.key}
                           className="w-8 h-8 rounded-lg hover:bg-white/5 flex items-center justify-center text-ink-soft hover:text-ink">
                           <Icon name="moreHorizontal" className="w-4 h-4"/>
                         </button>
                         {menu === s.key && (
                           <div className="absolute right-0 top-full mt-1 z-20 min-w-[200px] rounded-xl border border-white/10 shadow-2xl p-1" style={{ background: 'var(--bg-2, #171717)' }} onClick={e => e.stopPropagation()}>
-                            <button onClick={() => { setMenu(null); setComposer({ sec: s.key }); }} className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-ink rounded-lg hover:bg-white/5 text-left"><Icon name="feather" className="w-4 h-4 text-ink-muted"/>Tambah catatan</button>
-                            <button onClick={() => { setMenu(null); toggle('hidden', s.key); }} className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-ink rounded-lg hover:bg-white/5 text-left"><Icon name="minimize" className="w-4 h-4 text-ink-muted"/>Sembunyikan bagian</button>
-                            {marks.length > 0 && <button onClick={() => { setMenu(null); update(x => ({ ...x, marks: x.marks.filter(m => m.sec !== s.key) })); }} className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-ink rounded-lg hover:bg-white/5 text-left"><Icon name="trash" className="w-4 h-4 text-ink-muted"/>Hapus semua warna</button>}
+                            <button onClick={() => { setMenu(null); setComposer({ sec: s.key }); }} className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-ink rounded-lg hover:bg-white/5 text-left"><Icon name="feather" className="w-4 h-4 text-ink-muted"/>{t('Tambah catatan')}</button>
+                            <button onClick={() => { setMenu(null); toggle('hidden', s.key); }} className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-ink rounded-lg hover:bg-white/5 text-left"><Icon name="minimize" className="w-4 h-4 text-ink-muted"/>{t('Sembunyikan bagian')}</button>
+                            {marks.length > 0 && <button onClick={() => { setMenu(null); update(x => ({ ...x, marks: x.marks.filter(m => m.sec !== s.key) })); }} className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-ink rounded-lg hover:bg-white/5 text-left"><Icon name="trash" className="w-4 h-4 text-ink-muted"/>{t('Hapus semua warna')}</button>}
                           </div>
                         )}
                       </div>
                     </div>
                   )}
                   {isFolded ? (
-                    <button onClick={() => setFolded(f => ({ ...f, [s.key]: false }))} className="w-full text-left py-2 text-ink font-semibold" dir="auto">{s.label} <span className="text-xs text-ink-soft font-normal">· dilipat</span></button>
+                    <button onClick={() => setFolded(f => ({ ...f, [s.key]: false }))} className="w-full text-left py-2 text-ink font-semibold" dir="auto">{s.label} <span className="text-xs text-ink-soft font-normal">· {t('dilipat')}</span></button>
                   ) : (
                     <SectionBody html={html[s.key]} marks={marks} secKey={s.key} fontScale={fontScale} onMarkTap={setMarkTap}/>
                   )}
@@ -551,13 +552,13 @@ function Kanvas({ opts, onClose }) {
       </div>
 
       {tocOpen && (
-        <div className="fixed inset-0 z-[161] lg:hidden flex" role="dialog" aria-label="Daftar isi" onClick={() => setTocOpen(false)} style={{ background: 'rgba(0,0,0,0.55)' }}>
+        <div className="fixed inset-0 z-[161] lg:hidden flex" role="dialog" aria-label={t('Daftar isi')} onClick={() => setTocOpen(false)} style={{ background: 'rgba(0,0,0,0.55)' }}>
           <div className="ml-auto w-[85%] max-w-sm h-full overflow-y-auto p-4 border-l border-white/10" style={{ background: 'var(--bg-2, #171717)' }} onClick={e => e.stopPropagation()}>
-            <div className="flex justify-end -mt-1 mb-1"><button onClick={() => setTocOpen(false)} aria-label="Tutup daftar isi" className="w-9 h-9 rounded-lg hover:bg-white/5 flex items-center justify-center"><Icon name="x" className="w-4 h-4 text-ink-muted"/></button></div>
-            <div className="mb-4 flex items-center gap-2" role="group" aria-label="Ukuran huruf">
-              <span className="text-xs text-ink-muted flex-1">Ukuran huruf</span>
-              <button onClick={() => setFontScale(v => Math.max(0.85, +(v - 0.1).toFixed(2)))} className="w-10 h-10 rounded-xl border border-white/10 text-xs text-ink" aria-label="Perkecil huruf">A−</button>
-              <button onClick={() => setFontScale(v => Math.min(1.4, +(v + 0.1).toFixed(2)))} className="w-10 h-10 rounded-xl border border-white/10 text-sm text-ink" aria-label="Perbesar huruf">A+</button>
+            <div className="flex justify-end -mt-1 mb-1"><button onClick={() => setTocOpen(false)} aria-label={t('Tutup daftar isi')}className="w-9 h-9 rounded-lg hover:bg-white/5 flex items-center justify-center"><Icon name="x" className="w-4 h-4 text-ink-muted"/></button></div>
+            <div className="mb-4 flex items-center gap-2" role="group" aria-label={t('Ukuran huruf')}>
+              <span className="text-xs text-ink-muted flex-1">{t('Ukuran huruf')}</span>
+              <button onClick={() => setFontScale(v => Math.max(0.85, +(v - 0.1).toFixed(2)))} className="w-10 h-10 rounded-xl border border-white/10 text-xs text-ink" aria-label={t('Perkecil huruf')}>A−</button>
+              <button onClick={() => setFontScale(v => Math.min(1.4, +(v + 0.1).toFixed(2)))} className="w-10 h-10 rounded-xl border border-white/10 text-sm text-ink" aria-label={t('Perbesar huruf')}>A+</button>
             </div>
             {Toc}
           </div>
@@ -567,9 +568,9 @@ function Kanvas({ opts, onClose }) {
       {sel && !job && !card && (
         <div className="fixed inset-x-0 bottom-0 z-[160] flex justify-center px-3 pb-[max(12px,env(safe-area-inset-bottom))]" data-kanvas-selbar>
           <div className="max-w-full overflow-x-auto rounded-2xl border border-white/10 shadow-2xl px-2 py-2 flex items-center gap-1" style={{ background: 'var(--bg-2, #171717)' }} onMouseDown={e => e.preventDefault()}>
-            <span className="text-[11px] text-ink-soft px-1.5 hidden sm:inline">Warna</span>
+            <span className="text-[11px] text-ink-soft px-1.5 hidden sm:inline">{t('Warna')}</span>
             {COLORS.map(c => (
-              <button key={c.id} onClick={() => addMark(c.id)} aria-label={`Tandai ${c.label}`} title={`Tandai ${c.label}`} className="w-9 h-9 rounded-xl hover:bg-white/5 flex items-center justify-center flex-shrink-0" data-kanvas-mark={c.id}>
+              <button key={c.id} onClick={() => addMark(c.id)} aria-label={t('Tandai {c}', { c: t(c.label) })} title={t('Tandai {c}', { c: t(c.label) })} className="w-9 h-9 rounded-xl hover:bg-white/5 flex items-center justify-center flex-shrink-0" data-kanvas-mark={c.id}>
                 <span className="w-5 h-5 rounded-full" style={{ background: c.bg.replace(/0\.3\d\)/, '0.9)') }}/>
               </button>
             ))}
@@ -577,10 +578,10 @@ function Kanvas({ opts, onClose }) {
             <SelBtn icon="feather" label="Catatan" onClick={() => { setComposer({ sec: sel.sec, quote: sel.text.slice(0, 200) }); clearSel(); }}/>
             {selArabic && canAi && <SelBtn icon="type" label="Terjemah" onClick={() => analyze('terjemah')} data="terjemah"/>}
             {selArabic && canAi && <SelBtn icon="network" label="I'rab" onClick={() => analyze('irab')} data="irab"/>}
-            {selArabic && <SelBtn icon="volume" label="Dengar" onClick={() => window.speakArabic?.(sel.text, () => setToast('Suara Arab belum tersedia di perangkat ini.'))}/>}
+            {selArabic && <SelBtn icon="volume" label="Dengar" onClick={() => window.speakArabic?.(sel.text, () => setToast(t('Suara Arab belum tersedia di perangkat ini.')))}/>}
             {canAi && <SelBtn icon="layers" label="Flashcard" onClick={() => { setCard({ q: sel.text.slice(0, 300), a: '' }); clearSel(); }}/>}
             {opts.onAsk && <SelBtn icon="messageSquare" label="Tanya tutor" onClick={() => askAndClose(sel.text)}/>}
-            <SelBtn icon="copy" label="Salin" onClick={() => { navigator.clipboard?.writeText(sel.text); setToast('Disalin.'); clearSel(); }}/>
+            <SelBtn icon="copy" label="Salin" onClick={() => { navigator.clipboard?.writeText(sel.text); setToast(t('Disalin.')); clearSel(); }}/>
           </div>
         </div>
       )}
@@ -595,7 +596,7 @@ function Kanvas({ opts, onClose }) {
       )}
 
       {job && <AnalyzePanel job={job} onClose={() => setJob(null)}
-        onNote={(tr) => { saveNote(job.sec, { id: uid(), type: 'note', quote: job.text.slice(0, 200), text: tr }); setJob(null); setToast('Terjemah ditambahkan sebagai catatan.'); }}
+        onNote={(tr) => { saveNote(job.sec, { id: uid(), type: 'note', quote: job.text.slice(0, 200), text: tr }); setJob(null); setToast(t('Terjemah ditambahkan sebagai catatan.')); }}
         onCard={canAi ? (tr) => { setCard({ q: job.text.slice(0, 300), a: tr }); setJob(null); } : null}/>}
       {card && <CardForm q={card.q} a={card.a} onClose={() => setCard(null)} onSave={saveCard}/>}
       {toast && <div className="fixed left-1/2 -translate-x-1/2 bottom-24 z-[170] rounded-xl px-4 py-2.5 text-sm text-ink border border-white/10 shadow-2xl" style={{ background: 'var(--bg-2, #171717)' }} role="status">{toast}</div>}
@@ -605,7 +606,7 @@ function Kanvas({ opts, onClose }) {
 
 const SelBtn = ({ icon, label, onClick, data }) => (
   <button onClick={onClick} className="h-9 px-2.5 rounded-xl hover:bg-white/5 flex items-center gap-1.5 text-xs text-ink flex-shrink-0 whitespace-nowrap" data-kanvas-act={data || label}>
-    <Icon name={icon} className="w-3.5 h-3.5 text-ink-muted"/>{label}
+    <Icon name={icon} className="w-3.5 h-3.5 text-ink-muted"/>{t(label)}
   </button>
 );
 
@@ -642,7 +643,7 @@ const KanvasButton = ({ open, disabled, compact = false, className = '' }) => (
     className={compact
       ? `h-7 px-2 rounded-md inline-flex items-center gap-1 hover:text-ink hover:bg-white/5 disabled:opacity-40 ${className}`
       : `btn btn-ghost text-xs px-3.5 py-2.5 disabled:opacity-40 ${className}`}>
-    <Icon name="maximize" className="w-3.5 h-3.5"/> Buka di Kanvas
+    <Icon name="maximize" className="w-3.5 h-3.5"/> {t('Buka di Kanvas')}
   </button>
 );
 

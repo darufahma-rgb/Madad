@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { t } from '../i18n.js';
 /* Talqeeh — Live Caption: dengar kuliah duktur, tampilkan transkrip Arab + terjemah Indonesia secara langsung.
    Mikrofon dibaca sebagai sampel mentah (bukan MediaRecorder) supaya tiap potongan bisa dipotong di jeda bicara
    dan dikirim sebagai MP3 (dulu WAV) ke action "live-caption" (transkrip + terjemah dalam satu panggilan). */
@@ -27,8 +28,8 @@ const TRANSLATE_WAIT_MS = 4000;
 const ARABIC_FONT = { fontFamily: '"Noto Naskh Arabic", serif' };
 
 const clock = (s) => {
-  const t = Math.max(0, Math.floor(s));
-  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60;
+  const total = Math.max(0, Math.floor(s));
+  const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), sec = total % 60;
   return `${h ? `${h}:` : ''}${h ? String(m).padStart(2, '0') : m}:${String(sec).padStart(2, '0')}`;
 };
 
@@ -60,7 +61,7 @@ const useLiveMic = ({ onChunk, onError }) => {
     if (!m) return;
     m.proc.onaudioprocess = null;
     try { m.src.disconnect(); m.proc.disconnect(); } catch {}
-    m.stream.getTracks().forEach(t => t.stop());
+    m.stream.getTracks().forEach(tr => tr.stop());
     m.ctx.close?.();
     m.wake?.release?.().catch?.(() => {});
     mic.current = null;
@@ -74,7 +75,7 @@ const useLiveMic = ({ onChunk, onError }) => {
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     } catch {
-      onError('Izin mikrofon ditolak. Aktifkan izin mikrofon untuk situs ini di pengaturan browser.');
+      onError(t('Izin mikrofon ditolak. Aktifkan izin mikrofon untuk situs ini di pengaturan browser.'));
       return;
     }
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -123,7 +124,7 @@ const useLiveMic = ({ onChunk, onError }) => {
 // 90 → "1 jam 30 menit", 45 → "45 menit".
 const durationLabel = (min) => {
   const h = Math.floor(min / 60), m = min % 60;
-  return [h ? `${h} jam` : '', m || !h ? `${m} menit` : ''].filter(Boolean).join(' ');
+  return [h ? t('{n} jam', { n: h }) : '', m || !h ? t('{n} menit', { n: m }) : ''].filter(Boolean).join(' ');
 };
 
 /* Live Caption: 1 menit kuliah = 1 menit jatah, mode Akurat = 4 menit jatah (LIVE_ACCURATE_WEIGHT di api/ai-partner.js).
@@ -136,10 +137,10 @@ const quotaOutMessage = (quota, mode) => {
   const need = mode === 'akurat' ? ACCURATE_WEIGHT : 1;
   if (quota.left >= need) return null;
   const monthly = quota.monthlyLeft != null && quota.monthlyLeft < need;
-  if (quota.left > 0 && mode === 'akurat') return `Sisa jatah Live Caption tinggal ${durationLabel(quota.left)}, belum cukup untuk mode Akurat (1 menit rekaman = 4 menit jatah). Pakai mode Cepat untuk sisanya.`;
+  if (quota.left > 0 && mode === 'akurat') return t('Sisa jatah Live Caption tinggal {d}, belum cukup untuk mode Akurat (1 menit rekaman = 4 menit jatah). Pakai mode Cepat untuk sisanya.', { d: durationLabel(quota.left) });
   return monthly
-    ? `Jatah Live Caption ${durationLabel(quota.monthly)} di periode langgananmu sudah habis.`
-    : `Jatah Live Caption hari ini (${durationLabel(quota.daily)}) sudah habis. Coba lagi besok.`;
+    ? t('Jatah Live Caption {d} di periode langgananmu sudah habis.', { d: durationLabel(quota.monthly) })
+    : t('Jatah Live Caption hari ini ({d}) sudah habis. Coba lagi besok.', { d: durationLabel(quota.daily) });
 };
 
 const LevelBars =({ level, active }) => (
@@ -154,9 +155,9 @@ const LevelBars =({ level, active }) => (
 // Istilah yang dicatat AI sepanjang sesi, tanpa duplikat (urutan kemunculan).
 const sessionTerms = (segments) => {
   const seen = new Set(), out = [];
-  for (const s of segments) for (const t of s.istilah || []) {
-    const key = (t.ar || '').replace(/[ً-ْٰ]/g, '').replace(/^ال/, '');
-    if (t.ar && !seen.has(key)) { seen.add(key); out.push(t); }
+  for (const s of segments) for (const term of s.istilah || []) {
+    const key = (term.ar || '').replace(/[ً-ْٰ]/g, '').replace(/^ال/, '');
+    if (term.ar && !seen.has(key)) { seen.add(key); out.push(term); }
   }
   return out;
 };
@@ -194,7 +195,7 @@ const lectureTranscript = (segments) => segments.filter(s => s.ar).map(s => [
   ...(s.idText ? [`ID: ${s.idText}`] : []),
 ].join('\n')).join('\n');
 
-const penandaOf = (s) => (s.penting ? ' ★ DITEKANKAN DUKTUR' : s.marked ? ' ★ PENTING' : '');
+const penandaOf = (s) => (s.penting ? ` ★ ${t('DITEKANKAN DUKTUR')}` : s.marked ? ` ★ ${t('PENTING')}` : '');
 
 const exportText = (title, segments) => {
   const lines = [title || 'Live Caption Talqeeh', new Date().toLocaleString('id-ID'), ''];
@@ -203,7 +204,7 @@ const exportText = (title, segments) => {
     lines.push(`[${clock(s.t)}]${penandaOf(s)}`, s.ar, ...(s.idText ? [s.idText] : []), '');
   }
   const terms = sessionTerms(segments);
-  if (terms.length) lines.push('— Istilah sesi ini —', ...terms.map(t => `${t.ar} : ${t.id}`));
+  if (terms.length) lines.push(`— ${t('Istilah sesi ini')} —`, ...terms.map(term => `${term.ar} : ${term.id}`));
   return lines.join('\n');
 };
 
@@ -309,7 +310,7 @@ const LiveCaptionBody = ({ status }) => {
       dialect: segs[0].lang || dialectRef.current, title: titleRef.current,
       prev_tail: prev.map(s => s.ar).join(' ').slice(-400),
       prev_id: prev.map(s => s.idText).filter(Boolean).join(' ').slice(-300),
-      terms: sessionTerms(before).map(t => t.ar),
+      terms: sessionTerms(before).map(term => term.ar),
       learner: learnerLevel(),
       maddah: maddahContext(maddahRef.current),
     });
@@ -377,7 +378,7 @@ const LiveCaptionBody = ({ status }) => {
     }
     // Gangguan sesaat (koneksi kelas, server sibuk): coba ulang sekali otomatis sebelum menampilkan error.
     else if (!retried) { await new Promise(r => setTimeout(r, 1500)); return send(id, base64, true); }
-    patch(id, { status: 'error', err: d.error || 'Kalimat ini gagal diproses.' });
+    patch(id, { status: 'error', err: d.error || t('Kalimat ini gagal diproses.') });
     return false;
   };
 
@@ -388,7 +389,7 @@ const LiveCaptionBody = ({ status }) => {
       while (queue.current.length) {
         const { id, samples, rate } = queue.current.shift();
         let base64;
-        try { base64 = await window.pcmToWavBase64(samples, rate); } catch { patch(id, { status: 'error', err: 'Gagal menyiapkan audio.' }); continue; }
+        try { base64 = await window.pcmToWavBase64(samples, rate); } catch { patch(id, { status: 'error', err: t('Gagal menyiapkan audio.') }); continue; }
         audioById.current.set(id, base64);
         await send(id, base64);
       }
@@ -412,8 +413,8 @@ const LiveCaptionBody = ({ status }) => {
     if (!mic.recording) return;
     startedAt.current = Date.now();
     const base = elapsed;
-    const t = setInterval(() => setElapsed(base + (Date.now() - startedAt.current) / 1000), 500);
-    return () => clearInterval(t);
+    const tick = setInterval(() => setElapsed(base + (Date.now() - startedAt.current) / 1000), 500);
+    return () => clearInterval(tick);
   }, [mic.recording]);
 
   // Simpan draf di perangkat supaya catatan (dan talkhisannya) tidak hilang kalau halaman tertutup.
@@ -455,8 +456,8 @@ const LiveCaptionBody = ({ status }) => {
   };
   const markLatest = () => {
     const last = segments[segments.length - 1];
-    if (!last) { toast.push('Belum ada kalimat untuk ditandai.'); return; }
-    if (!last.marked) { patch(last.id, { marked: true }); toast.push('Ditandai penting.'); }
+    if (!last) { toast.push(t('Belum ada kalimat untuk ditandai.')); return; }
+    if (!last.marked) { patch(last.id, { marked: true }); toast.push(t('Ditandai penting.')); }
     else patch(last.id, { marked: false });
   };
 
@@ -473,7 +474,7 @@ const LiveCaptionBody = ({ status }) => {
   };
   const makeTalkhis = async (lang) => {
     const transcript = lectureTranscript(done);
-    if (transcript.length < 80) { toast.push('Transkrip masih terlalu pendek untuk dibuat talkhisan.'); return; }
+    if (transcript.length < 80) { toast.push(t('Transkrip masih terlalu pendek untuk dibuat talkhisan.')); return; }
     setTalkhisLang(lang); setWriting(true); setLiveMd('');
     let acc = '', truncated = false, failed = '';
     for (let round = 0; round < TALKHIS_MAX_ROUNDS; round++) {
@@ -482,7 +483,7 @@ const LiveCaptionBody = ({ status }) => {
       }, (_, full) => pushLive(acc + full));
       if (!d.ok) {
         if (d.upgrade) openAiUpgrade('live');
-        failed = d.error || 'Gagal membuat talkhisan.';
+        failed = d.error || t('Gagal membuat talkhisan.');
         if (d.partial) acc += d.partial;
         break;
       }
@@ -497,11 +498,11 @@ const LiveCaptionBody = ({ status }) => {
     if (failed) toast.push(failed);
   };
   const copyTalkhis = async () => {
-    try { await navigator.clipboard.writeText(talkhis.md); toast.push('Talkhisan disalin.'); } catch { toast.push('Gagal menyalin.'); }
+    try { await navigator.clipboard.writeText(talkhis.md); toast.push(t('Talkhisan disalin.')); } catch { toast.push(t('Gagal menyalin.')); }
   };
   const talkhisToKurasah = () => {
-    try { window.saveToKurasah(`Talkhisan — ${title.trim() || 'Kuliah'}`, talkhis.md, ['talkhisan', 'live-caption']); toast.push('Tersimpan di Kurasah.'); }
-    catch { toast.push('Gagal menyimpan ke Kurasah.'); }
+    try { window.saveToKurasah(`Talkhisan — ${title.trim() || 'Kuliah'}`, talkhis.md, ['talkhisan', 'live-caption']); toast.push(t('Tersimpan di Kurasah.')); }
+    catch { toast.push(t('Gagal menyimpan ke Kurasah.')); }
   };
   const downloadTalkhis = () => {
     const blob = new Blob([`# Talkhisan — ${title.trim() || 'Kuliah'}\n\n${talkhis.md}\n`], { type: 'text/markdown;charset=utf-8' });
@@ -516,8 +517,8 @@ const LiveCaptionBody = ({ status }) => {
   const talkhisStale = !!talkhis && done.length > (talkhis.segCount || 0);
 
   const copyAll = async () => {
-    try { await navigator.clipboard.writeText(exportText(title, done)); toast.push('Transkrip disalin.'); }
-    catch { toast.push('Gagal menyalin. Coba unduh .txt.'); }
+    try { await navigator.clipboard.writeText(exportText(title, done)); toast.push(t('Transkrip disalin.')); }
+    catch { toast.push(t('Gagal menyalin. Coba unduh .txt.')); }
   };
   const download = () => {
     const blob = new Blob([exportText(title, done)], { type: 'text/plain;charset=utf-8' });
@@ -531,8 +532,8 @@ const LiveCaptionBody = ({ status }) => {
   const saveAsMaterial = async () => {
     const terms = sessionTerms(done);
     const content = done.map(s => `${s.penting ? '【DITEKANKAN DUKTUR】 ' : s.marked ? '【PENTING】 ' : ''}${s.ar}${s.idText ? `\n— ${s.idText}` : ''}`).join('\n\n')
-      + (terms.length ? `\n\nISTILAH SESI INI:\n${terms.map(t => `${t.ar} : ${t.id}`).join('\n')}` : '');
-    if (content.length < 50) { toast.push('Transkrip masih terlalu pendek untuk dijadikan materi.'); return; }
+      + (terms.length ? `\n\nISTILAH SESI INI:\n${terms.map(term => `${term.ar} : ${term.id}`).join('\n')}` : '');
+    if (content.length < 50) { toast.push(t('Transkrip masih terlalu pendek untuk dijadikan materi.')); return; }
     setSaving(true);
     const d = await aiCall('create', {
       title: title.trim() || `Kuliah ${maddahById(maddahId)?.name ? `${maddahById(maddahId).name} — ` : ''}${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long' })}`,
@@ -542,7 +543,7 @@ const LiveCaptionBody = ({ status }) => {
       ...(talkhis?.md ? { summary: talkhis.md, summary_lang: talkhis.lang } : {}),
     });
     setSaving(false);
-    if (!d.ok) { if (d.upgrade) openAiUpgrade('materi'); else toast.push(d.error || 'Gagal menyimpan materi.'); return; }
+    if (!d.ok) { if (d.upgrade) openAiUpgrade('materi'); else toast.push(d.error || t('Gagal menyimpan materi.')); return; }
     writeDraft(null);
     try { sessionStorage.setItem('talqeeh_new_set', String(d.id)); } catch {}
     navigate(`/ai-partner/${d.id}`);
@@ -565,24 +566,24 @@ const LiveCaptionBody = ({ status }) => {
           <div className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-emerald-300 mb-1.5">
             <Icon name="mic" className="w-3.5 h-3.5"/> Live Caption
           </div>
-          <h1 className="font-display text-2xl md:text-3xl font-semibold text-ink leading-tight">Dengar duktur, langsung paham</h1>
+          <h1 className="font-display text-2xl md:text-3xl font-semibold text-ink leading-tight">{t('Dengar duktur, langsung paham')}</h1>
         </div>
         {!!segments.length && !mic.recording && (
-          <button onClick={() => setConfirmReset(true)} className="text-xs text-ink-soft hover:text-rose-300 px-2.5 py-1.5 rounded-lg hover:bg-white/5 flex-shrink-0">Sesi baru</button>
+          <button onClick={() => setConfirmReset(true)} className="text-xs text-ink-soft hover:text-rose-300 px-2.5 py-1.5 rounded-lg hover:bg-white/5 flex-shrink-0">{t('Sesi baru')}</button>
         )}
       </div>
 
       {confirmReset && (
         <div className="rounded-xl border border-rose-500/25 bg-rose-500/5 p-3.5 mb-4 flex items-center justify-between gap-3">
-          <span className="text-sm text-ink-muted">Hapus transkrip ini dan mulai sesi baru?</span>
+          <span className="text-sm text-ink-muted">{t('Hapus transkrip ini dan mulai sesi baru?')}</span>
           <span className="flex gap-1.5 flex-shrink-0">
-            <button onClick={() => setConfirmReset(false)} className="text-xs px-3 py-1.5 rounded-lg text-ink-soft hover:text-ink">Batal</button>
-            <button onClick={reset} className="text-xs px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-300 hover:bg-rose-500/25">Hapus</button>
+            <button onClick={() => setConfirmReset(false)} className="text-xs px-3 py-1.5 rounded-lg text-ink-soft hover:text-ink">{t('Batal')}</button>
+            <button onClick={reset} className="text-xs px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-300 hover:bg-rose-500/25">{t('Hapus')}</button>
           </span>
         </div>
       )}
 
-      <input value={title} onChange={e => setTitle(e.target.value)} maxLength={120} placeholder="Judul kuliah (opsional), mis. Ushul Fiqh — Bab Qiyas"
+      <input value={title} onChange={e => setTitle(e.target.value)} maxLength={120} placeholder={t('Judul kuliah (opsional), mis. Ushul Fiqh — Bab Qiyas')}
         className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-ink placeholder-ink-soft outline-none focus:border-emerald-500/40 mb-3" style={{ fontSize: 16 }}/>
 
       {/* Maddah: nama kitab muqarrar & penulisnya membantu AI membetulkan nama yang salah dengar. */}
@@ -590,48 +591,48 @@ const LiveCaptionBody = ({ status }) => {
         <div className="mb-3">
           <select value={maddahId} onChange={e => chooseMaddah(e.target.value)} disabled={mic.recording}
             className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-ink outline-none focus:border-emerald-500/40 disabled:opacity-60" style={{ fontSize: 16 }}>
-            <option value="">Pilih maddah (supaya nama kitab & istilah lebih tepat)</option>
+            <option value="">{t('Pilih maddah (supaya nama kitab & istilah lebih tepat)')}</option>
             {maddahOptions.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
           {maddahById(maddahId)?.kitabUtama?.length > 0 && (
             <p className="text-[11px] text-ink-soft mt-1.5">
-              Kitab yang dikenali: {maddahById(maddahId).kitabUtama.slice(0, 4).map(k => k.nama).join(', ')}
+              {t('Kitab yang dikenali:')} {maddahById(maddahId).kitabUtama.slice(0, 4).map(k => k.nama).join(', ')}
             </p>
           )}
         </div>
       )}
 
-      <div className="text-[11px] text-ink-soft mb-1.5">Duktur berbicara dalam</div>
+      <div className="text-[11px] text-ink-soft mb-1.5">{t('Duktur berbicara dalam')}</div>
       <div className="grid grid-cols-2 gap-2 mb-4">
         {DIALECTS.map(d => (
           <button key={d.id} onClick={() => chooseDialect(d.id)} disabled={mic.recording}
             className={`text-left px-3.5 py-2.5 rounded-xl border transition disabled:opacity-60 ${dialect === d.id ? 'bg-emerald-500/15 border-emerald-500/40' : 'border-white/10 hover:bg-white/[0.04]'}`}>
-            <div className={`text-sm font-medium ${dialect === d.id ? 'text-emerald-200' : 'text-ink'}`}>{d.label}</div>
-            <div className="text-[11px] text-ink-soft mt-0.5">{d.sub}</div>
+            <div className={`text-sm font-medium ${dialect === d.id ? 'text-emerald-200' : 'text-ink'}`}>{t(d.label)}</div>
+            <div className="text-[11px] text-ink-soft mt-0.5">{t(d.sub)}</div>
           </button>
         ))}
       </div>
 
       {/* Mode dengar — boleh diganti saat merekam (berlaku untuk potongan berikutnya). */}
-      <div className="text-[11px] text-ink-soft mb-1.5">Mode dengar</div>
+      <div className="text-[11px] text-ink-soft mb-1.5">{t('Mode dengar')}</div>
       <div className="grid grid-cols-2 gap-2 mb-5">
         {HEAR_MODES.map(m => (
           <button key={m.id} onClick={() => chooseMode(m.id)}
             className={`text-left px-3.5 py-2.5 rounded-xl border transition ${hearMode === m.id ? 'bg-emerald-500/15 border-emerald-500/40' : 'border-white/10 hover:bg-white/[0.04]'}`}>
-            <div className={`text-sm font-medium ${hearMode === m.id ? 'text-emerald-200' : 'text-ink'}`}>{m.label}</div>
-            <div className="text-[11px] text-ink-soft mt-0.5">{m.sub}</div>
+            <div className={`text-sm font-medium ${hearMode === m.id ? 'text-emerald-200' : 'text-ink'}`}>{t(m.label)}</div>
+            <div className="text-[11px] text-ink-soft mt-0.5">{t(m.sub)}</div>
           </button>
         ))}
       </div>
 
       {!mic.supported && (
         <div className="rounded-xl border border-rose-500/25 bg-rose-500/5 p-4 text-sm text-rose-200 mb-4">
-          Browser ini tidak bisa merekam suara. Coba buka Talqeeh di Chrome atau Safari terbaru.
+          {t('Browser ini tidak bisa merekam suara. Coba buka Talqeeh di Chrome atau Safari terbaru.')}
         </div>
       )}
       {error && <div className="rounded-xl border border-rose-500/25 bg-rose-500/5 p-3.5 text-sm text-rose-200 mb-4">{error}</div>}
       {restored.current && !!segments.length && !mic.recording && (
-        <div className="text-xs text-ink-soft mb-3">Sesi sebelumnya dipulihkan dari perangkat ini. Tekan rekam untuk melanjutkan.</div>
+        <div className="text-xs text-ink-soft mb-3">{t('Sesi sebelumnya dipulihkan dari perangkat ini. Tekan rekam untuk melanjutkan.')}</div>
       )}
 
       {idle ? (
@@ -640,31 +641,33 @@ const LiveCaptionBody = ({ status }) => {
             <Icon name="mic" className="w-6 h-6 text-emerald-300"/>
           </div>
           <p className="text-sm text-ink-muted max-w-md mx-auto leading-relaxed">
-            Taruh HP di dekat duktur, lalu tekan tombol rekam. Ucapan duktur muncul dalam huruf Arab beberapa detik setelah diucapkan, lalu terjemahan Indonesianya menyusul. Fushah dan 'ammiyah Mesir dikenali otomatis.
+            {t("Taruh HP di dekat duktur, lalu tekan tombol rekam. Ucapan duktur muncul dalam huruf Arab beberapa detik setelah diucapkan, lalu terjemahan Indonesianya menyusul. Fushah dan 'ammiyah Mesir dikenali otomatis.")}
           </p>
           <ul className="text-xs text-ink-soft mt-4 space-y-1">
-            <li>Saat duktur bilang "ini penting" atau "keluar di imtihan", bagian itu ditandai otomatis. Kamu juga bisa menandai sendiri dengan <span className="text-gold-300">Tandai</span>.</li>
-            <li>Istilah penting dicatat di bawah tiap kalimat, lalu dirangkum di akhir sesi.</li>
-            <li>Setelah selesai, simpan jadi materi AI Partner untuk diringkas, dibuat kuis, dan lainnya.</li>
+            <li>{t('Saat duktur bilang "ini penting" atau "keluar di imtihan", bagian itu ditandai otomatis. Kamu juga bisa menandai sendiri dengan tombol')} <span className="text-gold-300">{t('Tandai')}</span>.</li>
+            <li>{t('Istilah penting dicatat di bawah tiap kalimat, lalu dirangkum di akhir sesi.')}</li>
+            <li>{t('Setelah selesai, simpan jadi materi AI Partner untuk diringkas, dibuat kuis, dan lainnya.')}</li>
             {quota?.tokens
-              ? <li>Live Caption memakai token: kira-kira {quota.tokens.perMinute} token per menit kuliah (mode Akurat lebih boros, ±4× lipat).</li>
-              : <li>Jatah Live Caption terpisah dari transkrip rekaman: 1 menit kuliah = 1 menit jatah (mode Akurat = 4 menit jatah).</li>}
+              ? <li>{t('Live Caption memakai token: kira-kira {n} token per menit kuliah (mode Akurat lebih boros, ±4× lipat).', { n: quota.tokens.perMinute })}</li>
+              : <li>{t('Jatah Live Caption terpisah dari transkrip rekaman: 1 menit kuliah = 1 menit jatah (mode Akurat = 4 menit jatah).')}</li>}
           </ul>
           {quota?.tokens ? (
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <TokenBadge tokens={{ ...(status?.tokens || {}), balance: quota.tokens.balance }}/>
-              <span className="text-xs text-ink-soft">cukup untuk ±{durationLabel(quota.left)} Live Caption</span>
+              <span className="text-xs text-ink-soft">{t('cukup untuk ±{d} Live Caption', { d: durationLabel(quota.left) })}</span>
             </div>
           ) : quota && (
             <div className="mt-4 inline-flex items-center gap-2 text-xs rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-ink-muted">
-              Sisa jatah: <span className="text-emerald-200 font-medium">{durationLabel(quota.left)}</span>
-              {quota.monthlyLeft != null && quota.monthlyLeft < quota.dailyLeft ? ' periode ini' : ' hari ini'}
-              {hearMode === 'akurat' && quota.left > 0 && <> · ±{durationLabel(accurateMinutes(quota.left))} di mode Akurat</>}
+              {t('Sisa jatah:')} <span className="text-emerald-200 font-medium">{durationLabel(quota.left)}</span>
+              {' '}{quota.monthlyLeft != null && quota.monthlyLeft < quota.dailyLeft ? t('periode ini') : t('hari ini')}
+              {hearMode === 'akurat' && quota.left > 0 && <> · {t('±{d} di mode Akurat', { d: durationLabel(accurateMinutes(quota.left)) })}</>}
             </div>
           )}
           {quota && (
             <p className="text-[11px] text-ink-soft mt-2">
-              Jatah: {durationLabel(quota.daily)} per hari{quota.monthly != null ? `, ${durationLabel(quota.monthly)} per periode langganan` : ''}.
+              {quota.monthly != null
+                ? t('Jatah: {d} per hari, {m} per periode langganan.', { d: durationLabel(quota.daily), m: durationLabel(quota.monthly) })
+                : t('Jatah: {d} per hari.', { d: durationLabel(quota.daily) })}
             </p>
           )}
         </div>
@@ -673,20 +676,20 @@ const LiveCaptionBody = ({ status }) => {
           {segments.map(s => (
             <div key={s.id} className={`relative rounded-2xl border p-4 pr-12 transition ${s.marked ? 'border-gold-500/40 bg-gold-500/[0.06]' : 'border-white/8 bg-white/[0.03]'}`}>
               <div className="text-[11px] text-ink-soft mb-1.5 tabular-nums">
-                {clock(s.t)}{s.marked && <span className="text-gold-300 ml-2">{s.penting ? '★ Ditekankan duktur' : '★ Penting'}</span>}
+                {clock(s.t)}{s.marked && <span className="text-gold-300 ml-2">★ {s.penting ? t('Ditekankan duktur') : t('Penting')}</span>}
               </div>
-              {s.status === 'pending' && <div className="text-sm text-ink-soft animate-pulse">Mendengarkan…</div>}
+              {s.status === 'pending' && <div className="text-sm text-ink-soft animate-pulse">{t('Mendengarkan…')}</div>}
               {/* Teks Arab sudah ada, terjemahnya menyusul. */}
               {s.status === 'translating' && <>
                 {s.lang === 'indonesia'
                   ? <p dir="auto" className="text-ink text-[15px] leading-relaxed">{s.ar}</p>
                   : <p dir="rtl" className="text-ink leading-loose text-right" style={{ ...ARABIC_FONT, fontSize: 20 }}>{s.ar}</p>}
-                <p className="text-sm text-ink-soft animate-pulse mt-2">Menerjemahkan…</p>
+                <p className="text-sm text-ink-soft animate-pulse mt-2">{t('Menerjemahkan…')}</p>
               </>}
               {s.status === 'error' && (
                 <div className="text-sm text-rose-300">
                   {s.err}
-                  <button onClick={() => retry(s.id)} className="ml-2 text-xs underline underline-offset-2 text-rose-200">Coba lagi</button>
+                  <button onClick={() => retry(s.id)} className="ml-2 text-xs underline underline-offset-2 text-rose-200">{t('Coba lagi')}</button>
                 </div>
               )}
               {/* Mode Indonesia: transkripnya huruf Latin; "terjemah" hanya untuk kutipan Arab di dalamnya (bisa kosong). */}
@@ -695,18 +698,18 @@ const LiveCaptionBody = ({ status }) => {
                   ? <p dir="auto" className="text-ink text-[15px] leading-relaxed">{s.ar}</p>
                   : <p dir="rtl" className="text-ink leading-loose text-right" style={{ ...ARABIC_FONT, fontSize: 20 }}>{s.ar}</p>}
                 {s.idText && <p className="text-[15px] leading-relaxed mt-2 text-emerald-200/90">{s.idText}</p>}
-                {s.partial && !s.idText && s.lang !== 'indonesia' && <p className="text-xs text-ink-soft mt-2">Terjemah kalimat ini belum tersedia — transkripnya tetap tersimpan.</p>}
+                {s.partial && !s.idText && s.lang !== 'indonesia' && <p className="text-xs text-ink-soft mt-2">{t('Terjemah kalimat ini belum tersedia — transkripnya tetap tersimpan.')}</p>}
                 {!!s.istilah?.length && (
                   <div className="flex flex-wrap gap-1.5 mt-2.5">
-                    {s.istilah.map(t => (
-                      <span key={t.ar} className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1 text-[12px] text-ink-muted">
-                        <span dir="rtl" className="text-ink" style={{ ...ARABIC_FONT, fontSize: 15 }}>{t.ar}</span>{t.id}
+                    {s.istilah.map(term => (
+                      <span key={term.ar} className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1 text-[12px] text-ink-muted">
+                        <span dir="rtl" className="text-ink" style={{ ...ARABIC_FONT, fontSize: 15 }}>{term.ar}</span>{term.id}
                       </span>
                     ))}
                   </div>
                 )}
               </>}
-              <button onClick={() => toggleMark(s.id)} aria-label={s.marked ? 'Hapus tanda' : 'Tandai penting'}
+              <button onClick={() => toggleMark(s.id)} aria-label={s.marked ? t('Hapus tanda') : t('Tandai penting')}
                 className={`absolute top-3 right-3 w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white/5 ${s.marked ? 'text-gold-300' : 'text-ink-soft'}`}>
                 <Icon name="bookmark" className="w-4 h-4" style={s.marked ? { fill: 'currentColor' } : undefined}/>
               </button>
@@ -719,12 +722,12 @@ const LiveCaptionBody = ({ status }) => {
       {/* Rangkuman istilah sesi: bahan mufradat untuk muraja'ah setelah kuliah. */}
       {!mic.recording && sessionTerms(done).length > 0 && (
         <div className="mt-6 rounded-2xl border border-white/8 bg-white/[0.03] p-4">
-          <div className="text-xs uppercase tracking-wider text-gold-300 mb-2.5">Istilah sesi ini · {sessionTerms(done).length}</div>
+          <div className="text-xs uppercase tracking-wider text-gold-300 mb-2.5">{t('Istilah sesi ini')} · {sessionTerms(done).length}</div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
-            {sessionTerms(done).map(t => (
-              <React.Fragment key={t.ar}>
-                <dt dir="rtl" className="text-ink text-right" style={{ ...ARABIC_FONT, fontSize: 17 }}>{t.ar}</dt>
-                <dd className="text-sm text-ink-muted self-center">{t.id}</dd>
+            {sessionTerms(done).map(term => (
+              <React.Fragment key={term.ar}>
+                <dt dir="rtl" className="text-ink text-right" style={{ ...ARABIC_FONT, fontSize: 17 }}>{term.ar}</dt>
+                <dd className="text-sm text-ink-muted self-center">{term.id}</dd>
               </React.Fragment>
             ))}
           </dl>
@@ -739,9 +742,9 @@ const LiveCaptionBody = ({ status }) => {
               <Icon name="bookOpen" className="w-5 h-5 text-emerald-300"/>
             </span>
             <div className="min-w-0">
-              <div className="font-display text-base md:text-lg font-semibold text-ink">Talkhisan kuliah</div>
+              <div className="font-display text-base md:text-lg font-semibold text-ink">{t('Talkhisan kuliah')}</div>
               <p className="text-[13px] text-ink-muted leading-relaxed">
-                Transkrip tadi disusun jadi catatan rapi: inti kuliah, yang ditekankan duktur, ta'rif, pembagian, khilaf, dalil, istilah, dan soal muraja'ah — hanya dari ucapan duktur.
+                {t("Transkrip tadi disusun jadi catatan rapi: inti kuliah, yang ditekankan duktur, ta'rif, pembagian, khilaf, dalil, istilah, dan soal muraja'ah — hanya dari ucapan duktur.")}
               </p>
             </div>
           </div>
@@ -750,15 +753,15 @@ const LiveCaptionBody = ({ status }) => {
             <button onClick={() => makeTalkhis(talkhisLang)} disabled={writing || pending > 0}
               className="btn btn-primary text-sm px-4 py-2.5 disabled:opacity-60">
               <Icon name="sparkles" className="w-4 h-4"/>
-              {writing ? 'Menyusun…' : talkhis ? 'Buat ulang' : 'Buat talkhisan'}
+              {writing ? t('Menyusun…') : talkhis ? t('Buat ulang') : t('Buat talkhisan')}
             </button>
           </div>
-          {pending > 0 && !writing && <p className="text-xs text-ink-soft mt-2">Tunggu kalimat terakhir selesai diterjemahkan dulu.</p>}
-          {talkhisStale && !writing && <p className="text-xs text-gold-200 mt-2">Ada rekaman baru setelah talkhisan ini dibuat — tekan "Buat ulang" supaya ikut masuk.</p>}
+          {pending > 0 && !writing && <p className="text-xs text-ink-soft mt-2">{t('Tunggu kalimat terakhir selesai diterjemahkan dulu.')}</p>}
+          {talkhisStale && !writing && <p className="text-xs text-gold-200 mt-2">{t('Ada rekaman baru setelah talkhisan ini dibuat — tekan "Buat ulang" supaya ikut masuk.')}</p>}
 
           {writing && (
             <div className="mt-4">
-              <window.LiveWritingNote text="AI sedang menyusun talkhisan kuliahmu…"/>
+              <window.LiveWritingNote text={t('AI sedang menyusun talkhisan kuliahmu…')}/>
               {liveMd && <window.SummaryView markdown={liveMd} rtl={talkhisLang === 'ar'}/>}
             </div>
           )}
@@ -766,19 +769,19 @@ const LiveCaptionBody = ({ status }) => {
             <div className="mt-4">
               <div className="flex flex-wrap gap-2 mb-3">
                 <button onClick={copyTalkhis} className="h-9 px-3 rounded-xl border border-white/10 text-xs text-ink-muted hover:text-ink hover:bg-white/5 inline-flex items-center gap-1.5">
-                  <Icon name="copy" className="w-3.5 h-3.5"/> Salin
+                  <Icon name="copy" className="w-3.5 h-3.5"/> {t('Salin')}
                 </button>
                 <button onClick={talkhisToKurasah} className="h-9 px-3 rounded-xl border border-white/10 text-xs text-ink-muted hover:text-ink hover:bg-white/5 inline-flex items-center gap-1.5">
-                  <Icon name="bookmark" className="w-3.5 h-3.5"/> Simpan ke Kurasah
+                  <Icon name="bookmark" className="w-3.5 h-3.5"/> {t('Simpan ke Kurasah')}
                 </button>
                 <button onClick={downloadTalkhis} className="h-9 px-3 rounded-xl border border-white/10 text-xs text-ink-muted hover:text-ink hover:bg-white/5 inline-flex items-center gap-1.5">
-                  <Icon name="download" className="w-3.5 h-3.5"/> Unduh
+                  <Icon name="download" className="w-3.5 h-3.5"/> {t('Unduh')}
                 </button>
               </div>
-              {talkhis.partial && <p className="text-xs text-gold-200 mb-3">Talkhisan ini belum lengkap (kuliah sangat panjang atau koneksi terputus). Tekan "Buat ulang" untuk mencoba lagi.</p>}
+              {talkhis.partial && <p className="text-xs text-gold-200 mb-3">{t('Talkhisan ini belum lengkap (kuliah sangat panjang atau koneksi terputus). Tekan "Buat ulang" untuk mencoba lagi.')}</p>}
               <window.MissingTranslationNote md={talkhis.md} lang={talkhis.lang} busy={writing} onRetry={() => makeTalkhis('id+ar')}/>
               <window.SummaryView markdown={talkhis.md} rtl={talkhis.lang === 'ar'}/>
-              <p className="text-[11px] text-ink-soft mt-3">Disusun AI dari transkrip kuliah — cocokkan istilah & dalil penting dengan muqarrar sebelum dihafal. "Simpan jadi materi" menyimpan talkhisan ini sebagai Ringkasan.</p>
+              <p className="text-[11px] text-ink-soft mt-3">{t('Disusun AI dari transkrip kuliah — cocokkan istilah & dalil penting dengan muqarrar sebelum dihafal. "Simpan jadi materi" menyimpan talkhisan ini sebagai Ringkasan.')}</p>
             </div>
           )}
         </div>
@@ -788,13 +791,13 @@ const LiveCaptionBody = ({ status }) => {
         // HP: "Simpan jadi materi" selebar layar, Salin & Unduh berdampingan di bawahnya; layar lebar: satu baris.
         <div className="mt-6 grid grid-cols-2 sm:flex gap-2">
           <button onClick={saveAsMaterial} disabled={saving || pending > 0} className="btn btn-gold col-span-2 justify-center text-sm px-4 py-3 disabled:opacity-60">
-            <Icon name="upload" className="w-4 h-4"/> {saving ? 'Menyimpan…' : 'Simpan jadi materi'}
+            <Icon name="upload" className="w-4 h-4"/> {saving ? t('Menyimpan…') : t('Simpan jadi materi')}
           </button>
           <button onClick={copyAll} className="h-11 px-3.5 rounded-xl border border-white/10 text-sm text-ink-muted hover:text-ink hover:bg-white/5 inline-flex items-center justify-center gap-1.5">
-            <Icon name="copy" className="w-4 h-4"/> Salin
+            <Icon name="copy" className="w-4 h-4"/> {t('Salin')}
           </button>
           <button onClick={download} className="h-11 px-3.5 rounded-xl border border-white/10 text-sm text-ink-muted hover:text-ink hover:bg-white/5 inline-flex items-center justify-center gap-1.5">
-            <Icon name="download" className="w-4 h-4"/> Unduh .txt
+            <Icon name="download" className="w-4 h-4"/> {t('Unduh .txt')}
           </button>
         </div>
       )}
@@ -808,15 +811,15 @@ const LiveCaptionBody = ({ status }) => {
             <div className="min-w-0">
               <div className="text-sm font-semibold text-ink tabular-nums">{clock(elapsed)}</div>
               <div className="text-[11px] text-ink-soft truncate">
-                {mic.recording ? (pending ? `Merekam · ${pending} diproses` : 'Merekam') : pending ? `${pending} diproses` : `${done.length} kalimat`}
+                {mic.recording ? (pending ? `${t('Merekam')} · ${t('{n} diproses', { n: pending })}` : t('Merekam')) : pending ? t('{n} diproses', { n: pending }) : t('{n} kalimat', { n: done.length })}
                 {marked > 0 && ` · ★ ${marked}`}
               </div>
             </div>
             <button onClick={markLatest} disabled={!segments.length}
               className="ml-auto h-10 px-3.5 rounded-xl border border-gold-500/30 bg-gold-500/10 text-gold-200 text-sm inline-flex items-center gap-1.5 disabled:opacity-40">
-              <Icon name="bookmark" className="w-4 h-4"/> Tandai
+              <Icon name="bookmark" className="w-4 h-4"/> {t('Tandai')}
             </button>
-            <button onClick={toggleRecord} disabled={!mic.supported} aria-label={mic.recording ? 'Berhenti merekam' : 'Mulai merekam'}
+            <button onClick={toggleRecord} disabled={!mic.supported} aria-label={mic.recording ? t('Berhenti merekam') : t('Mulai merekam')}
               className="w-14 h-14 rounded-full flex items-center justify-center flex-shrink-0 transition disabled:opacity-40"
               style={{ background: mic.recording ? '#f0715a' : '#3ecf8e', boxShadow: mic.recording ? '0 0 0 6px rgba(240,113,90,0.18)' : '0 0 0 6px rgba(62,207,142,0.15)' }}>
               {mic.recording
@@ -847,8 +850,8 @@ const LiveCaptionPage = () => {
             ? <div className="container-x max-w-3xl pb-24"><AccessProblem status={status}/></div>
           : status.tier !== 'pro'
             ? <div className="container-x max-w-3xl pb-24">
-                <UpgradeCard title="Live Caption khusus pelanggan AI Partner"
-                  message="Rekam kuliah duktur dan baca transkrip Arab beserta terjemahan Indonesianya secara langsung, lalu simpan jadi materi untuk diringkas dan dibuat kuis."/>
+                <UpgradeCard title={t('Live Caption khusus pelanggan AI Partner')}
+                  message={t('Rekam kuliah duktur dan baca transkrip Arab beserta terjemahan Indonesianya secara langsung, lalu simpan jadi materi untuk diringkas dan dibuat kuis.')}/>
               </div>
             : <LiveCaptionBody status={status}/>}
       </div>

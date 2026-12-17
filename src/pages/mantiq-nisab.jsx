@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { NISBAH, PASANGAN, qadhayaNisbah } from '../nisab-data.js';
 import { PapanSkor, nadaPilihan, Umpan, Arti } from './lab-ui.jsx';
 import { terjemah, artiHad, CONTOH_ID } from '../mantiq-terjemah.js';
+import { t } from '../i18n.js';
 // Terjemah qadhiyyah bukti, urutannya sama dengan qadhayaNisbah().
 const buktiId = ({ a, b, nisbah }) => nisbah === 'tasawi' ? [terjemah('A', a, b), terjemah('A', b, a)]
   : nisbah === 'tabayun' ? [terjemah('E', a, b), terjemah('E', b, a)]
@@ -26,9 +27,9 @@ export const Venn = ({ pasangan }) => {
     minwajh: { A: [205, 68], B: [135, 68] },
   }[nisbah];
   const [ax, ar] = lay.A, [bx, br] = lay.B;
-  const lbl = (x, y, t, c) => <text x={x} y={y} textAnchor="middle" fontSize="17" fill={c} style={AR}>{t}</text>;
+  const lbl = (x, y, s, c) => <text x={x} y={y} textAnchor="middle" fontSize="17" fill={c} style={AR}>{s}</text>;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-md mx-auto" role="img" aria-label={`Diagram ${NISBAH[nisbah].latin} antara ${a} dan ${b}`} data-nisab-venn={nisbah}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-md mx-auto" role="img" aria-label={t('Diagram {nisbah} antara {a} dan {b}', { nisbah: NISBAH[nisbah].latin, a, b })} data-nisab-venn={nisbah}>
       <defs>
         <clipPath id="clipA"><circle cx={ax} cy={cy} r={ar}/></clipPath>
       </defs>
@@ -55,7 +56,7 @@ const Penjelasan = ({ p }) => {
       <div className="rounded-2xl bg-black/25 px-3 py-3">
         <div className="text-center">
           <div dir="rtl" lang="ar" className="text-[1.75rem] leading-tight text-gold-200" style={AR}>{n.ar}</div>
-          <div className="mt-1 text-sm text-ink"><b>{n.latin}</b>: {n.inti}</div>
+          <div className="mt-1 text-sm text-ink"><b>{n.latin}</b>: {t(n.inti)}</div>
           <div className="mt-0.5 text-[13px]"><bdi dir="rtl" lang="ar" style={AR} className="text-[15px] text-ink">{p.a}</bdi> = {artiHad(p.a)} · <bdi dir="rtl" lang="ar" style={AR} className="text-[15px] text-ink">{p.b}</bdi> = {artiHad(p.b)}</div>
         </div>
         <Venn pasangan={p}/>
@@ -69,16 +70,16 @@ const Penjelasan = ({ p }) => {
             </div>
             <div className="text-right sm:text-center">
               <div dir="rtl" lang="ar" className="text-[15px] text-ink" style={AR}>{ar}</div>
-              <div dir="ltr" className="text-[12px] text-ink-muted">{ket.endsWith(' saja') ? 'hanya ' : ''}<bdi dir="rtl" lang="ar" style={AR}>{ket.replace(' saja', '')}</bdi></div>
+              <div dir="ltr" className="text-[12px] text-ink-muted">{ket.endsWith(' saja') ? t('hanya') + ' ' : ''}<bdi dir="rtl" lang="ar" style={AR}>{ket.replace(' saja', '')}</bdi></div>
             </div>
           </div>
         ))}
       </div>
       <div className="rounded-xl bg-white/[0.05] px-3 py-2.5">
-        <div className="text-[13px] text-ink-muted">Buktinya dalam qadhiyyah</div>
+        <div className="text-[13px] text-ink-muted">{t('Buktinya dalam qadhiyyah')}</div>
         {qadhayaNisbah(p).map((q, i) => <div key={i} className="mt-1"><div dir="rtl" lang="ar" className="text-xl text-ink leading-relaxed" style={AR}>{q}</div><Arti>{buktiId(p)[i]}</Arti></div>)}
       </div>
-      <p className="text-[13px] text-ink-muted leading-relaxed">Nisbah antara naqidh keduanya: {n.naqidh}</p>
+      <p className="text-[13px] text-ink-muted leading-relaxed">{t('Nisbah antara naqidh keduanya:')} {t(n.naqidh)}</p>
     </div>
   );
 };
@@ -87,20 +88,20 @@ const Penjelasan = ({ p }) => {
 // 1) nisbah dua kulli, 2) nisbah naqidh keduanya, 3) mencari mādat al-ijtimā'/al-iftirāq.
 const NAQIDH = {
   tasawi: { ar: 'التساوي', latin: 'Tasawi' },
-  terbalik: { ar: 'العموم المطلق معكوسًا', latin: "'Umum muthlaq, terbalik" },
+  terbalik: { ar: 'العموم المطلق معكوسًا', latin: t("'Umum muthlaq, terbalik") },
   juzi: { ar: 'التباين الجزئي', latin: "Tabayun juz'i" },
   kulli: { ar: 'التباين الكلي', latin: 'Tabayun kulli' },
 };
 const KUNCI_NAQIDH = { tasawi: 'tasawi', muthlaq: 'terbalik', tabayun: 'juzi', minwajh: 'juzi' };
 const ALASAN_NAQIDH = {
-  tasawi: 'Kalau dua kulli selalu bersama, tiadanya yang satu pasti tiadanya yang lain juga. Jadi naqidh keduanya tetap mutasawi.',
-  terbalik: 'Setiap yang bukan yang umum pasti bukan yang khusus (bukan hewan pasti bukan manusia), tapi tidak sebaliknya. Jadi naqidh yang khusus menjadi yang umum.',
-  juzi: "Naqidh keduanya kadang bertemu dan kadang berpisah, tapi tidak pasti selalu berpisah. Inilah yang disebut tabayun juz'i, bukan tabayun kulli.",
+  tasawi: t('Kalau dua kulli selalu bersama, tiadanya yang satu pasti tiadanya yang lain juga. Jadi naqidh keduanya tetap mutasawi.'),
+  terbalik: t('Setiap yang bukan yang umum pasti bukan yang khusus (bukan hewan pasti bukan manusia), tapi tidak sebaliknya. Jadi naqidh yang khusus menjadi yang umum.'),
+  juzi: t("Naqidh keduanya kadang bertemu dan kadang berpisah, tapi tidak pasti selalu berpisah. Inilah yang disebut tabayun juz'i, bukan tabayun kulli."),
 };
 const TARGET = {
-  ijtima: { tanya: (p) => <>Mana yang <b><bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{p.a}</bdi></b> sekaligus <b><bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{p.b}</bdi></b>?</>, nama: 'مادة الاجتماع' },
-  hanyaA: { tanya: (p) => <>Mana yang <b><bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{p.a}</bdi></b> tapi bukan <b><bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{p.b}</bdi></b>?</>, nama: 'مادة الافتراق' },
-  hanyaB: { tanya: (p) => <>Mana yang <b><bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{p.b}</bdi></b> tapi bukan <b><bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{p.a}</bdi></b>?</>, nama: 'مادة الافتراق' },
+  ijtima: { tanya: (p) => <>{t('Mana yang')} <b><bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{p.a}</bdi></b> {t('sekaligus')} <b><bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{p.b}</bdi></b>?</>, nama: 'مادة الاجتماع' },
+  hanyaA: { tanya: (p) => <>{t('Mana yang')} <b><bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{p.a}</bdi></b> {t('tapi bukan')} <b><bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{p.b}</bdi></b>?</>, nama: 'مادة الافتراق' },
+  hanyaB: { tanya: (p) => <>{t('Mana yang')} <b><bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{p.b}</bdi></b> {t('tapi bukan')} <b><bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{p.a}</bdi></b>?</>, nama: 'مادة الافتراق' },
 };
 const TIDAK_ADA = '__none';
 const acak = (a) => a[Math.floor(Math.random() * a.length)];
@@ -113,7 +114,7 @@ export const buatSoalNisab = () => {
   // Opsi hanya contoh dari pasangan ini sendiri, supaya tidak ada contoh lain yang kebetulan juga benar.
   const target = acak(Object.keys(TARGET));
   const isi = ['ijtima', 'hanyaA', 'hanyaB'].filter(k => p[k]).map(k => ({ id: k, ar: p[k] }));
-  return { jenis, p, target, opsi: [...shuffle(isi), { id: TIDAK_ADA, ar: 'لا يوجد', la: 'Tidak ada' }], kunci: p[target] ? target : TIDAK_ADA };
+  return { jenis, p, target, opsi: [...shuffle(isi), { id: TIDAK_ADA, ar: 'لا يوجد', la: t('Tidak ada') }], kunci: p[target] ? target : TIDAK_ADA };
 };
 
 const LatihanNisab = () => {
@@ -123,13 +124,13 @@ const LatihanNisab = () => {
   const { jenis, p } = soal;
   const benar = jawab === soal.kunci;
   const lanjut = () => { setSoal(buatSoalNisab()); setJawab(null); setSkor(s => ({ ...s, ke: s.ke + 1 })); };
-  const judul = jenis === 'nisbah' ? 'Apa nisbah antara dua kulli ini?'
-    : jenis === 'naqidh' ? 'Apa nisbah antara naqidh keduanya?'
+  const judul = jenis === 'nisbah' ? t('Apa nisbah antara dua kulli ini?')
+    : jenis === 'naqidh' ? t('Apa nisbah antara naqidh keduanya?')
     : TARGET[soal.target].tanya(p);
   return (
     <>
       <PapanSkor ke={skor.ke} benar={skor.benar} total={skor.total} runtun={skor.runtun}/>
-      <span className="sr-only" data-nisab-skor>Benar {skor.benar} dari {skor.total}</span>
+      <span className="sr-only" data-nisab-skor>{t('Benar {a} dari {b}', { a: skor.benar, b: skor.total })}</span>
       <div className="rounded-2xl bg-white/[0.04] p-4">
         <h2 className="text-base font-semibold text-ink" data-nisab-jenis={jenis}>{judul}</h2>
         <div dir="rtl" lang="ar" className="mt-3 rounded-xl bg-black/25 py-4 text-center text-[2.2rem] leading-tight text-ink" style={AR} data-nisab-soal>
@@ -138,7 +139,7 @@ const LatihanNisab = () => {
             : <><span style={{ color: C_A }}>{p.a}</span> <span className="text-ink-muted">و</span> <span style={{ color: C_B }}>{p.b}</span></>}
         </div>
         <div className="mt-1 text-center text-[13px]"><Dua p={p}/></div>
-        {jenis === 'naqidh' && <p className="mt-1.5 text-center text-[13px] text-ink-muted">Nisbah <bdi dir="rtl" lang="ar" style={AR}>{p.a}</bdi> dan <bdi dir="rtl" lang="ar" style={AR}>{p.b}</bdi> sendiri: {NISBAH[p.nisbah].latin}.</p>}
+        {jenis === 'naqidh' && <p className="mt-1.5 text-center text-[13px] text-ink-muted">{t('Nisbah')} <bdi dir="rtl" lang="ar" style={AR}>{p.a}</bdi> {t('dan')} <bdi dir="rtl" lang="ar" style={AR}>{p.b}</bdi> {t('sendiri:')} {NISBAH[p.nisbah].latin}.</p>}
         <div className={`mt-3 grid gap-2 ${soal.opsi.length > 3 ? 'grid-cols-2' : 'grid-cols-1'}`}>
           {soal.opsi.map(o => (
             <button key={o.id} disabled={!!jawab} data-nisab-opsi={o.id}
@@ -153,14 +154,14 @@ const LatihanNisab = () => {
         {jawab && (
           <div className="mt-4">
             <Umpan benar={benar} dataAttr={{ 'data-nisab-umpan': true }}>
-              {jenis === 'nisbah' && (benar ? `Keduanya memang ${NISBAH[p.nisbah].latin}.` : `Jawabannya ${NISBAH[p.nisbah].latin}.`)}
-              {jenis === 'naqidh' && <>{!benar && <div className="mb-1">Jawabannya {NAQIDH[soal.kunci].latin}.</div>}{ALASAN_NAQIDH[soal.kunci]}</>}
+              {jenis === 'nisbah' && (benar ? t('Keduanya memang {x}.', { x: NISBAH[p.nisbah].latin }) : t('Jawabannya {x}.', { x: NISBAH[p.nisbah].latin }))}
+              {jenis === 'naqidh' && <>{!benar && <div className="mb-1">{t('Jawabannya {x}.', { x: NAQIDH[soal.kunci].latin })}</div>}{ALASAN_NAQIDH[soal.kunci]}</>}
               {jenis === 'madah' && (soal.kunci === TIDAK_ADA
-                ? <>Tidak ada, karena keduanya {NISBAH[p.nisbah].latin}: {NISBAH[p.nisbah].inti.charAt(0).toLowerCase() + NISBAH[p.nisbah].inti.slice(1)}</>
-                : <>Jawabannya <bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{p[soal.kunci]}</bdi>, yaitu <bdi dir="rtl" lang="ar" style={AR}>{TARGET[soal.kunci].nama}</bdi>.</>)}
+                ? <>{t('Tidak ada, karena keduanya {x}:', { x: NISBAH[p.nisbah].latin })} {t(NISBAH[p.nisbah].inti).charAt(0).toLowerCase() + t(NISBAH[p.nisbah].inti).slice(1)}</>
+                : <>{t('Jawabannya')} <bdi dir="rtl" lang="ar" style={AR} className="text-[1.15em]">{p[soal.kunci]}</bdi>, {t('yaitu')} <bdi dir="rtl" lang="ar" style={AR}>{TARGET[soal.kunci].nama}</bdi>.</>)}
             </Umpan>
             <Penjelasan p={p}/>
-            <button onClick={lanjut} className="btn btn-gold w-full mt-3 active:scale-[0.99]" data-nisab-lanjut>Soal berikutnya</button>
+            <button onClick={lanjut} className="btn btn-gold w-full mt-3 active:scale-[0.99]" data-nisab-lanjut>{t('Soal berikutnya')}</button>
           </div>
         )}
       </div>
@@ -174,8 +175,8 @@ export const NisabArba = () => {
 
   return (
     <div className="mt-5 space-y-3" data-nisab>
-      <div className="flex gap-1.5" role="tablist" aria-label="Mode Nisab Arba'">
-        {[['jelajah', 'Jelajahi contoh'], ['tebak', 'Latihan']].map(([id, label]) => (
+      <div className="flex gap-1.5" role="tablist" aria-label={t("Mode Nisab Arba'")}>
+        {[['jelajah', t('Jelajahi contoh')], ['tebak', t('Latihan')]].map(([id, label]) => (
           <button key={id} role="tab" aria-selected={mode === id} onClick={() => setMode(id)} data-nisab-mode={id}
             className={`px-3.5 py-2 rounded-full text-sm font-semibold transition-colors ${mode === id ? 'bg-ink text-black' : 'bg-white/[0.07] text-ink hover:bg-white/[0.12]'}`}>{label}</button>
         ))}
@@ -183,7 +184,7 @@ export const NisabArba = () => {
 
       {mode === 'jelajah' ? (
         <div className="rounded-2xl bg-white/[0.04] p-4">
-          <h2 className="text-base font-semibold text-ink">Pilih dua kulli</h2>
+          <h2 className="text-base font-semibold text-ink">{t('Pilih dua kulli')}</h2>
           <div className="mt-2 flex flex-wrap gap-1.5" dir="rtl">
             {PASANGAN.map((p, i) => (
               <button key={i} onClick={() => setPilih(i)} aria-pressed={pilih === i} data-nisab-pasangan

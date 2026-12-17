@@ -1,4 +1,5 @@
 import React from 'react';
+import { t } from '../i18n.js';
 /* Talqeeh — potongan tampilan bersama Lab Arudh dan Lab Mantiq:
    kepala halaman dengan pilihan mode, kartu langkah bernomor, dan papan skor latihan. */
 
@@ -11,7 +12,7 @@ export const LabHero = ({ lab, judul, sub, modes, tab, setTab, dataAttr }) => (
     <a href="#/" className="text-sm text-gold-300 hover:text-gold-200">{lab}</a>
     <h1 className="mt-1 font-display text-[2rem] md:text-5xl font-semibold text-ink leading-[1.05] tracking-tight">{judul}</h1>
     <p className="mt-3 text-[15px] md:text-base text-ink-muted max-w-2xl leading-relaxed">{sub}</p>
-    <div className={`mt-5 grid gap-2 ${modes.length > 4 ? 'grid-cols-2 md:grid-cols-3' : modes.length > 3 ? 'grid-cols-2' : modes.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`} role="tablist" aria-label={`Mode ${lab}`}>
+    <div className={`mt-5 grid gap-2 ${modes.length > 4 ? 'grid-cols-2 md:grid-cols-3' : modes.length > 3 ? 'grid-cols-2' : modes.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`} role="tablist" aria-label={t('Mode {lab}', { lab })}>
       {modes.map(m => {
         const aktif = tab === m.id;
         return (
@@ -44,13 +45,13 @@ export const Langkah = ({ n, judul, ket, children, className = '' }) => (
 export const PapanSkor = ({ ke, dari, benar, total, runtun }) => (
   <div className="rounded-2xl bg-white/[0.04] px-4 py-3" data-papan-skor>
     <div className="flex items-baseline justify-between gap-3">
-      <span className="text-sm text-ink">{dari ? <>Soal <b>{ke}</b> dari {dari}</> : <>Soal ke-<b>{ke}</b></>}</span>
-      <span className="text-sm text-ink" data-skor>Benar <b className="text-emerald-300">{benar}</b> dari {total}</span>
+      <span className="text-sm text-ink">{dari ? <>{t('Soal')} <b>{ke}</b> {t('dari')} {dari}</> : <>{t('Soal ke-')}<b>{ke}</b></>}</span>
+      <span className="text-sm text-ink" data-skor>{t('Benar')} <b className="text-emerald-300">{benar}</b> {t('dari')} {total}</span>
     </div>
     <div className="mt-2 h-1.5 rounded-full bg-white/10 overflow-hidden" aria-hidden="true">
       <div className="h-full rounded-full bg-gold-500 transition-[width] duration-500" style={{ width: `${dari ? Math.round((ke / dari) * 100) : Math.min(100, total * 10)}%` }}/>
     </div>
-    {runtun >= 3 && <div className="mt-1.5 text-xs font-semibold text-gold-300">{runtun} benar berturut-turut, lanjutkan!</div>}
+    {runtun >= 3 && <div className="mt-1.5 text-xs font-semibold text-gold-300">{t('{n} benar berturut-turut, lanjutkan!', { n: runtun })}</div>}
   </div>
 );
 
@@ -62,7 +63,7 @@ export const nadaPilihan = (dijawab, id, kunci, jawab) => (!dijawab ? 'bg-white/
 // Kotak umpan balik setelah menjawab.
 export const Umpan = ({ benar, children, dataAttr = {} }) => (
   <div className={`rounded-2xl px-4 py-3 ${benar ? 'bg-emerald-500/15' : 'bg-rose-500/15'}`} {...dataAttr}>
-    <div className={`text-base font-bold ${benar ? 'text-emerald-300' : 'text-rose-300'}`}>{benar ? 'Benar!' : 'Belum tepat.'}</div>
+    <div className={`text-base font-bold ${benar ? 'text-emerald-300' : 'text-rose-300'}`}>{benar ? t('Benar!') : t('Belum tepat.')}</div>
     <div className="mt-1 text-sm text-ink leading-relaxed">{children}</div>
   </div>
 );

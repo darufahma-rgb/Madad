@@ -4,9 +4,11 @@
    (progress.tahriri_reports) dan ujian yang belum selesai. */
 import React, { useState, useEffect } from 'react';
 import TahririSim from './tahriri-sim.jsx';
+import { t, uiLang } from '../i18n.js';
 
 const DRAFT_KEY = 'talqeeh_tahriri_sim';
-const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }); } catch { return ''; } };
+const dateLocale = () => ({ ms: 'ms-MY', en: 'en-GB' }[uiLang()] || 'id-ID');
+const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' }); } catch { return ''; } };
 const hasDraft = () => { try { return !!JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null')?.questions?.length; } catch { return false; } };
 
 const TahririHubPage = () => {
@@ -31,31 +33,31 @@ const TahririHubPage = () => {
   return (
     <div className="container-x py-8 md:py-12" data-tahriri-hub>
       <div className="max-w-4xl mx-auto">
-        <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-2">Simulasi Tahriri</div>
-        <h1 className="font-display text-3xl md:text-4xl font-semibold text-ink leading-tight">Latihan ujian tulis seperti di kertas ujian</h1>
+        <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-2">{t('Simulasi Tahriri')}</div>
+        <h1 className="font-display text-3xl md:text-4xl font-semibold text-ink leading-tight">{t('Latihan ujian tulis seperti di kertas ujian')}</h1>
         <p className="text-ink-muted mt-2 max-w-2xl">
-          Kerjakan 3–5 soal dengan timer, lalu kumpulkan. Duktur AI menilai tiap jawabanmu dan kamu dapat laporan: nilai ala Azhar, lima aspek, jawaban model, dan koreksi bahasa Arab.
+          {t('Kerjakan 3–5 soal dengan timer, lalu kumpulkan. Duktur AI menilai tiap jawabanmu dan kamu dapat laporan: nilai ala Azhar, lima aspek, jawaban model, dan koreksi bahasa Arab.')}
         </p>
 
         {!isPro && !status?.loading && (
           <div className="mt-6 rounded-2xl border border-gold-500/40 bg-gold-500/10 p-4 flex flex-wrap items-center justify-between gap-3" data-tahriri-locked>
-            <span className="text-sm text-ink">Simulasi tahriri khusus member AI Partner.</span>
-            <button onClick={() => window.openAiUpgrade?.('tahriri')} className="btn btn-primary text-sm px-4 py-2">Lihat paket</button>
+            <span className="text-sm text-ink">{t('Simulasi tahriri khusus member AI Partner.')}</span>
+            <button onClick={() => window.openAiUpgrade?.('tahriri')} className="btn btn-primary text-sm px-4 py-2">{t('Lihat paket')}</button>
           </div>
         )}
 
         {draft && (
           <div className="mt-6 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.07] p-4 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-sm text-ink">Ada ujian yang belum selesai di perangkat ini.</span>
-            <button onClick={() => start('resume')} className="btn btn-primary text-sm px-4 py-2" data-tahriri-hub-resume>Lanjutkan ujian</button>
+            <span className="text-sm text-ink">{t('Ada ujian yang belum selesai di perangkat ini.')}</span>
+            <button onClick={() => start('resume')} className="btn btn-primary text-sm px-4 py-2" data-tahriri-hub-resume>{t('Lanjutkan ujian')}</button>
           </div>
         )}
 
-        <h2 className="font-display text-xl font-semibold text-ink mt-8 mb-3">Pilih sumber soal</h2>
+        <h2 className="font-display text-xl font-semibold text-ink mt-8 mb-3">{t('Pilih sumber soal')}</h2>
         <div className="grid sm:grid-cols-2 gap-3">
           {[
-            ['materi', 'bookOpen', 'Dari materimu', 'Soal tahriri yang AI susun dari muqarrar yang kamu unggah di AI Partner. Yang belum pernah kamu kerjakan atau nilainya rendah diutamakan.', 'Pilih materi'],
-            ['bank', 'clipboard', 'Dari Bank Soal', 'Soal imtihan tahun-tahun lalu per mata kuliah. Dinilai dengan jawaban resmi bank soal bila ada; yang kamu tandai "masih bingung" diutamakan.', 'Pilih mata kuliah'],
+            ['materi', 'bookOpen', t('Dari materimu'), t('Soal tahriri yang AI susun dari muqarrar yang kamu unggah di AI Partner. Yang belum pernah kamu kerjakan atau nilainya rendah diutamakan.'), t('Pilih materi')],
+            ['bank', 'clipboard', t('Dari Bank Soal'), t('Soal imtihan tahun-tahun lalu per mata kuliah. Dinilai dengan jawaban resmi bank soal bila ada; yang kamu tandai "masih bingung" diutamakan.'), t('Pilih mata kuliah')],
           ].map(([id, icon, title, desc, cta]) => (
             <div key={id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 flex flex-col" data-source-card={id}>
               <span className="w-10 h-10 rounded-xl flex items-center justify-center bg-gold-500/10 border border-gold-500/25"><Icon name={icon} className="w-5 h-5" style={{ stroke: '#e8c46a' }}/></span>
@@ -68,7 +70,7 @@ const TahririHubPage = () => {
 
         {recent.length > 0 && (
           <>
-            <h2 className="font-display text-xl font-semibold text-ink mt-8 mb-3">Nilai terakhir</h2>
+            <h2 className="font-display text-xl font-semibold text-ink mt-8 mb-3">{t('Nilai terakhir')}</h2>
             <div className="grid sm:grid-cols-2 gap-2.5">
               {recent.map(({ s, last }) => (
                 <div key={s.id} className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 flex items-center gap-3">
