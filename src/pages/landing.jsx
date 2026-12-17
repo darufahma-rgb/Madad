@@ -235,7 +235,10 @@ const UserCountBadge = () => {
 // Ikut berubah saat pengaturan termuat (model token atau paket lama).
 const AiTrustText = () => (useTokens() ? "AI Partner pakai token, tidak hangus" : `AI Partner: paket 1 bulan atau Paket Imtihan ${IMTIHAN_AI_DAYS} hari`);
 
-const LandingHero = ({ onOpenLogin, onOpenJoin }) => (
+const LandingHero = ({ onOpenLogin, onOpenJoin }) => {
+  // Selama Promo Akhir Tahun berjalan, tombol kedua langsung ke alur promo (sama dengan kartu promo di bagian Paket).
+  const flash = useFlashPromo();
+  return (
   <section className="relative overflow-hidden pt-8 md:pt-28 pb-12 md:pb-20">
     {/* Background */}
     <HeroGeoBg/>
@@ -320,10 +323,17 @@ const LandingHero = ({ onOpenLogin, onOpenJoin }) => (
               className="btn-hero-gold w-full sm:w-auto" style={{ justifyContent: "center" }} data-hero-plan>
               Coba 1 menit · gratis <Icon name="arrowRight" className="w-4 h-4"/>
             </button>
-            <button onClick={() => { document.getElementById("paket")?.scrollIntoView({ behavior: "smooth" }); }}
-              className="btn-hero-dark w-full sm:w-auto" style={{ justifyContent: "center" }} data-hero-paket>
-              Lihat Paket Imtihan
-            </button>
+            {flash ? (
+              <button onClick={() => onOpenJoin("imtihan")}
+                className="btn-hero-dark w-full sm:w-auto" style={{ justifyContent: "center" }} data-hero-paket data-hero-promo>
+                Ambil promo imtihan
+              </button>
+            ) : (
+              <button onClick={() => { document.getElementById("paket")?.scrollIntoView({ behavior: "smooth" }); }}
+                className="btn-hero-dark w-full sm:w-auto" style={{ justifyContent: "center" }} data-hero-paket>
+                Lihat Paket Imtihan
+              </button>
+            )}
           </div>
         </Reveal>
 
@@ -354,7 +364,8 @@ const LandingHero = ({ onOpenLogin, onOpenJoin }) => (
       </div>
     </div>
   </section>
-);
+  );
+};
 
 /* ══════════════════════════════════════════════════════════════
    1b. RENCANA 3 LANGKAH & DUA SKENARIO (StoryBrand: kamu pahlawannya, Talqeeh pemandunya)
