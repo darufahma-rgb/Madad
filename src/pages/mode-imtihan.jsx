@@ -600,7 +600,7 @@ const SlotPicker = ({ slot, setSlot }) => {
     <div className="grid gap-1.5 p-1 rounded-2xl bg-white/[0.04] border border-white/10" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0,1fr))` }} data-im-seg={name}>
       {options.map(([v, l]) => (
         <button key={v} onClick={() => onPick(v)} aria-pressed={value === v} data-im-opt={v}
-          className={`rounded-xl py-2.5 text-[14px] font-semibold transition ${value === v ? 'bg-gold-500/20 text-gold-100 shadow-[inset_0_0_0_1px_rgba(232,196,106,0.5)]' : 'text-ink-muted hover:text-ink'}`}>{l}</button>
+          className={`rounded-xl py-2.5 text-[14px] font-semibold transition ${value === v ? 'bg-gold-500/20 text-gold-100 shadow-[inset_0_0_0_1px_rgba(232,196,106,0.5)]' : 'text-ink-muted hover:text-ink'}`}>{t(l)}</button>
       ))}
     </div>
   );
@@ -611,7 +611,7 @@ const SlotPicker = ({ slot, setSlot }) => {
           {tahunOptions().map(t => <option key={t} value={t}>{t}</option>)}
         </select>
         <select value={slot.fashl} onChange={e => set({ fashl: e.target.value })} className={inputCls} data-im-fashl>
-          {Object.entries(FASHL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          {Object.entries(FASHL).map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}
         </select>
       </div>
       <Seg name="gender" value={slot.gender} options={Object.entries(GENDERS)} onPick={(g) => set({ gender: g, faculty: facultiesFor(all, g).some(f => f.id === slot.faculty) ? slot.faculty : '', major: '' })}/>

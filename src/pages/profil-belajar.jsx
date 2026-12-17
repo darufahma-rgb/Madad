@@ -94,7 +94,7 @@ const ProfilBelajarPage = () => {
         <div className="card-glass p-5 text-left mb-6">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
             {COGNITIVE_DIMS.map(d => (
-              <div key={d.key} className="text-xs px-3 py-2 rounded-lg bg-white/4 border border-white/8 text-ink">{d.label}</div>
+              <div key={d.key} className="text-xs px-3 py-2 rounded-lg bg-white/4 border border-white/8 text-ink">{t(d.label)}</div>
             ))}
           </div>
           <p className="text-[11px] text-ink-soft leading-relaxed">
@@ -126,7 +126,7 @@ const ProfilBelajarPage = () => {
         </div>
         <div key={item.id} className="page-enter">
           <div className="text-xs text-ink-soft mb-3">{t("Seberapa sesuai dengan dirimu?")}</div>
-          <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink leading-snug mb-8">"{item.text}"</h2>
+          <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink leading-snug mb-8">"{t(item.text)}"</h2>
           <div className="space-y-2.5">
             {LIKERT.map(o => {
               const sel = answers[item.id] === o.value;
@@ -138,7 +138,7 @@ const ProfilBelajarPage = () => {
                       <span key={k} className="w-2 h-2 rounded-full" style={{ background: k <= o.value ? '#3ecf8e' : 'rgba(var(--fg, 255,255,255),0.12)' }}/>
                     ))}
                   </span>
-                  <span className="text-sm text-ink">{o.label}</span>
+                  <span className="text-sm text-ink">{t(o.label)}</span>
                 </button>
               );
             })}
@@ -178,7 +178,7 @@ const ProfilBelajarPage = () => {
 
   // Daftar centang: hanya penyesuaian yang benar-benar dilakukan Talqeeh untuk profil ini.
   const checklist = [
-    ...insights.adaptations.slice(0, 2),
+    ...insights.adaptations.slice(0, 2).map(a => t(a)),
     advice && t('Ritme {count} × {minutes} menit per hari, istirahat {rest} menit', advice),
     advice && t('{cards} flashcard per hari dengan pengulangan berjarak', advice),
     t('Prompt Library otomatis menyertakan cara belajarmu'),
@@ -258,7 +258,7 @@ const ProfilBelajarPage = () => {
           {COGNITIVE_DIMS.map(d => (
             <div key={d.key}>
               <div className="flex items-center justify-between gap-2 mb-1">
-                <span className="text-sm text-ink">{d.label} <span className="text-[11px] text-ink-soft">· {d.desc}</span></span>
+                <span className="text-sm text-ink">{t(d.label)} <span className="text-[11px] text-ink-soft">· {t(d.desc)}</span></span>
                 <LevelPill value={scores[d.key]} dim={d.key}/>
               </div>
               <div className="h-1.5 rounded-full bg-white/6 overflow-hidden">
@@ -272,17 +272,17 @@ const ProfilBelajarPage = () => {
       <div className="grid md:grid-cols-3 gap-4 mb-5">
         <div className="card-glass p-5">
           <div className="text-xs uppercase tracking-wider text-emerald-300 mb-3">{t("Kekuatanmu")}</div>
-          <ul className="space-y-2 text-sm text-ink">{insights.strengths.map(s => <li key={s}>✓ {s}</li>)}</ul>
+          <ul className="space-y-2 text-sm text-ink">{insights.strengths.map(s => <li key={s}>✓ {t(s)}</li>)}</ul>
         </div>
         <div className="card-glass p-5">
           <div className="text-xs uppercase tracking-wider text-amber-300 mb-3">{t("Yang perlu dibantu")}</div>
           {insights.challenges.length
-            ? <ul className="space-y-2 text-sm text-ink">{insights.challenges.map(s => <li key={s}>• {s}</li>)}</ul>
+            ? <ul className="space-y-2 text-sm text-ink">{insights.challenges.map(s => <li key={s}>• {t(s)}</li>)}</ul>
             : <p className="text-sm text-ink-muted">{t("Tidak ada yang menonjol. Pertahankan ritmemu.")}</p>}
         </div>
         <div className="card-glass p-5" style={{ border: '1px solid rgba(62,207,142,0.25)' }}>
           <div className="text-xs uppercase tracking-wider text-gold-400 mb-3">{t("Talqeeh menyesuaikan diri")}</div>
-          <ul className="space-y-2 text-sm text-ink">{insights.adaptations.map(s => <li key={s}>→ {s}</li>)}</ul>
+          <ul className="space-y-2 text-sm text-ink">{insights.adaptations.map(s => <li key={s}>→ {t(s)}</li>)}</ul>
         </div>
       </div>
 
@@ -294,7 +294,7 @@ const ProfilBelajarPage = () => {
             <div className="rounded-xl bg-white/4 p-3"><div className="font-display text-base md:text-xl text-ink">{t("{n} menit", { n: advice.rest })}</div><div className="text-[11px] text-ink-soft">{t("istirahat antar sesi")}</div></div>
             <div className="rounded-xl bg-white/4 p-3"><div className="font-display text-base md:text-xl text-ink">{t("{n} kartu", { n: advice.cards })}</div><div className="text-[11px] text-ink-soft">{t("flashcard per hari")}</div></div>
           </div>
-          <ul className="space-y-1.5 text-sm text-ink-muted">{advice.tips.map(tip => <li key={tip}>• {tip}</li>)}</ul>
+          <ul className="space-y-1.5 text-sm text-ink-muted">{advice.tips.map(tip => <li key={tip}>• {t(tip)}</li>)}</ul>
         </div>
       )}
 

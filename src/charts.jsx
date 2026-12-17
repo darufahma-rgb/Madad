@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+// Label dimensi profil diterjemahkan saat tampil (kamus di src/i18n).
+const tr = (s) => (window.t ? window.t(s) : s);
 /* Talqeeh — grafik SVG ringan (tanpa library) untuk analitik admin & statistik member */
 
 const shortDay = (iso) => {
@@ -149,7 +151,7 @@ const RadarChart = ({ dims, values, size = 320, color = '#3ecf8e', progress = 1,
   const shape = dims.map((d, i) => point(i, ((values?.[d.key] ?? 0) / 100) * progress).join(',')).join(' ');
   return (
     <svg viewBox={`0 0 ${size} ${size}`} style={{ width: '100%', maxWidth: size, height: 'auto', overflow: 'visible' }} role="img"
-      aria-label={dims.map(d => `${d.label} ${values?.[d.key] ?? 0}`).join(', ')}>
+      aria-label={dims.map(d => `${tr(d.label)} ${values?.[d.key] ?? 0}`).join(', ')}>
       {[0.25, 0.5, 0.75, 1].map(f => (
         <polygon key={f} points={ring(f)} fill="none" stroke="rgba(var(--fg, 255,255,255),0.09)" strokeWidth="1"/>
       ))}
@@ -168,7 +170,7 @@ const RadarChart = ({ dims, values, size = 320, color = '#3ecf8e', progress = 1,
         return (
           <text key={d.key} x={x} y={y} textAnchor={anchor} dominantBaseline="middle"
             fontSize="12" fontWeight="600" fill={highlight === d.key ? color : 'rgba(var(--fg, 255,255,255),0.6)'}>
-            {d.label}
+            {tr(d.label)}
           </text>
         );
       })}

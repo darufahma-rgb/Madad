@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
+import { t } from '../i18n.js';
 /* Talqeeh — Halaman Detail Maddah Ma'had
    URL: /#/mahad-maddah/[id]
 */
@@ -19,7 +20,7 @@ const MahadPromptCard = ({ p, maddah, resolvePrompt, formatEnabled, slotShared, 
   if (!p || !p.template) return null;
 
   const tool = typeof AI_TOOLS !== "undefined"
-    ? AI_TOOLS.find(t => t.id === p.targetAI) : null;
+    ? AI_TOOLS.find(x => x.id === p.targetAI) : null;
   const getTextToCopy = () => typeof withFormatInstruction !== "undefined"
     ? withFormatInstruction(slotState.finalText, formatEnabled) : slotState.finalText;
   const runLocked = slotState.missing.length > 0;
@@ -35,7 +36,7 @@ const MahadPromptCard = ({ p, maddah, resolvePrompt, formatEnabled, slotShared, 
               {p.title}
             </div>
             <div className="text-[11px] text-ink-soft mt-0.5">
-              Untuk: {tool?.name || p.targetAI}
+              {t("Untuk: {name}", { name: tool?.name || p.targetAI })}
             </div>
           </div>
         </div>
@@ -43,35 +44,35 @@ const MahadPromptCard = ({ p, maddah, resolvePrompt, formatEnabled, slotShared, 
           <button
             onClick={guardSlots(slotState, idPrefix, toast, () => {
               navigator.clipboard.writeText(getTextToCopy());
-              toast.push("Prompt tersalin. Paste ke " + (tool?.name || "AI") + ".");
+              toast.push(t("Prompt tersalin. Paste ke {name}.", { name: tool?.name || "AI" }));
               setCopied(true);
             })}
             className="btn btn-ghost text-xs px-3 py-2.5 flex items-center justify-center gap-1.5"
             style={{minHeight:40}}>
             <Icon name="copy" className="w-3.5 h-3.5"/>
-            {copied ? "Tersalin ✓" : "Salin"}
+            {copied ? t("Tersalin ✓") : t("Salin")}
           </button>
           {runLocked ? (
             <button onClick={guardSlots(slotState, idPrefix, toast, () => {})}
               className="btn btn-ghost text-xs px-3 py-2.5 justify-center inline-flex items-center gap-1.5 opacity-60"
               style={{ minHeight: 40, borderColor: 'rgba(62,207,142,0.35)', color: 'var(--a-green, #a7f3d0)' }}>
-              <Icon name="sparkles" className="w-3.5 h-3.5"/> Jalankan di sini
+              <Icon name="sparkles" className="w-3.5 h-3.5"/> {t("Jalankan di sini")}
             </button>
           ) : (
             <RunInTalqeehButton getText={getTextToCopy} title={`${maddah?.name || "Maddah"} — ${p.title}`} source="Maddah Ma'had"
-              label="Jalankan di sini" className="btn btn-ghost text-xs px-3 py-2.5 justify-center"/>
+              label={t("Jalankan di sini")} className="btn btn-ghost text-xs px-3 py-2.5 justify-center"/>
           )}
           {tool?.link && (
             <button
               onClick={guardSlots(slotState, idPrefix, toast, () => {
                 navigator.clipboard.writeText(getTextToCopy());
-                toast.push("Tersalin. Membuka " + tool.name + "...");
+                toast.push(t("Tersalin. Membuka {name}...", { name: tool.name }));
                 setCopied(true);
                 setTimeout(() => window.open(tool.link, "_blank"), 400);
               })}
               className="btn btn-primary text-xs px-3 py-2.5 flex items-center justify-center gap-1.5"
               style={{minHeight:40}}>
-              Buka {tool.name}
+              {t("Buka {name}", { name: tool.name })}
               <Icon name="external" className="w-3 h-3"/>
             </button>
           )}
@@ -90,7 +91,7 @@ const MahadPromptCard = ({ p, maddah, resolvePrompt, formatEnabled, slotShared, 
         </p>
         <button onClick={() => setShowFull(!showFull)}
           className="text-[11px] text-violet-300 hover:text-violet-200 mt-2 block">
-          {showFull ? "Sembunyikan ↑" : "Lihat lengkap ↓"}
+          {showFull ? t("Sembunyikan") + " ↑" : t("Lihat lengkap") + " ↓"}
         </button>
       </div>
 
@@ -99,8 +100,8 @@ const MahadPromptCard = ({ p, maddah, resolvePrompt, formatEnabled, slotShared, 
         <div className="flex items-center justify-between gap-2 p-3 rounded-xl"
           style={{background:"rgba(201,168,106,0.07)", border:"1px solid rgba(201,168,106,0.18)"}}>
           <p className="text-xs text-ink-muted">
-            <span className="text-gold-300 font-medium">Dapat jawaban bagus?</span>
-            {" "}Simpan ke Kurasah!
+            <span className="text-gold-300 font-medium">{t("Dapat jawaban bagus?")}</span>
+            {" "}{t("Simpan ke Kurasah!")}
           </p>
           <button
             onClick={() => {
@@ -108,7 +109,7 @@ const MahadPromptCard = ({ p, maddah, resolvePrompt, formatEnabled, slotShared, 
               const newNote = {
                 id: "note_" + Date.now(),
                 title: maddah.name + " — " + p.title,
-                body: "## Maddah\n" + maddah.name + "\n\n## Prompt\n" + p.title + "\n\n## Jawaban AI\n\n*Paste di sini...*\n\n## Catatanku\n\n",
+                body: "## Maddah\n" + maddah.name + "\n\n## Prompt\n" + p.title + "\n\n## " + t("Jawaban AI") + "\n\n*" + t("Paste di sini...") + "*\n\n## " + t("Catatanku") + "\n\n",
                 tags: [maddah.category, "mahad"],
                 source: { type: "mahad", id: maddah.id, label: maddah.name },
                 createdAt: new Date().toISOString(),
@@ -116,13 +117,13 @@ const MahadPromptCard = ({ p, maddah, resolvePrompt, formatEnabled, slotShared, 
               };
               saveNotes([newNote, ...loadNotes()]);
               navigate("/kurasah?id=" + newNote.id);
-              toast.push("Catatan dibuat!");
+              toast.push(t("Catatan dibuat!"));
             }}
             className="btn btn-ghost text-xs px-3 py-1.5 flex items-center gap-1.5
                        flex-shrink-0 border border-gold-500/30 text-gold-300 hover:bg-gold-500/10"
             style={{minHeight:36}}>
             <Icon name="notebook" className="w-3 h-3"/>
-            Simpan
+            {t("Simpan")}
           </button>
         </div>
       )}
@@ -156,10 +157,10 @@ const MahadDetailPage = () => {
   if (!maddah) {
     return (
       <div className="page-enter min-h-screen flex flex-col items-center justify-center gap-4 p-8">
-        <div className="text-ink-muted text-center">Maddah tidak ditemukan.</div>
+        <div className="text-ink-muted text-center">{t("Maddah tidak ditemukan.")}</div>
         <button onClick={() => navigate("/mahad-maddah")}
           className="btn btn-ghost text-sm px-4 py-2">
-          ← Kembali ke Maddah Ma'had
+          ← {t("Kembali ke Maddah Ma'had")}
         </button>
       </div>
     );
@@ -183,10 +184,10 @@ const MahadDetailPage = () => {
     .some(p => p?.template?.includes("[TOPIK]"));
 
   const MAHAD_KINDS = [
-    { id: "pahami",  label: "Pahami",     icon: "lightbulb" },
-    { id: "hafal",   label: "Hafalan",    icon: "refresh"   },
-    { id: "latihan", label: "Latihan",    icon: "target"    },
-    { id: "ujian",   label: "Siap Ujian", icon: "list"      },
+    { id: "pahami",  label: t("Pahami"),     icon: "lightbulb" },
+    { id: "hafal",   label: t("nilai|Hafalan"),    icon: "refresh"   },
+    { id: "latihan", label: t("Latihan"),    icon: "target"    },
+    { id: "ujian",   label: t("Siap Ujian"), icon: "list"      },
   ];
 
   const activePrompts = Array.isArray(maddah.prompts?.[activeKind])
@@ -197,7 +198,7 @@ const MahadDetailPage = () => {
   );
 
   const levelLabel = typeof TINGKATAN_LABEL !== "undefined"
-    ? (TINGKATAN_LABEL[profile?.level] || profile?.level) : profile?.level;
+    ? (t(TINGKATAN_LABEL[profile?.level]) || profile?.level) : profile?.level;
 
   return (
     <div className="page-enter mobile-page-wrap">
@@ -222,7 +223,7 @@ const MahadDetailPage = () => {
                 ? "bg-gold-500/10 text-gold-300 border-gold-500/20"
                 : "bg-violet-500/10 text-violet-300 border-violet-500/20"
             }`}>
-              {maddah.category === "agama" ? "Maddah Agama" : "Maddah Umum"}
+              {maddah.category === "agama" ? t("Maddah Agama") : t("Maddah Umum")}
             </span>
           </div>
 
@@ -241,19 +242,19 @@ const MahadDetailPage = () => {
         onStarterPack={() => {
           const pack = typeof generateStarterPack !== "undefined" ? generateStarterPack(profile, session) : "";
           navigator.clipboard.writeText(pack);
-          toast.push("Starter Pack tersalin. Paste ke AI di awal chat.");
+          toast.push(t("Starter Pack tersalin. Paste ke AI di awal chat."));
         }}/>
 
       {/* Topik Utama */}
       {maddah.topikUtama?.length > 0 && (
         <section className="container-x mb-7">
           <h2 className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-2 inline-flex items-center gap-2">
-            <span className="w-6 h-px bg-gold-500/70"/>Topik yang Tersedia
+            <span className="w-6 h-px bg-gold-500/70"/>{t("Topik yang Tersedia")}
           </h2>
           {/* Mobile: geser horizontal. Desktop: wrap biasa */}
           <div className="flex gap-2 overflow-x-auto no-scrollbar pb-2 -mx-4 px-4 md:mx-0 md:px-0 md:flex-wrap">
-            {maddah.topikUtama.map((t, i) => {
-              const label = t.includes(" — ") ? t.split(" — ")[1] : t;
+            {maddah.topikUtama.map((tp, i) => {
+              const label = tp.includes(" — ") ? tp.split(" — ")[1] : tp;
               const isActive = topikInput === label;
               return (
                 <button key={i}
@@ -264,13 +265,13 @@ const MahadDetailPage = () => {
                       : "bg-white/5 border-line text-ink-muted hover:text-ink hover:bg-white/8"
                   }`}
                   style={{minHeight: 32}}>
-                  {t}
+                  {tp}
                 </button>
               );
             })}
           </div>
           <p className="text-[11px] text-ink-soft mt-1.5 md:hidden">
-            ← Geser untuk lihat semua topik
+            ← {t("Geser untuk lihat semua topik")}
           </p>
 
           {/* Input manual topik */}
@@ -279,7 +280,7 @@ const MahadDetailPage = () => {
               type="text"
               value={topikInput}
               onChange={e => setTopikInput(e.target.value)}
-              placeholder="Atau ketik topik sendiri, mis. Qira'ah Jahriyyah…"
+              placeholder={t("Atau ketik topik sendiri, mis. Qira'ah Jahriyyah…")}
               className="flex-1 text-sm px-3 py-2 rounded-xl text-ink placeholder:text-ink-soft outline-none focus:ring-1 focus:ring-violet-500/50"
               style={{background:"rgba(var(--fg, 255,255,255),0.05)", border:"1px solid rgba(var(--fg, 255,255,255),0.10)", minHeight:40}}
             />
@@ -293,11 +294,11 @@ const MahadDetailPage = () => {
           </div>
           {topikInput ? (
             <p className="text-[11px] text-violet-300 mt-1.5">
-              ✓ Topik "<span className="font-medium">{topikInput}</span>" akan otomatis masuk ke semua prompt di bawah
+              ✓ {t("Topik \"{topic}\" akan otomatis masuk ke semua prompt di bawah", { topic: topikInput })}
             </p>
           ) : (
             <p className="text-[11px] text-ink-soft mt-1.5">
-              Pilih atau ketik topik di atas — prompt akan otomatis menyesuaikan
+              {t("Pilih atau ketik topik di atas — prompt akan otomatis menyesuaikan")}
             </p>
           )}
         </section>
@@ -307,10 +308,10 @@ const MahadDetailPage = () => {
       <section className="container-x mb-10">
         <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
           <h2 className="text-xs uppercase tracking-[0.22em] text-gold-400 inline-flex items-center gap-2">
-            <span className="w-6 h-px bg-gold-500/70"/>Template Prompt ({totalPrompts})
+            <span className="w-6 h-px bg-gold-500/70"/>{t("Template Prompt ({n})", { n: totalPrompts })}
           </h2>
           <div className="flex items-center gap-3 flex-wrap">
-            <span className="text-[11px] text-ink-soft">✦ Disesuaikan untuk {levelLabel}</span>
+            <span className="text-[11px] text-ink-soft">✦ {t("Disesuaikan untuk {level}", { level: levelLabel })}</span>
             {typeof FormatToggle !== "undefined" && (
               <FormatToggle enabled={formatEnabled} onChange={v => { setFormatEnabled(v); if (typeof setFormatPref !== "undefined") setFormatPref(v); }}/>
             )}
@@ -355,7 +356,7 @@ const MahadDetailPage = () => {
 
           {activePrompts.length === 0 && (
             <div className="text-center py-10 text-ink-soft text-sm">
-              Belum ada prompt untuk kategori ini.
+              {t("Belum ada prompt untuk kategori ini.")}
             </div>
           )}
         </div>

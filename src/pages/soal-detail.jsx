@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { t } from '../i18n.js';
 
 /* Prompt jawaban soal bank soal — satu format untuk Soal Detail, Siap Imtihan, dan Admin.
    Tujuannya jawaban yang bisa langsung ditulis di lembar ujian: Arab fushah yang mudah dihafal + terjemah Indonesia.
@@ -75,7 +76,7 @@ const CopyPromptButton = ({ label, onCopy, EM, variant = 'outline' }) => {
           : <><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></>
         }
       </svg>
-      {copied ? 'Tersalin ✓' : label}
+      {copied ? t('Tersalin ✓') : label}
     </button>
   );
 };
@@ -151,7 +152,7 @@ const SoalDetailPage = () => {
     return (
       <div className="page-enter">
         <div className="container-x py-20 text-center">
-          <div style={{ fontSize: 13, color: 'var(--t-4, #666)' }}>Memuat soal...</div>
+          <div style={{ fontSize: 13, color: 'var(--t-4, #666)' }}>{t('Memuat soal...')}</div>
         </div>
       </div>
     );
@@ -162,11 +163,11 @@ const SoalDetailPage = () => {
       <div className="page-enter">
         <div className="container-x py-20 text-center">
           <div className="arabic-display text-gold-300 text-3xl mb-4" style={{ direction: 'rtl' }}>تَلْقِيح</div>
-          <p className="text-ink-muted mb-2">Soal tidak ditemukan.</p>
+          <p className="text-ink-muted mb-2">{t('Soal tidak ditemukan.')}</p>
           <button
             onClick={() => navigate('/siap-imtihan')}
             className="btn btn-ghost text-sm px-4 py-2">
-            ← Kembali ke Siap Imtihan
+            {t('← Kembali ke Siap Imtihan')}
           </button>
         </div>
       </div>
@@ -250,7 +251,7 @@ const SoalDetailPage = () => {
             onClick={() => navigate('/siap-imtihan')}
             className="text-sm text-ink-soft hover:text-ink inline-flex items-center gap-2 mb-5"
             style={{ minHeight: 40 }}>
-            ← Siap Imtihan
+            {t('← Siap Imtihan')}
           </button>
 
           <div className="flex items-start justify-between flex-wrap gap-4 mb-3">
@@ -290,7 +291,7 @@ const SoalDetailPage = () => {
                 color: EM, fontWeight: 700, letterSpacing: 0.5,
                 alignSelf: 'flex-start',
               }}>
-                ✓ MEMBER
+                {t('✓ MEMBER')}
               </div>
             )}
           </div>
@@ -302,7 +303,7 @@ const SoalDetailPage = () => {
               border: '1px solid rgba(var(--fg, 255,255,255),0.08)',
               background: 'rgba(var(--fg, 255,255,255),0.03)',
             }}>
-              {totalSoal} soal
+              {t('{n} soal', { n: totalSoal })}
             </div>
             <div style={{
               fontSize: 11, color: 'var(--t-3, #888)', fontWeight: 600,
@@ -327,11 +328,11 @@ const SoalDetailPage = () => {
           flexWrap: 'wrap', gap: 10,
         }}>
           <div style={{ fontSize: 13, color: 'var(--t-2, #aaa)', lineHeight: 1.5 }}>
-            <span style={{ color: EM, fontWeight: 700 }}>Mau latihan lengkap?</span>
-            {' '}Salin semua prompt sekaligus lalu paste ke AI.
+            <span style={{ color: EM, fontWeight: 700 }}>{t('Mau latihan lengkap?')}</span>
+            {' '}{t('Salin semua prompt sekaligus lalu paste ke AI.')}
           </div>
           <CopyPromptButton
-            label="Salin Semua Prompt"
+            label={t('Salin Semua Prompt')}
             onCopy={() => {
               const allPrompts = Array.from({ length: totalSoal }).map((_, i) => {
                 const block = soalBlocks[i] || { arab: '', arti: '' };
@@ -339,7 +340,7 @@ const SoalDetailPage = () => {
                 return `${'='.repeat(40)}\n${buildPromptJawaban(i + 1, block.arab, arti)}`;
               }).join('\n\n');
               navigator.clipboard.writeText(allPrompts);
-              toast?.push?.('Semua prompt tersalin — paste ke AI');
+              toast?.push?.(t('Semua prompt tersalin — paste ke AI'));
             }}
             EM={EM}
             variant="solid"
@@ -376,14 +377,14 @@ const SoalDetailPage = () => {
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       fontSize: 12, color: EM, fontWeight: 800,
                     }}>{i + 1}</div>
-                    SOAL {i + 1}
+                    {t('SOAL {nomor}', { nomor: i + 1 })}
                   </div>
                   <CopyPromptButton
-                    label={`Salin Prompt Jawaban Soal ${i + 1}`}
+                    label={t('Salin Prompt Jawaban Soal {nomor}', { nomor: i + 1 })}
                     onCopy={() => {
                       const prompt = buildPromptJawaban(i + 1, block.arab, arti);
                       navigator.clipboard.writeText(prompt);
-                      toast?.push?.(`Prompt Soal ${i + 1} tersalin — paste ke AI`);
+                      toast?.push?.(t('Prompt Soal {nomor} tersalin — paste ke AI', { nomor: i + 1 }));
                     }}
                     EM={EM}
                   />
@@ -419,7 +420,7 @@ const SoalDetailPage = () => {
                       fontSize: 10, color: 'var(--t-4, #666)', fontWeight: 700,
                       letterSpacing: 0.8, marginBottom: 10,
                     }}>
-                      JAWABAN
+                      {t('JAWABAN')}
                     </div>
                     <div style={{ position: 'relative' }}>
                       <div style={{
@@ -446,7 +447,7 @@ const SoalDetailPage = () => {
                         }}>
                           <div style={{ fontSize: 24 }}>🔒</div>
                           <div style={{ fontSize: 14, color: 'var(--t-1, #fff)', fontWeight: 700 }}>
-                            Jawaban lengkap untuk member
+                            {t('Jawaban lengkap untuk member')}
                           </div>
                           <button onClick={() => window.dispatchEvent(new CustomEvent('talqeeh:open-join', { detail: { plan: 'library' } }))}
                             style={{
@@ -454,7 +455,7 @@ const SoalDetailPage = () => {
                               background: EM, color: '#000',
                               fontWeight: 800, fontSize: 13,
                             }}>
-                            Gabung Member →
+                            {t('Gabung Member →')}
                           </button>
                         </div>
                       )}
@@ -468,22 +469,22 @@ const SoalDetailPage = () => {
                     display: 'flex', flexDirection: 'column', gap: 10,
                   }}>
                     <div style={{ fontSize: 13, color: 'var(--t-3, #888)', lineHeight: 1.6 }}>
-                      Jawaban belum tersedia — gunakan prompt di bawah untuk dapat jawaban dari AI sekarang.
+                      {t('Jawaban belum tersedia — gunakan prompt di bawah untuk dapat jawaban dari AI sekarang.')}
                     </div>
                     <CopyPromptButton
-                      label={`Salin Prompt Jawaban Soal ${i + 1}`}
+                      label={t('Salin Prompt Jawaban Soal {nomor}', { nomor: i + 1 })}
                       onCopy={() => {
                         const prompt = buildPromptJawaban(i + 1, block.arab, arti);
                         navigator.clipboard.writeText(prompt);
-                        toast?.push?.(`Prompt Soal ${i + 1} tersalin — paste ke AI`);
+                        toast?.push?.(t('Prompt Soal {nomor} tersalin — paste ke AI', { nomor: i + 1 }));
                       }}
                       EM={EM}
                       variant="solid"
                     />
                     <RunInTalqeehButton autoSend
                       getText={() => buildPromptJawaban(i + 1, block.arab, arti)}
-                      title={`Jawaban Soal ${i + 1}`} source="Bank Soal"
-                      label={`✨ Jawab Soal ${i + 1} di AI Partner`}
+                      title={t('Jawaban Soal {nomor}', { nomor: i + 1 })} source="Bank Soal"
+                      label={t('✨ Jawab Soal {nomor} di AI Partner', { nomor: i + 1 })}
                       className="text-xs px-3 py-2 rounded-lg border justify-center"/>
                   </div>
                 )}
@@ -492,8 +493,8 @@ const SoalDetailPage = () => {
                   <div style={{ marginTop: 12 }}>
                     <RunInTalqeehButton autoSend
                       getText={() => `${buildPromptJawaban(i + 1, block.arab, arti)}\n\nJawaban resmi dari bank soal (jadikan acuan, jelaskan lebih dalam bila perlu):\n${jawaban}`}
-                      title={`Tanya soal ${i + 1}`} source="Bank Soal"
-                      label="✨ Tanya AI Partner soal ini" className="text-xs px-3 py-2 rounded-lg border justify-center"/>
+                      title={t('Tanya soal {nomor}', { nomor: i + 1 })} source="Bank Soal"
+                      label={t('✨ Tanya AI Partner soal ini')} className="text-xs px-3 py-2 rounded-lg border justify-center"/>
                   </div>
                 )}
 
@@ -509,7 +510,7 @@ const SoalDetailPage = () => {
                       fontSize: 10, color: 'var(--t-4, #555)', fontWeight: 700,
                       marginBottom: 8, letterSpacing: 0.6,
                     }}>
-                      TERJEMAH & KATA KUNCI
+                      {t('TERJEMAH & KATA KUNCI')}
                     </div>
                     {penj}
                   </div>

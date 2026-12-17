@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
+import { t } from '../i18n.js';
 marked.use({ gfm: true, breaks: true });
 
 /* ── Helper: strip markdown dari teks Arab ── */
@@ -111,7 +112,7 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
         }}>
           <div>
             <div style={{ fontSize: 10, color: EM, fontWeight: 700, letterSpacing: 1.5, marginBottom: 6 }}>
-              BANK SOAL IMTIHAN
+              {t('BANK SOAL IMTIHAN')}
             </div>
             <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--t-1, #fff)', marginBottom: 4 }}>
               {group.maddah_nama}
@@ -140,7 +141,7 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
                 border: '1px solid rgba(62,207,142,0.2)',
                 fontWeight: 700,
               }}>
-                {group.count} soal
+                {t('{n} soal', { n: group.count })}
               </span>
               {isMember && pahamCount > 0 && (
                 <span style={{
@@ -150,7 +151,7 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
                   border: '1px solid rgba(255,184,77,0.2)',
                   fontWeight: 700,
                 }}>
-                  {pahamCount}/{groupSoalKeys.length} paham
+                  {t('{a}/{b} paham', { a: pahamCount, b: groupSoalKeys.length })}
                 </span>
               )}
             </div>
@@ -211,13 +212,13 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
                         flexShrink: 0,
                       }}>{nomor}</div>
                       <span style={{ fontSize: 11, color: 'var(--t-4, #555)', fontWeight: 600, letterSpacing: 0.5 }}>
-                        SOAL {nomor}
+                        {t('SOAL {nomor}', { nomor })}
                       </span>
                       {soalStatus === 'paham' && (
-                        <span style={{ fontSize: 11, color: 'var(--a-green, #3ecf8e)' }}>✅ Paham</span>
+                        <span style={{ fontSize: 11, color: 'var(--a-green, #3ecf8e)' }}>{t('✅ Paham')}</span>
                       )}
                       {soalStatus === 'belum' && (
-                        <span style={{ fontSize: 11, color: 'var(--a-amber, #ffb84d)' }}>🤔 Masih bingung</span>
+                        <span style={{ fontSize: 11, color: 'var(--a-amber, #ffb84d)' }}>{t('🤔 Masih bingung')}</span>
                       )}
                     </div>
 
@@ -229,7 +230,7 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
                         window.buildJawabanPrompt
                           ? window.buildJawabanPrompt({ maddah: group.maddah_nama, fakultas: group.fakultas, tingkat: group.tingkat, tahun: group.tahun, fashl: group.fashl, nomor, arab: block.arab, arti: block.arti })
                           : buildPrompt(block.arab, block.arti, nomor),
-                        { title: `Jawaban Soal ${nomor} — ${group.maddah_nama}`, source: 'Bank Soal' },
+                        { title: t('Jawaban Soal {nomor} — {maddah}', { nomor, maddah: group.maddah_nama }), source: 'Bank Soal' },
                       )}
                       style={{
                         display: 'flex', alignItems: 'center', gap: 6,
@@ -238,7 +239,7 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
                         border: '1px solid rgba(62,207,142,0.6)', background: '#3ecf8e', color: '#04140c',
                       }}
                     >
-                      ✨ Jawab di AI Partner
+                      {t('✨ Jawab di AI Partner')}
                     </button>
                     {/* Tombol salin prompt */}
                     <button
@@ -257,7 +258,7 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
                         color: copied ? '#3ecf8e' : '#aaa',
                       }}
                     >
-                      {copied ? '✅ Tersalin' : '📋 Salin Prompt Jawaban'}
+                      {copied ? t('✅ Tersalin') : t('📋 Salin Prompt Jawaban')}
                     </button>
                     </div>
                   </div>
@@ -290,7 +291,7 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
                         fontSize: 10, fontWeight: 700, color: 'var(--a-green, #3ecf8e)',
                         letterSpacing: 1, marginBottom: 10,
                       }}>
-                        TERJEMAHAN
+                        {t('TERJEMAHAN')}
                       </div>
                       <div
                         className="arti-soal"
@@ -311,7 +312,7 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
                           background: soalStatus === 'paham' ? 'rgba(62,207,142,0.15)' : 'rgba(var(--fg, 255,255,255),0.04)',
                           color: soalStatus === 'paham' ? '#3ecf8e' : '#888',
                         }}
-                      >✅ Paham</button>
+                      >{t('✅ Paham')}</button>
                       <button
                         onClick={() => markSoal(soalKey, 'belum')}
                         style={{
@@ -321,7 +322,7 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
                           background: soalStatus === 'belum' ? 'rgba(255,184,77,0.15)' : 'rgba(var(--fg, 255,255,255),0.04)',
                           color: soalStatus === 'belum' ? '#ffb84d' : '#888',
                         }}
-                      >🤔 Masih Bingung</button>
+                      >{t('🤔 Masih Bingung')}</button>
                     </div>
                   )}
                 </div>
@@ -336,11 +337,10 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
             borderRadius: 14, textAlign: 'center',
           }}>
             <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--t-1, #fff)', marginBottom: 6 }}>
-              🔒 Jawaban lengkap ada di paket Library
+              {t('🔒 Jawaban lengkap ada di paket Library')}
             </div>
             <div style={{ fontSize: 13, color: 'var(--t-3, #888)', marginBottom: 16, lineHeight: 1.6 }}>
-              Prompt jawaban lengkap, arti soal, dan semua soal dari maddah lainnya<br/>
-              terbuka untuk member — sekali bayar {LIBRARY_PRICE}, berlaku selamanya.
+              {t('Prompt jawaban lengkap, arti soal, dan semua soal dari maddah lainnya terbuka untuk member — sekali bayar {harga}, berlaku selamanya.', { harga: LIBRARY_PRICE })}
             </div>
             <button
               onClick={() => window.dispatchEvent(new CustomEvent('talqeeh:open-join', { detail: { plan: 'library' } }))}
@@ -349,13 +349,13 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
                 background: '#3ecf8e', color: '#000', border: 'none', cursor: 'pointer',
                 fontWeight: 800, fontSize: 14,
               }}>
-              Gabung Member →
+              {t('Gabung Member →')}
             </button>
             <div style={{ fontSize: 12, color: 'var(--t-3, #777)', marginTop: 12 }}>
-              Sudah member?{' '}
+              {t('Sudah member?')}{' '}
               <button onClick={() => window.dispatchEvent(new CustomEvent('talqeeh:open-login'))}
                 style={{ color: 'var(--a-green, #3ecf8e)', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', fontSize: 12 }}>
-                Masuk dengan Google
+                {t('Masuk dengan Google')}
               </button>
             </div>
           </div>
@@ -432,9 +432,9 @@ export default function BankSoalPublikPage() {
       syariah: 'Syariah',
       lughah: 'Dirasat Islamiyah',
       dirasat: 'Dirasat Islamiyah',
-      umum: 'Umum',
+      umum: t('Umum'),
     };
-    return map[f?.toLowerCase()] || f || 'Umum';
+    return map[f?.toLowerCase()] || f || t('Umum');
   };
 
   return (
@@ -450,21 +450,21 @@ export default function BankSoalPublikPage() {
           fontSize: 11, fontWeight: 700, letterSpacing: 2,
           color: EM, marginBottom: 12,
         }}>
-          BANK SOAL IMTIHAN
+          {t('BANK SOAL IMTIHAN')}
         </div>
         <h1 style={{
           fontSize: 'clamp(28px,5vw,42px)', fontWeight: 800,
           color: 'var(--t-1, #fff)', margin: '0 0 10px',
           fontFamily: '"DM Sans",sans-serif', lineHeight: 1.15,
         }}>
-          Soal Ujian Al-Azhar
+          {t('Soal Ujian Al-Azhar')}
         </h1>
         <p style={{
           fontSize: 15, color: 'var(--t-3, #888)', margin: '0 auto 24px',
           maxWidth: 480, lineHeight: 1.7,
         }}>
-          Koleksi soal tahriri dari Masisir untuk Masisir.<br/>
-          {paidMember ? 'Semua paket soal terbuka untukmu sebagai member Talqeeh.' : `${MAX_FREE} paket soal pertama bisa dilihat gratis — sisanya untuk member Talqeeh.`}
+          {t('Koleksi soal tahriri dari Masisir untuk Masisir.')}<br/>
+          {paidMember ? t('Semua paket soal terbuka untukmu sebagai member Talqeeh.') : t('{n} paket soal pertama bisa dilihat gratis — sisanya untuk member Talqeeh.', { n: MAX_FREE })}
         </p>
 
         {/* Filter */}
@@ -482,8 +482,8 @@ export default function BankSoalPublikPage() {
               minWidth: 140, cursor: 'pointer',
             }}
           >
-            <option value="">Semua Tahun</option>
-            {tahunList.map(t => <option key={t} value={t}>{t}</option>)}
+            <option value="">{t('Semua Tahun')}</option>
+            {tahunList.map(th => <option key={th} value={th}>{th}</option>)}
           </select>
 
           <select
@@ -496,7 +496,7 @@ export default function BankSoalPublikPage() {
               minWidth: 200, cursor: 'pointer',
             }}
           >
-            <option value="">Semua Maddah</option>
+            <option value="">{t('Semua Maddah')}</option>
             {maddahList.map(m => <option key={m} value={m}>{m}</option>)}
           </select>
 
@@ -508,7 +508,7 @@ export default function BankSoalPublikPage() {
                 border: '1px solid rgba(var(--fg, 255,255,255),0.1)',
                 background: 'transparent', color: 'var(--t-4, #666)', cursor: 'pointer',
               }}
-            >✕ Reset</button>
+            >{t('✕ Reset')}</button>
           )}
         </div>
       </div>
@@ -526,7 +526,7 @@ export default function BankSoalPublikPage() {
               display: 'inline-block', width: 6, height: 6,
               borderRadius: '50%', background: EM,
             }}/>
-            {paidMember ? `${filtered.length} soal dalam ${groups.length} paket · semua terbuka` : `${filtered.length} soal dalam ${groups.length} paket · ${freePacks} paket gratis · ${groups.length - freePacks} paket untuk member`}
+            {paidMember ? t('{n} soal dalam {p} paket · semua terbuka', { n: filtered.length, p: groups.length }) : t('{n} soal dalam {p} paket · {g} paket gratis · {m} paket untuk member', { n: filtered.length, p: groups.length, g: freePacks, m: groups.length - freePacks })}
           </div>
         )}
 
@@ -551,7 +551,7 @@ export default function BankSoalPublikPage() {
             color: 'var(--t-4, #555)', fontSize: 14,
           }}>
             <div style={{ fontSize: 40, marginBottom: 12 }}>📭</div>
-            Belum ada soal untuk filter ini.
+            {t('Belum ada soal untuk filter ini.')}
           </div>
         ) : (
           <>
@@ -596,9 +596,9 @@ export default function BankSoalPublikPage() {
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 12, borderTop: '1px solid rgba(var(--fg, 255,255,255),0.06)' }}>
                           <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--a-green, #3ecf8e)', display: 'flex', alignItems: 'center', gap: 5 }}>
                             <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#3ecf8e', display: 'inline-block' }}/>
-                            {group.count} soal
+                            {t('{n} soal', { n: group.count })}
                           </span>
-                          <span style={{ fontSize: 11, color: 'var(--t-4, #444)' }}>Lihat →</span>
+                          <span style={{ fontSize: 11, color: 'var(--t-4, #444)' }}>{t('Lihat →')}</span>
                         </div>
                       </div>
                     ))}
@@ -650,10 +650,10 @@ export default function BankSoalPublikPage() {
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 12, borderTop: '1px solid rgba(var(--fg, 255,255,255),0.04)' }}>
                           <span style={{ fontSize: 12, color: 'var(--t-4, #555)' }}>
-                            {group.count} soal
+                            {t('{n} soal', { n: group.count })}
                           </span>
                           <span style={{ fontSize: 11, color: 'var(--a-green, #3ecf8e)', fontWeight: 600 }}>
-                            Untuk member →
+                            {t('Untuk member →')}
                           </span>
                         </div>
                       </div>
@@ -670,11 +670,10 @@ export default function BankSoalPublikPage() {
                     }}>
                       <div style={{ fontSize: 20, marginBottom: 8 }}>🔒</div>
                       <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--t-1, #fff)', marginBottom: 6 }}>
-                        {lockedGroups.length} paket soal lainnya hanya untuk member
+                        {t('{n} paket soal lainnya hanya untuk member', { n: lockedGroups.length })}
                       </div>
                       <div style={{ fontSize: 13, color: 'var(--t-3, #888)', marginBottom: 20, lineHeight: 1.6 }}>
-                        Kamu sudah lihat {MAX_FREE} paket soal gratis. Semua soal lengkap dengan prompt jawabannya
-                        ada di paket Library — sekali bayar, berlaku selamanya.
+                        {t('Kamu sudah lihat {n} paket soal gratis. Semua soal lengkap dengan prompt jawabannya ada di paket Library — sekali bayar, berlaku selamanya.', { n: MAX_FREE })}
                       </div>
                       <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
                         <button onClick={() => window.dispatchEvent(new CustomEvent('talqeeh:open-join', { detail: { plan: 'library' } }))} style={{
@@ -682,7 +681,7 @@ export default function BankSoalPublikPage() {
                           background: '#3ecf8e', color: '#000',
                           fontWeight: 800, fontSize: 14, cursor: 'pointer',
                         }}>
-                          Gabung Member →
+                          {t('Gabung Member →')}
                         </button>
                         <button onClick={() => window.dispatchEvent(new CustomEvent('talqeeh:open-login'))} style={{
                           padding: '11px 24px', borderRadius: 11,
@@ -691,7 +690,7 @@ export default function BankSoalPublikPage() {
                           color: 'var(--t-2, #ccc)', fontWeight: 600, fontSize: 14,
                           cursor: 'pointer',
                         }}>
-                          Sudah member? Masuk
+                          {t('Sudah member? Masuk')}
                         </button>
                       </div>
                     </div>
@@ -713,10 +712,10 @@ export default function BankSoalPublikPage() {
         }}>
           <div>
             <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--t-1, #fff)', marginBottom: 4 }}>
-              Punya soal imtihan tahun lalu?
+              {t('Punya soal imtihan tahun lalu?')}
             </div>
             <div style={{ fontSize: 13, color: 'var(--t-3, #888)' }}>
-              Submit & dapat paket Library gratis (belum member) atau voucher makan siang (member)
+              {t('Submit & dapat paket Library gratis (belum member) atau voucher makan siang (member)')}
             </div>
           </div>
           <a href="#/submit-soal" style={{
@@ -725,7 +724,7 @@ export default function BankSoalPublikPage() {
             fontWeight: 800, fontSize: 14, textDecoration: 'none',
             whiteSpace: 'nowrap', flexShrink: 0,
           }}>
-            📸 Submit Soal →
+            {t('📸 Submit Soal →')}
           </a>
         </div>
       </div>

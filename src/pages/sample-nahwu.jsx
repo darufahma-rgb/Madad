@@ -1,14 +1,16 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
+import { t } from '../i18n.js';
 /* Talqih — Sample Maddah Nahwu (publik, accessible tanpa member) */
 
 const SamplePromptCard = ({ prompt, formatEnabled }) => {
   const toast = useToast();
-  const tool = AI_TOOLS.find(t => t.id === prompt.targetAI);
+  const tool = AI_TOOLS.find(x => x.id === prompt.targetAI);
+  // Template prompt tetap bahasa Indonesia: teks ini disalin pengguna ke AI sebagai instruksi.
   const getTextToCopy = () => typeof withFormatInstruction !== "undefined"
     ? withFormatInstruction(prompt.template, formatEnabled) : prompt.template;
   const handleCopy = () => {
     navigator.clipboard.writeText(getTextToCopy());
-    toast.push("Prompt tersalin. Paste ke " + (tool?.name || "AI") + ".");
+    toast.push(t("Prompt tersalin. Paste ke {ai}.", { ai: tool?.name || "AI" }));
   };
   return (
     <div className="card-glass p-5 hov-lift">
@@ -17,11 +19,11 @@ const SamplePromptCard = ({ prompt, formatEnabled }) => {
           {tool && <ToolIcon tool={tool} size="w-9 h-9"/>}
           <div>
             <div className="font-display text-base font-semibold text-ink">{prompt.title}</div>
-            <div className="text-[11px] text-ink-soft">Untuk: {tool?.name || prompt.targetAI}</div>
+            <div className="text-[11px] text-ink-soft">{t("Untuk: {ai}", { ai: tool?.name || prompt.targetAI })}</div>
           </div>
         </div>
         <button onClick={handleCopy} className="btn btn-ghost text-xs px-3 py-1.5 flex items-center gap-1.5">
-          <Icon name="copy" className="w-3 h-3"/>Salin
+          <Icon name="copy" className="w-3 h-3"/>{t("Salin")}
         </button>
       </div>
       <div className="p-3 rounded-xl text-xs text-ink-muted leading-relaxed font-mono whitespace-pre-wrap"
@@ -35,9 +37,9 @@ const SamplePromptCard = ({ prompt, formatEnabled }) => {
 const SampleNahwuPage = () => {
   const [formatEnabled, setFormatEnabled] = React.useState(() => typeof getFormatPref !== "undefined" ? getFormatPref() : true);
   const sampleData = {
-    name: "Nahwu Dasar",
+    name: t("Nahwu Dasar"),
     nameArabic: "النحو",
-    description: "Ilmu yang mempelajari kaidah-kaidah penyusunan kalimat dalam Bahasa Arab — i'rab, kedudukan kata, hukum kalimat fi'liyyah dan ismiyyah.",
+    description: t("Ilmu yang mempelajari kaidah-kaidah penyusunan kalimat dalam Bahasa Arab — i'rab, kedudukan kata, hukum kalimat fi'liyyah dan ismiyyah."),
     descriptionArabic: "علم يبحث في قواعد تركيب الجملة العربية",
     kitabUtama: [
       { nama:"Al-Ajurrumiyyah", penulis:"Ibnu Ajurrum", arabic:"الآجرومية" },
@@ -48,26 +50,26 @@ const SampleNahwuPage = () => {
       {
         tool: "notebooklm",
         name: "NotebookLM",
-        strength: "Hafal kaidah, drill matan, parsing kitab",
-        why: "Nahwu butuh hafalan matan klasik. NotebookLM bisa di-upload kitab Alfiyah/Ajurrumiyyah, lalu dia tanya-jawab berdasarkan source itu — tidak halusinasi.",
+        strength: t("Hafal kaidah, drill matan, parsing kitab"),
+        why: t("Nahwu butuh hafalan matan klasik. NotebookLM bisa di-upload kitab Alfiyah/Ajurrumiyyah, lalu dia tanya-jawab berdasarkan source itu — tidak halusinasi."),
       },
       {
         tool: "claude",
         name: "Claude",
-        strength: "I'rab kalimat panjang, syarah ibarah klasik",
-        why: "Claude excellent untuk parsing kalimat Arab dengan harakat, analisis i'rab kompleks, dan menjelaskan ibarah kitab klasik dengan akurat.",
+        strength: t("I'rab kalimat panjang, syarah ibarah klasik"),
+        why: t("Claude excellent untuk parsing kalimat Arab dengan harakat, analisis i'rab kompleks, dan menjelaskan ibarah kitab klasik dengan akurat."),
       },
     ],
     tutorial: [
-      { title:"Sebelum mulai", body:"Siapkan: (1) Kitab nahwu yang sedang kamu pelajari (Ajurrumiyyah / Alfiyah / kitab kampus), (2) Bab atau tema spesifik, (3) Contoh kalimat dari kitab kalau ada." },
-      { title:"Pilih AI sesuai kebutuhan", body:"Mau hafal matan? Pakai NotebookLM — upload PDF kitab, suruh dia drill. Mau i'rab kalimat? Pakai Claude — paste kalimat Arab, minta i'rab lengkap." },
-      { title:"Salin prompt yang sesuai", body:"Dari 17 prompt di bawah, pilih sesuai tujuanmu hari ini. Salin, paste ke AI, ganti placeholder [TOPIK] / [KALIMAT] / [KITAB] dengan inputmu." },
-      { title:"Selalu cek dengan guru", body:"Jawaban AI bukan pengganti syaikh. Hasil AI adalah talqih — penyubur pemahaman. Tetap verifikasi di majelis talaqqi atau tanyakan ke senior." },
+      { title:t("Sebelum mulai"), body:t("Siapkan: (1) Kitab nahwu yang sedang kamu pelajari (Ajurrumiyyah / Alfiyah / kitab kampus), (2) Bab atau tema spesifik, (3) Contoh kalimat dari kitab kalau ada.") },
+      { title:t("Pilih AI sesuai kebutuhan"), body:t("Mau hafal matan? Pakai NotebookLM — upload PDF kitab, suruh dia drill. Mau i'rab kalimat? Pakai Claude — paste kalimat Arab, minta i'rab lengkap.") },
+      { title:t("Salin prompt yang sesuai"), body:t("Dari 17 prompt di bawah, pilih sesuai tujuanmu hari ini. Salin, paste ke AI, ganti placeholder [TOPIK] / [KALIMAT] / [KITAB] dengan inputmu.") },
+      { title:t("Selalu cek dengan guru"), body:t("Jawaban AI bukan pengganti syaikh. Hasil AI adalah talqih — penyubur pemahaman. Tetap verifikasi di majelis talaqqi atau tanyakan ke senior.") },
     ],
     prompts: {
       pahami: [
         {
-          title: "Pahami Bab Nahwu",
+          title: t("Pahami Bab Nahwu"),
           targetAI: "claude",
           template: `Aku thalib di Al-Azhar yang sedang mempelajari Nahwu, khususnya bab [BAB - contoh: Marfu'at, Manshubat, Majrurat, dst].
 
@@ -80,7 +82,7 @@ Jelaskan kepada aku:
 Bahasa: Indonesia akademik. Sertakan teks Arab original saat menyebut kaidah atau istilah teknis. Sebut sumber rujukan dari kitab klasik (Alfiyah, Ajurrumiyyah) bila relevan.`,
         },
         {
-          title: "Bedakan Istilah Mirip",
+          title: t("Bedakan Istilah Mirip"),
           targetAI: "claude",
           template: `Aku thalib Nahwu, sering bingung membedakan dua istilah:
 
@@ -96,7 +98,7 @@ Tolong jelaskan:
 Bahasa: Indonesia akademik dengan teks Arab untuk semua istilah teknis.`,
         },
         {
-          title: "Pahami I'rab Sebuah Kalimat",
+          title: t("Pahami I'rab Sebuah Kalimat"),
           targetAI: "claude",
           template: `Aku thalib Nahwu, mau memahami i'rab kalimat berikut:
 
@@ -111,7 +113,7 @@ Tolong jelaskan:
 Bahasa pengantar Indonesia. Istilah nahwu tetap Arab transliterasi. Sertakan teks Arab dengan harakat saat referensi kaidah.`,
         },
         {
-          title: "Hubungan Antar Bab Nahwu",
+          title: t("Hubungan Antar Bab Nahwu"),
           targetAI: "claude",
           template: `Aku thalib di Al-Azhar yang sedang muthala'ah kitab nahwu, ingin memahami big picture-nya.
 
@@ -131,7 +133,7 @@ Format: ringkas, terstruktur, mudah dilihat alurnya.`,
       ],
       hafal: [
         {
-          title: "Drill Hafalan Matan",
+          title: t("Drill Hafalan Matan"),
           targetAI: "notebooklm",
           template: `Aku upload matan [NAMA KITAB - contoh: Ajurrumiyyah / Alfiyah]. Bantu aku hafalan dengan sesi tasmi':
 
@@ -143,7 +145,7 @@ Format: ringkas, terstruktur, mudah dilihat alurnya.`,
 Fokus drill: [BAB SPESIFIK - kalau ada]`,
         },
         {
-          title: "Mnemonic Kaidah Sulit",
+          title: t("Mnemonic Kaidah Sulit"),
           targetAI: "claude",
           template: `Aku thalib Nahwu, kesulitan hafal kaidah berikut:
 
@@ -158,7 +160,7 @@ Buatkan untukku:
 Bahasa Indonesia akademik dengan teks Arab original.`,
         },
         {
-          title: "Jadwal Murajaah Matan",
+          title: t("Jadwal Murajaah Matan"),
           targetAI: "chatgpt",
           template: `Aku thalib di Al-Azhar, sedang menghafal matan [NAMA KITAB] dengan target khatam [X HARI/MINGGU].
 
@@ -173,7 +175,7 @@ Aturan:
       ],
       latihan: [
         {
-          title: "10 Soal I'rab Bertingkat",
+          title: t("10 Soal I'rab Bertingkat"),
           targetAI: "claude",
           template: `Aku thalib Nahwu, mau drill i'rab. Beri 10 kalimat Arab dengan harakat lengkap, tingkat bertahap:
 
@@ -186,7 +188,7 @@ Tulis semua kalimat dengan harakat lengkap. JANGAN kasih jawaban dulu.
 Setelah aku jawab semua, koreksi per nomor dengan sebutan kaidah yang dilanggar.`,
         },
         {
-          title: "Tashrif Acak",
+          title: t("Tashrif Acak"),
           targetAI: "chatgpt",
           template: `Beri aku 10 latihan tashrif acak untuk tingkat [DASAR/MENENGAH/LANJUT]:
 
@@ -196,7 +198,7 @@ Contoh: كَتَبَ → aku tulis madhi, mudhari', amr, fa'il, maf'ul, dll.
 Setelah aku jawab semua, koreksi per nomor dan kasih 1 rujukan kitab sharaf untuk latihan lanjut.`,
         },
         {
-          title: "Bedah Ibarah Kitab",
+          title: t("Bedah Ibarah Kitab"),
           targetAI: "claude",
           template: `Ini paragraf dari kitab nahwu klasik:
 
@@ -214,7 +216,7 @@ Bila ada bagian yang ambigu, sebut secara jujur.`,
       ],
       ujian: [
         {
-          title: "Soal Imtihan Tahriri Nahwu",
+          title: t("Soal Imtihan Tahriri Nahwu"),
           targetAI: "claude",
           template: `Aku thalib di Al-Azhar, mau drill persiapan ujian Tahriri untuk maddah Nahwu.
 
@@ -229,7 +231,7 @@ Topik fokus: [BAB - kalau ada]
 Tulis dalam Bahasa Arab. Setelah aku jawab, koreksi dan beri model answer ideal.`,
         },
         {
-          title: "Mock Syafawi (Ujian Lisan)",
+          title: t("Mock Syafawi (Ujian Lisan)"),
           targetAI: "chatgpt",
           template: `Aku thalib Azhar, mau latihan ujian Syafawi (lisan) untuk Nahwu.
 
@@ -246,7 +248,7 @@ Topik: [BAB - kalau ada]`,
       ],
       talaqqi: [
         {
-          title: "Review Pasca Talaqqi",
+          title: t("Review Pasca Talaqqi"),
           targetAI: "claude",
           template: `Aku baru saja talaqqi dengan syaikh tentang bab [BAB NAHWU] dari kitab [NAMA KITAB].
 
@@ -260,7 +262,7 @@ Tolong:
 4. Sebutkan apa yang sebaiknya aku tanyakan ke syaikh di sesi berikutnya`,
         },
         {
-          title: "Pahami Catatan yang Lupa",
+          title: t("Pahami Catatan yang Lupa"),
           targetAI: "claude",
           template: `Aku punya catatan dari talaqqi Nahwu yang sebagiannya aku gak ingat konteksnya:
 
@@ -275,7 +277,7 @@ Tolong:
       ],
       eksplorasi: [
         {
-          title: "Khilaf Nahwiyyin",
+          title: t("Khilaf Nahwiyyin"),
           targetAI: "claude",
           template: `Aku thalib di Al-Azhar, mau eksplorasi khilaf nahwiyyin tentang:
 
@@ -290,7 +292,7 @@ Tolong jelaskan:
 Bahasa Indonesia akademik. Tanpa men-tarjih — biarkan aku yang merenungkan.`,
         },
         {
-          title: "Aplikasi Nahwu di Tafsir",
+          title: t("Aplikasi Nahwu di Tafsir"),
           targetAI: "claude",
           template: `Aku thalib di Al-Azhar, mau lihat bagaimana Nahwu diaplikasikan dalam Tafsir Al-Qur'an.
 
@@ -305,7 +307,7 @@ Untuk setiap ayat:
 4. Bagaimana setiap i'rab mempengaruhi tafsir/makna`,
         },
         {
-          title: "Syawahid Syi'r Klasik",
+          title: t("Syawahid Syi'r Klasik"),
           targetAI: "claude",
           template: `Aku belajar Nahwu, mau lebih familiar dengan syawahid syi'r (bukti puisi klasik) yang dipakai kitab nahwu.
 
@@ -323,12 +325,12 @@ Untuk setiap bait:
   };
 
   const groupMeta = {
-    pahami:     { title:"Pahami Konsep",       icon:"book" },
-    hafal:      { title:"Hafalan",             icon:"star" },
-    latihan:    { title:"Latihan & Drill",      icon:"edit" },
-    ujian:      { title:"Persiapan Ujian",      icon:"check" },
-    talaqqi:    { title:"Review Pasca-Talaqqi", icon:"layers" },
-    eksplorasi: { title:"Eksplorasi Mendalam",  icon:"sparkles" },
+    pahami:     { title:t("Pahami Konsep"),       icon:"book" },
+    hafal:      { title:t("nahwu|Hafalan"),             icon:"star" },
+    latihan:    { title:t("Latihan & Drill"),      icon:"edit" },
+    ujian:      { title:t("Persiapan Ujian"),      icon:"check" },
+    talaqqi:    { title:t("Review Pasca-Talaqqi"), icon:"layers" },
+    eksplorasi: { title:t("Eksplorasi Mendalam"),  icon:"sparkles" },
   };
 
   return (
@@ -340,7 +342,7 @@ Untuk setiap bait:
         <div className="container-x relative">
           <button onClick={() => navigate("/")}
             className="text-sm text-ink-soft hover:text-ink inline-flex items-center gap-2 mb-6">
-            ← Kembali ke landing
+            ← {t("Kembali ke landing")}
           </button>
           <div className="flex items-start justify-between flex-wrap gap-4 mb-2">
             <div>
@@ -351,7 +353,7 @@ Untuk setiap bait:
                 {sampleData.name}
               </h1>
             </div>
-            <span className="chip-glass text-xs flex-shrink-0">SAMPLE GRATIS</span>
+            <span className="chip-glass text-xs flex-shrink-0">{t("SAMPLE GRATIS")}</span>
           </div>
           <p className="text-base md:text-lg text-ink-muted leading-relaxed max-w-2xl mt-4">
             {sampleData.description}
@@ -363,11 +365,11 @@ Untuk setiap bait:
       <div className="sticky top-[var(--app-header-h)] z-30 border-y border-line bg-night-950/70 backdrop-blur-md">
         <div className="container-x py-3 flex items-center justify-between gap-4 flex-wrap">
           <div className="text-sm text-ink-muted">
-            <span className="text-gold-300 font-medium">✦ Ini sample gratis.</span>
-            {" "}{CATALOG.maddah - 1} maddah lain + prompt yang disesuaikan tingkatmu ada di paket Library.
+            <span className="text-gold-300 font-medium">✦ {t("Ini sample gratis.")}</span>
+            {" "}{t("{n} maddah lain + prompt yang disesuaikan tingkatmu ada di paket Library.", { n: CATALOG.maddah - 1 })}
           </div>
           <button onClick={() => window.dispatchEvent(new CustomEvent("talqeeh:open-join", { detail: { plan: "library" } }))} className="btn btn-gold text-sm px-4 py-2 flex-shrink-0">
-            Ambil Library · {LIBRARY_PRICE} →
+            {t("Ambil Library · {harga} →", { harga: LIBRARY_PRICE })}
           </button>
         </div>
       </div>
@@ -376,7 +378,7 @@ Untuk setiap bait:
       <section className="section pt-10 pb-6">
         <div className="container-x">
           <h2 className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-4 inline-flex items-center gap-2">
-            <span className="w-6 h-px bg-gold-500/70"/>Kitab Utama
+            <span className="w-6 h-px bg-gold-500/70"/>{t("Kitab Utama")}
           </h2>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 md:gap-3">
             {sampleData.kitabUtama.map((k, i) => (
@@ -394,11 +396,11 @@ Untuk setiap bait:
       <section className="section pt-0 pb-6">
         <div className="container-x">
           <h2 className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-4 inline-flex items-center gap-2">
-            <span className="w-6 h-px bg-gold-500/70"/>AI yang Direkomendasikan
+            <span className="w-6 h-px bg-gold-500/70"/>{t("AI yang Direkomendasikan")}
           </h2>
           <div className="grid grid-cols-2 gap-2.5 md:gap-4">
             {sampleData.recommendedAI.map((ai, i) => {
-              const tool = AI_TOOLS.find(t => t.id === ai.tool);
+              const tool = AI_TOOLS.find(x => x.id === ai.tool);
               return (
                 <div key={i} className="card-glass-strong p-3.5 md:p-6 min-w-0">
                   <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-2.5 md:mb-3">
@@ -407,7 +409,7 @@ Untuk setiap bait:
                       <div className="font-display text-sm md:text-lg font-semibold text-ink leading-tight">{ai.name}</div>
                       <div className="text-xs text-ink-soft">{ai.strength}</div>
                     </div>
-                    {i === 0 && <span className="ml-auto chip-glass text-[10px] text-gold-300 flex-shrink-0">TOP PICK</span>}
+                    {i === 0 && <span className="ml-auto chip-glass text-[10px] text-gold-300 flex-shrink-0">{t("TOP PICK")}</span>}
                   </div>
                   <p className="text-xs md:text-sm text-ink-muted leading-relaxed">{ai.why}</p>
                 </div>
@@ -421,7 +423,7 @@ Untuk setiap bait:
       <section className="section pt-0 pb-6">
         <div className="container-x">
           <h2 className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-4 inline-flex items-center gap-2">
-            <span className="w-6 h-px bg-gold-500/70"/>Cara Pakai (4 Langkah)
+            <span className="w-6 h-px bg-gold-500/70"/>{t("Cara Pakai (4 Langkah)")}
           </h2>
           <div className="space-y-3">
             {sampleData.tutorial.map((s, i) => (
@@ -441,11 +443,11 @@ Untuk setiap bait:
       <section className="section pt-0 pb-16">
         <div className="container-x">
           <h2 className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-2 inline-flex items-center gap-2">
-            <span className="w-6 h-px bg-gold-500/70"/>Template Prompt
+            <span className="w-6 h-px bg-gold-500/70"/>{t("Template Prompt")}
           </h2>
           <div className="flex items-center justify-between flex-wrap gap-3 mb-8">
             <p className="text-sm text-ink-muted">
-              17 template siap pakai. Salin, ganti placeholder, kirim ke AI.
+              {t("17 template siap pakai. Salin, ganti placeholder, kirim ke AI.")}
             </p>
             {typeof FormatToggle !== "undefined" && (
               <FormatToggle enabled={formatEnabled} onChange={v => { setFormatEnabled(v); if (typeof setFormatPref !== "undefined") setFormatPref(v); }}/>
@@ -458,7 +460,7 @@ Untuk setiap bait:
                 <div className="flex items-center gap-2 mb-4">
                   <Icon name={meta.icon} className="w-4 h-4 text-gold-400"/>
                   <h3 className="font-display text-xl font-semibold text-ink">{meta.title}</h3>
-                  <span className="text-xs text-ink-soft ml-1">({prompts.length} prompt)</span>
+                  <span className="text-xs text-ink-soft ml-1">{t("({n} prompt)", { n: prompts.length })}</span>
                 </div>
                 <div className="space-y-3">
                   {prompts.map((p, i) => <SamplePromptCard key={i} prompt={p} formatEnabled={formatEnabled}/>)}
@@ -479,24 +481,24 @@ Untuk setiap bait:
                 وَقُلْ رَبِّ زِدْنِي عِلْمًا
               </div>
               <p className="text-sm text-ink-muted italic mb-1">
-                "Dan katakanlah: Ya Tuhanku, tambahkanlah ilmu kepadaku."
+                {t("\"Dan katakanlah: Ya Tuhanku, tambahkanlah ilmu kepadaku.\"")}
               </p>
               <p className="text-xs text-ink-soft mb-8">— QS. Thaha: 114</p>
               <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink mb-3">
-                Suka? Masih ada {CATALOG.maddah - 1} maddah lain.
+                {t("Suka? Masih ada {n} maddah lain.", { n: CATALOG.maddah - 1 })}
               </h2>
               <p className="text-sm text-ink-muted mb-6 max-w-md mx-auto">
-                Tafsir, Hadits, Fiqh, Ushul, Mustholah, Balaghah, sampai maddah Ma'had — {CATALOG.prompts} prompt yang disesuaikan dengan tingkatmu.
-                Sekali bayar, berlaku selamanya.
+                {t("Tafsir, Hadits, Fiqh, Ushul, Mustholah, Balaghah, sampai maddah Ma'had — {n} prompt yang disesuaikan dengan tingkatmu.", { n: CATALOG.prompts })}
+                {' '}{t("Sekali bayar, berlaku selamanya.")}
               </p>
               <button onClick={() => window.dispatchEvent(new CustomEvent("talqeeh:open-join", { detail: { plan: "library" } }))} className="btn btn-gold px-7 py-3.5 text-base font-medium"
                 style={{ boxShadow:"0 0 40px rgba(201,168,106,.35), 0 1px 0 rgba(var(--fg, 255,255,255),.3) inset" }}>
-                Ambil Library · {LIBRARY_PRICE} →
+                {t("Ambil Library · {harga} →", { harga: LIBRARY_PRICE })}
               </button>
               <p className="text-xs text-ink-soft mt-4 max-w-md mx-auto">
-                Mau AI langsung bikin ringkasan, flashcard, dan kuis dari diktatmu?{" "}
+                {t("Mau AI langsung bikin ringkasan, flashcard, dan kuis dari diktatmu?")}{" "}
                 <button onClick={() => window.dispatchEvent(new CustomEvent("talqeeh:open-join", { detail: { plan: "library_ai" } }))}
-                  className="text-emerald-300 underline underline-offset-2">Pilih Library + AI Partner</button>.
+                  className="text-emerald-300 underline underline-offset-2">{t("Pilih Library + AI Partner")}</button>.
               </p>
             </div>
           </div>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
+import { t } from '../i18n.js';
 /* Talqih, Learning Paths + ModuleRunner */
 
 /* ============ MODULE RUNNER COMPONENTS ============ */
@@ -13,7 +14,7 @@ const MateriContent = ({ content }) => (
     ))}
     {content.keyPoints?.length > 0 && (
       <div className="p-4 rounded-xl bg-gold-500/8 border border-gold-500/18 mt-2">
-        <div className="text-[11px] uppercase tracking-wider text-gold-400 mb-3 font-medium">Poin Kunci</div>
+        <div className="text-[11px] uppercase tracking-wider text-gold-400 mb-3 font-medium">{t("Poin Kunci")}</div>
         <ul className="space-y-2">
           {content.keyPoints.map((p, i) => (
             <li key={i} className="flex items-start gap-2.5 text-sm text-ink">
@@ -33,7 +34,7 @@ const PraktikContent = ({ content }) => {
     <div className="space-y-5">
       <p className="text-sm text-ink-muted leading-relaxed">{content.intro}</p>
       <div>
-        <div className="text-[11px] uppercase tracking-wider text-emerald-300 mb-3 font-medium">Langkah-langkah</div>
+        <div className="text-[11px] uppercase tracking-wider text-emerald-300 mb-3 font-medium">{t("Langkah-langkah")}</div>
         <ol className="space-y-3">
           {content.steps.map((s, i) => (
             <li key={i} className="flex items-start gap-3 text-sm text-ink-muted">
@@ -46,11 +47,11 @@ const PraktikContent = ({ content }) => {
       {content.practicePrompt && (
         <div className="rounded-xl overflow-hidden" style={{border:"1px solid rgba(var(--fg, 255,255,255),0.08)"}}>
           <div className="flex items-center justify-between px-4 py-3" style={{borderBottom:"1px solid rgba(var(--fg, 255,255,255),0.07)"}}>
-            <div className="text-[11px] uppercase tracking-wider text-gold-400 font-medium">Prompt untuk dicoba</div>
+            <div className="text-[11px] uppercase tracking-wider text-gold-400 font-medium">{t("Prompt untuk dicoba")}</div>
             <button
-              onClick={() => { navigator.clipboard.writeText(content.practicePrompt); toast.push("Prompt tersalin. Paste ke AI."); }}
+              onClick={() => { navigator.clipboard.writeText(content.practicePrompt); toast.push(t("Prompt tersalin. Paste ke AI.")); }}
               className="flex items-center gap-1.5 text-xs text-ink-muted hover:text-ink px-2.5 py-1 rounded-lg hover:bg-white/5 transition-colors">
-              <Icon name="copy" className="w-3 h-3"/> Salin
+              <Icon name="copy" className="w-3 h-3"/> {t("Salin")}
             </button>
           </div>
           <div className="px-4 pt-3">
@@ -68,7 +69,7 @@ const TourContent = ({ content }) => {
   const [step, setStep] = useState(0);
   const stops  = content.stops || [];
   const stop   = stops[step];
-  const tool   = stop ? AI_TOOLS.find(t => t.id === stop.tool) : null;
+  const tool   = stop ? AI_TOOLS.find(x => x.id === stop.tool) : null;
 
   if (!stop) return null;
 
@@ -90,7 +91,7 @@ const TourContent = ({ content }) => {
           onClick={() => setStep(Math.max(0, step - 1))}
           disabled={step === 0}
           className="btn btn-ghost text-sm px-4 py-2 disabled:opacity-30 disabled:cursor-not-allowed">
-          ← Sebelumnya
+          ← {t("Sebelumnya")}
         </button>
         <div className="flex gap-1.5">
           {stops.map((_, i) => (
@@ -103,7 +104,7 @@ const TourContent = ({ content }) => {
           onClick={() => setStep(Math.min(stops.length - 1, step + 1))}
           disabled={step === stops.length - 1}
           className="btn btn-ghost text-sm px-4 py-2 disabled:opacity-30 disabled:cursor-not-allowed">
-          Selanjutnya →
+          {t("Selanjutnya")} →
         </button>
       </div>
     </div>
@@ -114,9 +115,9 @@ const ModuleRunner = ({ pathId, module, onClose, onComplete }) => {
   const content = module.content;
 
   const completeBtnLabel =
-    content?.type === "materi"  ? "Tandai sudah dibaca" :
-    content?.type === "praktik" ? "Tandai sudah dicoba" :
-    "Selesai";
+    content?.type === "materi"  ? t("Tandai sudah dibaca") :
+    content?.type === "praktik" ? t("Tandai sudah dicoba") :
+    t("Selesai");
 
   return (
     <div
@@ -150,12 +151,12 @@ const ModuleRunner = ({ pathId, module, onClose, onComplete }) => {
           {content?.type === "praktik" && <PraktikContent content={content}/>}
           {content?.type === "tour"    && <TourContent content={content}/>}
           {!content && (
-            <p className="text-sm text-ink-muted text-center py-8">Konten modul ini sedang disiapkan.</p>
+            <p className="text-sm text-ink-muted text-center py-8">{t("Konten modul ini sedang disiapkan.")}</p>
           )}
 
           {/* Footer */}
           <div className="mt-8 pt-5 border-t border-line flex gap-3 justify-end">
-            <button onClick={onClose} className="btn btn-ghost text-sm px-4 py-2.5">Tutup</button>
+            <button onClick={onClose} className="btn btn-ghost text-sm px-4 py-2.5">{t("Tutup")}</button>
             <button onClick={onComplete} className="btn btn-primary text-sm px-5 py-2.5">
               <Icon name="check" className="w-4 h-4"/> {completeBtnLabel}
             </button>
@@ -190,20 +191,20 @@ const PathsPage = () => {
     if (!activeModule) return;
     markModuleComplete(activeModule.pathId, activeModule.module.id);
     setLastActivity(activeModule.module.title, activeModule.pathId, activeModule.module.id);
-    toast.push(`"${activeModule.module.title}" tercatat selesai.`);
+    toast.push(t("\"{title}\" tercatat selesai.", { title: activeModule.module.title }));
     setActiveModule(null);
   };
 
   return (
     <div className="page-enter">
       <PageHeader
-        kicker="Learning Path"
+        kicker={t("Learning Path")}
         arabic="مسار التعلم"
-        title="Belajar bertahap, dari pemula ke AI-ready."
-        subtitle="Tiga level, masing-masing 5 modul. Mulai dari level yang sesuai stage-mu, atau lompat ke level berikutnya kapanpun."
+        title={t("Belajar bertahap, dari pemula ke AI-ready.")}
+        subtitle={t("Tiga level, masing-masing 5 modul. Mulai dari level yang sesuai stage-mu, atau lompat ke level berikutnya kapanpun.")}
         right={
           <div className="card-glass p-4 hidden md:block">
-            <div className="text-[11px] uppercase tracking-wider text-gold-400">Stage</div>
+            <div className="text-[11px] uppercase tracking-wider text-gold-400">{t("Stage")}</div>
             <div className="flex items-center gap-2 mt-1">
               <span className="text-2xl">{stage.icon}</span>
               <span className="font-display text-lg font-semibold text-ink">{stage.label}</span>
@@ -256,8 +257,8 @@ const PathsPage = () => {
                       <div className="h-1.5 bg-white/5 rounded-full overflow-hidden mb-2">
                         <div className="h-full transition-all duration-700 rounded-full" style={{width: `${pct}%`, background: `linear-gradient(90deg, ${path.color}, #C9A86A)`}}/>
                       </div>
-                      <p style={{ fontSize:"13px", color:"rgba(var(--fg, 255,255,255),0.5)", fontStyle:"italic", marginBottom:"4px" }}>Kamu sudah lebih maju dari kebanyakan Masisir yang belum tahu cara pakai AI sama sekali.</p>
-                      <div className="text-xs text-ink-muted">{path.modules.filter(m => progress.modules?.[`${path.id}.${m.id}`]?.completed).length} dari {path.modules.length} modul selesai</div>
+                      <p style={{ fontSize:"13px", color:"rgba(var(--fg, 255,255,255),0.5)", fontStyle:"italic", marginBottom:"4px" }}>{t("Kamu sudah lebih maju dari kebanyakan Masisir yang belum tahu cara pakai AI sama sekali.")}</p>
+                      <div className="text-xs text-ink-muted">{t("{done} dari {total} modul selesai", { done: path.modules.filter(m => progress.modules?.[`${path.id}.${m.id}`]?.completed).length, total: path.modules.length })}</div>
                     </div>
                     <div className="md:col-span-4 md:text-right">
                       <div className="font-display text-5xl md:text-7xl font-bold gradient-text num leading-none">{pct}<span className="text-2xl md:text-3xl">%</span></div>
@@ -284,12 +285,12 @@ const PathsPage = () => {
                             <div className={`font-display text-base font-semibold ${done ? "text-ink-muted line-through" : "text-ink"}`}>{module.title}</div>
                           </div>
                           {done ? (
-                            <span className="badge-neutral text-[10px]">Selesai</span>
+                            <span className="badge-neutral text-[10px]">{t("Selesai")}</span>
                           ) : (
                             <button
                               onClick={() => handleOpenModule(path, module)}
                               className="btn btn-primary text-xs py-2 px-4 flex-shrink-0">
-                              Yuk mulai <Icon name="arrowRight" className="w-3.5 h-3.5"/>
+                              {t("Yuk mulai")} <Icon name="arrowRight" className="w-3.5 h-3.5"/>
                             </button>
                           )}
                         </div>
@@ -305,9 +306,9 @@ const PathsPage = () => {
                       <GlowBlob color="rgba(62,207,142,0.28)" size={250} bottom={-100} right={-50}/>
                       <div className="relative">
                         <div className="arabic-display-classical text-3xl text-gold-300 mb-2 leading-loose">الْحَمْدُ لِلَّهِ الَّذِي بِنِعْمَتِهِ تَتِمُّ الصَّالِحَاتُ</div>
-                        <p className="text-xs text-gold-400/70 mb-4 italic">"Segala puji bagi Allah yang dengan nikmat-Nya segala kebaikan menjadi sempurna."</p>
-                        <h3 className="font-display text-2xl font-semibold text-ink mb-2">Level {path.level} selesai.</h3>
-                        <p className="text-ink-muted">Lanjut ke level berikutnya untuk workflow yang lebih dalam.</p>
+                        <p className="text-xs text-gold-400/70 mb-4 italic">{t("\"Segala puji bagi Allah yang dengan nikmat-Nya segala kebaikan menjadi sempurna.\"")}</p>
+                        <h3 className="font-display text-2xl font-semibold text-ink mb-2">{t("Level {level} selesai.", { level: path.level })}</h3>
+                        <p className="text-ink-muted">{t("Lanjut ke level berikutnya untuk workflow yang lebih dalam.")}</p>
                       </div>
                     </div>
                   </Reveal>
@@ -329,25 +330,25 @@ const PathsPage = () => {
                 <div className="md:col-span-8">
                   <div className="flex items-center gap-3 mb-5">
                     <Icon name="scale" className="w-6 h-6 text-gold-400"/>
-                    <span className="text-[11px] uppercase tracking-widest text-gold-400">Ruang Kajian</span>
+                    <span className="text-[11px] uppercase tracking-widest text-gold-400">{t("Ruang Kajian")}</span>
                   </div>
                   <h2 className="font-display text-4xl md:text-5xl font-semibold text-ink mb-2 leading-tight">Muqaranah</h2>
                   <div className="arabic-display-modern text-gold-300 text-xl leading-loose mb-5" style={{direction:"rtl"}}>
                     الْمُقَارَنَةُ بَيْنَ الْأَقْوَالِ
                   </div>
                   <p className="text-ink-muted leading-relaxed max-w-xl mb-4">
-                    Ruang untuk merenungi perbedaan pendapat para ulama secara adil. Tersedia 6 tema kajian dari Fiqh, Ushul, Aqidah, dan Hadits, beserta dalil, wajh istidlal, dan sumber kitab aslinya.
+                    {t("Ruang untuk merenungi perbedaan pendapat para ulama secara adil. Tersedia 6 tema kajian dari Fiqh, Ushul, Aqidah, dan Hadits, beserta dalil, wajh istidlal, dan sumber kitab aslinya.")}
                   </p>
                   <p className="text-ink-soft text-sm border-l-2 border-gold-500/30 pl-4 italic">
-                    "Ikhtilaf ulama adalah rahmat, memahaminya adalah ilmu."
+                    {t("\"Ikhtilaf ulama adalah rahmat, memahaminya adalah ilmu.\"")}
                   </p>
                 </div>
                 <div className="md:col-span-4 flex flex-col gap-4">
                   <div className="grid grid-cols-2 gap-3 text-center">
                     {[
-                      { num:"6",  label:"Kajian" },
-                      { num:"4+", label:"Pendapat per kajian" },
-                      { num:"∞",  label:"Buatan sendiri" },
+                      { num:"6",  label:t("Kajian") },
+                      { num:"4+", label:t("Pendapat per kajian") },
+                      { num:"∞",  label:t("Buatan sendiri") },
                     ].map((s, i) => (
                       <div key={i} className={`card-glass p-3 rounded-xl ${i === 2 ? "col-span-2" : ""}`}>
                         <div className="font-display text-2xl font-bold gradient-text num">{s.num}</div>
@@ -356,7 +357,7 @@ const PathsPage = () => {
                     ))}
                   </div>
                   <button onClick={() => navigate("/paths/muqaranah")} className="btn btn-primary w-full text-sm py-3.5">
-                    <Icon name="scale" className="w-4 h-4"/> Masuk ke Ruang Muqaranah
+                    <Icon name="scale" className="w-4 h-4"/> {t("Masuk ke Ruang Muqaranah")}
                   </button>
                 </div>
               </div>

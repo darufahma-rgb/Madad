@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
+import { t } from '../i18n.js';
 /* Talqeeh — Halaman Maddah S2
    Menampilkan maddah yang diinput user saat onboarding S2.
    Setiap maddah punya prompt templates yang adaptive.
@@ -166,10 +167,10 @@ Ikuti standar penulisan akademik Al-Azhar.`,
 
 const FootnoteFields = ({ values, onChange }) => {
   const fields = [
-    { key: "namaKitab",     label: "Nama kitab/buku",    placeholder: "mis. الفقه الإسلامي وأدلته" },
-    { key: "pengarang",     label: "Pengarang",           placeholder: "mis. Wahbah Zuhaili" },
-    { key: "penerbitTahun", label: "Penerbit & tahun",    placeholder: "mis. Dar al-Fikr, 1989" },
-    { key: "jilidHalaman",  label: "Jilid & halaman",     placeholder: "mis. Jilid 3, hlm. 245" },
+    { key: "namaKitab",     label: t("Nama kitab/buku"),    placeholder: t("mis. {example}", { example: "الفقه الإسلامي وأدلته" }) },
+    { key: "pengarang",     label: t("Pengarang"),           placeholder: t("mis. {example}", { example: "Wahbah Zuhaili" }) },
+    { key: "penerbitTahun", label: t("Penerbit & tahun"),    placeholder: t("mis. {example}", { example: "Dar al-Fikr, 1989" }) },
+    { key: "jilidHalaman",  label: t("Jilid & halaman"),     placeholder: t("mis. Jilid 3, hlm. 245") },
   ];
   return (
     <div className="space-y-3 mb-4">
@@ -214,7 +215,7 @@ const S2MaddahPage = () => {
   const maddahList = isS2
     ? (profile?.s2Maddah || [])
     : [{ nama: "Manahij Bahts Ilmi", kitab: "مناهج البحث العلمي", id: "manahij", isPreset: true }];
-  const jalur = !isS2 ? "Katalog S2" : profile.level === "s2_kuliyyat" ? "Kuliyyat Ulum" : "Dirasat Ulya";
+  const jalur = !isS2 ? t("Katalog S2") : profile.level === "s2_kuliyyat" ? "Kuliyyat Ulum" : "Dirasat Ulya";
 
   const getPrompt = () => {
     if (activeTab === "risalah") {
@@ -237,29 +238,29 @@ const S2MaddahPage = () => {
   const handleCopy = () => {
     navigator.clipboard.writeText(getPrompt());
     setCopied(true);
-    toast.push("Prompt tersalin — paste ke AI.");
+    toast.push(t("Prompt tersalin — paste ke AI."));
     setTimeout(() => setCopied(false), 3000);
   };
 
   const handleCopyAndOpen = (toolId) => {
     navigator.clipboard.writeText(getPrompt());
-    const tool = (typeof AI_TOOLS !== "undefined" ? AI_TOOLS : []).find(t => t.id === toolId);
+    const tool = (typeof AI_TOOLS !== "undefined" ? AI_TOOLS : []).find(x => x.id === toolId);
     if (tool?.link) setTimeout(() => window.open(tool.link, "_blank"), 300);
-    toast.push(`Tersalin — membuka ${tool?.name || toolId}...`);
+    toast.push(t("Tersalin — membuka {name}...", { name: tool?.name || toolId }));
   };
 
   const PROMPT_MODES = [
-    { id: "pahami",     label: "Pahami",     icon: "lightbulb", desc: "Analisis kritis setara seminar S2" },
-    { id: "drill",      label: "Drill Soal", icon: "target",    desc: "Soal bergaya ujian S2 Al-Azhar" },
-    { id: "literatur",  label: "Literatur",  icon: "bookOpen",  desc: "Review sumber & dirasat sabiqah" },
-    { id: "presentasi", label: "Presentasi", icon: "layers",    desc: "Persiapan makalah & seminar" },
+    { id: "pahami",     label: t("Pahami"),     icon: "lightbulb", desc: t("Analisis kritis setara seminar S2") },
+    { id: "drill",      label: t("Drill Soal"), icon: "target",    desc: t("Soal bergaya ujian S2 Al-Azhar") },
+    { id: "literatur",  label: t("Literatur"),  icon: "bookOpen",  desc: t("Review sumber & dirasat sabiqah") },
+    { id: "presentasi", label: t("Presentasi"), icon: "layers",    desc: t("Persiapan makalah & seminar") },
   ];
 
   const RISALAH_MODES = [
-    { id: "outline",  label: "Outline Bab",     icon: "list" },
-    { id: "rumusan",  label: "Rumusan Masalah", icon: "search" },
-    { id: "abstrak",  label: "Abstrak",          icon: "pen" },
-    { id: "footnote", label: "Footnote Arab",   icon: "bookmark" },
+    { id: "outline",  label: t("Outline Bab"),     icon: "list" },
+    { id: "rumusan",  label: t("Rumusan Masalah"), icon: "search" },
+    { id: "abstrak",  label: t("Abstrak"),          icon: "pen" },
+    { id: "footnote", label: t("Footnote Arab"),   icon: "bookmark" },
   ];
 
   const promptPreview = getPrompt().slice(0, 300);
@@ -284,7 +285,7 @@ const S2MaddahPage = () => {
             Maddah S2
           </h1>
           <p className="text-sm text-ink-muted max-w-lg leading-relaxed">
-            {jalur} · Prompt setara level riset akademik.
+            {jalur} · {t("Prompt setara level riset akademik.")}
           </p>
           <div className="mt-4">
             <MaddahCatalogSwitcher current="s2"/>
@@ -296,7 +297,7 @@ const S2MaddahPage = () => {
       <section className="pb-6">
         <div className="container-x">
           <div className="text-xs uppercase tracking-wider text-gold-400 mb-3">
-            Pilih Maddah
+            {t("Pilih Maddah")}
           </div>
           <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0 pb-1">
             {maddahList.map(m => (
@@ -315,7 +316,7 @@ const S2MaddahPage = () => {
                   </div>
                 )}
                 {m.isPreset && (
-                  <span className="text-[9px] text-gold-400">✦ Wajib</span>
+                  <span className="text-[9px] text-gold-400">✦ {t("Wajib")}</span>
                 )}
               </button>
             ))}
@@ -323,28 +324,28 @@ const S2MaddahPage = () => {
               onClick={() => navigate("/onboarding")}
               className="flex-shrink-0 px-4 py-2.5 rounded-xl text-sm border border-dashed text-ink-soft hover:text-ink transition-colors"
               style={{minHeight:44,borderColor:"rgba(62,207,142,0.28)"}}>
-              + Edit Maddah
+              + {t("Edit Maddah")}
             </button>}
           </div>
           {selectedMaddah && (
             <div className="mt-2">
               {selectedMaddah.kitab && (
                 <p className="text-xs text-ink-soft">
-                  Kitab: <span className="text-ink">{selectedMaddah.kitab}</span>
+                  {t("Kitab:")} <span className="text-ink">{selectedMaddah.kitab}</span>
                 </p>
               )}
               {!selectedMaddah.kitab && (
                 <p className="text-xs text-amber-400/80">
-                  💡 Belum ada kitab — prompt tetap bekerja, tapi lebih baik kalau tambahkan kitab
+                  💡 {t("Belum ada kitab — prompt tetap bekerja, tapi lebih baik kalau tambahkan kitab")}
                 </p>
               )}
             </div>
           )}
           {maddahList.length === 0 && (
             <div className="card-glass p-4 text-center mt-2">
-              <p className="text-sm text-ink-muted mb-3">Belum ada maddah yang diinput.</p>
+              <p className="text-sm text-ink-muted mb-3">{t("Belum ada maddah yang diinput.")}</p>
               <button onClick={() => navigate("/onboarding")} className="btn-primary text-sm px-4 py-2">
-                Tambahkan Maddah
+                {t("Tambahkan Maddah")}
               </button>
             </div>
           )}
@@ -363,7 +364,7 @@ const S2MaddahPage = () => {
                   : "text-ink-muted hover:text-ink"
               }`}
               style={activeTab === "prompt" ? {background:"rgba(62,207,142,0.22)"} : {}}>
-              Prompt Maddah
+              {t("Prompt Maddah")}
             </button>
             <button
               onClick={() => setActiveTab("risalah")}
@@ -373,7 +374,7 @@ const S2MaddahPage = () => {
                   : "text-ink-muted hover:text-ink"
               }`}>
               <span className="arabic-display text-xs" style={{direction:"rtl"}}>رسالة</span>
-              Risalah / Tesis
+              {t("Risalah / Tesis")}
             </button>
           </div>
         </div>
@@ -403,12 +404,12 @@ const S2MaddahPage = () => {
             {/* Input topik */}
             <div className="mb-4">
               <label className="text-xs text-ink-soft mb-1.5 block">
-                Topik spesifik yang ingin dibahas:
+                {t("Topik spesifik yang ingin dibahas:")}
               </label>
               <input
                 value={topikInput}
                 onChange={e => setTopikInput(e.target.value)}
-                placeholder="mis. hukum cryptocurrency · metode istinbat nawazil · i'jaz 'ilmi"
+                placeholder={t("mis. hukum cryptocurrency · metode istinbat nawazil · i'jaz 'ilmi")}
                 className="w-full bg-white/4 border border-white/10 rounded-xl px-4 py-3 text-sm text-ink outline-none transition-colors"
                 style={{fontSize:16}}
                 onFocus={e => e.target.style.borderColor="rgba(62,207,142,0.45)"}
@@ -416,7 +417,7 @@ const S2MaddahPage = () => {
               />
               {topikInput.trim().length > 0 && topikInput.trim().split(" ").length < 2 && (
                 <p className="text-xs text-amber-400 mt-1">
-                  💡 Coba lebih spesifik — mis. "hukum asuransi jiwa syariah kontemporer"
+                  💡 {t("Coba lebih spesifik — mis. \"hukum asuransi jiwa syariah kontemporer\"")}
                 </p>
               )}
             </div>
@@ -424,7 +425,7 @@ const S2MaddahPage = () => {
             {/* Preview + Actions */}
             <div className="card-glass p-5">
               <div className="p-3 rounded-xl mb-4" style={{background:"rgba(var(--fg, 255,255,255),0.03)",border:"1px solid rgba(var(--fg, 255,255,255),0.08)"}}>
-                <div className="text-xs text-ink-soft mb-1">Preview prompt:</div>
+                <div className="text-xs text-ink-soft mb-1">{t("Preview prompt:")}</div>
                 <p className="text-xs text-ink-muted leading-relaxed font-mono line-clamp-4 whitespace-pre-wrap">
                   {promptPreview}{promptPreview.length >= 300 ? "..." : ""}
                 </p>
@@ -434,14 +435,14 @@ const S2MaddahPage = () => {
                   className="btn-ghost text-xs px-4 py-2.5 flex items-center gap-1.5"
                   style={{minHeight:40}}>
                   <Icon name="copy" className="w-3.5 h-3.5"/>
-                  {copied ? "Tersalin ✓" : "Salin Prompt"}
+                  {copied ? t("Tersalin ✓") : t("Salin Prompt")}
                 </button>
                 <RunInTalqeehButton getText={getPrompt}
                   title={`Maddah S2${selectedMaddah ? " — " + selectedMaddah.nama : ""}`} source="Maddah S2"/>
                 <button onClick={() => handleCopyAndOpen("claude")}
                   className="btn-primary text-xs px-4 py-2.5 flex items-center gap-1.5"
                   style={{minHeight:40}}>
-                  Salin & Buka Claude
+                  {t("Salin & Buka Claude")}
                   <Icon name="external" className="w-3 h-3"/>
                 </button>
               </div>
@@ -455,18 +456,18 @@ const S2MaddahPage = () => {
         <section className="pb-8">
           <div className="container-x">
             <div className="text-xs uppercase tracking-wider text-gold-400 mb-3">
-              ✦ Prompt Risalah / Tesis
+              ✦ {t("Prompt Risalah / Tesis")}
             </div>
 
             {/* Judul risalah */}
             <div className="mb-4">
               <label className="text-xs text-ink-soft mb-1.5 block">
-                Judul risalahmu (sementara atau final):
+                {t("Judul risalahmu (sementara atau final):")}
               </label>
               <input
                 value={judulRisalah}
                 onChange={e => setJudulRisalah(e.target.value)}
-                placeholder="mis. Fiqh Nawazil dalam Transaksi Digital Kontemporer"
+                placeholder={t("mis. Fiqh Nawazil dalam Transaksi Digital Kontemporer")}
                 className="w-full bg-white/4 border border-white/10 rounded-xl px-4 py-3 text-sm text-ink outline-none transition-colors"
                 style={{fontSize:16}}
                 onFocus={e => e.target.style.borderColor="rgba(62,207,142,0.45)"}
@@ -494,12 +495,12 @@ const S2MaddahPage = () => {
             {risalahMode === "abstrak" && (
               <div className="mb-4">
                 <label className="text-xs text-ink-soft mb-1.5 block">
-                  Poin-poin utama risalahmu (untuk abstrak):
+                  {t("Poin-poin utama risalahmu (untuk abstrak):")}
                 </label>
                 <textarea
                   value={poinRisalah}
                   onChange={e => setPoinRisalah(e.target.value)}
-                  placeholder={"1. Temuan pertama\n2. Temuan kedua\n3. Kesimpulan utama"}
+                  placeholder={t("1. Temuan pertama\n2. Temuan kedua\n3. Kesimpulan utama")}
                   className="w-full bg-white/4 border border-white/10 rounded-xl px-4 py-3 text-sm text-ink outline-none transition-colors resize-none"
                   style={{fontSize:16, minHeight:100}}
                   onFocus={e => e.target.style.borderColor="rgba(62,207,142,0.45)"}
@@ -512,12 +513,12 @@ const S2MaddahPage = () => {
             {risalahMode === "rumusan" && (
               <div className="mb-4">
                 <label className="text-xs text-ink-soft mb-1.5 block">
-                  Area yang ingin diteliti (lebih spesifik):
+                  {t("Area yang ingin diteliti (lebih spesifik):")}
                 </label>
                 <input
                   value={topikInput}
                   onChange={e => setTopikInput(e.target.value)}
-                  placeholder="mis. penerapan fiqh nawazil pada platform fintech syariah"
+                  placeholder={t("mis. penerapan fiqh nawazil pada platform fintech syariah")}
                   className="w-full bg-white/4 border border-white/10 rounded-xl px-4 py-3 text-sm text-ink outline-none transition-colors"
                   style={{fontSize:16}}
                   onFocus={e => e.target.style.borderColor="rgba(62,207,142,0.45)"}
@@ -537,7 +538,7 @@ const S2MaddahPage = () => {
             {/* Preview + Actions */}
             <div className="card-glass p-5 border border-gold-500/15">
               <div className="p-3 rounded-xl mb-4" style={{background:"rgba(var(--fg, 255,255,255),0.03)",border:"1px solid rgba(var(--fg, 255,255,255),0.08)"}}>
-                <div className="text-xs text-ink-soft mb-1">Preview prompt:</div>
+                <div className="text-xs text-ink-soft mb-1">{t("Preview prompt:")}</div>
                 <p className="text-xs text-ink-muted leading-relaxed font-mono line-clamp-4 whitespace-pre-wrap">
                   {promptPreview}{promptPreview.length >= 300 ? "..." : ""}
                 </p>
@@ -547,14 +548,14 @@ const S2MaddahPage = () => {
                   className="btn-ghost text-xs px-4 py-2.5 flex items-center gap-1.5"
                   style={{minHeight:40}}>
                   <Icon name="copy" className="w-3.5 h-3.5"/>
-                  {copied ? "Tersalin ✓" : "Salin Prompt"}
+                  {copied ? t("Tersalin ✓") : t("Salin Prompt")}
                 </button>
                 <RunInTalqeehButton getText={getPrompt}
                   title={`Maddah S2${selectedMaddah ? " — " + selectedMaddah.nama : ""}`} source="Maddah S2"/>
                 <button onClick={() => handleCopyAndOpen("claude")}
                   className="btn-primary text-xs px-4 py-2.5 flex items-center gap-1.5"
                   style={{minHeight:40}}>
-                  Salin & Buka Claude
+                  {t("Salin & Buka Claude")}
                   <Icon name="external" className="w-3 h-3"/>
                 </button>
               </div>

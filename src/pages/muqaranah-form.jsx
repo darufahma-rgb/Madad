@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
+import { t } from '../i18n.js';
 /* Talqih, Muqaranah Form (Susun Custom) */
 
 const BLANK_VIEW = () => ({
@@ -20,7 +21,7 @@ const ViewForm = ({ view, idx, onChange, onRemove, total }) => {
         className="w-full flex items-center justify-between p-4 text-left">
         <div className="flex items-center gap-3">
           <span className="w-7 h-7 rounded-xl text-emerald-200 text-xs flex items-center justify-center font-semibold" style={{background:"rgba(62,207,142,0.22)"}}>{idx + 1}</span>
-          <span className="font-display text-base text-ink">{view.scholar || `Pendapat ${idx + 1}`}</span>
+          <span className="font-display text-base text-ink">{view.scholar || t("Pendapat {n}", { n: idx + 1 })}</span>
           {view.school && <span className="badge-neutral text-[10px]">{view.school}</span>}
         </div>
         <div className="flex items-center gap-2">
@@ -40,7 +41,7 @@ const ViewForm = ({ view, idx, onChange, onRemove, total }) => {
         <div className="px-5 pb-6 space-y-4 border-t pt-5" style={{borderColor:"rgba(var(--fg, 255,255,255),0.07)"}}>
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-[11px] uppercase tracking-wider text-ink-soft block mb-1.5">Nama Ulama</label>
+              <label className="text-[11px] uppercase tracking-wider text-ink-soft block mb-1.5">{t("Nama Ulama")}</label>
               <input value={view.scholar} onChange={e => upd("scholar", e.target.value)}
                 placeholder="Imam Asy-Syafi'i"
                 className="w-full bg-white/4 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-ink placeholder-ink-soft outline-none transition-colors"
@@ -48,7 +49,7 @@ const ViewForm = ({ view, idx, onChange, onRemove, total }) => {
                 onBlur={e => e.target.style.borderColor="rgba(var(--fg, 255,255,255),0.10)"}/>
             </div>
             <div>
-              <label className="text-[11px] uppercase tracking-wider text-ink-soft block mb-1.5">Nama Arab</label>
+              <label className="text-[11px] uppercase tracking-wider text-ink-soft block mb-1.5">{t("Nama Arab")}</label>
               <input value={view.scholarArabic} onChange={e => upd("scholarArabic", e.target.value)}
                 placeholder="الإمام الشافعي"
                 className="w-full bg-white/4 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-ink placeholder-ink-soft outline-none transition-colors arabic text-right"
@@ -58,7 +59,7 @@ const ViewForm = ({ view, idx, onChange, onRemove, total }) => {
             </div>
           </div>
           <div>
-            <label className="text-[11px] uppercase tracking-wider text-ink-soft block mb-1.5">Madzhab / Aliran</label>
+            <label className="text-[11px] uppercase tracking-wider text-ink-soft block mb-1.5">{t("Madzhab / Aliran")}</label>
             <input value={view.school} onChange={e => upd("school", e.target.value)}
               placeholder="Syafi'iyah"
               className="w-full bg-white/4 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-ink placeholder-ink-soft outline-none transition-colors"
@@ -66,9 +67,9 @@ const ViewForm = ({ view, idx, onChange, onRemove, total }) => {
               onBlur={e => e.target.style.borderColor="rgba(var(--fg, 255,255,255),0.10)"}/>
           </div>
           <div>
-            <label className="text-[11px] uppercase tracking-wider text-ink-soft block mb-1.5">Qoul (Pendapat Utama)</label>
+            <label className="text-[11px] uppercase tracking-wider text-ink-soft block mb-1.5">{t("Qoul (Pendapat Utama)")}</label>
             <textarea value={view.position} onChange={e => upd("position", e.target.value)}
-              placeholder="Tuliskan pendapat ulama ini secara ringkas dan akurat..."
+              placeholder={t("Tuliskan pendapat ulama ini secara ringkas dan akurat...")}
               rows={3}
               className="w-full bg-white/4 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-ink placeholder-ink-soft outline-none transition-colors resize-none leading-relaxed"
               onFocus={e => e.target.style.borderColor="rgba(62,207,142,0.45)"}
@@ -84,13 +85,13 @@ const ViewForm = ({ view, idx, onChange, onRemove, total }) => {
               onFocus={e => e.target.style.borderColor="rgba(201,168,106,0.40)"}
               onBlur={e => e.target.style.borderColor="rgba(var(--fg, 255,255,255),0.10)"}/>
             <textarea value={view.evidence.translation} onChange={e => updEv("translation", e.target.value)}
-              placeholder="Terjemah singkat..."
+              placeholder={t("Terjemah singkat...")}
               rows={2}
               className="w-full bg-white/4 border border-white/10 rounded-xl px-3 py-2 text-sm text-ink-muted placeholder-ink-soft outline-none transition-colors resize-none leading-relaxed"
               onFocus={e => e.target.style.borderColor="rgba(62,207,142,0.40)"}
               onBlur={e => e.target.style.borderColor="rgba(var(--fg, 255,255,255),0.10)"}/>
             <input value={view.evidence.notes} onChange={e => updEv("notes", e.target.value)}
-              placeholder="Catatan tambahan tentang dalil (opsional)"
+              placeholder={t("Catatan tambahan tentang dalil (opsional)")}
               className="w-full bg-white/4 border border-white/10 rounded-xl px-3 py-2 text-sm text-ink-muted placeholder-ink-soft outline-none transition-colors"
               onFocus={e => e.target.style.borderColor="rgba(62,207,142,0.40)"}
               onBlur={e => e.target.style.borderColor="rgba(var(--fg, 255,255,255),0.10)"}/>
@@ -98,14 +99,14 @@ const ViewForm = ({ view, idx, onChange, onRemove, total }) => {
           <div>
             <label className="text-[11px] uppercase tracking-wider text-ink-soft block mb-1.5">Wajh Istidlal</label>
             <textarea value={view.reasoning} onChange={e => upd("reasoning", e.target.value)}
-              placeholder="Bagaimana ulama ini menyimpulkan pendapatnya dari dalil? Tuliskan secara mengalir, bukan bullet..."
+              placeholder={t("Bagaimana ulama ini menyimpulkan pendapatnya dari dalil? Tuliskan secara mengalir, bukan bullet...")}
               rows={3}
               className="w-full bg-white/4 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-ink-muted placeholder-ink-soft outline-none transition-colors resize-none leading-relaxed"
               onFocus={e => e.target.style.borderColor="rgba(62,207,142,0.45)"}
               onBlur={e => e.target.style.borderColor="rgba(var(--fg, 255,255,255),0.10)"}/>
           </div>
           <div>
-            <label className="text-[11px] uppercase tracking-wider text-ink-soft block mb-1.5">Sumber Kitab</label>
+            <label className="text-[11px] uppercase tracking-wider text-ink-soft block mb-1.5">{t("Sumber Kitab")}</label>
             <input value={view.source} onChange={e => upd("source", e.target.value)}
               placeholder="Al-Umm · Mughni Al-Muhtaj"
               className="w-full bg-white/4 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-ink-muted placeholder-ink-soft outline-none transition-colors"
@@ -188,14 +189,14 @@ ${ulama}
 Setelah kamu draft, aku akan paste hasilnya ke form Talqeeh dan tambahkan refleksi pribadiku.`;
 
     navigator.clipboard.writeText(prompt);
-    toast.push("Prompt AI disalin. Paste ke AI, lalu isi hasilnya di form ini.");
+    toast.push(t("Prompt AI disalin. Paste ke AI, lalu isi hasilnya di form ini."));
   };
 
   const handleSave = () => {
-    if (!title.trim()) { toast.push("Isi judul masalah dulu."); return; }
-    if (!question.trim()) { toast.push("Isi rumusan masalah dulu."); return; }
+    if (!title.trim()) { toast.push(t("Isi judul masalah dulu.")); return; }
+    if (!question.trim()) { toast.push(t("Isi rumusan masalah dulu.")); return; }
     const filledViews = views.filter(v => v.scholar.trim() && v.position.trim());
-    if (filledViews.length < 2) { toast.push("Isi minimal 2 pendapat ulama."); return; }
+    if (filledViews.length < 2) { toast.push(t("Isi minimal 2 pendapat ulama.")); return; }
 
     setSaving(true);
     const id = existing?.id || "custom_" + Date.now();
@@ -206,7 +207,7 @@ Setelah kamu draft, aku akan paste hasilnya ke form Talqeeh dan tambahkan reflek
       : [entry, ...customList];
     saveCustomMuqaranah(updated);
     setSaving(false);
-    toast.push("Muqaranah tersimpan ke koleksimu.");
+    toast.push(t("Muqaranah tersimpan ke koleksimu."));
     setTimeout(() => navigate("/paths/muqaranah?id=" + id), 500);
   };
 
@@ -221,15 +222,15 @@ Setelah kamu draft, aku akan paste hasilnya ke form Talqeeh dan tambahkan reflek
         <div className="container-x max-w-3xl">
           <Reveal>
             <div className="text-xs text-ink-soft mb-6">
-              <button onClick={() => navigate("/paths")} className="hover:text-ink-muted">Learning Path</button>
+              <button onClick={() => navigate("/paths")} className="hover:text-ink-muted">{t("Learning Path")}</button>
               <span className="mx-2 opacity-40">/</span>
               <button onClick={() => navigate("/paths/muqaranah")} className="hover:text-ink-muted">Muqaranah</button>
               <span className="mx-2 opacity-40">/</span>
-              <span className="text-ink-muted">{existing ? "Edit" : "Susun Baru"}</span>
+              <span className="text-ink-muted">{existing ? t("Edit") : t("Susun Baru")}</span>
             </div>
             <div className="divider-arabesque opacity-30 mb-8"/>
-            <h1 className="font-display text-4xl font-semibold text-ink mb-2">{existing ? "Edit Muqaranah" : "Susun Muqaranah"}</h1>
-            <p className="text-ink-muted mb-8">Rangkum qoul ulama secara adil dan akurat. Tidak perlu men-tarjih, biarkan thalib yang merenung.</p>
+            <h1 className="font-display text-4xl font-semibold text-ink mb-2">{existing ? t("Edit Muqaranah") : t("Susun Muqaranah")}</h1>
+            <p className="text-ink-muted mb-8">{t("Rangkum qoul ulama secara adil dan akurat. Tidak perlu men-tarjih, biarkan thalib yang merenung.")}</p>
           </Reveal>
 
           <div className="space-y-8">
@@ -237,18 +238,18 @@ Setelah kamu draft, aku akan paste hasilnya ke form Talqeeh dan tambahkan reflek
             <Reveal className="card-glass rounded-xl p-6 space-y-4">
               <div className="flex items-center gap-3 mb-2">
                 <span className="w-7 h-7 rounded-xl text-emerald-200 text-xs flex items-center justify-center font-semibold" style={{background:"rgba(62,207,142,0.22)"}}>1</span>
-                <span className="font-display text-lg text-ink">Identitas Masalah</span>
+                <span className="font-display text-lg text-ink">{t("Identitas Masalah")}</span>
               </div>
               <div>
-                <label className="text-[11px] uppercase tracking-wider text-ink-soft block mb-1.5">Judul Masalah</label>
+                <label className="text-[11px] uppercase tracking-wider text-ink-soft block mb-1.5">{t("Judul Masalah")}</label>
                 <input value={title} onChange={e => setTitle(e.target.value)}
-                  placeholder="Hukum Membaca Basmalah dalam Al-Fatihah"
+                  placeholder={t("Hukum Membaca Basmalah dalam Al-Fatihah")}
                   className="w-full bg-white/4 border border-white/10 rounded-xl px-4 py-3 text-ink font-display text-lg placeholder-ink-soft outline-none transition-colors"
                   onFocus={e => e.target.style.borderColor="rgba(62,207,142,0.45)"}
                   onBlur={e => e.target.style.borderColor="rgba(var(--fg, 255,255,255),0.10)"}/>
               </div>
               <div>
-                <label className="text-[11px] uppercase tracking-wider text-ink-soft block mb-1.5">Judul Arab (opsional)</label>
+                <label className="text-[11px] uppercase tracking-wider text-ink-soft block mb-1.5">{t("Judul Arab (opsional)")}</label>
                 <input value={titleArabic} onChange={e => setTitleArabic(e.target.value)}
                   placeholder="حكم قراءة البسملة"
                   className="w-full bg-white/4 border border-white/10 rounded-xl px-4 py-3 text-gold-200 placeholder-ink-soft outline-none transition-colors arabic text-right"
@@ -257,7 +258,7 @@ Setelah kamu draft, aku akan paste hasilnya ke form Talqeeh dan tambahkan reflek
                   onBlur={e => e.target.style.borderColor="rgba(var(--fg, 255,255,255),0.10)"}/>
               </div>
               <div>
-                <label className="text-[11px] uppercase tracking-wider text-ink-soft block mb-2">Kategori</label>
+                <label className="text-[11px] uppercase tracking-wider text-ink-soft block mb-2">{t("Kategori")}</label>
                 <div className="flex gap-2 flex-wrap">
                   {cats.map(c => (
                     <button key={c.id} type="button" onClick={() => setCategory(c.id)}
@@ -269,9 +270,9 @@ Setelah kamu draft, aku akan paste hasilnya ke form Talqeeh dan tambahkan reflek
                 </div>
               </div>
               <div>
-                <label className="text-[11px] uppercase tracking-wider text-ink-soft block mb-1.5">Rumusan Masalah</label>
+                <label className="text-[11px] uppercase tracking-wider text-ink-soft block mb-1.5">{t("Rumusan Masalah")}</label>
                 <textarea value={question} onChange={e => setQuestion(e.target.value)}
-                  placeholder="Tuliskan pertanyaan inti yang menjadi fokus muqaranah ini..."
+                  placeholder={t("Tuliskan pertanyaan inti yang menjadi fokus muqaranah ini...")}
                   rows={3}
                   className="w-full bg-white/4 border border-white/10 rounded-xl px-4 py-3 text-sm text-ink-muted placeholder-ink-soft outline-none transition-colors resize-none leading-relaxed"
                   onFocus={e => e.target.style.borderColor="rgba(62,207,142,0.45)"}
@@ -283,8 +284,8 @@ Setelah kamu draft, aku akan paste hasilnya ke form Talqeeh dan tambahkan reflek
             <Reveal>
               <div className="flex items-center gap-3 mb-4">
                 <span className="w-7 h-7 rounded-xl text-emerald-200 text-xs flex items-center justify-center font-semibold" style={{background:"rgba(62,207,142,0.22)"}}>2</span>
-                <span className="font-display text-lg text-ink">Pendapat Ulama</span>
-                <span className="text-xs text-ink-soft">(min 2, maks 6)</span>
+                <span className="font-display text-lg text-ink">{t("Pendapat Ulama")}</span>
+                <span className="text-xs text-ink-soft">{t("(min 2, maks 6)")}</span>
               </div>
 
               <div className="space-y-3 mb-4">
@@ -296,11 +297,11 @@ Setelah kamu draft, aku akan paste hasilnya ke form Talqeeh dan tambahkan reflek
               <div className="flex items-center gap-3">
                 {views.length < 6 && (
                   <button type="button" onClick={addView} className="btn btn-ghost text-sm py-2.5 px-4">
-                    <Icon name="sparkles" className="w-4 h-4"/> Tambah Pendapat
+                    <Icon name="sparkles" className="w-4 h-4"/> {t("Tambah Pendapat")}
                   </button>
                 )}
                 <button type="button" onClick={copyAIPrompt} className="btn btn-ghost text-sm py-2.5 px-4 text-ink-muted">
-                  <Icon name="copy" className="w-4 h-4"/> Bantu aku dengan AI
+                  <Icon name="copy" className="w-4 h-4"/> {t("Bantu aku dengan AI")}
                 </button>
               </div>
             </Reveal>
@@ -309,11 +310,11 @@ Setelah kamu draft, aku akan paste hasilnya ke form Talqeeh dan tambahkan reflek
             <Reveal className="card-glass rounded-xl p-6">
               <div className="flex items-center gap-3 mb-4">
                 <span className="w-7 h-7 rounded-xl text-emerald-200 text-xs flex items-center justify-center font-semibold" style={{background:"rgba(62,207,142,0.22)"}}>3</span>
-                <span className="font-display text-lg text-ink">Catatan Titik Khilaf</span>
-                <span className="text-xs text-ink-soft">(opsional)</span>
+                <span className="font-display text-lg text-ink">{t("Catatan Titik Khilaf")}</span>
+                <span className="text-xs text-ink-soft">{t("(opsional)")}</span>
               </div>
               <textarea value={notes} onChange={e => setNotes(e.target.value)}
-                placeholder="Tuliskan akar perbedaan dan konsekuensi praktisnya. Bukan kesimpulan mana yang benar, tapi mengapa mereka berbeda..."
+                placeholder={t("Tuliskan akar perbedaan dan konsekuensi praktisnya. Bukan kesimpulan mana yang benar, tapi mengapa mereka berbeda...")}
                 rows={4}
                 className="w-full bg-white/4 border border-white/10 rounded-xl px-4 py-3 text-sm text-ink-muted placeholder-ink-soft outline-none transition-colors resize-none leading-relaxed"
                 onFocus={e => e.target.style.borderColor="rgba(62,207,142,0.45)"}
@@ -324,9 +325,9 @@ Setelah kamu draft, aku akan paste hasilnya ke form Talqeeh dan tambahkan reflek
             <Reveal className="flex items-center gap-4 pb-10">
               <button onClick={handleSave} disabled={saving}
                 className="btn btn-primary px-8 py-3">
-                {saving ? "Menyimpan..." : "Simpan ke Buatan Saya"}
+                {saving ? t("Menyimpan...") : t("Simpan ke Buatan Saya")}
               </button>
-              <button onClick={() => navigate("/paths/muqaranah")} className="btn btn-ghost py-3 px-5">Batal</button>
+              <button onClick={() => navigate("/paths/muqaranah")} className="btn btn-ghost py-3 px-5">{t("Batal")}</button>
             </Reveal>
           </div>
         </div>

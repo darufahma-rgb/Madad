@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
+import { t } from '../i18n.js';
 /* Talqeeh — Halaman Katalog Maddah Publik
    Bisa diakses siapapun tanpa login.
 */
@@ -9,7 +10,7 @@ const MaddahPublikPage = ({ onOpenPayment, onOpenJoin, onOpenLogin }) => {
     { id: "qurani",  label: "Quran & Tafsir",     arabic: "الْقُرْآنُ وَالتَّفْسِيرُ", color: "gold"   },
     { id: "haditsi", label: "Hadits & Mustholah",  arabic: "الْحَدِيثُ وَالْمُصْطَلَحُ", color: "violet" },
     { id: "fiqhi",   label: "Fiqh & Ushul",        arabic: "الْفِقْهُ وَالْأُصُولُ",     color: "gold"   },
-    { id: "aqdi",    label: "Aqidah & Pemikiran",  arabic: "الْعَقِيدَةُ وَالْفِكْرُ",   color: "violet" },
+    { id: "aqdi",    label: t("Aqidah & Pemikiran"),  arabic: "الْعَقِيدَةُ وَالْفِكْرُ",   color: "violet" },
     { id: "lughawi", label: "Lughah Arabiyah",     arabic: "اللُّغَةُ الْعَرَبِيَّةُ",   color: "gold"   },
     { id: "tarikhi", label: "Tarikh & Dakwah",     arabic: "التَّارِيخُ وَالدَّعْوَةُ",  color: "violet" },
   ];
@@ -36,7 +37,7 @@ const MaddahPublikPage = ({ onOpenPayment, onOpenJoin, onOpenLogin }) => {
   const stats = [
     { label: "Maddah S1",       value: String(totalMaddah) },
     { label: "Maddah Ma'had",   value: String(totalMahad)  },
-    { label: "Template Prompt", value: promptLabel },
+    { label: t("Template Prompt"), value: promptLabel },
     { label: "AI Tools",        value: "7"    },
   ];
 
@@ -60,18 +61,17 @@ const MaddahPublikPage = ({ onOpenPayment, onOpenJoin, onOpenLogin }) => {
         <div className="container-x relative">
 
           <div className="text-xs uppercase tracking-[0.2em] text-gold-400 mb-4 flex items-center gap-2">
-            <span className="w-6 h-px bg-gold-500/60"/>KATALOG MADDAH
+            <span className="w-6 h-px bg-gold-500/60"/>{t("KATALOG MADDAH")}
           </div>
 
           <h1 className="font-display text-4xl md:text-6xl font-semibold text-ink leading-tight mb-4">
-            Semua Maddah<br/>
+            {t("Semua Maddah")}<br/>
             <span className="bg-gradient-to-r from-violet-300 to-gold-400 bg-clip-text text-transparent">
               Al-Azhar.
             </span>
           </h1>
           <p className="text-base md:text-lg text-ink-muted max-w-xl leading-relaxed mb-6">
-            {totalMaddah} maddah S1 + {totalMahad} maddah Ma'had · {promptLabel} template prompt AI ·
-            Disesuaikan untuk tingkat & gaya belajarmu.
+            {t("{s1} maddah S1 + {mahad} maddah Ma'had · {prompts} template prompt AI · Disesuaikan untuk tingkat & gaya belajarmu.", { s1: totalMaddah, mahad: totalMahad, prompts: promptLabel })}
           </p>
 
           {/* Stats */}
@@ -90,10 +90,10 @@ const MaddahPublikPage = ({ onOpenPayment, onOpenJoin, onOpenLogin }) => {
               onClick={onOpenPayment}
               className="btn btn-primary px-6 py-3 text-sm font-medium flex items-center gap-2">
               <Icon name="sparkles" className="w-4 h-4"/>
-              Gabung Member
+              {t("Gabung Member")}
             </button>
             <button onClick={onOpenLogin} className="btn btn-ghost px-6 py-3 text-sm">
-              Sudah member? Masuk dengan Google
+              {t("Sudah member? Masuk dengan Google")}
             </button>
           </div>
         </div>
@@ -109,13 +109,13 @@ const MaddahPublikPage = ({ onOpenPayment, onOpenJoin, onOpenLogin }) => {
             style={{background:"rgba(201,168,106,0.08)",border:"1px solid rgba(201,168,106,0.20)"}}>
             <div>
               <div className="text-xs uppercase tracking-wider text-gold-400 mb-1 font-medium">
-                ✦ Coba Gratis
+                ✦ {t("Coba Gratis")}
               </div>
               <div className="text-base font-semibold text-ink mb-0.5">
-                Sample Maddah Nahwu — Gratis, Tanpa Login
+                {t("Sample Maddah Nahwu — Gratis, Tanpa Login")}
               </div>
               <div className="text-sm text-ink-muted">
-                Lihat langsung bagaimana prompt Talqeeh bekerja untuk Maddah Nahwu.
+                {t("Lihat langsung bagaimana prompt Talqeeh bekerja untuk Maddah Nahwu.")}
               </div>
             </div>
             <Icon name="arrowRight" className="w-5 h-5 text-gold-400 flex-shrink-0"/>
@@ -135,7 +135,7 @@ const MaddahPublikPage = ({ onOpenPayment, onOpenJoin, onOpenLogin }) => {
                   </div>
                   <div className="w-px h-5 bg-line"/>
                   <h2 className="font-display text-lg font-semibold text-ink">{kat.label}</h2>
-                  <span className="text-xs text-ink-soft ml-auto">{kat.maddahs.length} maddah</span>
+                  <span className="text-xs text-ink-soft ml-auto">{t("{n} maddah", { n: kat.maddahs.length })}</span>
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -154,7 +154,7 @@ const MaddahPublikPage = ({ onOpenPayment, onOpenJoin, onOpenLogin }) => {
                             className="opacity-0 group-hover:opacity-100 transition-opacity
                                        btn btn-primary text-xs px-3 py-1.5 flex items-center gap-1.5">
                             <Icon name="lock" className="w-3 h-3"/>
-                            Gabung untuk akses
+                            {t("Gabung untuk akses")}
                           </button>
                         </div>
 
@@ -177,7 +177,7 @@ const MaddahPublikPage = ({ onOpenPayment, onOpenJoin, onOpenLogin }) => {
                             {kat.label}
                           </span>
                           {totalPrompt > 0 && (
-                            <span className="text-[10px] text-ink-soft">{totalPrompt} prompt</span>
+                            <span className="text-[10px] text-ink-soft">{t("{n} prompt", { n: totalPrompt })}</span>
                           )}
                         </div>
                       </div>
@@ -196,11 +196,10 @@ const MaddahPublikPage = ({ onOpenPayment, onOpenJoin, onOpenLogin }) => {
               </div>
               <div className="w-px h-5 bg-line"/>
               <h2 className="font-display text-lg font-semibold text-ink">Ma'had Al-Azhar</h2>
-              <span className="text-xs text-ink-soft ml-auto">{totalMahad} maddah</span>
+              <span className="text-xs text-ink-soft ml-auto">{t("{n} maddah", { n: totalMahad })}</span>
             </div>
             <p className="text-sm text-ink-muted mb-4">
-              Maddah khusus pelajar Ma'had Buuts Al-Azhar (I'dadi & Tsanawi) —
-              mencakup maddah agama + umum dalam bahasa Arab. Beberapa contohnya:
+              {t("Maddah khusus pelajar Ma'had Buuts Al-Azhar (I'dadi & Tsanawi) — mencakup maddah agama + umum dalam bahasa Arab. Beberapa contohnya:")}
             </p>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               {mahadCards.map((m, i) => (
@@ -212,7 +211,7 @@ const MaddahPublikPage = ({ onOpenPayment, onOpenJoin, onOpenLogin }) => {
                       className="opacity-0 group-hover:opacity-100 transition-opacity
                                  btn btn-primary text-xs px-3 py-1.5 flex items-center gap-1.5">
                       <Icon name="lock" className="w-3 h-3"/>
-                      Gabung
+                      {t("Gabung")}
                     </button>
                   </div>
                   <div className="arabic-display text-gold-300 text-sm mb-1" style={{direction:"rtl"}}>
@@ -250,11 +249,11 @@ const MaddahPublikPage = ({ onOpenPayment, onOpenJoin, onOpenLogin }) => {
                     🔥 EVENT
                   </span>
                   <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--t-1, #fff)' }}>
-                    Punya soal imtihan tahun lalu?
+                    {t("Punya soal imtihan tahun lalu?")}
                   </div>
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--t-2, #aaa)' }}>
-                  Submit &amp; dapat paket Library gratis selamanya →
+                  {t("Submit & dapat paket Library gratis selamanya →")}
                 </div>
               </div>
             </a>
@@ -266,23 +265,22 @@ const MaddahPublikPage = ({ onOpenPayment, onOpenJoin, onOpenLogin }) => {
               وَقُلْ رَبِّ زِدْنِي عِلْمًا
             </div>
             <p className="text-ink-muted text-sm mb-6 max-w-md mx-auto">
-              Semua maddah di atas ada di paket Library —
-              dengan prompt yang disesuaikan untuk tingkat dan gaya belajarmu.
+              {t("Semua maddah di atas ada di paket Library — dengan prompt yang disesuaikan untuk tingkat dan gaya belajarmu.")}
             </p>
             <button
               onClick={onOpenPayment}
               className="btn btn-primary px-8 py-3.5 text-base font-medium mx-auto flex items-center gap-2">
               <Icon name="sparkles" className="w-4 h-4"/>
-              Ambil Library · {LIBRARY_PRICE}
+              {t("Ambil Library · {price}", { price: LIBRARY_PRICE })}
             </button>
             <p className="text-xs text-ink-soft mt-3">
-              Sekali bayar · Berlaku selamanya · Update ikut terbuka
+              {t("Sekali bayar · Berlaku selamanya · Update ikut terbuka")}
             </p>
             <p className="text-xs text-ink-soft mt-4 max-w-md mx-auto leading-relaxed">
-              Mau AI langsung bikin ringkasan, flashcard, dan kuis dari diktatmu?{" "}
+              {t("Mau AI langsung bikin ringkasan, flashcard, dan kuis dari diktatmu?")}{" "}
               <button onClick={() => onOpenJoin ? onOpenJoin("library_ai") : onOpenPayment()}
                 className="text-emerald-300 underline underline-offset-2">
-                Pilih Library + AI Partner
+                {t("Pilih Library + AI Partner")}
               </button>
             </p>
           </div>

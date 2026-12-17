@@ -12,7 +12,7 @@ addDict('ms', {
   "Jelaskan ke aku": "Terangkan kepada saya",
   "Tutup": "Tutup",
   "Tutup semua": "Tutup semua",
-  "Buka semua": "Buka semua",
+  "lipat|Buka semua": "Buka semua",
   "Buka": "Buka",
   "Buat ulang": "Jana semula",
   "Ukuran huruf": "Saiz huruf",
@@ -83,7 +83,7 @@ addDict('ms', {
   "Ulangi pilihan": "Ulang pilihan",
 
   // Penguasaan materi
-  "Hafalan": "Hafalan",
+  "status|Hafalan": "Hafalan",
   "kartu hafal": "kad dihafal",
   "Kuis": "Kuiz",
   "skor terbaik": "skor terbaik",
@@ -376,7 +376,7 @@ addDict('en', {
   "Jelaskan ke aku": "Explain to me",
   "Tutup": "Close",
   "Tutup semua": "Collapse all",
-  "Buka semua": "Expand all",
+  "lipat|Buka semua": "Expand all",
   "Buka": "Unlock",
   "Buat ulang": "Regenerate",
   "Ukuran huruf": "Text size",
@@ -447,7 +447,7 @@ addDict('en', {
   "Ulangi pilihan": "Reset selection",
 
   // Mastery card
-  "Hafalan": "Memorised",
+  "status|Hafalan": "Memorised",
   "kartu hafal": "cards memorised",
   "Kuis": "Quiz",
   "skor terbaik": "best score",

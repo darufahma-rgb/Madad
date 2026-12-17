@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { heirColor } from './heir-sprites.jsx';
+import { t } from '../i18n.js';
 /* Talqeeh — animasi keping saham Majelis Waris.
    Harta dibayangkan sebagai keping-keping yang sama besar (1 keping = 1 saham). Tiap tahap dari mesin hitung
    (result.stages) diputar berurutan: asal masalah → 'aul (wadah bertambah) → tashih (keping dipecah) → akhir.
@@ -68,7 +69,7 @@ export function ShareCoins({ stages, nameOf }) {
         <div className="text-xs font-semibold text-ink">{stage.title}</div>
         <div className="flex items-center gap-1">
           {stages.map((s, i) => (
-            <button key={s.key + i} onClick={() => { setStep(i); setPlaying(false); }} aria-label={`Tahap ${i + 1}: ${s.title}`} aria-current={i === step ? 'step' : undefined}
+            <button key={s.key + i} onClick={() => { setStep(i); setPlaying(false); }} aria-label={t('Tahap {n}: {judul}', { n: i + 1, judul: s.title })} aria-current={i === step ? 'step' : undefined}
               className={`w-6 h-6 rounded-md text-[11px] font-bold ${i === step ? 'bg-gold-500 text-black' : 'border border-white/15 text-ink-muted hover:text-ink'}`}>{i + 1}</button>
           ))}
           {stages.length > 1 && (
@@ -101,7 +102,7 @@ export function ShareCoins({ stages, nameOf }) {
         {stage.coins.map((k, i) => (
           <span key={i} className="inline-flex items-center gap-1.5 text-[11px] text-ink">
             <span className="coin" style={{ width: 9, height: 9, background: k.sisa ? SISA : heirColor(k.ids[0]) }}/>
-            {k.sisa ? 'Belum terbagi' : k.ids.map(nameOf).join(' & ')}: <b>{k.n}</b>{k.per && k.count > 1 ? ` (${k.per} per orang)` : ''}
+            {k.sisa ? t('Belum terbagi') : k.ids.map(nameOf).join(' & ')}: <b>{k.n}</b>{k.per && k.count > 1 ? ' ' + t('({n} per orang)', { n: k.per }) : ''}
           </span>
         ))}
       </div>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { t } from '../i18n.js';
 import { IconText } from './pixel-icons.jsx';
 import { renderVoxelFinalBoss, hasVoxelFinalBoss } from './voxel-boss.js';
 
@@ -441,7 +442,7 @@ export function BossSprite({
           <MuhaqqiqSprite isAttack={isAttack} isHit={isHit} bossType={bossType} />
         ) : (
           // Ujian akhir: selalu sosok syaikh (model voxel), bukan makhluk/benda bermata yang bisa disalahpahami.
-          <img src={getVoxelSprite(4, bossType)} alt="Penguji ujian akhir" className="w-36 sm:w-44 h-auto object-contain drop-shadow-[0_10px_16px_rgba(0,0,0,0.8)]" />
+          <img src={getVoxelSprite(4, bossType)} alt={t('Penguji ujian akhir')} className="w-36 sm:w-44 h-auto object-contain drop-shadow-[0_10px_16px_rgba(0,0,0,0.8)]" />
         )}
       </div>
       </div>

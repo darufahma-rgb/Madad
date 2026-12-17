@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
+import { t } from '../i18n.js';
 /* Talqih, Kurasah Editor */
 
 const TAG_COLORS_EDITOR = [
@@ -77,10 +78,10 @@ const KurasahEditorPage = () => {
     }
   }, [noteId, isNew]);
 
-  const persistSave = React.useCallback((t, b, tg, src, n) => {
+  const persistSave = React.useCallback((ti, b, tg, src, n) => {
     if (!n) return;
     setSaveStatus("saving");
-    const updated = { ...n, title: t, body: b, tags: tg, source: src, updatedAt: new Date().toISOString() };
+    const updated = { ...n, title: ti, body: b, tags: tg, source: src, updatedAt: new Date().toISOString() };
     const allNotes = loadNotes();
     const exists = allNotes.find(x => x.id === n.id);
     const newList = exists
@@ -95,10 +96,10 @@ const KurasahEditorPage = () => {
       .catch(() => setSyncStatus("offline"));
   }, []);
 
-  const scheduleAutoSave = React.useCallback((t, b, tg, src, n) => {
+  const scheduleAutoSave = React.useCallback((ti, b, tg, src, n) => {
     setSaveStatus("unsaved");
     clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => persistSave(t, b, tg, src, n), 800);
+    saveTimer.current = setTimeout(() => persistSave(ti, b, tg, src, n), 800);
   }, [persistSave]);
 
   const handleTitleChange = React.useCallback((v) => {
@@ -111,16 +112,16 @@ const KurasahEditorPage = () => {
     scheduleAutoSave(title, v, tags, source, note);
   }, [title, tags, source, note, scheduleAutoSave]);
 
-  const addTag = (t) => {
-    const clean = t.trim().toLowerCase();
+  const addTag = (v) => {
+    const clean = v.trim().toLowerCase();
     if (!clean || tags.includes(clean)) return;
     const newTags = [...tags, clean];
     setTags(newTags);
     scheduleAutoSave(title, body, newTags, source, note);
     setTagInput("");
   };
-  const removeTag = (t) => {
-    const newTags = tags.filter(x => x !== t);
+  const removeTag = (v) => {
+    const newTags = tags.filter(x => x !== v);
     setTags(newTags);
     scheduleAutoSave(title, body, newTags, source, note);
   };
@@ -129,7 +130,7 @@ const KurasahEditorPage = () => {
      gaya talkhisan, bisa digabung dari catatan talkhis lain, dan diunduh sebagai PDF (renderer dari tab Talkhis). */
   const isTalkhis = tags.includes("talkhis");
   const toggleTalkhis = () => {
-    const newTags = isTalkhis ? tags.filter(t => t !== "talkhis") : [...tags, "talkhis"];
+    const newTags = isTalkhis ? tags.filter(x => x !== "talkhis") : [...tags, "talkhis"];
     setTags(newTags);
     scheduleAutoSave(title, body, newTags, source, note);
   };
@@ -160,17 +161,17 @@ const KurasahEditorPage = () => {
     }
     handleBodyChange((body.trim() ? body.trimEnd() + "\n\n" : "") + piece + "\n");
     setShowPicker(false);
-    toast.push("Ditambahkan di akhir talkhisan.");
+    toast.push(t("Ditambahkan di akhir talkhisan."));
   };
   const downloadPdf = (prefs) => {
     setShowPdf(false);
     const r = window.printTalkhisDoc?.(title || "تلخيص", body, prefs);
-    if (r === false) toast.push("Talkhisan masih kosong.");
-    if (r === null) toast.push("Jendela unduhan diblokir browser. Izinkan pop-up untuk Talqeeh lalu coba lagi.");
+    if (r === false) toast.push(t("Talkhisan masih kosong."));
+    if (r === null) toast.push(t("Jendela unduhan diblokir browser. Izinkan pop-up untuk Talqeeh lalu coba lagi."));
   };
   const copyDoc = async () => {
     const ok = await window.copyTalkhisDoc?.(title || "تلخيص", body);
-    toast.push(ok ? "Tersalin. Tempel di Word/Docs untuk format lengkap." : "Gagal menyalin.");
+    toast.push(ok ? t("Tersalin. Tempel di Word/Docs untuk format lengkap.") : t("Gagal menyalin."));
   };
 
   const insertBismillah = () => {
@@ -198,32 +199,32 @@ const KurasahEditorPage = () => {
     if (note?.id) sbDeleteNote(note.id).catch(() => {});
     window.dispatchEvent(new Event("madad:refresh"));
     navigate("/kurasah");
-    toast.push("Catatan dihapus.");
+    toast.push(t("Catatan dihapus."));
   };
 
   const statusText = saveStatus !== "saved"
-    ? { saving: "Menyimpan...", unsaved: "Ada perubahan..." }[saveStatus]
-    : syncStatus === "syncing" ? "Menyinkron..."
-    : syncStatus === "synced"  ? "Tersimpan & tersinkron"
-    : syncStatus === "offline" ? "Offline — tersimpan lokal"
-    : "Tersimpan otomatis";
+    ? { saving: t("Menyimpan..."), unsaved: t("Ada perubahan...") }[saveStatus]
+    : syncStatus === "syncing" ? t("Menyinkron...")
+    : syncStatus === "synced"  ? t("Tersimpan & tersinkron")
+    : syncStatus === "offline" ? t("Offline — tersimpan lokal")
+    : t("Tersimpan otomatis");
 
-  const allExistingTags = [...new Set(loadNotes().flatMap(n => n.tags))].filter(t => !tags.includes(t));
-  const tagSuggestions = tagInput ? allExistingTags.filter(t => t.startsWith(tagInput.toLowerCase())).slice(0,5) : [];
+  const allExistingTags = [...new Set(loadNotes().flatMap(n => n.tags))].filter(x => !tags.includes(x));
+  const tagSuggestions = tagInput ? allExistingTags.filter(x => x.startsWith(tagInput.toLowerCase())).slice(0,5) : [];
 
   const sourceOptions = [
-    { type:null, label:"Bebas (tidak ditautkan)" },
-    { type:"muqaranah", label:"Dari Muqaranah" },
-    { type:"tool", label:"Dari AI Tool" },
-    { type:"module", label:"Dari Learning Path" },
+    { type:null, label:t("Bebas (tidak ditautkan)") },
+    { type:"muqaranah", label:t("Dari Muqaranah") },
+    { type:"tool", label:t("Dari AI Tool") },
+    { type:"module", label:t("Dari Learning Path") },
   ];
 
   if (!session || !profile?.onboarded) return null;
   if (!note && !isNew) return (
     <div className="min-h-screen flex items-center justify-center">
       <div className="text-center">
-        <p className="text-ink-muted mb-4">Catatan tidak ditemukan.</p>
-        <button onClick={() => navigate("/kurasah")} className="btn btn-ghost">Kembali ke Kurasah</button>
+        <p className="text-ink-muted mb-4">{t("Catatan tidak ditemukan.")}</p>
+        <button onClick={() => navigate("/kurasah")} className="btn btn-ghost">{t("Kembali ke Kurasah")}</button>
       </div>
     </div>
   );
@@ -235,14 +236,14 @@ const KurasahEditorPage = () => {
       {/* Toolbar */}
       <div className="flex items-center gap-1 p-2 border-b border-line bg-white/2 flex-wrap">
         {isTalkhis ? [
-          { label: "Bab", action: () => insertLine("## ", "باب"), title: "Bab (judul besar, di tengah)" },
-          { label: "Judul", action: () => insertLine("### ", "عنوان المبحث"), title: "Judul mabhats" },
-          { label: "Sub", action: () => insertLine("#### ", "التعريف"), title: "Sub-bagian (garis bawah)" },
-          { label: "Nash", action: () => insertLine("> ", "نص الحديث أو الآية"), title: "Nash dalam kotak merah" },
-          { label: "• Poin", action: () => insertLine("- ", "نقطة"), title: "Poin" },
-          { label: "Label:", action: () => insertLine("- **", "العنوان", ":** "), title: "Poin berlabel tebal" },
-          { label: "(Gharib)", action: () => insertLine("- (", "اللفظ", "): معناه"), title: "Kata gharib & maknanya" },
-          { label: "١. Khilaf", action: () => insertLine("  1. ", "المذهب: القول"), title: "Pendapat bernomor (di bawah poin)" },
+          { label: t("Bab"), action: () => insertLine("## ", "باب"), title: t("Bab (judul besar, di tengah)") },
+          { label: t("Judul"), action: () => insertLine("### ", "عنوان المبحث"), title: t("Judul mabhats") },
+          { label: t("Sub"), action: () => insertLine("#### ", "التعريف"), title: t("Sub-bagian (garis bawah)") },
+          { label: t("Nash"), action: () => insertLine("> ", "نص الحديث أو الآية"), title: t("Nash dalam kotak merah") },
+          { label: t("• Poin"), action: () => insertLine("- ", "نقطة"), title: t("Poin") },
+          { label: t("Label:"), action: () => insertLine("- **", "العنوان", ":** "), title: t("Poin berlabel tebal") },
+          { label: t("(Gharib)"), action: () => insertLine("- (", "اللفظ", "): معناه"), title: t("Kata gharib & maknanya") },
+          { label: t("١. Khilaf"), action: () => insertLine("  1. ", "المذهب: القول"), title: t("Pendapat bernomor (di bawah poin)") },
         ].map((btn, i) => (
           <button key={i} type="button" onClick={btn.action} title={btn.title}
             className="px-2.5 py-1 rounded text-xs text-ink-muted hover:text-ink hover:bg-white/6 transition-colors">
@@ -265,7 +266,7 @@ const KurasahEditorPage = () => {
           </button>
         ))}
         <div className="w-px h-4 bg-line"/>
-        <button type="button" onClick={insertBismillah} title="Insert Bismillah"
+        <button type="button" onClick={insertBismillah} title={t("Insert Bismillah")}
           className="px-2.5 py-1 rounded text-xs text-gold-400 hover:text-gold-300 hover:bg-gold-500/8 transition-colors arabic-ui"
           style={{direction:"rtl"}}>
           ﷽
@@ -278,8 +279,8 @@ const KurasahEditorPage = () => {
         value={body}
         onChange={e => handleBodyChange(e.target.value)}
         placeholder={isTalkhis
-          ? "اكتب التلخيص هنا… Pakai tombol di atas: ﴿ Bab ﴾, Judul, Nash, Poin. Gabungkan talkhis lain lewat Tambah dari catatan."
-          : "Tulis catatanmu... Gunakan # untuk heading, **teks** untuk bold, > untuk quote, :bismillah: untuk ornamen."}
+          ? "اكتب التلخيص هنا… " + t("Pakai tombol di atas: ﴿ Bab ﴾, Judul, Nash, Poin. Gabungkan talkhis lain lewat Tambah dari catatan.")
+          : t("Tulis catatanmu... Gunakan # untuk heading, **teks** untuk bold, > untuk quote, :bismillah: untuk ornamen.")}
         dir={isTalkhis ? "rtl" : undefined}
         className={`flex-1 bg-transparent p-5 text-ink-muted leading-relaxed resize-none outline-none placeholder-ink-soft ${isTalkhis ? "arabic text-[17px]" : "text-sm font-sans"}`}
         style={{minHeight:320}}
@@ -293,7 +294,7 @@ const KurasahEditorPage = () => {
         ? isTalkhis
           ? <div dir="rtl" lang="ar" className="tk-body" dangerouslySetInnerHTML={{__html: previewHtml}}/>
           : <div dangerouslySetInnerHTML={{__html: previewHtml}}/>
-        : <p className="text-ink-soft text-sm italic">Preview akan muncul di sini...</p>
+        : <p className="text-ink-soft text-sm italic">{t("Preview akan muncul di sini...")}</p>
       }
     </div>
   );
@@ -305,7 +306,7 @@ const KurasahEditorPage = () => {
         <div className="text-xs text-ink-soft mb-6">
           <button onClick={() => navigate("/kurasah")} className="hover:text-ink-muted">Kurasah</button>
           <span className="mx-2 opacity-40">/</span>
-          <span className="text-ink-muted">{title || "Catatan baru"}</span>
+          <span className="text-ink-muted">{title || t("Catatan baru")}</span>
         </div>
 
         {/* Title */}
@@ -313,17 +314,17 @@ const KurasahEditorPage = () => {
           key="kurasah-title-editor"
           value={title}
           onChange={e => handleTitleChange(e.target.value)}
-          placeholder="Judul catatan..."
+          placeholder={t("Judul catatan...")}
           className="w-full bg-transparent text-ink font-display text-3xl md:text-4xl placeholder-ink-soft border-none outline-none mb-4 leading-tight"
         />
 
         {/* Tags */}
         <div className="flex flex-wrap items-center gap-2 mb-4 relative">
-          {tags.map(t => (
-            <span key={t} className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border border-white/10 text-ink-muted"
-              style={{background: getTagColorEd(t)}}>
-              {t}
-              <button onClick={() => removeTag(t)} className="hover:text-ink transition-colors">
+          {tags.map(tg => (
+            <span key={tg} className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border border-white/10 text-ink-muted"
+              style={{background: getTagColorEd(tg)}}>
+              {tg}
+              <button onClick={() => removeTag(tg)} className="hover:text-ink transition-colors">
                 <Icon name="x" className="w-2.5 h-2.5"/>
               </button>
             </span>
@@ -357,43 +358,43 @@ const KurasahEditorPage = () => {
           {source?.setId && (
             <button type="button" onClick={() => { clearTimeout(saveTimer.current); persistSave(title, body, tags, source, note); navigate(`/ai-partner/${source.setId}`); }}
               className="text-xs px-3 py-1.5 rounded-xl border border-white/10 bg-white/4 text-ink-muted hover:text-ink" data-open-source-set>
-              <Icon name="arrowRight" className="w-3.5 h-3.5 inline -mt-0.5 me-1"/>Buka materi asal
+              <Icon name="arrowRight" className="w-3.5 h-3.5 inline -mt-0.5 me-1"/>{t("Buka materi asal")}
             </button>
           )}
           <button type="button" disabled={body.trim().length < 80 || makingSet} data-make-set
-            title="Kirim isi catatan ini ke AI Partner sebagai materi: bisa diringkas, dibuat kuis, flashcard, dan ditanyakan ke tutor."
+            title={t("Kirim isi catatan ini ke AI Partner sebagai materi: bisa diringkas, dibuat kuis, flashcard, dan ditanyakan ke tutor.")}
             onClick={async () => {
               setMakingSet(true);
               try {
                 const d = await window.aiCall('create', { title: (title || 'Catatan Kurasah').slice(0, 120), maddah_id: null, source_type: 'teks', content: body.trim() });
-                if (!d.ok) { toast.push(d.error || 'Belum bisa dijadikan materi.'); if (d.upgrade) window.openAiUpgrade?.('materi'); return; }
+                if (!d.ok) { toast.push(d.error || t('Belum bisa dijadikan materi.')); if (d.upgrade) window.openAiUpgrade?.('materi'); return; }
                 clearTimeout(saveTimer.current); persistSave(title, body, tags, { ...(source || {}), type: source?.type || 'ai-partner', label: source?.label || 'AI Partner', setId: String(d.id) }, note);
-                toast.push('Catatan jadi materi AI Partner.');
+                toast.push(t('Catatan jadi materi AI Partner.'));
                 navigate(`/ai-partner/${d.id}`);
               } finally { setMakingSet(false); }
             }}
             className="text-xs px-3 py-1.5 rounded-xl border border-emerald-600/35 bg-emerald-500/12 text-emerald-200 disabled:opacity-40">
-            <Icon name="sparkles" className="w-3.5 h-3.5 inline -mt-0.5 me-1"/>{makingSet ? "Menyiapkan…" : "Jadikan materi AI Partner"}
+            <Icon name="sparkles" className="w-3.5 h-3.5 inline -mt-0.5 me-1"/>{makingSet ? t("Menyiapkan…") : t("Jadikan materi AI Partner")}
           </button>
-          {body.trim().length < 80 && <span className="text-[11px] text-ink-soft">Tulis minimal 80 huruf dulu.</span>}
+          {body.trim().length < 80 && <span className="text-[11px] text-ink-soft">{t("Tulis minimal 80 huruf dulu.")}</span>}
         </div>
 
         {/* Mode Talkhisan */}
         <div className="flex flex-wrap items-center gap-2 mb-4">
           <button type="button" onClick={toggleTalkhis}
             className={`text-xs px-3 py-1.5 rounded-xl border font-medium transition-all ${isTalkhis ? "text-emerald-200 border-emerald-600/35 bg-emerald-500/15" : "text-ink-muted border-white/10 bg-white/4 hover:bg-white/7"}`}>
-            Mode Talkhisan {isTalkhis ? "aktif" : "mati"}
+            {isTalkhis ? t("Mode Talkhisan aktif") : t("Mode Talkhisan mati")}
           </button>
           {isTalkhis && (
             <>
               <button type="button" onClick={() => setShowPicker(true)} className="text-xs px-3 py-1.5 rounded-xl border border-white/10 bg-white/4 text-ink-muted hover:text-ink">
-                <Icon name="layers" className="w-3.5 h-3.5 inline -mt-0.5 me-1"/>Tambah dari catatan
+                <Icon name="layers" className="w-3.5 h-3.5 inline -mt-0.5 me-1"/>{t("Tambah dari catatan")}
               </button>
               <button type="button" onClick={copyDoc} disabled={!body.trim()} className="text-xs px-3 py-1.5 rounded-xl border border-white/10 bg-white/4 text-ink-muted hover:text-ink disabled:opacity-40">
-                <Icon name="copy" className="w-3.5 h-3.5 inline -mt-0.5 me-1"/>Salin
+                <Icon name="copy" className="w-3.5 h-3.5 inline -mt-0.5 me-1"/>{t("Salin")}
               </button>
               <button type="button" onClick={() => setShowPdf(true)} disabled={!body.trim()} className="text-xs px-3 py-1.5 rounded-xl border border-emerald-600/35 bg-emerald-500/15 text-emerald-200 disabled:opacity-40">
-                <Icon name="download" className="w-3.5 h-3.5 inline -mt-0.5 me-1"/>Unduh PDF
+                <Icon name="download" className="w-3.5 h-3.5 inline -mt-0.5 me-1"/>{t("Unduh PDF")}
               </button>
             </>
           )}
@@ -404,8 +405,8 @@ const KurasahEditorPage = () => {
           <select
             value={source?.type || ""}
             onChange={e => {
-              const t = e.target.value || null;
-              const s = t ? { type:t, id:"", label:"" } : null;
+              const v = e.target.value || null;
+              const s = v ? { type:v, id:"", label:"" } : null;
               setSource(s);
               scheduleAutoSave(title, body, tags, s, note);
             }}
@@ -421,11 +422,11 @@ const KurasahEditorPage = () => {
         {/* Mobile tab toggle */}
         {isMobile && (
           <div className="flex rounded-xl overflow-hidden border mb-4 self-start" style={{borderColor:"rgba(62,207,142,0.25)"}}>
-            {["edit","preview"].map(t => (
-              <button key={t} onClick={() => setTab(t)}
-                className={`px-4 py-1.5 text-xs font-medium transition-colors ${tab === t ? "text-emerald-200" : "text-ink-muted hover:text-ink"}`}
-                style={tab === t ? {background:"rgba(62,207,142,0.22)"} : {}}>
-                {t === "edit" ? "Edit" : "Preview"}
+            {["edit","preview"].map(tb => (
+              <button key={tb} onClick={() => setTab(tb)}
+                className={`px-4 py-1.5 text-xs font-medium transition-colors ${tab === tb ? "text-emerald-200" : "text-ink-muted hover:text-ink"}`}
+                style={tab === tb ? {background:"rgba(62,207,142,0.22)"} : {}}>
+                {tb === "edit" ? t("Edit") : t("Preview")}
               </button>
             ))}
           </div>
@@ -460,12 +461,12 @@ const KurasahEditorPage = () => {
             <button
               onClick={() => setShowDelete(true)}
               className="btn btn-ghost text-sm py-1.5 px-3 text-ink-soft hover:text-rose-600">
-              <Icon name="x" className="w-3.5 h-3.5"/> Hapus
+              <Icon name="x" className="w-3.5 h-3.5"/> {t("Hapus")}
             </button>
             <button
               onClick={() => { clearTimeout(saveTimer.current); persistSave(title, body, tags, source, note); navigate("/kurasah"); }}
               className="btn btn-primary text-sm py-1.5 px-5">
-              Selesai
+              {t("Selesai")}
             </button>
           </div>
         </div>
@@ -481,17 +482,17 @@ const KurasahEditorPage = () => {
           <div className="absolute inset-0 bg-night-950/70 backdrop-blur-sm" onClick={() => setShowPicker(false)}/>
           <div className="relative card-glass-strong rounded-t-2xl md:rounded-2xl p-5 w-full md:max-w-lg max-h-[80vh] overflow-y-auto page-enter">
             <div className="flex items-center justify-between mb-1">
-              <h3 className="font-display text-lg font-semibold text-ink">Tambah dari catatan talkhis</h3>
+              <h3 className="font-display text-lg font-semibold text-ink">{t("Tambah dari catatan talkhis")}</h3>
               <button onClick={() => setShowPicker(false)} className="w-8 h-8 rounded-lg hover:bg-white/6 flex items-center justify-center text-ink-muted"><Icon name="x" className="w-4 h-4"/></button>
             </div>
-            <p className="text-xs text-ink-soft mb-4">Isinya ditambahkan di akhir talkhisan ini. Pilih satu per satu sesuai urutan yang kamu mau.</p>
+            <p className="text-xs text-ink-soft mb-4">{t("Isinya ditambahkan di akhir talkhisan ini. Pilih satu per satu sesuai urutan yang kamu mau.")}</p>
             {otherTalkhis.length === 0 ? (
-              <p className="text-sm text-ink-muted py-6 text-center">Belum ada catatan talkhis lain. Simpan dari tab Talkhis di AI Partner dengan tombol "Ke Kurasah".</p>
+              <p className="text-sm text-ink-muted py-6 text-center">{t("Belum ada catatan talkhis lain. Simpan dari tab Talkhis di AI Partner dengan tombol \"Ke Kurasah\".")}</p>
             ) : (
               <div className="space-y-2">
                 {otherTalkhis.map(n => (
                   <button key={n.id} onClick={() => appendNote(n)} className="w-full text-left p-3 rounded-xl border border-white/8 bg-white/3 hover:border-emerald-500/40 hover:bg-emerald-500/5">
-                    <div className="text-sm text-ink">{n.title || "Tanpa judul"}</div>
+                    <div className="text-sm text-ink">{n.title || t("Tanpa judul")}</div>
                     <div dir="rtl" className="arabic text-ink-soft text-sm truncate mt-0.5">{n.body.replace(/[#*>]/g, "").trim().slice(0, 90)}</div>
                   </button>
                 ))}
@@ -507,12 +508,12 @@ const KurasahEditorPage = () => {
           <div className="absolute inset-0 bg-night-950/70 backdrop-blur-sm" onClick={() => setShowDelete(false)}/>
           <div className="relative card-glass-strong rounded-2xl p-7 max-w-sm w-full text-center page-enter">
             <div className="text-3xl mb-4">⚠</div>
-            <h3 className="font-display text-xl font-semibold text-ink mb-2">Hapus catatan ini?</h3>
-            <p className="text-sm text-ink-muted mb-6 leading-relaxed">Catatan akan dihapus permanen dari Kurasahmu. Tindakan ini tidak dapat dibatalkan.</p>
+            <h3 className="font-display text-xl font-semibold text-ink mb-2">{t("Hapus catatan ini?")}</h3>
+            <p className="text-sm text-ink-muted mb-6 leading-relaxed">{t("Catatan akan dihapus permanen dari Kurasahmu. Tindakan ini tidak dapat dibatalkan.")}</p>
             <div className="flex gap-3">
-              <button onClick={() => setShowDelete(false)} className="btn btn-ghost flex-1 py-2.5">Batal</button>
+              <button onClick={() => setShowDelete(false)} className="btn btn-ghost flex-1 py-2.5">{t("Batal")}</button>
               <button onClick={handleDelete} className="flex-1 py-2.5 rounded-xl text-sm font-medium text-white bg-rose-600/70 hover:bg-rose-600 transition-colors">
-                Ya, Hapus
+                {t("Ya, Hapus")}
               </button>
             </div>
           </div>

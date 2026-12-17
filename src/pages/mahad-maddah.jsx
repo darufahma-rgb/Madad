@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
+import { t } from '../i18n.js';
 /* Talqeeh — Halaman Maddah Ma'had Al-Azhar
    I'dadi (SMP) + Tsanawi (SMA Adabi/Ilmi)
 */
@@ -20,7 +21,7 @@ const MahadMaddahPage = () => {
   const isAdabi  = isAdabiLevel(level);
 
   const levelLabel = (typeof TINGKATAN_LABEL !== "undefined")
-    ? TINGKATAN_LABEL[level] : level;
+    ? t(TINGKATAN_LABEL[level]) : level;
 
   const myMaddah = getMahadMaddahByJenjang(level);
 
@@ -37,9 +38,9 @@ const MahadMaddahPage = () => {
   const isOwnLevel = isMahadUser && level === profile.level;
 
   const categories = [
-    { id: "all",   label: "Semua"       },
-    { id: "agama", label: "Maddah Agama" },
-    { id: "umum",  label: "Maddah Umum"  },
+    { id: "all",   label: t("Semua")       },
+    { id: "agama", label: t("Maddah Agama") },
+    { id: "umum",  label: t("Maddah Umum")  },
   ];
   const filtered = activeCategory === "all"
     ? myMaddah
@@ -68,15 +69,15 @@ const MahadMaddahPage = () => {
             <MaddahCatalogSwitcher current="mahad"/>
           </div>
           <p className="text-sm text-ink-muted leading-relaxed">
-            {isOwnLevel ? levelLabel : "Katalog Ma'had"}
-            {isIdad    && " · I'dadi (SMP)"}
-            {isTsanawi && isIlmi  && " · Tsanawi Ilmi (IPA)"}
-            {isTsanawi && isAdabi && " · Tsanawi Adabi (IPS)"}
+            {isOwnLevel ? levelLabel : t("Katalog Ma'had")}
+            {isIdad    && " · " + t("I'dadi (SMP)")}
+            {isTsanawi && isIlmi  && " · " + t("Tsanawi Ilmi (IPA)")}
+            {isTsanawi && isAdabi && " · " + t("Tsanawi Adabi (IPS)")}
             {isTsanawi && !isIlmi && !isAdabi && " · Tsanawi"}
           </p>
           <div className="mt-3 flex items-center gap-2 text-xs text-ink-soft">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"/>
-            {myMaddah.length} maddah {isOwnLevel ? "tersedia untuk levelmu" : "di jenjang ini"}
+            {isOwnLevel ? t("{n} maddah tersedia untuk levelmu", { n: myMaddah.length }) : t("{n} maddah di jenjang ini", { n: myMaddah.length })}
           </div>
           <div className="mt-4 flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0">
             {jenjangOptions.map(j => {
@@ -92,7 +93,7 @@ const MahadMaddahPage = () => {
                   style={active ? {background:"rgba(62,207,142,0.20)"} : {}}>
                   {j.label}
                   {isMahadUser && jenjangKey(profile.level) === jenjangKey(j.id) && (
-                    <span className="ml-1 text-[10px] text-gold-400">· jenjangmu</span>
+                    <span className="ml-1 text-[10px] text-gold-400">· {t("jenjangmu")}</span>
                   )}
                 </button>
               );
@@ -127,7 +128,7 @@ const MahadMaddahPage = () => {
         <div className="container-x">
           {filtered.length === 0 ? (
             <div className="text-center py-12 text-ink-soft text-sm">
-              Belum ada maddah untuk kategori ini di jenjang ini.
+              {t("Belum ada maddah untuk kategori ini di jenjang ini.")}
             </div>
           ) : (
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 md:gap-3">
@@ -156,7 +157,7 @@ const MahadMaddahPage = () => {
                         ? "bg-gold-500/10 text-gold-300 border-gold-500/20"
                         : "bg-violet-500/10 text-violet-300 border-violet-500/20"
                     }`}>
-                      {m.category === "agama" ? "Agama" : "Umum"}
+                      {m.category === "agama" ? t("Agama") : t("Umum")}
                     </span>
                     <Icon name="arrowRight" className="w-3.5 h-3.5 text-ink-soft"/>
                   </div>

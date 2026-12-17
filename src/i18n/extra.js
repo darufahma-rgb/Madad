@@ -42,6 +42,9 @@ addDict('ms', {
   "menjelang imtihan, saat kamu perlu satu tempat untuk semua yang sudah dipelajari.": "menjelang imtihan, ketika anda perlukan satu tempat untuk semua yang telah dipelajari.",
   "gratis, tanpa token": "percuma, tanpa token",
   "Buka Kurasah": "Buka Kurasah",
+  "Tahap {n}: {judul}": "Peringkat {n}: {judul}",
+  "Belum terbagi": "Belum dibahagi",
+  "({n} per orang)": "({n} seorang)",
 });
 
 addDict('en', {
@@ -85,4 +88,7 @@ addDict('en', {
   "menjelang imtihan, saat kamu perlu satu tempat untuk semua yang sudah dipelajari.": "before imtihan, when you need one place for everything you've studied.",
   "gratis, tanpa token": "free, no tokens",
   "Buka Kurasah": "Open Kurasah",
+  "Tahap {n}: {judul}": "Step {n}: {judul}",
+  "Belum terbagi": "Not yet shared out",
+  "({n} per orang)": "({n} each)",
 });

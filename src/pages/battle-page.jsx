@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { t } from '../i18n.js';
 import { createPortal } from 'react-dom';
 import {
   PlayerSprite,
@@ -344,32 +345,32 @@ class RetroAudio {
         { f: 987.77, d: 0.16 }, // B5
         { f: 1046.50, d: 0.85 } // C6 (Grand Finale)
       ];
-      let t = this.ctx.currentTime;
+      let tm = this.ctx.currentTime;
       notes.forEach(({ f, d }) => {
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(f, t);
-        gain.gain.setValueAtTime(0.24, t);
-        gain.gain.exponentialRampToValueAtTime(0.01, t + d * 0.95);
+        osc.frequency.setValueAtTime(f, tm);
+        gain.gain.setValueAtTime(0.24, tm);
+        gain.gain.exponentialRampToValueAtTime(0.01, tm + d * 0.95);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
-        osc.start(t);
-        osc.stop(t + d);
+        osc.start(tm);
+        osc.stop(tm + d);
 
         // Sub-harmonic trumpet layer
         const sub = this.ctx.createOscillator();
         const subGain = this.ctx.createGain();
         sub.type = 'sawtooth';
-        sub.frequency.setValueAtTime(f / 2, t);
-        subGain.gain.setValueAtTime(0.1, t);
-        subGain.gain.exponentialRampToValueAtTime(0.005, t + d * 0.9);
+        sub.frequency.setValueAtTime(f / 2, tm);
+        subGain.gain.setValueAtTime(0.1, tm);
+        subGain.gain.exponentialRampToValueAtTime(0.005, tm + d * 0.9);
         sub.connect(subGain);
         subGain.connect(this.ctx.destination);
-        sub.start(t);
-        sub.stop(t + d);
+        sub.start(tm);
+        sub.stop(tm + d);
 
-        t += d;
+        tm += d;
       });
     } catch {}
   }
@@ -432,19 +433,19 @@ class RetroAudio {
       this.init();
       if (!this.ctx) return;
       const notes = [440, 415.3, 392, 349.23];
-      let t = this.ctx.currentTime;
+      let tm = this.ctx.currentTime;
       notes.forEach((f) => {
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(f, t);
-        gain.gain.setValueAtTime(0.12, t);
-        gain.gain.exponentialRampToValueAtTime(0.01, t + 0.28);
+        osc.frequency.setValueAtTime(f, tm);
+        gain.gain.setValueAtTime(0.12, tm);
+        gain.gain.exponentialRampToValueAtTime(0.01, tm + 0.28);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.3);
-        t += 0.26;
+        osc.start(tm);
+        osc.stop(tm + 0.3);
+        tm += 0.26;
       });
     } catch {}
   }
@@ -456,36 +457,36 @@ const AZHAR_WISDOM_LOOT = [
   {
     id: 'syafii-1',
     author: "Al-Imam Asy-Syafi'i رحمه الله",
-    role: "Mujtahid Mutlaq & Peletak Dasar Ushul Fiqih",
+    role: t("Mujtahid Mutlaq & Peletak Dasar Ushul Fiqih"),
     arabic: "أَخِي لَنْ تَنَالَ العِلْمَ إِلَّا بِسِتَّةٍ • سَأُنْبِيكَ عَنْ تَفْصِيلِهَا بِبَيَانِ: ذَكَاءٌ وَحِرْصٌ وَاجْتِهَادٌ وَبُلْغَةٌ • وَصُحْبَةُ أُسْتَاذٍ وَطُولُ زَمَانِ",
-    meaning: "Wahai saudaraku, engkau takkan meraih ilmu kecuali dengan 6 perkara: kecerdasan, ketamakan belajar, kesungguhan, bekal yang cukup, bimbingan seorang guru, dan masa belajar yang panjang.",
-    itemReward: { name: "Syay bil Na'na' (Teh Mint)", key: "tea", qty: 1, icon: "🍵", desc: "+35 Fokus" }
+    meaning: t("Wahai saudaraku, engkau takkan meraih ilmu kecuali dengan 6 perkara: kecerdasan, ketamakan belajar, kesungguhan, bekal yang cukup, bimbingan seorang guru, dan masa belajar yang panjang."),
+    itemReward: { name: t("Syay bil Na'na' (Teh Mint)"), key: "tea", qty: 1, icon: "🍵", desc: t("+35 Fokus") }
   },
   {
     id: 'ibnu-malik-1',
     author: "Al-Imam Ibnu Malik رحمه الله",
-    role: "Penulis Matan Alfiyah Ibnu Malik",
+    role: t("Penulis Matan Alfiyah Ibnu Malik"),
     arabic: "كَلاَمُنَا لَفْظٌ مُفِيدٌ كَاسْتَقِمْ • وَاسْمٌ وَفِعْلٌ ثُمَّ حَرْفٌ الْكَلِمْ",
-    meaning: "Kalam dalam tatabahasa Arab adalah lafadz yang memberi faedah sempurna seperti ucapan 'Istaqim' (Istiqamahlah!). Tersusun atas Isim, Fi'il, dan Huruf.",
-    itemReward: { name: "Ahwah Mazbut (Kopi Kairo)", key: "ahwah", qty: 1, icon: "☕", desc: "Hati tenang: teguran berikutnya berkurang 50%" }
+    meaning: t("Kalam dalam tatabahasa Arab adalah lafadz yang memberi faedah sempurna seperti ucapan 'Istaqim' (Istiqamahlah!). Tersusun atas Isim, Fi'il, dan Huruf."),
+    itemReward: { name: t("Ahwah Mazbut (Kopi Kairo)"), key: "ahwah", qty: 1, icon: "☕", desc: t("Hati tenang: teguran berikutnya berkurang 50%") }
   },
   {
     id: 'ghazali-1',
     author: "Al-Imam Al-Ghazali رحمه الله",
-    role: "Hujjatul Islam & Pengarang Al-Mustashfa",
+    role: t("Hujjatul Islam & Pengarang Al-Mustashfa"),
     // Al-Mustashfa, muqaddimah tentang ilmu mantiq (versi sebelumnya menambahkan "wal-ushul" yang tidak ada di teks).
     arabic: "هِيَ مُقَدِّمَةُ الْعُلُومِ كُلِّهَا، وَمَنْ لَا يُحِيطُ بِهَا فَلَا ثِقَةَ لَهُ بِعُلُومِهِ أَصْلًا",
-    meaning: "(Tentang ilmu mantiq/logika) Ia adalah pengantar bagi seluruh ilmu; siapa yang tidak menguasainya, ilmunya sama sekali tidak dapat dipercaya kemantapannya.",
-    itemReward: { name: "Khulashah Matan (Muqarrar Ringkas)", key: "summary", qty: 1, icon: "📜", desc: "Singkirkan 2 Pilihan Salah (50:50)" }
+    meaning: t("(Tentang ilmu mantiq/logika) Ia adalah pengantar bagi seluruh ilmu; siapa yang tidak menguasainya, ilmunya sama sekali tidak dapat dipercaya kemantapannya."),
+    itemReward: { name: t("Khulashah Matan (Muqarrar Ringkas)"), key: "summary", qty: 1, icon: "📜", desc: t("Singkirkan 2 Pilihan Salah (50:50)") }
   },
   {
     id: 'azhar-kibar-1',
     // Ungkapan masyhur tanpa sumber tunggal yang pasti; jangan disandarkan kepada tokoh atau lembaga tertentu.
-    author: "Ungkapan masyhur para penuntut ilmu",
-    role: "Hikmah populer di majelis ilmu",
+    author: t("Ungkapan masyhur para penuntut ilmu"),
+    role: t("Hikmah populer di majelis ilmu"),
     arabic: "العِلْمُ فِي الصُّدُورِ لَا فِي السُّطُورِ",
-    meaning: "Ilmu yang sejati bersemayam di dalam dada (dipahami dan dihafal), bukan sekadar tertulis di atas kertas.",
-    itemReward: { name: "Qamus Ma'ani Azhar", key: "qamus", qty: 1, icon: "📖", desc: "Buka Petunjuk & Hint Kaidah" }
+    meaning: t("Ilmu yang sejati bersemayam di dalam dada (dipahami dan dihafal), bukan sekadar tertulis di atas kertas."),
+    itemReward: { name: "Qamus Ma'ani Azhar", key: "qamus", qty: 1, icon: "📖", desc: t("Buka Petunjuk & Hint Kaidah") }
   }
 ];
 
@@ -495,86 +496,86 @@ function getStageTactics(muqarrarId, stageId) {
     'balaghah-majaz': {
       1: {
         category: 'Bayan • Hakikat & Majaz',
-        weakness: "Rentan terhadap pemilahan Hakikat vs Majaz dan Ta'rif Isti'arah.",
-        danger: "Syubhat kekeliruan ta'rif dasar.",
+        weakness: t("Rentan terhadap pemilahan Hakikat vs Majaz dan Ta'rif Isti'arah."),
+        danger: t("Syubhat kekeliruan ta'rif dasar."),
         recItem: "🍵 Syay bil Na'na'"
       },
       2: {
         category: 'Bayan • Alaqah Sababiyyah',
-        weakness: "Goyah saat kamu membedakan antara 'sebab' (hujan) dan 'akibat' (rumput/rezeki).",
-        danger: 'Syubhat pembalikan kausalitas makna.',
+        weakness: t("Goyah saat kamu membedakan antara 'sebab' (hujan) dan 'akibat' (rumput/rezeki)."),
+        danger: t('Syubhat pembalikan kausalitas makna.'),
         recItem: '☕ Ahwah Mazbut'
       },
       3: {
-        category: 'Bayan • Dimensi Waktu & Tempat',
-        weakness: "Kalah telak jika kamu jeli menganalisis waktu lampau (Ma Kana) dan masa depan (Ma Yakun).",
-        danger: 'Syubhat pergantian status hukum pasca-baligh.',
+        category: t('Bayan • Dimensi Waktu & Tempat'),
+        weakness: t("Kalah telak jika kamu jeli menganalisis waktu lampau (Ma Kana) dan masa depan (Ma Yakun)."),
+        danger: t('Syubhat pergantian status hukum pasca-baligh.'),
         recItem: "📖 Qamus Ma'ani"
       },
       4: {
-        category: 'Bayan • Ujian Akhir Syaikhul Balaghah (Al-Bayani)',
-        weakness: "Sangat rentan terhadap Qarinah Lafdziyyah dan formula tahriri lengkap di kurrasah.",
-        danger: 'Syubhat gabungan 6 alaqah sekaligus!',
+        category: t('Bayan • Ujian Akhir Syaikhul Balaghah (Al-Bayani)'),
+        weakness: t("Sangat rentan terhadap Qarinah Lafdziyyah dan formula tahriri lengkap di kurrasah."),
+        danger: t('Syubhat gabungan 6 alaqah sekaligus!'),
         recItem: '📜 Khulashah Matan'
       }
     },
     'nahwu-fail': {
       1: {
         category: "Nahwu • Mabadi' Fa'il",
-        weakness: "Rentan terhadap rumus perubahan fi'il madhi mabni majhul (dhommah awal, kasrah sebelum akhir).",
-        danger: "Kekeliruan harakat fi'il majhul.",
+        weakness: t("Rentan terhadap rumus perubahan fi'il madhi mabni majhul (dhommah awal, kasrah sebelum akhir)."),
+        danger: t("Kekeliruan harakat fi'il majhul."),
         recItem: "🍵 Syay bil Na'na'"
       },
       2: {
-        category: 'Nahwu • Amil Tam & Huruf',
-        weakness: "Goyah saat kamu membongkar huruf nashab/jar yang menyamar sebagai amil rafa'.",
-        danger: "Amil penyerupa fi'il.",
+        category: t('Nahwu • Amil Tam & Huruf'),
+        weakness: t("Goyah saat kamu membongkar huruf nashab/jar yang menyamar sebagai amil rafa'."),
+        danger: t("Amil penyerupa fi'il."),
         recItem: '☕ Ahwah Mazbut'
       },
       3: {
-        category: "Nahwu • Hak Na'ibul Fa'il",
-        weakness: "Kalah telak dengan bait Alfiyah: maf'ul bih sharih wajib didahulukan dari zharf/jar majrur.",
-        danger: 'Pertentangan madzhab Bashrah vs Kufah.',
+        category: t("Nahwu • Hak Na'ibul Fa'il"),
+        weakness: t("Kalah telak dengan bait Alfiyah: maf'ul bih sharih wajib didahulukan dari zharf/jar majrur."),
+        danger: t('Pertentangan madzhab Bashrah vs Kufah.'),
         recItem: "📖 Qamus Ma'ani"
       },
       4: {
-        category: "Nahwu • Ujian Akhir Syaikhul Nahwu (Al-Alfiy)",
-        weakness: "Rentan terhadap kaidah fashil (pemisah) pada Ta' Ta'nits majazi vs haqiqi.",
-        danger: 'Badai amil ganda & mustatir wujuban!',
+        category: t("Nahwu • Ujian Akhir Syaikhul Nahwu (Al-Alfiy)"),
+        weakness: t("Rentan terhadap kaidah fashil (pemisah) pada Ta' Ta'nits majazi vs haqiqi."),
+        danger: t('Badai amil ganda & mustatir wujuban!'),
         recItem: '📜 Khulashah Matan'
       }
     },
     'ushul-amr': {
       1: {
         category: 'Ushul • Shighat Al-Amr',
-        weakness: 'Rentan terhadap penguasaan 4 shighat amr pokok yang menuntut al-wujub.',
-        danger: "Kekeliruan shighat isim fi'il amr.",
+        weakness: t('Rentan terhadap penguasaan 4 shighat amr pokok yang menuntut al-wujub.'),
+        danger: t("Kekeliruan shighat isim fi'il amr."),
         recItem: "🍵 Syay bil Na'na'"
       },
       2: {
         category: 'Ushul • Qarinah Ash-Shorifah',
-        weakness: 'Goyah saat kamu mengidentifikasi qarinah pemaling wujub menuju ibahah dan nadb.',
-        danger: "Pencampuradukan amr ta'dib vs irsyad.",
+        weakness: t('Goyah saat kamu mengidentifikasi qarinah pemaling wujub menuju ibahah dan nadb.'),
+        danger: t("Pencampuradukan amr ta'dib vs irsyad."),
         recItem: '☕ Ahwah Mazbut'
       },
       3: {
-        category: 'Ushul • Waktu & Pengulangan',
-        weakness: 'Kalah telak jika kamu membedakan kaidah Faur (segera) dan Tarakhi (penundaan).',
-        danger: 'Perdebatan tikrar amr terikat sabab.',
+        category: t('Ushul • Waktu & Pengulangan'),
+        weakness: t('Kalah telak jika kamu membedakan kaidah Faur (segera) dan Tarakhi (penundaan).'),
+        danger: t('Perdebatan tikrar amr terikat sabab.'),
         recItem: "📖 Qamus Ma'ani"
       },
       4: {
-        category: 'Ushul • Ujian Akhir Syaikhul Ushul (Al-Qadhi)',
-        weakness: "Rentan terhadap dalil qath'i syariah dan ushul mazhab Syafi'i.",
-        danger: 'Timbangan syubhat ta\'arudh al-adillah!',
+        category: t('Ushul • Ujian Akhir Syaikhul Ushul (Al-Qadhi)'),
+        weakness: t("Rentan terhadap dalil qath'i syariah dan ushul mazhab Syafi'i."),
+        danger: t('Timbangan syubhat ta\'arudh al-adillah!'),
         recItem: '📜 Khulashah Matan'
       }
     }
   };
   return map[muqarrarId]?.[stageId] || {
     category: 'Imtihan Muqarrar',
-    weakness: "Fahami ta'rif kaidah dan perhatikan kata kunci pada matan.",
-    danger: 'Syubhat pilihan jawaban yang mengecoh.',
+    weakness: t("Fahami ta'rif kaidah dan perhatikan kata kunci pada matan."),
+    danger: t('Syubhat pilihan jawaban yang mengecoh.'),
     recItem: "🍵 Syay bil Na'na'"
   };
 }
@@ -1660,7 +1661,7 @@ function QuestionText({ q, isArabicLarge = true, compact = false }) {
       <SmartText text={q.question} isArabicLarge={isArabicLarge} />
       {q.questionTranslation && !compact && (
         <span className="block mt-1.5 text-[11px] sm:text-xs text-white/65 font-sans leading-snug" dir="ltr">
-          <span className="text-[9px] px-1 py-0.5 mr-1 rounded bg-emerald-500/20 border border-emerald-400/30 text-amber-300 font-mono font-bold">arti</span>
+          <span className="text-[9px] px-1 py-0.5 mr-1 rounded bg-emerald-500/20 border border-emerald-400/30 text-amber-300 font-mono font-bold">{t("arti")}</span>
           {q.questionTranslation}
         </span>
       )}
@@ -1851,7 +1852,7 @@ function ExamTipBlock({ tip, translation = null, compact = false }) {
   if (!tip) return null;
 
   // Ekstrak label sebelum titik dua pertama jika ada label latin
-  let label = "CARA JAWAB DI LEMBAR UJIAN (TAHRIRI AL-AZHAR)";
+  let label = t("CARA JAWAB DI LEMBAR UJIAN (TAHRIRI AL-AZHAR)");
   let rawContent = tip;
 
   const colonIdx = tip.indexOf(':');
@@ -1912,7 +1913,7 @@ function ExamTipBlock({ tip, translation = null, compact = false }) {
             <div className="flex items-center gap-1.5 mb-1.5">
               <span className="text-[10px] font-mono font-bold text-amber-300 bg-amber-500/25 px-2 py-0.5 rounded border border-amber-400/35 flex items-center gap-1">
                 <span>🇮🇩</span>
-                <span>TERJEMAHAN RUMUS UJIAN:</span>
+                <span>{t("TERJEMAHAN RUMUS UJIAN:")}</span>
               </span>
             </div>
             <p className="text-xs sm:text-[13px] text-amber-100/95 font-sans leading-relaxed select-text">
@@ -1926,7 +1927,7 @@ function ExamTipBlock({ tip, translation = null, compact = false }) {
       <div className="flex items-center justify-between text-[11px] text-amber-300/70 font-mono pt-0.5">
         <span className="flex items-center gap-1">
           <span><PixelIcon name="bulb" className="w-[1.15em] h-[1.15em]" /></span>
-          <span>Tuliskan rumus ibarat ini di lembar ujian untuk nilai Mumtaz.</span>
+          <span>{t("Tuliskan rumus ibarat ini di lembar ujian untuk nilai Mumtaz.")}</span>
         </span>
         <span className="font-arabic text-xs sm:text-sm text-amber-400 font-medium" dir="rtl">صِيغَةُ الْإِجَابَةِ النَّمُوذَجِيَّة</span>
       </div>
@@ -2024,7 +2025,7 @@ function BattleOptionContent({ opt, className = '', split = true }) {
           dir="ltr"
         >
           <span className="text-[9px] px-1 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/30 text-amber-300 font-mono font-bold shrink-0">
-            arti
+            {t('arti')}
           </span>
           <span className="leading-tight text-white/80 select-text">{trans}</span>
         </div>
@@ -2119,23 +2120,23 @@ const GAME_BOX = 'border-4 border-[#3d3221] bg-[#080d0a]/85 backdrop-blur-md sha
 /* ── POP UP "SYAIKH SEDANG MEMBACA" ──
    Muncul di tengah layar selama materi pribadi (upload, paste, impor dari AI Partner) dibaca dan soalnya disusun AI,
    supaya pengguna tahu prosesnya berjalan dan tidak menekan tombol lain. step: 1 = membaca berkas, 2 = menyusun soal. */
-const READING_STEPS = ['Membaca isi materimu', 'Menyusun soal imtihan', 'Membangun arena'];function ReadingOverlay({ title, note, step }) {
+const READING_STEPS = [t('Membaca isi materimu'), t('Menyusun soal imtihan'), t('Membangun arena')];function ReadingOverlay({ title, note, step }) {
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     const started = Date.now();
-    const t = setInterval(() => setElapsed(Math.floor((Date.now() - started) / 1000)), 1000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setElapsed(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => clearInterval(timer);
   }, []);
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-fadeIn" role="alertdialog" aria-modal="true" aria-live="polite" aria-label="Materi sedang diproses">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-fadeIn" role="alertdialog" aria-modal="true" aria-live="polite" aria-label={t('Materi sedang diproses')}>
       <div className={`w-full max-w-md p-5 sm:p-6 ${GAME_BOX}`}>
         <div className="flex items-center gap-3.5 mb-4">
           <div className="w-16 h-16 shrink-0 border-2 border-amber-400/60 bg-amber-500/15 flex items-center justify-center overflow-hidden animate-pulse">
             <img src="/assets/npc-musaid-voxel.png" alt="" className="w-full h-full object-contain" />
           </div>
           <div className="min-w-0">
-            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1">Materi pribadi · sedang diproses</div>
-            <h3 className="text-base sm:text-lg font-bold text-white leading-tight">Syaikh sedang membaca materimu</h3>
+            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1">{t("Materi pribadi · sedang diproses")}</div>
+            <h3 className="text-base sm:text-lg font-bold text-white leading-tight">{t("Syaikh sedang membaca materimu")}</h3>
             {title && <p className="text-xs text-white/60 mt-1 truncate" title={title}>{title}</p>}
           </div>
         </div>
@@ -2162,8 +2163,8 @@ const READING_STEPS = ['Membaca isi materimu', 'Menyusun soal imtihan', 'Membang
 
         {note && <p className="text-[11px] font-mono text-amber-300/90 leading-snug mb-2">{note}</p>}
         <p className="text-[11px] text-white/55 leading-snug">
-          Biasanya 1–2 menit, materi panjang atau hasil scan bisa lebih lama. Jangan tutup atau pindah halaman dulu, ya.
-          <span className="font-mono text-white/40"> · {elapsed} dtk</span>
+          {t('Biasanya 1–2 menit, materi panjang atau hasil scan bisa lebih lama. Jangan tutup atau pindah halaman dulu, ya.')}
+          <span className="font-mono text-white/40"> · {t('{n} dtk', { n: elapsed })}</span>
         </p>
       </div>
     </div>
@@ -2222,12 +2223,12 @@ function applyAiStory(set, story) {
    Status dihitung dari statistik duel: salah jawab, item terpakai, bantuan (Qamus/Khulashah/Halaqah), combo, HP. */
 const MISSION_BONUS_EXP = 15;
 const MISSION_DEFS = {
-  flawless: { icon: 'diamond', label: 'Tanpa Cela', desc: 'Jawab semua soal tanpa salah' },
-  noItems: { icon: 'chest', label: 'Bekal Utuh', desc: 'Menang tanpa memakai item tas' },
-  noHelp: { icon: 'torch', label: 'Mandiri', desc: 'Tanpa Qamus, Khulashah, atau AI Halaqah' },
-  combo2: { icon: 'fire', label: 'Hujjah Beruntun', desc: 'Capai combo x2', combo: 2 },
-  combo3: { icon: 'bolt', label: 'Hujjah Mutawatirah', desc: 'Capai combo x3', combo: 3 },
-  hp70: { icon: 'heart', label: 'Tetap Fokus', desc: 'Lulus dengan fokus minimal 70' },
+  flawless: { icon: 'diamond', label: t('Tanpa Cela'), desc: t('Jawab semua soal tanpa salah') },
+  noItems: { icon: 'chest', label: t('Bekal Utuh'), desc: t('Menang tanpa memakai item tas') },
+  noHelp: { icon: 'torch', label: t('Mandiri'), desc: t('Tanpa Qamus, Khulashah, atau AI Halaqah') },
+  combo2: { icon: 'fire', label: t('Hujjah Beruntun'), desc: t('Capai combo x2'), combo: 2 },
+  combo3: { icon: 'bolt', label: 'Hujjah Mutawatirah', desc: t('Capai combo x3'), combo: 3 },
+  hp70: { icon: 'heart', label: t('Tetap Fokus'), desc: t('Lulus dengan fokus minimal 70') },
 };
 function getStageMissions(stage, quizLength) {
   const level = Number(stage?.levelNumber || stage?.id || 1);
@@ -2271,50 +2272,50 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 function getTeacherApproval(stageId, bossType) {
   const sid = Number(stageId);
   if (sid === 1) return pick([
-    { quote: "Ahsanta! Jawabanmu tepat, nak.", emoji: "✨", badge: "Penguji Mengangguk" },
-    { quote: "Baarakallahu fiik, ta'rifmu sudah benar.", emoji: "📜", badge: "Jawaban Diterima" },
-    { quote: "Bagus, dasarnya sudah kokoh.", emoji: "✅", badge: "Lanjutkan, Nak" },
+    { quote: t("Ahsanta! Jawabanmu tepat, nak."), emoji: "✨", badge: t("Penguji Mengangguk") },
+    { quote: t("Baarakallahu fiik, ta'rifmu sudah benar."), emoji: "📜", badge: t("Jawaban Diterima") },
+    { quote: t("Bagus, dasarnya sudah kokoh."), emoji: "✅", badge: t("Lanjutkan, Nak") },
   ]);
   if (sid === 2) return pick([
-    { quote: "Ibaratmu rapi sekali, ahsanta!", emoji: "📝", badge: "Ibarat Shahih" },
-    { quote: "Ta'lilmu tepat, teruskan begitu.", emoji: "🧐", badge: "Jawaban Diterima" },
-    { quote: "Na'am, begitulah kaidahnya.", emoji: "✅", badge: "Penguji Ridha" },
+    { quote: t("Ibaratmu rapi sekali, ahsanta!"), emoji: "📝", badge: "Ibarat Shahih" },
+    { quote: t("Ta'lilmu tepat, teruskan begitu."), emoji: "🧐", badge: t("Jawaban Diterima") },
+    { quote: t("Na'am, begitulah kaidahnya."), emoji: "✅", badge: t("Penguji Ridha") },
   ]);
   if (sid === 3) return pick([
-    { quote: "Tahqiqmu bagus, wahai thalib.", emoji: "📖", badge: "Tahqiq Diakui" },
-    { quote: "Masya Allah, pemahamanmu dalam.", emoji: "✨", badge: "Penguji Tersenyum" },
-    { quote: "Sanad pemahamanmu tersambung baik.", emoji: "📜", badge: "Jawaban Diterima" },
+    { quote: t("Tahqiqmu bagus, wahai thalib."), emoji: "📖", badge: t("Tahqiq Diakui") },
+    { quote: t("Masya Allah, pemahamanmu dalam."), emoji: "✨", badge: t("Penguji Tersenyum") },
+    { quote: t("Sanad pemahamanmu tersambung baik."), emoji: "📜", badge: t("Jawaban Diterima") },
   ]);
   const isCustom = String(bossType || '').startsWith('custom-');
   if (isCustom) return pick([
-    { quote: "«مَا شَاءَ اللَّهُ!» Penguasaanmu atas muqarrar ini baik sekali.", emoji: "✨", badge: "Al-'Allamah Ridha" },
-    { quote: "Jawabanmu shahih, semoga Allah memberkahi ilmumu.", emoji: "📜", badge: "Doa Sang Syaikh" },
-    { quote: "Ahsanta! Begitulah jawaban yang ditulis di lembar ujian.", emoji: "📝", badge: "Jawaban Mumtaz" },
+    { quote: t("«مَا شَاءَ اللَّهُ!» Penguasaanmu atas muqarrar ini baik sekali."), emoji: "✨", badge: "Al-'Allamah Ridha" },
+    { quote: t("Jawabanmu shahih, semoga Allah memberkahi ilmumu."), emoji: "📜", badge: t("Doa Sang Syaikh") },
+    { quote: t("Ahsanta! Begitulah jawaban yang ditulis di lembar ujian."), emoji: "📝", badge: t("Jawaban Mumtaz") },
   ]);
   if (bossType === 'nahwu-fail') return pick([
-    { quote: "«مَا شَاءَ اللَّهُ!» I'rabmu tepat sekali.", emoji: "✨", badge: "Al-'Allamah Ridha" },
-    { quote: "Ahsanta, wahai thalib! Faham Alfiyah-mu baik.", emoji: "📜", badge: "Doa Sang Syaikh" },
+    { quote: t("«مَا شَاءَ اللَّهُ!» I'rabmu tepat sekali."), emoji: "✨", badge: "Al-'Allamah Ridha" },
+    { quote: t("Ahsanta, wahai thalib! Faham Alfiyah-mu baik."), emoji: "📜", badge: t("Doa Sang Syaikh") },
   ]);
   if (bossType === 'ushul-amr') return pick([
-    { quote: "«أَصَبْتَ!» Istinbathmu tertib dan benar.", emoji: "⚖️", badge: "Al-Qadhi Ridha" },
-    { quote: "Baarakallahu fiik, hujjahmu jelas.", emoji: "📜", badge: "Doa Sang Syaikh" },
+    { quote: t("«أَصَبْتَ!» Istinbathmu tertib dan benar."), emoji: "⚖️", badge: "Al-Qadhi Ridha" },
+    { quote: t("Baarakallahu fiik, hujjahmu jelas."), emoji: "📜", badge: t("Doa Sang Syaikh") },
   ]);
   return pick([
-    { quote: "«لِلَّهِ دَرُّكَ!» Dzauq balaghahmu halus.", emoji: "📖", badge: "Syaikhul Balaghah Ridha" },
-    { quote: "Hakikat dan majaz kau bedakan dengan baik.", emoji: "✨", badge: "Doa Sang Syaikh" },
+    { quote: t("«لِلَّهِ دَرُّكَ!» Dzauq balaghahmu halus."), emoji: "📖", badge: "Syaikhul Balaghah Ridha" },
+    { quote: t("Hakikat dan majaz kau bedakan dengan baik."), emoji: "✨", badge: t("Doa Sang Syaikh") },
   ]);
 }
 
 function getStudentCorrection(calmed = false) {
   if (calmed) return pick([
-    { quote: "Alhamdulillah, Ahwah Mazbut membuatku tetap tenang.", emoji: "☕", badge: "Hati Tetap Tenang" },
-    { quote: "Hampir saja... aku masih bisa fokus.", emoji: "🛡️", badge: "Fokus Terjaga" },
+    { quote: t("Alhamdulillah, Ahwah Mazbut membuatku tetap tenang."), emoji: "☕", badge: t("Hati Tetap Tenang") },
+    { quote: t("Hampir saja... aku masih bisa fokus."), emoji: "🛡️", badge: t("Fokus Terjaga") },
   ]);
   return pick([
-    { quote: "Astaghfirullah, ibaratnya keliru kuhafal.", emoji: "📖", badge: "Perlu Muroja'ah" },
-    { quote: "Afwan, ya Syaikh... aku kurang teliti.", emoji: "💡", badge: "Teguran Syaikh" },
-    { quote: "Hmm, kaidahnya perlu kuulang lagi.", emoji: "📝", badge: "Fokus Berkurang" },
-    { quote: "Na'am ya Syaikh, akan kuperbaiki.", emoji: "📜", badge: "Teguran Syaikh" },
+    { quote: t("Astaghfirullah, ibaratnya keliru kuhafal."), emoji: "📖", badge: t("Perlu Muroja'ah") },
+    { quote: t("Afwan, ya Syaikh... aku kurang teliti."), emoji: "💡", badge: t("Teguran Syaikh") },
+    { quote: t("Hmm, kaidahnya perlu kuulang lagi."), emoji: "📝", badge: t("Fokus Berkurang") },
+    { quote: t("Na'am ya Syaikh, akan kuperbaiki."), emoji: "📜", badge: t("Teguran Syaikh") },
   ]);
 }
 
@@ -2335,14 +2336,14 @@ function AttackCutsceneOverlay({ cutscene, activeSet, activeStage, battleStyle, 
   const reaction = cutscene.reaction || defaultReaction;
 
   // Jawaban benar: sorotan ke penguji yang ridha. Jawaban salah: sorotan ke thalib yang sedang ditegur.
-  const victimName = isPlayer ? (cutscene.bossName || activeStage?.guardianName || activeSet?.bossName || 'PENGUJI AZHAR') : 'THALIB AL-AZHAR';
+  const victimName = isPlayer ? (cutscene.bossName || activeStage?.guardianName || activeSet?.bossName || t('PENGUJI AZHAR')) : 'THALIB AL-AZHAR';
   const victimAvatar = isPlayer ? getVoxelSprite(currentStageId, currentBossType) : '/assets/thalib-hurt-voxel.png';
 
   return (
     <div
       onClick={onSkip}
       className="absolute inset-0 z-50 flex flex-col justify-between overflow-hidden select-none cursor-pointer animate-fadeIn font-sans"
-      title="Klik atau tekan Space untuk lewati cutscene"
+      title={t('Klik atau tekan Space untuk lewati cutscene')}
     >
       {/* 1. TOP CINEMATIC LETTERBOX FILM BAR */}
       <div className="relative z-50 h-10 sm:h-14 bg-gradient-to-b from-black via-black/95 to-black/85 border-b border-amber-500/30 flex items-center justify-between px-3 sm:px-6 shadow-2xl">
@@ -2351,11 +2352,11 @@ function AttackCutsceneOverlay({ cutscene, activeSet, activeStage, battleStyle, 
             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-400"></span>
           </span>
           <span className="font-mono text-[10px] sm:text-xs font-black tracking-widest text-amber-300 uppercase">
-            MOMEN JAWABAN
+            {t('MOMEN JAWABAN')}
           </span>
           <span className="text-white/20 hidden sm:inline">•</span>
           <span className="font-mono text-[10px] sm:text-xs font-bold text-white/80 hidden sm:inline">
-            {isPlayer ? 'THALIB AL-AZHAR' : (cutscene.bossName || 'PENGUJI')}
+            {isPlayer ? 'THALIB AL-AZHAR' : (cutscene.bossName || t('PENGUJI'))}
           </span>
         </div>
 
@@ -2371,15 +2372,15 @@ function AttackCutsceneOverlay({ cutscene, activeSet, activeStage, battleStyle, 
                 ? 'bg-amber-400 text-black border-amber-300 shadow-[0_0_10px_#f59e0b]'
                 : 'bg-white/10 border-white/20 text-white/80 hover:bg-white/20'
             }`}
-            title="Ubah kecepatan scene (1x Normal / 2x Cepat)"
+            title={t('Ubah kecepatan scene (1x Normal / 2x Cepat)')}
           >
             <span><PixelIcon name="bolt" className="w-[1.15em] h-[1.15em]" /></span>
-            <span>{speed === 2 ? '2x CEPAT' : '1x NORMAL'}</span>
+            <span>{speed === 2 ? t('2x CEPAT') : '1x NORMAL'}</span>
           </button>
 
           {/* Skip Button */}
           <span className="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-white/70 font-mono text-[9px] sm:text-[11px] flex items-center gap-1 hover:bg-white/20 transition">
-            <span>Lewati</span>
+            <span>{t("Lewati")}</span>
             <span className="text-amber-300">⏭️</span>
             <span className="hidden sm:inline text-white/40">(Space)</span>
           </span>
@@ -2435,7 +2436,7 @@ function AttackCutsceneOverlay({ cutscene, activeSet, activeStage, battleStyle, 
 
                 <div className="mt-2 text-center bg-black/80 backdrop-blur-md px-3.5 py-1 rounded-full border border-amber-400/50 shadow-lg">
                   <span className="font-mono text-[10px] sm:text-xs font-black text-amber-300 uppercase tracking-widest">
-                    THALIB AL-AZHAR • MEMBACA HUJJAH
+                    {t('THALIB AL-AZHAR • MEMBACA HUJJAH')}
                   </span>
                 </div>
               </div>
@@ -2447,7 +2448,7 @@ function AttackCutsceneOverlay({ cutscene, activeSet, activeStage, battleStyle, 
                 <div className="relative z-10 flex flex-col items-center">
                   <img
                     src={bossVoxel}
-                    alt={cutscene.bossName || 'Penguji'}
+                    alt={cutscene.bossName || t('Penguji')}
                     className="w-36 sm:w-48 md:w-64 h-auto object-contain filter drop-shadow-[0_0_30px_rgba(56,189,248,0.6)]"
                   />
                   <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-36 h-6 bg-black/90 rounded-full blur-[6px]" />
@@ -2455,7 +2456,7 @@ function AttackCutsceneOverlay({ cutscene, activeSet, activeStage, battleStyle, 
 
                 <div className="mt-2 text-center bg-black/80 backdrop-blur-md px-3.5 py-1 rounded-full border border-sky-400/50 shadow-lg">
                   <span className="font-mono text-[10px] sm:text-xs font-black text-sky-200 uppercase tracking-widest">
-                    {cutscene.bossName} • MEMBERI TEGURAN
+                    {cutscene.bossName} • {t('MEMBERI TEGURAN')}
                   </span>
                 </div>
               </div>
@@ -2480,7 +2481,7 @@ function AttackCutsceneOverlay({ cutscene, activeSet, activeStage, battleStyle, 
                       : 'bg-rose-500/25 border-rose-400/60 text-rose-300'
                   }`}>
                     <PixelIcon name={isPlayer ? 'quill' : 'speech'} className="w-[1.15em] h-[1.15em]" />
-                    <span>{isPlayer ? 'JAWABAN THALIB' : 'TEGURAN SYAIKH'}</span>
+                    <span>{isPlayer ? t('JAWABAN THALIB') : t('TEGURAN SYAIKH')}</span>
                   </span>
 
                   {cutscene.streak >= 2 && isPlayer && (
@@ -2491,7 +2492,7 @@ function AttackCutsceneOverlay({ cutscene, activeSet, activeStage, battleStyle, 
 
                   {cutscene.isFinisher && isPlayer && (
                     <span className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-200 text-black font-mono text-[10px] sm:text-xs font-black animate-bounce shadow-md">
-                      <PixelIcon name="crown" className="w-[1.15em] h-[1.15em]" /> JAWABAN PENENTU
+                      <PixelIcon name="crown" className="w-[1.15em] h-[1.15em]" /> {t('JAWABAN PENENTU')}
                     </span>
                   )}
                 </div>
@@ -2540,7 +2541,7 @@ function AttackCutsceneOverlay({ cutscene, activeSet, activeStage, battleStyle, 
                   ? 'text-amber-300 drop-shadow-[0_0_45px_rgba(251,191,36,1)]'
                   : 'text-sky-300 drop-shadow-[0_0_45px_rgba(56,189,248,0.9)]'
               }`}>
-                {isPlayer ? `+${cutscene.damage} NILAI` : `-${cutscene.damage} FOKUS`}
+                {isPlayer ? t('+{n} NILAI', { n: cutscene.damage }) : t('-{n} FOKUS', { n: cutscene.damage })}
               </div>
 
               <div className={`mt-1 px-4 py-1.5 sm:px-5 sm:py-2 rounded-full border-2 font-mono text-[11px] sm:text-sm font-black uppercase tracking-wider shadow-2xl inline-flex items-center gap-2 ${
@@ -2550,8 +2551,8 @@ function AttackCutsceneOverlay({ cutscene, activeSet, activeStage, battleStyle, 
               }`}>
                 <PixelIcon name={isPlayer ? 'sparkle' : 'speech'} className="w-[1.15em] h-[1.15em]" />
                 <IconText text={isPlayer
-                    ? (cutscene.isFinisher ? '👑 JAWABAN PENENTU — LULUS!' : (cutscene.streak >= 2 ? `🔥 BENAR BERUNTUN x${cutscene.streak}!` : '✨ JAWABAN MUMTAZ!'))
-                    : (cutscene.shieldAbsorbed ? '☕ HATI TENANG — TEGURAN BERKURANG 50%' : '📖 JAWABAN KURANG TEPAT')} />
+                    ? (cutscene.isFinisher ? t('👑 JAWABAN PENENTU — LULUS!') : (cutscene.streak >= 2 ? t('🔥 BENAR BERUNTUN x{n}!', { n: cutscene.streak }) : t('✨ JAWABAN MUMTAZ!')))
+                    : (cutscene.shieldAbsorbed ? t('☕ HATI TENANG — TEGURAN BERKURANG 50%') : t('📖 JAWABAN KURANG TEPAT'))} />
                 <PixelIcon name={isPlayer ? 'sparkle' : 'speech'} className="w-[1.15em] h-[1.15em]" />
               </div>
             </div>
@@ -2590,7 +2591,7 @@ function AttackCutsceneOverlay({ cutscene, activeSet, activeStage, battleStyle, 
                       <span>{victimName}</span>
                     </span>
                     <span className="px-2 py-0.5 rounded bg-amber-500/25 border border-amber-400/60 font-mono text-[9px] sm:text-[11px] font-bold text-amber-300">
-                      {reaction.badge || (isPlayer ? 'Penguji Mengangguk' : 'Teguran Syaikh')}
+                      {reaction.badge || (isPlayer ? t('Penguji Mengangguk') : t('Teguran Syaikh'))}
                     </span>
                   </div>
 
@@ -2598,7 +2599,7 @@ function AttackCutsceneOverlay({ cutscene, activeSet, activeStage, battleStyle, 
                   <div className="relative inline-block px-2">
                     <span className="text-amber-400 font-serif text-lg sm:text-2xl mr-1 select-none">“</span>
                     <span className="font-sans text-sm sm:text-lg md:text-xl font-black italic tracking-wide text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
-                      {reaction.quote || (isPlayer ? 'Ahsanta, jawabanmu tepat.' : 'Afwan ya Syaikh, akan kuperbaiki.')}
+                      {reaction.quote || (isPlayer ? t('Ahsanta, jawabanmu tepat.') : t('Afwan ya Syaikh, akan kuperbaiki.'))}
                     </span>
                     <span className="text-amber-400 font-serif text-lg sm:text-2xl ml-1 select-none">”</span>
                   </div>
@@ -2606,8 +2607,8 @@ function AttackCutsceneOverlay({ cutscene, activeSet, activeStage, battleStyle, 
                   {/* Subtitle Lore */}
                   <p className="mt-0.5 text-[10px] sm:text-xs text-white/70 font-mono truncate">
                     <IconText iconClassName="w-3.5 h-3.5" text={isPlayer
-                      ? (cutscene.isFinisher ? '👑 Nilai imtihan terpenuhi — penguji meluluskanmu!' : (cutscene.streak >= 2 ? `🔥 Benar beruntun x${cutscene.streak}, nilaimu bertambah lebih banyak!` : '✨ Jawaban tepat menambah nilai imtihanmu.'))
-                      : (cutscene.shieldAbsorbed ? '☕ Ahwah Mazbut menjaga fokusmu, teguran berkurang separuh.' : '📖 Fokus berkurang — cek lagi ibarat & kaidahnya.')} />
+                      ? (cutscene.isFinisher ? t('👑 Nilai imtihan terpenuhi — penguji meluluskanmu!') : (cutscene.streak >= 2 ? t('🔥 Benar beruntun x{n}, nilaimu bertambah lebih banyak!', { n: cutscene.streak }) : t('✨ Jawaban tepat menambah nilai imtihanmu.')))
+                      : (cutscene.shieldAbsorbed ? t('☕ Ahwah Mazbut menjaga fokusmu, teguran berkurang separuh.') : t('📖 Fokus berkurang — cek lagi ibarat & kaidahnya.'))} />
                   </p>
                 </div>
               </div>
@@ -2633,7 +2634,7 @@ function AttackCutsceneOverlay({ cutscene, activeSet, activeStage, battleStyle, 
         </div>
 
         <div className="shrink-0 font-mono text-[10px] sm:text-xs text-white/50 hidden sm:block">
-          {isPlayer ? `PENGUJI: ${cutscene.bossName}` : 'DITEGUR: THALIB AL-AZHAR'}
+          {isPlayer ? t('PENGUJI: {name}', { name: cutscene.bossName }) : t('DITEGUR: THALIB AL-AZHAR')}
         </div>
       </div>
     </div>
@@ -2693,7 +2694,7 @@ export default function BattlePage() {
     if (!isLibraryMember) { if (!silent) requireLibraryMember(); return; }
     if (storyBusy || !set || typeof window.aiCall !== 'function') return;
     setStoryBusy(true);
-    setStoryNotice(silent ? 'Syaikh AI sedang menulis cerita sesuai materimu...' : '');
+    setStoryNotice(silent ? t('Syaikh AI sedang menulis cerita sesuai materimu...') : '');
     const res = await window.aiCall('battle-story', {
       title: set.title,
       maddah: set.maddah,
@@ -2703,11 +2704,11 @@ export default function BattlePage() {
     });
     setStoryBusy(false);
     if (!res.ok) {
-      setStoryNotice(res.error || 'Cerita AI belum bisa dibuat. Cerita bawaan tetap bisa dimainkan.');
+      setStoryNotice(res.error || t('Cerita AI belum bisa dibuat. Cerita bawaan tetap bisa dimainkan.'));
       return;
     }
     saveAiStories(prev => ({ ...prev, [set.id]: res.data }));
-    setStoryNotice('✨ Cerita baru dari AI sudah siap — sesuai materi yang sedang kamu pelajari.');
+    setStoryNotice(t('✨ Cerita baru dari AI sudah siap — sesuai materi yang sedang kamu pelajari.'));
     sfx.playStoryBip?.();
   };
 
@@ -2718,7 +2719,7 @@ export default function BattlePage() {
       delete next[id];
       return next;
     });
-    setStoryNotice('Cerita dikembalikan ke versi bawaan.');
+    setStoryNotice(t('Cerita dikembalikan ke versi bawaan.'));
   };
 
   // Upload state
@@ -2866,7 +2867,7 @@ export default function BattlePage() {
     const today = new Date().toISOString().slice(0, 10);
     if (chestClaimed) {
       sfx.playBip(440);
-      setChestToast("Alhamdulillah! Peti Hikmah hari ini sudah dibuka (+50 EXP & Item tersimpan). Datang lagi besok untuk berkah harian berikutnya!");
+      setChestToast(t("Alhamdulillah! Peti Hikmah hari ini sudah dibuka (+50 EXP & Item tersimpan). Datang lagi besok untuk berkah harian berikutnya!"));
       setTimeout(() => setChestToast(''), 4500);
       return;
     }
@@ -2973,9 +2974,9 @@ export default function BattlePage() {
   useEffect(() => {
     if (!bossEnraged || enragedSeenRef.current) return;
     enragedSeenRef.current = true;
-    setMissionToast({ icon: 'warning', text: 'Penguji menaikkan tingkat ujian — tetap fokus!', tone: 'failed' });
-    const t = setTimeout(() => setMissionToast(null), 2600);
-    return () => clearTimeout(t);
+    setMissionToast({ icon: 'warning', text: t('Penguji menaikkan tingkat ujian — tetap fokus!'), tone: 'failed' });
+    const timer = setTimeout(() => setMissionToast(null), 2600);
+    return () => clearTimeout(timer);
   }, [bossEnraged]);
   const [missionResult, setMissionResult] = useState(null); // [{ id, status }] hasil duel terakhir
   const [showMissions, setShowMissions] = useState(false);
@@ -2990,10 +2991,10 @@ export default function BattlePage() {
       if (st === 'active' || missionSeenRef.current[id] === st) continue;
       missionSeenRef.current[id] = st;
       const def = MISSION_DEFS[id];
-      setMissionToast({ icon: st === 'done' ? 'check' : 'cross', text: `${st === 'done' ? 'Misi tuntas' : 'Misi gagal'}: ${def.label}`, tone: st });
+      setMissionToast({ icon: st === 'done' ? 'check' : 'cross', text: `${st === 'done' ? t('Misi tuntas') : t('Misi gagal')}: ${def.label}`, tone: st });
       if (st === 'done') sfx.playCombo?.(3); else sfx.playBip?.(220);
-      const t = setTimeout(() => setMissionToast(null), 2600);
-      return () => clearTimeout(t);
+      const timer = setTimeout(() => setMissionToast(null), 2600);
+      return () => clearTimeout(timer);
     }
   }, [battleStats, phase]);
 
@@ -3184,7 +3185,7 @@ export default function BattlePage() {
           if (!requireLibraryMember()) return;
           // Materi lama yang tersimpan dari PDF berfont rusak: jangan dijadikan soal (hasilnya simbol acak).
           if (window.looksSymbolGarbage?.(text.slice(0, 30000))) {
-            setImportToast(`Materi "${title}" tersimpan dengan teks rusak (huruf Arabnya tidak terbaca dari PDF). Buat ulang materinya dengan mengunggah PDF-nya lagi.`);
+            setImportToast(t('Materi "{title}" tersimpan dengan teks rusak (huruf Arabnya tidak terbaca dari PDF). Buat ulang materinya dengan mengunggah PDF-nya lagi.', { title }));
             setTimeout(() => setImportToast(''), 12000);
             return;
           }
@@ -3197,7 +3198,7 @@ export default function BattlePage() {
           (async () => {
             setReadingTitle(title);
             setUploadBusy(true);
-            setUploadNote('Syaikh sedang membaca materimu dan menyusun soal imtihan… (bisa 1–2 menit)');
+            setUploadNote(t('Syaikh sedang membaca materimu dan menyusun soal imtihan… (bisa 1–2 menit)'));
             const ai = cached ? { data: cached } : await generateAiQuiz(title, text);
             setUploadBusy(false);
             setUploadNote('');
@@ -3206,8 +3207,8 @@ export default function BattlePage() {
             // Arena campuran dari beberapa materi (interleaving) — ditandai supaya tercatat sebagai metode itu.
             if (imported.mixed) setActiveSet(s => (s ? { ...s, mixed: true } : s));
             setImportToast(ai.data
-              ? `Materi "${title}" siap! ${ai.data.quiz.length} soal imtihan berbahasa Arab sudah disusun.`
-              : `Materi "${title}" dimuat dengan soal dari AI Partner — ${ai.error}`);
+              ? t('Materi "{title}" siap! {n} soal imtihan berbahasa Arab sudah disusun.', { title, n: ai.data.quiz.length })
+              : t('Materi "{title}" dimuat dengan soal dari AI Partner — {err}', { title, err: ai.error }));
             setTimeout(() => setImportToast(''), 7000);
           })();
         }
@@ -3322,9 +3323,9 @@ export default function BattlePage() {
 
   // Calculate Thalib Academic Rank
   const getThalibRank = (exp = 0) => {
-    if (exp >= 1000) return { title: "'Alim Kabir / Faqih Azhari", badge: "👑", level: 5, rankCode: "Rank SS", minExp: 1000, nextExp: null, nextTitle: "Maqam Puncak" };
-    if (exp >= 600) return { title: "Thalib Muntahi (Tingkat 4)", badge: "🌟", level: 4, rankCode: "Rank S", minExp: 600, nextExp: 1000, nextTitle: "'Alim Kabir (Rank SS)" };
-    if (exp >= 300) return { title: "Thalib Mutawassith (Tingkat 3)", badge: "⚔️", level: 3, rankCode: "Rank A", minExp: 300, nextExp: 600, nextTitle: "Thalib Muntahi (Rank S)" };
+    if (exp >= 1000) return { title: "'Alim Kabir / Faqih Azhari", badge: "👑", level: 5, rankCode: "Rank SS", minExp: 1000, nextExp: null, nextTitle: t("Maqam Puncak") };
+    if (exp >= 600) return { title: t("Thalib Muntahi (Tingkat 4)"), badge: "🌟", level: 4, rankCode: "Rank S", minExp: 600, nextExp: 1000, nextTitle: "'Alim Kabir (Rank SS)" };
+    if (exp >= 300) return { title: t("Thalib Mutawassith (Tingkat 3)"), badge: "⚔️", level: 3, rankCode: "Rank A", minExp: 300, nextExp: 600, nextTitle: "Thalib Muntahi (Rank S)" };
     if (exp >= 120) return { title: "Thalib Mustawa 2", badge: "📜", level: 2, rankCode: "Rank B", minExp: 120, nextExp: 300, nextTitle: "Thalib Mutawassith (Rank A)" };
     return { title: "Thalib Mubtadi' (Mustawa 1)", badge: "🔰", level: 1, rankCode: "Rank C", minExp: 0, nextExp: 120, nextTitle: "Thalib Mustawa 2 (Rank B)" };
   };
@@ -3378,7 +3379,7 @@ export default function BattlePage() {
     ctx.fillText('شَهَادَةُ إِتْمَامِ سَاحَةِ الِامْتِحَانِ', 600, 160);
     ctx.font = 'bold 16px "DM Sans", sans-serif';
     ctx.fillStyle = '#9ca3af';
-    ctx.fillText('TALQEEH • ARENA IMTIHAN — SERTIFIKAT LATIHAN', 600, 192);
+    ctx.fillText(t('TALQEEH • ARENA IMTIHAN — SERTIFIKAT LATIHAN'), 600, 192);
 
     // Gold Divider Line
     ctx.strokeStyle = '#fbbf24';
@@ -3391,7 +3392,7 @@ export default function BattlePage() {
     // Body text
     ctx.fillStyle = '#e5e7eb';
     ctx.font = '20px "DM Sans", sans-serif';
-    ctx.fillText('Berdasarkan hasil Arena Imtihan, Talqeeh mencatat bahwa:', 600, 275);
+    ctx.fillText(t('Berdasarkan hasil Arena Imtihan, Talqeeh mencatat bahwa:'), 600, 275);
 
     // Student Name
     const studentName = profile?.name || 'Thalib Al-Azhar';
@@ -3402,7 +3403,7 @@ export default function BattlePage() {
     // Subject
     ctx.fillStyle = '#e5e7eb';
     ctx.font = '22px "DM Sans", sans-serif';
-    ctx.fillText(`Telah berhasil menuntaskan dan menguasai materi muqarrar:`, 600, 395);
+    ctx.fillText(t('Telah berhasil menuntaskan dan menguasai materi muqarrar:'), 600, 395);
 
     ctx.fillStyle = '#6ee7b7';
     ctx.font = 'bold 28px "DM Sans", sans-serif';
@@ -3418,7 +3419,7 @@ export default function BattlePage() {
 
     ctx.fillStyle = '#fef08a';
     ctx.font = 'bold 24px "DM Sans", sans-serif';
-    ctx.fillText(`PREDIKAT: ${taqdir.title.toUpperCase()} ${taqdir.stars}`, 600, 528);
+    ctx.fillText(`${t('PREDIKAT:')} ${taqdir.title.toUpperCase()} ${taqdir.stars}`, 600, 528);
 
     // Digital Stamp / Seal (Red/Gold Circle)
     ctx.strokeStyle = '#ef4444';
@@ -3439,15 +3440,15 @@ export default function BattlePage() {
     ctx.fillStyle = '#9ca3af';
     ctx.font = '16px "DM Sans", sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(`Kairo, Mesir • ${today}`, 70, 725);
+    ctx.fillText(`${t('Kairo, Mesir')} • ${today}`, 70, 725);
     ctx.textAlign = 'right';
-    ctx.fillText(`Kode Sertifikat: TLQ-${Date.now().toString().slice(-6)}`, 1130, 725);
+    ctx.fillText(`${t('Kode Sertifikat:')} TLQ-${Date.now().toString().slice(-6)}`, 1130, 725);
 
     // Penegasan: ini sertifikat latihan dari game, bukan dokumen resmi Universitas Al-Azhar.
     ctx.textAlign = 'center';
     ctx.font = '14px "DM Sans", sans-serif';
     ctx.fillStyle = '#6b7280';
-    ctx.fillText('Sertifikat latihan dari game Arena Imtihan Talqeeh — bukan ijazah atau sertifikat resmi Universitas Al-Azhar.', 600, 700);
+    ctx.fillText(t('Sertifikat latihan dari game Arena Imtihan Talqeeh — bukan ijazah atau sertifikat resmi Universitas Al-Azhar.'), 600, 700);
 
     // Trigger Download
     const link = document.createElement('a');
@@ -3463,7 +3464,7 @@ export default function BattlePage() {
     const body = pageNums.length > OCR_SCAN_PAGES * 2 ? pageNums.filter(n => n > 4) : pageNums;
     const spread = (list, count) => [...new Set(Array.from({ length: count }, (_, k) => list[Math.floor((k * list.length) / count)]))];
     // Halaman yang sudah pernah dibaca AI (cache OCR bersama per muqarrar) dipakai dulu — gratis, tanpa jatah baca.
-    setUploadNote('PDF ini hasil scan — mengecek halaman yang sudah pernah dibaca…');
+    setUploadNote(t('PDF ini hasil scan — mengecek halaman yang sudah pernah dibaca…'));
     const hash = await window.pdfFileHash?.(pdf);
     const cached = hash ? await window.aiCall('ocr-cache', { file_hash: hash, pages: body.slice(0, 400) }) : null;
     const cachedTexts = cached?.ok && cached.texts ? cached.texts : {};
@@ -3479,23 +3480,23 @@ export default function BattlePage() {
     if (count < 1) {
       return {
         text: texts.join('\n\n'),
-        reason: 'PDF ini hasil scan, dan jatah AI membaca halaman scan untuk akunmu sudah habis. Coba lagi nanti, atau tempel teks materinya lewat "Paste Catatan".',
+        reason: t('PDF ini hasil scan, dan jatah AI membaca halaman scan untuk akunmu sudah habis. Coba lagi nanti, atau tempel teks materinya lewat "Paste Catatan".'),
       };
     }
     const picks = spread(fresh, count);
     let reason = '';
     for (let k = 0; k < picks.length; k++) {
-      setUploadNote(`PDF ini hasil scan — AI membaca halaman ${picks[k]} (${k + 1} dari ${picks.length})…`);
+      setUploadNote(t('PDF ini hasil scan — AI membaca halaman {page} ({i} dari {n})…', { page: picks[k], i: k + 1, n: picks.length }));
       const img = await window.renderPdfPage(pdf, picks[k]);
       const compressed = await window.compressImage(img);
       const d = await window.aiCall('ocr', {
         foto_base64: await window.fileToBase64(compressed), mime_type: compressed.type || 'image/jpeg',
         ...(hash ? { file_hash: hash, page: picks[k] } : {}),
       });
-      if (!d.ok) { reason = String(d.error || 'AI gagal membaca halaman scan.'); break; }
+      if (!d.ok) { reason = String(d.error || t('AI gagal membaca halaman scan.')); break; }
       if (d.teks?.trim()) texts.push(d.teks.trim());
     }
-    return { text: texts.join('\n\n'), reason: reason || 'Halaman scan di PDF ini tidak berisi teks yang bisa dibaca.' };
+    return { text: texts.join('\n\n'), reason: reason || t('Halaman scan di PDF ini tidak berisi teks yang bisa dibaca.') };
   };
 
   /* ── Handler Upload Dokumen Muqarrar ── */
@@ -3514,10 +3515,10 @@ export default function BattlePage() {
       const ext = (file.name.split('.').pop() || '').toLowerCase();
       let extracted = '';
       if (ext === 'pdf') {
-        if (typeof window.readPdfPages !== 'function') throw new Error('Pembaca PDF belum siap. Muat ulang halaman lalu coba lagi.');
+        if (typeof window.readPdfPages !== 'function') throw new Error(t('Pembaca PDF belum siap. Muat ulang halaman lalu coba lagi.'));
         const sizeMB = Math.round(file.size / 1024 / 1024);
         if (sizeMB > 150) {
-          throw new Error(`PDF ini ${sizeMB}MB, terlalu besar untuk dibuka (maks 150MB). Kompres dulu (misalnya di iLovePDF atau Smallpdf, pilih "Compress PDF") atau pisahkan per bab, lalu unggah lagi.`);
+          throw new Error(t('PDF ini {mb}MB, terlalu besar untuk dibuka (maks 150MB). Kompres dulu (misalnya di iLovePDF atau Smallpdf, pilih "Compress PDF") atau pisahkan per bab, lalu unggah lagi.', { mb: sizeMB }));
         }
         // readPdfPages sengaja mengembalikan pages: null bila PDF melebihi batas; dulu itu dianggap "tidak terbaca"
         // sehingga muqarrar > 40 halaman selalu gagal. Soal AI dicuplik merata dari seluruh materi, jadi baca sampai 200 halaman.
@@ -3532,12 +3533,12 @@ export default function BattlePage() {
           const needOcr = pages.filter(p => p.status === 'empty' || p.status === 'garbled').map(p => p.n);
           if (needOcr.length) {
             const ocr = await ocrScanPages(res.pdf, needOcr);
-            if (ocr.text) extracted = [extracted, ocr.text].filter(t => t.trim()).join('\n\n');
+            if (ocr.text) extracted = [extracted, ocr.text].filter(s => s.trim()).join('\n\n');
             else if (extracted.trim().length < 40) throw new Error(ocr.reason);
           }
         }
       } else if (ext === 'doc') {
-        throw new Error('Format .doc lama belum didukung. Buka filenya lalu "Save As" .docx, atau unggah PDF-nya.');
+        throw new Error(t('Format .doc lama belum didukung. Buka filenya lalu "Save As" .docx, atau unggah PDF-nya.'));
       } else if (ext === 'docx') {
         extracted = await window.extractDocx(file);
       } else if (ext === 'pptx') {
@@ -3545,29 +3546,29 @@ export default function BattlePage() {
       } else if (file.type === 'text/plain' || ext === 'txt' || ext === 'md') {
         extracted = await file.text();
       } else {
-        throw new Error('Format file belum didukung. Gunakan PDF, Word (.docx), PowerPoint (.pptx), atau teks (.txt).');
+        throw new Error(t('Format file belum didukung. Gunakan PDF, Word (.docx), PowerPoint (.pptx), atau teks (.txt).'));
       }
 
       if (extracted && window.looksSymbolGarbage?.(extracted.slice(0, 30000))) {
-        throw new Error('Teks PDF ini tidak terbaca (hurufnya rusak) dan pembacaan ulang lewat gambar juga gagal. Coba PDF lain atau foto halamannya.');
+        throw new Error(t('Teks PDF ini tidak terbaca (hurufnya rusak) dan pembacaan ulang lewat gambar juga gagal. Coba PDF lain atau foto halamannya.'));
       }
       if (!extracted || extracted.trim().length < 40) {
-        throw new Error('Isi dokumen terlalu sedikit untuk dijadikan arena (minimal beberapa paragraf).');
+        throw new Error(t('Isi dokumen terlalu sedikit untuk dijadikan arena (minimal beberapa paragraf).'));
       }
 
       const cleanTitle = file.name.replace(/\.[^/.]+$/, '');
       setCustomTitle(cleanTitle);
       setCustomText(extracted);
-      setUploadNote('Syaikh sedang membaca muqarrarmu dan menyusun soal imtihan… (bisa 1–2 menit)');
+      setUploadNote(t('Syaikh sedang membaca muqarrarmu dan menyusun soal imtihan… (bisa 1–2 menit)'));
       const ai = await generateAiQuiz(cleanTitle, extracted);
       processCustomText(cleanTitle, extracted, [], ai.data);
       setImportToast(ai.data
-        ? `Materi "${cleanTitle}" siap! ${ai.data.quiz.length} soal imtihan disusun AI dari isi muqarrarmu.`
-        : `Materi "${cleanTitle}" dimuat dengan soal sederhana — ${ai.error}`);
+        ? t('Materi "{title}" siap! {n} soal imtihan disusun AI dari isi muqarrarmu.', { title: cleanTitle, n: ai.data.quiz.length })
+        : t('Materi "{title}" dimuat dengan soal sederhana — {err}', { title: cleanTitle, err: ai.error }));
       setTimeout(() => setImportToast(''), 7000);
     } catch (err) {
       console.warn('Upload muqarrar Arena Imtihan gagal:', err);
-      setUploadError(err.message || 'Gagal memproses file muqarrar.');
+      setUploadError(err.message || t('Gagal memproses file muqarrar.'));
     } finally {
       setUploadBusy(false);
       setUploadNote('');
@@ -3578,13 +3579,13 @@ export default function BattlePage() {
   /* Soal imtihan & intisari dari isi muqarrar, disusun AI (aksi 'battle-quiz'). Gagal → { data: null, error }
      dan game memakai soal sederhana dari teks. */
   const generateAiQuiz = async (title, text) => {
-    if (window.looksSymbolGarbage?.(String(text || '').slice(0, 30000))) return { data: null, error: 'teks materinya rusak (huruf Arab tidak terbaca dari PDF), unggah ulang PDF-nya.' };
+    if (window.looksSymbolGarbage?.(String(text || '').slice(0, 30000))) return { data: null, error: t('teks materinya rusak (huruf Arab tidak terbaca dari PDF), unggah ulang PDF-nya.') };
     try {
       const res = await window.aiCall('battle-quiz', { title, text: text.slice(0, 200000) });
       if (res?.ok && res.data?.quiz?.length) return { data: res.data };
-      return { data: null, error: res?.error || 'AI belum bisa menyusun soal dari materi ini.' };
+      return { data: null, error: res?.error || t('AI belum bisa menyusun soal dari materi ini.') };
     } catch {
-      return { data: null, error: 'AI belum bisa menyusun soal dari materi ini.' };
+      return { data: null, error: t('AI belum bisa menyusun soal dari materi ini.') };
     }
   };
 
@@ -3594,9 +3595,9 @@ export default function BattlePage() {
     setPasteBusy(true);
     try {
       const ai = await generateAiQuiz('Catatan Muqarrar Mandiri', customText);
-      processCustomText('Catatan Muqarrar Mandiri', customText, [], ai.data);
+      processCustomText(t('Catatan Muqarrar Mandiri'), customText, [], ai.data);
       if (!ai.data) {
-        setImportToast(`Catatan dimuat dengan soal sederhana — ${ai.error}`);
+        setImportToast(t('Catatan dimuat dengan soal sederhana — {err}', { err: ai.error }));
         setTimeout(() => setImportToast(''), 7000);
       }
     } finally {
@@ -3613,7 +3614,7 @@ export default function BattlePage() {
 
     // Ambil kalimat kunci untuk ringkasan
     const summaryItems = paragraphs.slice(0, 4).map((p, i) => ({
-      heading: `Poin Penting #${i + 1}`,
+      heading: t('Poin Penting #{n}', { n: i + 1 }),
       arabic: '',
       body: p.slice(0, 240) + (p.length > 240 ? '...' : '')
     }));
@@ -3622,14 +3623,14 @@ export default function BattlePage() {
     const terms = lines.slice(0, 4).map((l, i) => {
       const parts = l.split(/[:\-=—]/);
       return {
-        term: parts[0]?.trim().slice(0, 35) || `Istilah #${i + 1}`,
+        term: parts[0]?.trim().slice(0, 35) || t('Istilah #{n}', { n: i + 1 }),
         def: parts[1]?.trim().slice(0, 100) || l.slice(0, 80)
       };
     });
 
     // Buat Flashcard
     const flashcards = paragraphs.slice(0, 4).map((p, i) => ({
-      q: `Apa intisari dari bahasan bagian #${i + 1} materi ini?`,
+      q: t('Apa intisari dari bahasan bagian #{n} materi ini?', { n: i + 1 }),
       a: p.slice(0, 150) + '...'
     }));
 
@@ -3637,17 +3638,17 @@ export default function BattlePage() {
     const generatedQuiz = paragraphs.slice(0, 8).map((p, idx) => {
       const sentence = p.split(/[.!?]/)[0] || p;
       return {
-        question: `Berdasarkan teks muqarrar pada bab ini: "${sentence.slice(0, 110)}..." — Apakah poin utama yang ditegaskan?`,
+        question: t('Berdasarkan teks muqarrar pada bab ini: "{text}..." — Apakah poin utama yang ditegaskan?', { text: sentence.slice(0, 110) }),
         options: [
           sentence.slice(0, 75),
-          `Menunjukkan bahwa hukumnya tidak berlaku secara mutlak di luar konteks ini`,
-          `Bertentangan dengan qoul mu'tamad yang diuraikan pada pasal lainnya`,
-          `Merupakan cabang masalah yang tidak disyaratkan dalam rukun`
+          t('Menunjukkan bahwa hukumnya tidak berlaku secara mutlak di luar konteks ini'),
+          t("Bertentangan dengan qoul mu'tamad yang diuraikan pada pasal lainnya"),
+          t('Merupakan cabang masalah yang tidak disyaratkan dalam rukun')
         ],
         answer: 0,
-        explanation: `Sesuai teks muqarrar: "${sentence.slice(0, 140)}".`,
-        hint: `Fokus pada kalimat awal dari potongan paragraf materi yang sedang diuji.`,
-        examTip: `Rumus lembar ujian (Kurrasah Ijabah): 1) Tuliskan kaidah/nash pokok yang menjadi rukun bahasan ini, 2) Uraikan ta'rif serta 'illat hukumnya, 3) Buat kesimpulan fatwa/hukum sesuai qoul mu'tamad.`
+        explanation: t('Sesuai teks muqarrar: "{text}".', { text: sentence.slice(0, 140) }),
+        hint: t('Fokus pada kalimat awal dari potongan paragraf materi yang sedang diuji.'),
+        examTip: t("Rumus lembar ujian (Kurrasah Ijabah): 1) Tuliskan kaidah/nash pokok yang menjadi rukun bahasan ini, 2) Uraikan ta'rif serta 'illat hukumnya, 3) Buat kesimpulan fatwa/hukum sesuai qoul mu'tamad.")
       };
     });
 
@@ -3657,9 +3658,9 @@ export default function BattlePage() {
           question: q.question,
           options: Array.isArray(q.options) ? q.options : [],
           answer: typeof q.answer === 'number' ? q.answer : 0,
-          explanation: q.explanation || `Sesuai pemaparan muqarrar.`,
-          hint: q.hint || `Perhatikan ta'rif dan kaidah pokok pada teks.`,
-          examTip: q.examTip || `Tuliskan kaidah/nash pokok di lembar ujian (kurrasah ijabah).`
+          explanation: q.explanation || t('Sesuai pemaparan muqarrar.'),
+          hint: q.hint || t("Perhatikan ta'rif dan kaidah pokok pada teks."),
+          examTip: q.examTip || t('Tuliskan kaidah/nash pokok di lembar ujian (kurrasah ijabah).')
         }))
       : [];
 
@@ -3684,9 +3685,9 @@ export default function BattlePage() {
       {
         id: 1,
         levelNumber: 1,
-        title: 'Level 1: Gerbang Muqarrar Mandiri',
+        title: t('Level 1: Gerbang Muqarrar Mandiri'),
         titleArabic: 'الْمَرْحَلَةُ الأُولَى: بَابُ التَّحْصِيلِ',
-        location: "Ruwaq Muthola'ah Al-Azhar • Gerbang Awal",
+        location: t("Ruwaq Muthola'ah Al-Azhar • Gerbang Awal"),
         guardianName: `Khadim Muqarrar: Murid ${title.slice(0, 16)}`,
         guardianRank: "Rank C (Mubtadi')",
         guardianRankCode: "Rank C",
@@ -3695,14 +3696,14 @@ export default function BattlePage() {
         expReward: 35,
         quizIndices: groups ? groups[0] : [0, Math.min(1, finalQuiz.length - 1)],
         isFinal: false,
-        lore: `Ujian tingkat awal untuk menguji dasar-dasar pemahaman materi "${title}".`
+        lore: t('Ujian tingkat awal untuk menguji dasar-dasar pemahaman materi "{title}".', { title })
       },
       {
         id: 2,
         levelNumber: 2,
-        title: 'Level 2: Ruwaq Kaidah & Ta\'rif',
+        title: t('Level 2: Ruwaq Kaidah & Ta\'rif'),
         titleArabic: 'الْمَرْحَلَةُ الثَّانِيَةُ: رِوَاقُ التَّعْرِيفِ',
-        location: "Ruwaq Al-Magharibah • Koridor Telaah",
+        location: t("Ruwaq Al-Magharibah • Koridor Telaah"),
         guardianName: `Musa'id Muqarrar: ${title.slice(0, 16)}`,
         guardianRank: "Rank B (Mutawassith)",
         guardianRankCode: "Rank B",
@@ -3711,14 +3712,14 @@ export default function BattlePage() {
         expReward: 50,
         quizIndices: groups ? groups[1] : [Math.min(2, finalQuiz.length - 1), Math.min(3, finalQuiz.length - 1)],
         isFinal: false,
-        lore: `Membedah kaidah pokok dan istilah-istilah sentral pada materi "${title}".`
+        lore: t('Membedah kaidah pokok dan istilah-istilah sentral pada materi "{title}".', { title })
       },
       {
         id: 3,
         levelNumber: 3,
-        title: 'Level 3: Shahn Analisis Mendalam',
+        title: t('Level 3: Shahn Analisis Mendalam'),
         titleArabic: 'الْمَرْحَلَةُ الثَّالِثَةُ: صَحْنُ التَّدْقِيقِ',
-        location: "Pelataran Shahn Al-Azhar Asy-Syarif",
+        location: t("Pelataran Shahn Al-Azhar Asy-Syarif"),
         guardianName: `Muhaqqiq Muqarrar: ${title.slice(0, 16)}`,
         guardianRank: "Rank A (Mutaqaddim)",
         guardianRankCode: "Rank A",
@@ -3727,14 +3728,14 @@ export default function BattlePage() {
         expReward: 65,
         quizIndices: groups ? groups[2] : [Math.min(4, finalQuiz.length - 1), Math.min(5, finalQuiz.length - 1)],
         isFinal: false,
-        lore: `Uji penalaran mendalam atas cabang-cabang hukum dan korelasi kaidah.`
+        lore: t('Uji penalaran mendalam atas cabang-cabang hukum dan korelasi kaidah.')
       },
       {
         id: 4,
         levelNumber: 4,
-        title: `UJIAN AKHIR: Ujian Akbar Al-'Allamah (${title.slice(0, 18)})`,
+        title: t("UJIAN AKHIR: Ujian Akbar Al-'Allamah ({title})", { title: title.slice(0, 18) }),
         titleArabic: 'الْمَرْحَلَةُ الرَّابِعَةُ: امْتِحَانُ العَلَّامَةِ الكَبِيرِ',
-        location: "Puncak Mihrab Markaziyyah Al-Azhar",
+        location: t("Puncak Mihrab Markaziyyah Al-Azhar"),
         guardianName: `Syaikhul Imtihan: Al-'Allamah ${title.slice(0, 18)}`,
         guardianRank: "Rank S (Kibar Ulama)",
         guardianRankCode: "Rank S",
@@ -3743,15 +3744,15 @@ export default function BattlePage() {
         expReward: 100,
         quizIndices: groups ? groups[3] : [Math.min(6, finalQuiz.length - 1), 0, 1, 2].slice(0, Math.min(4, finalQuiz.length)),
         isFinal: true,
-        lore: `Al-'Allamah Syaikhul Imtihan hadir menguji seluruh penguasaan naskah "${title}"! Selesaikan untuk memperoleh Syahadah Arena Imtihan!`
+        lore: t("Al-'Allamah Syaikhul Imtihan hadir menguji seluruh penguasaan naskah \"{title}\"! Selesaikan untuk memperoleh Syahadah Arena Imtihan!", { title })
       }
     ];
 
     const newSet = {
       id: 'custom-' + Date.now(),
-      title: title || 'Muqarrar Pilihan',
+      title: title || t('Muqarrar Pilihan'),
       titleArabic: 'مُقَرَّرٌ مُخْتَارٌ',
-      maddah: ai?.maddah || 'Muqarrar Unggahan Mandiri',
+      maddah: ai?.maddah || t('Muqarrar Unggahan Mandiri'),
       bossName: `Syaikhul Imtihan: Al-'Allamah ${title.slice(0, 18)}`,
       bossLv: Math.min(50, 20 + Math.floor(text.length / 300)),
       bossRank: 'Rank S (Kibar Ulama)',
@@ -3760,36 +3761,36 @@ export default function BattlePage() {
       bossAvatar: '👳‍♂️',
       stages: customStages,
       prologue: {
-        chapter: 'HIKAYAT MUQARRAR PILIHAN',
-        title: `Ujian Pengetahuan: ${title}`,
+        chapter: t('HIKAYAT MUQARRAR PILIHAN'),
+        title: t('Ujian Pengetahuan: {title}', { title }),
         titleArabic: 'امْتِحَانُ التَّحْصِيلِ وَالْمُطَالَعَةِ',
-        location: 'Ruwaq Muthola\'ah Al-Azhar • Waktu Ujian Mandiri',
+        location: t('Ruwaq Muthola\'ah Al-Azhar • Waktu Ujian Mandiri'),
         epigraph: '«مَن قَيَّدَ الْعِلْمَ بِالْكِتَابَةِ، نَالَ بِهِ شَرَفَ الْإِجَابَةِ»',
-        epigraphMeaning: 'Barangsiapa mengikat ilmu dengan catatan dan muthola\'ah, ia meraih kemuliaan dalam menjawab ujian.',
+        epigraphMeaning: t('Barangsiapa mengikat ilmu dengan catatan dan muthola\'ah, ia meraih kemuliaan dalam menjawab ujian.'),
         dialogues: [
           {
             speaker: 'Narator',
             avatar: '📖',
             role: 'Ruwaq Muthola\'ah',
-            text: `Lembaran naskah "${title}" terbuka di hadapan Thalib. Setiap baris muthola'ah dan muqarrar berubah menjadi medan ujian akademis!`
+            text: t("Lembaran naskah \"{title}\" terbuka di hadapan Thalib. Setiap baris muthola'ah dan muqarrar berubah menjadi medan ujian akademis!", { title })
           },
           {
             speaker: 'Thalib Azhar',
             avatar: '🎓',
-            role: 'Pena di Tangan',
-            text: 'Catatan ini telah kupelajari berulang kali. Kini saatnya membuktikan bahwa muthola\'ah membuahkan pemahaman yang kokoh!'
+            role: t('Pena di Tangan'),
+            text: t('Catatan ini telah kupelajari berulang kali. Kini saatnya membuktikan bahwa muthola\'ah membuahkan pemahaman yang kokoh!')
           },
           {
             speaker: `Syaikhul Imtihan`,
             avatar: '👳‍♂️',
-            role: 'Al-\'Allamah Penguji',
-            text: `«أَهْلًا بِكَ يَا طَالِبَ الْعِلْمِ!» Naskah "${title}" telah kau pelajari. Tunjukkan kedalaman hujjah dan pemahamanmu di hadapan para Masyayikh Al-Azhar!`
+            role: t('Al-\'Allamah Penguji'),
+            text: t('«أَهْلًا بِكَ يَا طَالِبَ الْعِلْمِ!» Naskah "{title}" telah kau pelajari. Tunjukkan kedalaman hujjah dan pemahamanmu di hadapan para Masyayikh Al-Azhar!', { title })
           },
           {
             speaker: 'Thalib Azhar',
             avatar: '🎓',
-            role: 'Menatap Yakin',
-            text: 'Bismillah! Dengan bekal belajar dan pertolongan Allah, hamba siap menghadapi imtihan ini!'
+            role: t('Menatap Yakin'),
+            text: t('Bismillah! Dengan bekal belajar dan pertolongan Allah, hamba siap menghadapi imtihan ini!')
           }
         ]
       },
@@ -3880,7 +3881,7 @@ export default function BattlePage() {
     const guardianTitle = currentStage?.guardianName || activeSet.bossName;
     const questionCount = currentStage?.quizIndices?.length || activeSet?.quiz?.length || 1;
     const { requiredCorrect } = getBattleRules(currentStage, questionCount);
-    setDialogText(`📜 ${guardianTitle} siap mengujimu di ${currentStage?.location || 'Ruwaq Al-Azhar'}. Jawab benar minimal ${requiredCorrect} dari ${questionCount} soal untuk lulus. Bismillah!`);
+    setDialogText(t('📜 {name} siap mengujimu di {place}. Jawab benar minimal {min} dari {n} soal untuk lulus. Bismillah!', { name: guardianTitle, place: currentStage?.location || 'Ruwaq Al-Azhar', min: requiredCorrect, n: questionCount }));
     sfx.playCrit();
   };
 
@@ -3916,24 +3917,24 @@ export default function BattlePage() {
 
       // Nama jawaban & ungkapan adab ilmu. Sengaja bukan ayat Al-Qur'an: penguji di game ini adalah guru (ulama),
       // dan thalib menjawab ujiannya — bukan melawan.
-      let moveName = "JAWABAN QATH'IYYAH";
+      let moveName = t("JAWABAN QATH'IYYAH");
       let moveArabic = "جَوَابٌ سَدِيدٌ";
-      let subtitle = "Jawaban yang tepat dan berdalil!";
+      let subtitle = t("Jawaban yang tepat dan berdalil!");
       let chant = "«الْحُجَّةُ بِالدَّلِيلِ لَا بِالدَّعْوَى»";
-      let chantTranslation = "Hujjah ditegakkan dengan dalil, bukan sekadar klaim.";
+      let chantTranslation = t("Hujjah ditegakkan dengan dalil, bukan sekadar klaim.");
 
       if (isFinisher) {
         moveName = "BURHAN SATHI'";
         moveArabic = "بُرْهَانٌ سَاطِعٌ";
-        subtitle = "Jawaban penentu kelulusan!";
+        subtitle = t("Jawaban penentu kelulusan!");
         chant = "«مَنْ حَفِظَ الْمُتُونَ حَازَ الْفُنُونَ»";
-        chantTranslation = "Siapa yang menguasai matan, menguasai ilmunya.";
+        chantTranslation = t("Siapa yang menguasai matan, menguasai ilmunya.");
       } else if (nextStreak >= 2) {
-        moveName = `BENAR BERUNTUN x${nextStreak}`;
+        moveName = t('BENAR BERUNTUN x{n}', { n: nextStreak });
         moveArabic = `أَجْوِبَةٌ مُتَتَابِعَةٌ`;
-        subtitle = `Jawaban benar berturut-turut (x${nextStreak})!`;
+        subtitle = t('Jawaban benar berturut-turut (x{n})!', { n: nextStreak });
         chant = "«بِالتَّكْرَارِ يَرْسَخُ الْعِلْمُ»";
-        chantTranslation = "Dengan pengulangan, ilmu makin kokoh tertanam.";
+        chantTranslation = t("Dengan pengulangan, ilmu makin kokoh tertanam.");
       }
 
       // Step 1: Thalib menyampaikan jawabannya
@@ -3964,10 +3965,10 @@ export default function BattlePage() {
       setAnimPlayer('attack');
       setDialogText(
         isFinisher
-          ? `✨ Thalib menyampaikan jawaban penentu di hadapan ${guardianName}...`
+          ? t('✨ Thalib menyampaikan jawaban penentu di hadapan {name}...', { name: guardianName })
           : nextStreak >= 2
-          ? `🔥 Benar beruntun x${nextStreak}! Thalib menjawab dengan mantap.`
-          : `📝 Thalib menyampaikan jawabannya kepada ${guardianName}...`
+          ? t('🔥 Benar beruntun x{n}! Thalib menjawab dengan mantap.', { n: nextStreak })
+          : t('📝 Thalib menyampaikan jawabannya kepada {name}...', { name: guardianName })
       );
 
       // Step 2: Penguji menilai jawaban
@@ -3987,11 +3988,11 @@ export default function BattlePage() {
         setDamageReaction({ target: 'boss', ...bossReaction });
 
         if (nextStreak >= 2) {
-          setFloatingText({ text: `🔥 BERUNTUN x${nextStreak}! +${actualDamage} NILAI`, type: 'crit', target: 'boss' });
-          setDialogText(`🔥 Benar beruntun x${nextStreak}! ${guardianName} mengangguk ridha. (+${actualDamage} nilai)`);
+          setFloatingText({ text: t('🔥 BERUNTUN x{n}! +{d} NILAI', { n: nextStreak, d: actualDamage }), type: 'crit', target: 'boss' });
+          setDialogText(t('🔥 Benar beruntun x{n}! {name} mengangguk ridha. (+{d} nilai)', { n: nextStreak, name: guardianName, d: actualDamage }));
         } else {
-          setFloatingText({ text: `+${actualDamage} NILAI`, type: 'heal', target: 'boss' });
-          setDialogText(`✨ Ahsanta! ${guardianName} menerima jawabanmu. (+${actualDamage} nilai)`);
+          setFloatingText({ text: t('+{n} NILAI', { n: actualDamage }), type: 'heal', target: 'boss' });
+          setDialogText(t('✨ Ahsanta! {name} menerima jawabanmu. (+{d} nilai)', { name: guardianName, d: actualDamage }));
         }
 
         // Step 3: Selesai momen penilaian
@@ -4041,11 +4042,11 @@ export default function BattlePage() {
           active: true,
           type: 'boss',
           phase: 'charge',
-          moveName: "TEGURAN SYAIKH",
+          moveName: t("TEGURAN SYAIKH"),
           moveArabic: "تَنْبِيهٌ لَطِيفٌ",
-          subtitle: shieldAbsorbed ? "Ahwah Mazbut menjaga fokusmu!" : "Jawabanmu belum tepat — teliti lagi, nak.",
+          subtitle: shieldAbsorbed ? t("Ahwah Mazbut menjaga fokusmu!") : t("Jawabanmu belum tepat — teliti lagi, nak."),
           chant: "«حُسْنُ السُّؤَالِ نِصْفُ الْعِلْمِ»",
-          chantTranslation: "Pertanyaan yang baik adalah separuh ilmu.",
+          chantTranslation: t("Pertanyaan yang baik adalah separuh ilmu."),
           damage: damageTaken,
           shieldAbsorbed,
           bossName: guardianName,
@@ -4055,7 +4056,7 @@ export default function BattlePage() {
       }
 
       // Step 1: Penguji menegur dengan lembut (0ms)
-      setDialogText(`📖 Jawaban kurang tepat. ${guardianName} memberi teguran...`);
+      setDialogText(t('📖 Jawaban kurang tepat. {name} memberi teguran...', { name: guardianName }));
 
       // Step 2: Fokus thalib berkurang
       scheduleBattle(() => {
@@ -4075,11 +4076,11 @@ export default function BattlePage() {
         setDamageReaction({ target: 'player', ...playerReaction });
 
         if (shieldAbsorbed) {
-          setFloatingText({ text: `☕ -${damageTaken} FOKUS`, type: 'damage', target: 'player' });
-          setDialogText(`☕ Ahwah Mazbut menjaga fokusmu, teguran berkurang separuh. (-${damageTaken} fokus)`);
+          setFloatingText({ text: t('☕ -{n} FOKUS', { n: damageTaken }), type: 'damage', target: 'player' });
+          setDialogText(t('☕ Ahwah Mazbut menjaga fokusmu, teguran berkurang separuh. (-{n} fokus)', { n: damageTaken }));
         } else {
-          setFloatingText({ text: `-${damageTaken} FOKUS`, type: 'damage', target: 'player' });
-          setDialogText(`📖 Kurang tepat. ${guardianName} menegur dengan lembut — teliti lagi, nak. (-${damageTaken} fokus)`);
+          setFloatingText({ text: t('-{n} FOKUS', { n: damageTaken }), type: 'damage', target: 'player' });
+          setDialogText(t('📖 Kurang tepat. {name} menegur dengan lembut — teliti lagi, nak. (-{n} fokus)', { name: guardianName, n: damageTaken }));
         }
 
         const wrongEntry = {
@@ -4088,7 +4089,7 @@ export default function BattlePage() {
           chosen: currentQuestion.options[optionIdx],
           correct: currentQuestion.options[currentQuestion.answer],
           exp: currentQuestion.explanation,
-          examTip: currentQuestion.examTip || "Formula lembar ujian (Kurrasah Ijabah): Tuliskan kaidah/nash pokok, jelaskan ta'rif serta 'illat hukumnya, lalu simpulkan fatwa/hukum sesuai qoul mu'tamad.",
+          examTip: currentQuestion.examTip || t("Formula lembar ujian (Kurrasah Ijabah): Tuliskan kaidah/nash pokok, jelaskan ta'rif serta 'illat hukumnya, lalu simpulkan fatwa/hukum sesuai qoul mu'tamad."),
           examTipTranslation: currentQuestion.examTipTranslation || null,
           damage: damageTaken,
           isFatal: nextPlayerHp <= 0,
@@ -4135,11 +4136,11 @@ export default function BattlePage() {
         active: true,
         type: 'boss',
         phase: 'charge',
-        moveName: "TEGURAN SYAIKH",
+        moveName: t("TEGURAN SYAIKH"),
         moveArabic: "تَنْبِيهٌ لَطِيفٌ",
-        subtitle: "Jawabanmu belum tepat — teliti lagi, nak.",
+        subtitle: t("Jawabanmu belum tepat — teliti lagi, nak."),
         chant: "«حُسْنُ السُّؤَالِ نِصْفُ الْعِلْمِ»",
-        chantTranslation: "Pertanyaan yang baik adalah separuh ilmu.",
+        chantTranslation: t("Pertanyaan yang baik adalah separuh ilmu."),
         damage: getBattleRules(activeStage, activeQuiz.length).counterDamage,
         shieldAbsorbed: false,
         bossName: guardianName,
@@ -4149,7 +4150,7 @@ export default function BattlePage() {
       sfx.playDamage();
     }
 
-    setDialogText(`📖 Mengulang momen teguran ${guardianName}...`);
+    setDialogText(t('📖 Mengulang momen teguran {name}...', { name: guardianName }));
 
     scheduleBattle(() => {
       const replayReaction = getStudentCorrection(false);
@@ -4172,7 +4173,7 @@ export default function BattlePage() {
         setAnimPlayer('idle');
         setDamageReaction(null);
         setIsActionBusy(false);
-        setDialogText(`📖 Silakan pelajari kunci jawaban dan pembahasannya di bawah.`);
+        setDialogText(t('📖 Silakan pelajari kunci jawaban dan pembahasannya di bawah.'));
       }, Math.round(900 * speedFactor));
     }, Math.round(520 * speedFactor));
   };
@@ -4199,7 +4200,7 @@ export default function BattlePage() {
     setSelectedAnswer(null);
     setIsActionBusy(false);
     setBattleMenu('main');
-    setDialogText(`Soal ${nextQ + 1} dari ${activeQuiz.length}: Apa yang akan kamu lakukan, Thalib?`);
+    setDialogText(t('Soal {i} dari {n}: Apa yang akan kamu lakukan, Thalib?', { i: nextQ + 1, n: activeQuiz.length }));
     sfx.playBip(480);
   };
 
@@ -4210,7 +4211,7 @@ export default function BattlePage() {
     // Khulashah membuang 2 opsi salah; soal benar/salah hanya punya satu opsi salah, jadi item tidak dipakai.
     if (itemKey === 'summary' && activeQuiz[currentQ]?.type === 'tf') {
       sfx.playBip(300);
-      setDialogText('📜 Khulashah Ringkas tidak bisa dipakai di soal benar/salah. Coba Qamus untuk petunjuk.');
+      setDialogText(t('📜 Khulashah Ringkas tidak bisa dipakai di soal benar/salah. Coba Qamus untuk petunjuk.'));
       setBattleMenu('main'); // di HP kotak dialog hanya tampil di menu utama
       return;
     }
@@ -4222,8 +4223,8 @@ export default function BattlePage() {
       const newHp = Math.min(100, playerHp + 35);
       setPlayerHp(newHp);
       setBag(b => ({ ...b, tea: b.tea - 1 }));
-      setFloatingText({ text: `+35 FOKUS`, type: 'heal', target: 'player' });
-      setDialogText(`🍵 Minum Syay bil Na'na' hangat. Fokus Thalib pulih +35! (Fokus: ${newHp}/100)`);
+      setFloatingText({ text: t('+35 FOKUS'), type: 'heal', target: 'player' });
+      setDialogText(t("🍵 Minum Syay bil Na'na' hangat. Fokus Thalib pulih +35! (Fokus: {n}/100)", { n: newHp }));
       setBattleMenu('main');
       scheduleBattle(() => setFloatingText(null), 1400);
 
@@ -4231,8 +4232,8 @@ export default function BattlePage() {
       sfx.playHeal();
       setDefenseShield(true);
       setBag(b => ({ ...b, ahwah: b.ahwah - 1 }));
-      setFloatingText({ text: `HATI TENANG (-50%)`, type: 'heal', target: 'player' });
-      setDialogText(`☕ Menyeruput Ahwah Mazbut. Hati jadi tenang — teguran berikutnya berkurang 50%.`);
+      setFloatingText({ text: t('HATI TENANG (-50%)'), type: 'heal', target: 'player' });
+      setDialogText(t('☕ Menyeruput Ahwah Mazbut. Hati jadi tenang — teguran berikutnya berkurang 50%.'));
       setBattleMenu('main');
       scheduleBattle(() => setFloatingText(null), 1500);
 
@@ -4246,16 +4247,16 @@ export default function BattlePage() {
       const shuffled = wrongIdxs.sort(() => 0.5 - Math.random()).slice(0, 2);
       setDisabledOptions(shuffled);
       setBag(b => ({ ...b, summary: b.summary - 1 }));
-      setDialogText(`📜 Membuka Khulashah Ringkas! 2 opsi salah telah dieliminasi!`);
+      setDialogText(t('📜 Membuka Khulashah Ringkas! 2 opsi salah telah dieliminasi!'));
       setBattleMenu('fight');
 
     } else if (itemKey === 'qamus') {
       sfx.playBip(520);
       const curr = activeQuiz[currentQ];
-      const hint = curr?.hint || 'Perhatikan ta\'rif dan kaidah di ruang muthola\'ah tadi!';
+      const hint = curr?.hint || t('Perhatikan ta\'rif dan kaidah di ruang muthola\'ah tadi!');
       setActiveHint(hint);
       setBag(b => ({ ...b, qamus: b.qamus - 1 }));
-      setDialogText(`📖 Menelaah Qamus: "${hint}"`);
+      setDialogText(t('📖 Menelaah Qamus: "{hint}"', { hint }));
       setBattleMenu('fight');
 
     } else if (itemKey === 'kurrasah') {
@@ -4267,8 +4268,8 @@ export default function BattlePage() {
       sfx.playCrit();
       setBag(b => ({ ...b, kurrasah: b.kurrasah - 1 }));
       setBossHp(nextBossHp);
-      setFloatingText({ text: `RUKHSHAH! +${damagePerCorrect} NILAI`, type: 'heal', target: 'boss' });
-      setDialogText(`📚 Membuka Kurrasah Ad-Duf'ah! Penguji memberi rukhshah — soal ini dihitung lulus (+${damagePerCorrect} nilai).`);
+      setFloatingText({ text: t('RUKHSHAH! +{n} NILAI', { n: damagePerCorrect }), type: 'heal', target: 'boss' });
+      setDialogText(t("📚 Membuka Kurrasah Ad-Duf'ah! Penguji memberi rukhshah — soal ini dihitung lulus (+{n} nilai).", { n: damagePerCorrect }));
       setBattleMenu('main');
       scheduleBattle(() => {
         setFloatingText(null);
@@ -4292,7 +4293,7 @@ export default function BattlePage() {
       setAiChatLog([
         {
           role: 'syaikh',
-          text: `Assalamu'alaikum ya bunayya! Saya Syaikh AI Talqeeh. Di halaqah ini, apa yang musykil (membingungkan) bagimu dari muqarrar "${activeSet.title}" pada soal nomor ${currentQ + 1} ini?`
+          text: t("Assalamu'alaikum ya bunayya! Saya Syaikh AI Talqeeh. Di halaqah ini, apa yang musykil (membingungkan) bagimu dari muqarrar \"{title}\" pada soal nomor {n} ini?", { title: activeSet.title, n: currentQ + 1 })
         }
       ]);
     }
@@ -4317,18 +4318,18 @@ export default function BattlePage() {
     const userMsg = prompts[type];
     if (!userMsg) return;
 
-    const guidance = currentQuestion.hint || "Kembalilah ke ta'rif dan kaidah yang sudah dibahas di Ruang Muthola'ah, lalu uji tiap opsi dengan kaidah itu.";
+    const guidance = currentQuestion.hint || t("Kembalilah ke ta'rif dan kaidah yang sudah dibahas di Ruang Muthola'ah, lalu uji tiap opsi dengan kaidah itu.");
     const fallbackReply = () => {
       if (type === 'exam') {
-        return currentQuestion.examTip || "Formula kurrasah ijabah tahriri: 1) Tuliskan kaidah/nash pokok yang menjadi poros masalah, 2) Uraikan ta'rif serta 'illat hukumnya, 3) Buat kesimpulan hukum sesuai qoul mu'tamad.";
+        return currentQuestion.examTip || t("Formula kurrasah ijabah tahriri: 1) Tuliskan kaidah/nash pokok yang menjadi poros masalah, 2) Uraikan ta'rif serta 'illat hukumnya, 3) Buat kesimpulan hukum sesuai qoul mu'tamad.");
       }
       if (answered && (type === 'explanation' || type === 'diff' || type === 'custom')) {
-        return `Kunci jawabannya: «${currentQuestion.options[currentQuestion.answer]}». ${currentQuestion.explanation || ''}`;
+        return t('Kunci jawabannya: «{ans}». {exp}', { ans: currentQuestion.options[currentQuestion.answer], exp: currentQuestion.explanation || '' });
       }
       if (type === 'diff') {
-        return `Bandingkan tiap opsi dengan syarat kaidahnya satu per satu; opsi pengecoh biasanya hanya memenuhi sebagian syarat. Isyarahnya: ${guidance}`;
+        return t('Bandingkan tiap opsi dengan syarat kaidahnya satu per satu; opsi pengecoh biasanya hanya memenuhi sebagian syarat. Isyarahnya: {g}', { g: guidance });
       }
-      return `I'lam rahimakallah ya bunayya: ${guidance} Tafakkur dahulu sebelum memilih.`;
+      return t("I'lam rahimakallah ya bunayya: {g} Tafakkur dahulu sebelum memilih.", { g: guidance });
     };
 
     // Riwayat percakapan AI sebelumnya (tanpa salam pembuka & jawaban otomatis) supaya pertanyaan lanjutan nyambung.
@@ -4343,7 +4344,7 @@ export default function BattlePage() {
       setAiChatLog(prev => [...prev, {
         role: 'syaikh',
         text: fallbackReply(),
-        note: 'Jawaban otomatis dari pembahasan soal. Tanya jawab dengan Syaikh AI tersedia untuk member paket Library.',
+        note: t('Jawaban otomatis dari pembahasan soal. Tanya jawab dengan Syaikh AI tersedia untuk member paket Library.'),
       }]);
       return;
     }
@@ -4365,7 +4366,7 @@ export default function BattlePage() {
     setAiBusy(false);
     setAiChatLog(prev => [...prev, res.ok && res.data?.reply
       ? { role: 'syaikh', text: res.data.reply, ai: true }
-      : { role: 'syaikh', text: fallbackReply(), note: `${res.error || 'Syaikh AI sedang tidak bisa dihubungi.'} Ini jawaban otomatis dari pembahasan soal.` }]);
+      : { role: 'syaikh', text: fallbackReply(), note: `${res.error || t('Syaikh AI sedang tidak bisa dihubungi.')} ${t('Ini jawaban otomatis dari pembahasan soal.')}` }]);
   };
 
   /* ── Menang & Kalah ── */
@@ -4414,9 +4415,9 @@ export default function BattlePage() {
       {/* Pop up tengah selama materi pribadi dibaca & soalnya disusun AI (upload, paste, impor) */}
       {(uploadBusy || pasteBusy) && (
         <ReadingOverlay
-          title={pasteBusy ? 'Catatan Muqarrar Mandiri' : readingTitle}
-          note={uploadNote && !/menyusun soal/i.test(uploadNote) ? uploadNote : ''}
-          step={pasteBusy || /menyusun soal/i.test(uploadNote) ? 2 : 1}
+          title={pasteBusy ? t('Catatan Muqarrar Mandiri') : readingTitle}
+          note={uploadNote && !/menyusun soal|writing imtihan/i.test(uploadNote) ? uploadNote : ''}
+          step={pasteBusy || /menyusun soal|writing imtihan/i.test(uploadNote) ? 2 : 1}
         />
       )}
 
@@ -4428,7 +4429,7 @@ export default function BattlePage() {
             <button
               onClick={() => {
                 if (phase === 'battle') {
-                  if (confirm('Yakin ingin keluar dari Arena Imtihan? Progres ujian saat ini akan di-reset.')) {
+                  if (confirm(t('Yakin ingin keluar dari Arena Imtihan? Progres ujian saat ini akan di-reset.'))) {
                     setPhase('map');
                   }
                 } else if (phase === 'story') {
@@ -4445,14 +4446,14 @@ export default function BattlePage() {
                 }
               }}
               className="shrink-0 p-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-white/70 hover:text-white transition"
-              title="Kembali"
+              title={t('Kembali')}
             >
               <Icon name="chevronLeft" className="w-5 h-5" />
             </button>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="font-mono text-[10px] sm:text-xs whitespace-nowrap px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 uppercase tracking-wider font-semibold">
-                  {phase === 'select' ? 'PILIH MUQARRAR' : phase === 'map' ? 'PETA LEVEL' : phase === 'study' ? 'RUANG MUTHOLA\'AH' : phase === 'story' ? 'PROLOG KISAH' : 'ARENA IMTIHAN'}
+                  {phase === 'select' ? t('PILIH MUQARRAR') : phase === 'map' ? t('PETA LEVEL') : phase === 'study' ? t('RUANG MUTHOLA\'AH') : phase === 'story' ? t('PROLOG KISAH') : 'ARENA IMTIHAN'}
                 </span>
                 <span className="text-white/40 text-xs hidden sm:inline">•</span>
                 <span className="text-white/80 text-xs font-medium hidden sm:inline">{activeSet.maddah}</span>
@@ -4472,10 +4473,10 @@ export default function BattlePage() {
                   ? 'border-amber-500/60 bg-amber-500/25 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.35)]'
                   : 'border-white/10 bg-white/5 hover:bg-white/10 text-white/80 hover:text-white'
               }`}
-              title={isFullscreen ? 'Keluar Fullscreen (Esc / F)' : 'Masuk Layar Penuh (F)'}
+              title={isFullscreen ? t('Keluar Fullscreen (Esc / F)') : t('Masuk Layar Penuh (F)')}
             >
               <Icon name={isFullscreen ? 'minimize' : 'maximize'} className="w-4 h-4 text-amber-400" />
-              <span className="hidden sm:inline font-mono font-bold">{isFullscreen ? 'KECILKAN' : 'FULLSCREEN (F)'}</span>
+              <span className="hidden sm:inline font-mono font-bold">{isFullscreen ? t('KECILKAN') : 'FULLSCREEN (F)'}</span>
             </button>
 
             {/* Audio Toggle */}
@@ -4484,7 +4485,7 @@ export default function BattlePage() {
               className={`p-2 rounded-lg border text-xs flex items-center gap-1.5 transition ${
                 audioMuted ? 'border-white/10 bg-white/5 text-white/40' : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
               }`}
-              title={audioMuted ? 'Aktifkan Suara (M)' : 'Bisukan Suara (M)'}
+              title={audioMuted ? t('Aktifkan Suara (M)') : t('Bisukan Suara (M)')}
             >
               <PixelIcon name={audioMuted ? 'mute' : 'note'} className="w-4 h-4" />
               <span className="hidden sm:inline font-mono">{audioMuted ? 'MUTE' : '8-BIT SFX'}</span>
@@ -4495,10 +4496,10 @@ export default function BattlePage() {
               <button
                 onClick={() => setPhase('study')}
                 className="btn border border-emerald-500/30 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-semibold text-xs p-2 sm:px-3.5 rounded-lg transition flex items-center gap-1.5"
-                title="Buka Ruang Muthola'ah"
+                title={t("Buka Ruang Muthola'ah")}
               >
                 <PixelIcon name="book" className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Ruang Muthola'ah</span>
+                <span className="hidden sm:inline">{t("Ruang Muthola'ah")}</span>
               </button>
             )}
             {phase === 'study' && (
@@ -4507,7 +4508,7 @@ export default function BattlePage() {
                 className={`${PX_BTN} ${PX_AMBER} text-xs px-3.5 py-2`}
               >
                 <span><PixelIcon name="map" className="w-[1.15em] h-[1.15em]" /></span>
-                <span><span className="hidden sm:inline">Peta Level </span>➔</span>
+                <span><span className="hidden sm:inline">{t('Peta Level')} </span>➔</span>
               </button>
             )}
             {phase === 'story' && (
@@ -4516,7 +4517,7 @@ export default function BattlePage() {
                 className={`${PX_BTN} ${PX_GREEN} text-xs px-3.5 py-2`}
               >
                 <PixelIcon name="quill" className="w-4 h-4" />
-                <span>Mulai<span className="hidden sm:inline"> Duel</span></span>
+                <span>{t('Mulai')}<span className="hidden sm:inline"> {t('Duel')}</span></span>
               </button>
             )}
           </div>
@@ -4537,9 +4538,9 @@ export default function BattlePage() {
                 <div>
                   <div className="flex items-center gap-2 mb-0.5">
                     <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 uppercase tracking-wider">
-                      MATERI MUQARRAR SIAP DITANDINGKAN
+                      {t('MATERI MUQARRAR SIAP DITANDINGKAN')}
                     </span>
-                    <span className="text-xs text-emerald-400 font-mono">4 Level Terbuka</span>
+                    <span className="text-xs text-emerald-400 font-mono">{t("4 Level Terbuka")}</span>
                   </div>
                   <h4 className="text-sm sm:text-base font-bold text-white leading-tight">
                     {importToast}
@@ -4571,10 +4572,10 @@ export default function BattlePage() {
           const streakRec = userProgress?.streakRecord || 0;
           const hasMutholaah = !!userProgress?.studyCompleted;
           const quests = [
-            { icon: 'gate', title: 'Lulus 3 Muqarrar', desc: 'Lulus ujian akhir ketiga muqarrar resmi (Balaghah, Nahwu, dan Ushul Fiqh).', done: bossesWon >= 3, status: `${bossesWon}/3 TUNTAS`, exp: 150, reward: 'Gelar Mutafawwiq', tone: 'emerald' },
-            { icon: 'star', title: 'Predikat Mumtaz Syaraf', desc: 'Lulus ujian dengan sisa fokus ≥ 80% untuk predikat kehormatan tertinggi.', done: hasMumtaz, status: 'TARGET: HP ≥ 80%', exp: 100, reward: 'Wisam Mumtaz', tone: 'amber' },
-            { icon: 'fire', title: 'Hujjah Mutawatirah x4', desc: 'Jawab 4 soal benar berturut-turut tanpa salah.', done: streakRec >= 4, status: `REKOR: x${streakRec}/4`, exp: 75, reward: 'Fashih Lisan', tone: 'rose' },
-            { icon: 'book', title: "Muthola'ah Terverifikasi", desc: "Khatamkan telaah ringkasan materi & kartu hafalan di Ruang Muthola'ah (Fase 1).", done: hasMutholaah, status: '0/1 KHATAM', exp: 50, reward: 'Perisai Ijtihad', tone: 'blue' },
+            { icon: 'gate', title: t('Lulus 3 Muqarrar'), desc: t('Lulus ujian akhir ketiga muqarrar resmi (Balaghah, Nahwu, dan Ushul Fiqh).'), done: bossesWon >= 3, status: t('{n}/3 TUNTAS', { n: bossesWon }), exp: 150, reward: t('Gelar Mutafawwiq'), tone: 'emerald' },
+            { icon: 'star', title: t('Predikat Mumtaz Syaraf'), desc: t('Lulus ujian dengan sisa fokus ≥ 80% untuk predikat kehormatan tertinggi.'), done: hasMumtaz, status: t('TARGET: HP ≥ 80%'), exp: 100, reward: 'Wisam Mumtaz', tone: 'amber' },
+            { icon: 'fire', title: 'Hujjah Mutawatirah x4', desc: t('Jawab 4 soal benar berturut-turut tanpa salah.'), done: streakRec >= 4, status: t('REKOR: x{n}/4', { n: streakRec }), exp: 75, reward: 'Fashih Lisan', tone: 'rose' },
+            { icon: 'book', title: t("Muthola'ah Terverifikasi"), desc: t("Khatamkan telaah ringkasan materi & kartu hafalan di Ruang Muthola'ah (Fase 1)."), done: hasMutholaah, status: t('0/1 KHATAM'), exp: 50, reward: t('Perisai Ijtihad'), tone: 'blue' },
           ];
           const questTone = {
             emerald: 'bg-emerald-950/40 border-emerald-400/50 text-emerald-300',
@@ -4593,7 +4594,7 @@ export default function BattlePage() {
             setPhase('map');
             sfx.playBip(520);
           };
-          const panelTitle = { profile: 'PROFIL THALIB', quests: 'PAPAN MISI', paste: 'PASTE CATATAN' }[menuPanel];
+          const panelTitle = { profile: t('PROFIL THALIB'), quests: t('PAPAN MISI'), paste: t('PASTE CATATAN') }[menuPanel];
           const panelIcon = { profile: 'scroll', quests: 'target', paste: 'quill' }[menuPanel];
 
           return (
@@ -4610,15 +4611,15 @@ export default function BattlePage() {
                   <button
                     onClick={() => navigate(session ? '/dashboard' : '/')}
                     className={`${PX_BTN} ${PX_STONE} w-9 h-9 shrink-0`}
-                    title="Keluar dari game"
-                    aria-label="Keluar dari game"
+                    title={t('Keluar dari game')}
+                    aria-label={t('Keluar dari game')}
                   >
                     <Icon name="chevronLeft" className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => setMenuPanel('profile')}
                     className={`${GAME_BOX} min-w-0 flex items-center gap-2 pl-1 pr-2.5 py-1 hover:border-[#5c4a2f] transition text-left`}
-                    title="Lihat profil & koleksi wisam"
+                    title={t('Lihat profil & koleksi wisam')}
                   >
                     <span className="relative w-8 h-8 shrink-0 bg-black/60 border border-amber-400/50 flex items-center justify-center text-lg">
                       <EmojiIcon text={rank.badge} className="w-5 h-5" />
@@ -4639,18 +4640,18 @@ export default function BattlePage() {
                   <button
                     onClick={() => setMenuPanel('quests')}
                     className={`${PX_BTN} ${PX_WOOD} relative h-9 px-2.5 text-xs`}
-                    title="Papan target & misi"
+                    title={t('Papan target & misi')}
                   >
                     <span><PixelIcon name="target" className="w-[1.15em] h-[1.15em]" /></span>
-                    <span className="hidden sm:inline">Misi</span>
+                    <span className="hidden sm:inline">{t("Misi")}</span>
                     <span className="text-[10px] text-amber-300">{questsDone}/4</span>
                   </button>
                   {canNativeFs && (
                     <button
                       onClick={toggleFullscreen}
                       className={`${PX_BTN} ${isFullscreen ? PX_AMBER : PX_STONE} w-9 h-9`}
-                      title={isFullscreen ? 'Keluar Layar Penuh (F)' : 'Layar Penuh (F)'}
-                      aria-label="Layar penuh"
+                      title={isFullscreen ? t('Keluar Layar Penuh (F)') : t('Layar Penuh (F)')}
+                      aria-label={t('Layar penuh')}
                     >
                       <Icon name={isFullscreen ? 'minimize' : 'maximize'} className="w-4 h-4" />
                     </button>
@@ -4658,8 +4659,8 @@ export default function BattlePage() {
                   <button
                     onClick={toggleAudio}
                     className={`${PX_BTN} ${audioMuted ? PX_STONE : PX_GREEN} w-9 h-9`}
-                    title={audioMuted ? 'Aktifkan Suara' : 'Bisukan Suara'}
-                    aria-label="Suara"
+                    title={audioMuted ? t('Aktifkan Suara') : t('Bisukan Suara')}
+                    aria-label={t('Suara')}
                   >
                     <PixelIcon name={audioMuted ? 'mute' : 'note'} className="w-4 h-4" />
                   </button>
@@ -4672,9 +4673,9 @@ export default function BattlePage() {
                   <PixelIcon name="quill" className="w-[1.15em] h-[1.15em]" /> Arena Imtihan • Muqarrar Al-Azhar
                 </div>
                 <h2 className="mt-2 text-xl sm:text-3xl font-mono font-black text-white drop-shadow-[2px_2px_0_#000] leading-tight">
-                  PILIH MUQARRAR
+                  {t('PILIH MUQARRAR')}
                 </h2>
-                <p className="hidden sm:block text-xs text-stone-300 font-mono mt-1">Pilih dunia muqarrar, jelajahi petanya, dan raih syahadah di hadapan Majelis Ulama.</p>
+                <p className="hidden sm:block text-xs text-stone-300 font-mono mt-1">{t("Pilih dunia muqarrar, jelajahi petanya, dan raih syahadah di hadapan Majelis Ulama.")}</p>
               </div>
 
               {/* Slot dunia: 3 muqarrar preset. Di HP digeser ke samping. */}
@@ -4704,7 +4705,7 @@ export default function BattlePage() {
                             familiarClassName="-left-[52%] -top-[4%] w-[82%] aspect-square"
                           />
                           <span className="absolute top-2 left-2 font-mono text-[10px] font-black px-2 py-0.5 bg-black/80 border-2 border-amber-400/60 text-amber-300">
-                            DUNIA {i + 1}
+                            {t('DUNIA {n}', { n: i + 1 })}
                           </span>
                           <span className="absolute top-2 right-2 font-mono text-[10px] font-bold px-2 py-0.5 bg-[#2b2413] border-2 border-amber-400 text-amber-300">
                             {preset.bossRankCode || preset.bossRank || `Rank ${preset.bossLv}`}
@@ -4724,11 +4725,11 @@ export default function BattlePage() {
                             ))}
                           </div>
                           <div className="mt-1 flex items-center justify-between text-[10px] font-mono">
-                            <span className="text-amber-300/90">{isAllCleared ? <span className="inline-flex items-center gap-1"><PixelIcon name="trophy" className="w-3.5 h-3.5" />KHATAM</span> : `Tahap ${stageProg.highestUnlocked}/${totalStages}`}</span>
+                            <span className="text-amber-300/90">{isAllCleared ? <span className="inline-flex items-center gap-1"><PixelIcon name="trophy" className="w-3.5 h-3.5" />KHATAM</span> : t('Tahap {i}/{n}', { i: stageProg.highestUnlocked, n: totalStages })}</span>
                             <span className="text-amber-400"><PixelIcon name="star" className="w-[1.15em] h-[1.15em]" /> {totalStars}/{totalStages * 3}</span>
                           </div>
                           <span className={`${PX_BTN} ${PX_GREEN} mt-2 py-2 text-xs`}>
-                            {stageProg.highestUnlocked > 1 || totalStars > 0 ? 'LANJUTKAN ▸' : 'MULAI PETUALANGAN ▸'}
+                            {stageProg.highestUnlocked > 1 || totalStars > 0 ? t('LANJUTKAN ▸') : t('MULAI PETUALANGAN ▸')}
                           </span>
                         </div>
                       </button>
@@ -4744,8 +4745,8 @@ export default function BattlePage() {
                     <div className="hidden sm:flex w-11 h-11 shrink-0 border border-amber-400/50 bg-amber-500/15 items-center justify-center overflow-hidden"><img src="/assets/npc-musaid-voxel.png" alt="" className="w-full h-full object-contain" /></div>
                     <p className="text-[11px] sm:text-sm text-white/85 leading-snug">
                       <span className="font-bold text-amber-300">Syaikh: </span>
-                      Punya muqarrar sendiri? Unggah atau tempel catatanmu, akan kuubah jadi ruang ujian{isLibraryMember ? ' lengkap dengan cerita AI.' : '.'}
-                      {!isLibraryMember && <span className="text-amber-200/80"> (khusus member Library)</span>}
+                      {isLibraryMember ? t('Punya muqarrar sendiri? Unggah atau tempel catatanmu, akan kuubah jadi ruang ujian lengkap dengan cerita AI.') : t('Punya muqarrar sendiri? Unggah atau tempel catatanmu, akan kuubah jadi ruang ujian.')}
+                      {!isLibraryMember && <span className="text-amber-200/80"> {t('(khusus member Library)')}</span>}
                     </p>
                   </div>
                   <div className="grid grid-cols-2 sm:flex gap-2 shrink-0">
@@ -4753,17 +4754,17 @@ export default function BattlePage() {
                       onClick={() => { if (requireLibraryMember()) fileInputRef.current?.click(); }}
                       disabled={uploadBusy}
                       className={`${PX_BTN} ${PX_GREEN} px-3 py-2 text-xs`}
-                      title={isLibraryMember ? 'Upload PDF, Word, atau teks muqarrarmu' : 'Khusus member paket Library — masuk atau gabung dulu'}
+                      title={isLibraryMember ? t('Upload PDF, Word, atau teks muqarrarmu') : t('Khusus member paket Library — masuk atau gabung dulu')}
                     >
                       <PixelIcon name={isLibraryMember ? 'chest' : 'crown'} className="w-3.5 h-3.5" />
-                      <span>{uploadBusy ? 'Membaca...' : 'Upload Muqarrar'}</span>
+                      <span>{uploadBusy ? t('Membaca...') : 'Upload Muqarrar'}</span>
                     </button>
                     <button
                       onClick={() => setMenuPanel('paste')}
                       className={`${PX_BTN} ${PX_WOOD} px-3 py-2 text-xs`}
                     >
                       <span><PixelIcon name="quill" className="w-[1.15em] h-[1.15em]" /></span>
-                      <span>Paste Catatan</span>
+                      <span>{t("Paste Catatan")}</span>
                     </button>
                   </div>
                   <input
@@ -4775,7 +4776,7 @@ export default function BattlePage() {
                   />
                 </div>
                 {uploadBusy && (
-                  <p className="text-[11px] font-mono text-amber-300 mt-2 animate-pulse">{uploadNote || 'Sedang membaca dan mengekstrak materi muqarrar... mohon tunggu sebentar.'}</p>
+                  <p className="text-[11px] font-mono text-amber-300 mt-2 animate-pulse">{uploadNote || t('Sedang membaca dan mengekstrak materi muqarrar... mohon tunggu sebentar.')}</p>
                 )}
                 {uploadError && (
                   <p className="text-[11px] font-mono text-rose-400 mt-2">{uploadError}</p>
@@ -4797,7 +4798,7 @@ export default function BattlePage() {
                       <button
                         onClick={() => setMenuPanel(null)}
                         className={`${PX_BTN} ${PX_STONE} w-8 h-8`}
-                        aria-label="Tutup panel"
+                        aria-label={t('Tutup panel')}
                       >
                         <PixelIcon name="cross" className="w-4 h-4" />
                       </button>
@@ -4819,24 +4820,24 @@ export default function BattlePage() {
                               <h3 className="text-base sm:text-lg font-bold text-white truncate">{profile?.name || 'Thalib Azhar'}</h3>
                               <div className="text-xs font-serif text-amber-200/80">{rank.title}</div>
                               <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[11px] text-white/60 mt-1 font-mono">
-                                <span><PixelIcon name="fire" className="w-[1.15em] h-[1.15em]" /> Rekor Hujjah: <strong className="text-amber-300">x{streakRec}</strong></span>
-                                <span><PixelIcon name="trophy" className="w-[1.15em] h-[1.15em]" /> Ujian Akhir Lulus: <strong className="text-emerald-300">{bossesWon}/3</strong></span>
+                                <span><PixelIcon name="fire" className="w-[1.15em] h-[1.15em]" /> {t('Rekor Hujjah:')} <strong className="text-amber-300">x{streakRec}</strong></span>
+                                <span><PixelIcon name="trophy" className="w-[1.15em] h-[1.15em]" /> {t('Ujian Akhir Lulus:')} <strong className="text-emerald-300">{bossesWon}/3</strong></span>
                               </div>
                             </div>
                           </div>
                           <div className="space-y-1.5">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between text-[11px] font-mono gap-0.5">
                               <span className="text-amber-300 font-semibold">
-                                <PixelIcon name="target" className="w-[1.15em] h-[1.15em]" /> {rank.nextExp ? `Butuh ${Math.max(0, rank.nextExp - exp)} EXP lagi menuju ${rank.nextTitle}` : "Maqam Puncak: 'Alim Kabir / Faqih Azhari (Mumtaz)"}
+                                <PixelIcon name="target" className="w-[1.15em] h-[1.15em]" /> {rank.nextExp ? t('Butuh {n} EXP lagi menuju {next}', { n: Math.max(0, rank.nextExp - exp), next: rank.nextTitle }) : t("Maqam Puncak: 'Alim Kabir / Faqih Azhari (Mumtaz)")}
                               </span>
-                              <span className="text-white/60">{exp} {rank.nextExp ? `/ ${rank.nextExp} EXP (${rankPct}%)` : 'EXP (Maksimal)'}</span>
+                              <span className="text-white/60">{exp} {rank.nextExp ? `/ ${rank.nextExp} EXP (${rankPct}%)` : t('EXP (Maksimal)')}</span>
                             </div>
                             <div className="w-full h-2.5 bg-black/80 overflow-hidden border border-amber-400/30 p-[1px]">
                               <div className="h-full bg-gradient-to-r from-amber-500 via-emerald-400 to-emerald-300 transition-all duration-700" style={{ width: `${rankPct}%` }} />
                             </div>
                           </div>
                           <div>
-                            <div className="text-[10px] font-mono uppercase tracking-wider text-amber-400/80 mb-2 font-bold"><PixelIcon name="medal" className="w-[1.15em] h-[1.15em]" /> Koleksi Wisam Muqarrar</div>
+                            <div className="text-[10px] font-mono uppercase tracking-wider text-amber-400/80 mb-2 font-bold"><PixelIcon name="medal" className="w-[1.15em] h-[1.15em]" /> {t('Koleksi Wisam Muqarrar')}</div>
                             <div className="grid grid-cols-3 gap-2">
                               {PRESETS.map((p) => {
                                 const completed = userProgress?.completedBosses?.[p.id];
@@ -4844,11 +4845,11 @@ export default function BattlePage() {
                                   <div
                                     key={p.id}
                                     className={`p-2 border-2 flex flex-col items-center text-center ${completed ? 'border-amber-400/60 bg-gradient-to-b from-amber-500/20 to-black/60' : 'border-white/10 bg-black/40 opacity-50'}`}
-                                    title={completed ? `${p.title} (${completed.taqdir})` : `${p.title} (Belum lulus)`}
+                                    title={completed ? `${p.title} (${completed.taqdir})` : `${p.title} (${t('Belum lulus')})`}
                                   >
                                     <PixelIcon name={completed ? 'medal' : 'lock'} className="w-7 h-7 mb-0.5" />
                                     <span className="text-[10px] font-mono font-bold text-white truncate max-w-full">{p.id.split('-')[0].toUpperCase()}</span>
-                                    <span className="text-[9px] text-amber-300/80 font-mono">{completed ? completed.stars : 'TERKUNCI'}</span>
+                                    <span className="text-[9px] text-amber-300/80 font-mono">{completed ? completed.stars : t('TERKUNCI')}</span>
                                   </div>
                                 );
                               })}
@@ -4859,7 +4860,7 @@ export default function BattlePage() {
 
                       {menuPanel === 'quests' && (
                         <div className="space-y-3">
-                          <p className="text-[11px] text-white/60 font-mono">Tuntaskan seluruh misi imtihan untuk percepatan kenaikan Rank dan gelar kehormatan. Progres: <strong className="text-amber-300">{questsDone}/4 selesai</strong>.</p>
+                          <p className="text-[11px] text-white/60 font-mono">{t('Tuntaskan seluruh misi imtihan untuk percepatan kenaikan Rank dan gelar kehormatan. Progres:')} <strong className="text-amber-300">{t('{n}/4 selesai', { n: questsDone })}</strong>.</p>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             {quests.map((q) => (
                               <div key={q.title} className={`p-3 border-2 flex flex-col justify-between ${q.done ? questTone[q.tone] : 'bg-black/50 border-white/10'}`}>
@@ -4867,7 +4868,7 @@ export default function BattlePage() {
                                   <div className="flex items-center justify-between mb-1.5">
                                     <PixelIcon name={q.icon} className="w-7 h-7" />
                                     <span className={`px-2 py-0.5 font-mono text-[9px] font-bold uppercase ${q.done ? 'bg-black/40 border border-current' : 'bg-white/10 text-white/50'}`}>
-                                      {q.done ? <IconText text="✅ SELESAI" iconClassName="w-3.5 h-3.5" /> : q.status}
+                                      {q.done ? <IconText text={t("✅ SELESAI")} iconClassName="w-3.5 h-3.5" /> : q.status}
                                     </span>
                                   </div>
                                   <h4 className="font-bold text-xs sm:text-sm text-white mb-0.5">{q.title}</h4>
@@ -4886,24 +4887,24 @@ export default function BattlePage() {
                       {menuPanel === 'paste' && (
                         !isLibraryMember ? (
                           <div className="border-2 border-amber-500/25 bg-amber-500/5 p-4 text-center">
-                            <div className="text-sm font-semibold text-amber-200 mb-1"><PixelIcon name="lock" className="w-[1.15em] h-[1.15em]" /> Khusus member paket Library</div>
+                            <div className="text-sm font-semibold text-amber-200 mb-1"><PixelIcon name="lock" className="w-[1.15em] h-[1.15em]" /> {t('Khusus member paket Library')}</div>
                             <p className="text-xs text-white/60 mb-3">
-                              Tiga muqarrar contoh bebas dimainkan siapa saja. Untuk memakai muqarrar atau catatanmu sendiri (beserta cerita yang ditulis AI sesuai materinya), masuk dengan akun member Library ke atas.
+                              {t('Tiga muqarrar contoh bebas dimainkan siapa saja. Untuk memakai muqarrar atau catatanmu sendiri (beserta cerita yang ditulis AI sesuai materinya), masuk dengan akun member Library ke atas.')}
                             </p>
                             <button
                               onClick={requireLibraryMember}
                               className={`${PX_BTN} ${PX_GREEN} mx-auto px-4 py-2 text-xs`}
                             >
-                              {session ? 'Upgrade ke Library' : 'Masuk / Gabung Member'}
+                              {session ? t('Upgrade ke Library') : t('Masuk / Gabung Member')}
                             </button>
                           </div>
                         ) : (
                           <div>
-                            <p className="text-xs text-white/60 mb-2">Paste catatan materi sendiri untuk diubah jadi ruang ujian, lengkap dengan cerita AI sesuai materinya.</p>
+                            <p className="text-xs text-white/60 mb-2">{t("Paste catatan materi sendiri untuk diubah jadi ruang ujian, lengkap dengan cerita AI sesuai materinya.")}</p>
                             <textarea
                               value={customText}
                               onChange={(e) => setCustomText(e.target.value)}
-                              placeholder="Paste teks muqarrar di sini (minimal 1-2 paragraf)..."
+                              placeholder={t('Paste teks muqarrar di sini (minimal 1-2 paragraf)...')}
                               rows={7}
                               className="w-full bg-[#0a0a0c] border-2 border-white/10 p-3 text-base sm:text-xs text-white placeholder-white/30 focus:outline-none focus:border-emerald-500/50 font-mono"
                             />
@@ -4913,7 +4914,7 @@ export default function BattlePage() {
                                 onClick={processPastedText}
                                 className={`${PX_BTN} ${PX_GREEN} px-4 py-2 text-xs`}
                               >
-                                {pasteBusy ? 'Syaikh menyusun soal…' : "Proses & Buka Ruang Muthola'ah ▸"}
+                                {pasteBusy ? t('Syaikh menyusun soal…') : t("Proses & Buka Ruang Muthola'ah ▸")}
                               </button>
                             </div>
                           </div>
@@ -4959,9 +4960,9 @@ export default function BattlePage() {
             sfx.playStep();
           };
           const weatherOptions = [
-            { id: 'night', icon: 'moon', label: 'Malam Hening', tone: 'bg-[#3a2614] text-amber-300 border-amber-400/60', freq: 520 },
-            { id: 'rain', icon: 'rain', label: 'Hujan Kairo', tone: 'bg-[#122838] text-cyan-300 border-cyan-400/60', freq: 440 },
-            { id: 'aurora', icon: 'sparkle', label: 'Aurora Ruwaq', tone: 'bg-[#1b3a28] text-emerald-300 border-emerald-400/60', freq: 660 },
+            { id: 'night', icon: 'moon', label: t('Malam Hening'), tone: 'bg-[#3a2614] text-amber-300 border-amber-400/60', freq: 520 },
+            { id: 'rain', icon: 'rain', label: t('Hujan Kairo'), tone: 'bg-[#122838] text-cyan-300 border-cyan-400/60', freq: 440 },
+            { id: 'aurora', icon: 'sparkle', label: t('Aurora Ruwaq'), tone: 'bg-[#1b3a28] text-emerald-300 border-emerald-400/60', freq: 660 },
           ];
           const nextWeather = weatherOptions[(weatherOptions.findIndex(w => w.id === weatherMode) + 1) % weatherOptions.length];
           const currentWeather = weatherOptions.find(w => w.id === weatherMode) || weatherOptions[0];
@@ -5140,7 +5141,7 @@ export default function BattlePage() {
                       <button
                         onClick={handleOpenLootChest}
                         className="group relative flex flex-col items-center focus:outline-none transition active:scale-95"
-                        title={chestClaimed ? 'Peti Hikmah sudah dibuka hari ini' : 'Buka Peti Hikmah & Hadiah Harian!'}
+                        title={chestClaimed ? t('Peti Hikmah sudah dibuka hari ini') : t('Buka Peti Hikmah & Hadiah Harian!')}
                       >
                         {/* Floating Chest Banner */}
                         <div className={`mb-1 px-2.5 py-1 border-2 text-[9px] sm:text-[10px] font-mono font-bold shadow-[2px_2px_0_#000] flex items-center gap-1.5 whitespace-nowrap transition-all ${
@@ -5149,7 +5150,7 @@ export default function BattlePage() {
                             : 'bg-[#2b2413] border-amber-400 text-amber-300 animate-bounce'
                         }`}>
                           <PixelIcon name={chestClaimed ? 'chest' : 'gift'} className="w-[1.15em] h-[1.15em]" />
-                          <span className="drop-shadow-[1px_1px_0_#000]">{chestClaimed ? 'Peti Terbuka' : 'Peti Hikmah Azhar!'}</span>
+                          <span className="drop-shadow-[1px_1px_0_#000]">{chestClaimed ? t('Peti Terbuka') : t('Peti Hikmah Azhar!')}</span>
                         </div>
 
                         {/* 3D Minecraft Chest Block */}
@@ -5193,7 +5194,7 @@ export default function BattlePage() {
                         {/* Oak Wood Hanging Sign */}
                         <div className="px-2.5 py-1 bg-[#784d28] text-[#fff7d6] text-[9px] sm:text-[10px] font-mono font-black uppercase tracking-wider shadow-[3px_3px_0_#000] flex items-center gap-1.5 border-2 border-t-[#ba7e44] border-l-[#ba7e44] border-b-[#3d2411] border-r-[#3d2411] animate-bounce">
                           <PixelIcon name="scroll" className="w-4 h-4" />
-                          <span className="drop-shadow-[1px_1px_0_#000]">KAMU DI SINI</span>
+                          <span className="drop-shadow-[1px_1px_0_#000]">{t("KAMU DI SINI")}</span>
                         </div>
                         {/* Wooden Arrow Tip */}
                         <div className="w-3 h-3 bg-[#784d28] border-r-2 border-b-2 border-[#3d2411] rotate-45 -mt-1.5 shadow mb-1" />
@@ -5314,7 +5315,7 @@ export default function BattlePage() {
                                 ? 'bg-[#18181c] border-stone-600 text-white'
                                 : 'bg-[#101012] border-stone-800 text-white/40'
                             }`}>
-                              {isFinal ? <span className="inline-flex items-center gap-1"><PixelIcon name="crown" className="w-3.5 h-3.5" />UJIAN AKHIR</span> : `LEVEL ${stage.levelNumber}`}
+                              {isFinal ? <span className="inline-flex items-center gap-1"><PixelIcon name="crown" className="w-3.5 h-3.5" />{t('UJIAN AKHIR')}</span> : `LEVEL ${stage.levelNumber}`}
                             </div>
                             <div className="text-[9px] font-mono font-bold text-amber-300 drop-shadow-[1px_1px_0_#000] mt-0.5 hidden sm:block truncate max-w-[120px]">
                               {stage.guardianRankCode || `Rank ${stage.guardianRank}`}
@@ -5333,10 +5334,10 @@ export default function BattlePage() {
                       <button
                         onClick={() => setPhase('select')}
                         className={`${PX_BTN} ${PX_WOOD} h-9 px-2.5 text-xs shrink-0`}
-                        title="Ganti Muqarrar / Kembali ke Pilihan Dunia"
+                        title={t('Ganti Muqarrar / Kembali ke Pilihan Dunia')}
                       >
                         <Icon name="chevronLeft" className="w-4 h-4" />
-                        <span className="hidden sm:inline">Ganti Muqarrar</span>
+                        <span className="hidden sm:inline">{t("Ganti Muqarrar")}</span>
                       </button>
                       <div className={`${GAME_BOX} min-w-0 px-2.5 py-1`}>
                         <div className="text-[9px] sm:text-[10px] font-mono font-bold text-emerald-400 truncate"><PixelIcon name="map" className="w-[1.15em] h-[1.15em]" /> {activeSet.maddah}</div>
@@ -5344,7 +5345,7 @@ export default function BattlePage() {
                       </div>
                       <div className={`${GAME_BOX} hidden sm:flex lg:hidden xl:flex flex-col items-center px-2.5 py-1 shrink-0`}>
                         <span className="text-[11px] font-mono font-black text-amber-300"><PixelIcon name="star" className="w-[1.15em] h-[1.15em]" /> {totalStars}/{stages.length * 3}</span>
-                        <span className="text-[9px] font-mono text-emerald-300">TAHAP {highestUnlocked}/{stages.length}</span>
+                        <span className="text-[9px] font-mono text-emerald-300">{t('TAHAP {i}/{n}', { i: highestUnlocked, n: stages.length })}</span>
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0 pointer-events-auto">
@@ -5352,8 +5353,8 @@ export default function BattlePage() {
                       <button
                         onClick={() => { setWeatherMode(nextWeather.id); sfx.playBip(nextWeather.freq); }}
                         className={`${PX_BTN} ${PX_STONE} sm:!hidden w-9 h-9 text-base`}
-                        title={`Cuaca: ${currentWeather.label} (ketuk untuk ganti)`}
-                        aria-label="Ganti cuaca"
+                        title={t('Cuaca: {w} (ketuk untuk ganti)', { w: currentWeather.label })}
+                        aria-label={t('Ganti cuaca')}
                       >
                         <PixelIcon name={currentWeather.icon} className="w-5 h-5" />
                       </button>
@@ -5373,7 +5374,7 @@ export default function BattlePage() {
                       <button
                         onClick={() => setPhase('study')}
                         className={`${PX_BTN} ${PX_GREEN} h-9 px-2.5 text-xs`}
-                        title="Buka Ruang Muthola'ah untuk membaca ringkasan materi & flashcard"
+                        title={t("Buka Ruang Muthola'ah untuk membaca ringkasan materi & flashcard")}
                       >
                         <PixelIcon name="book" className="w-4 h-4" />
                         <span className="hidden md:inline lg:hidden xl:inline">Muthola'ah</span>
@@ -5382,8 +5383,8 @@ export default function BattlePage() {
                         <button
                           onClick={toggleFullscreen}
                           className={`${PX_BTN} ${isFullscreen ? PX_AMBER : PX_STONE} w-9 h-9`}
-                          title={isFullscreen ? 'Keluar Layar Penuh (F)' : 'Layar Penuh (F)'}
-                          aria-label="Layar penuh"
+                          title={isFullscreen ? t('Keluar Layar Penuh (F)') : t('Layar Penuh (F)')}
+                          aria-label={t('Layar penuh')}
                         >
                           <Icon name={isFullscreen ? 'minimize' : 'maximize'} className="w-4 h-4" />
                         </button>
@@ -5391,8 +5392,8 @@ export default function BattlePage() {
                       <button
                         onClick={toggleAudio}
                         className={`${PX_BTN} ${audioMuted ? PX_STONE : PX_GREEN} w-9 h-9`}
-                        title={audioMuted ? 'Aktifkan Suara' : 'Bisukan Suara'}
-                        aria-label="Suara"
+                        title={audioMuted ? t('Aktifkan Suara') : t('Bisukan Suara')}
+                        aria-label={t('Suara')}
                       >
                         <PixelIcon name={audioMuted ? 'mute' : 'note'} className="w-4 h-4" />
                       </button>
@@ -5405,14 +5406,14 @@ export default function BattlePage() {
                   <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 max-w-md w-[92%] bg-[#1a140c] border-2 border-amber-400 p-2.5 shadow-[4px_4px_0_#000] text-amber-200 font-mono text-xs text-center animate-fadeIn">
                     <div className="flex items-center justify-center gap-1.5 font-bold mb-0.5 text-amber-300">
                       <span><PixelIcon name="chest" className="w-[1.15em] h-[1.15em]" /></span>
-                      <span>PETI HIKMAH AL-AZHAR</span>
+                      <span>{t("PETI HIKMAH AL-AZHAR")}</span>
                     </div>
                     <p className="text-[11px] leading-relaxed">{chestToast}</p>
                   </div>
                 )}
 
                 <div className="hidden lg:block absolute bottom-3 left-3 z-30 pointer-events-none text-[10px] font-mono font-bold text-white/80 bg-[#1c1c1f]/90 px-2.5 py-1 border-2 border-t-[#3a3a3e] border-l-[#3a3a3e] border-b-[#0d0d0e] border-r-[#0d0d0e] shadow-[2px_2px_0_#000]">
-                  [ <PixelIcon name="quill" className="w-3.5 h-3.5 inline-block align-[-2px]" /> KLIK SIMPUL LEVEL • SERET UNTUK MENGGESER PETA ]
+                  [ <PixelIcon name="quill" className="w-3.5 h-3.5 inline-block align-[-2px]" /> {t('KLIK SIMPUL LEVEL • SERET UNTUK MENGGESER PETA')} ]
                 </div>
               </div>
 
@@ -5423,7 +5424,7 @@ export default function BattlePage() {
                   onClick={() => setSheetOpen(o => !o)}
                   className="lg:hidden w-full pt-1.5 pb-1 flex flex-col items-center gap-0.5 text-[9px] font-mono text-white/50"
                   aria-expanded={sheetOpen}
-                  aria-label={sheetOpen ? 'Ciutkan detail level' : 'Lihat detail level'}
+                  aria-label={sheetOpen ? t('Ciutkan detail level') : t('Lihat detail level')}
                 >
                   <span className="w-10 h-1 bg-white/30" />
                 </button>
@@ -5447,7 +5448,7 @@ export default function BattlePage() {
                         }`}
                       >
                         <span className="inline-flex items-center justify-center">{!unlocked ? <PixelIcon name="lock" className="w-3.5 h-3.5" /> : stage.isFinal ? <PixelIcon name="crown" className="w-4 h-4" /> : `LV ${stage.levelNumber}`}</span>
-                        <span className="text-[8px] text-amber-300/90">{stars > 0 ? <span className="inline-flex gap-px">{Array.from({ length: stars }, (_, i) => <PixelIcon key={i} name="star" className="w-2.5 h-2.5" />)}</span> : stage.isFinal ? 'AKHIR' : '—'}</span>
+                        <span className="text-[8px] text-amber-300/90">{stars > 0 ? <span className="inline-flex gap-px">{Array.from({ length: stars }, (_, i) => <PixelIcon key={i} name="star" className="w-2.5 h-2.5" />)}</span> : stage.isFinal ? t('AKHIR') : '—'}</span>
                       </button>
                     );
                   })}
@@ -5495,7 +5496,7 @@ export default function BattlePage() {
                             ? 'bg-[#0f2e1b] text-emerald-300 border-[#22c55e]'
                             : 'bg-[#18181b] text-white/40 border-stone-700'
                         }`}>
-                          {selectedStage.isFinal ? <span className="inline-flex items-center gap-1"><PixelIcon name="crown" className="w-3.5 h-3.5" />UJIAN AKHIR</span> : `LEVEL ${selectedStage.levelNumber}`}
+                          {selectedStage.isFinal ? <span className="inline-flex items-center gap-1"><PixelIcon name="crown" className="w-3.5 h-3.5" />{t('UJIAN AKHIR')}</span> : `LEVEL ${selectedStage.levelNumber}`}
                         </span>
                         <span className="font-mono text-[9px] px-1.5 py-0.5 bg-[#2b2413] border-2 border-amber-400 text-amber-300 font-bold truncate max-w-[9rem]">
                           {selectedStage.guardianRankCode || selectedStage.guardianRank}
@@ -5506,7 +5507,7 @@ export default function BattlePage() {
                       </div>
                       <h3 className="mt-1 text-sm lg:text-base font-bold text-white font-mono leading-snug line-clamp-2">{selectedStage.title}</h3>
                       {selectedStage.guardianName && (
-                        <div className="text-[11px] font-mono text-emerald-300/90 truncate">Penjaga: {selectedStage.guardianName}</div>
+                        <div className="text-[11px] font-mono text-emerald-300/90 truncate">{t('Penjaga:')} {selectedStage.guardianName}</div>
                       )}
                       <div className="text-[10px] text-white/60 font-mono truncate"><PixelIcon name="pin" className="w-[1.15em] h-[1.15em]" /> {selectedStage.location}</div>
                     </div>
@@ -5515,15 +5516,15 @@ export default function BattlePage() {
                   {/* Parameter battle */}
                   <div className="mt-2.5 grid grid-cols-3 gap-1.5 font-mono text-center">
                     <div className="py-1 bg-[#141418] border-2 border-[#2b2b32]">
-                      <div className="text-[8px] text-white/50 uppercase">Nilai Lulus</div>
+                      <div className="text-[8px] text-white/50 uppercase">{t("Nilai Lulus")}</div>
                       <div className="text-xs font-bold text-amber-300">{selectedStage.bossHp}</div>
                     </div>
                     <div className="py-1 bg-[#141418] border-2 border-[#2b2b32]">
-                      <div className="text-[8px] text-white/50 uppercase">Soal Uji</div>
-                      <div className="text-xs font-bold text-white">{selectedStage.quizIndices?.length || 2} Soal</div>
+                      <div className="text-[8px] text-white/50 uppercase">{t("Soal Uji")}</div>
+                      <div className="text-xs font-bold text-white">{t('{n} Soal', { n: selectedStage.quizIndices?.length || 2 })}</div>
                     </div>
                     <div className="py-1 bg-[#141418] border-2 border-[#2b2b32]">
-                      <div className="text-[8px] text-white/50 uppercase">Hadiah</div>
+                      <div className="text-[8px] text-white/50 uppercase">{t("Hadiah")}</div>
                       <div className="text-xs font-bold text-amber-300">+{selectedStage.expReward} EXP</div>
                     </div>
                   </div>
@@ -5550,20 +5551,20 @@ export default function BattlePage() {
                       <div className="font-arabic text-sm text-emerald-300/90" dir="rtl">{selectedStage.titleArabic}</div>
                     )}
                     <div className="p-2.5 bg-[#121216] border-2 border-[#2b2b34]">
-                      <div className="text-[10px] text-amber-400 font-bold uppercase mb-0.5"><PixelIcon name="target" className="w-[1.15em] h-[1.15em]" /> Kelemahan Kunci</div>
+                      <div className="text-[10px] text-amber-400 font-bold uppercase mb-0.5"><PixelIcon name="target" className="w-[1.15em] h-[1.15em]" /> {t('Kelemahan Kunci')}</div>
                       <p className="text-stone-300 leading-relaxed">{tactics.weakness}</p>
                     </div>
                     <div className="p-2.5 bg-[#121216] border-2 border-[#2b2b34]">
-                      <div className="text-[10px] text-rose-400 font-bold uppercase mb-0.5"><PixelIcon name="warning" className="w-[1.15em] h-[1.15em]" /> Tingkat Bahaya Syubhat</div>
+                      <div className="text-[10px] text-rose-400 font-bold uppercase mb-0.5"><PixelIcon name="warning" className="w-[1.15em] h-[1.15em]" /> {t('Tingkat Bahaya Syubhat')}</div>
                       <p className="text-stone-300 leading-relaxed">{tactics.danger}</p>
                       <div className="mt-1.5 pt-1.5 border-t border-stone-800 text-[10px] text-emerald-400 flex items-center justify-between gap-2">
-                        <span><PixelIcon name="bulb" className="w-[1.15em] h-[1.15em]" /> Saran Item:</span>
+                        <span><PixelIcon name="bulb" className="w-[1.15em] h-[1.15em]" /> {t('Saran Item:')}</span>
                         <span className="font-bold text-white bg-black/60 px-1.5 py-0.5 border border-stone-700 truncate">{tactics.recItem}</span>
                       </div>
                     </div>
                     {selectedStage.lore && (
                       <p className="text-stone-400 leading-relaxed">
-                        <span className="font-bold text-amber-300 mr-1.5">Misi Imtihan:</span>
+                        <span className="font-bold text-amber-300 mr-1.5">{t("Misi Imtihan:")}</span>
                         {selectedStage.lore}
                       </p>
                     )}
@@ -5572,7 +5573,7 @@ export default function BattlePage() {
                     onClick={() => setSheetOpen(o => !o)}
                     className="lg:hidden mt-1.5 w-full text-center text-[10px] font-mono text-amber-300/80 py-1"
                   >
-                    {sheetOpen ? '▾ Ciutkan detail' : '▴ Intel taktik & misi'}
+                    {sheetOpen ? t('▾ Ciutkan detail') : t('▴ Intel taktik & misi')}
                   </button>
                 </div>
 
@@ -5585,7 +5586,7 @@ export default function BattlePage() {
                         className={`${PX_BTN} ${PX_GREEN} w-full py-2.5 text-xs sm:text-sm font-black`}
                       >
                         <PixelIcon name="quill" className="w-4 h-4" />
-                        <span>MULAI LEVEL INI</span>
+                        <span>{t("MULAI LEVEL INI")}</span>
                       </button>
                       <div className="grid grid-cols-2 gap-1.5">
                         <button
@@ -5598,11 +5599,11 @@ export default function BattlePage() {
                         <button
                           onClick={() => generateAiStory(baseSet)}
                           disabled={storyBusy}
-                          title={isLibraryMember ? 'AI menulis ulang prolog & cerita tiap level sesuai materi ini' : 'Khusus member paket Library'}
+                          title={isLibraryMember ? t('AI menulis ulang prolog & cerita tiap level sesuai materi ini') : t('Khusus member paket Library')}
                           className={`${PX_BTN} ${PX_VIOLET} py-2 text-[11px]`}
                         >
                           <PixelIcon name={storyBusy ? 'hourglass' : isLibraryMember ? 'sparkle' : 'lock'} className="w-[1.15em] h-[1.15em]" />
-                          <span className="truncate">{storyBusy ? 'Menulis...' : activeSet?.prologue?.aiGenerated ? 'Cerita AI Baru' : 'Cerita AI'}</span>
+                          <span className="truncate">{storyBusy ? t('Menulis...') : activeSet?.prologue?.aiGenerated ? t('Cerita AI Baru') : t('Cerita AI')}</span>
                         </button>
                       </div>
                       {(storyNotice || (activeSet?.prologue?.aiGenerated && !storyBusy)) && (
@@ -5613,7 +5614,7 @@ export default function BattlePage() {
                               onClick={resetAiStory}
                               className="shrink-0 text-[10px] font-mono text-white/45 hover:text-white/80 underline underline-offset-2"
                             >
-                              Kembalikan cerita bawaan
+                              {t('Kembalikan cerita bawaan')}
                             </button>
                           )}
                         </div>
@@ -5621,7 +5622,7 @@ export default function BattlePage() {
                     </>
                   ) : (
                     <div className="px-3 py-2.5 border-2 border-t-[#000] border-l-[#000] border-b-[#3f3f46] border-r-[#3f3f46] bg-[#141418] text-white/50 text-xs font-mono text-center">
-                      <PixelIcon name="lock" className="w-[1.15em] h-[1.15em]" /> Terkunci — Selesaikan Level {selectedStage.id - 1}
+                      <PixelIcon name="lock" className="w-[1.15em] h-[1.15em]" /> {t('Terkunci — Selesaikan Level {n}', { n: selectedStage.id - 1 })}
                     </div>
                   )}
                 </div>
@@ -5640,13 +5641,13 @@ export default function BattlePage() {
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[11px] font-semibold">
-                    FASE 1: MUTHOLA'AH
+                    {t("FASE 1: MUTHOLA'AH")}
                   </span>
-                  <span className="text-xs text-white/40">• Wajib Dipelajari Sebelum Ujian</span>
+                  <span className="text-xs text-white/40">• {t('Wajib Dipelajari Sebelum Ujian')}</span>
                 </div>
                 <h2 className="text-xl font-bold text-white">{activeSet.title}</h2>
                 <p className="text-xs text-white/60 mt-0.5">
-                  Pelajari poin inti, mufradat, dan balik kartu hafalan. Saat kamu sudah mantap, buka peta dan pilih level!
+                  {t('Pelajari poin inti, mufradat, dan balik kartu hafalan. Saat kamu sudah mantap, buka peta dan pilih level!')}
                 </p>
               </div>
 
@@ -5655,7 +5656,7 @@ export default function BattlePage() {
                 className={`${PX_BTN} ${PX_GREEN} text-sm px-6 py-3`}
               >
                 <span><PixelIcon name="map" className="w-[1.15em] h-[1.15em]" /></span>
-                <span>Peta & Pilih Level ➔</span>
+                <span>{t("Peta & Pilih Level ➔")}</span>
               </button>
             </div>
 
@@ -5668,7 +5669,7 @@ export default function BattlePage() {
                 }`}
               >
                 <PixelIcon name="book" className="w-4 h-4" />
-                <span>Khulashah Matan (Poin Inti)</span>
+                <span>{t("Khulashah Matan (Poin Inti)")}</span>
               </button>
               <button
                 onClick={() => setStudyTab('terms')}
@@ -5677,7 +5678,7 @@ export default function BattlePage() {
                 }`}
               >
                 <PixelIcon name="quill" className="w-4 h-4" />
-                <span>Mufradat & Ta'rif</span>
+                <span>{t("Mufradat & Ta'rif")}</span>
               </button>
               <button
                 onClick={() => setStudyTab('cards')}
@@ -5686,7 +5687,7 @@ export default function BattlePage() {
                 }`}
               >
                 <PixelIcon name="map" className="w-4 h-4" />
-                <span>Kartu Hafalan (Flashcard)</span>
+                <span>{t("Kartu Hafalan (Flashcard)")}</span>
               </button>
             </div>
 
@@ -5696,7 +5697,7 @@ export default function BattlePage() {
                 {activeSet.summary.map((item, idx) => (
                   <div key={idx} className="rounded-xl border border-white/10 bg-[#131316] p-5 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs text-emerald-400">Poin {idx + 1}</span>
+                      <span className="font-mono text-xs text-emerald-400">{t('Poin {n}', { n: idx + 1 })}</span>
                       {item.arabic && <span className="font-arabic text-base sm:text-lg text-emerald-300/90 font-semibold" dir="rtl">{item.arabic}</span>}
                     </div>
                     <h3 className="text-base font-semibold text-white">{item.heading}</h3>
@@ -5711,13 +5712,13 @@ export default function BattlePage() {
             {/* TAB 2: MUFRADAT & TA'RIF */}
             {studyTab === 'terms' && (
               <div className="rounded-xl border border-white/10 bg-[#131316] divide-y divide-white/10">
-                {activeSet.terms.map((t, idx) => (
+                {activeSet.terms.map((term, idx) => (
                   <div key={idx} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-3">
                     <div className="font-arabic text-lg sm:text-xl text-emerald-300 font-bold" dir="rtl">
-                      {t.term}
+                      {term.term}
                     </div>
                     <div className="text-xs sm:text-sm text-white/85 max-w-xl text-left">
-                      <SmartText text={t.def} />
+                      <SmartText text={term.def} />
                     </div>
                   </div>
                 ))}
@@ -5732,18 +5733,18 @@ export default function BattlePage() {
                   className="cursor-pointer min-h-[220px] rounded-2xl border-2 border-emerald-500/30 bg-gradient-to-b from-[#161a18] to-[#111312] p-8 flex flex-col items-center justify-center text-center shadow-xl hover:border-emerald-500/60 transition transform active:scale-[0.99]"
                 >
                   <span className="font-mono text-xs text-emerald-400 mb-3">
-                    Kartu {cardIndex + 1} dari {activeSet.flashcards.length} • Klik untuk Membalik
+                    {t('Kartu {i} dari {n} • Klik untuk Membalik', { i: cardIndex + 1, n: activeSet.flashcards.length })}
                   </span>
                   {!cardFlipped ? (
                     <div>
-                      <span className="text-xs text-white/40 uppercase tracking-widest block mb-2 font-mono">Pertanyaan</span>
+                      <span className="text-xs text-white/40 uppercase tracking-widest block mb-2 font-mono">{t("Pertanyaan")}</span>
                       <h4 className="text-lg sm:text-xl font-semibold text-white leading-snug">
                         <SmartText text={activeSet.flashcards[cardIndex].q} />
                       </h4>
                     </div>
                   ) : (
                     <div>
-                      <span className="text-xs text-emerald-400 uppercase tracking-widest block mb-2 font-mono">Jawaban / Kaidah</span>
+                      <span className="text-xs text-emerald-400 uppercase tracking-widest block mb-2 font-mono">{t("Jawaban / Kaidah")}</span>
                       <p className="text-sm sm:text-base text-white/90 leading-relaxed font-medium">
                         <SmartText text={activeSet.flashcards[cardIndex].a} />
                       </p>
@@ -5757,7 +5758,7 @@ export default function BattlePage() {
                     onClick={() => { setCardIndex(c => c - 1); setCardFlipped(false); sfx.playBip(440); }}
                     className="btn border border-white/10 bg-white/5 disabled:opacity-30 text-white text-xs px-4 py-2 rounded-lg"
                   >
-                    Sebelumnya
+                    {t('Sebelumnya')}
                   </button>
                   <span className="text-xs text-white/40 font-mono">
                     {cardIndex + 1} / {activeSet.flashcards.length}
@@ -5767,7 +5768,7 @@ export default function BattlePage() {
                     onClick={() => { setCardIndex(c => c + 1); setCardFlipped(false); sfx.playBip(480); }}
                     className="btn border border-white/10 bg-white/5 disabled:opacity-30 text-white text-xs px-4 py-2 rounded-lg"
                   >
-                    Berikutnya
+                    {t('Berikutnya')}
                   </button>
                 </div>
               </div>
@@ -5780,7 +5781,7 @@ export default function BattlePage() {
                 className={`${PX_BTN} ${PX_GREEN} text-base px-8 py-3.5 mx-auto`}
               >
                 <span><PixelIcon name="map" className="w-[1.15em] h-[1.15em]" /></span>
-                <span>SAYA SUDAH FAHAM — BUKA PETA & PILIH LEVEL ➔</span>
+                <span>{t("SAYA SUDAH FAHAM — BUKA PETA & PILIH LEVEL ➔")}</span>
               </button>
             </div>
           </div>
@@ -5791,36 +5792,36 @@ export default function BattlePage() {
             ========================================================================= */}
         {phase === 'story' && (() => {
           const prologue = activeSet?.prologue || {
-            chapter: 'HIKAYAT MUQARRAR',
-            title: activeSet?.title || 'Ujian Imtihan Al-Azhar',
+            chapter: t('HIKAYAT MUQARRAR'),
+            title: activeSet?.title || t('Ujian Imtihan Al-Azhar'),
             titleArabic: activeSet?.titleArabic || 'امْتِحَانُ الْمُقَرَّرَاتِ',
-            location: 'Ruwaq Muthola\'ah Al-Azhar • Kairo',
+            location: t('Ruwaq Muthola\'ah Al-Azhar • Kairo'),
             epigraph: '«مَن قَيَّدَ الْعِلْمَ بِالْكِتَابَةِ، نَالَ بِهِ شَرَفَ الْإِجَابَةِ»',
-            epigraphMeaning: 'Barangsiapa mengikat ilmu dengan tulisan dan muthola\'ah, ia meraih kemuliaan dalam menjawab ujian.',
+            epigraphMeaning: t('Barangsiapa mengikat ilmu dengan tulisan dan muthola\'ah, ia meraih kemuliaan dalam menjawab ujian.'),
             dialogues: [
               {
                 speaker: 'Narator',
                 avatar: '📜',
                 role: 'Ruwaq Muthola\'ah',
-                text: `Di hadapanmu terbentang lembaran ujian muqarrar "${activeSet?.title}". Setiap bait dan kaidah bersiap menguji ketajaman muthola'ahmu.`
+                text: t("Di hadapanmu terbentang lembaran ujian muqarrar \"{title}\". Setiap bait dan kaidah bersiap menguji ketajaman muthola'ahmu.", { title: activeSet?.title })
               },
               {
                 speaker: 'Thalib Azhar',
                 avatar: '🎓',
-                role: 'Pena di Tangan',
-                text: 'Dengan memohon taufiq kepada Allah dan bekal belajarku, aku siap menghadapi imtihan ini!'
+                role: t('Pena di Tangan'),
+                text: t('Dengan memohon taufiq kepada Allah dan bekal belajarku, aku siap menghadapi imtihan ini!')
               },
               {
-                speaker: activeSet?.bossName || 'Penjaga Muqarrar',
+                speaker: activeSet?.bossName || t('Penjaga Muqarrar'),
                 avatar: activeSet?.bossAvatar || '⚔️',
-                role: 'Tantangan Muqarrar',
-                text: 'Buktikan bahwa fahamanmu telah kokoh dan hujjahmu tak tergoyahkan!'
+                role: t('Tantangan Muqarrar'),
+                text: t('Buktikan bahwa fahamanmu telah kokoh dan hujjahmu tak tergoyahkan!')
               },
               {
                 speaker: 'Thalib Azhar',
                 avatar: '🎓',
-                role: 'Siap Bertanding',
-                text: 'Bismillah! Hamba siap diuji, ya Syaikh.'
+                role: t('Siap Bertanding'),
+                text: t('Bismillah! Hamba siap diuji, ya Syaikh.')
               }
             ]
           };
@@ -5894,16 +5895,16 @@ export default function BattlePage() {
                         startBattle();
                       }}
                       className="btn border border-white/20 bg-white/10 hover:bg-white/20 text-white font-mono text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-md active:scale-95"
-                      title="Lewati cerita dan langsung mulai ujian imtihan (Esc / S)"
+                      title={t('Lewati cerita dan langsung mulai ujian imtihan (Esc / S)')}
                     >
-                      <span><span className="hidden sm:inline">Lewati Cerita </span>Skip</span>
+                      <span><span className="hidden sm:inline">{t('Lewati Cerita')} </span>{t('story|Skip')}</span>
                       <span className="text-amber-300">⏭️</span>
                     </button>
                     <button
                       onClick={() => setPhase('map')}
                       className="w-9 h-9 rounded-xl border border-white/20 bg-white/10 hover:bg-rose-500/80 text-white flex items-center justify-center transition active:scale-95"
-                      title="Keluar ke peta level"
-                      aria-label="Keluar ke peta level"
+                      title={t('Keluar ke peta level')}
+                      aria-label={t('Keluar ke peta level')}
                     >
                       <PixelIcon name="cross" className="w-4 h-4" />
                     </button>
@@ -5937,7 +5938,7 @@ export default function BattlePage() {
                     {isThalibSpeaking && (
                       <div className="mb-2 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-amber-400 text-black text-[11px] font-mono font-extrabold animate-bounce flex items-center gap-1 shadow-xl shadow-amber-500/40">
                         <span><PixelIcon name="speech" className="w-[1.15em] h-[1.15em]" /></span>
-                        <span>BERBICARA</span>
+                        <span>{t("BERBICARA")}</span>
                       </div>
                     )}
                     <div className="relative">
@@ -5959,7 +5960,7 @@ export default function BattlePage() {
                         Thalib Al-Azhar
                       </span>
                       <span className="text-[10px] font-mono text-amber-300/90 block">
-                        Jubah Kakula & Tarboosh
+                        {t('Jubah Kakula & Tarboosh')}
                       </span>
                     </div>
                   </div>
@@ -5984,7 +5985,7 @@ export default function BattlePage() {
                     {isBossSpeaking && (
                       <div className="mb-2 px-3 py-1 rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 text-black text-[11px] font-mono font-extrabold animate-bounce flex items-center gap-1 shadow-xl shadow-emerald-500/40">
                         <span><PixelIcon name="speech" className="w-[1.15em] h-[1.15em]" /></span>
-                        <span>BERBICARA</span>
+                        <span>{t("BERBICARA")}</span>
                       </div>
                     )}
                     <div className="relative">
@@ -6009,7 +6010,7 @@ export default function BattlePage() {
                         {opponentName}
                       </span>
                       <span className="text-[10px] font-mono text-emerald-300/90 block">
-                        {opponentRank} Penjaga Muqarrar
+                        {opponentRank} {t('Penjaga Muqarrar')}
                       </span>
                     </div>
                   </div>
@@ -6050,7 +6051,7 @@ export default function BattlePage() {
                           <span className={`font-extrabold text-sm sm:text-base tracking-wide ${
                             isThalibSpeaking ? 'text-amber-300' : isBossSpeaking ? 'text-emerald-300' : 'text-white'
                           }`}>
-                            {currentDialogue.speaker}
+                            {t(currentDialogue.speaker)}
                           </span>
                           {currentDialogue.role && (
                             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-white/70 border border-white/10">
@@ -6063,7 +6064,7 @@ export default function BattlePage() {
 
                     {/* Scene Step Indicator */}
                     <div className="flex items-center gap-1.5 bg-black/60 px-3 py-1 rounded-full border border-white/10 font-mono text-xs">
-                      <span className="text-white/50">Adegan</span>
+                      <span className="text-white/50">{t("Adegan")}</span>
                       <span className="text-amber-300 font-bold">{storyStep + 1}</span>
                       <span className="text-white/30">/</span>
                       <span className="text-white/60">{dialogues.length}</span>
@@ -6084,7 +6085,7 @@ export default function BattlePage() {
                       <SmartText text={currentDialogue.text} />
                     </p>
                     <span className="sm:hidden absolute bottom-1.5 right-3 text-[10px] font-mono text-amber-300/80 animate-pulse">
-                      {storyStep < dialogues.length - 1 ? 'ketuk untuk lanjut ▸' : 'ketuk untuk mulai ujian ▸'}
+                      {storyStep < dialogues.length - 1 ? t('ketuk untuk lanjut ▸') : t('ketuk untuk mulai ujian ▸')}
                     </span>
                   </div>
 
@@ -6102,12 +6103,12 @@ export default function BattlePage() {
                       className="w-full sm:w-auto btn border border-white/15 bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none text-white text-xs px-4 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5"
                     >
                       <Icon name="chevronLeft" className="w-4 h-4" />
-                      <span>Sebelumnya (⬅)</span>
+                      <span>{t("Sebelumnya (⬅)")}</span>
                     </button>
 
                     {/* Center: Keyboard Shortcut Hint */}
                     <div className="text-[11px] text-white/40 font-mono text-center hidden md:block">
-                      Tekan <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-white/80 font-bold">Space</kbd> / <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-white/80 font-bold">Enter</kbd> untuk lanjut, <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-white/80 font-bold">Esc</kbd> untuk skip
+                      {t('Tekan')} <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-white/80 font-bold">Space</kbd> / <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-white/80 font-bold">Enter</kbd> {t('untuk lanjut,')} <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-white/80 font-bold">Esc</kbd> {t('untuk skip')}
                     </div>
 
                     {/* Right: Next or Start Battle CTA */}
@@ -6118,9 +6119,9 @@ export default function BattlePage() {
                           startBattle();
                         }}
                         className="max-sm:!hidden sm:flex-none btn border border-white/15 bg-white/5 hover:bg-white/10 text-white/70 hover:text-white text-xs px-3.5 py-2.5 rounded-xl transition"
-                        title="Lewati cerita dan langsung mulai duel"
+                        title={t('Lewati cerita dan langsung mulai duel')}
                       >
-                        Lewati Cerita ⏭️
+                        {t('Lewati Cerita')} ⏭️
                       </button>
 
                       {storyStep < dialogues.length - 1 ? (
@@ -6131,7 +6132,7 @@ export default function BattlePage() {
                           }}
                           className={`${PX_BTN} ${PX_AMBER} flex-1 sm:flex-none text-xs sm:text-sm px-5 py-2.5`}
                         >
-                          <span>Lanjut Dialog</span>
+                          <span>{t("Lanjut Dialog")}</span>
                           <Icon name="chevronRight" className="w-4 h-4" />
                         </button>
                       ) : (
@@ -6139,7 +6140,7 @@ export default function BattlePage() {
                           onClick={startBattle}
                           className={`${PX_BTN} ${PX_GREEN} flex-1 sm:flex-none text-xs sm:text-sm px-6 py-2.5`}
                         >
-                          <span><PixelIcon name="quill" className="w-[1.15em] h-[1.15em]" /> BISMILLAH, MULAI UJIAN!</span>
+                          <span><PixelIcon name="quill" className="w-[1.15em] h-[1.15em]" /> {t('BISMILLAH, MULAI UJIAN!')}</span>
                           <PixelIcon name="quill" className="w-4 h-4" />
                         </button>
                       )}
@@ -6183,7 +6184,7 @@ export default function BattlePage() {
                 <div className="flex items-center gap-2">
                   <div className="flex items-center gap-2 bg-black/85 backdrop-blur-md px-2.5 py-1.5 rounded-xl border border-white/15 shadow-xl">
                     <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono text-[10px] sm:text-xs font-bold whitespace-nowrap">
-                      {activeStage ? `LV ${activeStage.levelNumber} • ` : ''}SOAL {currentQ + 1}/{activeQuiz.length}
+                      {activeStage ? `LV ${activeStage.levelNumber} • ` : ''}{t('SOAL {i}/{n}', { i: currentQ + 1, n: activeQuiz.length })}
                     </span>
                     <span className="hidden md:inline text-xs text-white/80 font-bold truncate max-w-[200px]">
                       {activeStage?.guardianName || activeSet.title}
@@ -6195,15 +6196,15 @@ export default function BattlePage() {
                     <button
                       onClick={() => setShowMissions(v => !v)}
                       className="min-h-[34px] flex items-center gap-1.5 bg-black/85 backdrop-blur-md px-2.5 py-1.5 rounded-xl border border-amber-400/40 text-amber-200 font-mono text-[11px] sm:text-xs font-bold shadow-xl"
-                      title="Misi duel"
+                      title={t('Misi duel')}
                     >
                       <span><PixelIcon name="target" className="w-[1.15em] h-[1.15em]" /></span>
                       <span>{stageMissions.filter(id => missionStatus(id, battleStats, { playerHp }) === 'done').length}/{stageMissions.length}</span>
-                      <span className="hidden sm:inline">Misi</span>
+                      <span className="hidden sm:inline">{t("Misi")}</span>
                     </button>
                     {showMissions && (
                       <div className="fixed sm:absolute left-2 right-2 sm:right-auto top-14 sm:top-full sm:left-0 sm:mt-2 sm:w-64 z-50 rounded-xl border-2 border-amber-400/40 bg-[#0b0f0c]/95 backdrop-blur-md p-2.5 shadow-2xl space-y-1.5 animate-fadeIn">
-                        <div className="text-[10px] font-black uppercase tracking-wider text-amber-300 px-1">Misi Ujian • +{MISSION_BONUS_EXP} EXP / misi</div>
+                        <div className="text-[10px] font-black uppercase tracking-wider text-amber-300 px-1">{t('Misi Ujian • +{n} EXP / misi', { n: MISSION_BONUS_EXP })}</div>
                         {stageMissions.map(id => {
                           const st = missionStatus(id, battleStats, { playerHp });
                           const def = MISSION_DEFS[id];
@@ -6237,7 +6238,7 @@ export default function BattlePage() {
                   {defenseShield && (
                     <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-gradient-to-r from-cyan-500/35 to-blue-500/35 border border-cyan-400/70 shadow-[0_0_15px_rgba(6,182,212,0.5)] backdrop-blur-md animate-bounce">
                       <span className="text-sm"><PixelIcon name="shield" className="w-[1.15em] h-[1.15em]" /></span>
-                      <span className="text-[10px] font-mono font-bold text-cyan-200">TAMENG -50%</span>
+                      <span className="text-[10px] font-mono font-bold text-cyan-200">{t("TAMENG -50%")}</span>
                     </div>
                   )}
                 </div>
@@ -6275,10 +6276,10 @@ export default function BattlePage() {
                       enterStoryPrologue();
                     }}
                     className="min-h-[34px] sm:min-h-0 px-2.5 py-1.5 sm:px-2 sm:py-1 rounded-lg text-xs font-mono font-bold transition flex items-center gap-1 text-amber-300 bg-amber-500/15 border border-amber-400/30 hover:bg-amber-500/25"
-                    title="Buka Prolog Cerita Ujian Ini"
+                    title={t('Buka Prolog Cerita Ujian Ini')}
                   >
                     <span><PixelIcon name="scroll" className="w-[1.15em] h-[1.15em]" /></span>
-                    <span className="hidden xl:inline">Cerita</span>
+                    <span className="hidden xl:inline">{t("Cerita")}</span>
                   </button>
 
                   {/* Attack Cutscene Toggle */}
@@ -6292,7 +6293,7 @@ export default function BattlePage() {
                         ? 'text-amber-300 bg-amber-500/20 border border-amber-400/40 shadow-sm'
                         : 'text-white/40 hover:text-white border border-white/10 bg-white/5'
                     }`}
-                    title={enableCutscene ? 'Momen Jawaban Aktif (Klik untuk nonaktifkan)' : 'Momen Jawaban Nonaktif (Klik untuk aktifkan)'}
+                    title={enableCutscene ? t('Momen Jawaban Aktif (Klik untuk nonaktifkan)') : t('Momen Jawaban Nonaktif (Klik untuk aktifkan)')}
                   >
                     <span><PixelIcon name="film" className="w-[1.15em] h-[1.15em]" /></span>
                     <span className="hidden xl:inline">Scene:</span>
@@ -6307,10 +6308,10 @@ export default function BattlePage() {
                         ? 'text-amber-200 bg-gradient-to-r from-amber-500/30 to-orange-500/30 border border-amber-400/60 shadow-sm animate-pulse'
                         : 'text-white/60 hover:text-white border border-white/10 bg-white/5'
                     }`}
-                    title={battleSpeed === 2 ? 'Kecepatan Turbo 2x (Klik atau tekan Z untuk ubah ke 1x)' : 'Kecepatan Normal 1x (Klik atau tekan Z untuk ubah ke 2x)'}
+                    title={battleSpeed === 2 ? t('Kecepatan Turbo 2x (Klik atau tekan Z untuk ubah ke 1x)') : t('Kecepatan Normal 1x (Klik atau tekan Z untuk ubah ke 2x)')}
                   >
                     <span><PixelIcon name="bolt" className="w-[1.15em] h-[1.15em]" /></span>
-                    <span className="font-extrabold">{battleSpeed === 2 ? '2x CEPAT' : '1x'}</span>
+                    <span className="font-extrabold">{battleSpeed === 2 ? t('2x CEPAT') : '1x'}</span>
                   </button>
 
                   {/* SFX Quick Toggle */}
@@ -6319,7 +6320,7 @@ export default function BattlePage() {
                     className={`min-h-[34px] sm:min-h-0 px-2.5 py-1.5 sm:px-2 sm:py-1 rounded-lg text-xs font-mono font-bold transition flex items-center gap-1 ${
                       audioMuted ? 'text-white/40 hover:text-white' : 'text-emerald-300 bg-emerald-500/20'
                     }`}
-                    title={audioMuted ? 'Aktifkan Suara (M)' : 'Bisukan Suara (M)'}
+                    title={audioMuted ? t('Aktifkan Suara (M)') : t('Bisukan Suara (M)')}
                   >
                     <PixelIcon name={audioMuted ? 'mute' : 'note'} className="w-[1.15em] h-[1.15em]" />
                   </button>
@@ -6331,7 +6332,7 @@ export default function BattlePage() {
                       className={`min-h-[34px] sm:min-h-0 px-2.5 py-1.5 sm:py-1 rounded-lg text-xs font-mono font-bold transition flex items-center gap-1.5 ${
                         isFullscreen ? 'bg-amber-500/25 text-amber-200 border border-amber-400/50' : 'bg-[#0f2a1d] text-emerald-300 hover:bg-emerald-500/40 border border-emerald-400/40'
                       }`}
-                      title={isFullscreen ? 'Tampilkan bar browser (Esc / F)' : 'Sembunyikan bar browser (F)'}
+                      title={isFullscreen ? t('Tampilkan bar browser (Esc / F)') : t('Sembunyikan bar browser (F)')}
                     >
                       <Icon name={isFullscreen ? 'minimize' : 'maximize'} className="w-3.5 h-3.5" />
                     </button>
@@ -6340,13 +6341,13 @@ export default function BattlePage() {
                   {/* Keluar duel → kembali ke peta level (selalu terlihat di ujung kanan) */}
                   <button
                     onClick={() => {
-                      if (confirm('Keluar dari ujian ini? Progres ujian saat ini akan di-reset.')) setPhase('map');
+                      if (confirm(t('Keluar dari ujian ini? Progres ujian saat ini akan di-reset.'))) setPhase('map');
                     }}
                     className="sticky right-0 min-h-[34px] sm:min-h-0 px-2.5 py-1.5 sm:py-1 rounded-lg text-xs font-mono font-bold transition flex items-center gap-1.5 bg-rose-500 text-white ring-4 ring-black/85 shadow-md hover:bg-rose-600"
-                    title="Keluar ujian (kembali ke peta)"
+                    title={t('Keluar ujian (kembali ke peta)')}
                   >
                     <PixelIcon name="cross" className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Keluar</span>
+                    <span className="hidden sm:inline">{t("Keluar")}</span>
                   </button>
                 </div>
               </div>
@@ -6361,7 +6362,7 @@ export default function BattlePage() {
                     onClick={() => setDuelIntro(false)}
                   >
                     <div className="vs-banner text-center">
-                      <div className="font-mono text-[11px] sm:text-xs font-black tracking-[0.3em] text-amber-300 uppercase"><span className="inline-flex items-center gap-2"><PixelIcon name={theme.icon} className="w-4 h-4" />{theme.name}</span></div>
+                      <div className="font-mono text-[11px] sm:text-xs font-black tracking-[0.3em] text-amber-300 uppercase"><span className="inline-flex items-center gap-2"><PixelIcon name={theme.icon} className="w-4 h-4" />{t(theme.name)}</span></div>
                       <div className="text-white/70 text-xs sm:text-sm mt-1">{activeStage?.location}</div>
                     </div>
                     <div className="w-full max-w-3xl flex items-end justify-between gap-2">
@@ -6371,7 +6372,7 @@ export default function BattlePage() {
                       </div>
                       <div className="vs-slam self-center text-center">
                         <div className="font-arabic text-3xl sm:text-5xl text-amber-200 drop-shadow-[0_4px_0_#000]" dir="rtl">بِسْمِ اللَّهِ</div>
-                        <div className="font-mono text-[10px] sm:text-xs font-black tracking-[0.25em] text-amber-300/90 mt-1">IMTIHAN DIMULAI</div>
+                        <div className="font-mono text-[10px] sm:text-xs font-black tracking-[0.25em] text-amber-300/90 mt-1">{t("IMTIHAN DIMULAI")}</div>
                       </div>
                       <div className="vs-right flex flex-col items-center gap-2 w-[40%]">
                         {activeStage?.isFinal ? (
@@ -6380,7 +6381,7 @@ export default function BattlePage() {
                           <img src={guardianSrc} alt={activeStage?.guardianName} className="h-[min(12rem,22dvh)] object-contain drop-shadow-[0_0_20px_rgba(56,189,248,0.45)]" />
                         )}
                         <div className="font-mono text-xs sm:text-sm font-black text-sky-200 text-center line-clamp-2">{activeStage?.guardianName}</div>
-                        <div className="font-mono text-[10px] text-white/50 -mt-1">Penguji</div>
+                        <div className="font-mono text-[10px] text-white/50 -mt-1">{t("Penguji")}</div>
                       </div>
                     </div>
                     <div className="vs-missions flex flex-wrap justify-center gap-1.5 max-w-xl">
@@ -6390,7 +6391,7 @@ export default function BattlePage() {
                         </span>
                       ))}
                     </div>
-                    <div className="font-mono text-[10px] text-white/50 animate-pulse">ketuk untuk mulai</div>
+                    <div className="font-mono text-[10px] text-white/50 animate-pulse">{t("ketuk untuk mulai")}</div>
                   </div>
                 );
               })()}
@@ -6411,7 +6412,7 @@ export default function BattlePage() {
                     />
                   ))}
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="ko-slam font-black text-6xl sm:text-8xl tracking-wider text-transparent bg-clip-text bg-gradient-to-b from-white via-amber-300 to-amber-600 drop-shadow-[0_6px_0_#000]">LULUS!</div>
+                    <div className="ko-slam font-black text-6xl sm:text-8xl tracking-wider text-transparent bg-clip-text bg-gradient-to-b from-white via-amber-300 to-amber-600 drop-shadow-[0_6px_0_#000]">{t("LULUS!")}</div>
                   </div>
                 </div>
               )}
@@ -6465,11 +6466,11 @@ export default function BattlePage() {
                 <div className={`absolute top-[4.25rem] left-1/2 -translate-x-1/2 z-20 hidden 2xl:flex items-center gap-2 pointer-events-none max-w-[95%]`}>
                   <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/85 border border-amber-400/50 backdrop-blur-md shadow-lg text-[10px] sm:text-xs font-mono font-bold text-amber-200">
                     <span className="text-amber-400"><PixelIcon name="target" className="w-[1.15em] h-[1.15em]" /></span>
-                    <span className="hidden sm:inline">Target Imtihan: Jaga fokus ≥ 80% untuk Predikat Mumtaz (★★★)</span>
-                    <span className="sm:hidden">Target: Fokus ≥ 80% (Mumtaz ★★★)</span>
+                    <span className="hidden sm:inline">{t("Target Imtihan: Jaga fokus ≥ 80% untuk Predikat Mumtaz (★★★)")}</span>
+                    <span className="sm:hidden">{t("Target: Fokus ≥ 80% (Mumtaz ★★★)")}</span>
                   </div>
                   <div className="px-2.5 py-1 rounded-full bg-black/85 border border-emerald-400/50 backdrop-blur-md shadow-lg text-[10px] sm:text-xs font-mono font-bold text-emerald-300 whitespace-nowrap">
-                    Soal {currentQ + 1}/{activeQuiz.length}
+                    {t('Soal {i}/{n}', { i: currentQ + 1, n: activeQuiz.length })}
                   </div>
                 </div>
 
@@ -6504,7 +6505,7 @@ export default function BattlePage() {
                         {/* Boss HP Bar */}
                         <div className="space-y-1">
                           <div className="flex items-center justify-between text-[9px] sm:text-[10px] text-white/70">
-                            <span className="font-extrabold text-amber-300 px-1 rounded bg-amber-500/20 text-[8px] sm:text-[9px]">NILAI</span>
+                            <span className="font-extrabold text-amber-300 px-1 rounded bg-amber-500/20 text-[8px] sm:text-[9px]">{t("NILAI")}</span>
                             <span className="font-mono">{bossMaxHp - bossHp}/{bossMaxHp}</span>
                           </div>
                           <div className="w-full h-2.5 bg-[#050907] rounded-full overflow-hidden border border-white/10 p-[1px]">
@@ -6668,7 +6669,7 @@ export default function BattlePage() {
                         {/* Player HP Bar */}
                         <div className="space-y-1">
                           <div className="flex items-center justify-between text-[9px] sm:text-[10px] text-white/70">
-                            <span className="font-extrabold text-emerald-400 px-1 rounded bg-emerald-500/20 text-[8px] sm:text-[9px]">FOKUS</span>
+                            <span className="font-extrabold text-emerald-400 px-1 rounded bg-emerald-500/20 text-[8px] sm:text-[9px]">{t("FOKUS")}</span>
                             <span className="font-mono">{playerHp}/{playerMaxHp}</span>
                           </div>
                           <div className="w-full h-2.5 bg-[#050907] rounded-full overflow-hidden border border-white/10 p-[1px]">
@@ -6709,30 +6710,30 @@ export default function BattlePage() {
                       <div className="flex items-center gap-2">
                         <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
                         <span className="font-mono text-xs font-bold text-rose-400 uppercase tracking-wide">
-                          <PixelIcon name="warning" className="w-[1.15em] h-[1.15em]" /> Jawaban Kurang Tepat (-{wrongReview.damage ?? 22} fokus)
+                          <PixelIcon name="warning" className="w-[1.15em] h-[1.15em]" /> {t('Jawaban Kurang Tepat (-{n} fokus)', { n: wrongReview.damage ?? 22 })}
                         </span>
                       </div>
                       <span className="text-[10px] font-mono text-white/50 bg-white/5 px-2 py-0.5 rounded border border-white/10">
-                        Muzakarah Soal #{currentQ + 1}
+                        {t('Muzakarah Soal #{n}', { n: currentQ + 1 })}
                       </span>
                     </div>
 
                     {/* Potongan Pertanyaan */}
                     <div className="text-xs sm:text-sm text-white/90 font-medium bg-black/40 p-3 rounded-lg border border-white/10 leading-relaxed">
-                      <span className="text-white/40 block text-[9px] font-mono uppercase mb-1">Pertanyaan Muqarrar:</span>
+                      <span className="text-white/40 block text-[9px] font-mono uppercase mb-1">{t("Pertanyaan Muqarrar:")}</span>
                       <QuestionText q={wrongReview} isArabicLarge={true} />
                     </div>
 
                     {/* Perbandingan Jawaban: Salah vs Kunci Benar */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
                       <div className="p-3 rounded-lg bg-rose-950/40 border border-rose-500/30 text-rose-200">
-                        <span className="block text-[10px] font-bold text-rose-400 uppercase mb-1 font-mono">✗ Pilihanmu (Keliru):</span>
+                        <span className="block text-[10px] font-bold text-rose-400 uppercase mb-1 font-mono">{t("✗ Pilihanmu (Keliru):")}</span>
                         <div className="leading-snug">
                           <BattleOptionContent opt={wrongReview.chosen} />
                         </div>
                       </div>
                       <div className="p-3 rounded-lg bg-emerald-950/40 border border-emerald-500/30 text-emerald-200">
-                        <span className="block text-[10px] font-bold text-emerald-400 uppercase mb-1 font-mono">✓ Kunci Jawaban yang Benar:</span>
+                        <span className="block text-[10px] font-bold text-emerald-400 uppercase mb-1 font-mono">{t("✓ Kunci Jawaban yang Benar:")}</span>
                         <div className="leading-snug font-semibold">
                           <BattleOptionContent opt={wrongReview.correct} />
                         </div>
@@ -6743,7 +6744,7 @@ export default function BattlePage() {
                     <div className="p-3.5 rounded-lg bg-white/5 border border-white/10 text-xs sm:text-sm text-white/85 leading-relaxed">
                       <div className="font-bold text-emerald-300 text-[11px] mb-1.5 flex items-center gap-1.5 font-mono">
                         <span><PixelIcon name="book" className="w-[1.15em] h-[1.15em]" /></span>
-                        <span>TA'LIL & SYARAH KAIDAH:</span>
+                        <span>{t("TA'LIL & SYARAH KAIDAH:")}</span>
                       </div>
                       <p className="leading-relaxed">
                         <SmartText text={wrongReview.exp || wrongReview.explanation} isArabicLarge={false} />
@@ -6759,17 +6760,17 @@ export default function BattlePage() {
                         onClick={handleReplayWrongAnim}
                         disabled={isActionBusy}
                         className="btn border border-white/15 bg-white/5 hover:bg-white/10 text-white/80 hover:text-white font-mono text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 active:scale-95"
-                        title="Lihat ulang momen teguran"
+                        title={t('Lihat ulang momen teguran')}
                       >
                         <span><PixelIcon name="film" className="w-[1.15em] h-[1.15em]" /></span>
-                        <span>Putar Ulang Animasi</span>
+                        <span>{t("Putar Ulang Animasi")}</span>
                       </button>
 
                       <button
                         onClick={handleDismissWrongReview}
                         className={`${PX_BTN} ${PX_GREEN} text-xs px-5 py-2.5 ml-auto`}
                       >
-                        <span>{wrongReview.isFatal ? 'Lihat Evaluasi Akhir' : 'Faham, Lanjutkan Duel!'}</span>
+                        <span>{wrongReview.isFatal ? t('Lihat Evaluasi Akhir') : t('Faham, Lanjutkan Duel!')}</span>
                         <span>➔</span>
                       </button>
                     </div>
@@ -6787,13 +6788,13 @@ export default function BattlePage() {
                     {battleMenu === 'fight' && (
                       <div className="space-y-3">
                         <div className="flex items-center justify-between text-xs text-emerald-400 font-bold px-1">
-                          <span>PILIH HUJJAH / JAWABAN (SOAL {currentQ + 1}/{activeQuiz.length}):</span>
+                          <span>{t('PILIH HUJJAH / JAWABAN (SOAL {i}/{n}):', { i: currentQ + 1, n: activeQuiz.length })}</span>
                           <button
                             onClick={() => { if (!isActionBusy) { setBattleMenu('main'); sfx.playBip(440); } }}
                             disabled={isActionBusy}
                             className="text-white/60 hover:text-white underline text-[11px] disabled:opacity-30 disabled:pointer-events-none"
                           >
-                            [ Batal / Kembali ]
+                            [ {t('Batal / Kembali')} ]
                           </button>
                         </div>
 
@@ -6801,7 +6802,7 @@ export default function BattlePage() {
                         <div className="p-3.5 rounded-lg bg-white/5 border border-white/10 text-xs sm:text-sm text-white leading-relaxed">
                           {activeQuiz[currentQ]?.type === 'tf' && (
                             <div data-battle-tf className="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-white/10">
-                              <span className="text-[10px] font-bold font-mono px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-400/30 text-amber-300">BENAR / SALAH</span>
+                              <span className="text-[10px] font-bold font-mono px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-400/30 text-amber-300">{t("BENAR / SALAH")}</span>
                               <span dir="rtl" className="font-arabic text-[13px] sm:text-sm text-amber-200/90">ضع علامة (✓) أو (✗) مع تصويب الخطأ</span>
                             </div>
                           )}
@@ -6813,7 +6814,7 @@ export default function BattlePage() {
 
                         {activeHint && (
                           <div className="p-2.5 rounded bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300">
-                            <PixelIcon name="bulb" className="w-[1.15em] h-[1.15em]" /> <strong>Hint Qamus:</strong> <SmartText text={activeHint} />
+                            <PixelIcon name="bulb" className="w-[1.15em] h-[1.15em]" /> <strong>{t('Hint Qamus:')}</strong> <SmartText text={activeHint} />
                           </div>
                         )}
 
@@ -6858,7 +6859,7 @@ export default function BattlePage() {
                                 <BattleOptionContent opt={opt} split={optionsTranslated} />
                                 {isSelected && (
                                   <span className="shrink-0 text-[10px] font-bold font-mono px-2 py-0.5 rounded bg-black/60 border border-white/20 mt-0.5">
-                                    {selectedAnswer.isCorrect ? '✓ TEPAT!' : '✗ SALAH'}
+                                    {selectedAnswer.isCorrect ? t('✓ TEPAT!') : t('✗ SALAH')}
                                   </span>
                                 )}
                               </button>
@@ -6874,13 +6875,13 @@ export default function BattlePage() {
                         <div className="flex items-center justify-between text-xs text-amber-400 font-bold px-1">
                           <span className="flex items-center gap-1.5">
                             <span><PixelIcon name="bag" className="w-[1.15em] h-[1.15em]" /></span>
-                            <span>TAS MASISIR (PILIH ITEM BANTUAN KHUSUS):</span>
+                            <span>{t("TAS MASISIR (PILIH ITEM BANTUAN KHUSUS):")}</span>
                           </span>
                           <button
                             onClick={() => { setBattleMenu('main'); sfx.playBip(440); }}
                             className="text-white/60 hover:text-white underline text-[11px]"
                           >
-                            [ Kembali ]
+                            [ {t('Kembali')} ]
                           </button>
                         </div>
 
@@ -6897,9 +6898,9 @@ export default function BattlePage() {
                                 <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-white/10 text-emerald-300">x{bag.tea}</span>
                               </div>
                               <div className="text-xs font-bold text-white truncate">Syay bil Na'na'</div>
-                              <p className="text-[10px] text-white/50 leading-tight mt-0.5">Pulihkan +35 fokus seketika.</p>
+                              <p className="text-[10px] text-white/50 leading-tight mt-0.5">{t("Pulihkan +35 fokus seketika.")}</p>
                             </div>
-                            <span className="text-[10px] text-emerald-400 font-semibold mt-2">Gunakan ➔</span>
+                            <span className="text-[10px] text-emerald-400 font-semibold mt-2">{t("Gunakan ➔")}</span>
                           </button>
 
                           {/* 2. Ahwah Mazbut */}
@@ -6914,9 +6915,9 @@ export default function BattlePage() {
                                 <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-white/10 text-cyan-300">x{bag.ahwah}</span>
                               </div>
                               <div className="text-xs font-bold text-white truncate">Ahwah Mazbut</div>
-                              <p className="text-[10px] text-white/50 leading-tight mt-0.5">Hati tenang: teguran berikutnya -50%.</p>
+                              <p className="text-[10px] text-white/50 leading-tight mt-0.5">{t("Hati tenang: teguran berikutnya -50%.")}</p>
                             </div>
-                            <span className="text-[10px] text-cyan-400 font-semibold mt-2">{defenseShield ? 'Aktif ✓' : 'Gunakan ➔'}</span>
+                            <span className="text-[10px] text-cyan-400 font-semibold mt-2">{defenseShield ? t('Aktif ✓') : t('Gunakan ➔')}</span>
                           </button>
 
                           {/* 3. Khulashah 50:50 */}
@@ -6931,9 +6932,9 @@ export default function BattlePage() {
                                 <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-white/10 text-amber-300">x{bag.summary}</span>
                               </div>
                               <div className="text-xs font-bold text-white truncate">Khulashah 50:50</div>
-                              <p className="text-[10px] text-white/50 leading-tight mt-0.5">Buang 2 opsi salah.</p>
+                              <p className="text-[10px] text-white/50 leading-tight mt-0.5">{t("Buang 2 opsi salah.")}</p>
                             </div>
-                            <span className="text-[10px] text-amber-400 font-semibold mt-2">Gunakan ➔</span>
+                            <span className="text-[10px] text-amber-400 font-semibold mt-2">{t("Gunakan ➔")}</span>
                           </button>
 
                           {/* 4. Qamus */}
@@ -6948,9 +6949,9 @@ export default function BattlePage() {
                                 <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-white/10 text-blue-300">x{bag.qamus}</span>
                               </div>
                               <div className="text-xs font-bold text-white truncate">Qamus Munawwir</div>
-                              <p className="text-[10px] text-white/50 leading-tight mt-0.5">Bocorkan isyarah kunci.</p>
+                              <p className="text-[10px] text-white/50 leading-tight mt-0.5">{t("Bocorkan isyarah kunci.")}</p>
                             </div>
-                            <span className="text-[10px] text-blue-400 font-semibold mt-2">Gunakan ➔</span>
+                            <span className="text-[10px] text-blue-400 font-semibold mt-2">{t("Gunakan ➔")}</span>
                           </button>
 
                           {/* 5. Kurrasah Ad-Duf'ah (Safe Skip) */}
@@ -6965,9 +6966,9 @@ export default function BattlePage() {
                                 <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-white/10 text-rose-300">x{bag.kurrasah}</span>
                               </div>
                               <div className="text-xs font-bold text-white truncate">Kurrasah Duf'ah</div>
-                              <p className="text-[10px] text-white/50 leading-tight mt-0.5">Rukhshah Lewati Soal.</p>
+                              <p className="text-[10px] text-white/50 leading-tight mt-0.5">{t("Rukhshah Lewati Soal.")}</p>
                             </div>
-                            <span className="text-[10px] text-rose-400 font-semibold mt-2">Gunakan ➔</span>
+                            <span className="text-[10px] text-rose-400 font-semibold mt-2">{t("Gunakan ➔")}</span>
                           </button>
                         </div>
                       </div>
@@ -6986,7 +6987,7 @@ export default function BattlePage() {
                           }`}
                         >
                           <PixelIcon name="quill" className="w-4 h-4 text-emerald-400" />
-                          <span>JAWAB</span>
+                          <span>{t("JAWAB")}</span>
                         </button>
 
                         {/* 2. BAG */}
@@ -6999,7 +7000,7 @@ export default function BattlePage() {
                           }`}
                         >
                           <span><PixelIcon name="bag" className="w-[1.15em] h-[1.15em]" /></span>
-                          <span>BAG (Tas Kitab)</span>
+                          <span>{t("BAG (Tas Kitab)")}</span>
                         </button>
 
                         {/* 3. TALQEEH AI (HALAQAH) */}
@@ -7021,7 +7022,7 @@ export default function BattlePage() {
                         {/* 4. RUN */}
                         <button
                           onClick={() => {
-                            if (confirm('Kembali ke Ruang Muthola\'ah untuk membaca materi lagi?')) {
+                            if (confirm(t('Kembali ke Ruang Muthola\'ah untuk membaca materi lagi?'))) {
                               sfx.playBip(380);
                               setPhase('study');
                             }
@@ -7033,7 +7034,7 @@ export default function BattlePage() {
                           }`}
                         >
                           <span><PixelIcon name="boots" className="w-[1.15em] h-[1.15em]" /></span>
-                          <span>MUROJA'AH</span>
+                          <span>{t("MUROJA'AH")}</span>
                         </button>
                       </div>
                     )}
@@ -7056,7 +7057,7 @@ export default function BattlePage() {
           const isFinal = activeStage ? activeStage.isFinal : true;
           const stageStars = playerHp >= 80 ? 3 : playerHp >= 50 ? 2 : 1;
           const stageStarsStr = '★'.repeat(stageStars);
-          const stageTaqdirTitle = stageStars === 3 ? "Mumtaz (Sempurna)" : stageStars === 2 ? "Jayyid Jiddan" : "Jayyid";
+          const stageTaqdirTitle = stageStars === 3 ? t("Mumtaz (Sempurna)") : stageStars === 2 ? "Jayyid Jiddan" : "Jayyid";
           const guardianName = activeStage?.guardianName || activeSet.bossName;
           const totalStagesCount = activeSet.stages?.length || 4;
           const nextStageId = Math.min(totalStagesCount, (activeStage?.id || 1) + 1);
@@ -7085,13 +7086,13 @@ export default function BattlePage() {
                 <div className="flex items-center justify-center gap-2 font-mono text-[10px] sm:text-xs font-black tracking-[0.22em] uppercase text-amber-300">
                   <PixelIcon name={isFinal ? 'crown' : 'gate'} className="w-4 h-4 shrink-0" />
                   {/* Judul level sudah memuat "Level n:", jadi nomor level tidak ditulis dua kali. */}
-                  <span className="text-white/85 truncate max-w-[70vw] sm:max-w-sm">{activeStage?.title || (isFinal ? 'Ujian Akhir' : 'Gerbang Ilmu')}</span>
+                  <span className="text-white/85 truncate max-w-[70vw] sm:max-w-sm">{activeStage?.title || (isFinal ? t('Ujian Akhir') : t('Gerbang Ilmu'))}</span>
                 </div>
                 <h2
                   className="victory-title mt-2 font-black font-mono text-5xl sm:text-6xl tracking-[0.15em] text-[#fde047]"
                   style={{ textShadow: '4px 4px 0 #7c2d12, 0 0 28px rgba(250, 204, 21, 0.3)' }}
                 >
-                  {isFinal ? 'KHATAM!' : 'LULUS!'}
+                  {isFinal ? t('KHATAM!') : t('LULUS!')}
                 </h2>
               </div>
 
@@ -7112,8 +7113,8 @@ export default function BattlePage() {
               <div className="relative flex flex-col items-center">
                 <div className="victory-bubble relative mb-2 max-w-sm px-3 py-2 bg-[#f5f5f4] border-2 border-black text-[#1c1917] text-xs sm:text-sm font-bold leading-snug shadow-[3px_3px_0_rgba(0,0,0,0.5)]">
                   {isFinal
-                    ? 'Alhamdulillah! Matan khatam, ujian tuntas — saatnya syawarma di Darrasah!'
-                    : 'Tahqiq level ini tuntas! Lanjut ke gerbang ilmu berikutnya!'}
+                    ? t('Alhamdulillah! Matan khatam, ujian tuntas — saatnya syawarma di Darrasah!')
+                    : t('Tahqiq level ini tuntas! Lanjut ke gerbang ilmu berikutnya!')}
                   <span className="absolute left-1/2 -bottom-[9px] -translate-x-1/2 w-3 h-3 bg-[#f5f5f4] border-r-2 border-b-2 border-black rotate-45" />
                 </div>
                 <img
@@ -7137,24 +7138,24 @@ export default function BattlePage() {
               {/* ── 4. HADIAH (SLOT INVENTORI) ── */}
               <div className="relative mx-auto max-w-md border-4 border-[#111] bg-[#1f1f22] shadow-[inset_3px_3px_0_#3a3a3e] p-3 sm:p-4">
                 <div className="flex items-center justify-between font-mono text-[11px] font-black uppercase tracking-widest text-white/70 mb-3">
-                  <span>Hadiah</span>
-                  <span className="text-amber-300">Skor {arcadeScore.toLocaleString()}</span>
+                  <span>{t("Hadiah")}</span>
+                  <span className="text-amber-300">{t('Skor {n}', { n: arcadeScore.toLocaleString() })}</span>
                 </div>
                 <div className="grid grid-cols-4 gap-2 justify-items-center">
                   <ItemSlot icon="exp" count={`+${gainedExp}`} label="EXP" className="victory-slot" />
-                  <ItemSlot icon="star" count={stageStars} label="Bintang" className="victory-slot" />
-                  <ItemSlot icon="heart" count={playerHp} label="Sisa Fokus" className="victory-slot" />
+                  <ItemSlot icon="star" count={stageStars} label={t('Bintang')} className="victory-slot" />
+                  <ItemSlot icon="heart" count={playerHp} label={t('Sisa Fokus')} className="victory-slot" />
                   <ItemSlot icon={isFinal ? 'scroll' : 'chicken'} count={1} label={isFinal ? 'Syahadah' : 'Syawarma'} className="victory-slot" />
                 </div>
                 <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 font-mono text-[11px] text-white/65">
-                  <span className="inline-flex items-center gap-1"><PixelIcon name="target" className="w-3.5 h-3.5" />Akurasi {accuracyPct}%</span>
+                  <span className="inline-flex items-center gap-1"><PixelIcon name="target" className="w-3.5 h-3.5" />{t('Akurasi {n}%', { n: accuracyPct })}</span>
                   <span className="inline-flex items-center gap-1"><PixelIcon name="fire" className="w-3.5 h-3.5" />Combo x{streak || 1}</span>
                 </div>
 
                 {missionResult?.length > 0 && (
                   <div className="mt-3 pt-3 border-t-2 border-[#111] grid gap-1.5 text-left">
                     <div className="font-mono text-[10px] font-black uppercase tracking-widest text-amber-300 text-center">
-                      Misi Ujian • {missionsWon}/{missionResult.length} tuntas (+{missionsWon * MISSION_BONUS_EXP} EXP)
+                      {t('Misi Ujian • {i}/{n} tuntas (+{exp} EXP)', { i: missionsWon, n: missionResult.length, exp: missionsWon * MISSION_BONUS_EXP })}
                     </div>
                     {missionResult.map(({ id, status }, i) => (
                       <div
@@ -7175,13 +7176,13 @@ export default function BattlePage() {
 
               {/* ── 5. TOMBOL: Peta • Ulangi • Lanjut / Klaim Syahadah ── */}
               <div className="relative grid grid-cols-[auto_auto_1fr] gap-2 sm:gap-3 max-w-md mx-auto">
-                <button onClick={() => setPhase('map')} className={stoneGray} title="Kembali ke peta level">
+                <button onClick={() => setPhase('map')} className={stoneGray} title={t('Kembali ke peta level')}>
                   <PixelIcon name="map" className="w-5 h-5" />
-                  <span className="hidden sm:inline">Peta</span>
+                  <span className="hidden sm:inline">{t("Peta")}</span>
                 </button>
-                <button onClick={() => startBattle(activeStage)} className={stoneGray} title="Ulangi level ini">
+                <button onClick={() => startBattle(activeStage)} className={stoneGray} title={t('Ulangi level ini')}>
                   <PixelIcon name="retry" className="w-5 h-5" />
-                  <span className="hidden sm:inline">Ulangi</span>
+                  <span className="hidden sm:inline">{t("Ulangi")}</span>
                 </button>
                 {!isFinal ? (
                   <button
@@ -7193,13 +7194,13 @@ export default function BattlePage() {
                     }}
                     className={stoneGreen}
                   >
-                    <span>LANJUT</span>
+                    <span>{t("LANJUT")}</span>
                     <PixelIcon name="next" className="w-5 h-5" />
                   </button>
                 ) : (
                   <button onClick={() => setShowSyahadahModal(true)} className={stoneGold}>
                     <PixelIcon name="scroll" className="w-5 h-5" />
-                    <span>KLAIM SYAHADAH</span>
+                    <span>{t("KLAIM SYAHADAH")}</span>
                   </button>
                 )}
               </div>
@@ -7208,28 +7209,28 @@ export default function BattlePage() {
               <div className="relative max-w-md mx-auto grid gap-2">
                 <a
                   href={`https://wa.me/?text=${encodeURIComponent(
-                    `${isFinal ? `Alhamdulillah, aku lulus ujian akhir ${activeSet?.maddah || 'muqarrar'}` : `Aku baru lulus ${activeStage?.title || 'satu level'}`} di Arena Imtihan Talqeeh (${stageStars} bintang). ` +
-                    `Latihan soal imtihan Al-Azhar berbahasa Arab dalam bentuk game, gratis tanpa daftar: ${window.location.origin}/#/battle`
+                    (isFinal ? t('Alhamdulillah, aku lulus ujian akhir {maddah} di Arena Imtihan Talqeeh ({n} bintang).', { maddah: activeSet?.maddah || 'muqarrar', n: stageStars }) : t('Aku baru lulus {level} di Arena Imtihan Talqeeh ({n} bintang).', { level: activeStage?.title || t('satu level'), n: stageStars })) + ' ' +
+                    t('Latihan soal imtihan Al-Azhar berbahasa Arab dalam bentuk game, gratis tanpa daftar:') + ` ${window.location.origin}/#/battle`
                   )}`}
                   target="_blank" rel="noopener noreferrer"
                   onClick={() => window.logFunnel?.('arena', 'share')}
                   className={stoneGray}
                 >
                   <PixelIcon name="speech" className="w-5 h-5" />
-                  <span>Ajak teman latihan via WA</span>
+                  <span>{t("Ajak teman latihan via WA")}</span>
                 </a>
                 {!isLibraryMember && !String(activeSet?.id || '').startsWith('custom-') && (
                   <div className="border-4 border-[#111] bg-[#1d3317] shadow-[inset_3px_3px_0_#2f5a26] p-3 text-left">
-                    <div className="font-mono text-sm font-black text-emerald-200">Mau latihan dari muqarrarmu sendiri?</div>
+                    <div className="font-mono text-sm font-black text-emerald-200">{t("Mau latihan dari muqarrarmu sendiri?")}</div>
                     <p className="text-xs text-white/75 leading-relaxed mt-1">
-                      Unggah PDF atau foto muqarrar kuliahmu — AI menyusun 20+ soal imtihan berbahasa Arab beserta terjemahnya,
-                      makin sulit tiap level seperti ujian sungguhan.
+                      {t('Unggah PDF atau foto muqarrar kuliahmu — AI menyusun 20+ soal imtihan berbahasa Arab beserta terjemahnya, makin sulit tiap level seperti ujian sungguhan.')}
+                      
                     </p>
                     <button
                       onClick={() => { window.logFunnel?.('arena', 'cta'); window.logFunnel?.('view_join', 'arena'); navigate('/gabung?plan=imtihan'); }}
                       className={`${stoneGreen} w-full mt-2`}
                     >
-                      <span>Lihat Paket Imtihan</span>
+                      <span>{t("Lihat Paket Imtihan")}</span>
                       <PixelIcon name="next" className="w-5 h-5" />
                     </button>
                   </div>
@@ -7242,10 +7243,10 @@ export default function BattlePage() {
                   onClick={() => setShowVictoryDetails(v => !v)}
                   className="px-4 py-2 border-2 border-black bg-[#3a3a3e] shadow-[inset_-2px_-3px_0_#26262a,inset_2px_2px_0_#5a5a5f] hover:brightness-110 text-white/85 font-mono text-xs font-bold transition flex items-center justify-center gap-2 mx-auto"
                 >
-                  <span>{showVictoryDetails ? '▲ Sembunyikan Rincian' : '▼ Buka Rincian Syahadah, EXP & Soal'}</span>
+                  <span>{showVictoryDetails ? t('▲ Sembunyikan Rincian') : t('▼ Buka Rincian Syahadah, EXP & Soal')}</span>
                   {wrongAnswers.length > 0 && (
                     <span className="px-1.5 py-0.5 rounded bg-rose-500/30 text-rose-300 text-[10px]">
-                      {wrongAnswers.length} Perlu Muroja'ah
+                      {t("{n} Perlu Muroja'ah", { n: wrongAnswers.length })}
                     </span>
                   )}
                 </button>
@@ -7261,13 +7262,13 @@ export default function BattlePage() {
                     </div>
                     <div>
                       <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-amber-500/25 border border-amber-400/40 text-[9px] font-mono font-bold text-amber-300 uppercase tracking-wider mb-1">
-                        <span><PixelIcon name="chicken" className="w-[1.15em] h-[1.15em]" /></span> RANSUM HADIAH KELULUSAN MASISIR
+                        <span><PixelIcon name="chicken" className="w-[1.15em] h-[1.15em]" /></span> {t('RANSUM HADIAH KELULUSAN MASISIR')}
                       </div>
                       <h4 className="text-xs sm:text-sm font-bold text-white">
-                        Dujaj Syawarma Darrasah & Syay bil-Na'na' Spesial
+                        {t("Dujaj Syawarma Darrasah & Syay bil-Na'na' Spesial")}
                       </h4>
                       <p className="text-[11px] text-amber-100/75 leading-relaxed">
-                        Penghargaan santap malam ala santri Al-Azhar setelah menundukkan {guardianName}. Selamat menikmati lezatnya muthola'ah yang berbuah kemenangan!
+                        {t("Penghargaan santap malam ala santri Al-Azhar setelah menundukkan {name}. Selamat menikmati lezatnya muthola'ah yang berbuah kemenangan!", { name: guardianName })}
                       </p>
                     </div>
                   </div>
@@ -7299,7 +7300,7 @@ export default function BattlePage() {
                           />
                         </div>
                         <div className="text-[11px] font-mono text-white/60 flex items-center justify-between">
-                          <IconText text={currentRank.nextExp ? `🎯 Butuh ${needed} EXP lagi menuju ${currentRank.nextTitle}` : `🏆 Maqam Keilmuan Tertinggi Dicapai!`} iconClassName="w-4 h-4" />
+                          <IconText text={currentRank.nextExp ? t('🎯 Butuh {n} EXP lagi menuju {next}', { n: needed, next: currentRank.nextTitle }) : t('🏆 Maqam Keilmuan Tertinggi Dicapai!')} iconClassName="w-4 h-4" />
                           <span className="text-amber-300 font-bold">{exp} EXP</span>
                         </div>
                       </div>
@@ -7314,13 +7315,13 @@ export default function BattlePage() {
                           <span className="text-2xl"><PixelIcon name="scroll" className="w-[1.15em] h-[1.15em]" /></span>
                           <div>
                             <span className="text-[10px] font-mono font-bold text-amber-400 uppercase tracking-widest block">
-                              SYAHADAH KELULUSAN RESMI
+                              {t('SYAHADAH KELULUSAN RESMI')}
                             </span>
-                            <h4 className="text-sm font-bold text-white">Syahadah Imtihan Muqarrar Al-Azhar</h4>
+                            <h4 className="text-sm font-bold text-white">{t("Syahadah Imtihan Muqarrar Al-Azhar")}</h4>
                           </div>
                         </div>
                         <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-mono font-bold">
-                          TERVERIFIKASI
+                          {t('TERVERIFIKASI')}
                         </span>
                       </div>
 
@@ -7329,7 +7330,7 @@ export default function BattlePage() {
                           بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
                         </div>
                         <div className="text-xs text-white/70">
-                          Diberikan kepada thalib yang mulia:
+                          {t('Diberikan kepada thalib yang mulia:')}
                         </div>
                         <div className="text-base sm:text-lg font-bold text-amber-300 font-serif">
                           {profile?.name || 'Thalib Al-Azhar'}
@@ -7338,7 +7339,7 @@ export default function BattlePage() {
                           {activeSet.title} • {activeSet.maddah}
                         </div>
                         <div className="inline-block px-3 py-1 rounded bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-mono font-bold mt-1">
-                          PREDIKAT: {calculateTaqdir().title.toUpperCase()} {calculateTaqdir().stars}
+                          {t('PREDIKAT:')} {calculateTaqdir().title.toUpperCase()} {calculateTaqdir().stars}
                         </div>
                       </div>
 
@@ -7348,14 +7349,14 @@ export default function BattlePage() {
                           className={`${PX_BTN} ${PX_AMBER} flex-1 text-xs px-4 py-2.5`}
                         >
                           <PixelIcon name="scroll" className="w-4 h-4 text-black" />
-                          <span>Unduh Syahadah (PNG)</span>
+                          <span>{t("Unduh Syahadah (PNG)")}</span>
                         </button>
                         <button
                           onClick={() => setShowSyahadahModal(true)}
                           className="btn border border-amber-400/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-semibold text-xs px-4 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5"
                         >
                           <span><PixelIcon name="search" className="w-[1.15em] h-[1.15em]" /></span>
-                          <span>Lihat Format Penuh</span>
+                          <span>{t("Lihat Format Penuh")}</span>
                         </button>
                       </div>
                     </div>
@@ -7365,8 +7366,8 @@ export default function BattlePage() {
                   {wrongAnswers.length > 0 && (
                     <div className="text-left rounded-xl border border-white/10 bg-white/5 p-4 max-h-56 overflow-y-auto space-y-3 text-xs">
                       <div className="font-bold text-white/90 border-b border-white/10 pb-1.5 flex items-center justify-between">
-                        <span>Muroja'ah Soal yang Sempat Keliru ({wrongAnswers.length}):</span>
-                        <span className="text-[10px] text-amber-300 font-mono">Format Ujian</span>
+                        <span>{t("Muroja'ah Soal yang Sempat Keliru ({n}):", { n: wrongAnswers.length })}</span>
+                        <span className="text-[10px] text-amber-300 font-mono">{t("Format Ujian")}</span>
                       </div>
                       {wrongAnswers.map((w, i) => (
                         <div key={i} className="space-y-2 p-3 rounded-xl bg-black/50 border border-white/10">
@@ -7376,11 +7377,11 @@ export default function BattlePage() {
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
                             <div className="p-2 rounded bg-rose-950/40 border border-rose-500/20 text-rose-300">
-                              <span className="text-[10px] font-bold uppercase block text-rose-400 font-mono">✗ Pilihanmu:</span>
+                              <span className="text-[10px] font-bold uppercase block text-rose-400 font-mono">{t("✗ Pilihanmu:")}</span>
                               <SmartText text={w.chosen} />
                             </div>
                             <div className="p-2 rounded bg-emerald-950/40 border border-emerald-500/20 text-emerald-300">
-                              <span className="text-[10px] font-bold uppercase block text-emerald-400 font-mono">✓ Kunci:</span>
+                              <span className="text-[10px] font-bold uppercase block text-emerald-400 font-mono">{t("✓ Kunci:")}</span>
                               <SmartText text={w.correct} />
                             </div>
                           </div>
@@ -7404,7 +7405,7 @@ export default function BattlePage() {
               className="victory-title font-black font-mono text-4xl sm:text-5xl tracking-[0.12em] text-[#fca5a5]"
               style={{ textShadow: '4px 4px 0 #7f1d1d' }}
             >
-              BELUM LULUS
+              {t('BELUM LULUS')}
             </h2>
             {/* Thalib di blok tanah (tanpa kedip), dengan tiga hati: yang kosong = HP habis / soal kurang */}
             <div className="relative flex flex-col items-center">
@@ -7415,7 +7416,7 @@ export default function BattlePage() {
               </div>
               <img
                 src="/assets/thalib-hurt-voxel.png"
-                alt="Thalib Azhar belum lulus"
+                alt={t('Thalib Azhar belum lulus')}
                 className="victory-hero relative z-10 w-28 sm:w-36 max-h-[min(13rem,24dvh)] h-auto object-contain"
                 style={{ filter: 'saturate(0.6) drop-shadow(0 8px 0 rgba(0,0,0,0.35))' }}
               />
@@ -7426,18 +7427,18 @@ export default function BattlePage() {
 
             <div>
               <span className="font-mono text-xs text-rose-300 font-black uppercase tracking-widest block mb-1">
-                {defeatReason === 'boss-survived' ? 'SOAL HABIS, NILAI BELUM CUKUP' : 'FOKUS THALIB HABIS'}
+                {defeatReason === 'boss-survived' ? t('SOAL HABIS, NILAI BELUM CUKUP') : t('FOKUS THALIB HABIS')}
               </span>
               {defeatReason === 'boss-survived' && (
                 <p className="text-xs text-white/60 mb-2">
-                  Butuh minimal {getBattleRules(activeStage, activeQuiz.length).requiredCorrect} dari {activeQuiz.length} jawaban benar untuk lulus (nilai: {bossMaxHp - bossHp}/{bossMaxHp}).
+                  {t('Butuh minimal {min} dari {n} jawaban benar untuk lulus (nilai: {score}/{max}).', { min: getBattleRules(activeStage, activeQuiz.length).requiredCorrect, n: activeQuiz.length, score: bossMaxHp - bossHp, max: bossMaxHp })}
                 </p>
               )}
               <div className="font-mono text-lg sm:text-xl font-black text-white mb-2">
-                Taqdir: Daur Tsani (Remedial)
+                {t('Taqdir: Daur Tsani (Remedial)')}
               </div>
               <p className="text-xs text-white/60">
-                Guardian menguji kembali kefahamanmu pada materi <strong>{activeStage?.title || activeSet.title}</strong>. Muroja'ah lagi sebelum menantang imtihan ulang.
+                {t('Guardian menguji kembali kefahamanmu pada materi')} <strong>{activeStage?.title || activeSet.title}</strong>. {t("Muroja'ah lagi sebelum menantang imtihan ulang.")}
               </p>
             </div>
 
@@ -7445,7 +7446,7 @@ export default function BattlePage() {
             {wrongAnswers.length > 0 && (
               <div className="text-left border-4 border-[#111] bg-[#1f1f22] shadow-[inset_3px_3px_0_#3a3a3e] p-3 sm:p-4 max-h-64 overflow-y-auto space-y-3 text-xs">
                 <div className="font-bold text-white/90 border-b border-white/10 pb-1.5 flex items-center justify-between">
-                  <span>Tinjauan Soal & Cara Jawab di Ujian ({wrongAnswers.length} soal):</span>
+                  <span>{t('Tinjauan Soal & Cara Jawab di Ujian ({n} soal):', { n: wrongAnswers.length })}</span>
                   <span className="text-[10px] text-amber-300 font-mono">Kurrasah Ijabah</span>
                 </div>
                 {wrongAnswers.map((w, i) => (
@@ -7456,16 +7457,16 @@ export default function BattlePage() {
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
                       <div className="p-2 rounded bg-rose-950/40 border border-rose-500/20 text-rose-300">
-                        <span className="text-[10px] font-bold uppercase block text-rose-400 font-mono">✗ Jawabanku:</span>
+                        <span className="text-[10px] font-bold uppercase block text-rose-400 font-mono">{t("✗ Jawabanku:")}</span>
                         <SmartText text={w.chosen} />
                       </div>
                       <div className="p-2 rounded bg-emerald-950/40 border border-emerald-500/20 text-emerald-300">
-                        <span className="text-[10px] font-bold uppercase block text-emerald-400 font-mono">✓ Kunci:</span>
+                        <span className="text-[10px] font-bold uppercase block text-emerald-400 font-mono">{t("✓ Kunci:")}</span>
                         <SmartText text={w.correct} />
                       </div>
                     </div>
                     <div className="text-xs text-white/70 italic pt-0.5">
-                      <span className="text-white/40 not-italic font-mono mr-1">Ta'lil:</span>
+                      <span className="text-white/40 not-italic font-mono mr-1">{t("Ta'lil:")}</span>
                       <SmartText text={w.exp} />
                     </div>
                     {w.examTip && (
@@ -7483,7 +7484,7 @@ export default function BattlePage() {
                 className="min-h-[48px] px-4 border-2 border-black font-mono font-black text-sm text-white flex items-center justify-center gap-2 bg-[#3f8a2e] shadow-[inset_-3px_-4px_0_#245019,inset_3px_3px_0_#7cc964] active:translate-y-0.5 hover:brightness-110 transition"
               >
                 <span><PixelIcon name="quill" className="w-[1.15em] h-[1.15em]" /></span>
-                <span>Coba Lagi</span>
+                <span>{t("Coba Lagi")}</span>
               </button>
 
               <button
@@ -7491,7 +7492,7 @@ export default function BattlePage() {
                 className="min-h-[48px] px-4 border-2 border-black font-mono font-black text-sm text-white flex items-center justify-center gap-2 bg-[#6f6f73] shadow-[inset_-3px_-4px_0_#3f3f42,inset_3px_3px_0_#a9a9ad] active:translate-y-0.5 hover:brightness-110 transition"
               >
                 <span><PixelIcon name="map" className="w-[1.15em] h-[1.15em]" /></span>
-                <span>Peta Level</span>
+                <span>{t("Peta Level")}</span>
               </button>
 
               <button
@@ -7520,18 +7521,18 @@ export default function BattlePage() {
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="font-bold text-white text-sm sm:text-base">Halaqah Syaikh AI Talqeeh</h3>
+                      <h3 className="font-bold text-white text-sm sm:text-base">{t("Halaqah Syaikh AI Talqeeh")}</h3>
                       <span className="font-arabic text-xs text-emerald-300" dir="rtl">رِوَاقُ الْمَشَايِخ</span>
                     </div>
                     <p className="text-[11px] text-emerald-300/80 font-mono">
-                      Bimbingan Pedagogi Manhaji Muqarrar Al-Azhar
+                      {t('Bimbingan Pedagogi Manhaji Muqarrar Al-Azhar')}
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={() => setShowAiModal(false)}
                   className="p-1.5 rounded-lg border border-white/10 hover:bg-white/10 text-white/60 hover:text-white transition"
-                  title="Tutup"
+                  title={t('Tutup')}
                 >
                   <PixelIcon name="cross" className="w-5 h-5" />
                 </button>
@@ -7539,7 +7540,7 @@ export default function BattlePage() {
 
               {/* Ringkasan Soal yang Sedang Dibahas */}
               <div className="px-4 py-2.5 bg-black/60 border-b border-white/10 flex items-start gap-2.5 text-xs">
-                <span className="font-mono text-emerald-400 font-bold shrink-0">SOAL #{currentQ + 1}:</span>
+                <span className="font-mono text-emerald-400 font-bold shrink-0">{t('SOAL #{n}:', { n: currentQ + 1 })}</span>
                 <div className="text-white/80 line-clamp-2">
                   <QuestionText q={activeQuiz[currentQ]} isArabicLarge={false} compact />
                 </div>
@@ -7566,11 +7567,11 @@ export default function BattlePage() {
                     >
                       {msg.role === 'syaikh' && (
                         <div className="text-[10px] font-mono font-bold text-emerald-300 uppercase mb-1">
-                          {msg.note ? 'Syaikh Talqeeh (jawaban otomatis):' : 'Syaikh AI Talqeeh:'}
+                          {msg.note ? t('Syaikh Talqeeh (jawaban otomatis):') : t('Syaikh AI Talqeeh:')}
                         </div>
                       )}
                       <div className="whitespace-pre-line">
-                        <SmartText text={msg.text} isArabicLarge={true} />
+                        <SmartText text={msg.role === 'thalib' ? t(msg.text) : msg.text} isArabicLarge={true} />
                       </div>
                       {msg.note && (
                         <div className="mt-2 pt-2 border-t border-white/10 text-[10px] text-white/50 font-mono leading-snug">{msg.note}</div>
@@ -7587,7 +7588,7 @@ export default function BattlePage() {
                   <div className="flex items-center gap-2.5">
                     <div className="w-8 h-8 rounded-full bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center overflow-hidden shrink-0"><img src="/assets/npc-musaid-voxel.png" alt="" className="w-full h-full object-contain" /></div>
                     <div className="rounded-2xl rounded-tl-none bg-[#152019] border border-emerald-500/30 px-3.5 py-2.5 text-xs font-mono text-emerald-300 animate-pulse">
-                      Syaikh sedang menulis jawaban...
+                      {t('Syaikh sedang menulis jawaban...')}
                     </div>
                   </div>
                 )}
@@ -7596,7 +7597,7 @@ export default function BattlePage() {
               {/* Quick Pedagogical Chips */}
               <div className="p-3 bg-[#0a0f0c] border-t border-white/10 space-y-2">
                 <div className="text-[10px] font-mono text-white/50 uppercase tracking-wider">
-                  Pertanyaan Cepat Halaqah:
+                  {t('Pertanyaan Cepat Halaqah:')}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   <button
@@ -7604,28 +7605,28 @@ export default function BattlePage() {
                     disabled={aiBusy}
                     className="px-2.5 py-1 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-xs font-mono transition"
                   >
-                    <PixelIcon name="search" className="w-[1.15em] h-[1.15em]" /> Petunjuk / Isyarah Soal
+                    <PixelIcon name="search" className="w-[1.15em] h-[1.15em]" /> {t('Petunjuk / Isyarah Soal')}
                   </button>
                   <button
                     onClick={() => askAiSyaikh('explanation')}
                     disabled={aiBusy}
                     className="px-2.5 py-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-xs font-mono transition"
                   >
-                    <PixelIcon name="book" className="w-[1.15em] h-[1.15em]" /> Kaidah Pokok Matan
+                    <PixelIcon name="book" className="w-[1.15em] h-[1.15em]" /> {t('Kaidah Pokok Matan')}
                   </button>
                   <button
                     onClick={() => askAiSyaikh('exam')}
                     disabled={aiBusy}
                     className="px-2.5 py-1 rounded-lg border border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 text-xs font-mono transition"
                   >
-                    <PixelIcon name="quill" className="w-[1.15em] h-[1.15em]" /> Rumus Kurrasah Ijabah
+                    <PixelIcon name="quill" className="w-[1.15em] h-[1.15em]" /> {t('Rumus Kurrasah Ijabah')}
                   </button>
                   <button
                     onClick={() => askAiSyaikh('diff')}
                     disabled={aiBusy}
                     className="px-2.5 py-1 rounded-lg border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 text-xs font-mono transition"
                   >
-                    <PixelIcon name="scale" className="w-[1.15em] h-[1.15em]" /> Perbedaan Antar Opsi
+                    <PixelIcon name="scale" className="w-[1.15em] h-[1.15em]" /> {t('Perbedaan Antar Opsi')}
                   </button>
                 </div>
 
@@ -7641,7 +7642,7 @@ export default function BattlePage() {
                     type="text"
                     value={aiCustomInput}
                     onChange={(e) => setAiCustomInput(e.target.value)}
-                    placeholder="Ajukan kemusykilanmu kepada Syaikh..."
+                    placeholder={t('Ajukan kemusykilanmu kepada Syaikh...')}
                     className="flex-1 min-w-0 bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-base sm:text-xs text-white placeholder-white/30 focus:outline-none focus:border-emerald-400 font-mono"
                   />
                   <button
@@ -7649,7 +7650,7 @@ export default function BattlePage() {
                     disabled={!aiCustomInput.trim() || aiBusy}
                     className="btn bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-black font-bold text-xs px-4 py-2 rounded-xl transition"
                   >
-                    Tanya
+                    {t('Tanya')}
                   </button>
                 </form>
               </div>
@@ -7657,13 +7658,13 @@ export default function BattlePage() {
               {/* Footer */}
               <div className="p-3 border-t border-white/10 bg-[#090d0b] flex items-center justify-between">
                 <span className="text-[11px] text-white/40 font-mono">
-                  Syaikh memberi bimbingan ta'lil tanpa merusak tantangan duel.
+                  {t("Syaikh memberi bimbingan ta'lil tanpa merusak tantangan duel.")}
                 </span>
                 <button
                   onClick={() => setShowAiModal(false)}
                   className="btn bg-white/10 hover:bg-white/20 text-white font-bold text-xs px-4 py-1.5 rounded-lg transition"
                 >
-                  Kembali ke Ujian <PixelIcon name="quill" className="w-4 h-4 inline-block align-[-3px]" />
+                  {t('Kembali ke Ujian')} <PixelIcon name="quill" className="w-4 h-4 inline-block align-[-3px]" />
                 </button>
               </div>
             </div>
@@ -7683,7 +7684,7 @@ export default function BattlePage() {
                 <div className="flex items-center gap-2">
                   <PixelIcon name="scroll" className="w-7 h-7" />
                   <h3 className="font-bold text-amber-300 text-sm sm:text-base font-serif">
-                    Pratinjau Syahadah Imtihan Al-Azhar
+                    {t('Pratinjau Syahadah Imtihan Al-Azhar')}
                   </h3>
                 </div>
                 <button
@@ -7703,13 +7704,13 @@ export default function BattlePage() {
                   شَهَادَةُ إِتْمَامِ سَاحَةِ الِامْتِحَانِ
                 </div>
                 <div className="text-[11px] font-mono tracking-widest text-white/50">
-                  TALQEEH • ARENA IMTIHAN — SERTIFIKAT LATIHAN
+                  TALQEEH • ARENA IMTIHAN — {t('SERTIFIKAT LATIHAN')}
                 </div>
 
                 <div className="w-32 h-0.5 bg-gradient-to-r from-transparent via-amber-400 to-transparent mx-auto my-3" />
 
                 <p className="text-xs sm:text-sm text-white/80 font-serif">
-                  Berdasarkan hasil Arena Imtihan, Talqeeh mencatat bahwa:
+                  {t('Berdasarkan hasil Arena Imtihan, Talqeeh mencatat bahwa:')}
                 </p>
 
                 <div className="text-xl sm:text-3xl font-extrabold text-amber-300 font-serif tracking-wide">
@@ -7717,7 +7718,7 @@ export default function BattlePage() {
                 </div>
 
                 <p className="text-xs sm:text-sm text-white/80 font-serif">
-                  Telah berhasil menuntaskan dan menguasai materi muqarrar:
+                  {t('Telah berhasil menuntaskan dan menguasai materi muqarrar:')}
                 </p>
 
                 <div className="text-base sm:text-lg font-bold text-emerald-300">
@@ -7729,13 +7730,13 @@ export default function BattlePage() {
 
                 <div className="inline-block px-5 py-2 rounded-xl bg-emerald-950/70 border-2 border-emerald-400/50 shadow-lg mt-3">
                   <div className="text-xs sm:text-sm font-mono font-bold text-amber-300 tracking-wider">
-                    PREDIKAT: {calculateTaqdir().title.toUpperCase()} {calculateTaqdir().stars}
+                    {t('PREDIKAT:')} {calculateTaqdir().title.toUpperCase()} {calculateTaqdir().stars}
                   </div>
                 </div>
 
                 <div className="pt-6 flex items-center justify-between text-xs text-white/60 border-t border-amber-500/20 font-serif">
                   <div className="text-left">
-                    <div>Kairo, Mesir</div>
+                    <div>{t("Kairo, Mesir")}</div>
                     <div className="font-mono text-[10px] text-white/40">{new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' })}</div>
                   </div>
                   <div className="w-20 h-20 rounded-full border-2 border-rose-500/80 flex flex-col items-center justify-center text-rose-400 font-bold font-mono text-[9px] leading-tight rotate-[-6deg]">
@@ -7744,12 +7745,12 @@ export default function BattlePage() {
                     <span>2026</span>
                   </div>
                   <div className="text-right">
-                    <div>Kode Sertifikat:</div>
+                    <div>{t("Kode Sertifikat:")}</div>
                     <div className="font-mono text-[10px] text-amber-300">TLQ-{Date.now().toString().slice(-6)}</div>
                   </div>
                 </div>
                 <p className="text-[10px] text-white/40 font-mono pt-2">
-                  Sertifikat latihan dari game Arena Imtihan Talqeeh — bukan ijazah atau sertifikat resmi Universitas Al-Azhar.
+                  {t('Sertifikat latihan dari game Arena Imtihan Talqeeh — bukan ijazah atau sertifikat resmi Universitas Al-Azhar.')}
                 </p>
               </div>
 
@@ -7759,14 +7760,14 @@ export default function BattlePage() {
                   onClick={() => setShowSyahadahModal(false)}
                   className="btn border border-white/10 bg-white/5 hover:bg-white/10 text-white text-xs px-4 py-2 rounded-xl"
                 >
-                  Tutup
+                  {t('Tutup')}
                 </button>
                 <button
                   onClick={downloadSyahadahCanvas}
                   className={`${PX_BTN} ${PX_AMBER} text-xs px-5 py-2.5`}
                 >
                   <PixelIcon name="scroll" className="w-4 h-4 text-black" />
-                  <span>Unduh File PNG Resolusi Tinggi (1200x800)</span>
+                  <span>{t("Unduh File PNG Resolusi Tinggi (1200x800)")}</span>
                 </button>
               </div>
             </div>
@@ -7793,10 +7794,10 @@ export default function BattlePage() {
                   <span className="text-2xl animate-bounce"><PixelIcon name="gift" className="w-[1.15em] h-[1.15em]" /></span>
                   <div>
                     <h3 className="font-bold text-amber-300 text-sm sm:text-base tracking-wide drop-shadow-[1px_1px_0_#000]">
-                      PETI HIKMAH AL-AZHAR TERBUKA!
+                      {t('PETI HIKMAH AL-AZHAR TERBUKA!')}
                     </h3>
                     <span className="text-[10px] text-amber-200/70 block">
-                      Berkah Muthola'ah & Hadiah Harian Thalib
+                      {t("Berkah Muthola'ah & Hadiah Harian Thalib")}
                     </span>
                   </div>
                 </div>
@@ -7814,7 +7815,7 @@ export default function BattlePage() {
                 <div className="grid grid-cols-2 gap-3">
                   {/* Reward 1: EXP */}
                   <div className="p-3 bg-[#181820] border-2 border-t-[#000] border-l-[#000] border-b-[#3f3f46] border-r-[#3f3f46] shadow-inner text-center">
-                    <span className="text-[10px] text-stone-400 uppercase tracking-wider block">Bonus Pengalaman</span>
+                    <span className="text-[10px] text-stone-400 uppercase tracking-wider block">{t("Bonus Pengalaman")}</span>
                     <div className="text-base sm:text-lg font-black text-amber-300 flex items-center justify-center gap-1.5 mt-0.5 drop-shadow-[1px_1px_0_#000]">
                       <span><PixelIcon name="bolt" className="w-[1.15em] h-[1.15em]" /></span>
                       <span>+50 EXP</span>
@@ -7823,7 +7824,7 @@ export default function BattlePage() {
 
                   {/* Reward 2: Item */}
                   <div className="p-3 bg-[#181820] border-2 border-t-[#000] border-l-[#000] border-b-[#3f3f46] border-r-[#3f3f46] shadow-inner text-center">
-                    <span className="text-[10px] text-stone-400 uppercase tracking-wider block">Item Masisir Masuk Tas</span>
+                    <span className="text-[10px] text-stone-400 uppercase tracking-wider block">{t("Item Masisir Masuk Tas")}</span>
                     <div className="text-xs sm:text-sm font-black text-emerald-300 flex items-center justify-center gap-1.5 mt-0.5 truncate drop-shadow-[1px_1px_0_#000]">
                       <span>{claimedLoot.itemReward.icon}</span>
                       <span className="truncate">{claimedLoot.itemReward.name}</span>
@@ -7837,7 +7838,7 @@ export default function BattlePage() {
                   <div className="flex items-center justify-between border-b border-[#4a2e18] pb-2 mb-3">
                     <span className="text-[10px] text-amber-300 font-bold uppercase tracking-wider flex items-center gap-1">
                       <span><PixelIcon name="scroll" className="w-[1.15em] h-[1.15em]" /></span>
-                      <span>MUTIARA KALAM ULAMA AZHAR</span>
+                      <span>{t("MUTIARA KALAM ULAMA AZHAR")}</span>
                     </span>
                     <span className="text-[9px] text-amber-200/60 font-sans">Tahqiq & Barakah</span>
                   </div>
@@ -7868,7 +7869,7 @@ export default function BattlePage() {
                   }}
                   className="w-full sm:w-auto border-t-2 border-l-2 border-[#5fd481] border-b-4 border-r-4 border-[#134221] bg-[#2e8a4a] hover:bg-[#349e54] active:border-b-2 active:border-r-2 active:translate-y-0.5 text-white font-mono font-black text-xs sm:text-sm px-6 py-2.5 shadow-[2px_2px_0_#000] transition flex items-center justify-center gap-2"
                 >
-                  <span>ALHAMDULILLAH, AMBIL BERKAH! ➔</span>
+                  <span>{t("ALHAMDULILLAH, AMBIL BERKAH! ➔")}</span>
                 </button>
               </div>
             </div>

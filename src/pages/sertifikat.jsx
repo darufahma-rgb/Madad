@@ -3,6 +3,7 @@
    atas namanya sendiri. Nama dan nomor sertifikat datang dari server (api/login?action=event-certificate), bukan diketik
    pengguna. Gambar digambar di canvas (A4 lanskap) supaya bisa diunduh sebagai PNG atau dicetak/simpan PDF. */
 import React, { useState, useEffect, useRef } from 'react';
+import { t } from '../i18n.js';
 
 const CERT_W = 2480, CERT_H = 1754;   // A4 lanskap ±210 dpi
 const GOLD = '#c9a86a', GOLD_SOFT = '#e6cf9c', EMERALD = '#3ecf8e', INK = '#f4f1ea', MUTED = '#b9b4a8';
@@ -156,37 +157,37 @@ const SertifikatPage = () => {
   return (
     <div className="container-x py-10 md:py-14" data-sertifikat>
       <div className="max-w-4xl mx-auto">
-        <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-2">Workshop · AIGYPT × HPIM Mesir</div>
-        <h1 className="font-display text-3xl md:text-4xl font-semibold text-ink mb-2">Sertifikat peserta</h1>
-        <p className="text-ink-muted mb-8">Menuju Imtihan: Belajar Efektif dengan AI · Senin, 7 Desember 2026 · 302Labs, Kairo.</p>
+        <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-2">{t("Workshop · AIGYPT × HPIM Mesir")}</div>
+        <h1 className="font-display text-3xl md:text-4xl font-semibold text-ink mb-2">{t("Sertifikat peserta")}</h1>
+        <p className="text-ink-muted mb-8">{t("Menuju Imtihan: Belajar Efektif dengan AI · Senin, 7 Desember 2026 · 302Labs, Kairo.")}</p>
 
-        {authStatus === 'loading' && <p className="text-ink-muted">Memuat…</p>}
+        {authStatus === 'loading' && <p className="text-ink-muted">{t("Memuat…")}</p>}
         {authStatus !== 'loading' && !signedIn && (
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
-            <p className="text-ink mb-4">Masuk dengan akun Google yang kamu pakai saat mendaftar workshop.</p>
-            <button onClick={login} className="btn btn-primary px-6 py-3 text-sm">Masuk dengan Google</button>
+            <p className="text-ink mb-4">{t("Masuk dengan akun Google yang kamu pakai saat mendaftar workshop.")}</p>
+            <button onClick={login} className="btn btn-primary px-6 py-3 text-sm">{t("Masuk dengan Google")}</button>
           </div>
         )}
-        {signedIn && !data && <p className="text-ink-muted">Mengecek data kehadiranmu…</p>}
-        {data && !data.ok && <p className="text-rose-300">Gagal memuat data. Coba muat ulang halaman ini.</p>}
+        {signedIn && !data && <p className="text-ink-muted">{t("Mengecek data kehadiranmu…")}</p>}
+        {data && !data.ok && <p className="text-rose-300">{t("Gagal memuat data. Coba muat ulang halaman ini.")}</p>}
         {data?.ok && !data.eligible && (
           <div className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-6 text-ink" data-sertifikat-none>
             {data.reason === 'not_registered'
-              ? <>Akun ini tidak terdaftar sebagai peserta workshop. Pastikan kamu masuk dengan akun Google yang dipakai saat mendaftar.</>
-              : <>Kehadiranmu belum tercatat. Sertifikat hanya untuk peserta yang ditandai hadir oleh panitia. Kalau kamu hadir, hubungi panitia supaya kehadiranmu ditandai, lalu buka halaman ini lagi.</>}
+              ? <>{t("Akun ini tidak terdaftar sebagai peserta workshop. Pastikan kamu masuk dengan akun Google yang dipakai saat mendaftar.")}</>
+              : <>{t("Kehadiranmu belum tercatat. Sertifikat hanya untuk peserta yang ditandai hadir oleh panitia. Kalau kamu hadir, hubungi panitia supaya kehadiranmu ditandai, lalu buka halaman ini lagi.")}</>}
           </div>
         )}
         {data?.eligible && (
           <div>
             <canvas ref={canvasRef} className="hidden"/>
             {img
-              ? <img src={img} alt={`Sertifikat atas nama ${data.name}`} className="w-full rounded-xl border border-white/10 shadow-2xl" data-sertifikat-img/>
-              : <div className="aspect-[2480/1754] rounded-xl border border-white/10 bg-white/[0.03] flex items-center justify-center text-ink-muted">Menyiapkan sertifikat…</div>}
+              ? <img src={img} alt={t("Sertifikat atas nama {name}", { name: data.name })} className="w-full rounded-xl border border-white/10 shadow-2xl" data-sertifikat-img/>
+              : <div className="aspect-[2480/1754] rounded-xl border border-white/10 bg-white/[0.03] flex items-center justify-center text-ink-muted">{t("Menyiapkan sertifikat…")}</div>}
             <div className="flex flex-wrap gap-3 mt-5">
-              <button disabled={!img} onClick={downloadPng} className="btn btn-primary px-6 py-3 text-sm disabled:opacity-50" data-sertifikat-png>Unduh gambar (PNG)</button>
-              <button disabled={!img} onClick={printPdf} className="btn btn-ghost px-6 py-3 text-sm disabled:opacity-50">Cetak / simpan PDF</button>
+              <button disabled={!img} onClick={downloadPng} className="btn btn-primary px-6 py-3 text-sm disabled:opacity-50" data-sertifikat-png>{t("Unduh gambar (PNG)")}</button>
+              <button disabled={!img} onClick={printPdf} className="btn btn-ghost px-6 py-3 text-sm disabled:opacity-50">{t("Cetak / simpan PDF")}</button>
             </div>
-            <p className="text-xs text-ink-soft mt-4">Nama mengikuti data pendaftaran. Ada salah ketik? Hubungi panitia untuk dibetulkan. No. {data.number}</p>
+            <p className="text-xs text-ink-soft mt-4">{t("Nama mengikuti data pendaftaran. Ada salah ketik? Hubungi panitia untuk dibetulkan.")} {t("No. {n}", { n: data.number })}</p>
           </div>
         )}
       </div>

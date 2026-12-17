@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { t } from '../i18n.js';
 /* Talqeeh — Halaman Tutorial Detail per Framework Belajar */
 
 const FrameworkDetailPage = () => {
@@ -33,9 +34,9 @@ const FrameworkDetailPage = () => {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center">
         <div className="arabic-display text-gold-300 text-3xl mb-4" style={{direction:"rtl"}}>تَلْقِيح</div>
-        <p className="text-ink-muted mb-6">Framework tidak ditemukan.</p>
+        <p className="text-ink-muted mb-6">{t("Framework tidak ditemukan.")}</p>
         <button className="btn btn-ghost" onClick={() => navigate("/framework")}>
-          Kembali ke daftar framework
+          {t("Kembali ke daftar framework")}
         </button>
       </div>
     );
@@ -52,7 +53,7 @@ const FrameworkDetailPage = () => {
       <button
         className="text-xs text-ink-muted hover:text-emerald-400 mb-6 inline-flex items-center gap-1.5 transition-colors"
         onClick={() => navigate("/framework")}>
-        ← Semua Framework
+        ← {t("Semua Framework")}
       </button>
 
       {/* HERO */}
@@ -74,15 +75,15 @@ const FrameworkDetailPage = () => {
               <Icon name={window.METHOD_FEATURE[fw.id].icon} className="w-5 h-5 text-emerald-300"/>
             </span>
             <div className="flex-1 min-w-[200px]">
-              <div className="text-sm text-ink font-medium">Praktikkan di Talqeeh: {window.METHOD_FEATURE[fw.id].feature}</div>
+              <div className="text-sm text-ink font-medium">{t("Praktikkan di Talqeeh: {feature}", { feature: window.METHOD_FEATURE[fw.id].feature })}</div>
               <div className="text-xs text-ink-muted leading-relaxed">
-                Langsung dari materi kuliahmu di AI Partner{fw.id === "retrieval-practice" || fw.id === "interleaving" ? ", atau dari soal Arena Imtihan bawaan" : ""}.
-                {usage.week.includes(fw.id) && <span className="text-emerald-300"> Kamu sudah memakainya minggu ini.</span>}
+                {fw.id === "retrieval-practice" || fw.id === "interleaving" ? t("Langsung dari materi kuliahmu di AI Partner, atau dari soal Arena Imtihan bawaan.") : t("Langsung dari materi kuliahmu di AI Partner.")}
+                {usage.week.includes(fw.id) && <span className="text-emerald-300"> {t("Kamu sudah memakainya minggu ini.")}</span>}
               </div>
             </div>
             <button onClick={async () => { setOpening(true); try { await window.practiceMethod?.(fw.id); } finally { setOpening(false); } }}
               disabled={opening} className="btn btn-primary text-sm px-5 py-2.5 disabled:opacity-60">
-              {opening ? "Membuka…" : window.METHOD_FEATURE[fw.id].cta}
+              {opening ? t("Membuka…") : window.METHOD_FEATURE[fw.id].cta}
             </button>
           </div>
         </Reveal>
@@ -91,7 +92,7 @@ const FrameworkDetailPage = () => {
       {/* CARA KERJA */}
       <Reveal delay={80}>
         <section className="mt-10">
-          <h2 className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-4">Cara Kerja</h2>
+          <h2 className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-4">{t("Cara Kerja")}</h2>
           <div className="card-glass p-5 space-y-3">
             {fw.howItWorks.map((p, i) => (
               <p key={i} className="text-sm text-ink-muted leading-relaxed">{p}</p>
@@ -103,7 +104,7 @@ const FrameworkDetailPage = () => {
       {/* RUTINITAS PRAKTIK */}
       <Reveal delay={120}>
         <section className="mt-8">
-          <h2 className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-4">Rutinitas Praktik</h2>
+          <h2 className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-4">{t("Rutinitas Praktik")}</h2>
           <div className="space-y-3">
             {fw.routine.map((step, i) => (
               <div key={i} className="card-glass p-4 flex gap-3 items-start">
@@ -120,7 +121,7 @@ const FrameworkDetailPage = () => {
       {/* CONTOH PER MADDAH */}
       <Reveal delay={160}>
         <section className="mt-8">
-          <h2 className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-4">Contoh per Maddah</h2>
+          <h2 className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-4">{t("Contoh per Maddah")}</h2>
           <div className="space-y-3">
             {fw.maddahExamples.map((ex, i) => (
               <div key={i} className="card-glass p-4">
@@ -135,7 +136,7 @@ const FrameworkDetailPage = () => {
       {/* TEMPLATE JADWAL */}
       <Reveal delay={200}>
         <section className="mt-8">
-          <h2 className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-4">Template Jadwal</h2>
+          <h2 className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-4">{t("Template Jadwal")}</h2>
           <div className="card-glass overflow-hidden">
             {fw.schedule.map((row, i) => (
               <div
@@ -153,7 +154,7 @@ const FrameworkDetailPage = () => {
       <Reveal delay={240}>
         <section className="mt-8">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xs uppercase tracking-[0.22em] text-gold-400">Checklist Praktik</h2>
+            <h2 className="text-xs uppercase tracking-[0.22em] text-gold-400">{t("Checklist Praktik")}</h2>
             <span className="text-xs text-ink-muted">{checked.length}/{fw.checklist.length} ({progress}%)</span>
           </div>
           <div className="space-y-2">
@@ -178,10 +179,10 @@ const FrameworkDetailPage = () => {
       {/* TERAPKAN KE PROMPT AI */}
       <Reveal delay={280}>
         <section className="mt-8">
-          <h2 className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-4">Terapkan ke Prompt AI</h2>
+          <h2 className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-4">{t("Terapkan ke Prompt AI")}</h2>
           <div className="card-glass p-5" style={{border:"1px solid rgba(62,207,142,0.15)", background:"rgba(62,207,142,0.03)"}}>
             <p className="text-xs text-ink-muted mb-3">
-              Salin prompt ini ke AI favoritmu (ChatGPT, Claude, Gemini), lalu ganti bagian [DALAM KURUNG] sesuai materimu.
+              {t("Salin prompt ini ke AI favoritmu (ChatGPT, Claude, Gemini), lalu ganti bagian [DALAM KURUNG] sesuai materimu.")}
             </p>
             <div className="p-3 rounded-xl mb-3 text-xs text-ink-muted leading-relaxed font-mono whitespace-pre-wrap"
                  style={{background:"rgba(var(--fg, 255,255,255),0.03)", border:"1px solid rgba(var(--fg, 255,255,255),0.08)"}}>
@@ -191,9 +192,9 @@ const FrameworkDetailPage = () => {
               text={typeof withFormatInstruction !== "undefined"
                 ? withFormatInstruction(fw.aiPrompt, typeof getFormatPref !== "undefined" ? getFormatPref() : true)
                 : fw.aiPrompt}
-              label="Salin Prompt"
+              label={t("Salin Prompt")}
               variant="primary"
-              fullLabel="Prompt tersalin, siap ditempel ke AI" />
+              fullLabel={t("Prompt tersalin, siap ditempel ke AI")} />
           </div>
         </section>
       </Reveal>
@@ -201,13 +202,13 @@ const FrameworkDetailPage = () => {
       {/* SUMBER ILMIAH */}
       <Reveal delay={320}>
         <section className="mt-8 mb-16">
-          <h2 className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-4">Sumber Ilmiah</h2>
+          <h2 className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-4">{t("Sumber Ilmiah")}</h2>
           <div className="card-glass p-5 space-y-2">
             {fw.sources.map((s, i) => (
               <p key={i} className="text-xs text-ink-muted italic leading-relaxed">{s}</p>
             ))}
             <p className="text-[11px] text-ink-muted mt-3 pt-3 border-t border-white/8 not-italic">
-              Catatan: rujukan Arab yang dihasilkan AI tetap perlu kamu verifikasi ke kitab aslinya, karena AI kadang keliru menyebut sumber.
+              {t("Catatan: rujukan Arab yang dihasilkan AI tetap perlu kamu verifikasi ke kitab aslinya, karena AI kadang keliru menyebut sumber.")}
             </p>
           </div>
         </section>

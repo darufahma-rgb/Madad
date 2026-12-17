@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
+import { t } from '../i18n.js';
 /* Talqeeh — Prompt Library
    /prompt-library
    Ma'had tab auto-aktif untuk user Ma'had.
@@ -8,11 +9,11 @@ import React, { useState, useEffect, useRef, useCallback, useMemo, createContext
 /* ============ DATA MA'HAD ============ */
 
 const MAHAD_PROMPT_SUBCATS = [
-  { id: "all",      label: "Semua",                 emoji: "📚" },
-  { id: "umum_arab", label: "Maddah Umum dalam Arab", emoji: "🔢" },
-  { id: "insya",     label: "Insya' & Bahasa Arab",   emoji: "✍️" },
-  { id: "hafalan",   label: "Hafalan & Qur'an",        emoji: "📖" },
-  { id: "ujian",     label: "Persiapan Ujian",         emoji: "📋" },
+  { id: "all",      label: t("Semua"),                 emoji: "📚" },
+  { id: "umum_arab", label: t("Maddah Umum dalam Arab"), emoji: "🔢" },
+  { id: "insya",     label: t("Insya' & Bahasa Arab"),   emoji: "✍️" },
+  { id: "hafalan",   label: t("Hafalan & Qur'an"),        emoji: "📖" },
+  { id: "ujian",     label: t("Persiapan Ujian"),         emoji: "📋" },
 ];
 
 const MAHAD_PROMPTS = [
@@ -320,10 +321,10 @@ const PromptCard = ({ item, formatEnabled }) => {
       )}
 
       {/* Title */}
-      <h3 className="font-display text-[15px] font-bold text-ink mb-2 leading-snug">{item.title}</h3>
+      <h3 className="font-display text-[15px] font-bold text-ink mb-2 leading-snug">{t(item.title)}</h3>
 
       {/* Situation */}
-      <p className="text-[12px] mb-3" style={{ color: "rgba(var(--fg, 255,255,255),0.45)" }}>📌 {item.situation}</p>
+      <p className="text-[12px] mb-3" style={{ color: "rgba(var(--fg, 255,255,255),0.45)" }}>📌 {t(item.situation)}</p>
 
       {/* Template preview / expanded */}
       <div
@@ -354,7 +355,7 @@ const PromptCard = ({ item, formatEnabled }) => {
             color: "rgba(var(--fg, 255,255,255),0.5)",
           }}
         >
-          {expanded ? "Sembunyikan ▲" : "Lihat Prompt ▼"}
+          {expanded ? t("Sembunyikan") + " ▲" : t("Lihat Prompt") + " ▼"}
         </button>
         <button
           onClick={handleCopy}
@@ -365,11 +366,11 @@ const PromptCard = ({ item, formatEnabled }) => {
             border: "none",
           }}
         >
-          {copied ? "✓ Tersalin!" : "📋 Salin"}
+          {copied ? "✓ " + t("Tersalin!") : "📋 " + t("Salin")}
         </button>
         <RunInTalqeehButton
           getText={() => typeof withFormatInstruction !== "undefined" ? withFormatInstruction(item.template, formatEnabled) : item.template}
-          title={item.title} source="Prompt Library" label="Jalankan"
+          title={item.title} source="Prompt Library" label={t("Jalankan")}
           className="flex-1 py-2.5 rounded-lg text-[12px] font-semibold justify-center border"/>
       </div>
     </div>
@@ -398,15 +399,15 @@ const MahadTab = ({ profile }) => {
         >
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-[10px] uppercase tracking-wider font-bold" style={{ color: "var(--a-green, #10B981)" }}>Prompt Khusus Ma'had</span>
+              <span className="text-[10px] uppercase tracking-wider font-bold" style={{ color: "var(--a-green, #10B981)" }}>{t("Prompt Khusus Ma'had")}</span>
             </div>
             <p className="text-sm text-ink-muted leading-relaxed">
-              {total} template prompt siap pakai untuk pelajar Ma'had Al-Azhar. Salin, paste ke AI pilihanmu, lalu isi bagian dalam kurung kotak <code className="text-[11px] px-1 py-0.5 rounded" style={{background:"rgba(var(--fg, 255,255,255),0.08)"}}>[...]</code>
+              {t("{n} template prompt siap pakai untuk pelajar Ma'had Al-Azhar. Salin, paste ke AI pilihanmu, lalu isi bagian dalam kurung kotak", { n: total })} <code className="text-[11px] px-1 py-0.5 rounded" style={{background:"rgba(var(--fg, 255,255,255),0.08)"}}>[...]</code>
             </p>
           </div>
           <div className="text-right flex-shrink-0">
             <div className="font-display text-3xl font-bold" style={{ color: "var(--a-green, #10B981)" }}>{total}</div>
-            <div className="text-[10px] text-ink-muted uppercase tracking-wide">Template</div>
+            <div className="text-[10px] text-ink-muted uppercase tracking-wide">{t("Template")}</div>
           </div>
         </div>
       </Reveal>
@@ -450,7 +451,7 @@ const MahadTab = ({ profile }) => {
           <h2 className="font-display text-xl font-semibold text-ink flex items-center gap-2">
             {MAHAD_PROMPT_SUBCATS.find(s => s.id === activeSub)?.emoji}
             {MAHAD_PROMPT_SUBCATS.find(s => s.id === activeSub)?.label}
-            <span className="text-base text-ink-muted font-normal">({filtered.length} prompt)</span>
+            <span className="text-base text-ink-muted font-normal">({t("{n} prompt", { n: filtered.length })})</span>
           </h2>
         </Reveal>
       )}
@@ -479,34 +480,34 @@ const MasisirTab = ({ profile }) => {
     {
       icon: "target",
       color: "var(--a-green, #3ecf8e)",
-      title: "Siap Imtihan",
-      desc: "Prompt untuk kompres materi, drill soal Azhari, mock syafawi, dan analogi konsep sulit.",
+      title: t("Siap Imtihan"),
+      desc: t("Prompt untuk kompres materi, drill soal Azhari, mock syafawi, dan analogi konsep sulit."),
       to: "/siap-imtihan",
-      label: "Buka Siap Imtihan",
+      label: t("Buka Siap Imtihan"),
     },
     {
       icon: "layers",
       color: "var(--a-gold, #C9A86A)",
-      title: "Prompt per Maddah",
-      desc: `${CATALOG.prompts} prompt template diorganisir per maddah — Fiqh, Nahwu, Tafsir, Hadits, dan lainnya.`,
+      title: t("Prompt per Maddah"),
+      desc: t("{n} prompt template diorganisir per maddah — Fiqh, Nahwu, Tafsir, Hadits, dan lainnya.", { n: CATALOG.prompts }),
       to: "/maddah",
-      label: "Buka Maddah Hub",
+      label: t("Buka Maddah Hub"),
     },
     {
       icon: "sparkles",
       color: "var(--a-green, #3ecf8e)",
-      title: "Adaptive Tool Guide",
-      desc: "Guide cara pakai setiap AI (ChatGPT, Claude, Perplexity, dll) disesuaikan gaya belajarmu.",
+      title: t("Adaptive Tool Guide"),
+      desc: t("Guide cara pakai setiap AI (ChatGPT, Claude, Perplexity, dll) disesuaikan gaya belajarmu."),
       to: "/tools",
-      label: "Buka Tool Guide",
+      label: t("Buka Tool Guide"),
     },
     {
       icon: "bookOpen",
       color: "var(--a-gold, #C9A86A)",
-      title: "Kurasah AI",
-      desc: "Buat catatan pintar langsung dari sesi AI. Simpan, edit, dan susun ulang dengan mudah.",
+      title: t("Kurasah AI"),
+      desc: t("Buat catatan pintar langsung dari sesi AI. Simpan, edit, dan susun ulang dengan mudah."),
       to: "/kurasah",
-      label: "Buka Kurasah",
+      label: t("Buka Kurasah"),
     },
   ];
 
@@ -515,8 +516,7 @@ const MasisirTab = ({ profile }) => {
       <Reveal className="mb-8">
         <div className="rounded-2xl p-5" style={{ background: "rgba(62,207,142,0.08)", border: "1px solid rgba(62,207,142,0.18)" }}>
           <p className="text-sm text-ink-muted leading-relaxed">
-            Prompt-prompt untuk Masisir sudah terintegrasi langsung di setiap fitur Talqeeh di bawah ini.
-            Pilih fitur yang kamu butuhkan — prompt akan muncul sesuai konteks.
+            {t("Prompt-prompt untuk Masisir sudah terintegrasi langsung di setiap fitur Talqeeh di bawah ini. Pilih fitur yang kamu butuhkan — prompt akan muncul sesuai konteks.")}
           </p>
         </div>
       </Reveal>
@@ -566,7 +566,7 @@ const PromptLibraryPage = () => {
   if (!session || !profile?.onboarded) return null;
 
   const tabs = [
-    { id: "masisir", label: "Masisir", icon: "🎓" },
+    { id: "masisir", label: t("Masisir"), icon: "🎓" },
     { id: "mahad",   label: "Ma'had",  icon: "🏫", badge: true },
   ];
 
@@ -580,14 +580,14 @@ const PromptLibraryPage = () => {
           <div className="flex items-center gap-2 mb-3">
             <span className="text-[10px] uppercase tracking-[0.2em] text-ink-muted">Talqeeh</span>
             <span className="w-4 h-px bg-line"/>
-            <span className="text-[10px] uppercase tracking-[0.2em] text-ink-muted">Prompt Library</span>
+            <span className="text-[10px] uppercase tracking-[0.2em] text-ink-muted">{t("Prompt Library")}</span>
           </div>
           <h1 className="font-display text-3xl md:text-5xl font-semibold text-ink mb-3 leading-tight">
-            Template Prompt<br/>
-            <span className="gradient-text">siap pakai.</span>
+            {t("Template Prompt")}<br/>
+            <span className="gradient-text">{t("siap pakai.")}</span>
           </h1>
           <p className="text-ink-muted text-base md:text-lg max-w-xl leading-relaxed">
-            Salin, tempel ke AI pilihanmu, isi konteksmu — langsung jalan.
+            {t("Salin, tempel ke AI pilihanmu, isi konteksmu — langsung jalan.")}
           </p>
         </div>
       </section>
@@ -612,7 +612,7 @@ const PromptLibraryPage = () => {
                   <span>{tab.label}</span>
                   {tab.badge && (
                     <span className="text-[8px] font-bold uppercase px-1.5 py-0.5 rounded-full" style={{ background: "rgba(16,185,129,0.2)", color: "var(--a-green, #10B981)" }}>
-                      Baru
+                      {t("Baru")}
                     </span>
                   )}
                 </button>
@@ -622,8 +622,8 @@ const PromptLibraryPage = () => {
             {/* Prompt count */}
             <div className="ml-auto text-xs text-ink-muted">
               {activeTab === "mahad"
-                ? <span><span className="text-ink font-medium">{MAHAD_PROMPTS.length}</span> prompt tersedia</span>
-                : <span>Akses cepat ke semua fitur</span>
+                ? <span>{t("{n} prompt tersedia", { n: MAHAD_PROMPTS.length })}</span>
+                : <span>{t("Akses cepat ke semua fitur")}</span>
               }
             </div>
           </div>

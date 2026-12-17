@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { t } from '../i18n.js';
 
 /* ── Maddah S1 yang soal tahririnya dikumpulkan, dengan fakultasnya ── */
 const ALL_MADDAH = [
@@ -49,7 +50,7 @@ const KATEGORI = [
   { id: "qurani",  label: "Quran & Tafsir",         color: "var(--a-violet, #a78bfa)" },
   { id: "haditsi", label: "Hadits & Mustholah",      color: "var(--a-violet, #a78bfa)" },
   { id: "fiqhi",   label: "Fiqh & Ushul",            color: "var(--a-amber, #fbbf24)" },
-  { id: "aqdi",    label: "Aqidah & Pemikiran",       color: "var(--a-violet, #a78bfa)" },
+  { id: "aqdi",    label: t("Aqidah & Pemikiran"),       color: "var(--a-violet, #a78bfa)" },
   { id: "lughawi", label: "Lughah Arabiyah",          color: "var(--a-amber, #fbbf24)" },
   { id: "tarikhi", label: "Tarikh & Dakwah",          color: "var(--a-violet, #a78bfa)" },
 ];
@@ -126,17 +127,17 @@ export default function ChecklistSoalPage() {
         background: "linear-gradient(to bottom, rgba(62,207,142,0.05), transparent)",
       }}>
         <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 2, color: EM, marginBottom: 10 }}>
-          STATUS BANK SOAL
+          {t("STATUS BANK SOAL")}
         </div>
         <h1 style={{
           fontSize: "clamp(22px,4vw,34px)", fontWeight: 800,
           color: "var(--t-1, #fff)", margin: "0 0 8px",
           fontFamily: '"DM Sans",sans-serif',
         }}>
-          Maddah Mana yang Belum Ada Soalnya?
+          {t("Maddah Mana yang Belum Ada Soalnya?")}
         </h1>
         <p style={{ fontSize: 14, color: "var(--t-3, #888)", margin: "0 auto 0", maxWidth: 500, lineHeight: 1.6 }}>
-          Checklist {ALL_MADDAH.length} maddah S1 Al-Azhar · Cek yang belum ada &amp; submit untuk dapat reward!
+          {t("Checklist {n} maddah S1 Al-Azhar · Cek yang belum ada & submit untuk dapat reward!", { n: ALL_MADDAH.length })}
         </p>
       </div>
 
@@ -179,21 +180,21 @@ export default function ChecklistSoalPage() {
 
         {/* ── Tab Tahun ── */}
         <div style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap", alignItems: "center" }}>
-          {TAHUN_LIST.map(t => (
-            <button key={t} onClick={() => setAktivTahun(t)} style={{
+          {TAHUN_LIST.map(th => (
+            <button key={th} onClick={() => setAktivTahun(th)} style={{
               padding: "6px 14px", borderRadius: 8, fontSize: 12,
-              fontWeight: aktivTahun === t ? 700 : 400, cursor: "pointer",
-              border: aktivTahun === t ? "1px solid rgba(255,200,50,0.5)" : "1px solid rgba(var(--fg, 255,255,255),0.08)",
-              background: aktivTahun === t ? "rgba(255,200,50,0.1)" : "rgba(var(--fg, 255,255,255),0.02)",
-              color: aktivTahun === t ? "#ffc832" : "#666",
-            }}>{t}</button>
+              fontWeight: aktivTahun === th ? 700 : 400, cursor: "pointer",
+              border: aktivTahun === th ? "1px solid rgba(255,200,50,0.5)" : "1px solid rgba(var(--fg, 255,255,255),0.08)",
+              background: aktivTahun === th ? "rgba(255,200,50,0.1)" : "rgba(var(--fg, 255,255,255),0.02)",
+              color: aktivTahun === th ? "#ffc832" : "#666",
+            }}>{th}</button>
           ))}
 
           {/* Search */}
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Cari maddah..."
+            placeholder={t("Cari maddah...")}
             style={{
               marginLeft: "auto", padding: "6px 12px", borderRadius: 8,
               fontSize: 12, border: "1px solid rgba(var(--fg, 255,255,255),0.1)",
@@ -214,7 +215,7 @@ export default function ChecklistSoalPage() {
               background: filterKategori === "" ? "rgba(62,207,142,0.1)" : "transparent",
               color: filterKategori === "" ? EM : "#666",
             }}
-          >Semua</button>
+          >{t("Semua")}</button>
           {KATEGORI.map(k => (
             <button key={k.id} onClick={() => setFilterKategori(k.id)} style={{
               padding: "4px 12px", borderRadius: 99, fontSize: 11,
@@ -234,7 +235,7 @@ export default function ChecklistSoalPage() {
                 {faktultasAktifData?.label} · {aktivTahun}
               </span>
               <span style={{ fontSize: 12, fontWeight: 700, color: pct === 100 ? EM : "#fff" }}>
-                {filledSlot}/{totalSlot} slot ({pct}%)
+                {t("{a}/{b} slot ({pct}%)", { a: filledSlot, b: totalSlot, pct })}
               </span>
             </div>
             <div style={{ height: 5, borderRadius: 99, background: "rgba(var(--fg, 255,255,255),0.06)", overflow: "hidden" }}>
@@ -247,19 +248,19 @@ export default function ChecklistSoalPage() {
             </div>
             <div style={{ fontSize: 11, color: "var(--t-4, #555)", marginTop: 4 }}>
               {totalSlot - filledSlot > 0
-                ? `🎯 ${totalSlot - filledSlot} slot belum ada — submit & dapat reward!`
-                : "✅ Semua slot untuk filter ini sudah terisi!"}
+                ? t("🎯 {n} slot belum ada — submit & dapat reward!", { n: totalSlot - filledSlot })
+                : t("✅ Semua slot untuk filter ini sudah terisi!")}
             </div>
           </div>
         )}
 
         {/* ── Grid Checklist ── */}
         {loading ? (
-          <div style={{ textAlign: "center", color: "var(--t-4, #555)", padding: 48 }}>Memuat data...</div>
+          <div style={{ textAlign: "center", color: "var(--t-4, #555)", padding: 48 }}>{t("Memuat data...")}</div>
         ) : maddahFakultas.length === 0 ? (
           <div style={{ textAlign: "center", color: "var(--t-4, #555)", padding: 48 }}>
             <div style={{ fontSize: 32, marginBottom: 8 }}>📭</div>
-            Tidak ada maddah untuk filter ini.
+            {t("Tidak ada maddah untuk filter ini.")}
           </div>
         ) : (
           <div
@@ -358,7 +359,7 @@ export default function ChecklistSoalPage() {
                             background: ada ? "rgba(62,207,142,0.12)" : "rgba(248,113,113,0.08)",
                             color: ada ? EM : RED,
                           }}>
-                            {ada ? "TERSEDIA" : "KOSONG"}
+                            {ada ? t("TERSEDIA") : t("KOSONG")}
                           </span>
                         </div>
                       );
@@ -373,7 +374,7 @@ export default function ChecklistSoalPage() {
                       color: EM, background: "rgba(62,207,142,0.06)",
                       border: "1px solid rgba(62,207,142,0.15)",
                     }}>
-                      ✅ Lengkap — jazakumullah khayran!
+                      {t("✅ Lengkap — jazakumullah khayran!")}
                     </div>
                   ) : (
                     <a href="#/submit-soal" style={{
@@ -383,7 +384,7 @@ export default function ChecklistSoalPage() {
                       background: "rgba(255,200,50,0.06)",
                       border: "1px solid rgba(255,200,50,0.15)",
                     }}>
-                      📸 Submit Soal → Dapat Reward
+                      {t("📸 Submit Soal → Dapat Reward")}
                     </a>
                   )}
                 </div>
@@ -395,9 +396,9 @@ export default function ChecklistSoalPage() {
         {/* ── Legend ── */}
         <div style={{ marginTop: 28, display: "flex", gap: 20, flexWrap: "wrap" }}>
           {[
-            { icon: "✓", color: EM,        bg: "rgba(62,207,142,0.15)",    label: "Soal tersedia" },
-            { icon: "✕", color: RED,       bg: "rgba(248,113,113,0.12)",   label: "Belum ada — bisa kamu submit!" },
-            { icon: "◐", color: "var(--a-amber, #ffc832)", bg: "rgba(255,200,50,0.1)",     label: "Sebagian tersedia" },
+            { icon: "✓", color: EM,        bg: "rgba(62,207,142,0.15)",    label: t("Soal tersedia") },
+            { icon: "✕", color: RED,       bg: "rgba(248,113,113,0.12)",   label: t("Belum ada — bisa kamu submit!") },
+            { icon: "◐", color: "var(--a-amber, #ffc832)", bg: "rgba(255,200,50,0.1)",     label: t("Sebagian tersedia") },
           ].map(l => (
             <div key={l.label} style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <span style={{
@@ -422,10 +423,10 @@ export default function ChecklistSoalPage() {
         }}>
           <div>
             <div style={{ fontSize: 15, fontWeight: 700, color: "var(--t-1, #fff)", marginBottom: 4 }}>
-              Punya soal imtihan tahun lalu?
+              {t("Punya soal imtihan tahun lalu?")}
             </div>
             <div style={{ fontSize: 13, color: "var(--t-3, #888)" }}>
-              Submit soal yang belum ada di checklist ini — belum member dapat paket Library gratis, member dapat voucher makan siang
+              {t("Submit soal yang belum ada di checklist ini — belum member dapat paket Library gratis, member dapat voucher makan siang")}
             </div>
           </div>
           <a href="#/submit-soal" style={{
@@ -434,7 +435,7 @@ export default function ChecklistSoalPage() {
             fontWeight: 800, fontSize: 14, textDecoration: "none",
             whiteSpace: "nowrap", flexShrink: 0,
           }}>
-            📸 Submit Sekarang →
+            {t("📸 Submit Sekarang →")}
           </a>
         </div>
 

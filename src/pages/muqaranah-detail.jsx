@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
+import { t } from '../i18n.js';
 /* Talqih, Muqaranah Detail Page */
 
 const ViewColumn = ({ view, isMobile }) => {
@@ -52,7 +53,7 @@ const ViewColumn = ({ view, isMobile }) => {
       {/* Source */}
       {view.source && (
         <div className="pt-3 border-t border-line">
-          <p className="text-[11px] text-ink-soft">Sumber: <span className="text-ink-muted">{view.source}</span></p>
+          <p className="text-[11px] text-ink-soft">{t("Sumber:")} <span className="text-ink-muted">{view.source}</span></p>
         </div>
       )}
     </div>
@@ -108,8 +109,8 @@ const MuqaranahDetailPage = () => {
   if (!entry) return (
     <div className="page-enter min-h-screen flex items-center justify-center">
       <div className="text-center">
-        <p className="text-ink-muted mb-4">Muqaranah tidak ditemukan.</p>
-        <button onClick={() => navigate("/paths/muqaranah")} className="btn btn-ghost">Kembali</button>
+        <p className="text-ink-muted mb-4">{t("Muqaranah tidak ditemukan.")}</p>
+        <button onClick={() => navigate("/paths/muqaranah")} className="btn btn-ghost">{t("Kembali")}</button>
       </div>
     </div>
   );
@@ -152,7 +153,7 @@ Tolong bantu aku merenungkan mas'alah ini dengan adab thalib:
   const copyPrompt = (url) => {
     const prompt = buildPrompt();
     navigator.clipboard.writeText(prompt).then(() => {
-      toast.push("Prompt disalin. Diskusikan dengan adab.");
+      toast.push(t("Prompt disalin. Diskusikan dengan adab."));
       if (url) setTimeout(() => window.open(url, "_blank"), 500);
     });
   };
@@ -161,10 +162,10 @@ Tolong bantu aku merenungkan mas'alah ini dengan adab thalib:
     const notes = loadNotes();
     const now = new Date().toISOString();
     const noteId = "note_" + Date.now();
-    const body = `## Tashwir al-Mas'alah\n\n${entry.question}\n\n${entry.titleArabic ? `> ${entry.titleArabic}\n\n` : ""}## Catatan Pribadiku\n\n*Tuliskan refleksi, ta'liq, atau pertanyaan yang muncul saat membaca muqaranah ini...*\n\n## Aqwal al-'Ulama'\n\n${entry.views.map(v => {
+    const body = `## Tashwir al-Mas'alah\n\n${entry.question}\n\n${entry.titleArabic ? `> ${entry.titleArabic}\n\n` : ""}## ${t("Catatan Pribadiku")}\n\n*${t("Tuliskan refleksi, ta'liq, atau pertanyaan yang muncul saat membaca muqaranah ini...")}*\n\n## Aqwal al-'Ulama'\n\n${entry.views.map(v => {
       const arab = v.evidence?.arabic ? `\n> ${v.evidence.arabic}\n*${v.evidence?.translation || ""}*\n` : "";
       return `### ${v.scholar} ${v.scholarArabic ? `(${v.scholarArabic})` : ""}\n**Madzhab:** ${v.school}\n\n**Qoul:** ${v.position}\n${arab}\n**Wajh istidlal:** ${v.reasoning || "-"}\n\n**Mashdar:** ${v.source || "-"}`;
-    }).join("\n\n---\n\n")}\n\n## Pertanyaan untuk Guru\n\n*(Pertanyaan yang ingin aku tanyakan saat talaqqi berikutnya)*\n\n1. \n2. \n3. `;
+    }).join("\n\n---\n\n")}\n\n## ${t("Pertanyaan untuk Guru")}\n\n*(${t("Pertanyaan yang ingin aku tanyakan saat talaqqi berikutnya")})*\n\n1. \n2. \n3. `;
     const note = {
       id: noteId,
       title: entry.title,
@@ -175,7 +176,7 @@ Tolong bantu aku merenungkan mas'alah ini dengan adab thalib:
       updatedAt: now,
     };
     saveNotes([note, ...notes]);
-    toast.push("Tersimpan ke Kurasah!");
+    toast.push(t("Tersimpan ke Kurasah!"));
     setTimeout(() => navigate("/kurasah?id=" + noteId), 600);
   };
 
@@ -191,7 +192,7 @@ Tolong bantu aku merenungkan mas'alah ini dengan adab thalib:
         <div className="container-x">
           <Reveal>
             <div className="text-xs text-ink-soft mb-6 flex items-center gap-2 flex-wrap">
-              <button onClick={() => navigate("/paths")} className="hover:text-ink-muted">Learning Path</button>
+              <button onClick={() => navigate("/paths")} className="hover:text-ink-muted">{t("Learning Path")}</button>
               <span className="opacity-40">/</span>
               <button onClick={() => navigate("/paths/muqaranah")} className="hover:text-ink-muted">Muqaranah</button>
               <span className="opacity-40">/</span>
@@ -206,7 +207,7 @@ Tolong bantu aku merenungkan mas'alah ini dengan adab thalib:
 
             {/* Rumusan masalah */}
             <div className="max-w-3xl border-l-2 border-gold-500/40 pl-5 py-2 my-6">
-              <div className="text-[10px] uppercase tracking-wider text-ink-soft mb-2">Rumusan Masalah</div>
+              <div className="text-[10px] uppercase tracking-wider text-ink-soft mb-2">{t("Rumusan Masalah")}</div>
               <p className="text-ink-muted leading-relaxed italic">{entry.question}</p>
             </div>
 
@@ -215,10 +216,10 @@ Tolong bantu aku merenungkan mas'alah ini dengan adab thalib:
             {/* Action row */}
             <div className="flex items-center gap-3 flex-wrap mt-6">
               <button onClick={catatKeKurasah} className="btn btn-primary text-sm py-2.5 px-5">
-                <Icon name="bookmark" className="w-4 h-4"/> Catat ke Kurasah
+                <Icon name="bookmark" className="w-4 h-4"/> {t("Catat ke Kurasah")}
               </button>
               <button onClick={() => copyPrompt(null)} className="btn btn-ghost text-sm py-2.5 px-5">
-                <Icon name="copy" className="w-4 h-4"/> Salin Prompt AI
+                <Icon name="copy" className="w-4 h-4"/> {t("Salin Prompt AI")}
               </button>
             </div>
           </Reveal>
@@ -256,15 +257,15 @@ Tolong bantu aku merenungkan mas'alah ini dengan adab thalib:
                       <Icon name="lightbulb" className="w-4 h-4 text-violet-300"/>
                     </div>
                     <div>
-                      <div className="text-[10px] uppercase tracking-wider text-violet-400 font-medium">Intinya</div>
-                      <h2 className="font-display text-lg font-semibold text-ink leading-tight">Rangkuman dalam Bahasa Mudah</h2>
+                      <div className="text-[10px] uppercase tracking-wider text-violet-400 font-medium">{t("Intinya")}</div>
+                      <h2 className="font-display text-lg font-semibold text-ink leading-tight">{t("Rangkuman dalam Bahasa Mudah")}</h2>
                     </div>
                   </div>
                   <p className="text-sm text-ink-muted leading-relaxed">{entry.rangkuman}</p>
                   <div className="mt-4 pt-4 border-t border-violet-500/15 flex items-start gap-2">
                     <Icon name="info" className="w-3.5 h-3.5 text-violet-400 flex-shrink-0 mt-0.5"/>
                     <p className="text-[11px] text-ink-soft leading-relaxed">
-                      Ini rangkuman sederhana untuk memudahkan pemahaman awal. Untuk kajian mendalam, baca pendapat ulama di atas dan diskusikan dengan guru.
+                      {t("Ini rangkuman sederhana untuk memudahkan pemahaman awal. Untuk kajian mendalam, baca pendapat ulama di atas dan diskusikan dengan guru.")}
                     </p>
                   </div>
                 </div>
@@ -279,8 +280,8 @@ Tolong bantu aku merenungkan mas'alah ini dengan adab thalib:
                 <div className="flex items-center gap-3 mb-5">
                   <div className="w-1 h-10 rounded-full bg-gradient-to-b from-emerald-400 to-gold-400/60"/>
                   <div>
-                    <div className="text-[10px] uppercase tracking-wider text-ink-soft">Refleksi</div>
-                    <h2 className="font-display text-xl font-semibold text-ink">Titik Perbedaan</h2>
+                    <div className="text-[10px] uppercase tracking-wider text-ink-soft">{t("Refleksi")}</div>
+                    <h2 className="font-display text-xl font-semibold text-ink">{t("Titik Perbedaan")}</h2>
                   </div>
                 </div>
                 <p className="text-ink-muted leading-relaxed max-w-3xl">{entry.notes}</p>
@@ -292,19 +293,19 @@ Tolong bantu aku merenungkan mas'alah ini dengan adab thalib:
           <Reveal className="mt-8">
             <div className="card-glass rounded-xl border border-gold-400/15 p-7" style={{background:"rgba(201,168,106,0.04)"}}>
               <div className="divider-arabesque opacity-20 mb-6"/>
-              <h3 className="font-display text-xl font-semibold text-ink mb-2">Ingin paham lebih dalam?</h3>
+              <h3 className="font-display text-xl font-semibold text-ink mb-2">{t("Ingin paham lebih dalam?")}</h3>
               <p className="text-sm text-ink-muted leading-relaxed mb-5 max-w-2xl">
-                Salin prompt ini dan ajak AI berdiskusi. Ingat: jadikan jawaban AI bahan refleksi, bukan pengganti <em>talaqqi</em> dengan guru.
+                {t("Salin prompt ini dan ajak AI berdiskusi. Ingat: jadikan jawaban AI bahan refleksi, bukan pengganti talaqqi dengan guru.")}
               </p>
               <div className="flex flex-wrap gap-3">
                 <button onClick={() => copyPrompt("https://chat.openai.com")} className="btn btn-ghost text-sm py-2.5 px-4">
-                  <Icon name="copy" className="w-4 h-4"/> Salin &amp; Buka ChatGPT
+                  <Icon name="copy" className="w-4 h-4"/> {t("Salin & Buka ChatGPT")}
                 </button>
                 <button onClick={() => copyPrompt("https://claude.ai")} className="btn btn-ghost text-sm py-2.5 px-4">
-                  <Icon name="copy" className="w-4 h-4"/> Salin &amp; Buka Claude
+                  <Icon name="copy" className="w-4 h-4"/> {t("Salin & Buka Claude")}
                 </button>
                 <button onClick={() => copyPrompt(null)} className="btn btn-ghost text-sm py-2.5 px-4">
-                  <Icon name="copy" className="w-4 h-4"/> Salin saja
+                  <Icon name="copy" className="w-4 h-4"/> {t("Salin saja")}
                 </button>
               </div>
               <div className="divider-arabesque opacity-20 mt-6"/>

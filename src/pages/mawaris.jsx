@@ -4,6 +4,8 @@ import { HeirSprite, HeirSpriteStyles, heirColor } from '../components/heir-spri
 import { ShareCoins } from '../components/share-coins.jsx';
 import { mawarisTalkhis, mawarisTalkhisText } from '../mawaris-talkhis.js';
 import { downloadMawarisJpg, printMawaris } from '../mawaris-export.js';
+import { t } from '../i18n.js';
+import { txWaris } from '../i18n/mawaris.js';
 /* Talqeeh — Majelis Waris: belajar mawaris lewat karakter, bukan diagram.
    Susun keluarga yang ditinggalkan → terlihat siapa yang mahjub, siapa mendapat berapa, dan kenapa.
    Semua hitungan dari mesin rumus (src/mawaris-engine.js, mazhab Syafi'i), bukan AI.
@@ -16,6 +18,8 @@ const GROUP_COLORS = {
   'Saudara':   { robe: '#a78bfa', dark: '#6d28d9', chip: 'border-violet-400/40 bg-violet-400/10', bar: '#a78bfa' },
   'Kerabat':   { robe: '#94a3b8', dark: '#475569', chip: 'border-slate-400/40 bg-slate-400/10', bar: '#94a3b8' },
 };
+// Nama kelompok untuk ditampilkan; kuncinya tetap nama kelompok dari mesin.
+const GROUP_LABEL = { 'Pasangan': t('Pasangan'), 'Keturunan': t('Keturunan'), 'Orang tua': t('Orang tua'), 'Saudara': t('grup|Saudara'), 'Kerabat': t('Kerabat') };
 // Karakter digambar di components/heir-sprites.jsx; di sini cukup dipanggil dengan kelompoknya.
 const PixelHeir = ({ id, size = 64, dim = false, bob = false }) => <HeirSprite id={id} size={size} dim={dim} bob={bob}/>;
 
@@ -28,85 +32,89 @@ const PixelGrave = () => (
 );
 
 const LEVELS = [
-  [1, 'Dasar'], [2, 'Siapa terhalang (hajb)'], [3, 'Penerima sisa (\'ashabah)'], [4, 'Harta kurang (\'aul) & kasus khusus'], [5, 'Kakek bersama saudara'],
+  [1, t('level|Dasar')], [2, t('Siapa terhalang (hajb)')], [3, t('Penerima sisa (\'ashabah)')], [4, t('Harta kurang (\'aul) & kasus khusus')], [5, t('Kakek bersama saudara')],
 ];
 // Tiap kasus mengandaikan: hanya ahli waris ini yang ada, tidak ada penghalang waris, dan harta sudah bersih.
 /* estate = harta bersih contoh (rupiah) yang ikut terisi saat kasus dibuka. Delapan kasus bertanda * adalah kasus
    acuan dari dokumen logika hukum Talqeeh; jawabannya dikunci di scripts/mawaris.test.mjs sampai nominalnya. */
 const PRESETS = [
-  { level: 1, name: 'Istri, anak laki-laki, anak perempuan', deceased: 'm', estate: 120e6, heirs: { wife: 1, son: 1, daughter: 1 } },            // *1
-  { level: 1, name: 'Istri dan tiga anak laki-laki (tashih)', deceased: 'm', estate: 240e6, heirs: { wife: 1, son: 3 } },                         // *5
-  { level: 1, name: 'Istri, ayah, ibu, dan dua anak', deceased: 'm', estate: 144e6, heirs: { wife: 1, father: 1, mother: 1, son: 1, daughter: 1 } }, // *2
-  { level: 1, name: 'Suami dan anak laki-laki', deceased: 'f', estate: 80e6, heirs: { husband: 1, son: 1 } },
-  { level: 1, name: 'Ayah, ibu, anak perempuan', deceased: 'm', estate: 96e6, heirs: { wife: 1, father: 1, mother: 1, daughter: 1 } },
-  { level: 2, name: 'Saudara terhalang ayah dan anak', deceased: 'm', estate: 120e6, heirs: { father: 1, son: 1, fullBrother: 1 } },             // *3
-  { level: 2, name: 'Siapa menghalangi siapa', deceased: 'm', estate: 240e6, heirs: { wife: 1, son: 1, father: 1, grandfather: 1, fullBrother: 1, matBrother: 1, fullUncle: 1 } },
-  { level: 2, name: 'Cucu perempuan terhalang', deceased: 'm', estate: 90e6, heirs: { daughter: 2, sonDaughter: 1, fullBrother: 1 } },
-  { level: 2, name: 'Dua nenek', deceased: 'm', estate: 120e6, heirs: { grandmotherM: 1, grandmotherP: 1, daughter: 1, patBrother: 1 } },
-  { level: 2, name: 'Ibu turun karena dua saudara', deceased: 'm', estate: 60e6, heirs: { mother: 1, father: 1, fullBrother: 2 } },
-  { level: 3, name: 'Anak pr, cucu pr, saudari kandung', deceased: 'm', estate: 120e6, heirs: { daughter: 1, sonDaughter: 1, fullSister: 1 } },  // *4
-  { level: 3, name: 'Cucu laki-laki penyelamat', deceased: 'm', estate: 90e6, heirs: { daughter: 2, sonDaughter: 1, sonSon: 1 } },
-  { level: 3, name: 'Tiga macam saudari', deceased: 'm', estate: 60e6, heirs: { fullSister: 1, patSister: 1, matSister: 1, fullUncle: 1 } },
-  { level: 3, name: 'Sisa tanpa \'ashabah', deceased: 'm', estate: 80e6, heirs: { mother: 1, daughter: 1 } },
-  { level: 4, name: 'Umariyyatain: istri, ayah, ibu', deceased: 'm', estate: 120e6, heirs: { wife: 1, father: 1, mother: 1 } },                  // *7
-  { level: 4, name: 'Umariyyatain: suami, ayah, ibu', deceased: 'f', estate: 120e6, heirs: { husband: 1, mother: 1, father: 1 } },
-  { level: 4, name: '\'Aul 6 ke 7', deceased: 'f', estate: 70e6, heirs: { husband: 1, fullSister: 2 } },                                         // *6
-  { level: 4, name: '\'Aul 12 ke 15', deceased: 'f', estate: 150e6, heirs: { husband: 1, father: 1, mother: 1, daughter: 2 } },                  // *8
-  { level: 4, name: 'Mubahalah (\'aul 6 ke 8)', deceased: 'f', estate: 80e6, heirs: { husband: 1, mother: 1, fullSister: 1 } },
-  { level: 4, name: 'Minbariyyah (\'aul 24 ke 27)', deceased: 'm', estate: 270e6, heirs: { wife: 1, daughter: 2, father: 1, mother: 1 } },
-  { level: 4, name: 'Musytarakah', deceased: 'f', estate: 180e6, heirs: { husband: 1, mother: 1, matBrother: 2, fullBrother: 1 } },                 // MW-001
-  { level: 4, name: 'Dinariyyah Kubra (tashih 600)', deceased: 'm', estate: 600e6, heirs: { wife: 1, mother: 1, daughter: 2, fullBrother: 12, fullSister: 1 } }, // MW-004
-  { level: 5, name: 'Kakek dan satu saudara', deceased: 'm', estate: 100e6, heirs: { grandfather: 1, fullBrother: 1 } },
-  { level: 5, name: 'Kakek dan tiga saudara', deceased: 'm', estate: 90e6, heirs: { grandfather: 1, fullBrother: 3 } },
-  { level: 5, name: 'Kharqa\'', deceased: 'm', estate: 90e6, heirs: { mother: 1, grandfather: 1, fullSister: 1 } },
-  { level: 5, name: 'Akdariyyah', deceased: 'f', estate: 270e6, heirs: { husband: 1, mother: 1, grandfather: 1, fullSister: 1 } },
-  { level: 5, name: 'Mu\'addah (\'Asyriyyah)', deceased: 'm', estate: 100e6, heirs: { grandfather: 1, fullSister: 1, patBrother: 1 } },
-  { level: 5, name: 'Mukhtasarah Zaid', deceased: 'm', estate: 540e6, heirs: { mother: 1, grandfather: 1, fullSister: 1, patBrother: 1, patSister: 1 } },
-  { level: 5, name: 'Malikiyyah (cara Syafi\'i)', deceased: 'f', estate: 120e6, heirs: { husband: 1, mother: 1, grandfather: 1, matBrother: 2, patBrother: 1 } }, // MW-006
+  { level: 1, name: t('Istri, anak laki-laki, anak perempuan'), deceased: 'm', estate: 120e6, heirs: { wife: 1, son: 1, daughter: 1 } },            // *1
+  { level: 1, name: t('Istri dan tiga anak laki-laki (tashih)'), deceased: 'm', estate: 240e6, heirs: { wife: 1, son: 3 } },                         // *5
+  { level: 1, name: t('Istri, ayah, ibu, dan dua anak'), deceased: 'm', estate: 144e6, heirs: { wife: 1, father: 1, mother: 1, son: 1, daughter: 1 } }, // *2
+  { level: 1, name: t('Suami dan anak laki-laki'), deceased: 'f', estate: 80e6, heirs: { husband: 1, son: 1 } },
+  { level: 1, name: t('Ayah, ibu, anak perempuan'), deceased: 'm', estate: 96e6, heirs: { wife: 1, father: 1, mother: 1, daughter: 1 } },
+  { level: 2, name: t('Saudara terhalang ayah dan anak'), deceased: 'm', estate: 120e6, heirs: { father: 1, son: 1, fullBrother: 1 } },             // *3
+  { level: 2, name: t('Siapa menghalangi siapa'), deceased: 'm', estate: 240e6, heirs: { wife: 1, son: 1, father: 1, grandfather: 1, fullBrother: 1, matBrother: 1, fullUncle: 1 } },
+  { level: 2, name: t('Cucu perempuan terhalang'), deceased: 'm', estate: 90e6, heirs: { daughter: 2, sonDaughter: 1, fullBrother: 1 } },
+  { level: 2, name: t('Dua nenek'), deceased: 'm', estate: 120e6, heirs: { grandmotherM: 1, grandmotherP: 1, daughter: 1, patBrother: 1 } },
+  { level: 2, name: t('Ibu turun karena dua saudara'), deceased: 'm', estate: 60e6, heirs: { mother: 1, father: 1, fullBrother: 2 } },
+  { level: 3, name: t('Anak pr, cucu pr, saudari kandung'), deceased: 'm', estate: 120e6, heirs: { daughter: 1, sonDaughter: 1, fullSister: 1 } },  // *4
+  { level: 3, name: t('Cucu laki-laki penyelamat'), deceased: 'm', estate: 90e6, heirs: { daughter: 2, sonDaughter: 1, sonSon: 1 } },
+  { level: 3, name: t('Tiga macam saudari'), deceased: 'm', estate: 60e6, heirs: { fullSister: 1, patSister: 1, matSister: 1, fullUncle: 1 } },
+  { level: 3, name: t('Sisa tanpa \'ashabah'), deceased: 'm', estate: 80e6, heirs: { mother: 1, daughter: 1 } },
+  { level: 4, name: t('Umariyyatain: istri, ayah, ibu'), deceased: 'm', estate: 120e6, heirs: { wife: 1, father: 1, mother: 1 } },                  // *7
+  { level: 4, name: t('Umariyyatain: suami, ayah, ibu'), deceased: 'f', estate: 120e6, heirs: { husband: 1, mother: 1, father: 1 } },
+  { level: 4, name: t('\'Aul 6 ke 7'), deceased: 'f', estate: 70e6, heirs: { husband: 1, fullSister: 2 } },                                         // *6
+  { level: 4, name: t('\'Aul 12 ke 15'), deceased: 'f', estate: 150e6, heirs: { husband: 1, father: 1, mother: 1, daughter: 2 } },                  // *8
+  { level: 4, name: t('Mubahalah (\'aul 6 ke 8)'), deceased: 'f', estate: 80e6, heirs: { husband: 1, mother: 1, fullSister: 1 } },
+  { level: 4, name: t('Minbariyyah (\'aul 24 ke 27)'), deceased: 'm', estate: 270e6, heirs: { wife: 1, daughter: 2, father: 1, mother: 1 } },
+  { level: 4, name: t('Musytarakah'), deceased: 'f', estate: 180e6, heirs: { husband: 1, mother: 1, matBrother: 2, fullBrother: 1 } },                 // MW-001
+  { level: 4, name: t('Dinariyyah Kubra (tashih 600)'), deceased: 'm', estate: 600e6, heirs: { wife: 1, mother: 1, daughter: 2, fullBrother: 12, fullSister: 1 } }, // MW-004
+  { level: 5, name: t('Kakek dan satu saudara'), deceased: 'm', estate: 100e6, heirs: { grandfather: 1, fullBrother: 1 } },
+  { level: 5, name: t('Kakek dan tiga saudara'), deceased: 'm', estate: 90e6, heirs: { grandfather: 1, fullBrother: 3 } },
+  { level: 5, name: t('Kharqa\''), deceased: 'm', estate: 90e6, heirs: { mother: 1, grandfather: 1, fullSister: 1 } },
+  { level: 5, name: t('Akdariyyah'), deceased: 'f', estate: 270e6, heirs: { husband: 1, mother: 1, grandfather: 1, fullSister: 1 } },
+  { level: 5, name: t('Mu\'addah (\'Asyriyyah)'), deceased: 'm', estate: 100e6, heirs: { grandfather: 1, fullSister: 1, patBrother: 1 } },
+  { level: 5, name: t('Mukhtasarah Zaid'), deceased: 'm', estate: 540e6, heirs: { mother: 1, grandfather: 1, fullSister: 1, patBrother: 1, patSister: 1 } },
+  { level: 5, name: t('Malikiyyah (cara Syafi\'i)'), deceased: 'f', estate: 120e6, heirs: { husband: 1, mother: 1, grandfather: 1, matBrother: 2, patBrother: 1 } }, // MW-006
 ];
 
 const GUESS_OPTIONS = ['Mahjub', '1/2', '1/4', '1/8', '2/3', '1/3', '1/6', '\'Ashabah', '1/6 + sisa', '1/3 sisa', 'Berbagi 1/3', 'Muqasamah'];
 // Jawaban benar untuk satu baris hasil, dalam pilihan di atas.
 const answerOf = (row) => row.status === 'mahjub' ? 'Mahjub' : /^'Ashabah/.test(row.shareLabel) ? '\'Ashabah' : row.shareLabel;
 
-const CURRENCIES = [['Rp', 'Rupiah'], ['LE ', 'Pound Mesir'], ['$', 'Dolar'], ['', 'Tanpa satuan']];
+const CURRENCIES = [['Rp', t('Rupiah')], ['LE ', t('Pound Mesir')], ['$', t('Dolar')], ['', t('Tanpa satuan')]];
 const ribuan = (digits) => (digits ? Number(digits).toLocaleString('id-ID') : '');
 // Nama pendek untuk panggung; dua nenek tetap dibedakan.
 const shortName = (h) => h.id === 'grandmotherM' ? 'Nenek dari ibu' : h.id === 'grandmotherP' ? 'Nenek dari ayah' : h.label.replace(/ \(.*\)/, '');
+// Nama untuk ditampilkan (sudah diterjemahkan). shortName tetap Indonesia untuk logika.
+const heirName = (h) => t(shortName(h));
+const heirLabel = (h) => t(h.label);
+const daftarT = (xs) => (xs.length <= 2 ? xs.join(` ${t('kata|dan')} `) : `${xs.slice(0, -1).join(', ')}, ${t('kata|dan')} ${xs[xs.length - 1]}`);
 
 // Arti status tiap ahli waris dalam bahasa sehari-hari, tampil di atas alasan fikihnya.
 const STATUS_PLAIN = {
-  fard: 'Shahibul fardh: bagiannya sudah ditentukan nash.',
-  asabah: '\'Ashabah: mengambil sisa (al-baqi) setelah ashabul furudh.',
-  'fard+asabah': 'Fardhan lalu ta\'shiban: bagian pasti dulu, kemudian sisanya.',
+  fard: t('Shahibul fardh: bagiannya sudah ditentukan nash.'),
+  asabah: t('\'Ashabah: mengambil sisa (al-baqi) setelah ashabul furudh.'),
+  'fard+asabah': t('Fardhan lalu ta\'shiban: bagian pasti dulu, kemudian sisanya.'),
   mahjub: '',
-  habis: '\'Ashabah, tetapi furudh sudah menghabiskan tirkah (istighraq), jadi tidak ada sisa.',
+  habis: t('\'Ashabah, tetapi furudh sudah menghabiskan tirkah (istighraq), jadi tidak ada sisa.'),
 };
 
 // Label untuk orang awam: istilah Arabnya tetap ada, artinya ditaruh di depan.
-const plainLabel = (label) => (/^'Ashabah/.test(label) ? `Sisa (${label.replace(/^'A/, "'a")})` : label === 'Mahjub' ? 'Terhalang (mahjub)' : label === '-' ? 'Tidak dapat' : OPTION_LABEL[label] || label);
-const OPTION_LABEL = { Mahjub: 'Terhalang (mahjub)', "'Ashabah": "Sisa ('ashabah)", '1/6 + sisa': '1/6 + sisa', '1/3 sisa': '1/3 dari sisa', 'Berbagi 1/3': 'Ikut berbagi 1/3', Muqasamah: 'Muqasamah (berbagi dengan saudara)' };
-const statusPlain = (r) => /bil ghair/.test(r.shareLabel) ? '\'Ashabah bil ghair: di-ta\'shib oleh saudara laki-lakinya, lidz-dzakari mitslu hazhzhil untsayain (laki-laki dua bagian, perempuan satu).'
-  : /ma'al ghair/.test(r.shareLabel) ? '\'Ashabah ma\'al ghair: mengambil sisa karena ada far\' warits muannats (anak atau cucu perempuan).'
+const plainLabel = (label) => (/^'Ashabah/.test(label) ? t('Sisa ({label})', { label: label.replace(/^'A/, "'a") }) : label === 'Mahjub' ? t('Terhalang (mahjub)') : label === '-' ? t('Tidak dapat') : OPTION_LABEL[label] || label);
+const OPTION_LABEL = { Mahjub: t('Terhalang (mahjub)'), "'Ashabah": t("Sisa ('ashabah)"), '1/6 + sisa': t('1/6 + sisa'), '1/3 sisa': t('1/3 dari sisa'), 'Berbagi 1/3': t('Ikut berbagi 1/3'), Muqasamah: t('Muqasamah (berbagi dengan saudara)') };
+const statusPlain = (r) => /bil ghair/.test(r.shareLabel) ? t('\'Ashabah bil ghair: di-ta\'shib oleh saudara laki-lakinya, lidz-dzakari mitslu hazhzhil untsayain (laki-laki dua bagian, perempuan satu).')
+  : /ma'al ghair/.test(r.shareLabel) ? t('\'Ashabah ma\'al ghair: mengambil sisa karena ada far\' warits muannats (anak atau cucu perempuan).')
   : STATUS_PLAIN[r.status];
 const persen = (f) => ((f.n / f.d) * 100).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + '%';
 
 // Istilah yang muncul di hasil, dijelaskan sependek mungkin. Bisa dibaca sebelum menghitung.
 const GLOSSARY = [
-  ['Tirkah', 'التَّرِكة', 'Seluruh harta yang ditinggalkan mayit, sebelum dipotong biaya jenazah, utang, dan wasiat.'],
-  ['Ashabul furudh', 'أصحاب الفروض', 'Ahli waris dengan bagian pasti. Pecahannya hanya enam: nishf (1/2), rubu\' (1/4), tsumun (1/8), tsulutsan (2/3), tsuluts (1/3), dan sudus (1/6).'],
-  ['Far\' warits', 'الفرع الوارث', 'Keturunan mayit yang mewarisi: anak laki-laki, anak perempuan, dan keturunan lewat anak laki-laki. Kehadirannya mengubah bagian suami, istri, ayah, dan ibu.'],
-  ['\'Ashabah binafsih', 'العصبة بالنفس', 'Laki-laki penerima sisa. Kalau tidak ada bagian pasti, ia mengambil semuanya; kalau sisa habis, ia tidak mendapat apa-apa.'],
-  ['\'Ashabah bil ghair', 'العصبة بالغير', 'Perempuan yang ikut menjadi penerima sisa karena ada saudara laki-lakinya yang sederajat (mu\'ashshib). Lidz-dzakari mitslu hazhzhil untsayain.'],
-  ['\'Ashabah ma\'al ghair', 'العصبة مع الغير', 'Saudari yang menjadi penerima sisa karena mayit punya anak atau cucu perempuan.'],
-  ['Hajb hirman', 'حجب الحرمان', 'Terhalang total (mahjub): tidak mendapat warisan karena ada kerabat yang lebih dekat. Contoh: saudara terhalang oleh anak laki-laki.'],
-  ['Hajb nuqshan', 'حجب النقصان', 'Bagiannya turun karena hadirnya ahli waris lain. Contoh: istri turun dari 1/4 ke 1/8 karena ada far\' warits.'],
-  ['Ashlul mas\'alah', 'أصل المسألة', 'Angka pembagi bersama. Harta dibayangkan sebagai sekian keping (saham) yang sama besar supaya semua pecahan bisa dihitung bulat.'],
-  ['Tashih', 'تصحيح المسألة', 'Memecah saham jadi lebih kecil supaya tiap orang mendapat jumlah saham yang bulat. Nilai harta tidak berubah.'],
-  ['\'Aul', 'العَول', 'Jumlah bagian pasti melebihi harta. Asal masalah dinaikkan, sehingga bagian semua orang berkurang sebanding.'],
-  ['Muqasamah', 'المقاسمة', 'Kakek berbagi dengan saudara kandung atau seayah, dihitung seperti seorang saudara laki-laki. Dipakai selama itu al-ahazhzh (paling menguntungkan) bagi kakek.'],
-  ['Munasakhat', 'المناسخات', 'Satu atau beberapa ahli waris wafat berurutan sebelum harta dibagi. Tiap kematian dihitung sendiri: seluruh hak orang yang wafat dari kasus-kasus sebelumnya menjadi peninggalannya.'],
-  ['Radd', 'الرَّد', 'Kebalikan \'aul: masih ada sisa tetapi tidak ada penerima sisa, jadi sisa dikembalikan kepada penerima bagian pasti selain suami/istri.'],
+  ['Tirkah', 'التَّرِكة', t('Seluruh harta yang ditinggalkan mayit, sebelum dipotong biaya jenazah, utang, dan wasiat.')],
+  ['Ashabul furudh', 'أصحاب الفروض', t('Ahli waris dengan bagian pasti. Pecahannya hanya enam: nishf (1/2), rubu\' (1/4), tsumun (1/8), tsulutsan (2/3), tsuluts (1/3), dan sudus (1/6).')],
+  ['Far\' warits', 'الفرع الوارث', t('Keturunan mayit yang mewarisi: anak laki-laki, anak perempuan, dan keturunan lewat anak laki-laki. Kehadirannya mengubah bagian suami, istri, ayah, dan ibu.')],
+  ['\'Ashabah binafsih', 'العصبة بالنفس', t('Laki-laki penerima sisa. Kalau tidak ada bagian pasti, ia mengambil semuanya; kalau sisa habis, ia tidak mendapat apa-apa.')],
+  ['\'Ashabah bil ghair', 'العصبة بالغير', t('Perempuan yang ikut menjadi penerima sisa karena ada saudara laki-lakinya yang sederajat (mu\'ashshib). Lidz-dzakari mitslu hazhzhil untsayain.')],
+  ['\'Ashabah ma\'al ghair', 'العصبة مع الغير', t('Saudari yang menjadi penerima sisa karena mayit punya anak atau cucu perempuan.')],
+  ['Hajb hirman', 'حجب الحرمان', t('Terhalang total (mahjub): tidak mendapat warisan karena ada kerabat yang lebih dekat. Contoh: saudara terhalang oleh anak laki-laki.')],
+  ['Hajb nuqshan', 'حجب النقصان', t('Bagiannya turun karena hadirnya ahli waris lain. Contoh: istri turun dari 1/4 ke 1/8 karena ada far\' warits.')],
+  ['Ashlul mas\'alah', 'أصل المسألة', t('Angka pembagi bersama. Harta dibayangkan sebagai sekian keping (saham) yang sama besar supaya semua pecahan bisa dihitung bulat.')],
+  ['Tashih', 'تصحيح المسألة', t('Memecah saham jadi lebih kecil supaya tiap orang mendapat jumlah saham yang bulat. Nilai harta tidak berubah.')],
+  ['\'Aul', 'العَول', t('Jumlah bagian pasti melebihi harta. Asal masalah dinaikkan, sehingga bagian semua orang berkurang sebanding.')],
+  ['Muqasamah', 'المقاسمة', t('Kakek berbagi dengan saudara kandung atau seayah, dihitung seperti seorang saudara laki-laki. Dipakai selama itu al-ahazhzh (paling menguntungkan) bagi kakek.')],
+  ['Munasakhat', 'المناسخات', t('Satu atau beberapa ahli waris wafat berurutan sebelum harta dibagi. Tiap kematian dihitung sendiri: seluruh hak orang yang wafat dari kasus-kasus sebelumnya menjadi peninggalannya.')],
+  ['Radd', 'الرَّد', t('Kebalikan \'aul: masih ada sisa tetapi tidak ada penerima sisa, jadi sisa dikembalikan kepada penerima bagian pasti selain suami/istri.')],
 ];
 
 // Pesan saat hitungan ditolak: belum punya token, sesi habis, atau gangguan.
@@ -116,14 +124,14 @@ const TokenProblem = ({ problem, cost }) => {
   return (
     <div className="mt-3 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2.5" data-problem={problem.status}>
       <div className="text-xs text-ink leading-relaxed">
-        {problem.status === 'no_tokens' ? `Tokenmu tidak cukup. Sisa ${(problem.balance || 0).toLocaleString('id-ID')} token, butuh ${problem.cost || cost}.`
-          : problem.status === 'trial_used' ? 'Coba gratismu sudah terpakai. Token gratis hanya berlaku untuk satu hitungan. Beli token untuk melanjutkan.'
-          : problem.status === 'no_member' ? 'Akunmu belum aktif untuk memakai fitur ini.'
-          : problem.status === 'unauthenticated' ? 'Sesi login-mu habis. Muat ulang halaman, lalu masuk lagi.'
-          : problem.status === 'unavailable' ? 'Hitungan belum bisa dipakai sekarang. Tokenmu tidak dipotong. Coba lagi sebentar.'
-          : 'Ada gangguan. Tokenmu tidak dipotong. Cek koneksimu, lalu coba lagi.'}
+        {problem.status === 'no_tokens' ? t('Tokenmu tidak cukup. Sisa {balance} token, butuh {cost}.', { balance: (problem.balance || 0).toLocaleString('id-ID'), cost: problem.cost || cost })
+          : problem.status === 'trial_used' ? t('Coba gratismu sudah terpakai. Token gratis hanya berlaku untuk satu hitungan. Beli token untuk melanjutkan.')
+          : problem.status === 'no_member' ? t('Akunmu belum aktif untuk memakai fitur ini.')
+          : problem.status === 'unauthenticated' ? t('Sesi login-mu habis. Muat ulang halaman, lalu masuk lagi.')
+          : problem.status === 'unavailable' ? t('Hitungan belum bisa dipakai sekarang. Tokenmu tidak dipotong. Coba lagi sebentar.')
+          : t('Ada gangguan. Tokenmu tidak dipotong. Cek koneksimu, lalu coba lagi.')}
       </div>
-      {noTokens && <button onClick={() => navigate('/gabung')} className="btn btn-primary px-4 py-2 text-xs mt-2.5">Beli token</button>}
+      {noTokens && <button onClick={() => navigate('/gabung')} className="btn btn-primary px-4 py-2 text-xs mt-2.5">{t('Beli token')}</button>}
     </div>
   );
 };
@@ -134,35 +142,35 @@ const MawarisTalkhisPanel = ({ result, deceased }) => {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState('');
   const [copied, setCopied] = useState(false);
-  const t = mawarisTalkhis(result, { deceased });
-  if (!t) return null;
+  const tk = mawarisTalkhis(result, { deceased });
+  if (!tk) return null;
   const run = async (kind) => {
     setBusy(kind);
-    try { kind === 'jpg' ? await downloadMawarisJpg(t) : await printMawaris(t); } catch {}
+    try { kind === 'jpg' ? await downloadMawarisJpg(tk) : await printMawaris(tk); } catch {}
     setBusy('');
   };
   const copy = async () => {
-    try { await navigator.clipboard.writeText(mawarisTalkhisText(t)); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch {}
+    try { await navigator.clipboard.writeText(mawarisTalkhisText(tk)); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch {}
   };
   const arFont = { fontFamily: '"Noto Naskh Arabic", "Amiri", serif' };
   return (
     <div className="mt-5 rounded-xl border border-gold-500/40 bg-gold-500/[0.06] px-3 py-3" data-mawaris-talkhis>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="text-sm font-semibold text-ink">Talkhisan gaya Azhar</div>
-          <div className="text-[11px] text-ink-muted">Tabel الورثة · الفروض · السهام dan ta'lil berbahasa Arab, siap dicatat atau dicetak. Tanpa token.</div>
+          <div className="text-sm font-semibold text-ink">{t('Talkhisan gaya Azhar')}</div>
+          <div className="text-[11px] text-ink-muted">{t("Tabel الورثة · الفروض · السهام dan ta'lil berbahasa Arab, siap dicatat atau dicetak. Tanpa token.")}</div>
         </div>
-        <button onClick={() => setOpen(v => !v)} className="btn btn-primary px-3.5 py-1.5 text-xs" data-mawaris-talkhis-open>{open ? 'Tutup' : 'Buat talkhisan'}</button>
+        <button onClick={() => setOpen(v => !v)} className="btn btn-primary px-3.5 py-1.5 text-xs" data-mawaris-talkhis-open>{open ? t('Tutup') : t('Buat talkhisan')}</button>
       </div>
       {open && (
         <div className="mt-3">
           <div dir="rtl" lang="ar" className="rounded-lg bg-[#fbf7ee] text-[#1d1a14] p-4" style={arFont}>
-            <div className="text-lg font-bold mb-3 leading-relaxed">{t.title}</div>
+            <div className="text-lg font-bold mb-3 leading-relaxed">{tk.title}</div>
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-[15px]">
-                <thead><tr>{t.columns.map(c => <th key={c} className="border border-[#b89a5c] bg-[#efe3c6] px-2 py-1.5 font-bold">{c}</th>)}</tr></thead>
+                <thead><tr>{tk.columns.map(c => <th key={c} className="border border-[#b89a5c] bg-[#efe3c6] px-2 py-1.5 font-bold">{c}</th>)}</tr></thead>
                 <tbody>
-                  {t.rows.map(r => (
+                  {tk.rows.map(r => (
                     <tr key={r.id} className={r.mahjub ? 'text-[#a14a4a]' : ''}>
                       <td className="border border-[#b89a5c] px-2 py-1.5 font-bold text-center">{r.waris}</td>
                       <td className="border border-[#b89a5c] px-2 py-1.5 text-center">{r.fard}</td>
@@ -173,14 +181,14 @@ const MawarisTalkhisPanel = ({ result, deceased }) => {
               </table>
             </div>
             <div className="mt-3 font-bold text-[#7a5a1e]">التعليل:</div>
-            <ul className="mt-1 space-y-1 text-[15px] leading-relaxed">{t.taklil.map((x, i) => <li key={i}>- {x}</li>)}</ul>
-            {t.perHead.length > 0 && <ul className="mt-2 space-y-1 text-[15px] leading-relaxed">{t.perHead.map((x, i) => <li key={i}>- {x}</li>)}</ul>}
-            <div className="mt-3 font-bold text-[#2b5e43]">{t.hisab}</div>
+            <ul className="mt-1 space-y-1 text-[15px] leading-relaxed">{tk.taklil.map((x, i) => <li key={i}>- {x}</li>)}</ul>
+            {tk.perHead.length > 0 && <ul className="mt-2 space-y-1 text-[15px] leading-relaxed">{tk.perHead.map((x, i) => <li key={i}>- {x}</li>)}</ul>}
+            <div className="mt-3 font-bold text-[#2b5e43]">{tk.hisab}</div>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button onClick={() => run('jpg')} disabled={!!busy} className="btn btn-primary px-3.5 py-1.5 text-xs disabled:opacity-50" data-mawaris-jpg>{busy === 'jpg' ? 'Membuat gambar…' : 'Unduh JPG'}</button>
-            <button onClick={() => run('pdf')} disabled={!!busy} className="btn btn-ghost px-3.5 py-1.5 text-xs disabled:opacity-50">{busy === 'pdf' ? 'Menyiapkan…' : 'Cetak / simpan PDF'}</button>
-            <button onClick={copy} className="btn btn-ghost px-3.5 py-1.5 text-xs">{copied ? '✓ Tersalin' : 'Salin teks'}</button>
+            <button onClick={() => run('jpg')} disabled={!!busy} className="btn btn-primary px-3.5 py-1.5 text-xs disabled:opacity-50" data-mawaris-jpg>{busy === 'jpg' ? t('Membuat gambar…') : t('Unduh JPG')}</button>
+            <button onClick={() => run('pdf')} disabled={!!busy} className="btn btn-ghost px-3.5 py-1.5 text-xs disabled:opacity-50">{busy === 'pdf' ? t('Menyiapkan…') : t('Cetak / simpan PDF')}</button>
+            <button onClick={copy} className="btn btn-ghost px-3.5 py-1.5 text-xs">{copied ? t('✓ Tersalin') : t('Salin teks')}</button>
           </div>
         </div>
       )}
@@ -266,7 +274,7 @@ const MawarisPage = () => {
     setDeceased(p.deceased); setHeirs(p.heirs); resetGuess();
     if (p.estate) { setMoney({ tirkah: String(p.estate), jenazah: '', utang: '', wasiat: '' }); setItems([]); setCur('Rp'); }
   };
-  const holderLabel = (id, n) => `${shortName(HEIR_BY_ID[id])} (kasus ${n})`;
+  const holderLabel = (id, n) => `${heirName(HEIR_BY_ID[id])} (${t('kasus {n}', { n })})`;
   const openCase = (label, amount, gender) => {
     setSame({}); setDeceased(gender); setHeirs({}); resetGuess();
     setMoney({ tirkah: String(Math.round(amount)), jenazah: '', utang: '', wasiat: '' }); setItems([]);
@@ -292,7 +300,7 @@ const MawarisPage = () => {
       if (!x.total.n || !(estate > 0)) continue;
       const each = (estate * x.each.n) / x.each.d;
       const target = same[x.id] && x.count === 1 ? list.find(h => h.key === same[x.id] && h.people === 1) : null;
-      if (target) { target.each += each; target.label = `${target.label} = ${shortName(HEIR_BY_ID[x.id]).toLowerCase()} (kasus ${chain.n})`; }
+      if (target) { target.each += each; target.label = `${target.label} = ${heirName(HEIR_BY_ID[x.id]).toLowerCase()} (${t('kasus {n}', { n: chain.n })})`; }
       else list.push({ key: `${chain.n}:${x.id}`, label: holderLabel(x.id, chain.n), gender: HEIR_BY_ID[x.id].gender, people: x.count, each });
     }
     return list;
@@ -365,13 +373,13 @@ const MawarisPage = () => {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="text-[11px] uppercase tracking-[0.2em] text-gold-400 mb-2">Majelis Waris · Visual Mawaris</div>
-            <h1 className="font-display text-3xl md:text-5xl font-semibold text-ink leading-tight">Belajar mawaris,<br className="md:hidden"/> lihat orangnya.</h1>
+            <h1 className="font-display text-3xl md:text-5xl font-semibold text-ink leading-tight">{t('Belajar mawaris,')}<br className="md:hidden"/> {t('lihat orangnya.')}</h1>
             <p className="text-sm md:text-base text-ink-muted mt-3 max-w-2xl leading-relaxed">
-              Susun keluarga yang ditinggalkan. Kamu langsung melihat siapa yang terhalang, siapa mendapat berapa, dan alasannya.
+              {t('Susun keluarga yang ditinggalkan. Kamu langsung melihat siapa yang terhalang, siapa mendapat berapa, dan alasannya.')}
             </p>
           </div>
-          <div className="flex rounded-xl border border-white/10 p-1 bg-black/20" role="tablist" aria-label="Mode belajar">
-            {[['jelajah', 'Jelajah'], ['tebak', 'Tebak dulu']].map(([id, label]) => (
+          <div className="flex rounded-xl border border-white/10 p-1 bg-black/20" role="tablist" aria-label={t('Mode belajar')}>
+            {[['jelajah', t('Jelajah')], ['tebak', t('Tebak dulu')]].map(([id, label]) => (
               <button key={id} role="tab" aria-selected={mode === id} onClick={() => { setMode(id); resetGuess(); }}
                 className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${mode === id ? 'bg-gold-500 text-black' : 'text-ink-muted hover:text-ink'}`}>
                 {label}
@@ -382,16 +390,16 @@ const MawarisPage = () => {
 
         {/* Mazhab: parameter hitungan, bukan catatan kaki. Satu susunan keluarga bisa berbeda hasil antar mazhab. */}
         <div className="mt-5 flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-ink-muted">Mazhab hitungan:</span>
+          <span className="text-ink-muted">{t('Mazhab hitungan:')}</span>
           <span className="px-2.5 py-1 rounded-md border border-gold-500/50 bg-gold-500/15 text-ink font-semibold">Syafi'i</span>
-          <span className="text-ink-soft">Perbandingan mazhab menyusul sebagai modul tersendiri.</span>
+          <span className="text-ink-soft">{t('Perbandingan mazhab menyusul sebagai modul tersendiri.')}</span>
         </div>
 
         {/* Cara pakai dan kamus istilah: gratis dibaca, supaya hasilnya nanti mudah dipahami. */}
         <div className="mt-4 grid md:grid-cols-3 gap-2">
-          {[['1', 'Susun keluarganya', 'Pilih contoh kasus per level, atau tambah sendiri siapa saja yang ditinggalkan.'],
-            ['2', 'Hitung', 'Lihat siapa yang terhalang dan bagian tiap orang. Di mode Tebak dulu, jawab dulu baru periksa.'],
-            ['3', 'Baca dari atas', 'Animasi keping saham, lalu bagian tiap orang, lalu langkah hitungannya.']].map(([n, title, text]) => (
+          {[['1', t('Susun keluarganya'), t('Pilih contoh kasus per level, atau tambah sendiri siapa saja yang ditinggalkan.')],
+            ['2', t('Hitung'), t('Lihat siapa yang terhalang dan bagian tiap orang. Di mode Tebak dulu, jawab dulu baru periksa.')],
+            ['3', t('Baca dari atas'), t('Animasi keping saham, lalu bagian tiap orang, lalu langkah hitungannya.')]].map(([n, title, text]) => (
             <div key={n} className="flex items-start gap-2.5 rounded-xl border border-white/10 px-3 py-2.5">
               <span className="w-6 h-6 rounded-md bg-gold-500/20 border border-gold-500/40 text-gold-200 text-xs font-bold grid place-items-center flex-shrink-0">{n}</span>
               <div><div className="text-xs font-semibold text-ink">{title}</div><div className="text-[11px] text-ink-muted leading-relaxed mt-0.5">{text}</div></div>
@@ -400,10 +408,10 @@ const MawarisPage = () => {
         </div>
         <button onClick={() => navigate('/tutorial')} className="mt-2 w-full flex items-center gap-2.5 rounded-xl border border-gold-500/30 bg-gold-500/10 px-3 py-2.5 text-left hover:bg-gold-500/15" data-tutorial-link>
           <span className="w-7 h-7 rounded-full bg-gold-500 text-black grid place-items-center text-xs flex-shrink-0" aria-hidden="true">▶</span>
-          <span className="text-xs text-ink"><b>Tonton tutorial 1 menit</b> <span className="text-ink-muted">· cara memakai Majelis Waris dari awal sampai akhir</span></span>
+          <span className="text-xs text-ink"><b>{t('Tonton tutorial 1 menit')}</b> <span className="text-ink-muted">· {t('cara memakai Majelis Waris dari awal sampai akhir')}</span></span>
         </button>
         <details className="mt-2 rounded-xl border border-white/10 px-3 py-2.5" data-glossary>
-          <summary className="text-xs font-semibold text-ink cursor-pointer">Belum paham istilahnya? Buka kamus singkat</summary>
+          <summary className="text-xs font-semibold text-ink cursor-pointer">{t('Belum paham istilahnya? Buka kamus singkat')}</summary>
           <dl className="mt-2.5 grid md:grid-cols-2 gap-x-6 gap-y-2.5">
             {GLOSSARY.map(([term, arab, text]) => (
               <div key={term}><dt className="text-xs font-semibold text-gold-300">{term} <span dir="rtl" lang="ar" className="font-normal text-ink ml-1.5" style={{ fontFamily: '"Amiri", serif', fontSize: 15 }}>{arab}</span></dt><dd className="text-[11px] text-ink-muted leading-relaxed mt-0.5">{text}</dd></div>
@@ -416,13 +424,13 @@ const MawarisPage = () => {
           {LEVELS.map(([n, label]) => (
             <button key={n} onClick={() => setLevel(n)} aria-pressed={level === n}
               className={`px-3 py-1.5 rounded-lg border text-xs whitespace-nowrap flex-shrink-0 ${level === n ? 'border-gold-500/60 bg-gold-500/15 text-ink font-semibold' : 'border-white/10 text-ink-muted hover:text-ink'}`}>
-              Level {n} · {label}
+              {t('Level {n} · {label}', { n, label })}
             </button>
           ))}
         </div>
         <div className="mt-2 flex gap-2 overflow-x-auto pb-2 -mx-1 px-1">
           {mode === 'tebak'
-            ? <button onClick={randomCase} className="btn btn-ghost px-4 py-2 text-sm flex-shrink-0"><Icon name="refresh" className="w-4 h-4"/> Kasus acak level {level}</button>
+            ? <button onClick={randomCase} className="btn btn-ghost px-4 py-2 text-sm flex-shrink-0"><Icon name="refresh" className="w-4 h-4"/> {t('Kasus acak level {n}', { n: level })}</button>
             : PRESETS.filter(p => p.level === level).map(p => (
               <button key={p.name} onClick={() => load(p)}
                 className={`px-3.5 py-2 rounded-full border text-xs md:text-sm whitespace-nowrap flex-shrink-0 transition-colors ${JSON.stringify(p.heirs) === JSON.stringify(heirs) && p.deceased === deceased ? 'border-gold-500/60 bg-gold-500/15 text-ink' : 'border-white/10 text-ink-muted hover:text-ink hover:border-white/25'}`}>
@@ -436,12 +444,12 @@ const MawarisPage = () => {
           <div className="min-w-0">
             {chain && (
               <div className="mb-3 rounded-2xl border border-gold-500/40 bg-gold-500/10 px-4 py-3" data-chain>
-                <div className="text-sm font-semibold text-ink">Munasakhat · kematian ke-{chain.n}</div>
+                <div className="text-sm font-semibold text-ink">{t('Munasakhat · kematian ke-{n}', { n: chain.n })}</div>
                 <p className="text-xs text-ink-muted mt-1 leading-relaxed">
-                  <b className="text-ink">{chain.current.label}</b> wafat sebelum harta dibagi. Seluruh haknya sampai saat ini, {rupiah(chain.current.amount)}, menjadi peninggalannya.
-                  Susun ahli waris <b>orang yang wafat ini</b>, lalu hitung. Kalau ia punya harta lain, tambahkan di kartu harta.
+                  <b className="text-ink">{chain.current.label}</b> {t('wafat sebelum harta dibagi. Seluruh haknya sampai saat ini, {amount}, menjadi peninggalannya.', { amount: rupiah(chain.current.amount) })}{' '}
+                  {t('Susun ahli waris orang yang wafat ini, lalu hitung. Kalau ia punya harta lain, tambahkan di kartu harta.')}
                 </p>
-                <button onClick={endChain} className="mt-2 text-xs text-gold-300 hover:text-gold-200 underline underline-offset-2">Batalkan munasakhat, kembali ke kasus pertama</button>
+                <button onClick={endChain} className="mt-2 text-xs text-gold-300 hover:text-gold-200 underline underline-offset-2">{t('Batalkan munasakhat, kembali ke kasus pertama')}</button>
               </div>
             )}
             <div className="relative rounded-3xl border border-white/10 overflow-hidden"
@@ -452,8 +460,8 @@ const MawarisPage = () => {
                 <div className="flex flex-col items-center">
                   <PixelGrave/>
                   <div className="mt-1 flex items-center gap-2 text-xs text-[#d9cfb8]">
-                    <span>Yang wafat:</span>
-                    {[['m', 'Laki-laki'], ['f', 'Perempuan']].map(([g, label]) => (
+                    <span>{t('Yang wafat:')}</span>
+                    {[['m', t('Laki-laki')], ['f', t('Perempuan')]].map(([g, label]) => (
                       <button key={g} onClick={() => switchDeceased(g)} aria-pressed={deceased === g}
                         className={`px-2.5 py-1 rounded-md border ${deceased === g ? 'border-gold-500/70 bg-gold-500/20 text-white' : 'border-white/15 text-[#b9c7bd] hover:text-white'}`}>
                         {label}
@@ -463,9 +471,9 @@ const MawarisPage = () => {
                 </div>
 
                 {present.length === 0 ? (
-                  <p className="text-center text-sm text-[#b9c7bd] py-10">Belum ada ahli waris. Tambahkan dari daftar di bawah.</p>
+                  <p className="text-center text-sm text-[#b9c7bd] py-10">{t('Belum ada ahli waris. Tambahkan dari daftar di bawah.')}</p>
                 ) : (<>
-                  {links.length > 4 && <p className="mt-3 text-center text-[11px] text-[#b9c7bd]">Ketuk karakter yang terhalang untuk melihat siapa penghalangnya.</p>}
+                  {links.length > 4 && <p className="mt-3 text-center text-[11px] text-[#b9c7bd]">{t('Ketuk karakter yang terhalang untuk melihat siapa penghalangnya.')}</p>}
                   <div ref={stageRef} className="relative mt-5 grid grid-cols-3 sm:grid-cols-4 gap-x-2 gap-y-5">
                     <svg className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
                       {/* Banyak yang mahjub → garis hanya untuk karakter yang diketuk, supaya tidak jadi benang kusut. */}
@@ -492,8 +500,8 @@ const MawarisPage = () => {
                             {heirs[h.id] > 1 && <span className="absolute -top-1 -right-3 px-1.5 rounded-full bg-white text-black text-[10px] font-bold">×{heirs[h.id]}</span>}
                             {checked && row && <span className={`absolute -bottom-1 -right-3 w-5 h-5 rounded-full grid place-items-center text-[11px] font-bold ${right ? 'bg-emerald-500 text-black' : 'bg-rose-600 text-white'}`}>{right ? '✓' : '✕'}</span>}
                           </div>
-                          <div className="mt-1 text-[11px] leading-tight text-[#e9e2d0]">{shortName(h)}</div>
-                          {mahjub && <div className="text-[10px] leading-tight text-rose-300">oleh {daftar((row.blockedByAll || [row.blockedBy]).map(b => shortName(HEIR_BY_ID[b]).toLowerCase()))}</div>}
+                          <div className="mt-1 text-[11px] leading-tight text-[#e9e2d0]">{heirName(h)}</div>
+                          {mahjub && <div className="text-[10px] leading-tight text-rose-300">{t('oleh {names}', { names: daftarT((row.blockedByAll || [row.blockedBy]).map(b => heirName(HEIR_BY_ID[b]).toLowerCase())) })}</div>}
                         </div>
                       );
                     })}
@@ -504,14 +512,14 @@ const MawarisPage = () => {
 
             {/* ── Pilih ahli waris ── */}
             <div className="mt-4 card-glass-strong p-4 md:p-5">
-              <div className="text-sm font-semibold text-ink">Siapa saja yang ditinggalkan?</div>
+              <div className="text-sm font-semibold text-ink">{t('Siapa saja yang ditinggalkan?')}</div>
               <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1">
                 {groups.map(g => {
                   const n = HEIRS.filter(h => h.group === g).reduce((s, h) => s + (present.some(p => p.id === h.id) ? heirs[h.id] : 0), 0);
                   return (
                     <button key={g} onClick={() => setOpenGroup(g)} aria-pressed={openGroup === g}
                       className={`px-3 py-1.5 rounded-lg border text-xs whitespace-nowrap flex-shrink-0 ${openGroup === g ? GROUP_COLORS[g].chip + ' text-ink' : 'border-white/10 text-ink-muted hover:text-ink'}`}>
-                      {g}{n > 0 && <span className="ml-1.5 font-bold">{n}</span>}
+                      {GROUP_LABEL[g] || g}{n > 0 && <span className="ml-1.5 font-bold">{n}</span>}
                     </button>
                   );
                 })}
@@ -524,15 +532,15 @@ const MawarisPage = () => {
                     <div key={h.id} className={`flex items-center gap-2.5 rounded-xl border px-2.5 py-2 ${n ? GROUP_COLORS[h.group].chip : 'border-white/10'} ${off ? 'opacity-40' : ''}`}>
                       <PixelHeir id={h.id} size={40}/>
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs md:text-sm text-ink leading-tight">{h.label}</div>
+                        <div className="text-xs md:text-sm text-ink leading-tight">{heirLabel(h)}</div>
                         <div className="text-[11px] text-ink-soft" dir="rtl" lang="ar" style={{ textAlign: 'left' }}>{h.ar}</div>
                       </div>
-                      {off ? <span className="text-[10px] text-ink-soft">{deceased === 'm' ? 'mayit laki-laki' : 'mayit perempuan'}</span> : (
+                      {off ? <span className="text-[10px] text-ink-soft">{deceased === 'm' ? t('mayit laki-laki') : t('mayit perempuan')}</span> : (
                         <div className="flex items-center gap-1">
-                          <button onClick={() => setCount(h.id, n - 1)} disabled={n === 0} aria-label={`Kurangi ${h.label}`}
+                          <button onClick={() => setCount(h.id, n - 1)} disabled={n === 0} aria-label={t('Kurangi {name}', { name: heirLabel(h) })}
                             className="w-8 h-8 rounded-lg border border-white/15 text-ink disabled:opacity-30 hover:bg-white/10">−</button>
                           <span className="w-5 text-center text-sm font-semibold text-ink">{n}</span>
-                          <button onClick={() => setCount(h.id, n + 1)} disabled={n >= h.max} aria-label={`Tambah ${h.label}`}
+                          <button onClick={() => setCount(h.id, n + 1)} disabled={n >= h.max} aria-label={t('Tambah {name}', { name: heirLabel(h) })}
                             className="w-8 h-8 rounded-lg border border-white/15 text-ink disabled:opacity-30 hover:bg-white/10">+</button>
                         </div>
                       )}
@@ -540,25 +548,25 @@ const MawarisPage = () => {
                   );
                 })}
               </div>
-              {present.length > 0 && <button onClick={() => { setHeirs({}); resetGuess(); }} className="mt-3 text-xs text-ink-muted hover:text-ink underline underline-offset-2">Kosongkan semua</button>}
+              {present.length > 0 && <button onClick={() => { setHeirs({}); resetGuess(); }} className="mt-3 text-xs text-ink-muted hover:text-ink underline underline-offset-2">{t('Kosongkan semua')}</button>}
             </div>
 
             {/* ── Tirkah mayit: bisa diisi bebas ── */}
             <div className="mt-4 card-glass-strong p-4 md:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="text-sm font-semibold text-ink">Harta peninggalan mayit (tirkah)</div>
+                <div className="text-sm font-semibold text-ink">{t('Harta peninggalan mayit (tirkah)')}</div>
                 <div className="flex gap-1">
                   {CURRENCIES.map(([sym, label]) => (
                     <button key={label} onClick={() => setCur(sym)} aria-pressed={cur === sym} title={label}
                       className={`px-2.5 py-1 rounded-md border text-xs ${cur === sym ? 'border-gold-500/60 bg-gold-500/15 text-ink font-semibold' : 'border-white/10 text-ink-muted hover:text-ink'}`}>
-                      {sym.trim() || 'Angka'}
+                      {sym.trim() || t('Angka')}
                     </button>
                   ))}
                 </div>
               </div>
-              <p className="text-xs text-ink-muted mt-1.5 leading-relaxed">Isi sesukamu. Harta tidak langsung dibagi: biaya jenazah, utang, lalu wasiat dikeluarkan lebih dulu.</p>
+              <p className="text-xs text-ink-muted mt-1.5 leading-relaxed">{t('Isi sesukamu. Harta tidak langsung dibagi: biaya jenazah, utang, lalu wasiat dikeluarkan lebih dulu.')}</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
-                {[['tirkah', 'Uang (tunai, tabungan, piutang)'], ['jenazah', 'Biaya pengurusan jenazah'], ['utang', 'Utang mayit'], ['wasiat', 'Wasiat (maks. 1/3)']].map(([k, label]) => (
+                {[['tirkah', t('Uang (tunai, tabungan, piutang)')], ['jenazah', t('Biaya pengurusan jenazah')], ['utang', t('Utang mayit')], ['wasiat', t('Wasiat (maks. 1/3)')]].map(([k, label]) => (
                   <label key={k} className={`block ${k === 'tirkah' ? 'col-span-2' : ''}`}>
                     <span className="text-[11px] text-ink-muted">{label}</span>
                     <input value={ribuan(money[k])} onChange={(e) => setMoney(m => ({ ...m, [k]: e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 15) }))} inputMode="numeric" placeholder="0" data-money={k}
@@ -568,68 +576,68 @@ const MawarisPage = () => {
               </div>
               <div className="mt-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-ink">Barang peninggalan</span>
+                  <span className="text-xs font-semibold text-ink">{t('Barang peninggalan')}</span>
                   <button onClick={() => setItems(list => [...list, { id: Date.now() + Math.random(), name: '', value: '' }])} className="btn btn-ghost px-3 py-1.5 text-xs" data-add-item>
-                    + Tambah barang
+                    {t('+ Tambah barang')}
                   </button>
                 </div>
                 {items.length === 0
-                  ? <p className="mt-1.5 text-xs text-ink-soft">Rumah, tanah, kendaraan, emas, dan sejenisnya. Tiap barang perlu ditaksir nilainya.</p>
+                  ? <p className="mt-1.5 text-xs text-ink-soft">{t('Rumah, tanah, kendaraan, emas, dan sejenisnya. Tiap barang perlu ditaksir nilainya.')}</p>
                   : (
                     <div className="mt-2 space-y-2">
                       {items.map((it, i) => {
                         const missing = !num(it.value);
                         return (
                           <div key={it.id} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-start" data-item>
-                            <input value={it.name} onChange={(e) => setItem(it.id, { name: e.target.value.slice(0, 40) })} placeholder={`Nama barang ${i + 1}`} aria-label={`Nama barang ${i + 1}`}
+                            <input value={it.name} onChange={(e) => setItem(it.id, { name: e.target.value.slice(0, 40) })} placeholder={t('Nama barang {n}', { n: i + 1 })} aria-label={t('Nama barang {n}', { n: i + 1 })}
                               className="w-full rounded-lg border border-white/12 bg-black/20 px-2.5 py-2 text-sm text-ink placeholder:text-ink-soft"/>
                             <div>
                               <input value={ribuan(it.value)} onChange={(e) => setItem(it.id, { value: e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 15) })} inputMode="numeric"
-                                placeholder="Nilai taksiran" aria-label={`Nilai ${it.name || 'barang ' + (i + 1)}`} aria-invalid={missing}
+                                placeholder={t('Nilai taksiran')} aria-label={t('Nilai {name}', { name: it.name || t('barang {n}', { n: i + 1 }) })} aria-invalid={missing}
                                 className={`w-full rounded-lg border bg-black/20 px-2.5 py-2 text-sm text-ink placeholder:text-ink-soft ${missing ? 'border-amber-400/70' : 'border-white/12'}`}/>
-                              {missing && <div className="text-[11px] text-amber-300 mt-1">Nilainya wajib diisi.</div>}
+                              {missing && <div className="text-[11px] text-amber-300 mt-1">{t('Nilainya wajib diisi.')}</div>}
                             </div>
-                            <button onClick={() => setItems(list => list.filter(x => x.id !== it.id))} aria-label={`Hapus ${it.name || 'barang ' + (i + 1)}`}
+                            <button onClick={() => setItems(list => list.filter(x => x.id !== it.id))} aria-label={t('Hapus {name}', { name: it.name || t('barang {n}', { n: i + 1 }) })}
                               className="w-9 h-9 rounded-lg border border-white/12 text-ink-muted hover:text-rose-400 hover:border-rose-400/50">×</button>
                           </div>
                         );
                       })}
-                      <p className="text-[11px] text-ink-soft leading-relaxed">Pakai nilai taksiran saat pembagian (harga pasar hari itu). Barang bisa dijual lalu dibagi, atau diambil satu ahli waris dengan mengganti selisihnya.</p>
+                      <p className="text-[11px] text-ink-soft leading-relaxed">{t('Pakai nilai taksiran saat pembagian (harga pasar hari itu). Barang bisa dijual lalu dibagi, atau diambil satu ahli waris dengan mengganti selisihnya.')}</p>
                     </div>
                   )}
               </div>
               {unvalued.length > 0 ? (
                 <div className="mt-3 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2.5 text-xs text-ink leading-relaxed" data-unvalued>
-                  Nominal belum bisa dihitung: {unvalued.length} barang belum diberi nilai{unvalued.some(it => it.name) ? ` (${unvalued.filter(it => it.name).map(it => it.name).join(', ')})` : ''}. Isi nilainya, atau hapus barangnya.
+                  {t('Nominal belum bisa dihitung: {n} barang belum diberi nilai{names}. Isi nilainya, atau hapus barangnya.', { n: unvalued.length, names: unvalued.some(it => it.name) ? ` (${unvalued.filter(it => it.name).map(it => it.name).join(', ')})` : '' })}
                 </div>
               ) : tirkah > 0 ? (
                 <div className="mt-3 rounded-lg border border-white/10 px-3 py-2.5 text-xs text-ink leading-relaxed">
-                  <div className="flex justify-between gap-3"><span className="text-ink-muted">Uang</span><span>{rupiah(cash)}</span></div>
-                  {items.map(it => <div key={it.id} className="flex justify-between gap-3"><span className="text-ink-muted truncate">{it.name || 'Barang tanpa nama'}</span><span>{rupiah(num(it.value))}</span></div>)}
-                  <div className="flex justify-between gap-3 mt-1 pt-1 border-t border-white/10"><span className="text-ink-muted">Seluruh tirkah</span><span>{rupiah(tirkah)}</span></div>
-                  <div className="flex justify-between gap-3"><span className="text-ink-muted">Biaya jenazah dan utang</span><span>− {rupiah(tirkah - afterDebts)}</span></div>
-                  <div className="flex justify-between gap-3"><span className="text-ink-muted">Wasiat</span><span>− {rupiah(wasiat)}</span></div>
-                  <div className="flex justify-between gap-3 mt-1.5 pt-1.5 border-t border-white/10 font-semibold"><span>Dibagi kepada ahli waris</span><span className="text-emerald-300" data-estate>{rupiah(estateNum)}</span></div>
-                  {wasiatCapped && <div className="text-amber-300 mt-2">Wasiat melebihi sepertiga dari sisa harta, jadi yang dihitung hanya {rupiah(wasiatMax)}. Kelebihannya butuh persetujuan ahli waris.</div>}
-                  {afterDebts === 0 && <div className="text-amber-300 mt-2">Harta habis untuk biaya jenazah dan utang, tidak ada yang diwariskan.</div>}
+                  <div className="flex justify-between gap-3"><span className="text-ink-muted">{t('Uang')}</span><span>{rupiah(cash)}</span></div>
+                  {items.map(it => <div key={it.id} className="flex justify-between gap-3"><span className="text-ink-muted truncate">{it.name || t('Barang tanpa nama')}</span><span>{rupiah(num(it.value))}</span></div>)}
+                  <div className="flex justify-between gap-3 mt-1 pt-1 border-t border-white/10"><span className="text-ink-muted">{t('Seluruh tirkah')}</span><span>{rupiah(tirkah)}</span></div>
+                  <div className="flex justify-between gap-3"><span className="text-ink-muted">{t('Biaya jenazah dan utang')}</span><span>− {rupiah(tirkah - afterDebts)}</span></div>
+                  <div className="flex justify-between gap-3"><span className="text-ink-muted">{t('Wasiat')}</span><span>− {rupiah(wasiat)}</span></div>
+                  <div className="flex justify-between gap-3 mt-1.5 pt-1.5 border-t border-white/10 font-semibold"><span>{t('Dibagi kepada ahli waris')}</span><span className="text-emerald-300" data-estate>{rupiah(estateNum)}</span></div>
+                  {wasiatCapped && <div className="text-amber-300 mt-2">{t('Wasiat melebihi sepertiga dari sisa harta, jadi yang dihitung hanya {amount}. Kelebihannya butuh persetujuan ahli waris.', { amount: rupiah(wasiatMax) })}</div>}
+                  {afterDebts === 0 && <div className="text-amber-300 mt-2">{t('Harta habis untuk biaya jenazah dan utang, tidak ada yang diwariskan.')}</div>}
                 </div>
-              ) : <p className="mt-3 text-xs text-ink-soft">Kosongkan kalau hanya ingin melihat pecahan dan sahamnya.</p>}
+              ) : <p className="mt-3 text-xs text-ink-soft">{t('Kosongkan kalau hanya ingin melihat pecahan dan sahamnya.')}</p>}
             </div>
           </div>
 
           {/* ── Hasil / Tebakan ── */}
           <div className="card-glass-strong p-4 md:p-6 lg:sticky lg:top-24 min-w-0">
             {present.length === 0 ? (
-              <p className="text-sm text-ink-muted">Hasil pembagian muncul di sini setelah ada ahli waris.</p>
+              <p className="text-sm text-ink-muted">{t('Hasil pembagian muncul di sini setelah ada ahli waris.')}</p>
             ) : mode === 'tebak' && !checked ? (
               <div>
-                <div className="text-sm font-semibold text-ink">Tebak dulu bagiannya</div>
-                <p className="text-xs text-ink-muted mt-1 leading-relaxed">Pilih bagian tiap ahli waris, baru periksa. Berpikir dulu membuat hafalanmu lebih melekat.</p>
-                <p className="text-[11px] text-ink-soft mt-1.5 leading-relaxed">Terhalang = tidak dapat karena ada kerabat yang lebih dekat. Sisa = mengambil apa yang tersisa setelah bagian pasti dibagikan.</p>
+                <div className="text-sm font-semibold text-ink">{t('Tebak dulu bagiannya')}</div>
+                <p className="text-xs text-ink-muted mt-1 leading-relaxed">{t('Pilih bagian tiap ahli waris, baru periksa. Berpikir dulu membuat hafalanmu lebih melekat.')}</p>
+                <p className="text-[11px] text-ink-soft mt-1.5 leading-relaxed">{t('Terhalang = tidak dapat karena ada kerabat yang lebih dekat. Sisa = mengambil apa yang tersisa setelah bagian pasti dibagikan.')}</p>
                 <div className="mt-4 space-y-3">
                   {present.map(r => (
                     <div key={r.id}>
-                      <div className="text-xs text-ink mb-1.5">{r.label}{heirs[r.id] > 1 ? ` ×${heirs[r.id]}` : ''}</div>
+                      <div className="text-xs text-ink mb-1.5">{heirLabel(r)}{heirs[r.id] > 1 ? ` ×${heirs[r.id]}` : ''}</div>
                       <div className="flex flex-wrap gap-1.5">
                         {GUESS_OPTIONS.map(o => (
                           <button key={o} onClick={() => setGuesses(g => ({ ...g, [r.id]: o }))} aria-pressed={guesses[r.id] === o}
@@ -642,65 +650,65 @@ const MawarisPage = () => {
                   ))}
                 </div>
                 <button onClick={async () => { if (await calc()) setChecked(true); }} disabled={!allGuessed || busy} className="btn btn-primary w-full px-5 py-3 text-sm mt-5 disabled:opacity-50" data-calc>
-                  {busy ? 'Memeriksa…' : !allGuessed ? 'Jawab semua dulu' : auth?.authStatus !== 'member' ? 'Masuk untuk memeriksa' : result ? 'Periksa jawaban' : `Periksa jawaban · ${cost} token`}
+                  {busy ? t('Memeriksa…') : !allGuessed ? t('Jawab semua dulu') : auth?.authStatus !== 'member' ? t('Masuk untuk memeriksa') : result ? t('Periksa jawaban') : t('Periksa jawaban · {cost} token', { cost })}
                 </button>
                 <TokenProblem problem={problem} cost={cost}/>
               </div>
             ) : !result ? (
               <div data-paywall>
-                <div className="text-sm font-semibold text-ink">Hitung pembagiannya</div>
+                <div className="text-sm font-semibold text-ink">{t('Hitung pembagiannya')}</div>
                 <p className="text-xs text-ink-muted mt-1.5 leading-relaxed">
-                  Susunan keluarganya sudah siap. Tekan tombol di bawah untuk melihat siapa yang mahjub, bagian tiap ahli waris, asal masalah, dan dasarnya.
+                  {t('Susunan keluarganya sudah siap. Tekan tombol di bawah untuk melihat siapa yang mahjub, bagian tiap ahli waris, asal masalah, dan dasarnya.')}
                 </p>
                 <button onClick={calc} disabled={busy} className="btn btn-primary w-full px-5 py-3 text-sm mt-4 disabled:opacity-60" data-calc>
-                  {busy ? 'Menghitung…' : auth?.authStatus !== 'member' ? 'Masuk untuk menghitung' : `Hitung pembagian · ${cost} token`}
+                  {busy ? t('Menghitung…') : auth?.authStatus !== 'member' ? t('Masuk untuk menghitung') : t('Hitung pembagian · {cost} token', { cost })}
                 </button>
                 <p className="text-[11px] text-ink-soft mt-2.5 leading-relaxed">
-                  Majelis Waris dipakai dengan token Talqeeh: {cost} token per hitungan. Susunan yang sama tidak dipotong dua kali selama halaman ini terbuka.
-                  Token gratis akun baru hanya berlaku untuk satu hitungan coba.
+                  {t('Majelis Waris dipakai dengan token Talqeeh: {cost} token per hitungan. Susunan yang sama tidak dipotong dua kali selama halaman ini terbuka.', { cost })}{' '}
+                  {t('Token gratis akun baru hanya berlaku untuk satu hitungan coba.')}
                 </p>
                 <TokenProblem problem={problem} cost={cost}/>
               </div>
             ) : !result.supported ? (
               <div>
-                <div className="text-sm font-semibold text-ink">Kasus ini belum bisa dihitung di sini</div>
-                <p className="text-sm text-ink-muted mt-2 leading-relaxed">{result.reason}</p>
-                <p className="text-xs text-ink-soft mt-2">Tokenmu tidak dipotong untuk kasus ini.</p>
+                <div className="text-sm font-semibold text-ink">{t('Kasus ini belum bisa dihitung di sini')}</div>
+                <p className="text-sm text-ink-muted mt-2 leading-relaxed">{txWaris(result.reason)}</p>
+                <p className="text-xs text-ink-soft mt-2">{t('Tokenmu tidak dipotong untuk kasus ini.')}</p>
               </div>
             ) : (
               <div>
                 {checked && (
                   <div className={`mb-4 rounded-xl border px-4 py-3 ${score === rows.length ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-gold-500/35 bg-gold-500/10'}`}>
-                    <div className="text-sm font-semibold text-ink">Benar {score} dari {rows.length}</div>
+                    <div className="text-sm font-semibold text-ink">{t('Benar {score} dari {total}', { score, total: rows.length })}</div>
                     <div className="mt-2 flex flex-wrap gap-2">
-                      <button onClick={resetGuess} className="btn btn-ghost px-3.5 py-1.5 text-xs">Coba lagi</button>
-                      <button onClick={randomCase} className="btn btn-primary px-3.5 py-1.5 text-xs">Kasus berikutnya</button>
+                      <button onClick={resetGuess} className="btn btn-ghost px-3.5 py-1.5 text-xs">{t('Coba lagi')}</button>
+                      <button onClick={randomCase} className="btn btn-primary px-3.5 py-1.5 text-xs">{t('Kasus berikutnya')}</button>
                     </div>
                   </div>
                 )}
                 {trialNote && (
                   <div className="mb-4 rounded-xl border border-gold-500/35 bg-gold-500/10 px-4 py-3" data-trial-note>
-                    <div className="text-xs text-ink leading-relaxed">Ini hitungan coba gratismu. Untuk hitungan berikutnya, kamu perlu membeli token.</div>
-                    <button onClick={() => navigate('/gabung')} className="btn btn-primary px-3.5 py-1.5 text-xs mt-2">Lihat paket token</button>
+                    <div className="text-xs text-ink leading-relaxed">{t('Ini hitungan coba gratismu. Untuk hitungan berikutnya, kamu perlu membeli token.')}</div>
+                    <button onClick={() => navigate('/gabung')} className="btn btn-primary px-3.5 py-1.5 text-xs mt-2">{t('Lihat paket token')}</button>
                   </div>
                 )}
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold text-ink">Asal masalah {result.aul ? result.aul.from : result.ashl}</span>
-                  {result.aul && <span className="px-2 py-0.5 rounded-md bg-rose-600/20 border border-rose-500/40 text-xs text-ink">'Aul menjadi {result.aul.to}</span>}
-                  {result.base !== (result.aul ? result.aul.to : result.ashl) && <span className="px-2 py-0.5 rounded-md bg-white/10 border border-white/20 text-xs text-ink">Tashih menjadi {result.base}</span>}
+                  <span className="text-sm font-semibold text-ink">{t('Asal masalah {n}', { n: result.aul ? result.aul.from : result.ashl })}</span>
+                  {result.aul && <span className="px-2 py-0.5 rounded-md bg-rose-600/20 border border-rose-500/40 text-xs text-ink">{t("'Aul menjadi {n}", { n: result.aul.to })}</span>}
+                  {result.base !== (result.aul ? result.aul.to : result.ashl) && <span className="px-2 py-0.5 rounded-md bg-white/10 border border-white/20 text-xs text-ink">{t('Tashih menjadi {n}', { n: result.base })}</span>}
                   {result.radd && <span className="px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/40 text-xs text-ink">Radd</span>}
                   {result.specialCase && <span className="px-2 py-0.5 rounded-md bg-gold-500/15 border border-gold-500/40 text-xs text-ink">{{ umariyyatain: 'Umariyyatain', musytarakah: 'Musytarakah', akdariyyah: 'Akdariyyah' }[result.specialCase]}</span>}
                 </div>
 
                 {result.arab && <div dir="rtl" lang="ar" className="mt-2 text-base text-gold-300" style={{ fontFamily: '"Amiri", "Noto Naskh Arabic", "Traditional Arabic", serif' }} data-arab-summary>{result.arab}</div>}
                 <p className="mt-3 text-sm text-ink leading-relaxed" data-summary>
-                  <b>Ringkasnya:</b> {rows.filter(r => r.total.n > 0).length} ahli waris mendapat bagian{rows.some(r => r.status === 'mahjub') ? `, ${rows.filter(r => r.status === 'mahjub').length} terhalang (${rows.filter(r => r.status === 'mahjub').map(r => shortName(HEIR_BY_ID[r.id]).toLowerCase()).join(', ')})` : ''}{rows.some(r => r.status === 'habis') ? `, ${rows.filter(r => r.status === 'habis').length} tidak kebagian sisa` : ''}.
-                  {result.aul ? ' Jumlah bagian melebihi harta, jadi semua bagian dikurangi sebanding (\'aul).' : result.radd ? ' Masih ada sisa tanpa penerima sisa, jadi sisanya dikembalikan (radd).' : ''}
+                  <b>{t('Ringkasnya:')}</b> {t('{n} ahli waris mendapat bagian', { n: rows.filter(r => r.total.n > 0).length })}{rows.some(r => r.status === 'mahjub') ? t(', {n} terhalang ({names})', { n: rows.filter(r => r.status === 'mahjub').length, names: rows.filter(r => r.status === 'mahjub').map(r => heirName(HEIR_BY_ID[r.id]).toLowerCase()).join(', ') }) : ''}{rows.some(r => r.status === 'habis') ? t(', {n} tidak kebagian sisa', { n: rows.filter(r => r.status === 'habis').length }) : ''}.
+                  {result.aul ? ' ' + t('Jumlah bagian melebihi harta, jadi semua bagian dikurangi sebanding (\'aul).') : result.radd ? ' ' + t('Masih ada sisa tanpa penerima sisa, jadi sisanya dikembalikan (radd).') : ''}
                 </p>
 
-                {result.stages?.length > 0 && <ShareCoins stages={result.stages} nameOf={(id) => shortName(HEIR_BY_ID[id])}/>}
+                {result.stages?.length > 0 && <ShareCoins stages={result.stages.map(s => ({ ...s, title: txWaris(s.title), caption: txWaris(s.caption) }))} nameOf={(id) => heirName(HEIR_BY_ID[id])}/>}
 
-                <div className="mt-4 text-xs font-semibold text-ink">Bagian tiap ahli waris</div>
+                <div className="mt-4 text-xs font-semibold text-ink">{t('Bagian tiap ahli waris')}</div>
                 <div className="mt-2 space-y-2.5">
                   {rows.map(r => {
                     const h = HEIR_BY_ID[r.id];
@@ -711,29 +719,29 @@ const MawarisPage = () => {
                           <PixelHeir id={r.id} size={38} dim={r.status === 'mahjub'}/>
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                              <div className="text-sm font-semibold text-ink">{h.label}{r.count > 1 ? ` ×${r.count}` : ''}</div>
+                              <div className="text-sm font-semibold text-ink">{heirLabel(h)}{r.count > 1 ? ` ×${r.count}` : ''}</div>
                               <div className={`text-sm font-bold ${r.status === 'mahjub' ? 'text-rose-400' : 'text-gold-300'}`}>{plainLabel(r.shareLabel)}</div>
                             </div>
                             {r.total.n > 0 && (
                               <div className="mt-1 text-sm text-ink">
-                                <span className="font-semibold">{persen(r.total)}</span> dari harta
-                                {estateNum > 0 && <span className="text-emerald-300 font-semibold"> · {rupiah((estateNum * r.each.n) / r.each.d)}{r.count > 1 ? ' per orang' : ''}</span>}
+                                <span className="font-semibold">{persen(r.total)}</span> {t('dari harta')}
+                                {estateNum > 0 && <span className="text-emerald-300 font-semibold"> · {rupiah((estateNum * r.each.n) / r.each.d)}{r.count > 1 ? ' ' + t('per orang') : ''}</span>}
                               </div>
                             )}
                             {r.arab && <div dir="rtl" lang="ar" className="mt-1.5 text-[15px] leading-relaxed text-ink" style={{ fontFamily: '"Amiri", "Noto Naskh Arabic", "Traditional Arabic", serif' }} data-arab>{r.arab}</div>}
-                            <div className="text-xs text-ink-muted mt-1 leading-relaxed"><span className="text-gold-300/90">{statusPlain(r)}</span> {r.reason}</div>
-                            {r.nuqshan && <div className="text-xs text-amber-300 mt-1">Bagiannya berkurang (hajb nuqshan): {r.nuqshan.charAt(0).toLowerCase() + r.nuqshan.slice(1)}</div>}
+                            <div className="text-xs text-ink-muted mt-1 leading-relaxed"><span className="text-gold-300/90">{statusPlain(r)}</span> {txWaris(r.reason)}</div>
+                            {r.nuqshan && <div className="text-xs text-amber-300 mt-1">{t('Bagiannya berkurang (hajb nuqshan): {why}', { why: ((s) => s.charAt(0).toLowerCase() + s.slice(1))(txWaris(r.nuqshan)) })}</div>}
                             <div className="text-[11px] text-ink-soft mt-1 leading-relaxed">
-                              {r.total.n > 0 && <>{r.siham * r.count} dari {result.base} keping saham ({fracText(r.total)}){r.count > 1 ? `, tiap orang ${r.siham} keping` : ''} · </>}
-                              Dasar: {r.dalilUrl ? <a href={r.dalilUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">{r.dalil}</a> : r.dalil}
-                              {r.rules?.length > 0 && <span> · Aturan {r.rules.join(', ')}</span>}
+                              {r.total.n > 0 && <>{t('{n} dari {base} keping saham ({frac})', { n: r.siham * r.count, base: result.base, frac: fracText(r.total) })}{r.count > 1 ? t(', tiap orang {n} keping', { n: r.siham }) : ''} · </>}
+                              {t('Dasar:')} {r.dalilUrl ? <a href={r.dalilUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">{txWaris(r.dalil)}</a> : txWaris(r.dalil)}
+                              {r.rules?.length > 0 && <span> · {t('Aturan')} {r.rules.join(', ')}</span>}
                             </div>
                             {!chain && mode === 'jelajah' && estateNum > 0 && r.total.n > 0 && (
                               <button onClick={() => startChain(r, rows, estateNum)} className="mt-1.5 text-[11px] text-gold-300 hover:text-gold-200 underline underline-offset-2" data-chain-start={r.id}>
-                                {r.count > 1 ? 'Salah satunya' : 'Orang ini'} wafat sebelum harta dibagi? Lanjut ke munasakhat
+                                {r.count > 1 ? t('Salah satunya wafat sebelum harta dibagi? Lanjut ke munasakhat') : t('Orang ini wafat sebelum harta dibagi? Lanjut ke munasakhat')}
                               </button>
                             )}
-                            {wrong && <div className="text-xs text-rose-300 mt-1">Jawabanmu tadi: {OPTION_LABEL[guesses[r.id]] || guesses[r.id]}. Yang benar: {plainLabel(r.shareLabel)}.</div>}
+                            {wrong && <div className="text-xs text-rose-300 mt-1">{t('Jawabanmu tadi: {guess}. Yang benar: {answer}.', { guess: OPTION_LABEL[guesses[r.id]] || guesses[r.id], answer: plainLabel(r.shareLabel) })}</div>}
                           </div>
                         </div>
                       </div>
@@ -741,29 +749,29 @@ const MawarisPage = () => {
                   })}
                   {result.baitulMal.n > 0 && (
                     <div className="rounded-xl border border-white/10 px-3 py-2.5 text-xs text-ink-muted">
-                      Sisa {fracText(result.baitulMal)} harta{estateNum > 0 ? ` (${rupiah((estateNum * result.baitulMal.n) / result.baitulMal.d)})` : ''} tidak terbagi kepada ahli waris di atas.
+                      {t('Sisa {frac} harta{amount} tidak terbagi kepada ahli waris di atas.', { frac: fracText(result.baitulMal), amount: estateNum > 0 ? ` (${rupiah((estateNum * result.baitulMal.n) / result.baitulMal.d)})` : '' })}
                     </div>
                   )}
                 </div>
 
                 {chain && estateNum > 0 && (() => {
                   const list = holdersNow(rows, estateNum);
-                  const total = list.reduce((t, h) => t + h.each * h.people, 0) + (estateNum * result.baitulMal.n) / result.baitulMal.d;
+                  const total = list.reduce((acc, h) => acc + h.each * h.people, 0) + (estateNum * result.baitulMal.n) / result.baitulMal.d;
                   const candidates = chain.ledger.filter(h => h.people === 1);
                   const singles = rows.filter(x => x.total.n > 0 && x.count === 1);
                   const other = chain.extra + Math.max(0, estateNum - chain.current.amount);
                   return (
                     <div className="mt-4 rounded-xl border border-gold-500/40 bg-gold-500/10 px-3 py-3" data-rekap>
-                      <div className="text-sm font-semibold text-ink">Rekap {chain.n} kematian</div>
+                      <div className="text-sm font-semibold text-ink">{t('Rekap {n} kematian', { n: chain.n })}</div>
                       {candidates.length > 0 && singles.length > 0 && (
                         <div className="mt-2 space-y-1.5">
-                          <div className="text-[11px] text-ink-muted">Ada ahli waris di kasus ini yang juga sudah punya hak dari kasus sebelumnya? Tandai supaya bagiannya dijumlahkan.</div>
+                          <div className="text-[11px] text-ink-muted">{t('Ada ahli waris di kasus ini yang juga sudah punya hak dari kasus sebelumnya? Tandai supaya bagiannya dijumlahkan.')}</div>
                           {singles.map(x => (
                             <label key={x.id} className="flex items-center justify-between gap-2 text-xs text-ink">
-                              <span>{shortName(HEIR_BY_ID[x.id])} di kasus ini adalah</span>
+                              <span>{t('{name} di kasus ini adalah', { name: heirName(HEIR_BY_ID[x.id]) })}</span>
                               <select value={same[x.id] || ''} onChange={(e) => setSame(m => ({ ...m, [x.id]: e.target.value }))} data-same={x.id}
                                 className="rounded-md border border-white/15 bg-black/30 px-2 py-1 text-xs text-ink max-w-[55%]">
-                                <option value="">orang baru</option>
+                                <option value="">{t('orang baru')}</option>
                                 {candidates.map(h => <option key={h.key} value={h.key}>{names[h.key] || h.label}</option>)}
                               </select>
                             </label>
@@ -774,22 +782,22 @@ const MawarisPage = () => {
                         {list.map(h => (
                           <div key={h.key} className="rounded-lg border border-white/10 px-2.5 py-2" data-holder={h.key}>
                             <div className="flex items-baseline justify-between gap-3 text-xs">
-                              <input value={names[h.key] || ''} onChange={(e) => setNames(n => ({ ...n, [h.key]: e.target.value.slice(0, 30) }))} placeholder="Beri nama (opsional)" aria-label={`Nama untuk ${h.label}`}
+                              <input value={names[h.key] || ''} onChange={(e) => setNames(n => ({ ...n, [h.key]: e.target.value.slice(0, 30) }))} placeholder={t('Beri nama (opsional)')} aria-label={t('Nama untuk {label}', { label: h.label })}
                                 className="min-w-0 flex-1 bg-transparent text-ink font-semibold placeholder:text-ink-soft placeholder:font-normal outline-none"/>
-                              <b className="text-ink whitespace-nowrap">{rupiah(h.each)}{h.people > 1 ? ' per orang' : ''}</b>
+                              <b className="text-ink whitespace-nowrap">{rupiah(h.each)}{h.people > 1 ? ' ' + t('per orang') : ''}</b>
                             </div>
                             <div className="text-[11px] text-ink-muted mt-0.5">{h.label}{h.people > 1 ? ` ×${h.people}` : ''}</div>
                             <button onClick={() => nextDeath(h.key, rows, estateNum)} className="mt-1 text-[11px] text-gold-300 hover:text-gold-200 underline underline-offset-2" data-next-death={h.key}>
-                              {h.people > 1 ? 'Salah satunya' : 'Orang ini'} juga wafat sebelum harta dibagi? Lanjut kematian ke-{chain.n + 1}
+                              {h.people > 1 ? t('Salah satunya juga wafat sebelum harta dibagi? Lanjut kematian ke-{n}', { n: chain.n + 1 }) : t('Orang ini juga wafat sebelum harta dibagi? Lanjut kematian ke-{n}', { n: chain.n + 1 })}
                             </button>
                           </div>
                         ))}
                         <div className="flex items-baseline justify-between gap-3 text-xs pt-1.5 font-semibold">
-                          <span className="text-ink">Total terbagi</span><span className="text-emerald-300" data-rekap-total>{rupiah(total)}</span>
+                          <span className="text-ink">{t('Total terbagi')}</span><span className="text-emerald-300" data-rekap-total>{rupiah(total)}</span>
                         </div>
                       </div>
                       <p className="mt-2 text-[11px] text-ink-soft leading-relaxed">
-                        Harta pewaris pertama {rupiah(chain.estate)}{other > 0.5 ? `, ditambah harta lain orang yang wafat kemudian ${rupiah(other)}` : ''}. Tiap kematian dihitung sendiri; hak orang yang wafat tidak hilang dan tidak dihitung dua kali.
+                        {t('Harta pewaris pertama {amount}{other}. Tiap kematian dihitung sendiri; hak orang yang wafat tidak hilang dan tidak dihitung dua kali.', { amount: rupiah(chain.estate), other: other > 0.5 ? t(', ditambah harta lain orang yang wafat kemudian {amount}', { amount: rupiah(other) }) : '' })}
                       </p>
                     </div>
                   );
@@ -797,18 +805,18 @@ const MawarisPage = () => {
 
                 {result.steps?.length > 0 && (
                   <details className="mt-4 rounded-xl border border-white/10 px-3 py-2.5" open data-steps>
-                    <summary className="text-sm font-semibold text-ink cursor-pointer">Langkah hitungannya</summary>
+                    <summary className="text-sm font-semibold text-ink cursor-pointer">{t('Langkah hitungannya')}</summary>
                     <ol className="mt-2 space-y-1.5 text-xs text-ink-muted leading-relaxed list-decimal pl-4">
-                      {result.steps.map((st, i) => <li key={i}>{st}</li>)}
+                      {result.steps.map((st, i) => <li key={i}>{txWaris(st)}</li>)}
                     </ol>
                   </details>
                 )}
 
                 {result.sisaApplies && (
                   <div className="mt-4 rounded-xl border border-sky-400/30 bg-sky-400/5 px-3 py-2.5">
-                    <div className="text-xs font-semibold text-ink">Masih ada sisa harta dan tidak ada penerima sisa. Sisanya ke mana?</div>
+                    <div className="text-xs font-semibold text-ink">{t('Masih ada sisa harta dan tidak ada penerima sisa. Sisanya ke mana?')}</div>
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                      {[['radd', 'Dikembalikan ke ahli waris (radd)'], ['baitulmal', 'Diserahkan ke baitul mal']].map(([id, label]) => (
+                      {[['radd', t('Dikembalikan ke ahli waris (radd)')], ['baitulmal', t('Diserahkan ke baitul mal')]].map(([id, label]) => (
                         <button key={id} onClick={() => { setSisa(id); resetGuess(); }} aria-pressed={sisa === id}
                           className={`px-2.5 py-1.5 rounded-lg border text-xs ${sisa === id ? 'border-sky-400 bg-sky-400/20 text-ink font-semibold' : 'border-white/12 text-ink-muted hover:text-ink'}`}>
                           {label}
@@ -819,7 +827,7 @@ const MawarisPage = () => {
                 )}
 
                 {result.notes.map((n, i) => (
-                  <p key={i} className="mt-3 text-xs text-ink-muted leading-relaxed border-l-2 border-gold-500/50 pl-3">{n}</p>
+                  <p key={i} className="mt-3 text-xs text-ink-muted leading-relaxed border-l-2 border-gold-500/50 pl-3">{txWaris(n)}</p>
                 ))}
 
                 {reveal && <MawarisTalkhisPanel result={result} deceased={deceased}/>}
@@ -830,9 +838,7 @@ const MawarisPage = () => {
         </div>
 
         <p className="mt-8 text-xs text-ink-soft leading-relaxed max-w-3xl">
-          Alat belajar, bukan fatwa. Hitungan mengikuti mazhab Syafi'i dan dibuat dengan rumus pasti, bukan AI. Setiap kasus mengandaikan tidak ada
-          penghalang waris (pembunuhan, beda agama) dan semua ahli waris hidup saat pewaris wafat. Belum mencakup
-          janin, khuntsa, mafqud, dan dzawil arham. Untuk pembagian waris yang sebenarnya, rujuk ulama atau lembaga yang berwenang.
+          {t("Alat belajar, bukan fatwa. Hitungan mengikuti mazhab Syafi'i dan dibuat dengan rumus pasti, bukan AI. Setiap kasus mengandaikan tidak ada penghalang waris (pembunuhan, beda agama) dan semua ahli waris hidup saat pewaris wafat. Belum mencakup janin, khuntsa, mafqud, dan dzawil arham. Untuk pembagian waris yang sebenarnya, rujuk ulama atau lembaga yang berwenang.")}
         </p>
       </div>
     </div>

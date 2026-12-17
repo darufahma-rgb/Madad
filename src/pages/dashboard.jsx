@@ -747,7 +747,7 @@ const DailyAdviceCard = () => {
         <span className="text-xs px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-ink">☕ {t("istirahat {rest} menit", advice)}</span>
         <span className="text-xs px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-ink">🗂️ {t("{cards} flashcard", advice)}</span>
       </div>
-      <ul className="space-y-1 text-sm text-ink-muted">{advice.tips.map(tip => <li key={tip}>• {tip}</li>)}</ul>
+      <ul className="space-y-1 text-sm text-ink-muted">{advice.tips.map(tip => <li key={tip}>• {t(tip)}</li>)}</ul>
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
+import { t } from '../i18n.js';
 /* Talqih, Muqaranah Landing Page */
 
 const CATEGORY_LABELS = { fiqh: "Fiqh", ushul: "Ushul Fiqh", aqidah: "Aqidah", hadits: "Hadits/Musthola" };
@@ -16,7 +17,7 @@ const MuqaranahCard = ({ entry, onOpen, isCustom, onDelete }) => {
       <div className="p-3.5 md:p-5">
         <div className="flex items-start justify-between gap-2 md:gap-3 mb-2.5 md:mb-3">
           <span className="badge-neutral text-[10px] md:text-[11px] uppercase tracking-wider truncate">{cat}</span>
-          {isCustom && <span className="badge-purple text-[10px]">Buatanmu</span>}
+          {isCustom && <span className="badge-purple text-[10px]">{t("Buatanmu")}</span>}
         </div>
         <h3 className="font-display text-sm md:text-lg font-semibold text-ink mb-1.5 leading-snug line-clamp-2 break-words group-hover:text-emerald-100 transition-colors">{entry.title}</h3>
         <p className="text-[11px] md:text-xs text-ink-muted leading-relaxed mb-3 md:mb-4" style={{display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>
@@ -57,7 +58,7 @@ const MuqaranahPage = () => {
   if (!session || !profile?.onboarded) return null;
 
   const cats = [
-    { id: "all", label: "Semua" },
+    { id: "all", label: t("Semua") },
     { id: "fiqh", label: "Fiqh" },
     { id: "ushul", label: "Ushul Fiqh" },
     { id: "aqidah", label: "Aqidah" },
@@ -92,7 +93,7 @@ const MuqaranahPage = () => {
         <div className="container-x">
           <Reveal>
             <div className="text-xs text-ink-soft mb-6">
-              <button onClick={() => navigate("/paths")} className="hover:text-ink-muted transition-colors">Learning Path</button>
+              <button onClick={() => navigate("/paths")} className="hover:text-ink-muted transition-colors">{t("Learning Path")}</button>
               <span className="mx-2 opacity-40">/</span>
               <span className="text-ink-muted">Muqaranah</span>
             </div>
@@ -102,7 +103,7 @@ const MuqaranahPage = () => {
               <h1 className="font-display text-4xl md:text-5xl lg:text-6xl font-semibold text-ink mb-3">Muqaranah</h1>
               <div className="arabic-display-modern text-gold-300 text-xl leading-loose mb-5" style={{direction:"rtl"}}>بَيْنَ الْأَقْوَالِ نَتَأَمَّلُ</div>
               <p className="text-ink-muted leading-relaxed text-base max-w-xl mx-auto mb-2">
-                Ruang untuk merenungi perbedaan pendapat para ulama, bukan untuk menghakimi, melainkan untuk memahami keluasan ilmu dan adab dalam menyikapi khilaf.
+                {t("Ruang untuk merenungi perbedaan pendapat para ulama, bukan untuk menghakimi, melainkan untuk memahami keluasan ilmu dan adab dalam menyikapi khilaf.")}
               </p>
               <div className="divider-arabesque opacity-30 mt-8"/>
             </div>
@@ -119,7 +120,7 @@ const MuqaranahPage = () => {
               <input
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                placeholder="Cari masalah, ulama, atau kitab..."
+                placeholder={t("Cari masalah, ulama, atau kitab...")}
                 className="w-full pl-11 pr-4 py-3.5 bg-white/4 border border-white/10 rounded-xl text-sm text-ink placeholder-ink-soft outline-none transition-all"
                 onFocus={e => { e.target.style.borderColor="rgba(62,207,142,0.45)"; e.target.style.background="rgba(var(--fg, 255,255,255),0.06)"; }}
                 onBlur={e => { e.target.style.borderColor="rgba(var(--fg, 255,255,255),0.10)"; e.target.style.background="rgba(var(--fg, 255,255,255),0.04)"; }}
@@ -130,11 +131,11 @@ const MuqaranahPage = () => {
           <Reveal className="flex items-center gap-3 mb-5 flex-wrap">
             {/* Tabs */}
             <div className="flex rounded-xl overflow-hidden border" style={{borderColor:"rgba(62,207,142,0.22)"}}>
-              {["library","custom"].map(t => (
-                <button key={t} onClick={() => setTab(t)}
-                  className={`px-5 py-2 text-sm font-medium transition-colors ${tab === t ? "text-emerald-200" : "text-ink-muted hover:text-ink hover:bg-white/4"}`}
-                  style={tab === t ? {background:"rgba(62,207,142,0.22)"} : {}}>
-                  {t === "library" ? "Library" : "Buatan Saya"}
+              {["library","custom"].map(tb => (
+                <button key={tb} onClick={() => setTab(tb)}
+                  className={`px-5 py-2 text-sm font-medium transition-colors ${tab === tb ? "text-emerald-200" : "text-ink-muted hover:text-ink hover:bg-white/4"}`}
+                  style={tab === tb ? {background:"rgba(62,207,142,0.22)"} : {}}>
+                  {tb === "library" ? "Library" : t("Buatan Saya")}
                 </button>
               ))}
             </div>
@@ -158,7 +159,7 @@ const MuqaranahPage = () => {
                 ))}
               </Reveal>
             ) : (
-              <div className="text-center py-20 text-ink-muted">Tidak ada hasil untuk pencarian ini.</div>
+              <div className="text-center py-20 text-ink-muted">{t("Tidak ada hasil untuk pencarian ini.")}</div>
             )
           )}
 
@@ -177,10 +178,10 @@ const MuqaranahPage = () => {
                 </div>
                 <p className="text-xs text-gold-400/70 mb-1 arabic-ui" style={{direction:"rtl"}}>فاطر: ٢٨</p>
                 <p className="text-ink-muted text-sm mt-4 mb-8 max-w-sm mx-auto">
-                  Belum ada muqaranah buatanmu. Susun yang pertama, merangkum qoul ulama adalah ibadah ilmiah tersendiri.
+                  {t("Belum ada muqaranah buatanmu. Susun yang pertama, merangkum qoul ulama adalah ibadah ilmiah tersendiri.")}
                 </p>
                 <button onClick={() => navigate("/paths/muqaranah/new")} className="btn btn-primary">
-                  <Icon name="pen" className="w-4 h-4"/> Susun Muqaranah Pertama
+                  <Icon name="pen" className="w-4 h-4"/> {t("Susun Muqaranah Pertama")}
                 </button>
               </Reveal>
             )
@@ -193,7 +194,7 @@ const MuqaranahPage = () => {
         onClick={() => navigate("/paths/muqaranah/new")}
         className="fixed right-6 z-50 flex items-center gap-2.5 px-5 py-3 rounded-full btn-primary shadow-lg hov-lift text-sm font-medium"
         style={{ background:"linear-gradient(135deg, #7C4DFF, #A970FF)", bottom: "calc(var(--tabbar-height, 0px) + 24px)" }}>
-        <Icon name="pen" className="w-4 h-4"/> Susun Muqaranah Baru
+        <Icon name="pen" className="w-4 h-4"/> {t("Susun Muqaranah Baru")}
       </button>
     </div>
   );

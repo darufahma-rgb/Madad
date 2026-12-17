@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
+import { t } from '../i18n.js';
 /* Talqih — Maddah Hub: daftar semua Maddah (S1 Masisir) dengan filter & search */
 
 const MaddahCard = ({ maddah }) => {
@@ -20,7 +21,7 @@ const MaddahCard = ({ maddah }) => {
       {isVisited && (
         <div className="absolute top-2.5 left-3 md:left-auto md:top-3 md:right-3 flex items-center gap-1 text-[10px] text-emerald-300">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"/>
-          <span className="hidden md:inline">{promptCount > 0 ? `${promptCount} prompt dipakai` : "Pernah dibuka"}</span>
+          <span className="hidden md:inline">{promptCount > 0 ? t("{n} prompt dipakai", { n: promptCount }) : t("Pernah dibuka")}</span>
         </div>
       )}
 
@@ -33,10 +34,10 @@ const MaddahCard = ({ maddah }) => {
         </div>
         <div className="flex flex-col items-end gap-1.5 flex-shrink-0 mt-1">
           {!hasContent && !isVisited && (
-            <span className="badge-neutral">Segera</span>
+            <span className="badge-neutral">{t("Segera")}</span>
           )}
           {locked && <span className="inline-flex items-center gap-1 text-[10px] text-gold-300"><Icon name="crown" className="w-3 h-3"/>Library</span>}
-          {freeOpen && <span className="text-[10px] text-sky-300">Gratis</span>}
+          {freeOpen && <span className="text-[10px] text-sky-300">{t("Gratis")}</span>}
         </div>
       </div>
 
@@ -46,12 +47,12 @@ const MaddahCard = ({ maddah }) => {
         <div className="hidden md:flex items-center gap-1.5 text-ink-soft">
           <Icon name="layers" className="w-3 h-3"/>
           {maddah.tingkat?.length >= 6
-            ? "Semua tingkat"
-            : `Tingkat ${(maddah.tingkat || []).filter(t => t !== "mustawa" && t !== "pasca").join(", ")}${(maddah.tingkat || []).includes("mustawa") ? " + DL" : ""}${(maddah.tingkat || []).includes("pasca") ? " + S2/S3" : ""}`
+            ? t("Semua tingkat")
+            : `${t("Tingkat {list}", { list: (maddah.tingkat || []).filter(x => x !== "mustawa" && x !== "pasca").join(", ") })}${(maddah.tingkat || []).includes("mustawa") ? " + DL" : ""}${(maddah.tingkat || []).includes("pasca") ? " + S2/S3" : ""}`
           }
         </div>
         {hasContent && (
-          <span className="text-gold-400 font-medium">{totalPrompts} prompt</span>
+          <span className="text-gold-400 font-medium">{t("{n} prompt", { n: totalPrompts })}</span>
         )}
       </div>
     </div>
@@ -123,7 +124,7 @@ const MaddahHubPage = () => {
 
   /* ── Grouping ── */
   const grouped = activeCategory === "all"
-    ? [{ category: { id: "all", label: "Semua Maddah" }, maddahs: filtered }]
+    ? [{ category: { id: "all", label: t("Semua Maddah") }, maddahs: filtered }]
     : MADDAH_CATEGORIES
         .filter(cat => cat.id === activeCategory)
         .map(cat => ({ category: cat, maddahs: filtered.filter(m => m.category === cat.id) }))
@@ -146,11 +147,11 @@ const MaddahHubPage = () => {
             المواد الدراسية
           </div>
           <h1 className="font-display text-4xl md:text-5xl font-semibold text-ink leading-[1.1] mb-4">
-            Semua mata pelajaran.
+            {t("Semua mata pelajaran.")}
           </h1>
           <p className="text-base md:text-lg text-ink-muted max-w-2xl leading-relaxed">
-            Pilih Maddah → dapat AI rekomendasi, tutorial, dan belasan prompt template per Maddah.{" "}
-            <span className="text-gold-400">{withContent} Maddah sudah lengkap.</span>
+            {t("Pilih Maddah → dapat AI rekomendasi, tutorial, dan belasan prompt template per Maddah.")}{" "}
+            <span className="text-gold-400">{t("{n} Maddah sudah lengkap.", { n: withContent })}</span>
           </p>
           <div className="mt-5">
             <MaddahCatalogSwitcher current="s1"/>
@@ -167,7 +168,7 @@ const MaddahHubPage = () => {
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Cari Maddah (Indonesia atau Arab)..."
+              placeholder={t("Cari Maddah (Indonesia atau Arab)...")}
               className="w-full bg-white/4 border border-white/10 rounded-xl px-4 py-2.5 pr-10 text-sm text-ink placeholder-ink-soft outline-none transition-colors"
               onFocus={e => e.target.style.borderColor="rgba(62,207,142,0.45)"}
               onBlur={e => e.target.style.borderColor="rgba(var(--fg, 255,255,255),0.10)"}
@@ -186,7 +187,7 @@ const MaddahHubPage = () => {
               }`}
               style={activeCategory === "all" ? {background:"rgba(62,207,142,0.20)"} : {}}
             >
-              Semua
+              {t("Semua")}
             </button>
             {MADDAH_CATEGORIES.filter(cat => cat.id !== "mahad").map(cat => (
               <button
@@ -199,7 +200,7 @@ const MaddahHubPage = () => {
                 }`}
                 style={activeCategory === cat.id ? {background:"rgba(62,207,142,0.20)"} : {}}
               >
-                {cat.label}
+                {t(cat.label)}
               </button>
             ))}
           </div>
@@ -213,7 +214,7 @@ const MaddahHubPage = () => {
                 onChange={e => setShowOnlyMyFaculty(e.target.checked)}
                 className="rounded border-line accent-emerald-500"
               />
-              <span>Hanya untuk {FAKULTAS_LABEL[profile.faculty]}</span>
+              <span>{t("Hanya untuk {faculty}", { faculty: FAKULTAS_LABEL[profile.faculty] })}</span>
             </label>
           )}
         </div>
@@ -224,20 +225,20 @@ const MaddahHubPage = () => {
         <div className="container-x">
           {filtered.length === 0 ? (
             <div className="text-center py-20">
-              <p className="text-ink-muted mb-4">Tidak ada Maddah yang cocok dengan filter.</p>
+              <p className="text-ink-muted mb-4">{t("Tidak ada Maddah yang cocok dengan filter.")}</p>
               <button
                 onClick={() => { setSearchQuery(""); setActiveCategory("all"); setShowOnlyMyFaculty(true); }}
                 className="btn btn-ghost text-sm"
               >
-                Reset filter
+                {t("Reset filter")}
               </button>
             </div>
           ) : (
             grouped.map(({ category, maddahs }) => (
               <div key={category.id} className="mb-10">
                 <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-                  <h2 className="font-display text-xl md:text-2xl text-ink font-semibold">{category.label}</h2>
-                  <span className="text-xs text-ink-soft">{maddahs.length} Maddah</span>
+                  <h2 className="font-display text-xl md:text-2xl text-ink font-semibold">{t(category.label)}</h2>
+                  <span className="text-xs text-ink-soft">{t("{n} Maddah", { n: maddahs.length })}</span>
                 </div>
                 <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 md:gap-3">
                   {maddahs.map(m => <MaddahCard key={m.id} maddah={m}/>)}

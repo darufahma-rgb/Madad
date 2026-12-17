@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { mitraCaptions, waLink } from '../mitra-messages.js';
+import { t } from '../i18n.js';
 
 // Yang dihitung komisinya: Paket Imtihan, dan di model token juga paket token utama yang dibeli teman baru.
 const soldWhat = () => 'Paket Imtihan';
@@ -11,7 +12,7 @@ const MITRA_EMERALD = '#3ecf8e';
 
 const mitraCall = async (action, body = {}) => {
   const res = await window.authFetch(`/api/login?action=${action}`, { method: 'POST', body: JSON.stringify(body) });
-  if (res.status === 429) return { ok: false, status: 'rate_limited', error: 'Terlalu banyak percobaan. Coba lagi sebentar.' };
+  if (res.status === 429) return { ok: false, status: 'rate_limited', error: t('Terlalu banyak percobaan. Coba lagi sebentar.') };
   return res.json().catch(() => ({ ok: false, status: 'error' }));
 };
 
@@ -26,15 +27,15 @@ const MitraHero = ({ program }) => (
     <div className="relative">
       <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-[0.18em] mb-4"
         style={{ background: 'rgba(201,168,106,0.12)', color: MITRA_GOLD, border: '1px solid rgba(201,168,106,0.3)' }}>
-        <Icon name="users" className="w-3.5 h-3.5" style={{ stroke: MITRA_GOLD }}/> Mitra Talqeeh
+        <Icon name="users" className="w-3.5 h-3.5" style={{ stroke: MITRA_GOLD }}/> {t("Mitra Talqeeh")}
       </div>
       <h1 className="font-display text-3xl md:text-5xl font-semibold text-ink leading-tight mb-3 max-w-3xl mx-auto">
-        Ajak teman belajar, <span style={{ color: MITRA_GOLD }}>dapat komisi</span>
+        {t("Ajak teman belajar,")} <span style={{ color: MITRA_GOLD }}>{t("dapat komisi")}</span>
       </h1>
       <p className="text-ink-muted max-w-2xl mx-auto">
-        Bagikan tautanmu ke teman serumah, angkatan, atau pengikutmu. Tiap {soldWhat()} yang dibeli lewat tautanmu
-        memberimu komisi {program ? formatRupiah(program.amount) : ''}
-        {program?.discount > 0 ? <>, dan temanmu hemat {formatRupiah(program.discount)}</> : null}.
+        {program?.discount > 0
+          ? t('Bagikan tautanmu ke teman serumah, angkatan, atau pengikutmu. Tiap {what} yang dibeli lewat tautanmu memberimu komisi {amount}, dan temanmu hemat {discount}.', { what: soldWhat(), amount: formatRupiah(program.amount), discount: formatRupiah(program.discount) })
+          : t('Bagikan tautanmu ke teman serumah, angkatan, atau pengikutmu. Tiap {what} yang dibeli lewat tautanmu memberimu komisi {amount}.', { what: soldWhat(), amount: program ? formatRupiah(program.amount) : '' })}
       </p>
     </div>
   </div>
@@ -42,9 +43,9 @@ const MitraHero = ({ program }) => (
 
 const HowItWorks = ({ program }) => {
   const steps = [
-    ['Daftar', 'Isi formulir singkat. Admin memeriksa lalu menyetujui, biasanya dalam 1–2 hari.'],
-    ['Bagikan tautan', `Kamu dapat tautan sendiri.${program?.discount > 0 ? ` Teman yang mendaftar lewat tautanmu dapat potongan ${formatRupiah(program.discount)} untuk Paket Imtihan.` : ''}`],
-    ['Terima komisi', `${program ? formatRupiah(program.amount) : 'Komisi'} dari tiap ${soldWhat()} yang lunas, ditransfer admin ke rekening atau e-wallet yang kamu isi.`],
+    [t('aksi|Daftar'), t('Isi formulir singkat. Admin memeriksa lalu menyetujui, biasanya dalam 1–2 hari.')],
+    [t('Bagikan tautan'), `${t('Kamu dapat tautan sendiri.')}${program?.discount > 0 ? ' ' + t('Teman yang mendaftar lewat tautanmu dapat potongan {discount} untuk Paket Imtihan.', { discount: formatRupiah(program.discount) }) : ''}`],
+    [t('Terima komisi'), t('{amount} dari tiap {what} yang lunas, ditransfer admin ke rekening atau e-wallet yang kamu isi.', { amount: program ? formatRupiah(program.amount) : t('Komisi'), what: soldWhat() })],
   ];
   return (
     <div className="grid md:grid-cols-3 gap-3 max-w-4xl mx-auto mt-8">
@@ -94,13 +95,13 @@ const ApplyForm = ({ initial, suggestedName, onDone }) => {
     try {
       const d = await mitraCall('affiliate-apply', form);
       if (!d.ok) {
-        setError(d.error || (d.status === 'closed' ? 'Pendaftaran mitra sedang ditutup.' : d.status === 'not_ready' ? 'Program Mitra belum dibuka.' : 'Gagal mengirim. Coba lagi sebentar.'));
+        setError(d.error || (d.status === 'closed' ? t('Pendaftaran mitra sedang ditutup.') : d.status === 'not_ready' ? t('Program Mitra belum dibuka.') : t('Gagal mengirim. Coba lagi sebentar.')));
         return;
       }
-      toast.push('Pendaftaran terkirim. Admin akan memeriksanya dulu.');
+      toast.push(t('Pendaftaran terkirim. Admin akan memeriksanya dulu.'));
       onDone();
     } catch {
-      setError('Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.');
+      setError(t('Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.'));
     } finally {
       setBusy(false);
     }
@@ -108,25 +109,24 @@ const ApplyForm = ({ initial, suggestedName, onDone }) => {
   return (
     <form onSubmit={submit} className="card-glass-strong p-6 md:p-8 max-w-xl mx-auto space-y-4">
       <div>
-        <h2 className="font-display text-2xl font-semibold text-ink">Daftar jadi mitra</h2>
-        <p className="text-sm text-ink-muted mt-1">Data rekening dan WhatsApp hanya dilihat admin, untuk mengirim komisi.</p>
+        <h2 className="font-display text-2xl font-semibold text-ink">{t("Daftar jadi mitra")}</h2>
+        <p className="text-sm text-ink-muted mt-1">{t("Data rekening dan WhatsApp hanya dilihat admin, untuk mengirim komisi.")}</p>
       </div>
-      <MitraField label="Nama yang tampil ke temanmu" value={form.name} onChange={set('name')} maxLength={60}
-        hint="Muncul di halaman Gabung: &quot;Kamu diajak oleh …&quot;"/>
-      <MitraField label="Kode tautan" value={form.slug} onChange={set('slug')} mono maxLength={24} placeholder="ahmad-kmm"
-        hint={form.slug ? `Tautanmu nanti: ${shareUrlFor(form.slug)}` : '3–24 huruf kecil, angka, atau strip.'}/>
-      <MitraField label="Nomor WhatsApp" value={form.whatsapp} onChange={set('whatsapp')} placeholder="6281234567890 atau 201xxxxxxxxx" maxLength={20}/>
-      <MitraField label="Rekening atau e-wallet untuk komisi" value={form.payout} onChange={set('payout')} maxLength={120}
-        placeholder="DANA 0812xxxxxxx a.n. Ahmad Fauzi"/>
-      <MitraField label="Bagaimana kamu akan mengajak teman?" value={form.channel} onChange={set('channel')} multiline maxLength={300}
-        placeholder="Contoh: grup WhatsApp angkatan Ushuluddin, story Instagram, kelas belajar di rumah KMM."/>
+      <MitraField label={t("Nama yang tampil ke temanmu")} value={form.name} onChange={set('name')} maxLength={60}
+        hint={t("Muncul di halaman Gabung: \"Kamu diajak oleh …\"")}/>
+      <MitraField label={t("Kode tautan")} value={form.slug} onChange={set('slug')} mono maxLength={24} placeholder="ahmad-kmm"
+        hint={form.slug ? t('Tautanmu nanti: {url}', { url: shareUrlFor(form.slug) }) : t('3–24 huruf kecil, angka, atau strip.')}/>
+      <MitraField label={t("Nomor WhatsApp")} value={form.whatsapp} onChange={set('whatsapp')} placeholder={t("6281234567890 atau 201xxxxxxxxx")} maxLength={20}/>
+      <MitraField label={t("Rekening atau e-wallet untuk komisi")} value={form.payout} onChange={set('payout')} maxLength={120}
+        placeholder={t("DANA 0812xxxxxxx a.n. Ahmad Fauzi")}/>
+      <MitraField label={t("Bagaimana kamu akan mengajak teman?")} value={form.channel} onChange={set('channel')} multiline maxLength={300}
+        placeholder={t("Contoh: grup WhatsApp angkatan Ushuluddin, story Instagram, kelas belajar di rumah KMM.")}/>
       <ErrorBox message={error}/>
       <button type="submit" disabled={busy} className={`btn btn-primary w-full py-3.5 ${busy ? 'opacity-60 cursor-wait' : ''}`}>
-        {busy ? 'Mengirim…' : 'Kirim pendaftaran'}
+        {busy ? t('Mengirim…') : t('Kirim pendaftaran')}
       </button>
       <p className="text-[11px] text-ink-soft leading-relaxed">
-        Komisi dihitung dari {soldWhat()} yang dibeli akun baru lewat tautanmu (tautan pertama yang dibuka temanmu yang dihitung).
-        Membeli lewat tautan sendiri tidak dihitung. Tautan kerja sama kekeluargaan tidak digabung dengan komisi mitra.
+        {t("Komisi dihitung dari {what} yang dibeli akun baru lewat tautanmu (tautan pertama yang dibuka temanmu yang dihitung). Membeli lewat tautan sendiri tidak dihitung. Tautan kerja sama kekeluargaan tidak digabung dengan komisi mitra.", { what: soldWhat() })}
       </p>
     </form>
   );
@@ -145,13 +145,13 @@ const CaptionCard = ({ captions }) => {
   const toast = useToast();
   const [pick, setPick] = useState(captions[0].id);
   const c = captions.find(x => x.id === pick) || captions[0];
-  const copy = () => navigator.clipboard?.writeText(c.text).then(() => toast.push('Pesan disalin.')).catch(() => window.prompt('Salin pesan ini:', c.text));
+  const copy = () => navigator.clipboard?.writeText(c.text).then(() => toast.push(t('Pesan disalin.'))).catch(() => window.prompt(t('Salin pesan ini:'), c.text));
   return (
     <div className="card-glass p-5 space-y-3" data-caption-card>
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <div className="text-sm text-ink font-medium">Pesan siap kirim</div>
-          <div className="text-[11px] text-ink-soft mt-0.5">Boleh diubah sesuai gayamu. Biarkan tautannya di baris sendiri supaya gambar harga khususnya muncul di WhatsApp.</div>
+          <div className="text-sm text-ink font-medium">{t("Pesan siap kirim")}</div>
+          <div className="text-[11px] text-ink-soft mt-0.5">{t("Boleh diubah sesuai gayamu. Biarkan tautannya di baris sendiri supaya gambar harga khususnya muncul di WhatsApp.")}</div>
         </div>
         <div className="flex gap-1.5 flex-wrap">
           {captions.map(x => (
@@ -162,8 +162,8 @@ const CaptionCard = ({ captions }) => {
       </div>
       <div className="text-sm text-ink whitespace-pre-wrap bg-white/5 border border-white/10 rounded-xl px-4 py-3 leading-relaxed break-words">{c.text}</div>
       <div className="flex gap-2 flex-wrap">
-        <button type="button" onClick={copy} className="btn btn-gold px-4 py-2 text-sm">Salin pesan</button>
-        <a href={waLink(c.text)} target="_blank" rel="noopener noreferrer" className="btn btn-primary px-4 py-2 text-sm">Kirim lewat WhatsApp</a>
+        <button type="button" onClick={copy} className="btn btn-gold px-4 py-2 text-sm">{t("Salin pesan")}</button>
+        <a href={waLink(c.text)} target="_blank" rel="noopener noreferrer" className="btn btn-primary px-4 py-2 text-sm">{t("Kirim lewat WhatsApp")}</a>
       </div>
     </div>
   );
@@ -172,7 +172,7 @@ const CaptionCard = ({ captions }) => {
 const MitraDashboard = ({ affiliate, stats, program }) => {
   const toast = useToast();
   const url = shareUrlFor(affiliate.slug);
-  const copy = () => navigator.clipboard?.writeText(url).then(() => toast.push('Tautan disalin.')).catch(() => toast.push('Gagal menyalin. Salin manual ya.'));
+  const copy = () => navigator.clipboard?.writeText(url).then(() => toast.push(t('Tautan disalin.'))).catch(() => toast.push(t('Gagal menyalin. Salin manual ya.')));
   const captions = mitraCaptions({ url, discount: affiliate.discount ?? program.discount ?? 0, base: program.base || 199000 });
   const shareText = captions[1].text;
   const suspended = affiliate.status === 'suspended';
@@ -181,50 +181,50 @@ const MitraDashboard = ({ affiliate, stats, program }) => {
     <div className="max-w-4xl mx-auto space-y-5">
       {suspended && (
         <div className="card-glass p-4 text-sm text-amber-200" style={{ border: '1px solid rgba(251,191,36,0.35)' }}>
-          Tautan mitramu sedang dinonaktifkan admin, jadi pembelian baru tidak dihitung. Komisi yang sudah tercatat tetap dibayarkan.
-          {affiliate.admin_note && <> Catatan admin: <span className="text-ink">{affiliate.admin_note}</span></>}
+          {t("Tautan mitramu sedang dinonaktifkan admin, jadi pembelian baru tidak dihitung. Komisi yang sudah tercatat tetap dibayarkan.")}
+          {affiliate.admin_note && <> {t("Catatan admin:")} <span className="text-ink">{affiliate.admin_note}</span></>}
         </div>
       )}
       <div className="card-glass-strong p-6" style={{ border: '1px solid rgba(201,168,106,0.3)' }}>
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
-            <div className="text-[11px] uppercase tracking-[0.16em]" style={{ color: MITRA_GOLD }}>Tautan ajakanmu</div>
+            <div className="text-[11px] uppercase tracking-[0.16em]" style={{ color: MITRA_GOLD }}>{t("Tautan ajakanmu")}</div>
             <div className="text-sm text-ink-muted mt-1">
-              Komisi {affiliate.commission} per {soldWhat()}{(affiliate.discount ?? program.discount) > 0 ? ` · temanmu hemat ${formatRupiah(affiliate.discount ?? program.discount)}` : ''}
+              {t('Komisi {amount} per {what}', { amount: affiliate.commission, what: soldWhat() })}{(affiliate.discount ?? program.discount) > 0 ? ' · ' + t('temanmu hemat {discount}', { discount: formatRupiah(affiliate.discount ?? program.discount) }) : ''}
             </div>
           </div>
-          <span className="text-[11px] px-2 py-0.5 rounded-full border border-emerald-400/30 text-emerald-200">{suspended ? 'Nonaktif' : 'Aktif'}</span>
+          <span className="text-[11px] px-2 py-0.5 rounded-full border border-emerald-400/30 text-emerald-200">{suspended ? t('Nonaktif') : t('Aktif')}</span>
         </div>
         <div className="mt-4 flex gap-2 flex-wrap">
           <div className="flex-1 min-w-[220px] font-mono text-sm text-ink bg-white/5 border border-white/10 rounded-xl px-4 py-3 break-all">{url}</div>
-          <button onClick={copy} className="btn btn-gold px-5 py-3 text-sm">Salin</button>
+          <button onClick={copy} className="btn btn-gold px-5 py-3 text-sm">{t("Salin")}</button>
           <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer"
-            className="btn btn-primary px-5 py-3 text-sm">Bagikan ke WhatsApp</a>
+            className="btn btn-primary px-5 py-3 text-sm">{t("Bagikan ke WhatsApp")}</a>
         </div>
       </div>
 
       {!suspended && <CaptionCard captions={captions}/>}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-        <StatTile label="Akun diajak" value={s.signups} sub="login lewat tautanmu"/>
-        <StatTile label="Terjual" value={s.sold} sub={`${soldWhat()} lunas`}/>
-        <StatTile label="Komisi belum dibayar" value={formatRupiah(s.unpaid)} color={MITRA_GOLD}/>
-        <StatTile label="Sudah dibayar" value={formatRupiah(s.paid)} color={MITRA_EMERALD} sub={`total ${formatRupiah(s.earned)}`}/>
+        <StatTile label={t("Akun diajak")} value={s.signups} sub={t("login lewat tautanmu")}/>
+        <StatTile label={t("Terjual")} value={s.sold} sub={t("{what} lunas", { what: soldWhat() })}/>
+        <StatTile label={t("Komisi belum dibayar")} value={formatRupiah(s.unpaid)} color={MITRA_GOLD}/>
+        <StatTile label={t("Sudah dibayar")} value={formatRupiah(s.paid)} color={MITRA_EMERALD} sub={t("total {amount}", { amount: formatRupiah(s.earned) })}/>
       </div>
 
       <div className="card-glass p-5">
-        <div className="text-sm text-ink font-medium mb-3">Penjualan lewat tautanmu</div>
+        <div className="text-sm text-ink font-medium mb-3">{t("Penjualan lewat tautanmu")}</div>
         {!s.sales.length ? (
-          <p className="text-sm text-ink-muted">Belum ada. Bagikan tautanmu ke grup angkatan atau teman serumah, komisinya muncul di sini begitu pembayarannya lunas.</p>
+          <p className="text-sm text-ink-muted">{t("Belum ada. Bagikan tautanmu ke grup angkatan atau teman serumah, komisinya muncul di sini begitu pembayarannya lunas.")}</p>
         ) : (
           <table className="w-full text-sm">
-            <thead><tr className="text-left text-ink-muted text-xs"><th className="pb-2 font-normal">Tanggal</th><th className="pb-2 font-normal">Harga dibayar</th><th className="pb-2 font-normal">Komisi</th><th className="pb-2 font-normal">Status</th></tr></thead>
+            <thead><tr className="text-left text-ink-muted text-xs"><th className="pb-2 font-normal">{t("Tanggal")}</th><th className="pb-2 font-normal">{t("Harga dibayar")}</th><th className="pb-2 font-normal">{t("Komisi")}</th><th className="pb-2 font-normal">{t("Status")}</th></tr></thead>
             <tbody>{s.sales.map((x, i) => (
               <tr key={i} className="border-t border-white/10 text-ink">
                 <td className="py-2">{formatDate(x.at)}</td>
                 <td className="py-2">{formatRupiah(x.amount)}</td>
                 <td className="py-2">{formatRupiah(x.commission)}</td>
-                <td className="py-2">{x.paidOut ? <span className="text-emerald-300">Dibayar</span> : <span className="text-amber-200">Menunggu transfer</span>}</td>
+                <td className="py-2">{x.paidOut ? <span className="text-emerald-300">{t("Dibayar")}</span> : <span className="text-amber-200">{t("Menunggu transfer")}</span>}</td>
               </tr>
             ))}</tbody>
           </table>
@@ -232,9 +232,9 @@ const MitraDashboard = ({ affiliate, stats, program }) => {
       </div>
 
       <div className="card-glass p-5 text-sm text-ink-muted leading-relaxed space-y-1.5">
-        <div className="text-ink font-medium">Pembayaran komisi</div>
-        <p>Komisi dikirim admin ke <span className="text-ink">{affiliate.payout}</span>. Mau ganti rekening? Hubungi admin lewat WhatsApp.</p>
-        <p>Yang dihitung: akun baru yang membuka tautanmu sebelum login, lalu membeli {soldWhat()}. Tautan berlaku 30 hari di perangkat temanmu.</p>
+        <div className="text-ink font-medium">{t("Pembayaran komisi")}</div>
+        <p>{t("Komisi dikirim admin ke {payout}. Mau ganti rekening? Hubungi admin lewat WhatsApp.", { payout: affiliate.payout })}</p>
+        <p>{t("Yang dihitung: akun baru yang membuka tautanmu sebelum login, lalu membeli {what}. Tautan berlaku 30 hari di perangkat temanmu.", { what: soldWhat() })}</p>
       </div>
     </div>
   );
@@ -279,24 +279,24 @@ const MitraPage = () => {
       <div className="text-center">
         <HowItWorks program={program}/>
         {program && !program.open
-          ? <p className="text-sm text-ink-muted mt-8">Pendaftaran mitra sedang ditutup. Pantau terus ya.</p>
-          : <button onClick={openLogin} className="btn btn-primary px-6 py-3.5 mt-8">Masuk dengan Google untuk daftar</button>}
+          ? <p className="text-sm text-ink-muted mt-8">{t("Pendaftaran mitra sedang ditutup. Pantau terus ya.")}</p>
+          : <button onClick={openLogin} className="btn btn-primary px-6 py-3.5 mt-8">{t("Masuk dengan Google untuk daftar")}</button>}
       </div>
     );
   } else if (authStatus === 'needs_activation' || state.status === 'not_member') {
     body = (
       <div className="card-glass p-6 max-w-xl mx-auto text-center">
-        <p className="text-sm text-ink-muted mb-4">Buat akun Talqeeh dulu (gratis), lalu kembali ke halaman ini untuk mendaftar jadi mitra.</p>
-        <button onClick={() => navigate('/gabung')} className="btn btn-primary px-6 py-3">Buat akun gratis</button>
+        <p className="text-sm text-ink-muted mb-4">{t("Buat akun Talqeeh dulu (gratis), lalu kembali ke halaman ini untuk mendaftar jadi mitra.")}</p>
+        <button onClick={() => navigate('/gabung')} className="btn btn-primary px-6 py-3">{t("Buat akun gratis")}</button>
       </div>
     );
   } else if (state.status === 'not_ready') {
-    body = <div className="card-glass p-6 max-w-xl mx-auto text-center text-sm text-ink-muted">Program Mitra segera dibuka. Pantau terus ya.</div>;
+    body = <div className="card-glass p-6 max-w-xl mx-auto text-center text-sm text-ink-muted">{t("Program Mitra segera dibuka. Pantau terus ya.")}</div>;
   } else if (!state.ok) {
     body = (
       <div className="card-glass p-6 max-w-xl mx-auto text-center">
-        <p className="text-sm text-ink-muted mb-4">Gagal memuat data mitra.</p>
-        <button onClick={load} className="btn btn-primary px-5 py-2.5 text-sm">Coba lagi</button>
+        <p className="text-sm text-ink-muted mb-4">{t("Gagal memuat data mitra.")}</p>
+        <button onClick={load} className="btn btn-primary px-5 py-2.5 text-sm">{t("Coba lagi")}</button>
       </div>
     );
   } else {
@@ -305,24 +305,24 @@ const MitraPage = () => {
     if (!a) {
       body = p.open
         ? <><HowItWorks program={p}/><div className="mt-8"><ApplyForm suggestedName={state.suggestedName} onDone={load}/></div></>
-        : <div className="card-glass p-6 max-w-xl mx-auto text-center text-sm text-ink-muted">Pendaftaran mitra sedang ditutup. Pantau terus ya.</div>;
+        : <div className="card-glass p-6 max-w-xl mx-auto text-center text-sm text-ink-muted">{t("Pendaftaran mitra sedang ditutup. Pantau terus ya.")}</div>;
     } else if (a.status === 'pending') {
       body = editing
         ? <ApplyForm initial={a} onDone={() => { setEditing(false); load(); }}/>
         : (
           <div className="card-glass-strong p-6 max-w-xl mx-auto text-center space-y-3">
-            <div className="font-display text-xl font-semibold text-ink">Pendaftaranmu sedang diperiksa</div>
+            <div className="font-display text-xl font-semibold text-ink">{t("Pendaftaranmu sedang diperiksa")}</div>
             <p className="text-sm text-ink-muted">
-              Dikirim {formatDate(a.created_at)}. Begitu disetujui, tautan <span className="font-mono text-ink">{a.slug}</span> dan dasbor komisimu muncul di halaman ini.
+              {t("Dikirim {date}. Begitu disetujui, tautan {slug} dan dasbor komisimu muncul di halaman ini.", { date: formatDate(a.created_at), slug: a.slug })}
             </p>
-            <button onClick={() => setEditing(true)} className="text-xs text-emerald-300 hover:text-emerald-200 underline underline-offset-2">Ubah data pendaftaran</button>
+            <button onClick={() => setEditing(true)} className="text-xs text-emerald-300 hover:text-emerald-200 underline underline-offset-2">{t("Ubah data pendaftaran")}</button>
           </div>
         );
     } else if (a.status === 'rejected') {
       body = (
         <div className="space-y-6">
           <div className="card-glass p-5 max-w-xl mx-auto text-sm text-ink-muted" style={{ border: '1px solid rgba(251,113,133,0.3)' }}>
-            Pendaftaranmu belum disetujui.{a.admin_note ? <> Catatan admin: <span className="text-ink">{a.admin_note}</span></> : null} Kamu bisa memperbaiki datanya lalu kirim lagi.
+            {t("Pendaftaranmu belum disetujui.")}{a.admin_note ? <> {t("Catatan admin:")} <span className="text-ink">{a.admin_note}</span></> : null} {t("Kamu bisa memperbaiki datanya lalu kirim lagi.")}
           </div>
           {p.open && <ApplyForm initial={a} onDone={load}/>}
         </div>
@@ -336,7 +336,7 @@ const MitraPage = () => {
   return (
     <div className="page-enter container-x pt-8 md:pt-14 pb-16">
       {isDashboard
-        ? <div className="max-w-4xl mx-auto mb-6"><h1 className="font-display text-2xl md:text-3xl font-semibold text-ink">Dasbor Mitra</h1><p className="text-sm text-ink-muted">Halo, {state.affiliate.name}. Ini ringkasan ajakanmu.</p></div>
+        ? <div className="max-w-4xl mx-auto mb-6"><h1 className="font-display text-2xl md:text-3xl font-semibold text-ink">{t("Dasbor Mitra")}</h1><p className="text-sm text-ink-muted">{t("Halo, {name}. Ini ringkasan ajakanmu.", { name: state.affiliate.name })}</p></div>
         : <MitraHero program={program}/>}
       <div className={isDashboard ? '' : 'mt-2'}>{body}</div>
     </div>

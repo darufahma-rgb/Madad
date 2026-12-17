@@ -350,7 +350,7 @@ const SummaryView = ({ markdown, rtl, source, onCite, hint }) => {
         <div className="flex items-center gap-1.5 flex-shrink-0 ms-auto">
           {titled.length > 1 && (
             <button onClick={() => setClosed(allOpen ? Object.fromEntries(titled.map(s => [s.id, true])) : {})}
-              className="hidden md:inline text-[11px] text-ink-soft hover:text-ink px-2 py-1.5 whitespace-nowrap">{allOpen ? t('Tutup semua') : t('Buka semua')}</button>
+              className="hidden md:inline text-[11px] text-ink-soft hover:text-ink px-2 py-1.5 whitespace-nowrap">{allOpen ? t('Tutup semua') : t('lipat|Buka semua')}</button>
           )}
           <ReadSizePicker value={size} onChange={setSize}/>
         </div>
@@ -727,7 +727,7 @@ const MasteryCard = ({ set, askTutor }) => {
   (set.essay_attempts || []).forEach(a => { if (Number.isInteger(a?.index)) latest.set(a.index, a); });
   const essayScores = [...latest.values()].map(a => Number(a.skor)).filter(n => Number.isFinite(n));
   const stats = [
-    cards.length > 0 && { label: t('Hafalan'), value: `${cards.filter(c => (c.box || 1) >= 4).length}/${cards.length}`, hint: t('kartu hafal') },
+    cards.length > 0 && { label: t('status|Hafalan'), value: `${cards.filter(c => (c.box || 1) >= 4).length}/${cards.length}`, hint: t('kartu hafal') },
     set.quiz_best_score != null && quiz.length > 0 && { label: t('Kuis'), value: `${set.quiz_best_score}/${quiz.length}`, hint: t('skor terbaik') },
     essayScores.length > 0 && { label: 'Tahriri', value: (essayScores.reduce((a, b) => a + b, 0) / essayScores.length).toFixed(1), hint: t('rata-rata /10') },
   ].filter(Boolean);
@@ -909,7 +909,7 @@ const MindmapTab = ({ set, setSet, access, askTutor }) => {
         </button>
         <div className="flex gap-2 flex-wrap ms-auto">
           <ToolbarActions actions={[
-            view === 'map' && { icon: 'chevronDown', label: t('Buka semua'), onClick: expandAll },
+            view === 'map' && { icon: 'chevronDown', label: t('lipat|Buka semua'), onClick: expandAll },
             view === 'map' && { icon: 'chevronUp', label: t('Tutup semua'), onClick: collapseAll },
             { icon: 'download', label: saving ? t('Membuat gambar…') : t('Unduh JPG'), onClick: downloadJpg, disabled: saving },
             { icon: 'bookmark', label: t('Simpan ke Kurasah'), onClick: () => saveKurasah(`${t('Peta konsep')} — ${set.title}`, mindmapToMarkdown(root), ['peta-konsep'], set.id) },

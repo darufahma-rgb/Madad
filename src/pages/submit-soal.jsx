@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { t } from '../i18n.js';
 
 /* Talqeeh — Submit Soal Imtihan
    Route: #/submit-soal (publik, tidak perlu login)
@@ -75,8 +76,8 @@ function SubmitSoalPage() {
 
   const TAHUN_OPTIONS = ['2023/2024', '2024/2025', '2025/2026'];
   const FASHL_OPTIONS = [
-    { value: 'awwal', label: 'Fashl Awwal (Semester 1)' },
-    { value: 'tsani', label: 'Fashl Tsani (Semester 2)' },
+    { value: 'awwal', label: t('Fashl Awwal (Semester 1)') },
+    { value: 'tsani', label: t('Fashl Tsani (Semester 2)') },
   ];
 
   const faculties   = typeof FACULTIES !== 'undefined' ? FACULTIES.filter(f => !f.isMahad) : [];
@@ -127,11 +128,11 @@ function SubmitSoalPage() {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      setFotoError('Hanya file gambar yang diizinkan.');
+      setFotoError(t('Hanya file gambar yang diizinkan.'));
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      setFotoError('Foto terlalu besar. Maksimal 10MB.');
+      setFotoError(t('Foto terlalu besar. Maksimal 10MB.'));
       return;
     }
 
@@ -160,11 +161,11 @@ function SubmitSoalPage() {
         setFotoUrl(data.foto_url);
         console.log('[upload-foto] Berhasil:', data.filename);
       } else {
-        setFotoError(data.error || 'Upload gagal. Coba lagi.');
+        setFotoError(data.error || t('Upload gagal. Coba lagi.'));
         setPreviewUrl(null);
       }
     } catch (err) {
-      setFotoError('Upload gagal: ' + err.message);
+      setFotoError(t('Upload gagal: {pesan}', { pesan: err.message }));
       setPreviewUrl(null);
     }
 
@@ -173,11 +174,11 @@ function SubmitSoalPage() {
 
   const handleSubmit = async () => {
     if (!captchaValid) {
-      alert('Selesaikan verifikasi matematika terlebih dahulu.');
+      alert(t('Selesaikan verifikasi matematika terlebih dahulu.'));
       return;
     }
     if (!form.nama || !form.wa || !form.fakultas || !form.maddah_id || !form.tingkat || !form.tahun || !form.fashl || !fotoUrl) {
-      alert('Lengkapi semua field dan tunggu foto selesai diupload.');
+      alert(t('Lengkapi semua field dan tunggu foto selesai diupload.'));
       return;
     }
     setStep('confirm');
@@ -186,7 +187,7 @@ function SubmitSoalPage() {
   const handleConfirm = async () => {
     setLoading(true);
     try {
-      if (!fotoUrl) throw new Error('Foto belum diupload');
+      if (!fotoUrl) throw new Error(t('Foto belum diupload'));
 
       const foto_url = fotoUrl;
 
@@ -215,10 +216,10 @@ function SubmitSoalPage() {
         setDupMsg(data.message);
         setStep('form');
       } else {
-        throw new Error(data.error || 'Submit gagal');
+        throw new Error(data.error || t('Submit gagal'));
       }
     } catch (err) {
-      alert('Gagal submit: ' + err.message);
+      alert(t('Gagal submit: {pesan}', { pesan: err.message }));
       setStep('form');
     } finally {
       setLoading(false);
@@ -231,16 +232,16 @@ function SubmitSoalPage() {
     <div style={{ maxWidth: 480, margin: '0 auto', padding: '60px 20px', textAlign: 'center' }}>
       <div style={{ fontSize: 56, marginBottom: 16 }}>🎉</div>
       <h2 style={{ fontSize: 22, fontWeight: 800, color: 'var(--t-1, #fff)', marginBottom: 12 }}>
-        Jazakallah Khair!
+        {t('Jazakallah Khair!')}
       </h2>
       <p style={{ color: 'var(--t-2, #bbb)', lineHeight: 1.7, fontSize: 15 }}>
-        Soal kamu sudah kami terima dan sedang direview.<br/>
-        Reward akan dikirim ke WhatsApp <strong style={{ color: EM }}>{form.wa}</strong> setelah diverifikasi.
+        {t('Soal kamu sudah kami terima dan sedang direview.')}<br/>
+        {t('Reward akan dikirim ke WhatsApp')} <strong style={{ color: EM }}>{form.wa}</strong> {t('setelah diverifikasi.')}
       </p>
-      <p style={{ color: 'var(--t-3, #888)', fontSize: 13, marginTop: 16 }}>Barakallahu fiik 🙏</p>
+      <p style={{ color: 'var(--t-3, #888)', fontSize: 13, marginTop: 16 }}>{t('Barakallahu fiik 🙏')}</p>
       <button onClick={() => { setStep('form'); setForm({ nama:'', wa:'', fakultas:'', maddah_id:'', maddah_nama:'', tingkat:'', tahun:'', fashl:'' }); setPreviewUrl(null); setCompressedFile(null); setFotoUrl(null); setFotoError(''); setDupMsg(''); }}
         style={{ marginTop: 28, padding: '11px 24px', borderRadius: 10, background: EM, color: '#000', border: 'none', fontWeight: 800, cursor: 'pointer', fontSize: 14 }}>
-        Submit Soal Lain
+        {t('Submit Soal Lain')}
       </button>
     </div>
   );
@@ -248,14 +249,14 @@ function SubmitSoalPage() {
   if (step === 'confirm') return (
     <div style={{ maxWidth: 480, margin: '0 auto', padding: '40px 20px' }}>
       <div className="card-glass" style={{ padding: 24 }}>
-        <h2 style={{ fontSize: 18, fontWeight: 800, color: 'var(--t-1, #fff)', marginBottom: 16 }}>Konfirmasi Submission</h2>
+        <h2 style={{ fontSize: 18, fontWeight: 800, color: 'var(--t-1, #fff)', marginBottom: 16 }}>{t('Konfirmasi Submission')}</h2>
         {[
-          ['Nama', form.nama],
+          [t('Nama'), form.nama],
           ['WhatsApp', form.wa],
-          ['Fakultas', form.fakultas],
+          [t('Fakultas'), form.fakultas],
           ['Maddah', form.maddah_nama],
-          ['Tingkat', `Tingkat ${form.tingkat}`],
-          ['Tahun', form.tahun],
+          [t('Tingkat'), t('Tingkat {n}', { n: form.tingkat })],
+          [t('Tahun'), form.tahun],
           ['Fashl', form.fashl === 'awwal' ? 'Fashl Awwal' : 'Fashl Tsani'],
         ].map(([k, v]) => (
           <div key={k} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10, fontSize: 14 }}>
@@ -267,15 +268,15 @@ function SubmitSoalPage() {
           <img src={previewUrl} alt="preview" style={{ width: '100%', borderRadius: 8, marginTop: 12, maxHeight: 200, objectFit: 'cover' }}/>
         )}
         <div style={{ background: 'rgba(62,207,142,0.08)', border: '1px solid rgba(62,207,142,0.2)', borderRadius: 10, padding: 12, marginTop: 16, fontSize: 13, color: '#ccc' }}>
-          ✅ Reward akan dikirim ke WhatsApp <strong style={{ color: EM }}>{form.wa}</strong>
+          {t('✅ Reward akan dikirim ke WhatsApp')} <strong style={{ color: EM }}>{form.wa}</strong>
         </div>
         <div style={{ display: 'flex', gap: 10, marginTop: 20 }}>
           <button onClick={() => setStep('form')} style={{ flex: 1, padding: '11px', borderRadius: 10, border: '1px solid rgba(var(--fg, 255,255,255),0.12)', background: 'transparent', color: 'var(--t-2, #ccc)', cursor: 'pointer', fontSize: 14 }}>
-            ← Edit
+            {t('← Edit')}
           </button>
           <button onClick={handleConfirm} disabled={loading}
             style={{ flex: 2, padding: '11px', borderRadius: 10, border: 'none', background: EM, color: '#000', fontWeight: 800, cursor: loading ? 'not-allowed' : 'pointer', fontSize: 14 }}>
-            {loading ? 'Mengirim...' : 'Ya, Submit Sekarang →'}
+            {loading ? t('Mengirim...') : t('Ya, Submit Sekarang →')}
           </button>
         </div>
       </div>
@@ -309,25 +310,25 @@ function SubmitSoalPage() {
         >
           <div>
             <div style={{ fontSize: 13, fontWeight: 700, color: "var(--a-amber, #ffc832)", marginBottom: 2 }}>
-              🗂️ Lihat maddah yang belum ada soalnya
+              {t('🗂️ Lihat maddah yang belum ada soalnya')}
             </div>
             <div style={{ fontSize: 12, color: "var(--t-3, #888)" }}>
-              Cek maddah yang soalnya masih kosong — soal itu lebih dibutuhkan!
+              {t('Cek maddah yang soalnya masih kosong — soal itu lebih dibutuhkan!')}
             </div>
           </div>
-          <span style={{ fontSize: 12, color: "var(--a-amber, #ffc832)", flexShrink: 0 }}>Lihat →</span>
+          <span style={{ fontSize: 12, color: "var(--a-amber, #ffc832)", flexShrink: 0 }}>{t('Lihat →')}</span>
         </div>
 
         {/* Header */}
         <div style={{ marginBottom: 24 }}>
           <div style={{ fontSize: 11, color: EM, fontWeight: 700, letterSpacing: 1.5, marginBottom: 6 }}>
-            KONTRIBUSI UNTUK MASISIR
+            {t('KONTRIBUSI UNTUK MASISIR')}
           </div>
           <h1 style={{ fontSize: 26, fontWeight: 800, color: 'var(--t-1, #fff)', margin: '0 0 8px' }}>
-            Submit Soal Imtihan
+            {t('Submit Soal Imtihan')}
           </h1>
           <p style={{ fontSize: 14, color: 'var(--t-2, #aaa)', lineHeight: 1.6, margin: 0 }}>
-            Bantu Masisir lain belajar dari soal-soal tahun sebelumnya. Belum member? Dapat paket Library gratis. Sudah member? Dapat voucher makan siang.
+            {t('Bantu Masisir lain belajar dari soal-soal tahun sebelumnya. Belum member? Dapat paket Library gratis. Sudah member? Dapat voucher makan siang.')}
           </p>
         </div>
 
@@ -352,10 +353,10 @@ function SubmitSoalPage() {
               }}>🍽️</div>
               <div>
                 <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--t-1, #fff)' }}>
-                  Reward Kontributor
+                  {t('Reward Kontributor')}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--t-3, #888)' }}>
-                  Submit soal → dapat voucher makan siang
+                  {t('Submit soal → dapat voucher makan siang')}
                 </div>
               </div>
             </div>
@@ -364,9 +365,9 @@ function SubmitSoalPage() {
             {[
               {
                 icon: '🍽️',
-                label: '1 termin penuh',
-                sublabel: 'Semua maddah di 1 fashl',
-                reward: 'Voucher makan siang Rp 25.000',
+                label: t('1 termin penuh'),
+                sublabel: t('Semua maddah di 1 fashl'),
+                reward: t('Voucher makan siang Rp 25.000'),
                 color: 'rgba(62,207,142,0.15)',
                 borderColor: 'rgba(62,207,142,0.3)',
                 textColor: '#3ecf8e',
@@ -374,13 +375,13 @@ function SubmitSoalPage() {
               },
               {
                 icon: '🍽️🍽️',
-                label: '2 termin penuh',
-                sublabel: 'Dua fashl berbeda',
-                reward: 'Voucher makan siang Rp 50.000',
+                label: t('2 termin penuh'),
+                sublabel: t('Dua fashl berbeda'),
+                reward: t('Voucher makan siang Rp 50.000'),
                 color: 'rgba(255,200,50,0.08)',
                 borderColor: 'rgba(255,200,50,0.3)',
                 textColor: '#ffc832',
-                badge: 'POPULER',
+                badge: t('POPULER'),
               },
             ].map((tier) => (
               <div key={tier.label} style={{
@@ -417,7 +418,7 @@ function SubmitSoalPage() {
               borderTop: '1px solid rgba(var(--fg, 255,255,255),0.06)',
               paddingTop: 10, lineHeight: 1.6,
             }}>
-              💡 Voucher diklaim dengan japri admin Talqeeh via WhatsApp setelah soal diverifikasi.
+              {t('💡 Voucher diklaim dengan japri admin Talqeeh via WhatsApp setelah soal diverifikasi.')}
             </div>
           </div>
 
@@ -446,10 +447,10 @@ function SubmitSoalPage() {
               <div style={{ fontSize: 28 }}>🎟️</div>
               <div>
                 <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--a-amber, #ffc832)' }}>
-                  Dapatkan Library Talqeeh GRATIS
+                  {t('Dapatkan Library Talqeeh GRATIS')}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--a-gold, #a08030)' }}>
-                  Submit soal ujian Al-Azhar → dapat reward
+                  {t('Submit soal ujian Al-Azhar → dapat reward')}
                 </div>
               </div>
             </div>
@@ -459,27 +460,27 @@ function SubmitSoalPage() {
               {[
                 {
                   icon: '⭐⭐',
-                  label: '1 termin penuh',
-                  sublabel: 'Semua maddah di 1 fashl',
-                  reward: 'Paket Library GRATIS selamanya',
+                  label: t('1 termin penuh'),
+                  sublabel: t('Semua maddah di 1 fashl'),
+                  reward: t('Paket Library GRATIS selamanya'),
                   highlight: true,
-                  badge: 'GRATIS',
+                  badge: t('GRATIS'),
                   badgeColor: '#3ecf8e',
                 },
                 {
                   icon: '⭐⭐⭐',
-                  label: '2 termin penuh',
-                  sublabel: 'Dua fashl berbeda',
-                  reward: 'Library gratis + voucher makan siang Rp 25.000 🍽️',
+                  label: t('2 termin penuh'),
+                  sublabel: t('Dua fashl berbeda'),
+                  reward: t('Library gratis + voucher makan siang Rp 25.000 🍽️'),
                   highlight: false,
-                  badge: 'BONUS',
+                  badge: t('BONUS'),
                   badgeColor: '#ffc832',
                 },
                 {
                   icon: '✦',
-                  label: 'Submit sebagian',
-                  sublabel: 'Belum 1 termin penuh',
-                  reward: 'Diskon spesial untuk paket Library',
+                  label: t('Submit sebagian'),
+                  sublabel: t('Belum 1 termin penuh'),
+                  reward: t('Diskon spesial untuk paket Library'),
                   highlight: false,
                   badge: null,
                 },
@@ -528,9 +529,7 @@ function SubmitSoalPage() {
               border: '1px dashed rgba(var(--fg, 255,255,255),0.08)',
               borderRadius: 8, fontSize: 11, color: 'var(--t-4, #666)', lineHeight: 1.6,
             }}>
-              💡 Setelah soal diverifikasi, admin mengirim PIN aktivasi via WhatsApp —
-              login pakai Google lalu masukkan PIN itu untuk membuka Library.
-              Voucher makan siang diklaim dengan japri admin Talqeeh.
+              {t('💡 Setelah soal diverifikasi, admin mengirim PIN aktivasi via WhatsApp — login pakai Google lalu masukkan PIN itu untuk membuka Library. Voucher makan siang diklaim dengan japri admin Talqeeh.')}
             </div>
           </div>
 
@@ -543,9 +542,9 @@ function SubmitSoalPage() {
             style={{ width: '100%', padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(var(--fg, 255,255,255),0.03)', border: 'none', cursor: 'pointer', color: 'var(--t-1, #fff)' }}
           >
             <span style={{ fontWeight: 700, fontSize: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
-              📋 Baca Panduan Submit Dulu
+              {t('📋 Baca Panduan Submit Dulu')}
               <span style={{ fontSize: 11, color: 'var(--a-green, #3ecf8e)', fontWeight: 600, background: 'rgba(62,207,142,0.12)', padding: '2px 8px', borderRadius: 99 }}>
-                Wajib dibaca
+                {t('Wajib dibaca')}
               </span>
             </span>
             <span style={{ color: 'var(--t-3, #888)', fontSize: 18, transition: 'transform 0.2s', transform: panduanOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}>
@@ -558,12 +557,12 @@ function SubmitSoalPage() {
 
               {/* Soal yang diterima */}
               <div style={{ marginBottom: 20 }}>
-                <div style={{ fontWeight: 700, color: 'var(--a-green, #3ecf8e)', marginBottom: 10, fontSize: 13, letterSpacing: 0.5 }}>✅ SOAL YANG DITERIMA</div>
+                <div style={{ fontWeight: 700, color: 'var(--a-green, #3ecf8e)', marginBottom: 10, fontSize: 13, letterSpacing: 0.5 }}>{t('✅ SOAL YANG DITERIMA')}</div>
                 {[
-                  ['Berbahasa Arab', 'Soal Al-Azhar memang ditulis dalam bahasa Arab. Soal bahasa Indonesia tidak diterima.'],
-                  ['Soal tahriri (ujian tulis)', 'Harus dari kertas soal asli yang dibagikan saat ujian — bukan soal syafawi yang diingat-ingat.'],
-                  ['Foto jelas dan terbaca', 'Semua tulisan Arab harus bisa dibaca dengan jelas. Blur atau terpotong = ditolak.'],
-                  ['Dari Al-Azhar Cairo', 'Soal dari kampus atau instansi lain tidak diterima.'],
+                  [t('Berbahasa Arab'), t('Soal Al-Azhar memang ditulis dalam bahasa Arab. Soal bahasa Indonesia tidak diterima.')],
+                  [t('Soal tahriri (ujian tulis)'), t('Harus dari kertas soal asli yang dibagikan saat ujian — bukan soal syafawi yang diingat-ingat.')],
+                  [t('Foto jelas dan terbaca'), t('Semua tulisan Arab harus bisa dibaca dengan jelas. Blur atau terpotong = ditolak.')],
+                  [t('Dari Al-Azhar Cairo'), t('Soal dari kampus atau instansi lain tidak diterima.')],
                 ].map(([judul, isi]) => (
                   <div key={judul} style={{ marginBottom: 10, paddingLeft: 12, borderLeft: '2px solid rgba(62,207,142,0.3)' }}>
                     <div style={{ fontWeight: 700, color: 'var(--t-1, #eee)', fontSize: 13 }}>{judul}</div>
@@ -574,39 +573,39 @@ function SubmitSoalPage() {
 
               {/* Cara foto yang benar */}
               <div style={{ marginBottom: 20 }}>
-                <div style={{ fontWeight: 700, color: 'var(--a-green, #3ecf8e)', marginBottom: 10, fontSize: 13, letterSpacing: 0.5 }}>📸 CARA FOTO YANG BENAR</div>
+                <div style={{ fontWeight: 700, color: 'var(--a-green, #3ecf8e)', marginBottom: 10, fontSize: 13, letterSpacing: 0.5 }}>{t('📸 CARA FOTO YANG BENAR')}</div>
                 <div style={{ background: 'rgba(62,207,142,0.06)', borderRadius: 10, padding: '12px 14px', marginBottom: 10 }}>
-                  <div style={{ fontWeight: 700, color: 'var(--t-1, #fff)', marginBottom: 6, fontSize: 13 }}>Lakukan ini ✅</div>
+                  <div style={{ fontWeight: 700, color: 'var(--t-1, #fff)', marginBottom: 6, fontSize: 13 }}>{t('Lakukan ini ✅')}</div>
                   {[
-                    'Taruh kertas di tempat datar (meja atau lantai)',
-                    'Pastikan pencahayaan cukup — dekat jendela di siang hari paling bagus',
-                    'Foto dari atas tegak lurus — HP sejajar dengan kertas',
-                    'Zoom setelah foto dan pastikan tulisan Arab terbaca jelas',
-                    'Kalau soal 2 halaman, submit dua foto terpisah',
-                  ].map(t => (
-                    <div key={t} style={{ color: 'var(--t-2, #bbb)', fontSize: 13, marginBottom: 4 }}>✓ {t}</div>
+                    t('Taruh kertas di tempat datar (meja atau lantai)'),
+                    t('Pastikan pencahayaan cukup — dekat jendela di siang hari paling bagus'),
+                    t('Foto dari atas tegak lurus — HP sejajar dengan kertas'),
+                    t('Zoom setelah foto dan pastikan tulisan Arab terbaca jelas'),
+                    t('Kalau soal 2 halaman, submit dua foto terpisah'),
+                  ].map(x => (
+                    <div key={x} style={{ color: 'var(--t-2, #bbb)', fontSize: 13, marginBottom: 4 }}>✓ {x}</div>
                   ))}
                 </div>
                 <div style={{ background: 'rgba(255,80,80,0.06)', borderRadius: 10, padding: '12px 14px' }}>
-                  <div style={{ fontWeight: 700, color: 'var(--a-red, #ff8080)', marginBottom: 6, fontSize: 13 }}>Jangan lakukan ini ❌</div>
+                  <div style={{ fontWeight: 700, color: 'var(--a-red, #ff8080)', marginBottom: 6, fontSize: 13 }}>{t('Jangan lakukan ini ❌')}</div>
                   {[
-                    'Foto sambil dipegang — hasilnya goyang dan blur',
-                    'Foto dari sudut miring — tulisan tidak terbaca',
-                    'Pakai flash berlebihan — menyebabkan silau',
-                    'Foto di tempat gelap',
-                  ].map(t => (
-                    <div key={t} style={{ color: 'var(--t-2, #bbb)', fontSize: 13, marginBottom: 4 }}>✗ {t}</div>
+                    t('Foto sambil dipegang — hasilnya goyang dan blur'),
+                    t('Foto dari sudut miring — tulisan tidak terbaca'),
+                    t('Pakai flash berlebihan — menyebabkan silau'),
+                    t('Foto di tempat gelap'),
+                  ].map(x => (
+                    <div key={x} style={{ color: 'var(--t-2, #bbb)', fontSize: 13, marginBottom: 4 }}>✗ {x}</div>
                   ))}
                 </div>
               </div>
 
               {/* Reward */}
               <div style={{ marginBottom: 20 }}>
-                <div style={{ fontWeight: 700, color: 'var(--a-green, #3ecf8e)', marginBottom: 10, fontSize: 13, letterSpacing: 0.5 }}>🎁 SISTEM REWARD</div>
+                <div style={{ fontWeight: 700, color: 'var(--a-green, #3ecf8e)', marginBottom: 10, fontSize: 13, letterSpacing: 0.5 }}>{t('🎁 SISTEM REWARD')}</div>
                 {[
-                  ['1 termin penuh', 'Semua maddah di satu fashl dalam satu tahun', 'Belum member: Library gratis · Member: voucher Rp 25.000'],
-                  ['2 termin penuh', 'Dua fashl berbeda atau dua tahun berbeda', 'Belum member: Library + voucher Rp 25.000 · Member: voucher Rp 50.000'],
-                  ['Sebagian', 'Belum lengkap 1 termin penuh', 'Diskon spesial untuk paket Library'],
+                  [t('1 termin penuh'), t('Semua maddah di satu fashl dalam satu tahun'), t('Belum member: Library gratis · Member: voucher Rp 25.000')],
+                  [t('2 termin penuh'), t('Dua fashl berbeda atau dua tahun berbeda'), t('Belum member: Library + voucher Rp 25.000 · Member: voucher Rp 50.000')],
+                  [t('Sebagian'), t('Belum lengkap 1 termin penuh'), t('Diskon spesial untuk paket Library')],
                 ].map(([label, ket, reward]) => (
                   <div key={label} style={{ display: 'flex', gap: 10, marginBottom: 10, padding: '10px 12px', background: 'rgba(var(--fg, 255,255,255),0.03)', borderRadius: 9 }}>
                     <div style={{ flexShrink: 0, fontWeight: 700, color: 'var(--t-1, #fff)', fontSize: 13, minWidth: 100 }}>{label}</div>
@@ -617,20 +616,20 @@ function SubmitSoalPage() {
                   </div>
                 ))}
                 <div style={{ fontSize: 12, color: 'var(--t-3, #888)', marginTop: 4 }}>
-                  💡 <strong style={{ color: 'var(--t-2, #ccc)' }}>1 termin penuh</strong> = semua maddah yang kamu ambil di satu fashl dalam satu tahun ajaran. Contoh: Syariah Tingkat 2 Fashl Awwal 2024/2025 punya 6 maddah → harus submit keenam-enamnya.
+                  💡 <strong style={{ color: 'var(--t-2, #ccc)' }}>{t('1 termin penuh')}</strong> {t('= semua maddah yang kamu ambil di satu fashl dalam satu tahun ajaran. Contoh: Syariah Tingkat 2 Fashl Awwal 2024/2025 punya 6 maddah → harus submit keenam-enamnya.')}
                 </div>
               </div>
 
               {/* FAQ */}
               <div>
-                <div style={{ fontWeight: 700, color: 'var(--a-green, #3ecf8e)', marginBottom: 10, fontSize: 13, letterSpacing: 0.5 }}>❓ PERTANYAAN YANG SERING DITANYA</div>
+                <div style={{ fontWeight: 700, color: 'var(--a-green, #3ecf8e)', marginBottom: 10, fontSize: 13, letterSpacing: 0.5 }}>{t('❓ PERTANYAAN YANG SERING DITANYA')}</div>
                 {[
-                  ['Soalku dari tahun 2022, bisa?', 'Untuk saat ini hanya menerima soal 2023/2024 sampai 2025/2026.'],
-                  ['Aku sudah member, rewardnya apa?', 'Voucher makan siang: Rp 25.000 untuk 1 termin penuh, Rp 50.000 untuk 2 termin penuh.'],
-                  ['Library gratisnya termasuk AI Partner?', 'Belum. Reward-nya paket Library (selamanya). AI Partner tetap langganan bulanan terpisah.'],
-                  ['Soalnya dua halaman, gimana?', 'Submit dua kali — satu foto per submission. Isi info maddah dan tahun yang sama.'],
-                  ['Boleh submit soal teman?', 'Boleh, selama soalnya asli dari Al-Azhar dan kamu tahu info maddah + tahunnya dengan benar.'],
-                  ['Berapa lama prosesnya?', 'Biasanya 1-2 hari. Kalau 3 hari belum ada kabar, hubungi admin.'],
+                  [t('Soalku dari tahun 2022, bisa?'), t('Untuk saat ini hanya menerima soal 2023/2024 sampai 2025/2026.')],
+                  [t('Aku sudah member, rewardnya apa?'), t('Voucher makan siang: Rp 25.000 untuk 1 termin penuh, Rp 50.000 untuk 2 termin penuh.')],
+                  [t('Library gratisnya termasuk AI Partner?'), t('Belum. Reward-nya paket Library (selamanya). AI Partner tetap langganan bulanan terpisah.')],
+                  [t('Soalnya dua halaman, gimana?'), t('Submit dua kali — satu foto per submission. Isi info maddah dan tahun yang sama.')],
+                  [t('Boleh submit soal teman?'), t('Boleh, selama soalnya asli dari Al-Azhar dan kamu tahu info maddah + tahunnya dengan benar.')],
+                  [t('Berapa lama prosesnya?'), t('Biasanya 1-2 hari. Kalau 3 hari belum ada kabar, hubungi admin.')],
                 ].map(([q, a]) => (
                   <div key={q} style={{ marginBottom: 12, paddingBottom: 12, borderBottom: '1px solid rgba(var(--fg, 255,255,255),0.05)' }}>
                     <div style={{ fontWeight: 700, color: 'var(--t-1, #eee)', fontSize: 13, marginBottom: 3 }}>Q: {q}</div>
@@ -641,8 +640,8 @@ function SubmitSoalPage() {
 
               {/* Footer */}
               <div style={{ textAlign: 'center', marginTop: 16, padding: '12px', background: 'rgba(62,207,142,0.06)', borderRadius: 10, fontSize: 13, color: '#aaa' }}>
-                Jazakallahu khair atas kontribusinya untuk sesama Masisir! 🙏<br/>
-                <span style={{ fontSize: 12, color: 'var(--t-3, #777)' }}>Ada pertanyaan? Hubungi admin via WhatsApp.</span>
+                {t('Jazakallahu khair atas kontribusinya untuk sesama Masisir! 🙏')}<br/>
+                <span style={{ fontSize: 12, color: 'var(--t-3, #777)' }}>{t('Ada pertanyaan? Hubungi admin via WhatsApp.')}</span>
               </div>
 
             </div>
@@ -651,8 +650,8 @@ function SubmitSoalPage() {
 
         {/* Syarat */}
         <div style={{ marginTop: 16, fontSize: 12, color: 'var(--t-4, #555)', lineHeight: 1.7 }}>
-          Dengan submit, kamu menyetujui soal digunakan untuk keperluan belajar Masisir.<br/>
-          Soal yang blur, bukan bahasa Arab, atau bukan dari Al-Azhar akan ditolak.
+          {t('Dengan submit, kamu menyetujui soal digunakan untuk keperluan belajar Masisir.')}<br/>
+          {t('Soal yang blur, bukan bahasa Arab, atau bukan dari Al-Azhar akan ditolak.')}
         </div>
       </div>
 
@@ -662,15 +661,15 @@ function SubmitSoalPage() {
           <div className="card-glass" style={{ padding: 20 }}>
             {/* Nama */}
             <div style={{ marginBottom: 16 }}>
-              <label style={{ fontSize: 12, color: EM, fontWeight: 700, display: 'block', marginBottom: 6 }}>NAMA LENGKAP *</label>
+              <label style={{ fontSize: 12, color: EM, fontWeight: 700, display: 'block', marginBottom: 6 }}>{t('NAMA LENGKAP *')}</label>
               <input value={form.nama} onChange={e => set('nama', e.target.value)}
-                placeholder="Nama kamu"
+                placeholder={t('Nama kamu')}
                 style={{ width: '100%', padding: '10px 14px', borderRadius: 9, border: '1px solid rgba(var(--fg, 255,255,255),0.1)', background: 'rgba(var(--fg, 255,255,255),0.05)', color: 'var(--t-1, #fff)', fontSize: 14, boxSizing: 'border-box' }}/>
             </div>
 
             {/* WA */}
             <div style={{ marginBottom: 16 }}>
-              <label style={{ fontSize: 12, color: EM, fontWeight: 700, display: 'block', marginBottom: 6 }}>NOMOR WHATSAPP * <span style={{ color: 'var(--t-3, #888)', fontWeight: 400 }}>(untuk terima reward)</span></label>
+              <label style={{ fontSize: 12, color: EM, fontWeight: 700, display: 'block', marginBottom: 6 }}>{t('NOMOR WHATSAPP *')} <span style={{ color: 'var(--t-3, #888)', fontWeight: 400 }}>{t('(untuk terima reward)')}</span></label>
               <input value={form.wa} onChange={e => set('wa', e.target.value)}
                 placeholder="628xxxxxxxxxx"
                 style={{ width: '100%', padding: '10px 14px', borderRadius: 9, border: '1px solid rgba(var(--fg, 255,255,255),0.1)', background: 'rgba(var(--fg, 255,255,255),0.05)', color: 'var(--t-1, #fff)', fontSize: 14, boxSizing: 'border-box' }}/>
@@ -678,10 +677,10 @@ function SubmitSoalPage() {
 
             {/* Fakultas */}
             <div style={{ marginBottom: 16 }}>
-              <label style={{ fontSize: 12, color: EM, fontWeight: 700, display: 'block', marginBottom: 6 }}>FAKULTAS *</label>
+              <label style={{ fontSize: 12, color: EM, fontWeight: 700, display: 'block', marginBottom: 6 }}>{t('FAKULTAS *')}</label>
               <select value={form.fakultas} onChange={e => { set('fakultas', e.target.value); set('maddah_id', ''); set('maddah_nama', ''); setDupMsg(''); }}
                 style={{ width: '100%', padding: '10px 14px', borderRadius: 9, border: '1px solid rgba(var(--fg, 255,255,255),0.1)', background: 'var(--bg-3, #1a1a1a)', color: 'var(--t-1, #fff)', fontSize: 14, boxSizing: 'border-box' }}>
-                <option value="">Pilih fakultas...</option>
+                <option value="">{t('Pilih fakultas...')}</option>
                 {faculties.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
               </select>
             </div>
@@ -699,7 +698,7 @@ function SubmitSoalPage() {
                 }}
                 disabled={!form.fakultas}
                 style={{ width: '100%', padding: '10px 14px', borderRadius: 9, border: '1px solid rgba(var(--fg, 255,255,255),0.1)', background: 'var(--bg-3, #1a1a1a)', color: 'var(--t-1, #fff)', fontSize: 14, boxSizing: 'border-box' }}>
-                <option value="">Pilih maddah...</option>
+                <option value="">{t('Pilih maddah...')}</option>
                 {filteredMaddahs.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
               </select>
             </div>
@@ -707,20 +706,20 @@ function SubmitSoalPage() {
             {/* Tingkat + Tahun + Fashl */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginBottom: 16 }}>
               <div>
-                <label style={{ fontSize: 11, color: EM, fontWeight: 700, display: 'block', marginBottom: 6 }}>TINGKAT *</label>
+                <label style={{ fontSize: 11, color: EM, fontWeight: 700, display: 'block', marginBottom: 6 }}>{t('TINGKAT *')}</label>
                 <select value={form.tingkat} onChange={e => set('tingkat', e.target.value)}
                   style={{ width: '100%', padding: '10px 8px', borderRadius: 9, border: '1px solid rgba(var(--fg, 255,255,255),0.1)', background: 'var(--bg-3, #1a1a1a)', color: 'var(--t-1, #fff)', fontSize: 13, boxSizing: 'border-box' }}>
                   <option value="">-</option>
-                  {['1','2','3','4'].map(t => <option key={t} value={t}>{t}</option>)}
+                  {['1','2','3','4'].map(x => <option key={x} value={x}>{x}</option>)}
                 </select>
               </div>
               <div>
-                <label style={{ fontSize: 11, color: EM, fontWeight: 700, display: 'block', marginBottom: 6 }}>TAHUN *</label>
+                <label style={{ fontSize: 11, color: EM, fontWeight: 700, display: 'block', marginBottom: 6 }}>{t('TAHUN *')}</label>
                 <select value={form.tahun}
                   onChange={e => { set('tahun', e.target.value); if (form.maddah_id && e.target.value && form.fashl) checkDuplikat(form.maddah_id, e.target.value, form.fashl); checkSoalStatus(form.maddah_nama, e.target.value, form.fashl); }}
                   style={{ width: '100%', padding: '10px 8px', borderRadius: 9, border: '1px solid rgba(var(--fg, 255,255,255),0.1)', background: 'var(--bg-3, #1a1a1a)', color: 'var(--t-1, #fff)', fontSize: 13, boxSizing: 'border-box' }}>
                   <option value="">-</option>
-                  {TAHUN_OPTIONS.map(t => <option key={t} value={t}>{t}</option>)}
+                  {TAHUN_OPTIONS.map(x => <option key={x} value={x}>{x}</option>)}
                 </select>
               </div>
               <div>
@@ -763,7 +762,7 @@ function SubmitSoalPage() {
                       animation: 'spin 0.8s linear infinite',
                     }}/>
                     <span style={{ fontSize: 13, color: 'var(--t-3, #888)' }}>
-                      Mengecek status di bank soal...
+                      {t('Mengecek status di bank soal...')}
                     </span>
                   </>
                 ) : soalStatus === 'ada' ? (
@@ -776,11 +775,11 @@ function SubmitSoalPage() {
                     }}>⚠️</div>
                     <div>
                       <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--a-amber, #fbbf24)', marginBottom: 4 }}>
-                        Soal ini sudah ada di bank soal
+                        {t('Soal ini sudah ada di bank soal')}
                       </div>
                       <div style={{ fontSize: 12, color: 'var(--a-gold, #a08030)', lineHeight: 1.6 }}>
-                        Sudah ada kontributor yang submit soal ini sebelumnya.
-                        Kamu tetap boleh submit jika punya <strong style={{color:'var(--a-amber, #fbbf24)'}}>versi soal yang berbeda</strong> atau tahun ajaran yang lebih lengkap.
+                        {t('Sudah ada kontributor yang submit soal ini sebelumnya.')}{' '}
+                        {t('Kamu tetap boleh submit jika punya')} <strong style={{color:'var(--a-amber, #fbbf24)'}}>{t('versi soal yang berbeda')}</strong> {t('atau tahun ajaran yang lebih lengkap.')}
                       </div>
                       <a
                         href="#/bank-soal"
@@ -790,7 +789,7 @@ function SubmitSoalPage() {
                           textDecoration: 'underline', textUnderlineOffset: 3,
                         }}
                       >
-                        Lihat soal yang sudah ada →
+                        {t('Lihat soal yang sudah ada →')}
                       </a>
                     </div>
                   </>
@@ -804,13 +803,13 @@ function SubmitSoalPage() {
                     }}>✅</div>
                     <div>
                       <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--a-green, #3ecf8e)', marginBottom: 4 }}>
-                        Soal ini belum ada — kamu yang pertama!
+                        {t('Soal ini belum ada — kamu yang pertama!')}
                       </div>
                       <div style={{ fontSize: 12, color: '#4a9a6a', lineHeight: 1.6 }}>
-                        Belum ada yang submit soal <strong style={{color:'var(--a-green, #3ecf8e)'}}>
+                        {t('Belum ada yang submit soal')} <strong style={{color:'var(--a-green, #3ecf8e)'}}>
                         {form.maddah_nama} {form.tahun} {form.fashl === 'awwal' ? 'Fashl Awwal' : 'Fashl Tsani'}
-                        </strong> ini.
-                        Kontribusimu lebih dibutuhkan dan reward lebih mudah didapat!
+                        </strong> {t('ini.')}{' '}
+                        {t('Kontribusimu lebih dibutuhkan dan reward lebih mudah didapat!')}
                       </div>
                     </div>
                   </>
@@ -836,25 +835,25 @@ function SubmitSoalPage() {
             {/* Upload foto */}
             <div style={{ marginBottom: 20 }}>
               <label style={{ fontSize: 12, color: EM, fontWeight: 700, display: 'block', marginBottom: 6 }}>
-                FOTO SOAL * <span style={{ color: 'var(--t-3, #888)', fontWeight: 400 }}>(foto jelas kertas soal asli)</span>
+                {t('FOTO SOAL *')} <span style={{ color: 'var(--t-3, #888)', fontWeight: 400 }}>{t('(foto jelas kertas soal asli)')}</span>
               </label>
               <div
                 onClick={() => !uploading && fileRef.current?.click()}
                 style={{ border: `2px dashed ${fotoError ? 'rgba(239,68,68,0.4)' : fotoUrl ? 'rgba(62,207,142,0.5)' : 'rgba(62,207,142,0.3)'}`, borderRadius: 12, padding: '20px', textAlign: 'center', cursor: uploading ? 'wait' : 'pointer', background: 'rgba(62,207,142,0.03)' }}>
                 {compressing ? (
-                  <div style={{ color: 'var(--t-3, #888)', fontSize: 13 }}>Mengompres foto...</div>
+                  <div style={{ color: 'var(--t-3, #888)', fontSize: 13 }}>{t('Mengompres foto...')}</div>
                 ) : uploading ? (
-                  <div style={{ color: 'var(--a-green, #3ecf8e)', fontSize: 13 }}>⏳ Mengupload foto...</div>
+                  <div style={{ color: 'var(--a-green, #3ecf8e)', fontSize: 13 }}>{t('⏳ Mengupload foto...')}</div>
                 ) : previewUrl ? (
                   <>
                     <img src={previewUrl} alt="preview" style={{ maxWidth: '100%', maxHeight: 200, borderRadius: 8, objectFit: 'contain' }}/>
-                    {fotoUrl && <div style={{ color: 'var(--a-green, #3ecf8e)', fontSize: 11, marginTop: 6 }}>✅ Foto berhasil diupload</div>}
+                    {fotoUrl && <div style={{ color: 'var(--a-green, #3ecf8e)', fontSize: 11, marginTop: 6 }}>{t('✅ Foto berhasil diupload')}</div>}
                   </>
                 ) : (
                   <>
                     <div style={{ fontSize: 28, marginBottom: 8 }}>📸</div>
-                    <div style={{ color: 'var(--t-3, #888)', fontSize: 13 }}>Tap untuk pilih foto</div>
-                    <div style={{ color: 'var(--t-4, #666)', fontSize: 11, marginTop: 4 }}>Foto &gt;1MB akan dikompresi otomatis</div>
+                    <div style={{ color: 'var(--t-3, #888)', fontSize: 13 }}>{t('Tap untuk pilih foto')}</div>
+                    <div style={{ color: 'var(--t-4, #666)', fontSize: 11, marginTop: 4 }}>{t('Foto >1MB akan dikompresi otomatis')}</div>
                   </>
                 )}
               </div>
@@ -865,7 +864,7 @@ function SubmitSoalPage() {
             {/* CAPTCHA */}
             <div style={{ marginBottom: 20 }}>
               <label style={{ fontSize: 12, color: 'var(--a-green, #3ecf8e)', fontWeight: 700, display: 'block', marginBottom: 8 }}>
-                VERIFIKASI *
+                {t('VERIFIKASI *')}
               </label>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <div style={{
@@ -886,7 +885,7 @@ function SubmitSoalPage() {
                 <input
                   value={captchaInput}
                   onChange={e => setCaptchaInput(e.target.value)}
-                  placeholder="Jawaban"
+                  placeholder={t('Jawaban')}
                   type="number"
                   style={{
                     width: 90,
@@ -916,19 +915,19 @@ function SubmitSoalPage() {
                     cursor: 'pointer',
                     fontSize: 14,
                   }}
-                  title="Ganti soal"
+                  title={t('Ganti soal')}
                 >
                   🔄
                 </button>
               </div>
               {captchaInput && !captchaValid && (
                 <div style={{ fontSize: 12, color: 'var(--a-red, #ff8080)', marginTop: 6 }}>
-                  Jawaban salah, coba lagi
+                  {t('Jawaban salah, coba lagi')}
                 </div>
               )}
               {captchaValid && (
                 <div style={{ fontSize: 12, color: 'var(--a-green, #3ecf8e)', marginTop: 6 }}>
-                  ✓ Verifikasi berhasil
+                  {t('✓ Verifikasi berhasil')}
                 </div>
               )}
             </div>
@@ -945,7 +944,7 @@ function SubmitSoalPage() {
                 cursor: (dupMsg || !captchaValid) ? 'not-allowed' : 'pointer',
               }}
             >
-              {dupMsg ? 'Soal Sudah Tersedia' : !captchaValid ? 'Selesaikan Verifikasi Dulu' : 'Lanjut → Konfirmasi'}
+              {dupMsg ? t('Soal Sudah Tersedia') : !captchaValid ? t('Selesaikan Verifikasi Dulu') : t('Lanjut → Konfirmasi')}
             </button>
           </div>
         </div>

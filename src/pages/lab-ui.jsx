@@ -46,7 +46,7 @@ export const PapanSkor = ({ ke, dari, benar, total, runtun }) => (
   <div className="rounded-2xl bg-white/[0.04] px-4 py-3" data-papan-skor>
     <div className="flex items-baseline justify-between gap-3">
       <span className="text-sm text-ink">{dari ? <>{t('Soal')} <b>{ke}</b> {t('dari')} {dari}</> : <>{t('Soal ke-')}<b>{ke}</b></>}</span>
-      <span className="text-sm text-ink" data-skor>{t('Benar')} <b className="text-emerald-300">{benar}</b> {t('dari')} {total}</span>
+      <span className="text-sm text-ink" data-skor>{t('hasil|Benar')} <b className="text-emerald-300">{benar}</b> {t('dari')} {total}</span>
     </div>
     <div className="mt-2 h-1.5 rounded-full bg-white/10 overflow-hidden" aria-hidden="true">
       <div className="h-full rounded-full bg-gold-500 transition-[width] duration-500" style={{ width: `${dari ? Math.round((ke / dari) * 100) : Math.min(100, total * 10)}%` }}/>
