@@ -248,28 +248,44 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
     { to: "/ethics",           label: "Etika" },
     { to: "/developer",        label: "Tentang Developer" },
   ];
+  // Menu HP untuk tamu: lebih lengkap dari navbar atas, urut dari yang paling sering dicari.
   const publicLinks = [
     ...(eventLive ? [{ to: "/event", label: "Workshop", highlight: true }] : []),
-    { to: "/battle",        label: "🎮 Arena Imtihan", highlight: true },
-    { to: "/sample/nahwu", label: "Preview" },
-    { to: "/maddah-publik", label: "Maddah" },
-    { to: "/#paket",        label: "Paket" },
-    { to: "/framework",     label: "Framework" },
+    { to: "/tutorial",       label: "Cara Pakai" },
+    { to: "/#paket",         label: "Harga & Paket" },
+    { to: "/battle",         label: "Arena Imtihan" },
+    { to: "/bank-talkhis",   label: "Bank Talkhis" },
+    { to: "/mawaris",        label: "Majelis Waris" },
+    { to: "/arudh",          label: "Lab Arudh" },
+    { to: "/mantiq",         label: "Lab Mantiq" },
+    { to: "/sample/nahwu",   label: "Preview Maddah" },
+    { to: "/maddah-publik",  label: "Daftar Maddah" },
+    { to: "/submit-soal",    label: "Submit Soal" },
+    { to: "/checklist-soal", label: "Status Soal" },
+  ];
+  /* Navbar atas untuk tamu dibuat ringkas: cara pakai, fitur gratis yang bisa langsung dicoba, dan harga.
+     Tautan lain tetap ada di menu HP (publicLinks) dan di footer. */
+  const publicTopLinks = [
     { to: "/tutorial",      label: "Cara Pakai" },
-    // Selama tautan Workshop tampil, "Status Soal" hanya muncul di layar sangat lebar supaya menu tidak terpotong.
-    { to: "/checklist-soal", label: "Status Soal", xxlOnly: eventLive },
-    // "Developer" tetap ada di footer; di menu atas disembunyikan selama tautan Workshop tampil supaya muat.
-    ...(eventLive ? [] : [{ to: "/developer",     label: "Developer", xxlOnly: true }]),
-    { to: "/submit-soal",   label: "Submit Soal", highlight: true },
+    { to: "/battle",        label: "Arena Imtihan" },
+    { to: "/bank-talkhis",  label: "Bank Talkhis" },
+    { to: "/#paket",        label: "Harga" },
   ];
   const links = session ? memberLinks : publicLinks;
+  const topLinks = session ? memberLinks : publicTopLinks;
+  // Sama dengan tombol "Coba 1 menit" di hero: login dulu, lalu langsung ke halaman coba.
+  const startTrial = () => {
+    window.logFunnel?.("starter", "navbar");
+    try { sessionStorage.setItem("talqeeh_return_to", JSON.stringify({ path: "/mulai" })); } catch {}
+    navigate("/mulai");
+  };
 
   return (
     <header className={`sticky top-0 z-50 transition-all duration-300 ${scrolled ? "bg-night-900/70 backdrop-blur-xl border-b border-line" : "bg-transparent"}`} style={{ paddingTop: "var(--safe-top)" }}>
       <div className="container-x flex items-center justify-between h-12 md:h-[72px]">
         <Brand/>
         <nav className="hidden md:flex items-center gap-1">
-          {links.map(l => l.to.startsWith("/#")
+          {topLinks.map(l => l.to.startsWith("/#")
             ? <a key={l.to} href={l.to.slice(1)} onClick={(e) => { e.preventDefault(); scrollToLandingSection(l.to.split("#")[1]); }} className="nav-link px-3.5 py-2 text-[14.5px] text-ink-muted hover:text-ink rounded-lg">{l.label}</a>
             : l.highlight
               ? <NavLink key={l.to} to={l.to} className="!text-emerald-400 hover:!text-emerald-300 font-semibold">{l.label}</NavLink>
@@ -315,8 +331,8 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
               {path.startsWith("/event") && eventLive
                 ? <WorkshopHeaderButton className="!py-2.5"/>
                 : (
-                  <button onClick={onOpenPayment} className="btn btn-primary whitespace-nowrap text-sm py-2.5 px-4">
-                    <Icon name="sparkles" className="w-4 h-4"/> Gabung Member
+                  <button onClick={startTrial} className="btn btn-primary whitespace-nowrap text-sm py-2.5 px-4" data-nav-coba>
+                    <Icon name="sparkles" className="w-4 h-4"/> Coba gratis
                   </button>
                 )}
             </>
@@ -402,8 +418,8 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
                       <Icon name="download" className="w-4 h-4"/> Pasang aplikasi
                     </button>
                   )}
-                  <button onClick={() => { setOpen(false); onOpenPayment && onOpenPayment(); }} className="btn btn-primary w-full">
-                    <Icon name="sparkles" className="w-4 h-4"/> Gabung Member
+                  <button onClick={() => { setOpen(false); startTrial(); }} className="btn btn-primary w-full">
+                    <Icon name="sparkles" className="w-4 h-4"/> Coba gratis
                   </button>
                   <button onClick={() => { setOpen(false); onOpenLogin(); }} className="btn btn-ghost w-full">
                     <Icon name="user" className="w-4 h-4"/> Masuk dengan Google
@@ -477,6 +493,13 @@ const Footer = () => {
             ["/bank-soal", "Bank Soal"],
             ["/bank-talkhis", "Bank Talkhis"],
             ["/submit-soal", "Submit Soal"],
+            ["/checklist-soal", "Status Soal"],
+            ["/battle", "Arena Imtihan"],
+            ["/mawaris", "Majelis Waris"],
+            ["/arudh", "Lab Arudh"],
+            ["/mantiq", "Lab Mantiq"],
+            ["/sample/nahwu", "Preview Maddah"],
+            ["/framework", "Framework Belajar"],
             ["/tutorial", "Cara Pakai"],
             ["/mitra", "Jadi Mitra"],
             ["/ethics", "Etika Pakai AI"],
