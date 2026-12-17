@@ -35,8 +35,9 @@ import { handleMaterialDonation, manageMaterialSubmissions, findSharedTalkhis } 
 const COST_KIND = {
   ocr: 'ocr', transcribe: 'transcribe', speak: 'transcribe', 'live-caption': 'live', 'live-hear': 'live', 'live-translate': 'live', 'live-talkhis': 'generate', generate: 'generate', analyze: 'analyze', grade: 'grade',
   chat: 'chat', 'syafawi-report': 'chat', 'tahriri-report': 'grade', 'grade-soal': 'grade', 'prompt-chat': 'prompt', talkhis: 'talkhis', 'battle-story': 'battle_story', 'battle-quiz': 'battle_quiz', 'battle-halaqah': 'battle_halaqah',
-  ilmi: 'ilmi', 'soal-pattern': 'generate', 'imtihan-parse': 'ocr',
+  ilmi: 'ilmi', 'soal-pattern': 'generate', 'imtihan-parse': 'ocr', 'mantiq-case': 'grade',
 };
+import { handleMantiqCase } from './_lib/ai-partner/mantiq-case.js';
 import { handlePromptFeedback, handlePromptQualityAdmin } from './_lib/prompt-quality.js';
 import { getMonthlyLimits, cachedMonthlyLimits, getQuotaOverride, getLiveDailyLimit, cachedLiveDailyLimit, DEFAULT_LIVE_DAILY } from './_lib/ai-partner/limits.js';
 import { splitChunks, spreadSample, stickyExcerpt } from './_lib/ai-partner/chunks.js';
@@ -69,8 +70,9 @@ const TRIAL_KINDS      = ['summary', 'flashcards', 'quiz', 'tf', 'glossary'];
 // analyze & chat dibuka sedikit untuk coba gratis (lihat TRIAL_TASTE); sisanya khusus pelanggan.
 // 'ilmi-view' (membuka hasil Ilmi Index yang sudah tersimpan) sengaja tidak di sini: hasil milik member tetap bisa dibuka
 // walau langganannya habis; analisis baru & Tanya Muqarrar ('ilmi') khusus pelanggan.
-const PRO_ONLY_ACTIONS = ['transcribe', 'speak', 'tahriri-report', 'grade-soal', 'live-caption', 'live-hear', 'live-translate', 'live-talkhis', 'live-quota', 'grade', 'create-batch', 'talkhis', 'ilmi'];
+const PRO_ONLY_ACTIONS = ['transcribe', 'speak', 'tahriri-report', 'grade-soal', 'live-caption', 'live-hear', 'live-translate', 'live-talkhis', 'live-quota', 'grade', 'create-batch', 'talkhis', 'ilmi', 'mantiq-case'];
 const PRO_ONLY_MESSAGES = {
+  'mantiq-case': 'Analisis kasus mantiq dengan AI khusus pelanggan AI Partner. Berlangganan untuk memeriksa qiyas dan qadhiyyah buatanmu sendiri.',
   ilmi: 'Talqeeh Ilmi Index khusus pelanggan AI Partner. Berlangganan untuk memetakan pembahasan dan menelusuri kutipan muqarrarmu per halaman.',
   'live-caption': 'Live Caption khusus pelanggan AI Partner. Berlangganan untuk mendengar terjemahan kuliah duktur secara langsung.',
   talkhis: 'Talkhis otomatis khusus pelanggan AI Partner. Berlangganan untuk men-talkhis seluruh muqarrarmu dalam bahasa Arab, lengkap dengan cek kelengkapan dan PDF siap cetak.',
@@ -2093,6 +2095,7 @@ async function handleAiPartner(req, res) {
       case 'syafawi-report': return await handleSyafawiReport(ctx, body, res);
       case 'tahriri-report': return await handleTahririReport(ctx, body, res);
       case 'grade-soal':    return await handleGradeSoal(ctx, body, res);
+      case 'mantiq-case':   return await handleMantiqCase(ctx, body, res, { takeQuota, quotaExceeded });
       case 'imtihan-parse': return await handleImtihanParse(ctx, body, res);
       case 'soal-pattern':  return await handleSoalPattern(ctx, body, res, { getOwnedSet, updateSet, sample: (t) => (t.length > SINGLE_PASS_CHARS ? spreadSample(t, SINGLE_PASS_CHARS) : t) });
       case 'speak':         return await handleSpeak(ctx, body, res);

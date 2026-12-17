@@ -3,7 +3,10 @@ import { periksa, kalimat, kalimatBagian, JENIS, DHARB, SYAKL_NAMA, SYAKL_LETAK,
 import { NisabArba } from './mantiq-nisab.jsx';
 import { TanaqudhAks } from './mantiq-tanaqudh.jsx';
 import { QiyasIstitsnai } from './mantiq-istitsnai.jsx';
-import { AR, FontAmiri, LabHero, Langkah, PapanSkor, nadaPilihan, Umpan } from './lab-ui.jsx';
+import { MurabbaAristoteles } from './mantiq-murabba.jsx';
+import { KasusMantiq } from './mantiq-kasus.jsx';
+import { AR, Arti, FontAmiri, LabHero, Langkah, PapanSkor, nadaPilihan, Umpan } from './lab-ui.jsx';
+import { terjemah, artiHad } from '../mantiq-terjemah.js';
 /* Talqeeh — Lab Mantiq (#/mantiq): Pemeriksa Qiyas, Nisab Arba', Tanaqudh & 'Aks.
    Pemeriksa Qiyas: susun dua muqaddimah → qiyas ditulis seperti di kitab (dua muqaddimah di atas garis, natijah di bawah),
    lalu had, syakl, dan syarat intaj dijelaskan langkah demi langkah. Semua dihitung src/mantiq-engine.js di browser. */
@@ -12,12 +15,16 @@ const MODES = [
   { id: 'qiyas', label: 'Qiyas Iqtirani', desc: 'Susun dua muqaddimah, lihat natijahnya' },
   { id: 'istitsnai', label: "Qiyas Istitsna'i", desc: 'Syarthiyyah + لٰكِن, lihat natijahnya' },
   { id: 'nisab', label: "Nisab Arba'", desc: 'Hubungan dua kulli, bergambar' },
-  { id: 'tanaqudh', label: "Tanaqudh & 'Aks", desc: "Naqidh, 'aks, dan hukum murabba'" },
+  { id: 'tanaqudh', label: "Tanaqudh & 'Aks", desc: "Latihan naqidh, 'aks, dan murabba'" },
+  { id: 'murabba', label: "Murabba' Aristoteles", desc: 'Satu benar/salah, tiga lainnya ikut' },
+  { id: 'kasus', label: 'Kasusmu + AI', desc: 'Tulis qiyas sendiri, dibantu AI' },
 ];
 const JUDUL = {
   qiyas: ['Susun dua muqaddimah, lihat natijahnya.', "Pilih jenis tiap muqaddimah dan isi had-nya. Qiyasnya langsung ditulis seperti di kitab, lalu dijelaskan: mana had awsath, syakl ke berapa, dan syarat mana yang terpenuhi."],
   istitsnai: ['Syarthiyyah, lalu لٰكِن.', "Pilih jenis syarthiyyah dan istitsna'-nya: menetapkan atau meniadakan muqaddam atau tali. Natijahnya langsung ditulis, atau dijelaskan kenapa tidak muntij."],
   nisab: ['Dua kulli, empat kemungkinan.', "Tasawi, tabayun, 'umum wa khushush muthlaq, dan min wajh digambar sebagai dua lingkaran, lengkap dengan mādat al-ijtimā', mādat al-iftirāq, dan qadhiyyah yang membuktikannya."],
+  murabba: ['Satu diketahui, tiga ikut terjawab.', "Pilih satu qadhiyyah dan andaikan benar atau salah. Murabba' at-taqabul langsung menunjukkan tiga qadhiyyah lainnya: pasti benar, pasti salah, atau tidak pasti, lengkap dengan alasannya."],
+  kasus: ['Kasusmu sendiri, diperiksa mesin.', "Tulis qiyas atau qadhiyyah dari muqarrar atau buatanmu sendiri. AI menyusunnya ke bentuk baku, lalu mesin Lab Mantiq memeriksa syakl, syarat, dan natijahnya. Khusus pelanggan AI Partner."],
   tanaqudh: ["Cari naqidh dan 'aks-nya.", "Cari naqidh dan 'aks mustawi sebuah qadhiyyah, atau tentukan qadhiyyah lain pasti benar, pasti salah, atau tidak pasti menurut murabba' at-taqabul. Soalnya dibuat otomatis, jadi latihannya tanpa batas."],
 };
 
@@ -77,8 +84,8 @@ const KotakQiyas = ({ m1, m2, r }) => (
   <div className={`rounded-2xl p-4 md:p-5 ${!r.ok ? 'bg-white/[0.04]' : r.muntij ? 'bg-gold-500/15 ring-1 ring-gold-500/40' : 'bg-rose-500/12 ring-1 ring-rose-400/40'}`} data-mantiq-qiyas>
     <h2 className="text-base font-semibold text-ink">Qiyas-mu</h2>
     <div className="mt-2 space-y-1 text-center text-2xl text-ink leading-relaxed">
-      <div>{m1.s.trim() && m1.p.trim() ? <Qadhiyyah {...m1} had={r.ok ? r.had : null}/> : <span className="text-ink-muted text-base">muqaddimah pertama</span>}</div>
-      <div>{m2.s.trim() && m2.p.trim() ? <Qadhiyyah {...m2} had={r.ok ? r.had : null}/> : <span className="text-ink-muted text-base">muqaddimah kedua</span>}</div>
+      <div>{m1.s.trim() && m1.p.trim() ? <><Qadhiyyah {...m1} had={r.ok ? r.had : null}/><Arti>{terjemah(m1.q, m1.s, m1.p)}</Arti></> : <span className="text-ink-muted text-base">muqaddimah pertama</span>}</div>
+      <div>{m2.s.trim() && m2.p.trim() ? <><Qadhiyyah {...m2} had={r.ok ? r.had : null}/><Arti>{terjemah(m2.q, m2.s, m2.p)}</Arti></> : <span className="text-ink-muted text-base">muqaddimah kedua</span>}</div>
     </div>
     <div className="my-3 h-[3px] rounded-full bg-gold-500/60" aria-hidden="true"/>
     {!r.ok && <p className="text-sm text-amber-100 text-center" data-mantiq-error>{ERR[r.error]}</p>}
@@ -86,6 +93,7 @@ const KotakQiyas = ({ m1, m2, r }) => (
       <div className="text-center" data-mantiq-natijah>
         <div className="text-sm font-semibold text-gold-300">Natijahnya</div>
         <div className="mt-1 text-[2rem] md:text-4xl text-ink leading-tight"><Qadhiyyah q={r.natijah.q} s={r.had.asghar} p={r.had.akbar} had={r.had}/></div>
+        <Arti className="mt-1 text-sm !text-ink">{terjemah(r.natijah.q, r.had.asghar, r.had.akbar)}</Arti>
         <div className="mt-1 text-[13px] text-ink-muted"><span dir="rtl" lang="ar" style={AR} className="text-[15px]">{JENIS[r.natijah.q].nama}</span> · {JENIS[r.natijah.q].latin}</div>
       </div>
     )}
@@ -152,6 +160,7 @@ const PemeriksaQiyas = () => {
               {['asghar', 'awsath', 'akbar'].map(k => (
                 <div key={k} className={`rounded-xl px-1.5 py-2.5 text-center ${LATAR[k]}`}>
                   <div lang="ar" className="text-2xl leading-tight" style={AR}>{r.had[k]}</div>
+                  {artiHad(r.had[k]) && <div dir="ltr" className="text-[12px] italic opacity-90">{artiHad(r.had[k])}</div>}
                   <div lang="ar" className="text-[13px]" style={AR}>{HAD_NAMA[k]}</div>
                   <div dir="ltr" className="mt-0.5 text-[11px] leading-snug opacity-80">{HAD_KET[k]}</div>
                 </div>
@@ -227,7 +236,7 @@ const buatSoalIqtirani = () => {
     ? [1, 2, 3, 4].map(n => ({ id: String(n), ar: SYAKL_NAMA[n], la: `Syakl ke-${n}` }))
     : [...kocok(['A', 'E', 'I', 'O']).map(q => ({ id: q, ar: kalimat(q, S, P), la: JENIS[q].latin })), { id: TIDAK, ar: 'لا ينتج', la: 'Tidak muntij' }];
   const kunci = jenis === 'syakl' ? String(r.syakl) : (r.muntij ? r.natijah.q : TIDAK);
-  return { m1, m2, r, jenis, opsi, kunci };
+  return { m1, m2, r, jenis, opsi, kunci, S, P };
 };
 
 const LatihanIqtirani = () => {
@@ -242,8 +251,8 @@ const LatihanIqtirani = () => {
       <div className="rounded-2xl bg-white/[0.04] p-4">
         <h2 className="text-base font-semibold text-ink" data-iqtirani-jenis={soal.jenis}>{soal.jenis === 'syakl' ? 'Qiyas ini syakl ke berapa?' : 'Apa natijah qiyas ini?'}</h2>
         <div className="mt-3 rounded-xl bg-black/25 px-3 py-3 space-y-1 text-center text-[1.6rem] text-ink leading-relaxed" data-iqtirani-soal>
-          <div><Qadhiyyah {...m1} had={jawab ? r.had : null}/></div>
-          <div><Qadhiyyah {...m2} had={jawab ? r.had : null}/></div>
+          <div><Qadhiyyah {...m1} had={jawab ? r.had : null}/><Arti>{terjemah(m1.q, m1.s, m1.p)}</Arti></div>
+          <div><Qadhiyyah {...m2} had={jawab ? r.had : null}/><Arti>{terjemah(m2.q, m2.s, m2.p)}</Arti></div>
         </div>
         <div className={`mt-3 grid gap-2 ${soal.jenis === 'syakl' ? 'grid-cols-2' : ''}`}>
           {soal.opsi.map(o => (
@@ -252,6 +261,7 @@ const LatihanIqtirani = () => {
               className={`rounded-2xl px-3 py-2.5 text-center transition-[background-color,transform] ${nadaPilihan(!!jawab, o.id, soal.kunci, jawab)}`}>
               <div dir="rtl" lang="ar" className="text-xl text-ink leading-tight" style={AR}>{o.ar}</div>
               {(soal.jenis === 'syakl' || jawab) && <div className="text-[12px] text-ink-muted">{o.la}</div>}
+              {jawab && soal.jenis === 'natijah' && o.id !== TIDAK && <div className="text-[12px] text-ink-muted italic">{terjemah(o.id, soal.S, soal.P)}</div>}
             </button>
           ))}
         </div>
@@ -297,7 +307,7 @@ const TabIqtirani = () => {
 };
 
 const LabMantiqPage = () => {
-  const [tab, setTab] = useState(() => (window.location.hash.match(/[?&]mode=(istitsnai|nisab|tanaqudh)/) || [])[1] || 'qiyas');
+  const [tab, setTab] = useState(() => (window.location.hash.match(/[?&]mode=(istitsnai|nisab|tanaqudh|murabba|kasus)/) || [])[1] || 'qiyas');
   return (
     <div className="min-h-screen pb-24">
       <FontAmiri/>
@@ -308,6 +318,8 @@ const LabMantiqPage = () => {
         {tab === 'istitsnai' && <QiyasIstitsnai/>}
         {tab === 'nisab' && <NisabArba/>}
         {tab === 'tanaqudh' && <TanaqudhAks/>}
+        {tab === 'murabba' && <MurabbaAristoteles/>}
+        {tab === 'kasus' && <KasusMantiq/>}
 
         <p className="mt-6 text-[13px] text-ink-muted leading-relaxed">
           {tab === 'qiyas' || tab === 'istitsnai'

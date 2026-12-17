@@ -1,23 +1,28 @@
 import React, { useState, useMemo } from 'react';
 import { SYARTHIYYAH, natijahIstitsnai } from '../mantiq-engine.js';
-import { AR, Langkah, PapanSkor, nadaPilihan, Umpan } from './lab-ui.jsx';
+import { AR, Arti, Langkah, PapanSkor, nadaPilihan, Umpan } from './lab-ui.jsx';
 /* Talqeeh — Lab Mantiq, tab Qiyas Istitsna'i: kubra syarthiyyah + sughra «لٰكِنْ ...» → natijah.
    Natijah dihitung src/mantiq-engine.js (natijahIstitsnai) dari semua kemungkinan benar/salah kedua sisi. */
 
 // Contoh baku tiap jenis: kalimat kubra, lalu tiap sisi dalam bentuk tetap (+) dan tiada (-).
 const CONTOH = {
   muttashilah: [
-    { kubra: 'كُلَّمَا كَانَتِ الشَّمْسُ طَالِعَةً كَانَ النَّهَارُ مَوْجُودًا', a: ['الشَّمْسُ طَالِعَةٌ', 'الشَّمْسُ لَيْسَتْ طَالِعَةً'], b: ['النَّهَارُ مَوْجُودٌ', 'النَّهَارُ لَيْسَ مَوْجُودًا'] },
-    { kubra: 'إِنْ كَانَ هَذَا إِنْسَانًا فَهُوَ حَيَوَانٌ', a: ['هَذَا إِنْسَانٌ', 'هَذَا لَيْسَ بِإِنْسَانٍ'], b: ['هَذَا حَيَوَانٌ', 'هَذَا لَيْسَ بِحَيَوَانٍ'] },
+    { kubra: 'كُلَّمَا كَانَتِ الشَّمْسُ طَالِعَةً كَانَ النَّهَارُ مَوْجُودًا', a: ['الشَّمْسُ طَالِعَةٌ', 'الشَّمْسُ لَيْسَتْ طَالِعَةً'], b: ['النَّهَارُ مَوْجُودٌ', 'النَّهَارُ لَيْسَ مَوْجُودًا'],
+      id: { kubra: 'Setiap kali matahari terbit, siang pasti ada.', a: ['Matahari terbit.', 'Matahari tidak terbit.'], b: ['Siang ada.', 'Siang tidak ada.'] } },
+    { kubra: 'إِنْ كَانَ هَذَا إِنْسَانًا فَهُوَ حَيَوَانٌ', a: ['هَذَا إِنْسَانٌ', 'هَذَا لَيْسَ بِإِنْسَانٍ'], b: ['هَذَا حَيَوَانٌ', 'هَذَا لَيْسَ بِحَيَوَانٍ'],
+      id: { kubra: 'Jika ini manusia, maka ia hewan.', a: ['Ini manusia.', 'Ini bukan manusia.'], b: ['Ini hewan.', 'Ini bukan hewan.'] } },
   ],
   haqiqiyyah: [
-    { kubra: 'الْعَدَدُ إِمَّا زَوْجٌ وَإِمَّا فَرْدٌ', a: ['هَذَا الْعَدَدُ زَوْجٌ', 'هَذَا الْعَدَدُ لَيْسَ بِزَوْجٍ'], b: ['هَذَا الْعَدَدُ فَرْدٌ', 'هَذَا الْعَدَدُ لَيْسَ بِفَرْدٍ'] },
+    { kubra: 'الْعَدَدُ إِمَّا زَوْجٌ وَإِمَّا فَرْدٌ', a: ['هَذَا الْعَدَدُ زَوْجٌ', 'هَذَا الْعَدَدُ لَيْسَ بِزَوْجٍ'], b: ['هَذَا الْعَدَدُ فَرْدٌ', 'هَذَا الْعَدَدُ لَيْسَ بِفَرْدٍ'],
+      id: { kubra: 'Bilangan itu adakalanya genap, adakalanya ganjil.', a: ['Bilangan ini genap.', 'Bilangan ini tidak genap.'], b: ['Bilangan ini ganjil.', 'Bilangan ini tidak ganjil.'] } },
   ],
   jam: [
-    { kubra: 'هَذَا الشَّيْءُ إِمَّا شَجَرٌ وَإِمَّا حَجَرٌ', a: ['هُوَ شَجَرٌ', 'هُوَ لَيْسَ بِشَجَرٍ'], b: ['هُوَ حَجَرٌ', 'هُوَ لَيْسَ بِحَجَرٍ'] },
+    { kubra: 'هَذَا الشَّيْءُ إِمَّا شَجَرٌ وَإِمَّا حَجَرٌ', a: ['هُوَ شَجَرٌ', 'هُوَ لَيْسَ بِشَجَرٍ'], b: ['هُوَ حَجَرٌ', 'هُوَ لَيْسَ بِحَجَرٍ'],
+      id: { kubra: 'Benda ini adakalanya pohon, adakalanya batu.', a: ['Ia pohon.', 'Ia bukan pohon.'], b: ['Ia batu.', 'Ia bukan batu.'] } },
   ],
   khulw: [
-    { kubra: 'زَيْدٌ إِمَّا فِي الْبَحْرِ وَإِمَّا أَنْ لَا يَغْرَقَ', a: ['زَيْدٌ فِي الْبَحْرِ', 'زَيْدٌ لَيْسَ فِي الْبَحْرِ'], b: ['زَيْدٌ لَا يَغْرَقُ', 'زَيْدٌ يَغْرَقُ'] },
+    { kubra: 'زَيْدٌ إِمَّا فِي الْبَحْرِ وَإِمَّا أَنْ لَا يَغْرَقَ', a: ['زَيْدٌ فِي الْبَحْرِ', 'زَيْدٌ لَيْسَ فِي الْبَحْرِ'], b: ['زَيْدٌ لَا يَغْرَقُ', 'زَيْدٌ يَغْرَقُ'],
+      id: { kubra: 'Zaid adakalanya di laut, adakalanya tidak tenggelam.', a: ['Zaid di laut.', 'Zaid tidak di laut.'], b: ['Zaid tidak tenggelam.', 'Zaid tenggelam.'] } },
   ],
 };
 
@@ -36,6 +41,7 @@ const SIFAT = {
 };
 
 const kalimat = (c, sisi, wadh) => c[sisi][wadh ? 0 : 1];
+const arti = (c, sisi, wadh) => c.id[sisi][wadh ? 0 : 1];
 // Sughra memakai «لٰكِنْ» mukhaffafah supaya kalimat sesudahnya tetap marfu' (لٰكِنِ sebelum hamzah washal).
 const lakin = (s) => (/^ال/.test(s) ? 'لٰكِنِ' : 'لٰكِنْ');
 
@@ -43,14 +49,15 @@ const KotakIstitsnai = ({ c, aksi, hasil }) => (
   <div className={`rounded-2xl p-4 md:p-5 ${hasil ? 'bg-gold-500/15 ring-1 ring-gold-500/40' : 'bg-rose-500/12 ring-1 ring-rose-400/40'}`} data-istitsnai-qiyas>
     <h2 className="text-base font-semibold text-ink">Qiyas-mu</h2>
     <div dir="rtl" lang="ar" className="mt-2 space-y-1 text-center text-[1.4rem] text-ink leading-relaxed" style={AR}>
-      <div>{c.kubra}</div>
-      <div><span className="text-gold-300">{lakin(kalimat(c, aksi.sisi, aksi.wadh))}</span> {kalimat(c, aksi.sisi, aksi.wadh)}</div>
+      <div>{c.kubra}<Arti>{c.id.kubra}</Arti></div>
+      <div><span className="text-gold-300">{lakin(kalimat(c, aksi.sisi, aksi.wadh))}</span> {kalimat(c, aksi.sisi, aksi.wadh)}<Arti>Tetapi: {arti(c, aksi.sisi, aksi.wadh)}</Arti></div>
     </div>
     <div className="my-3 h-[3px] rounded-full bg-gold-500/60" aria-hidden="true"/>
     {hasil ? (
       <div className="text-center" data-istitsnai-natijah>
         <div className="text-sm font-semibold text-gold-300">Natijahnya</div>
         <div dir="rtl" lang="ar" className="mt-1 text-[1.9rem] text-ink leading-tight" style={AR}>{kalimat(c, hasil.sisi, hasil.wadh)}</div>
+        <Arti className="mt-1 text-sm !text-ink">Jadi: {arti(c, hasil.sisi, hasil.wadh)}</Arti>
         <div className="mt-1 text-[13px] text-ink-muted">{hasil.wadh ? 'Menetapkan' : 'Meniadakan'} {hasil.sisi === 'a' ? 'muqaddam' : 'tali'}</div>
       </div>
     ) : (
@@ -147,14 +154,14 @@ const buatSoal = () => {
     const t = pick(['a', 'b']), v = Math.random() < 0.5;
     const lain = t === 'a' ? 'b' : 'a';
     const cocok = [true, false].find(w => { const h = natijahIstitsnai(jenis, lain, w); return h && h.sisi === t && h.wadh === v; });
-    const opsi = shuffle([true, false].map(w => ({ id: w ? '+' : '-', teks: `${lakin(kalimat(c, lain, w))} ${kalimat(c, lain, w)}` })));
+    const opsi = shuffle([true, false].map(w => ({ id: w ? '+' : '-', teks: `${lakin(kalimat(c, lain, w))} ${kalimat(c, lain, w)}`, arti: 'Tetapi: ' + arti(c, lain, w) })));
     opsi.push({ id: TIDAK, teks: 'لا يمكن', la: 'Tidak bisa dihasilkan' });
     return { tipe, jenis, c, t, v, lain, opsi, kunci: cocok === undefined ? TIDAK : (cocok ? '+' : '-') };
   }
   const aksi = pick(AKSI);
   const hasil = natijahIstitsnai(jenis, aksi.sisi, aksi.wadh);
   const lain = aksi.sisi === 'a' ? 'b' : 'a';
-  const opsi = shuffle([{ id: '+', teks: kalimat(c, lain, true) }, { id: '-', teks: kalimat(c, lain, false) }]);
+  const opsi = shuffle([{ id: '+', teks: kalimat(c, lain, true), arti: arti(c, lain, true) }, { id: '-', teks: kalimat(c, lain, false), arti: arti(c, lain, false) }]);
   opsi.push({ id: TIDAK, teks: 'لا ينتج شيئًا' });
   return { tipe, jenis, c, aksi, hasil, opsi, kunci: hasil ? (hasil.wadh ? '+' : '-') : TIDAK };
 };
@@ -175,13 +182,14 @@ const Latihan = () => {
         {soal.tipe === 'jenis' && <div className="mt-1 text-[13px] text-ink-muted">Lihat maknanya: bisakah kedua sisi berkumpul, dan bisakah keduanya sama-sama tiada?</div>}
         {soal.tipe === 'sughra' && <div className="mt-1 text-[13px] text-ink-muted">{SYARTHIYYAH[soal.jenis].latin}</div>}
         <div dir="rtl" lang="ar" className="mt-3 rounded-xl bg-black/25 px-3 py-3 text-center text-[1.35rem] text-ink leading-relaxed" style={AR} data-istitsnai-soal>
-          <div>{soal.c.kubra}</div>
-          {soal.tipe === 'natijah' && <div><span className="text-gold-300">{lakin(kalimat(soal.c, soal.aksi.sisi, soal.aksi.wadh))}</span> {kalimat(soal.c, soal.aksi.sisi, soal.aksi.wadh)}</div>}
+          <div>{soal.c.kubra}<Arti>{soal.c.id.kubra}</Arti></div>
+          {soal.tipe === 'natijah' && <div><span className="text-gold-300">{lakin(kalimat(soal.c, soal.aksi.sisi, soal.aksi.wadh))}</span> {kalimat(soal.c, soal.aksi.sisi, soal.aksi.wadh)}<Arti>Tetapi: {arti(soal.c, soal.aksi.sisi, soal.aksi.wadh)}</Arti></div>}
         </div>
         {soal.tipe === 'sughra' && (
           <div className="mt-2 rounded-xl bg-gold-500/12 px-3 py-2 text-center">
             <div className="text-[13px] text-gold-300">Natijah yang diinginkan</div>
             <div dir="rtl" lang="ar" className="text-[1.35rem] text-ink" style={AR}>{kalimat(soal.c, soal.t, soal.v)}</div>
+            <Arti>{arti(soal.c, soal.t, soal.v)}</Arti>
           </div>
         )}
         <div className={`mt-3 grid gap-2 ${soal.tipe === 'jenis' ? 'grid-cols-2' : ''}`}>
@@ -191,6 +199,7 @@ const Latihan = () => {
               className={`rounded-2xl px-3 py-2.5 text-center transition-[background-color,transform] ${nadaPilihan(!!jawab, o.id, soal.kunci, jawab)}`}>
               <div dir="rtl" lang="ar" className="text-xl text-ink" style={AR}>{o.teks}</div>
               {o.la && <div className="text-[12px] text-ink-muted">{o.la}</div>}
+              {o.arti && <div className="text-[12px] text-ink-muted">{o.arti}</div>}
             </button>
           ))}
         </div>

@@ -81,3 +81,27 @@ test("hukum murabba' at-taqabul sama dengan tabel kitab", async () => {
   assert.equal(t('O', true), 'A:s E:m I:m');
   assert.equal(t('O', false), 'A:b E:s I:b');
 });
+
+test('terjemah: empat jenis qadhiyyah ke bahasa Indonesia', async () => {
+  const { terjemah, artiHad } = await import('../src/mantiq-terjemah.js');
+  assert.equal(terjemah('A', 'إنسان', 'حيوان'), 'Setiap manusia adalah hewan.');
+  assert.equal(terjemah('E', 'إنسان', 'حجر'), 'Tidak ada satu pun manusia yang merupakan batu.');
+  assert.equal(terjemah('I', 'حيوان', 'أبيض'), 'Sebagian hewan putih.');
+  assert.equal(terjemah('O', 'طالب', 'مجتهد'), 'Sebagian pelajar tidak rajin.');
+  assert.equal(artiHad('الإنسان'), 'manusia');
+  assert.match(terjemah('A', 'زيد', 'كريم'), /«زيد»/);
+});
+
+test('mantiq-case: hasil AI dibersihkan, had tanpa harakat dan ال', async () => {
+  const { cleanMantiqCase } = await import('../api/_lib/ai-partner/mantiq-case.js');
+  const d = cleanMantiqCase({ tipe: 'iqtirani', premis: [{ ar: 'x', id: 'y', q: 'A', s: 'النَّبِيذ', p: 'مُسْكِر' }, { q: 'A', s: 'مسكر', p: 'الحرام' }], penjelasan: 'ok' });
+  assert.equal(d.tipe, 'iqtirani');
+  assert.deepEqual(d.premis.map(p => [p.s, p.p]), [['نبيذ', 'مسكر'], ['مسكر', 'حرام']]);
+  const { periksa } = await import('../src/mantiq-engine.js');
+  const r = periksa(d.premis[0], d.premis[1]);
+  assert.ok(r.ok && r.muntij && r.syakl === 1);
+  assert.equal(cleanMantiqCase({ tipe: 'iqtirani', premis: [{ q: 'A', s: 'a', p: 'b' }] }).tipe, 'bukan');
+  assert.equal(cleanMantiqCase({ tipe: 'istitsnai', premis: [], istitsnai: { jenis: 'x', sisi: 'a', wadh: true } }).tipe, 'bukan');
+  assert.equal(cleanMantiqCase({ tipe: 'istitsnai', istitsnai: { jenis: 'jam', sisi: 'b', wadh: false, kubra_ar: 'k' } }).istitsnai.jenis, 'jam');
+  assert.equal(cleanMantiqCase(null), null);
+});

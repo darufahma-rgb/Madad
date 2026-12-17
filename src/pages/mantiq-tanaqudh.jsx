@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { JENIS, kalimat, naqidh, aksMustawi, hukumTaqabul } from '../mantiq-engine.js';
-import { AR, PapanSkor, nadaPilihan, Umpan } from './lab-ui.jsx';
+import { AR, Arti, PapanSkor, nadaPilihan, Umpan } from './lab-ui.jsx';
+import { terjemah } from '../mantiq-terjemah.js';
 /* Talqeeh — Lab Mantiq, tab Tanaqudh & 'Aks: latihan mencari naqidh dan 'aks mustawi sebuah qadhiyyah.
    Kunci jawaban dihitung src/mantiq-engine.js (naqidh, aksMustawi), jadi soalnya bisa dibuat tanpa batas.
    Setelah menjawab: naqidh diperlihatkan di murabba' at-taqabul, 'aks diperlihatkan sebagai pertukaran maudhu' dan mahmul. */
@@ -102,7 +103,7 @@ const buatSoal = () => {
   }
   const kunci = jenis === 'naqidh' ? naqidh(q) : (aksMustawi(q) || TIDAK_ADA);
   const [os, op] = jenis === 'naqidh' ? [s, p] : [p, s];
-  const opsi = shuffle(['A', 'E', 'I', 'O']).map(x => ({ id: x, teks: kalimat(x, os, op), jenis: JENIS[x].nama }));
+  const opsi = shuffle(['A', 'E', 'I', 'O']).map(x => ({ id: x, teks: kalimat(x, os, op), jenis: JENIS[x].nama, arti: terjemah(x, os, op) }));
   if (jenis === 'aks') opsi.push({ id: TIDAK_ADA, teks: 'لا عكس لها', jenis: "Tidak punya 'aks lazim" });
   return { s, p, q, jenis, kunci, opsi };
 };
@@ -125,6 +126,7 @@ export const TanaqudhAks = () => {
         </h2>
         <div className="mt-3 rounded-xl bg-black/25 px-3 py-4 text-center">
           <div dir="rtl" lang="ar" className="text-[2rem] text-ink leading-tight" style={AR} data-tanaqudh-soal>{kalimat(soal.q, soal.s, soal.p)}</div>
+          <Arti className="mt-1 text-sm">{terjemah(soal.q, soal.s, soal.p)}</Arti>
           <div className="mt-1 text-[13px] text-ink-muted"><span dir="rtl" lang="ar" style={AR} className="text-[15px]">{JENIS[soal.q].nama}</span> · {JENIS[soal.q].latin}</div>
         </div>
         {soal.jenis === 'taqabul' && (
@@ -132,6 +134,7 @@ export const TanaqudhAks = () => {
             <div className="mt-3 text-base font-semibold text-ink">…bagaimana qadhiyyah ini?</div>
             <div className="mt-2 rounded-xl bg-black/25 px-3 py-3 text-center">
               <div dir="rtl" lang="ar" className="text-[1.6rem] text-ink leading-tight" style={AR}>{kalimat(soal.ke, soal.s, soal.p)}</div>
+              <Arti className="mt-1 text-sm">{terjemah(soal.ke, soal.s, soal.p)}</Arti>
               <div className="mt-1 text-[13px] text-ink-muted"><span dir="rtl" lang="ar" style={AR} className="text-[15px]">{JENIS[soal.ke].nama}</span> · {JENIS[soal.ke].latin}</div>
             </div>
           </>
@@ -144,6 +147,7 @@ export const TanaqudhAks = () => {
               className={`rounded-2xl px-3 py-2.5 text-center transition-[background-color,transform] ${nadaPilihan(!!jawab, o.id, soal.kunci, jawab)}`}>
               <div dir="rtl" lang="ar" className="text-xl text-ink" style={AR}>{o.teks}</div>
               {jawab && <div className="text-[12px] text-ink-muted">{o.jenis}</div>}
+              {jawab && o.arti && <div className="text-[12px] text-ink-muted italic">{o.arti}</div>}
             </button>
           ))}
         </div>

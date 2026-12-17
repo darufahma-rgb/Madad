@@ -1,6 +1,13 @@
 import React, { useState } from 'react';
 import { NISBAH, PASANGAN, qadhayaNisbah } from '../nisab-data.js';
-import { PapanSkor, nadaPilihan, Umpan } from './lab-ui.jsx';
+import { PapanSkor, nadaPilihan, Umpan, Arti } from './lab-ui.jsx';
+import { terjemah, artiHad, CONTOH_ID } from '../mantiq-terjemah.js';
+// Terjemah qadhiyyah bukti, urutannya sama dengan qadhayaNisbah().
+const buktiId = ({ a, b, nisbah }) => nisbah === 'tasawi' ? [terjemah('A', a, b), terjemah('A', b, a)]
+  : nisbah === 'tabayun' ? [terjemah('E', a, b), terjemah('E', b, a)]
+  : nisbah === 'muthlaq' ? [terjemah('A', b, a), terjemah('O', a, b)]
+  : [terjemah('I', a, b), terjemah('O', a, b), terjemah('O', b, a)];
+const Dua = ({ p }) => <span className="text-ink-muted">{artiHad(p.a)} &amp; {artiHad(p.b)}</span>;
 /* Talqeeh — Lab Mantiq, tab Nisab Arba': dua kulli digambar sebagai dua lingkaran.
    Mode Jelajah (pilih pasangan, langsung terlihat) dan Tebak (pilih nisbahnya dulu, baru gambar dibuka). */
 
@@ -49,6 +56,7 @@ const Penjelasan = ({ p }) => {
         <div className="text-center">
           <div dir="rtl" lang="ar" className="text-[1.75rem] leading-tight text-gold-200" style={AR}>{n.ar}</div>
           <div className="mt-1 text-sm text-ink"><b>{n.latin}</b>: {n.inti}</div>
+          <div className="mt-0.5 text-[13px]"><bdi dir="rtl" lang="ar" style={AR} className="text-[15px] text-ink">{p.a}</bdi> = {artiHad(p.a)} · <bdi dir="rtl" lang="ar" style={AR} className="text-[15px] text-ink">{p.b}</bdi> = {artiHad(p.b)}</div>
         </div>
         <Venn pasangan={p}/>
       </div>
@@ -57,6 +65,7 @@ const Penjelasan = ({ p }) => {
           <div key={i} className="rounded-xl bg-white/[0.05] px-3 py-2 flex items-center justify-between gap-2 sm:block sm:text-center">
             <div className="sm:order-2">
               <div dir="rtl" lang="ar" className="text-xl leading-tight" style={{ ...AR, color: warna }}>{isi}</div>
+              {CONTOH_ID[isi] && <div className="text-[12px] text-ink-muted">{CONTOH_ID[isi]}</div>}
             </div>
             <div className="text-right sm:text-center">
               <div dir="rtl" lang="ar" className="text-[15px] text-ink" style={AR}>{ar}</div>
@@ -67,7 +76,7 @@ const Penjelasan = ({ p }) => {
       </div>
       <div className="rounded-xl bg-white/[0.05] px-3 py-2.5">
         <div className="text-[13px] text-ink-muted">Buktinya dalam qadhiyyah</div>
-        {qadhayaNisbah(p).map((q, i) => <div key={i} dir="rtl" lang="ar" className="text-xl text-ink leading-relaxed" style={AR}>{q}</div>)}
+        {qadhayaNisbah(p).map((q, i) => <div key={i} className="mt-1"><div dir="rtl" lang="ar" className="text-xl text-ink leading-relaxed" style={AR}>{q}</div><Arti>{buktiId(p)[i]}</Arti></div>)}
       </div>
       <p className="text-[13px] text-ink-muted leading-relaxed">Nisbah antara naqidh keduanya: {n.naqidh}</p>
     </div>
@@ -128,6 +137,7 @@ const LatihanNisab = () => {
             ? <><span style={{ color: C_A }}>لا {p.a}</span> <span className="text-ink-muted">و</span> <span style={{ color: C_B }}>لا {p.b}</span></>
             : <><span style={{ color: C_A }}>{p.a}</span> <span className="text-ink-muted">و</span> <span style={{ color: C_B }}>{p.b}</span></>}
         </div>
+        <div className="mt-1 text-center text-[13px]"><Dua p={p}/></div>
         {jenis === 'naqidh' && <p className="mt-1.5 text-center text-[13px] text-ink-muted">Nisbah <bdi dir="rtl" lang="ar" style={AR}>{p.a}</bdi> dan <bdi dir="rtl" lang="ar" style={AR}>{p.b}</bdi> sendiri: {NISBAH[p.nisbah].latin}.</p>}
         <div className={`mt-3 grid gap-2 ${soal.opsi.length > 3 ? 'grid-cols-2' : 'grid-cols-1'}`}>
           {soal.opsi.map(o => (
@@ -136,6 +146,7 @@ const LatihanNisab = () => {
               className={`rounded-2xl px-2 py-3 text-center transition-[background-color,transform] ${nadaPilihan(!!jawab, o.id, soal.kunci, jawab)}`}>
               <div dir="rtl" lang="ar" className="text-lg leading-tight text-ink" style={AR}>{o.ar}</div>
               {o.la && <div className="mt-0.5 text-[12px] text-ink-muted">{o.la}</div>}
+              {!o.la && CONTOH_ID[o.ar] && <div className="mt-0.5 text-[12px] text-ink-muted">{CONTOH_ID[o.ar]}</div>}
             </button>
           ))}
         </div>
@@ -178,6 +189,7 @@ export const NisabArba = () => {
               <button key={i} onClick={() => setPilih(i)} aria-pressed={pilih === i} data-nisab-pasangan
                 className={`px-3 py-1 rounded-full text-lg transition-colors ${pilih === i ? 'bg-gold-500 text-black' : 'bg-white/[0.07] text-ink hover:bg-white/[0.12]'}`} style={AR}>
                 {p.a} و{p.b}
+                <span className="block text-[11px] leading-none pb-0.5" style={{ fontFamily: 'inherit' }} dir="ltr">{artiHad(p.a)} · {artiHad(p.b)}</span>
               </button>
             ))}
           </div>

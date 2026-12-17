@@ -15,6 +15,7 @@ const REASONS = {
   talkhis:  { title: 'Talkhis otomatis khusus pelanggan', tried: 'Talkhis Arab gaya Masisir dari muqarrarmu sendiri, dicek kelengkapannya, siap dicetak jadi PDF.' },
   live:     { title: 'Live Caption khusus pelanggan', tried: 'Dengar kuliah duktur dengan transkrip Arab dan terjemahan Indonesia secara langsung, lalu simpan jadi materi.' },
   preview:  { title: 'Buka semua alat belajar untuk materi ini', tried: 'Ringkasan tadi baru sebagian kecil. Peta konsep, latihan tahriri, dan talkhis menunggu di balik langganan.' },
+  mantiq:   { title: 'Analisis kasus mantiq khusus pelanggan', tried: 'Tulis qiyas atau qadhiyyah dari muqarrar atau buatanmu sendiri. AI menyusunnya ke bentuk baku, lalu mesin Lab Mantiq memeriksa syakl, syarat, dan natijahnya.' },
   tokens:   { title: 'Tokenmu habis', tried: 'Beli token untuk lanjut memakai AI. Materi, flashcard, dan progresmu tetap tersimpan.' },
   default:  { title: 'Fitur ini khusus pelanggan', tried: 'Berlangganan untuk membuka semua fitur AI Partner.' },
 };

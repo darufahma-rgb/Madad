@@ -11,7 +11,7 @@ export const LabHero = ({ lab, judul, sub, modes, tab, setTab, dataAttr }) => (
     <a href="#/" className="text-sm text-gold-300 hover:text-gold-200">{lab}</a>
     <h1 className="mt-1 font-display text-[2rem] md:text-5xl font-semibold text-ink leading-[1.05] tracking-tight">{judul}</h1>
     <p className="mt-3 text-[15px] md:text-base text-ink-muted max-w-2xl leading-relaxed">{sub}</p>
-    <div className="mt-5 grid gap-2" style={{ gridTemplateColumns: `repeat(${modes.length > 3 ? 2 : modes.length}, minmax(0, 1fr))` }} role="tablist" aria-label={`Mode ${lab}`}>
+    <div className={`mt-5 grid gap-2 ${modes.length > 4 ? 'grid-cols-2 md:grid-cols-3' : modes.length > 3 ? 'grid-cols-2' : modes.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`} role="tablist" aria-label={`Mode ${lab}`}>
       {modes.map(m => {
         const aktif = tab === m.id;
         return (
@@ -66,3 +66,6 @@ export const Umpan = ({ benar, children, dataAttr = {} }) => (
     <div className="mt-1 text-sm text-ink leading-relaxed">{children}</div>
   </div>
 );
+
+// Terjemah Indonesia di bawah kalimat Arab.
+export const Arti = ({ children, className = '' }) => <div dir="ltr" className={`text-[13px] leading-snug text-ink-muted ${className}`}>{children}</div>;
