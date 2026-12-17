@@ -31,46 +31,61 @@ const maddahPathFor = (profile) => {
 
 // Utama = sama dengan tab bawah HP. Menu yang jarang dipakai dilipat di "Lainnya".
 const navGroups = (profile) => [
-  { label: 'Utama', items: [
-    { to: '/dashboard',  label: 'Beranda',    icon: 'home' },
+  { label: t('Utama'), items: [
+    { to: '/dashboard',  label: t('Beranda'),    icon: 'home' },
     { to: maddahPathFor(profile), label: 'Maddah', icon: 'layers', match: ['/maddah', '/mahad-maddah', '/s2-maddah'] },
     { to: '/ai-partner', label: 'AI Partner', icon: 'sparkles' },
     { to: '/kurasah',    label: 'Kurasah',    icon: 'pen' },
   ]},
-  { label: 'Latihan', items: [
+  { label: t('Latihan'), items: [
     // Workshop "Menuju Imtihan": hilang sendiri saat pendaftaran ditutup (7 Des 2026, 14.00 Kairo).
-    ...(Date.now() < Date.parse('2026-12-07T12:00:00Z') ? [{ to: '/event', label: 'Workshop Imtihan', icon: 'sparkles' }] : []),
+    ...(Date.now() < Date.parse('2026-12-07T12:00:00Z') ? [{ to: '/event', label: t('Workshop Imtihan'), icon: 'sparkles' }] : []),
     // Jadwal imtihan → rencana belajar harian sampai hari H (pages/mode-imtihan.jsx).
-    { to: '/mode-imtihan',    label: 'Mode Imtihan',   icon: 'calendar' },
+    { to: '/mode-imtihan',    label: t('Mode Imtihan'),   icon: 'calendar' },
     { to: '/ilmi-index',      label: 'Ilmi Index',     icon: 'list' },
     { to: '/battle',          label: 'Arena Imtihan', icon: 'gamepad' },
-    { to: '/syafawi',         label: 'Latihan Syafawi', icon: 'mic' },
-    { to: '/tahriri',         label: 'Simulasi Tahriri', icon: 'pen' },
+    { to: '/syafawi',         label: t('Latihan Syafawi'), icon: 'mic' },
+    { to: '/tahriri',         label: t('Simulasi Tahriri'), icon: 'pen' },
     // Peta bab yang paling sering keluar di imtihan tahun-tahun lalu (dari Bank Soal).
-    { to: '/pola-soal',       label: 'Pola Soal Imtihan', icon: 'chart' },
+    { to: '/pola-soal',       label: t('Pola Soal Imtihan'), icon: 'chart' },
     // Bank soal imtihan tahun-tahun lalu. Dulu hanya tersembunyi di dalam Siap Imtihan (terkunci untuk akun gratis).
     { to: '/bank-soal',       label: 'Bank Soal',      icon: 'clipboard' },
     { to: '/bank-talkhis',    label: 'Bank Talkhis',   icon: 'bookOpen' },
     { to: '/mawaris',         label: 'Majelis Waris',  icon: 'users' },
     { to: '/paths/muqaranah', label: 'Muqaranah',      icon: 'scale',   locked: true },
   ]},
-  { label: 'Progres', items: [
-    { to: '/progres-belajar', label: 'Progres Belajar', icon: 'target' },
-    { to: '/statistik',      label: 'Statistik',      icon: 'chart' },
-    { to: '/profil-belajar', label: 'Profil Belajar', icon: 'brain' },
+  { label: t('Progres'), items: [
+    { to: '/progres-belajar', label: t('Progres Belajar'), icon: 'target' },
+    { to: '/statistik',      label: t('Statistik'),      icon: 'chart' },
+    { to: '/profil-belajar', label: t('Profil Belajar'), icon: 'brain' },
   ]},
   // Program Mitra: ajak teman, dapat komisi. Dulu terlipat di "Lainnya", jadi jarang ditemukan.
-  { label: 'Komisi', items: [
-    { to: '/mitra',          label: 'Jadi Mitra',     icon: 'users' },
+  { label: t('Komisi'), items: [
+    { to: '/mitra',          label: t('Jadi Mitra'),     icon: 'users' },
   ]},
-  { label: 'Lainnya', collapsible: true, items: [
+  { label: t('menu|Lainnya'), collapsible: true, items: [
     { to: '/library',       label: 'Library',        icon: 'bookOpen' },
-    { to: '/framework',     label: 'Metode Belajar', icon: 'lightbulb' },
-    { action: openTutorial, label: 'Tutorial',       icon: 'info' },
-    { to: '/ethics',        label: 'Etika Pakai AI', icon: 'shield' },
-    { to: '/developer',     label: 'Tentang Developer', icon: 'user' },
+    { to: '/framework',     label: t('Metode Belajar'), icon: 'lightbulb' },
+    { action: openTutorial, label: t('Tutorial'),       icon: 'info' },
+    { to: '/ethics',        label: t('Etika Pakai AI'), icon: 'shield' },
+    { to: '/developer',     label: t('Tentang Developer'), icon: 'user' },
   ]},
 ];
+
+// Pemilih bahasa ringkas untuk sidebar ikon: satu tombol, tiap klik pindah ke bahasa berikutnya.
+const LangCycle = () => {
+  const langs = window.UI_LANGS || [];
+  const cur = window.uiLang ? window.uiLang() : 'id';
+  const i = Math.max(0, langs.findIndex(l => l.id === cur));
+  const next = langs[(i + 1) % (langs.length || 1)];
+  if (!langs.length) return null;
+  return (
+    <button type="button" onClick={() => window.setUiLang(next.id)} title={`Bahasa / Language: ${langs[i].label}`} aria-label="Bahasa / Language"
+      className="w-11 h-9 rounded-xl flex items-center justify-center text-[11px] font-semibold text-ink-soft hover:text-ink hover:bg-white/5" data-lang-switch>
+      {langs[i].short}
+    </button>
+  );
+};
 
 const MORE_KEY = 'talqeeh_sidebar_more_open';
 const readMoreOpen = () => { try { return localStorage.getItem(MORE_KEY) === '1'; } catch { return false; } };
@@ -123,10 +138,10 @@ const SidebarContent = ({ collapsed, onToggle, onNavigate, onClose, mobile }) =>
   useEffect(() => setConfirmLogout(false), [path]);
   const toggleMore = () => { const next = !moreOpen; setMoreOpen(next); saveMoreOpen(next); };
 
-  const tierLabel = isFree ? 'Akun gratis' : isTrial ? 'Akses trial' : 'Member Library';
+  const tierLabel = isFree ? t('Akun gratis') : isTrial ? t('Akses trial') : t('Member Library');
   const groups = navGroups(profile);
   if (!pwa.installed) {
-    groups[groups.length - 1].items.push({ action: pwa.install, label: 'Pasang aplikasi', icon: 'download' });
+    groups[groups.length - 1].items.push({ action: pwa.install, label: t('Pasang aplikasi'), icon: 'download' });
   }
 
   return (
@@ -134,23 +149,23 @@ const SidebarContent = ({ collapsed, onToggle, onNavigate, onClose, mobile }) =>
       {/* Logo */}
       <div className={`flex items-center h-16 flex-shrink-0 ${collapsed ? 'justify-center' : 'justify-between px-5'}`}>
         {collapsed ? (
-          <button onClick={() => { navigate('/dashboard'); onNavigate && onNavigate(); }} title="Beranda"><LogoMark size={32}/></button>
+          <button onClick={() => { navigate('/dashboard'); onNavigate && onNavigate(); }} title={t('Beranda')}><LogoMark size={32}/></button>
         ) : (
           <a href="#/dashboard" onClick={(e) => { e.preventDefault(); navigate('/dashboard'); onNavigate && onNavigate(); }} className="flex items-center gap-2.5 min-w-0">
             <LogoMark size={32}/>
             <span className="flex flex-col leading-tight min-w-0">
               <span className="font-display text-[17px] font-semibold text-ink tracking-tight">Talqeeh</span>
-              <span className="text-[9px] uppercase tracking-[0.2em] text-ink-soft whitespace-nowrap">Panduan AI · Masisir</span>
+              <span className="text-[9px] uppercase tracking-[0.2em] text-ink-soft whitespace-nowrap">{t('Panduan AI · Masisir')}</span>
             </span>
           </a>
         )}
         {!collapsed && onToggle && (
-          <button onClick={onToggle} title="Ciutkan sidebar" className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-soft hover:text-ink hover:bg-white/5">
+          <button onClick={onToggle} title={t('Ciutkan sidebar')} className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-soft hover:text-ink hover:bg-white/5">
             <Icon name="sidebar" className="w-4 h-4" style={{ stroke: 'currentColor' }}/>
           </button>
         )}
         {mobile && (
-          <button onClick={onClose} aria-label="Tutup menu" className="w-9 h-9 rounded-lg flex items-center justify-center hover:bg-white/5">
+          <button onClick={onClose} aria-label={t('Tutup menu')} className="w-9 h-9 rounded-lg flex items-center justify-center hover:bg-white/5">
             <Icon name="x" className="w-5 h-5"/>
           </button>
         )}
@@ -159,7 +174,7 @@ const SidebarContent = ({ collapsed, onToggle, onNavigate, onClose, mobile }) =>
       {/* Menu */}
       <nav className={`flex-1 overflow-y-auto scroll-touch no-scrollbar pb-4 ${collapsed ? 'px-2' : 'px-3'}`}>
         {collapsed && onToggle && (
-          <button onClick={onToggle} title="Lebarkan sidebar" className="w-11 h-9 mx-auto mb-2 rounded-xl flex items-center justify-center text-ink-soft hover:text-ink hover:bg-white/5">
+          <button onClick={onToggle} title={t('Lebarkan sidebar')} className="w-11 h-9 mx-auto mb-2 rounded-xl flex items-center justify-center text-ink-soft hover:text-ink hover:bg-white/5">
             <Icon name="sidebar" className="w-4 h-4" style={{ stroke: 'currentColor' }}/>
           </button>
         )}
@@ -192,17 +207,17 @@ const SidebarContent = ({ collapsed, onToggle, onNavigate, onClose, mobile }) =>
       {/* Upgrade + akun */}
       <div className={`flex-shrink-0 border-t border-white/[0.06] ${collapsed ? 'p-2' : 'p-3'}`}>
         {canUpgrade && (collapsed ? (
-          <button onClick={() => { navigate('/gabung?plan=imtihan'); onNavigate && onNavigate(); }} title="Upgrade ke Paket Imtihan"
+          <button onClick={() => { navigate('/gabung?plan=imtihan'); onNavigate && onNavigate(); }} title={t('Upgrade ke Paket Imtihan')}
             className="w-11 h-11 mx-auto mb-2 rounded-xl flex items-center justify-center" style={{ background: 'rgba(201,168,106,0.14)', border: '1px solid rgba(201,168,106,0.35)' }}>
             <Icon name="crown" className="w-4 h-4" style={{ stroke: '#c9a86a' }}/>
           </button>
         ) : (
           <div className="rounded-xl p-3.5 mb-3 relative overflow-hidden" style={{ background: 'linear-gradient(160deg, rgba(201,168,106,0.16), rgba(201,168,106,0.04))', border: '1px solid rgba(201,168,106,0.3)' }}>
             <div className="flex items-center gap-2 text-sm font-semibold text-ink mb-1">
-              <Icon name="crown" className="w-4 h-4" style={{ stroke: '#c9a86a' }}/> {isTrial ? 'Amankan aksesmu' : 'Buka semua fitur'}
+              <Icon name="crown" className="w-4 h-4" style={{ stroke: '#c9a86a' }}/> {isTrial ? t('Amankan aksesmu') : t('Buka semua fitur')}
             </div>
             <p className="text-[11px] text-ink-muted leading-relaxed mb-3">
-              {isTrial ? 'Aksesmu masih trial (sementara).' : `Semua ${CATALOG.maddah} maddah, bank soal, dan Siap Imtihan.`} Paket Imtihan: Library selamanya + {imtihanAi()}.
+              {isTrial ? t('Aksesmu masih trial (sementara).') : t('Semua {n} maddah, bank soal, dan Siap Imtihan.', { n: CATALOG.maddah })} {t('Paket Imtihan: Library selamanya + {ai}.', { ai: imtihanAi() })}
             </p>
             <button onClick={() => { navigate('/gabung?plan=imtihan'); onNavigate && onNavigate(); }} className="btn btn-gold w-full text-xs py-2 justify-center">
               Paket Imtihan · {formatRupiah(imtihanTotal)}
@@ -214,31 +229,35 @@ const SidebarContent = ({ collapsed, onToggle, onNavigate, onClose, mobile }) =>
           <div className="flex flex-col items-center gap-1">
             <div title={`${session?.name || ''}${session?.email ? ` · ${session.email}` : ''} · ${tierLabel}`}><Avatar name={session?.name} size={34}/></div>
             <ThemeToggle compact className="w-11 h-9 rounded-xl"/>
-            <button onClick={() => (confirmLogout ? logout() : setConfirmLogout(true))} title={confirmLogout ? 'Klik lagi untuk keluar' : 'Logout'}
+            <LangCycle/>
+            <button onClick={() => (confirmLogout ? logout() : setConfirmLogout(true))} title={confirmLogout ? t('Klik lagi untuk keluar') : t('Logout')}
               className={`w-11 h-9 rounded-xl flex items-center justify-center ${confirmLogout ? 'bg-rose-500/15 text-rose-400' : 'text-ink-soft hover:text-ink hover:bg-white/5'}`}>
               <Icon name="logout" className="w-4 h-4" style={{ stroke: 'currentColor' }}/>
             </button>
           </div>
         ) : confirmLogout ? (
           <div className="flex items-center gap-2 px-1 py-1">
-            <span className="text-xs text-ink-muted flex-1">Keluar dari akun?</span>
-            <button onClick={() => logout()} className="text-xs font-medium text-rose-400 px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20">Ya, keluar</button>
-            <button onClick={() => setConfirmLogout(false)} className="text-xs text-ink-muted px-2 py-1.5 rounded-lg hover:bg-white/5">Batal</button>
+            <span className="text-xs text-ink-muted flex-1">{t('Keluar dari akun?')}</span>
+            <button onClick={() => logout()} className="text-xs font-medium text-rose-400 px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20">{t('Ya, keluar')}</button>
+            <button onClick={() => setConfirmLogout(false)} className="text-xs text-ink-muted px-2 py-1.5 rounded-lg hover:bg-white/5">{t('Batal')}</button>
           </div>
         ) : (
+          <>
+          {window.LangSwitch && <div className="flex justify-center mb-2"><window.LangSwitch/></div>}
           <div className="flex items-center gap-3 px-1.5 py-1">
             <Avatar name={session?.name}/>
             <div className="flex-1 min-w-0">
-              <div className="text-sm font-medium text-ink truncate">{session?.name || 'Member'}</div>
+              <div className="text-sm font-medium text-ink truncate">{session?.name || t('Member')}</div>
               {/* Email Google yang dipakai login — sering ditanya saat bayar atau minta bantuan admin. */}
               {session?.email && <div className="text-[11px] text-ink-muted break-all leading-snug" title={session.email}>{session.email}</div>}
               <div className="text-[11px] truncate" style={{ color: isFree ? '#c9a86a' : '#3ecf8e' }}>{tierLabel}</div>
             </div>
             <ThemeToggle compact/>
-            <button onClick={() => setConfirmLogout(true)} title="Logout" className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-soft hover:text-ink hover:bg-white/5">
+            <button onClick={() => setConfirmLogout(true)} title={t('Logout')} className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-soft hover:text-ink hover:bg-white/5">
               <Icon name="logout" className="w-4 h-4" style={{ stroke: 'currentColor' }}/>
             </button>
           </div>
+          </>
         )}
       </div>
     </div>
@@ -251,7 +270,7 @@ const ShellTabBar = ({ onMenu, menuOpen }) => {
   const path = useRoute();
   const maddahTo = maddahPathFor(profile);
   const tabs = [
-    { to: '/dashboard',  label: 'Beranda',    icon: 'home',     active: path === '/dashboard' },
+    { to: '/dashboard',  label: t('Beranda'),    icon: 'home',     active: path === '/dashboard' },
     { to: maddahTo,      label: 'Maddah',     icon: 'layers',   active: ['/maddah', '/mahad-maddah', '/s2-maddah'].some(m => pathMatches(path, m)) },
     { to: '/ai-partner', label: 'AI Partner', icon: 'sparkles', active: pathMatches(path, '/ai-partner') },
     { to: '/kurasah',    label: 'Kurasah',    icon: 'pen',      active: pathMatches(path, '/kurasah') },
@@ -267,8 +286,8 @@ const ShellTabBar = ({ onMenu, menuOpen }) => {
     <nav className="md:hidden fixed bottom-0 left-0 right-0 z-[100] border-t"
       style={{ background: 'rgba(var(--surf, 12,12,12),0.94)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', borderTopColor: 'rgba(var(--fg, 255,255,255),0.08)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <div className="flex items-stretch" style={{ height: 60 }}>
-        {tabs.map(t => <Tab key={t.label} {...t} active={t.active && !menuOpen} onClick={() => navigate(t.to)}/>)}
-        <Tab label="Menu" icon="menu" active={menuOpen} onClick={onMenu}/>
+        {tabs.map(tab => <Tab key={tab.to} {...tab} active={tab.active && !menuOpen} onClick={() => navigate(tab.to)}/>)}
+        <Tab label={t('Menu')} icon="menu" active={menuOpen} onClick={onMenu}/>
       </div>
     </nav>
   );
@@ -329,7 +348,7 @@ const AppShell = ({ title, children }) => {
         <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-night-900/80 backdrop-blur-xl" style={{ paddingTop: 'var(--safe-top)' }}>
           <div className="flex items-center gap-3 px-4 md:px-8 h-14 md:h-16">
             {!isDesktop && (
-              <button onClick={() => setDrawerOpen(true)} aria-label="Buka menu" className="w-9 h-9 -ml-1.5 rounded-lg flex items-center justify-center hover:bg-white/5">
+              <button onClick={() => setDrawerOpen(true)} aria-label={t('Buka menu')} className="w-9 h-9 -ml-1.5 rounded-lg flex items-center justify-center hover:bg-white/5">
                 <Icon name="menu" className="w-5 h-5"/>
               </button>
             )}
@@ -339,22 +358,22 @@ const AppShell = ({ title, children }) => {
             {window.TokenMeter && <window.TokenMeter/>}
             <GlobalSearch/>
             {!isDesktop && (
-              <button onClick={() => window._openGlobalSearch && window._openGlobalSearch()} aria-label="Cari" className="w-9 h-9 rounded-lg flex items-center justify-center text-ink-soft hover:bg-white/5">
+              <button onClick={() => window._openGlobalSearch && window._openGlobalSearch()} aria-label={t('Cari')} className="w-9 h-9 rounded-lg flex items-center justify-center text-ink-soft hover:bg-white/5">
                 <Icon name="search" className="w-5 h-5"/>
               </button>
             )}
             {isDesktop && canUpgrade && (
               <button onClick={() => navigate('/gabung?plan=imtihan')} className="btn btn-gold text-xs py-2 px-3.5">
-                <Icon name="crown" className="w-3.5 h-3.5"/> Upgrade
+                <Icon name="crown" className="w-3.5 h-3.5"/> {t('Upgrade')}
               </button>
             )}
             {isDesktop && (
-              <button onClick={openTutorial} title="Tutorial" className="w-9 h-9 rounded-lg flex items-center justify-center text-ink-soft hover:text-ink hover:bg-white/5">
+              <button onClick={openTutorial} title={t('Tutorial')} className="w-9 h-9 rounded-lg flex items-center justify-center text-ink-soft hover:text-ink hover:bg-white/5">
                 <Icon name="info" className="w-[18px] h-[18px]" style={{ stroke: 'currentColor' }}/>
               </button>
             )}
             {!isDesktop && (
-              <button onClick={() => setDrawerOpen(true)} aria-label="Akun"><Avatar name={session?.name} size={32}/></button>
+              <button onClick={() => setDrawerOpen(true)} aria-label={t('Akun')}><Avatar name={session?.name} size={32}/></button>
             )}
           </div>
         </header>

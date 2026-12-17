@@ -58,7 +58,8 @@ const scheduleTokenRefresh = (action, data) => {
 };
 
 // Bahasa jawaban AI pilihan pengguna (Profil → Bahasa jawaban AI): 'id' (bawaan), 'ms', atau 'en'. Ikut di setiap panggilan.
-const answerLang = () => { const l = window.getProfile?.()?.aiLang; return l === 'ms' || l === 'en' ? l : undefined; };
+// Belum memilih di profil: ikut bahasa tampilan.
+const answerLang = () => { const l = window.getProfile?.()?.aiLang || window.uiLang?.(); return l === 'ms' || l === 'en' ? l : undefined; };
 const withAnswerLang = (body) => { const l = answerLang(); return l ? { ...body, answerLang: l } : body; };
 
 const aiCall = async (action, payload = {}) => {

@@ -51,7 +51,7 @@ const Brand = ({ size = 36 }) => (
     <LogoMark size={size}/>
     <span className="flex flex-col leading-tight">
       <span className="font-display text-lg font-semibold text-ink tracking-tight whitespace-nowrap">Talqeeh</span>
-      <span className="hidden sm:block text-[10px] uppercase tracking-[0.22em] text-ink-muted">Panduan AI · Masisir</span>
+      <span className="hidden sm:block text-[10px] uppercase tracking-[0.22em] text-ink-muted">{t("Panduan AI · Masisir")}</span>
     </span>
   </a>
 );
@@ -86,19 +86,20 @@ const GlobalSearch = () => {
     const q = query.toLowerCase();
     const out = [];
     // Halaman penting dicari lewat nama dan kata lain yang dipakai orang, supaya "soal", "ujian", atau "waris" ketemu.
+    // Judul & keterangan diterjemahkan; keys tetap Indonesia + kata Inggris/Melayu umum supaya pencarian dalam bahasa apa pun ketemu.
     const PAGES = [
-      { title: "Bank Soal Imtihan", sub: "Soal imtihan tahun-tahun sebelumnya", to: "/bank-soal", keys: "bank soal soal imtihan ujian tahriri kertas ujian tahun lalu" },
-      { title: "Bank Talkhis", sub: "Talkhis muqarrar siap hafal, baca atau unduh PDF", to: "/bank-talkhis", keys: "bank talkhis talkhisan ringkasan muqarrar diktat malzamah mulakhas pdf" },
-      { title: "Siap Imtihan", sub: "Mode persiapan tahriri dan syafawi", to: "/siap-imtihan", keys: "siap imtihan ujian persiapan syafawi tahriri" },
-      { title: "Arena Imtihan", sub: "Latihan ujian berbentuk game", to: "/battle", keys: "arena imtihan game kuis battle" },
-      { title: "Majelis Waris", sub: "Belajar mawaris lewat karakter", to: "/mawaris", keys: "majelis waris mawaris faraidh warisan" },
-      { title: "Lab Arudh", sub: "Mesin taqthi' bait: kitabah, rumus, bahr, zihaf", to: "/arudh", keys: "arudh aruud arudl taqthi taqti bahr wazan syair zihaf illah qafiyah" },
-      { title: "Lab Mantiq", sub: "Qiyas iqtirani & istitsna'i, Nisab Arba', Tanaqudh & 'Aks", to: "/mantiq", keys: "mantiq manthiq logika qiyas syakl syarat natijah muqaddimah qadhiyyah had awsath nisab arba tasawi tabayun umum khushush kulli tanaqudh naqidh aks mustawi istitsnai istisnai syarthiyyah muttashilah munfashilah" },
-      { title: "AI Partner", sub: "Ringkasan, kartu, kuis, dan tutor dari materimu", to: "/ai-partner", keys: "ai partner unggah materi ringkasan flashcard kuis tutor" },
-      { title: "Coba 1 Menit", sub: "Materi contoh gratis", to: "/mulai", keys: "coba mulai contoh 1 menit" },
-      { title: "Kurasah", sub: "Catatan belajarmu", to: "/kurasah", keys: "kurasah catatan" },
-      { title: "Statistik Belajarku", sub: "Ritme dan progres belajar", to: "/statistik", keys: "statistik progres" },
-      { title: "Tutorial", sub: "Video panduan per fitur", to: "/tutorial", keys: "tutorial video panduan cara pakai" },
+      { title: "Bank Soal Imtihan", sub: t("Soal imtihan tahun-tahun sebelumnya"), to: "/bank-soal", keys: "bank soal soal imtihan ujian tahriri kertas ujian tahun lalu question bank exam past papers soalan peperiksaan" },
+      { title: "Bank Talkhis", sub: t("Talkhis muqarrar siap hafal, baca atau unduh PDF"), to: "/bank-talkhis", keys: "bank talkhis talkhisan ringkasan muqarrar diktat malzamah mulakhas pdf summary ringkasan" },
+      { title: "Siap Imtihan", sub: t("Mode persiapan tahriri dan syafawi"), to: "/siap-imtihan", keys: "siap imtihan ujian persiapan syafawi tahriri exam prep persediaan peperiksaan" },
+      { title: "Arena Imtihan", sub: t("Latihan ujian berbentuk game"), to: "/battle", keys: "arena imtihan game kuis battle quiz" },
+      { title: "Majelis Waris", sub: t("Belajar mawaris lewat karakter"), to: "/mawaris", keys: "majelis waris mawaris faraidh warisan inheritance pusaka" },
+      { title: "Lab Arudh", sub: t("Mesin taqthi' bait: kitabah, rumus, bahr, zihaf"), to: "/arudh", keys: "arudh aruud arudl taqthi taqti bahr wazan syair zihaf illah qafiyah prosody poetry" },
+      { title: "Lab Mantiq", sub: "Qiyas iqtirani & istitsna'i, Nisab Arba', Tanaqudh & 'Aks", to: "/mantiq", keys: "mantiq manthiq logika qiyas syakl syarat natijah muqaddimah qadhiyyah had awsath nisab arba tasawi tabayun umum khushush kulli tanaqudh naqidh aks mustawi istitsnai istisnai syarthiyyah muttashilah munfashilah logic" },
+      { title: "AI Partner", sub: t("Ringkasan, kartu, kuis, dan tutor dari materimu"), to: "/ai-partner", keys: "ai partner unggah materi ringkasan flashcard kuis tutor upload summary quiz muat naik" },
+      { title: t("Coba 1 Menit"), sub: t("Materi contoh gratis"), to: "/mulai", keys: "coba mulai contoh 1 menit try free sample cuba percuma" },
+      { title: "Kurasah", sub: t("Catatan belajarmu"), to: "/kurasah", keys: "kurasah catatan notes nota" },
+      { title: t("Statistik Belajarku"), sub: t("Ritme dan progres belajar"), to: "/statistik", keys: "statistik progres statistics progress kemajuan" },
+      { title: t("Tutorial"), sub: t("Video panduan per fitur"), to: "/tutorial", keys: "tutorial video panduan cara pakai guide how to" },
     ];
     PAGES.forEach(pg => { if (pg.title.toLowerCase().includes(q) || pg.keys.includes(q)) out.push({ type: "halaman", id: pg.to, title: pg.title, sub: pg.sub, to: pg.to }); });
     if (typeof MADDAHS !== "undefined") {
@@ -109,7 +110,7 @@ const GlobalSearch = () => {
         if (m.prompts) {
           Object.values(m.prompts).flat().forEach(p => {
             if (p.title?.toLowerCase().includes(q)) {
-              out.push({ type: "prompt", id: m.id + "_" + p.title, title: p.title, sub: "Prompt di " + m.name, to: "/maddah/" + m.id });
+              out.push({ type: "prompt", id: m.id + "_" + p.title, title: p.title, sub: t("Prompt di {name}", { name: m.name }), to: "/maddah/" + m.id });
             }
           });
         }
@@ -132,7 +133,7 @@ const GlobalSearch = () => {
       className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/4 border border-white/8 text-ink-soft text-sm hover:bg-white/6 transition-colors"
     >
       <Icon name="search" className="w-3.5 h-3.5"/>
-      <span>Cari...</span>
+      <span>{t("Cari...")}</span>
       <kbd className="ml-1 text-[10px] text-ink-soft bg-white/5 border border-white/8 px-1.5 py-0.5 rounded">⌘K</kbd>
     </button>
   );
@@ -146,7 +147,7 @@ const GlobalSearch = () => {
             ref={inputRef}
             value={query}
             onChange={e => setQuery(e.target.value)}
-            placeholder="Cari Maddah, prompt, muqaranah..."
+            placeholder={t("Cari Maddah, prompt, muqaranah...")}
             className="flex-1 bg-transparent text-ink text-sm outline-none placeholder-ink-soft"
           />
           {query && <button onClick={() => setQuery("")} className="text-ink-soft hover:text-ink text-xs">✕</button>}
@@ -154,10 +155,10 @@ const GlobalSearch = () => {
         </div>
         <div className="max-h-80 overflow-y-auto">
           {query.length >= 2 && results.length === 0 && (
-            <div className="px-4 py-8 text-center text-sm text-ink-soft">Tidak ditemukan untuk "{query}"</div>
+            <div className="px-4 py-8 text-center text-sm text-ink-soft">{t('Tidak ditemukan untuk "{query}"', { query })}</div>
           )}
           {query.length < 2 && (
-            <div className="px-4 py-4 text-xs text-ink-soft">Ketik minimal 2 karakter...</div>
+            <div className="px-4 py-4 text-xs text-ink-soft">{t("Ketik minimal 2 karakter...")}</div>
           )}
           {results.map((r, i) => (
             <button key={i} onClick={() => { navigate(r.to); setOpen(false); }}
@@ -221,7 +222,7 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
 
   // 5 nav utama member — Maddah-first
   const memberLinks = [
-    { to: "/dashboard",        label: "Beranda" },
+    { to: "/dashboard",        label: t("Beranda") },
     { to: "/battle",           label: "🎮 Arena Imtihan" },
     { to: "/library",          label: "Library" },
     { to: "/ai-partner",       label: "AI Partner" },
@@ -234,7 +235,7 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
   // Workshop "Menuju Imtihan": tautannya hilang sendiri saat pendaftaran ditutup (7 Des 2026, 14.00 Kairo).
   const eventLive = Date.now() < Date.parse('2026-12-07T12:00:00Z');
   const memberLinksExtra = [
-    ...(eventLive ? [{ to: "/event", label: "Workshop Menuju Imtihan" }] : []),
+    ...(eventLive ? [{ to: "/event", label: t("Workshop Menuju Imtihan") }] : []),
     { to: "/battle",           label: "🎮 Arena Imtihan" },
     { to: "/bank-soal",        label: "Bank Soal Imtihan" },
     { to: "/bank-talkhis",     label: "Bank Talkhis" },
@@ -244,32 +245,33 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
     { to: "/ai-partner",       label: "AI Partner" },
     { to: "/paths",            label: "Learning Path" },
     { to: "/framework",        label: "Framework" },
-    { to: "/tutorial",         label: "Tutorial" },
-    { to: "/ethics",           label: "Etika" },
-    { to: "/developer",        label: "Tentang Developer" },
+    { to: "/tutorial",         label: t("Tutorial") },
+    { to: "/ethics",           label: t("Etika") },
+    { to: "/developer",        label: t("Tentang Developer") },
   ];
   // Menu HP untuk tamu: lebih lengkap dari navbar atas, urut dari yang paling sering dicari.
   const publicLinks = [
     ...(eventLive ? [{ to: "/event", label: "Workshop", highlight: true }] : []),
-    { to: "/tutorial",       label: "Cara Pakai" },
-    { to: "/#paket",         label: "Harga & Paket" },
+    { to: "/tutorial",       label: t("Cara Pakai") },
+    { to: "/#paket",         label: t("Harga & Paket") },
     { to: "/battle",         label: "Arena Imtihan" },
     { to: "/bank-talkhis",   label: "Bank Talkhis" },
     { to: "/mawaris",        label: "Majelis Waris" },
     { to: "/arudh",          label: "Lab Arudh" },
     { to: "/mantiq",         label: "Lab Mantiq" },
-    { to: "/sample/nahwu",   label: "Preview Maddah" },
-    { to: "/maddah-publik",  label: "Daftar Maddah" },
-    { to: "/submit-soal",    label: "Submit Soal" },
-    { to: "/checklist-soal", label: "Status Soal" },
+    { to: "/sample/nahwu",   label: t("Preview Maddah") },
+    { to: "/maddah-publik",  label: t("Daftar Maddah") },
+    { to: "/submit-soal",    label: t("Submit Soal") },
+    { to: "/checklist-soal", label: t("Status Soal") },
   ];
   /* Navbar atas untuk tamu dibuat ringkas: cara pakai, fitur gratis yang bisa langsung dicoba, dan harga.
      Tautan lain tetap ada di menu HP (publicLinks) dan di footer. */
   const publicTopLinks = [
-    { to: "/tutorial",      label: "Cara Pakai" },
+    { to: "/tutorial",      label: t("Cara Pakai") },
     { to: "/battle",        label: "Arena Imtihan" },
-    { to: "/bank-talkhis",  label: "Bank Talkhis" },
-    { to: "/#paket",        label: "Harga" },
+    // lgOnly: tablet (768–1023px) tidak muat semua tautan, apalagi dalam bahasa Melayu/Inggris.
+    { to: "/bank-talkhis",  label: "Bank Talkhis", lgOnly: true },
+    { to: "/#paket",        label: t("Harga") },
   ];
   const links = session ? memberLinks : publicLinks;
   const topLinks = session ? memberLinks : publicTopLinks;
@@ -289,7 +291,7 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
             ? <a key={l.to} href={l.to.slice(1)} onClick={(e) => { e.preventDefault(); scrollToLandingSection(l.to.split("#")[1]); }} className="nav-link px-3.5 py-2 text-[14.5px] text-ink-muted hover:text-ink rounded-lg">{l.label}</a>
             : l.highlight
               ? <NavLink key={l.to} to={l.to} className="!text-emerald-400 hover:!text-emerald-300 font-semibold">{l.label}</NavLink>
-              : <NavLink key={l.to} to={l.to} className={l.xxlOnly ? "hidden 2xl:inline-block" : l.wideOnly ? "hidden xl:inline-block" : ""}>{l.label}</NavLink>
+              : <NavLink key={l.to} to={l.to} className={l.xxlOnly ? "hidden 2xl:inline-block" : l.wideOnly ? "hidden xl:inline-block" : l.lgOnly ? "hidden lg:inline-block" : ""}>{l.label}</NavLink>
           )}
           {session && (
             <button
@@ -297,7 +299,7 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
               className="nav-link px-3.5 py-2 text-[14.5px] text-ink-muted hover:text-ink rounded-lg"
               style={{ background: "none", border: "none", cursor: "pointer" }}
             >
-              Tutorial
+              {t("Tutorial")}
             </button>
           )}
         </nav>
@@ -307,32 +309,33 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
             <>
               {session.tier === "free" && (
                 <button onClick={onOpenPayment} className="btn btn-gold text-xs py-2 px-3.5">
-                  <Icon name="crown" className="w-3.5 h-3.5"/> Upgrade
+                  <Icon name="crown" className="w-3.5 h-3.5"/> {t("Upgrade")}
                 </button>
               )}
               <div className="hidden lg:block px-3 py-1.5 rounded-lg chip-glass text-xs" title={`${session.email || ""} · ${session.code}`}>
-                <span className="text-ink-muted">Member:</span> <span className="text-ink font-medium">{session.name}</span>
+                <span className="text-ink-muted">{t("Member:")}</span> <span className="text-ink font-medium">{session.name}</span>
               </div>
               {confirmLogout ? (
                 <span className="flex items-center gap-1">
-                  <button onClick={() => { logout(); setConfirmLogout(false); }} className="text-sm text-rose-600 hover:text-rose-600/80 px-2 py-1 rounded-lg hover:bg-rose-600/10 transition-colors font-medium">Ya, keluar</button>
-                  <button onClick={() => setConfirmLogout(false)} className="text-sm text-ink-muted hover:text-ink px-2 py-1 rounded-lg transition-colors">Batal</button>
+                  <button onClick={() => { logout(); setConfirmLogout(false); }} className="text-sm text-rose-600 hover:text-rose-600/80 px-2 py-1 rounded-lg hover:bg-rose-600/10 transition-colors font-medium">{t("Ya, keluar")}</button>
+                  <button onClick={() => setConfirmLogout(false)} className="text-sm text-ink-muted hover:text-ink px-2 py-1 rounded-lg transition-colors">{t("Batal")}</button>
                 </span>
               ) : (
-                <button onClick={() => setConfirmLogout(true)} className="btn btn-ghost text-sm py-2 px-3">Logout</button>
+                <button onClick={() => setConfirmLogout(true)} className="btn btn-ghost text-sm py-2 px-3">{t("Logout")}</button>
               )}
             </>
           ) : (
             <>
-              <button onClick={onOpenLogin} className="btn btn-ghost text-sm py-2 px-4">
-                <Icon name="user" className="w-4 h-4"/> Masuk
+              {window.LangSwitch && <span className="hidden lg:block"><window.LangSwitch/></span>}
+              <button onClick={onOpenLogin} className="btn btn-ghost whitespace-nowrap text-sm py-2 px-4">
+                <Icon name="user" className="w-4 h-4"/> {t("Masuk")}
               </button>
               {/* Di halaman event, tombol utama header menjadi "Daftar" workshop. */}
               {path.startsWith("/event") && eventLive
                 ? <WorkshopHeaderButton className="!py-2.5"/>
                 : (
                   <button onClick={startTrial} className="btn btn-primary whitespace-nowrap text-sm py-2.5 px-4" data-nav-coba>
-                    <Icon name="sparkles" className="w-4 h-4"/> Coba gratis
+                    <Icon name="sparkles" className="w-4 h-4"/> {t("Coba gratis")}
                   </button>
                 )}
             </>
@@ -342,7 +345,7 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
         <div className="md:hidden flex items-center gap-1">
           {session && <WorkshopHeaderButton className="!py-1.5 !px-3.5 mr-1"/>}
           {session && (
-            <button onClick={() => window._openGlobalSearch && window._openGlobalSearch()} className="w-9 h-9 flex items-center justify-center text-ink-soft">
+            <button onClick={() => window._openGlobalSearch && window._openGlobalSearch()} aria-label={t("Cari")} className="w-9 h-9 flex items-center justify-center text-ink-soft">
               <Icon name="search" className="w-5 h-5"/>
             </button>
           )}
@@ -357,8 +360,8 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
           ) : (
             <div className="flex items-center gap-1">
               <WorkshopHeaderButton className="!py-1.5 !px-3.5 mr-1"/>
-              <button onClick={onOpenLogin} className="text-sm text-emerald-300 font-medium px-3 py-2">Masuk</button>
-              <button onClick={() => setOpen(true)} className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-ink hover:bg-white/5">
+              <button onClick={onOpenLogin} className="text-sm text-emerald-300 font-medium px-3 py-2 whitespace-nowrap">{t("Masuk")}</button>
+              <button onClick={() => setOpen(true)} aria-label={t("Buka menu")} className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-ink hover:bg-white/5">
                 <Icon name="menu" className="w-5 h-5"/>
               </button>
             </div>
@@ -371,7 +374,7 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
           <div className="absolute top-0 right-0 bottom-0 w-[82%] max-w-sm bg-night-900 border-l border-line p-6 flex flex-col overflow-y-auto">
             <div className="flex items-center justify-between mb-8">
               <Brand/>
-              <button onClick={() => setOpen(false)} className="w-9 h-9 rounded-lg text-ink hover:bg-white/5">
+              <button onClick={() => setOpen(false)} aria-label={t("Tutup menu")} className="w-9 h-9 rounded-lg text-ink hover:bg-white/5">
                 <Icon name="x" className="w-5 h-5 mx-auto"/>
               </button>
             </div>
@@ -405,24 +408,25 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
               {session ? (
                 confirmLogout ? (
                   <div className="flex gap-2">
-                    <button onClick={() => { logout(); setOpen(false); setConfirmLogout(false); }} className="flex-1 btn text-sm py-2.5 text-rose-600 border border-rose-600/30 bg-rose-600/8 hover:bg-rose-600/15 transition-colors">Ya, keluar</button>
-                    <button onClick={() => setConfirmLogout(false)} className="flex-1 btn btn-ghost text-sm py-2.5">Batal</button>
+                    <button onClick={() => { logout(); setOpen(false); setConfirmLogout(false); }} className="flex-1 btn text-sm py-2.5 text-rose-600 border border-rose-600/30 bg-rose-600/8 hover:bg-rose-600/15 transition-colors">{t("Ya, keluar")}</button>
+                    <button onClick={() => setConfirmLogout(false)} className="flex-1 btn btn-ghost text-sm py-2.5">{t("Batal")}</button>
                   </div>
                 ) : (
-                  <button onClick={() => setConfirmLogout(true)} className="btn btn-ghost w-full">Logout</button>
+                  <button onClick={() => setConfirmLogout(true)} className="btn btn-ghost w-full">{t("Logout")}</button>
                 )
               ) : (
                 <>
+                  {window.LangSwitch && <div className="flex justify-center mb-1"><window.LangSwitch/></div>}
                   {!pwa.installed && (
                     <button onClick={() => { setOpen(false); pwa.install(); }} className="btn btn-ghost w-full">
-                      <Icon name="download" className="w-4 h-4"/> Pasang aplikasi
+                      <Icon name="download" className="w-4 h-4"/> {t("Pasang aplikasi")}
                     </button>
                   )}
                   <button onClick={() => { setOpen(false); startTrial(); }} className="btn btn-primary w-full">
-                    <Icon name="sparkles" className="w-4 h-4"/> Coba gratis
+                    <Icon name="sparkles" className="w-4 h-4"/> {t("Coba gratis")}
                   </button>
                   <button onClick={() => { setOpen(false); onOpenLogin(); }} className="btn btn-ghost w-full">
-                    <Icon name="user" className="w-4 h-4"/> Masuk dengan Google
+                    <Icon name="user" className="w-4 h-4"/> {t("Masuk dengan Google")}
                   </button>
                 </>
               )}
@@ -432,35 +436,36 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
       )}
       {/* Mobile account sheet */}
       {mobileSheetOpen && session && (
-        <BottomSheet onClose={() => setMobileSheetOpen(false)} title="Akun">
+        <BottomSheet onClose={() => setMobileSheetOpen(false)} title={t("Akun")}>
           <div className="space-y-1">
             <div className="px-3 py-3 mb-1">
-              <div className="text-xs text-ink-soft mb-0.5">Member</div>
+              <div className="text-xs text-ink-soft mb-0.5">{t("Member")}</div>
               <div className="text-ink font-medium">{session.name}</div>
               {session.email && <div className="text-xs text-ink-muted mt-0.5">{session.email}</div>}
-              <div className="text-[11px] text-ink-soft font-mono mt-1">ID member: {session.code}</div>
+              <div className="text-[11px] text-ink-soft font-mono mt-1">{t("ID member:")} {session.code}</div>
               {session.tier === "free" && (
                 <button onClick={() => { setMobileSheetOpen(false); onOpenPayment(); }} className="btn btn-gold w-full text-sm py-2.5 mt-3">
-                  <Icon name="crown" className="w-4 h-4"/> Akun gratis · Upgrade ke Library
+                  <Icon name="crown" className="w-4 h-4"/> {t("Akun gratis · Upgrade ke Library")}
                 </button>
               )}
+              {window.LangSwitch && <div className="mt-3"><window.LangSwitch/></div>}
             </div>
-            {Date.now() < Date.parse('2026-12-07T12:00:00Z') && <SheetLink icon="sparkles" label="Workshop Menuju Imtihan" onClick={() => { navigate("/event"); setMobileSheetOpen(false); }}/>}
-            <SheetLink icon="star" label="Statistik Belajarku" onClick={() => { navigate("/statistik"); setMobileSheetOpen(false); }}/>
+            {Date.now() < Date.parse('2026-12-07T12:00:00Z') && <SheetLink icon="sparkles" label={t("Workshop Menuju Imtihan")} onClick={() => { navigate("/event"); setMobileSheetOpen(false); }}/>}
+            <SheetLink icon="star" label={t("Statistik Belajarku")} onClick={() => { navigate("/statistik"); setMobileSheetOpen(false); }}/>
             <SheetLink icon="clipboard" label="Bank Soal Imtihan" onClick={() => { navigate("/bank-soal"); setMobileSheetOpen(false); }}/>
             <SheetLink icon="bookOpen" label="Bank Talkhis" onClick={() => { navigate("/bank-talkhis"); setMobileSheetOpen(false); }}/>
             <SheetLink icon="target" label="Siap Imtihan" onClick={() => { navigate("/siap-imtihan"); setMobileSheetOpen(false); }}/>
             <SheetLink icon="bookOpen" label="Learning Path" onClick={() => { navigate("/paths"); setMobileSheetOpen(false); }}/>
-            <SheetLink icon="shield" label="Etika" onClick={() => { navigate("/ethics"); setMobileSheetOpen(false); }}/>
-            <SheetLink icon="user" label="Tentang Developer" onClick={() => { navigate("/developer"); setMobileSheetOpen(false); }}/>
-            <SheetLink icon="bookOpen" label="Tutorial" onClick={() => { openTutorial(); setMobileSheetOpen(false); }}/>
+            <SheetLink icon="shield" label={t("Etika")} onClick={() => { navigate("/ethics"); setMobileSheetOpen(false); }}/>
+            <SheetLink icon="user" label={t("Tentang Developer")} onClick={() => { navigate("/developer"); setMobileSheetOpen(false); }}/>
+            <SheetLink icon="bookOpen" label={t("Tutorial")} onClick={() => { openTutorial(); setMobileSheetOpen(false); }}/>
             <div className="border-t border-line mt-2 pt-2">
               <button
                 onClick={() => { logout(); setMobileSheetOpen(false); }}
                 className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-rose-400 hover:bg-white/5 transition-colors"
               >
                 <Icon name="x" className="w-5 h-5 flex-shrink-0"/>
-                <span className="text-sm font-medium">Logout</span>
+                <span className="text-sm font-medium">{t("Logout")}</span>
               </button>
             </div>
           </div>
@@ -480,37 +485,36 @@ const Footer = () => {
         <div className="max-w-md">
           <Brand size={40}/>
           <p className="mt-5 text-sm text-ink-muted leading-relaxed">
-            Teman belajar muqarrar Al-Azhar untuk Masisir. Library berisi {CATALOG.maddah} maddah dan
-            {" "}{CATALOG.prompts} template prompt, plus AI Partner yang bikin ringkasan, flashcard,
-            dan kuis dari diktatmu sendiri.
+            {t("Teman belajar muqarrar Al-Azhar untuk Masisir. Library berisi {maddah} maddah dan {prompts} template prompt, plus AI Partner yang bikin ringkasan, flashcard, dan kuis dari diktatmu sendiri.", { maddah: CATALOG.maddah, prompts: CATALOG.prompts })}
           </p>
+          {window.LangSwitch && <div className="mt-5"><window.LangSwitch/></div>}
         </div>
         <div className="grid grid-cols-2 gap-x-12 gap-y-2 text-sm">
           {[
-            ["/", "Beranda"],
-            ...(Date.now() < Date.parse('2026-12-07T12:00:00Z') ? [["/event", "Workshop Menuju Imtihan"]] : []),
-            ["/maddah-publik", "Daftar Maddah"],
+            ["/", t("Beranda")],
+            ...(Date.now() < Date.parse('2026-12-07T12:00:00Z') ? [["/event", t("Workshop Menuju Imtihan")]] : []),
+            ["/maddah-publik", t("Daftar Maddah")],
             ["/bank-soal", "Bank Soal"],
             ["/bank-talkhis", "Bank Talkhis"],
-            ["/submit-soal", "Submit Soal"],
-            ["/checklist-soal", "Status Soal"],
+            ["/submit-soal", t("Submit Soal")],
+            ["/checklist-soal", t("Status Soal")],
             ["/battle", "Arena Imtihan"],
             ["/mawaris", "Majelis Waris"],
             ["/arudh", "Lab Arudh"],
             ["/mantiq", "Lab Mantiq"],
-            ["/sample/nahwu", "Preview Maddah"],
-            ["/framework", "Framework Belajar"],
-            ["/tutorial", "Cara Pakai"],
-            ["/mitra", "Jadi Mitra"],
-            ["/ethics", "Etika Pakai AI"],
-            ["/privacy", "Kebijakan Privasi"],
-            ["/developer", "Tentang Developer"],
+            ["/sample/nahwu", t("Preview Maddah")],
+            ["/framework", t("Framework Belajar")],
+            ["/tutorial", t("Cara Pakai")],
+            ["/mitra", t("Jadi Mitra")],
+            ["/ethics", t("Etika Pakai AI")],
+            ["/privacy", t("Kebijakan Privasi")],
+            ["/developer", t("Tentang Developer")],
           ].map(([to, label]) => (
             <a key={to} href={"#" + to} onClick={(e)=>{e.preventDefault(); navigate(to);}} className="text-ink-muted hover:text-ink">{label}</a>
           ))}
           {session
             ? <a href="#/ai-partner" onClick={(e)=>{e.preventDefault(); navigate("/ai-partner");}} className="text-ink-muted hover:text-ink">AI Partner</a>
-            : <a href="#/" onClick={(e)=>{e.preventDefault(); scrollToPaket();}} className="text-ink-muted hover:text-ink">Paket & Harga</a>}
+            : <a href="#/" onClick={(e)=>{e.preventDefault(); scrollToPaket();}} className="text-ink-muted hover:text-ink">{t("Paket & Harga")}</a>}
         </div>
       </div>
       <div className="divider-arabesque mt-10 opacity-50"/>
@@ -533,7 +537,7 @@ const Footer = () => {
       <div className="flex flex-col md:flex-row items-center justify-between gap-3 text-xs">
         <div className="text-ink-soft">© {new Date().getFullYear()} Talqeeh · All rights reserved.</div>
         <div className="text-ink-muted tracking-wider flex flex-col items-end gap-1">
-          <span className="text-ink-soft font-medium">Talqeeh — Panduan Belajar Al-Azhar dengan AI</span>
+          <span className="text-ink-soft font-medium">{t("Talqeeh — Panduan Belajar Al-Azhar dengan AI")}</span>
           <span>Designed &amp; Developed by <span className="text-gold-400 font-medium">Dar Dev</span></span>
         </div>
       </div>
@@ -546,14 +550,14 @@ const Footer = () => {
 const ADMIN_WA_LINK = "wa.me/6281311506025";
 
 const ACTIVATION_ERRORS = {
-  not_found:      "PIN tidak ditemukan atau sudah pernah dipakai. Cek lagi, atau minta PIN baru ke admin.",
-  pin_expired:    "PIN sudah kedaluwarsa (berlaku 14 hari). Minta PIN baru ke admin.",
-  already_linked: `Keanggotaan ini sudah terhubung ke akun Google lain. Login pakai akun itu, atau hubungi admin di ${ADMIN_WA_LINK}.`,
-  expired:        "Keanggotaan ini sudah berakhir. Hubungi admin untuk perpanjangan.",
-  disabled:       "Keanggotaan ini dinonaktifkan. Hubungi admin.",
-  rate_limited:   "Terlalu banyak percobaan. Coba lagi 15 menit lagi.",
-  invalid:        "Masukkan PIN 8 karakter dengan format XXXX-XXXX.",
-  error:          "Gagal memproses. Cek koneksi lalu coba lagi.",
+  not_found:      t("PIN tidak ditemukan atau sudah pernah dipakai. Cek lagi, atau minta PIN baru ke admin."),
+  pin_expired:    t("PIN sudah kedaluwarsa (berlaku 14 hari). Minta PIN baru ke admin."),
+  already_linked: t("Keanggotaan ini sudah terhubung ke akun Google lain. Login pakai akun itu, atau hubungi admin di {wa}.", { wa: ADMIN_WA_LINK }),
+  expired:        t("Keanggotaan ini sudah berakhir. Hubungi admin untuk perpanjangan."),
+  disabled:       t("Keanggotaan ini dinonaktifkan. Hubungi admin."),
+  rate_limited:   t("Terlalu banyak percobaan. Coba lagi 15 menit lagi."),
+  invalid:        t("Masukkan PIN 8 karakter dengan format XXXX-XXXX."),
+  error:          t("Gagal memproses. Cek koneksi lalu coba lagi."),
 };
 
 // "abcdefgh" → "ABCD-EFGH" saat diketik
@@ -582,7 +586,7 @@ const GoogleButton = ({ onClick, loading, disabled }) => (
   <button onClick={onClick} disabled={loading || disabled}
     className={`w-full flex items-center justify-center gap-3 rounded-xl px-5 py-3.5 bg-white text-gray-800 font-medium text-sm hover:bg-gray-100 transition ${loading ? "opacity-60 cursor-wait" : ""}`}>
     <GoogleMark/>
-    {loading ? "Mengarahkan ke Google..." : "Masuk dengan Google"}
+    {loading ? t("Mengarahkan ke Google...") : t("Masuk dengan Google")}
   </button>
 );
 
@@ -594,7 +598,7 @@ const useGoogleSignIn = () => {
     setLoading(true);
     setError(null);
     try { await signInWithGoogle(); }
-    catch (e) { setError("Gagal membuka login Google: " + e.message); setLoading(false); }
+    catch (e) { setError(t("Gagal membuka login Google: {msg}", { msg: e.message })); setLoading(false); }
   };
   const switchAccount = async () => { await logout(); start(); };
   return { loading, error, start, switchAccount };
@@ -613,34 +617,34 @@ const LoginModal = ({ open, onClose, onSuccess, joinPlan }) => {
     <Modal open={open} onClose={onClose} size="md">
       <div className="p-7 md:p-8">
         <div className="flex items-center justify-between mb-1">
-          <span className="badge-purple">🔐 Member Access</span>
-          <button onClick={onClose} className="w-8 h-8 rounded-lg text-ink-muted hover:bg-white/5 flex items-center justify-center">
+          <span className="badge-purple">🔐 {t("Member Access")}</span>
+          <button onClick={onClose} aria-label={t("Tutup")} className="w-8 h-8 rounded-lg text-ink-muted hover:bg-white/5 flex items-center justify-center">
             <Icon name="x" className="w-4 h-4"/>
           </button>
         </div>
 
         {authStatus === "inactive" ? (
           <div className="mt-3">
-            <h2 className="font-display text-2xl font-semibold text-ink mb-2">Keanggotaan tidak aktif</h2>
+            <h2 className="font-display text-2xl font-semibold text-ink mb-2">{t("Keanggotaan tidak aktif")}</h2>
             <p className="text-sm text-ink-muted mb-6 leading-relaxed">
               {authInfo?.reason === "expired" ? ACTIVATION_ERRORS.expired : ACTIVATION_ERRORS.disabled}
             </p>
-            <button onClick={google.switchAccount} className="btn btn-ghost w-full">Pakai akun Google lain</button>
+            <button onClick={google.switchAccount} className="btn btn-ghost w-full">{t("Pakai akun Google lain")}</button>
           </div>
         ) : (
           <div className="mt-3">
             <h2 className="font-display text-2xl font-semibold text-ink mb-2">
-              {joinPlan ? "Langkah 2 dari 3: masuk dengan Google" : "Masuk ke Talqeeh"}
+              {joinPlan ? t("Langkah 2 dari 3: masuk dengan Google") : t("Masuk ke Talqeeh")}
             </h2>
             <p className="text-sm text-ink-muted mb-6 leading-relaxed">
               {joinPlan
-                ? "Paket pilihanmu sudah tersimpan. Setelah masuk dengan Google, kamu langsung diarahkan ke pembayaran (QRIS, virtual account, atau e-wallet). Tidak perlu daftar atau isi formulir."
-                : "Login pakai akun Google. Belum jadi member? Setelah login kamu bisa pilih paket — atau coba gratis dulu."}
+                ? t("Paket pilihanmu sudah tersimpan. Setelah masuk dengan Google, kamu langsung diarahkan ke pembayaran (QRIS, virtual account, atau e-wallet). Tidak perlu daftar atau isi formulir.")
+                : t("Login pakai akun Google. Belum jadi member? Setelah login kamu bisa pilih paket — atau coba gratis dulu.")}
             </p>
             <GoogleButton onClick={google.start} loading={google.loading} disabled={authStatus === "loading"}/>
             <ErrorBox message={google.error}/>
             <div className="mt-5 pt-5 border-t border-line text-xs text-ink-soft text-center leading-relaxed">
-              Member lama: masuk dengan Google, lalu masukkan PIN aktivasi yang dikirim admin via WhatsApp.
+              {t("Member lama: masuk dengan Google, lalu masukkan PIN aktivasi yang dikirim admin via WhatsApp.")}
             </div>
           </div>
         )}
@@ -655,6 +659,8 @@ const LIBRARY_PRICE          = "Rp 63.000";
 // Perpanjang AI Partner 30 hari untuk member Library (termasuk setelah Paket Imtihan habis). Sama dengan api/_lib/payments.js.
 const AI_RENEW_PRICE_IDR     = 75000;
 const formatRupiah = (n) => `Rp ${Number(n || 0).toLocaleString("id-ID")}`;
+// Nama bulan/hari pada tanggal mengikuti bahasa tampilan (angka Rupiah tetap format Indonesia).
+const dateLocale = () => ({ ms: "ms-MY", en: "en-GB" })[window.uiLang?.()] || "id-ID";
 // Harga coret Library dihapus (Okt 2026): coretan permanen terkesan diskon palsu. null = tidak ditampilkan.
 const LIBRARY_PRICE_ORIGINAL = null;
 // Paket Imtihan: Library selamanya + AI Partner 2 bulan. Sama dengan api/_lib/payments.js.
@@ -665,7 +671,7 @@ const IMTIHAN_AI_DAYS = 60;
    settings termuat, jadi pemakai lama (window.IMTIHAN_PROMO, imtihanPromoActive) tidak perlu diubah. */
 const NO_PROMO = { name: "", price: 0, startsAt: "", endsAt: "", endLabel: "" };
 const IMTIHAN_PROMO = { ...NO_PROMO };
-const cairoDateLabel = (iso) => new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "long", timeZone: "Africa/Cairo" });
+const cairoDateLabel = (iso) => new Date(iso).toLocaleDateString(dateLocale(), { day: "numeric", month: "long", timeZone: "Africa/Cairo" });
 const syncSalesEvents = () => {
   const ev = window.getAppSettings?.()?.imtihanEvent;
   Object.assign(IMTIHAN_PROMO, ev?.price ? { ...ev, endLabel: cairoDateLabel(ev.endsAt) } : NO_PROMO);
@@ -688,20 +694,20 @@ const rombonganEvent = (settings, now = Date.now()) => {
 // (66 maddah S1 di maddah-data + 27 maddah Ma'had di mahad-data; ±1.256 prompt per Oktober 2026).
 const CATALOG = { maddah: 93, maddahS1: 66, maddahMahad: 27, prompts: "1.250+" };
 const LIBRARY_FEATURES = [
-  `${CATALOG.maddah} maddah (S1 + Ma'had) dengan ${CATALOG.prompts} template prompt`,
-  "Rekomendasi AI yang cocok per maddah, tingkat, dan gaya belajarmu",
-  "Bank soal imtihan tahriri + prompt jawabannya",
-  "Siap Imtihan: prompt persiapan ujian tahriri & syafawi",
-  "Muqaranah qoul ulama 4 madzhab",
-  "Kurasah (catatan pribadi) dan Companion harian",
-  "Sekali bayar, semua update ke depan ikut terbuka",
+  t("{maddah} maddah (S1 + Ma'had) dengan {prompts} template prompt", { maddah: CATALOG.maddah, prompts: CATALOG.prompts }),
+  t("Rekomendasi AI yang cocok per maddah, tingkat, dan gaya belajarmu"),
+  t("Bank soal imtihan tahriri + prompt jawabannya"),
+  t("Siap Imtihan: prompt persiapan ujian tahriri & syafawi"),
+  t("Muqaranah qoul ulama 4 madzhab"),
+  t("Kurasah (catatan pribadi) dan Companion harian"),
+  t("Sekali bayar, semua update ke depan ikut terbuka"),
 ];
 const AI_PARTNER_FEATURES = [
-  "Unggah PDF (termasuk scan), Word, slide, foto diktat, atau rekaman kuliah",
-  "Ringkasan gaya kitab (Indonesia/Arab/dwibahasa) + peta konsep taqsimat",
-  "Terjemah & i'rab kalimat Arab, harakat otomatis, mufradat berwazan",
-  "Flashcard pengulangan berjarak, kuis, dan latihan tahriri dinilai AI",
-  "Tutor dari materimu + simulasi ujian syafawi",
+  t("Unggah PDF (termasuk scan), Word, slide, foto diktat, atau rekaman kuliah"),
+  t("Ringkasan gaya kitab (Indonesia/Arab/dwibahasa) + peta konsep taqsimat"),
+  t("Terjemah & i'rab kalimat Arab, harakat otomatis, mufradat berwazan"),
+  t("Flashcard pengulangan berjarak, kuis, dan latihan tahriri dinilai AI"),
+  t("Tutor dari materimu + simulasi ujian syafawi"),
 ];
 const PLAN_LABELS = { library: "Library", library_ai: "Library + AI Partner 30 hari", ai: "AI Partner 30 hari", imtihan: "Paket Imtihan", rombongan: "Paket Rombongan",
   talkhis_1: "Tambahan talkhis 1 muqarrar", talkhis_3: "Tambahan talkhis 3 muqarrar", token: "Paket Token AI", talkhis_bank: "Talkhis Bank Talkhis" };
@@ -730,7 +736,7 @@ const imtihanBundle = (settings, offer = null) => {
       savingPct: saving ? Math.round((saving / separate) * 100) : null,
       perDay: Math.ceil((total - LIBRARY_PRICE_IDR) / IMTIHAN_AI_DAYS / 100) * 100,
       // Potongan mitra tidak berbatas waktu (endsAt kosong): tanpa tenggat & tanpa jam hitung mundur.
-      promo: { normal: IMTIHAN_PRICE_IDR, name: offer.name || 'Hadiah khusus', endLabel: offer.endsAt ? offerEndLabel(offer.endsAt) : null, personal: !offer.partner, affiliate: !!offer.affiliate, endsAt: offer.endsAt || null },
+      promo: { normal: IMTIHAN_PRICE_IDR, name: offer.name || t('Hadiah khusus'), endLabel: offer.endsAt ? offerEndLabel(offer.endsAt) : null, personal: !offer.partner, affiliate: !!offer.affiliate, endsAt: offer.endsAt || null },
     };
   }
   const promo = imtihanPromoActive();
@@ -754,13 +760,13 @@ const usePromoCountdown = () => {
   const left = Date.parse(IMTIHAN_PROMO.endsAt) - now;
   if (!imtihanPromoActive(now) || left <= 0) return null;
   const d = Math.floor(left / 86400000), h = Math.floor((left % 86400000) / 3600000), m = Math.floor((left % 3600000) / 60000);
-  return d > 0 ? `${d} hari ${h} jam` : `${h} jam ${m} menit`;
+  return d > 0 ? t("{d} hari {h} jam", { d, h }) : t("{h} jam {m} menit", { h, m });
 };
 
 /* ── Kupon Paket Imtihan untuk akun gratis (server: api/_lib/offer.js) ──
    Follow Instagram @talqeeh → unggah screenshot profilnya → AI memastikan sudah mengikuti → harga khusus 24 jam.
    Keadaannya dimuat sekali per akun lalu dibagikan ke semua komponen. */
-const offerEndLabel = (iso) => new Date(iso).toLocaleString("id-ID", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const offerEndLabel = (iso) => new Date(iso).toLocaleString(dateLocale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const OFFER_COUPON_PRICE = 149000; // = WELCOME_OFFER.price di api/_lib/offer.js
 const TALQEEH_INSTAGRAM = "https://instagram.com/talqeeh";
 /* Promo Akhir Tahun untuk semua pengunjung: { name, price, normal, tokens, minutes, endsAt } dari /api/config, atau null
@@ -777,12 +783,12 @@ const CampaignCountdown = ({ endsAt, compact = false }) => {
   const left = Math.max(0, Date.parse(endsAt) - now);
   const d = Math.floor(left / 86400e3), h = Math.floor((left % 86400e3) / 3600e3), m = Math.floor((left % 3600e3) / 60e3), s = Math.floor((left % 60e3) / 1000);
   const two = (n) => String(n).padStart(2, "0");
-  if (compact) return <b className="font-mono tabular-nums whitespace-nowrap">{d > 0 ? `${d} hari ` : ""}{two(h)}:{two(m)}:{two(s)}</b>;
+  if (compact) return <b className="font-mono tabular-nums whitespace-nowrap">{d > 0 ? t("{d} hari", { d }) + " " : ""}{two(h)}:{two(m)}:{two(s)}</b>;
   return (
     <div className="mt-4" data-flash-countdown>
-      <div className="text-[11px] font-semibold text-rose-200 mb-1.5">Promo berakhir dalam</div>
+      <div className="text-[11px] font-semibold text-rose-200 mb-1.5">{t("Promo berakhir dalam")}</div>
       <div className="grid grid-cols-4 gap-2 max-w-xs" role="timer">
-        {[[d, "hari"], [h, "jam"], [m, "menit"], [s, "detik"]].map(([n, label]) => (
+        {[[d, t("hari")], [h, t("jam")], [m, t("menit")], [s, t("detik")]].map(([n, label]) => (
           <div key={label} className="rounded-xl border border-rose-400/30 bg-black/30 py-2 text-center">
             <div className="font-mono tabular-nums text-xl font-bold text-rose-100 leading-none">{two(n)}</div>
             <div className="text-[10.5px] text-ink-muted mt-1">{label}</div>
@@ -793,14 +799,14 @@ const CampaignCountdown = ({ endsAt, compact = false }) => {
   );
 };
 /* Kartu promo untuk landing, /promo, dan halaman Gabung. */
-const FlashPromoCard = ({ promo, onTake, cta = "Ambil promo", className = "" }) => (
+const FlashPromoCard = ({ promo, onTake, cta = t("Ambil promo"), className = "" }) => (
   <div className={`rounded-3xl border border-rose-400/40 p-5 md:p-6 text-left flex flex-col sm:flex-row sm:items-center gap-4 ${className}`} data-flash-card
     style={{ background: "linear-gradient(135deg, rgba(244,63,94,0.16), rgba(201,168,106,0.12))" }}>
     <div className="flex-1 min-w-0">
       <span className="inline-flex rounded-full px-2.5 py-1 bg-rose-500 text-white text-[11px] font-bold uppercase tracking-wider">⚡ {promo.name}</span>
       <div className="mt-2 font-display text-2xl font-semibold text-ink leading-tight">Paket Imtihan {formatRupiah(promo.price)} <span className="text-base font-normal line-through text-ink-soft whitespace-nowrap">{formatRupiah(promo.normal)}</span></div>
       <p className="mt-1.5 text-sm text-ink-muted">
-        <b className="text-emerald-300">{formatTokens(promo.tokens)} token AI</b> (paket biasa {formatTokens(promo.normalTokens)}) + Library selamanya. Setelah aktif di akunmu, cuma berlaku <b className="text-rose-200">{promo.minutes} menit</b> dan hanya sekali.
+        <b className="text-emerald-300">{t("{n} token AI", { n: formatTokens(promo.tokens) })}</b> {t("(paket biasa {n}) + Library selamanya.", { n: formatTokens(promo.normalTokens) })} {t("Setelah aktif di akunmu, cuma berlaku {m} menit dan hanya sekali.", { m: promo.minutes })}
       </p>
       <CampaignCountdown endsAt={promo.endsAt}/>
     </div>
@@ -813,7 +819,7 @@ const PromoPage = () => {
     <section className="mx-auto w-full max-w-2xl px-5 py-12 sm:py-20">
       <img src="/assets/talqeeh-logo.png" alt="Talqeeh" className="brand-logo mx-auto mb-6 h-16 w-16 object-contain"/>
       <FlashPromoCard promo={flash} onTake={() => navigate("/gabung?plan=imtihan")}/>
-      <p className="mt-5 text-center text-xs text-ink-muted">Untuk akun gratis yang belum pernah membeli Paket Imtihan. Masuk dengan Google, harganya aktif otomatis di halaman bayar.</p>
+      <p className="mt-5 text-center text-xs text-ink-muted">{t("Untuk akun gratis yang belum pernah membeli Paket Imtihan. Masuk dengan Google, harganya aktif otomatis di halaman bayar.")}</p>
     </section>
   );
   return <CouponPromoPage/>;
@@ -822,23 +828,23 @@ const CouponPromoPage = () => (
   <section className="mx-auto w-full max-w-xl px-5 py-12 sm:py-20">
     <div className="rounded-3xl border border-emerald-400/25 bg-emerald-400/5 px-6 py-9 text-center sm:px-10">
       <img src="/assets/talqeeh-logo.png" alt="Talqeeh" className="brand-logo mx-auto mb-6 h-16 w-16 object-contain"/>
-      <p className="mb-2 text-sm font-semibold text-ink-muted">Promo Paket Imtihan</p>
+      <p className="mb-2 text-sm font-semibold text-ink-muted">{t("Promo Paket Imtihan")}</p>
       <h1 className="text-3xl font-bold text-ink sm:text-4xl">Paket Imtihan Rp149.000</h1>
       <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-ink-muted">
-        Masuk dengan akun gratis yang memenuhi syarat untuk mengaktifkan harga promo otomatis.
-        Ikuti @talqeeh di Instagram untuk kabar dan tips belajar.
+        {t("Masuk dengan akun gratis yang memenuhi syarat untuk mengaktifkan harga promo otomatis.")}{" "}
+        {t("Ikuti @talqeeh di Instagram untuk kabar dan tips belajar.")}
       </p>
       <div className="mt-7 grid gap-3">
         <a href={TALQEEH_INSTAGRAM} target="_blank" rel="noopener noreferrer"
           className="rounded-xl bg-emerald-400 px-5 py-3 font-semibold text-emerald-950 hover:bg-emerald-300">
-          Buka Instagram @talqeeh
+          {t("Buka Instagram @talqeeh")}
         </a>
         <a href="/#/gabung?plan=imtihan&promo=instagram"
           className="rounded-xl border border-emerald-400/30 px-5 py-3 font-semibold text-ink hover:bg-emerald-400/10">
-          Lanjut Klaim Kupon
+          {t("Lanjut Klaim Kupon")}
         </a>
       </div>
-      <p className="mt-5 text-xs text-ink-muted">Kupon tersedia untuk akun gratis yang belum berlangganan dan memenuhi syarat.</p>
+      <p className="mt-5 text-xs text-ink-muted">{t("Kupon tersedia untuk akun gratis yang belum berlangganan dan memenuhi syarat.")}</p>
     </div>
   </section>
 );
@@ -860,18 +866,18 @@ const loadWelcomeOffer = (code) => {
   return offerStore.promise;
 };
 const COUPON_ERRORS = {
-  not_profile: "Itu belum terlihat seperti halaman profil Instagram. Buka profil @talqeeh lalu screenshot satu layar penuh.",
-  wrong_account: "Profil di screenshot bukan @talqeeh. Buka instagram.com/talqeeh lalu screenshot profilnya.",
-  not_following: "Tombolnya belum \"Mengikuti\". Tekan Ikuti di profil @talqeeh dulu, lalu screenshot lagi.",
-  screenshot_used: "Screenshot ini sudah dipakai akun lain. Ambil screenshot baru dari HP-mu sendiri.",
-  coupon_used: "Akun ini sudah pernah mendapat kupon.",
-  rate_limited: "Terlalu banyak percobaan hari ini. Coba lagi besok, ya.",
-  bad_image: "Gambarnya tidak bisa dibaca. Unggah screenshot berformat JPG atau PNG.",
-  not_eligible: "Kupon ini khusus akun gratis yang belum berlangganan.",
-  unavailable: "Kupon belum bisa diklaim sekarang. Coba lagi sebentar.",
-  paused: "Klaim kupon sedang dijeda selama Promo Akhir Tahun.",
-  ai_failed: "AI pemeriksa sedang bermasalah, bukan salah screenshot-mu. Coba lagi beberapa menit lagi, atau kabari admin.",
-  unauthenticated: "Sesi login-mu habis. Muat ulang halaman, masuk lagi, lalu unggah ulang.",
+  not_profile: t("Itu belum terlihat seperti halaman profil Instagram. Buka profil @talqeeh lalu screenshot satu layar penuh."),
+  wrong_account: t("Profil di screenshot bukan @talqeeh. Buka instagram.com/talqeeh lalu screenshot profilnya."),
+  not_following: t('Tombolnya belum "Mengikuti". Tekan Ikuti di profil @talqeeh dulu, lalu screenshot lagi.'),
+  screenshot_used: t("Screenshot ini sudah dipakai akun lain. Ambil screenshot baru dari HP-mu sendiri."),
+  coupon_used: t("Akun ini sudah pernah mendapat kupon."),
+  rate_limited: t("Terlalu banyak percobaan hari ini. Coba lagi besok, ya."),
+  bad_image: t("Gambarnya tidak bisa dibaca. Unggah screenshot berformat JPG atau PNG."),
+  not_eligible: t("Kupon ini khusus akun gratis yang belum berlangganan."),
+  unavailable: t("Kupon belum bisa diklaim sekarang. Coba lagi sebentar."),
+  paused: t("Klaim kupon sedang dijeda selama Promo Akhir Tahun."),
+  ai_failed: t("AI pemeriksa sedang bermasalah, bukan salah screenshot-mu. Coba lagi beberapa menit lagi, atau kabari admin."),
+  unauthenticated: t("Sesi login-mu habis. Muat ulang halaman, masuk lagi, lalu unggah ulang."),
 };
 /* Screenshot selalu dikecilkan ke JPEG (sisi terpanjang 1600px) sebelum dikirim: screenshot tablet/HP baru bisa
    beberapa MB, dan format yang tidak bisa dibuka browser ketahuan di sini, bukan menggantung. */
@@ -901,9 +907,9 @@ const readAppliedCoupon = () => { try { return localStorage.getItem(appliedCoupo
 const couponApplied = (offer) => !offer?.code || normalizeCoupon(readAppliedCoupon()) === normalizeCoupon(offer.code);
 const applyOfferCoupon = (entered) => {
   const offer = offerStore.offer;
-  if (!normalizeCoupon(entered)) return { ok: false, message: "Masukkan kode kuponnya dulu." };
-  if (!offer?.code || Date.parse(offer.endsAt) <= Date.now()) return { ok: false, message: "Kode kupon tidak berlaku untuk akunmu. Kupon hanya bisa dipakai akun yang mengklaimnya." };
-  if (normalizeCoupon(entered) !== normalizeCoupon(offer.code)) return { ok: false, message: "Kode kupon tidak cocok. Periksa lagi hurufnya." };
+  if (!normalizeCoupon(entered)) return { ok: false, message: t("Masukkan kode kuponnya dulu.") };
+  if (!offer?.code || Date.parse(offer.endsAt) <= Date.now()) return { ok: false, message: t("Kode kupon tidak berlaku untuk akunmu. Kupon hanya bisa dipakai akun yang mengklaimnya.") };
+  if (normalizeCoupon(entered) !== normalizeCoupon(offer.code)) return { ok: false, message: t("Kode kupon tidak cocok. Periksa lagi hurufnya.") };
   try { localStorage.setItem(appliedCouponKey(), offer.code); localStorage.setItem(`talqeeh_offer_seen_${offer.endsAt}`, "1"); } catch {}
   // Tagihan lama di harga normal tidak dilanjutkan lagi, supaya pembeli langsung melihat harga kuponnya.
   if (checkoutOutpriced(readPendingCheckout(), offer.price)) savePendingCheckout(null);
@@ -930,7 +936,7 @@ const claimOfferCoupon = async (file) => {
   if (d?.status === "coupon_used") { offerStore.coupon = false; notifyOffer(); }
   if (d?.detail) console.warn("[kupon]", d.status, d.detail);
   // Kode di ujung pesan membantu admin melacak penyebabnya dari screenshot keluhan pengguna.
-  return { ok: false, status: d?.status || r.status, message: COUPON_ERRORS[d?.status] || `Gagal memeriksa screenshot. Coba lagi beberapa menit lagi. (kode ${d?.status || r.status})` };
+  return { ok: false, status: d?.status || r.status, message: COUPON_ERRORS[d?.status] || t("Gagal memeriksa screenshot. Coba lagi beberapa menit lagi. (kode {code})", { code: d?.status || r.status }) };
 };
 // Tautan kupon dari admin (?kupon=<kode>.<token>): disimpan dulu karena pemilik akun mungkin belum login, lalu diklaim setelah login.
 const LINK_KEY = "talqeeh_coupon_link";
@@ -952,14 +958,14 @@ const claimCouponLink = async (memberCode) => {
   const [code, token] = v.split(".");
   if (String(code).toUpperCase() !== String(memberCode || "").toUpperCase()) {
     try { localStorage.removeItem(LINK_KEY); } catch {}
-    return { ok: false, message: "Tautan kupon ini untuk akun lain. Masuk dengan akun Google yang didaftarkan ke Talqeeh, atau minta tautan baru ke admin." };
+    return { ok: false, message: t("Tautan kupon ini untuk akun lain. Masuk dengan akun Google yang didaftarkan ke Talqeeh, atau minta tautan baru ke admin.") };
   }
   // Tunggu keadaan penawaran akun ini selesai dimuat dulu: kalau belum, jawabannya yang datang belakangan menimpa kupon
   // dengan "tidak ada penawaran", dan kode yang terpasang tersimpan tanpa kode akun.
   await loadWelcomeOffer(memberCode);
   const r = await window.authFetch("/api/login?action=offer-coupon", { method: "POST", body: JSON.stringify({ link: token }) });
   const d = await r.json().catch(() => ({}));
-  if (d?.status === "error") return { ok: false, message: "Gagal mengaktifkan kupon. Coba buka tautannya lagi sebentar lagi." };
+  if (d?.status === "error") return { ok: false, message: t("Gagal mengaktifkan kupon. Coba buka tautannya lagi sebentar lagi.") };
   try { localStorage.removeItem(LINK_KEY); } catch {}
   if (d?.ok && d.offer) {
     offerStore.offer = d.offer; offerStore.coupon = false;
@@ -967,8 +973,8 @@ const claimCouponLink = async (memberCode) => {
     window.logFunnel?.("coupon_claimed", "link");
     return { ok: true, offer: d.offer };
   }
-  if (d?.status === "coupon_used") return { ok: false, message: "Kupon untuk akun ini sudah pernah dipakai." };
-  return { ok: false, message: "Tautan kupon tidak berlaku untuk akun ini. Minta tautan baru ke admin." };
+  if (d?.status === "coupon_used") return { ok: false, message: t("Kupon untuk akun ini sudah pernah dipakai.") };
+  return { ok: false, message: t("Tautan kupon tidak berlaku untuk akun ini. Minta tautan baru ke admin.") };
 };
 // true kalau akun gratis ini masih bisa mengklaim kupon follow Instagram.
 const useOfferCoupon = () => {
@@ -1002,14 +1008,14 @@ const useCouponCode = () => {
 const CouponCodeReveal = ({ offer }) => {
   const toast = useToast();
   const copy = async () => {
-    try { await navigator.clipboard.writeText(offer.code); toast.push("Kode kupon disalin."); } catch { toast.push(`Kode kuponmu: ${offer.code}`); }
+    try { await navigator.clipboard.writeText(offer.code); toast.push(t("Kode kupon disalin.")); } catch { toast.push(t("Kode kuponmu: {code}", { code: offer.code })); }
   };
   return (
     <div className="rounded-xl border border-dashed border-gold-400/60 bg-black/40 p-3 text-center">
-      <div className="text-[10px] uppercase tracking-wider text-ink-soft">Kode kuponmu</div>
+      <div className="text-[10px] uppercase tracking-wider text-ink-soft">{t("Kode kuponmu")}</div>
       <div className="font-mono text-2xl font-semibold tracking-[0.15em] text-gold-200 my-1 select-all">{offer.code}</div>
-      <div className="text-[11px] text-ink-soft">Berlaku untuk akunmu saja · hangus dalam <OfferClock endsAt={offer.endsAt}/></div>
-      <button onClick={copy} className="btn btn-ghost text-xs px-3 py-1.5 mt-2"><Icon name="copy" className="w-3.5 h-3.5"/> Salin kode</button>
+      <div className="text-[11px] text-ink-soft">{t("Berlaku untuk akunmu saja · hangus dalam")} <OfferClock endsAt={offer.endsAt}/></div>
+      <button onClick={copy} className="btn btn-ghost text-xs px-3 py-1.5 mt-2"><Icon name="copy" className="w-3.5 h-3.5"/> {t("Salin kode")}</button>
     </div>
   );
 };
@@ -1024,17 +1030,17 @@ const ImtihanCouponPanel = ({ autoApply = false }) => {
     return (
       <div className="rounded-2xl border border-emerald-400/30 bg-emerald-400/5 px-4 py-3 text-sm text-ink flex items-center gap-2">
         <Icon name="check" className="w-4 h-4 text-emerald-300 flex-shrink-0"/>
-        <span>Kupon <b className="font-mono">{offer.code}</b> dipakai · hangus dalam <OfferClock endsAt={offer.endsAt}/></span>
+        <span>{t("Kupon")} <b className="font-mono">{offer.code}</b> {t("dipakai · hangus dalam")} <OfferClock endsAt={offer.endsAt}/></span>
       </div>
     );
   }
   if (pending) {
     return (
       <div className="rounded-2xl border border-gold-500/30 p-4 space-y-3" style={{ background: "linear-gradient(135deg, rgba(201,168,106,0.12), rgba(62,207,142,0.06))" }}>
-        <div className="text-sm font-semibold text-ink">Pakai kupon Paket Imtihan {formatRupiah(pending.price)}</div>
+        <div className="text-sm font-semibold text-ink">{t("Pakai kupon Paket Imtihan {price}", { price: formatRupiah(pending.price) })}</div>
         <CouponCodeReveal offer={pending}/>
         <button type="button" onClick={() => applyOfferCoupon(pending.code)} className="btn btn-gold w-full text-sm py-2.5 justify-center" data-coupon-apply>
-          Pakai kupon · bayar {formatRupiah(pending.price)}
+          {t("Pakai kupon · bayar {price}", { price: formatRupiah(pending.price) })}
         </button>
       </div>
     );
@@ -1078,12 +1084,12 @@ const DirectImtihanPromo = () => {
 
   return (
     <div role="status" className="rounded-xl border border-emerald-400/30 p-4 text-sm text-ink">
-      {status === 'loading' && 'Mengaktifkan harga promo…'}
-      {status === 'active' && 'Promo aktif. Lihat harga akhir di ringkasan pembayaran.'}
-      {status === 'ineligible' && 'Akun ini sudah pernah menggunakan promo atau belum memenuhi syarat.'}
+      {status === 'loading' && t('Mengaktifkan harga promo…')}
+      {status === 'active' && t('Promo aktif. Lihat harga akhir di ringkasan pembayaran.')}
+      {status === 'ineligible' && t('Akun ini sudah pernah menggunakan promo atau belum memenuhi syarat.')}
       {status === 'error' && <>
-        Promo belum bisa diaktifkan.{' '}
-        <button type="button" className="underline" onClick={() => setRetry(value => value + 1)}>Coba lagi</button>
+        {t('Promo belum bisa diaktifkan.')}{' '}
+        <button type="button" className="underline" onClick={() => setRetry(value => value + 1)}>{t('Coba lagi')}</button>
       </>}
     </div>
   );
@@ -1110,45 +1116,45 @@ const InstagramCouponCard = ({ compact = false, autoApply = false, onClaimed }) 
       const r = await claimOfferCoupon(file);
       if (r.ok) {
         const applied = autoApply && applyOfferCoupon(r.offer.code).ok;
-        toast.push(applied ? `Kupon aktif! Paket Imtihan jadi ${formatRupiah(r.offer.price)}.` : `Terverifikasi! Kode kuponmu ${r.offer.code}.`);
+        toast.push(applied ? t("Kupon aktif! Paket Imtihan jadi {price}.", { price: formatRupiah(r.offer.price) }) : t("Terverifikasi! Kode kuponmu {code}.", { code: r.offer.code }));
         onClaimed?.(r.offer);
       }
       else { setError(r.message); setFailCode(String(r.status || "")); }
-    } catch { setError("Gagal mengirim screenshot. Periksa koneksimu lalu coba lagi."); setFailCode("jaringan"); }
+    } catch { setError(t("Gagal mengirim screenshot. Periksa koneksimu lalu coba lagi.")); setFailCode("jaringan"); }
     setBusy(false);
   };
   return (
     <div className={`rounded-2xl border border-gold-500/30 text-left ${compact ? "p-4" : "p-4 bg-black/30"}`}
       style={compact ? { background: "linear-gradient(135deg, rgba(201,168,106,0.12), rgba(62,207,142,0.06))" } : undefined}>
       {compact && (
-        <div className="text-sm font-semibold text-ink mb-1">Kupon Paket Imtihan {formatRupiah(OFFER_COUPON_PRICE)}</div>
+        <div className="text-sm font-semibold text-ink mb-1">{t("Kupon Paket Imtihan {price}", { price: formatRupiah(OFFER_COUPON_PRICE) })}</div>
       )}
-      {compact && <p className="text-xs text-ink-muted mb-3">Follow Instagram Talqeeh, kirim screenshot-nya, dan harga ini berlaku 24 jam untuk akunmu.</p>}
+      {compact && <p className="text-xs text-ink-muted mb-3">{t("Follow Instagram Talqeeh, kirim screenshot-nya, dan harga ini berlaku 24 jam untuk akunmu.")}</p>}
       <ol className="space-y-2 text-sm text-ink">
         <li className="flex gap-2.5"><span className="w-5 h-5 rounded-full bg-gold-400 text-black text-[11px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">1</span>
-          <span>Follow <a href={TALQEEH_INSTAGRAM} target="_blank" rel="noopener noreferrer" className="text-gold-200 underline underline-offset-2 font-semibold">@talqeeh</a> di Instagram</span></li>
+          <span>{t("Follow")} <a href={TALQEEH_INSTAGRAM} target="_blank" rel="noopener noreferrer" className="text-gold-200 underline underline-offset-2 font-semibold">@talqeeh</a> {t("di Instagram")}</span></li>
         <li className="flex gap-2.5"><span className="w-5 h-5 rounded-full bg-gold-400 text-black text-[11px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">2</span>
-          <span>Screenshot profil @talqeeh yang tombolnya sudah <b>"Mengikuti"</b></span></li>
+          <span>{t("Screenshot profil @talqeeh yang tombolnya sudah")} <b>{t('"Mengikuti"')}</b></span></li>
         <li className="flex gap-2.5"><span className="w-5 h-5 rounded-full bg-gold-400 text-black text-[11px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">3</span>
-          <span>Unggah screenshot-nya di sini, AI memeriksanya dalam beberapa detik</span></li>
+          <span>{t("Unggah screenshot-nya di sini, AI memeriksanya dalam beberapa detik")}</span></li>
       </ol>
       <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={pick}/>
       <div className="flex flex-col sm:flex-row gap-2 mt-4">
         <a href={TALQEEH_INSTAGRAM} target="_blank" rel="noopener noreferrer" onClick={() => window.logFunnel?.("coupon_open_ig", compact ? "gabung" : "popup")}
           className="btn btn-ghost text-sm py-2.5 justify-center flex-1">
-          <Icon name="arrowRight" className="w-4 h-4"/> Buka Instagram
+          <Icon name="arrowRight" className="w-4 h-4"/> {t("Buka Instagram")}
         </a>
         <button onClick={() => inputRef.current?.click()} disabled={busy}
           className={`btn btn-gold text-sm py-2.5 justify-center flex-1 ${busy ? "opacity-60 cursor-wait" : ""}`}>
           <Icon name={busy ? "refresh" : "upload"} className={`w-4 h-4 ${busy ? "animate-spin" : ""}`}/>
-          {busy ? "Memeriksa…" : "Unggah screenshot"}
+          {busy ? t("Memeriksa…") : t("Unggah screenshot")}
         </button>
       </div>
       {error && <p className="text-xs text-rose-300 mt-2.5" role="alert">{error}</p>}
       {error && adminWa && failCode !== "rate_limited" && failCode !== "coupon_used" && (
         <a href={`https://wa.me/${adminWa}?text=${encodeURIComponent(`Assalamu'alaikum admin, screenshot follow Instagram saya ditolak terus. Akun: ${session?.code || "-"} (${session?.email || "-"}). Kode galat: ${failCode || "-"}. Mohon dibantu ya.`)}`}
           target="_blank" rel="noopener noreferrer" className="inline-block text-xs text-emerald-300 underline underline-offset-2 mt-1.5" data-coupon-help>
-          Sudah benar tapi tetap ditolak? Kirim ke admin lewat WhatsApp
+          {t("Sudah benar tapi tetap ditolak? Kirim ke admin lewat WhatsApp")}
         </a>
       )}
     </div>
@@ -1230,23 +1236,23 @@ const CouponPopup = () => {
       <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={close}/>
       <div className="relative w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-gold-500/30 p-6 text-center shadow-2xl max-h-[92vh] overflow-y-auto"
         style={{ background: "radial-gradient(120% 80% at 50% 0%, rgba(201,168,106,0.20), transparent 60%), var(--bg-1, #121614)" }}>
-        <button onClick={close} aria-label="Tutup" className="absolute top-3 right-3 w-9 h-9 rounded-xl text-ink-muted hover:text-ink hover:bg-white/5 flex items-center justify-center">
+        <button onClick={close} aria-label={t("Tutup")} className="absolute top-3 right-3 w-9 h-9 rounded-xl text-ink-muted hover:text-ink hover:bg-white/5 flex items-center justify-center">
           <Icon name="x" className="w-4 h-4"/>
         </button>
         <div className="text-4xl mb-2" aria-hidden="true">🎟️</div>
-        <div className="text-[11px] uppercase tracking-[0.2em] text-gold-300">Kupon follow Instagram</div>
-        <h2 id="coupon-title" className="font-display text-2xl font-semibold text-ink mt-1 leading-tight">Paket Imtihan cuma {formatRupiah(OFFER_COUPON_PRICE)}</h2>
+        <div className="text-[11px] uppercase tracking-[0.2em] text-gold-300">{t("Kupon follow Instagram")}</div>
+        <h2 id="coupon-title" className="font-display text-2xl font-semibold text-ink mt-1 leading-tight">{t("Paket Imtihan cuma {price}", { price: formatRupiah(OFFER_COUPON_PRICE) })}</h2>
         <p className="text-sm text-ink-muted mt-2 mb-4">
-          Hemat <b className="text-ink">{formatRupiah(IMTIHAN_PRICE_IDR - OFFER_COUPON_PRICE)}</b> dari harga normal <span className="line-through">{formatRupiah(IMTIHAN_PRICE_IDR)}</span>.
-          {" "}{pending ? <>Ketuk <b className="text-ink">Pakai kupon</b> di halaman bayar Paket Imtihan.</> : <>Kode kupon berlaku <b className="text-ink">24 jam</b> setelah kamu dapat.</>}
+          {t("Hemat {saving} dari harga normal {normal}.", { saving: formatRupiah(IMTIHAN_PRICE_IDR - OFFER_COUPON_PRICE), normal: formatRupiah(IMTIHAN_PRICE_IDR) })}
+          {" "}{pending ? t("Ketuk Pakai kupon di halaman bayar Paket Imtihan.") : t("Kode kupon berlaku 24 jam setelah kamu dapat.")}
         </p>
         {pending ? (
           <>
             <CouponCodeReveal offer={pending}/>
-            <button onClick={use} className="btn btn-gold w-full justify-center text-sm py-3 mt-4">Pakai di halaman bayar</button>
+            <button onClick={use} className="btn btn-gold w-full justify-center text-sm py-3 mt-4">{t("Pakai di halaman bayar")}</button>
           </>
         ) : <InstagramCouponCard/>}
-        <button onClick={close} className="text-xs text-ink-soft hover:text-ink-muted mt-4">Nanti saja</button>
+        <button onClick={close} className="text-xs text-ink-soft hover:text-ink-muted mt-4">{t("Nanti saja")}</button>
       </div>
     </div>
   );
@@ -1324,7 +1330,7 @@ const FlashOfferPopup = ({ offer, info, profile, path }) => {
   const tokens = useTokens();
   if (!turn) return null;
   const close = () => { setSeen(true); if (key) { try { localStorage.setItem(key, "1"); } catch {} } };
-  if (!offer) return starting ? <div className="fixed inset-0 z-[135] bg-black/75 flex items-center justify-center"><div className="text-sm text-ink-muted animate-pulse">Menyiapkan promo…</div></div> : null;
+  if (!offer) return starting ? <div className="fixed inset-0 z-[135] bg-black/75 flex items-center justify-center"><div className="text-sm text-ink-muted animate-pulse">{t("Menyiapkan promo…")}</div></div> : null;
   const take = () => { window.logFunnel?.("click_pay", "flash_popup"); close(); navigate("/gabung?plan=imtihan"); };
   const normal = offer.normal || IMTIHAN_PRICE_IDR;
   const pack = tokens?.imtihanPack;
@@ -1337,41 +1343,43 @@ const FlashOfferPopup = ({ offer, info, profile, path }) => {
   const extra = nTok ? offer.tokens - nTok : 0;
   const Up = ({ children }) => <span className="ml-1 inline-block text-[10px] font-bold rounded px-1 py-px bg-emerald-500/20 text-emerald-200 align-middle">{children}</span>;
   const rows = [
-    ["Harga", <span className="line-through">{formatRupiah(normal)}</span>, <><b className="text-gold-100">{formatRupiah(offer.price)}</b><Up>-{formatRupiah(normal - offer.price).replace('Rp', '').trim()}</Up></>],
-    ["Token bulan ini", nTok ? fmtT(nTok) : "—", <><b className="text-emerald-200">{fmtT(offer.tokens)}</b>{extra > 0 && <Up>+{fmtT(extra)}</Up>}</>],
-    ["Harga per 1.000 token", nPer ? formatRupiah(nPer) : "—", <><b className="text-emerald-200">{formatRupiah(pPer)}</b>{cheaperPct > 0 && <Up>{cheaperPct}% lebih murah</Up>}</>],
-    ["Bulan depan", nRef ? `isi ulang jadi ${fmtT(nRef)}` : "—", <b className="text-emerald-200">isi ulang jadi {fmtT(offer.refill)}</b>],
-    ["Library & bank soal", "selamanya", <b className="text-ink">selamanya</b>],
+    [t("Harga"), <span className="line-through">{formatRupiah(normal)}</span>, <><b className="text-gold-100">{formatRupiah(offer.price)}</b><Up>-{formatRupiah(normal - offer.price).replace('Rp', '').trim()}</Up></>],
+    [t("Token bulan ini"), nTok ? fmtT(nTok) : "—", <><b className="text-emerald-200">{fmtT(offer.tokens)}</b>{extra > 0 && <Up>+{fmtT(extra)}</Up>}</>],
+    [t("Harga per 1.000 token"), nPer ? formatRupiah(nPer) : "—", <><b className="text-emerald-200">{formatRupiah(pPer)}</b>{cheaperPct > 0 && <Up>{t("{pct}% lebih murah", { pct: cheaperPct })}</Up>}</>],
+    [t("Bulan depan"), nRef ? t("isi ulang jadi {n}", { n: fmtT(nRef) }) : "—", <b className="text-emerald-200">{t("isi ulang jadi {n}", { n: fmtT(offer.refill) })}</b>],
+    [t("Library & bank soal"), t("selamanya"), <b className="text-ink">{t("selamanya")}</b>],
   ];
   return (
     <div className="fixed inset-0 z-[135] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="flash-title" data-flash-popup>
       <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={close}/>
       <div className="relative w-full sm:max-w-md max-h-[100dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl border border-rose-400/40 p-5 sm:p-6 pb-[max(20px,env(safe-area-inset-bottom))] text-center shadow-2xl"
         style={{ background: "radial-gradient(120% 70% at 50% 0%, rgba(244,63,94,0.22), transparent 60%), radial-gradient(90% 60% at 50% 100%, rgba(201,168,106,0.16), transparent 60%), var(--bg-1, #121614)" }}>
-        <button onClick={close} aria-label="Tutup" className="absolute top-3 right-3 w-9 h-9 rounded-xl text-ink-muted hover:text-ink hover:bg-white/5 flex items-center justify-center">
+        <button onClick={close} aria-label={t("Tutup")} className="absolute top-3 right-3 w-9 h-9 rounded-xl text-ink-muted hover:text-ink hover:bg-white/5 flex items-center justify-center">
           <Icon name="x" className="w-4 h-4"/>
         </button>
-        <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 bg-rose-500 text-white text-[11px] font-bold uppercase tracking-wider">⚡ {offer.name || "Promo Akhir Tahun"}</div>
-        <h2 id="flash-title" className="font-display text-[26px] font-semibold text-ink mt-3 leading-tight">Paket Imtihan cuma {formatRupiah(offer.price)}</h2>
-        <p className="text-sm text-ink-muted mt-1.5">Lebih murah <b className="text-ink">{formatRupiah(normal - offer.price)}</b>{extra > 0 ? <> dan dapat <b className="text-emerald-200">{fmtT(extra)} token lebih banyak</b></> : ''} dari Paket Imtihan biasa.</p>
+        <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 bg-rose-500 text-white text-[11px] font-bold uppercase tracking-wider">⚡ {offer.name || t("Promo Akhir Tahun")}</div>
+        <h2 id="flash-title" className="font-display text-[26px] font-semibold text-ink mt-3 leading-tight">{t("Paket Imtihan cuma {price}", { price: formatRupiah(offer.price) })}</h2>
+        <p className="text-sm text-ink-muted mt-1.5">{extra > 0
+          ? t("Lebih murah {saving} dan dapat {n} token lebih banyak dari Paket Imtihan biasa.", { saving: formatRupiah(normal - offer.price), n: fmtT(extra) })
+          : t("Lebih murah {saving} dari Paket Imtihan biasa.", { saving: formatRupiah(normal - offer.price) })}</p>
         <div className="mt-3 flex flex-wrap justify-center gap-1.5" data-flash-perks>
-          <span className="text-[11.5px] font-semibold rounded-full px-2.5 py-1 bg-gold-500/15 text-gold-100 border border-gold-500/30">💸 Hemat {formatRupiah(normal - offer.price)}</span>
+          <span className="text-[11.5px] font-semibold rounded-full px-2.5 py-1 bg-gold-500/15 text-gold-100 border border-gold-500/30">💸 {t("Hemat {saving}", { saving: formatRupiah(normal - offer.price) })}</span>
           {extra > 0 && <span className="text-[11.5px] font-semibold rounded-full px-2.5 py-1 bg-emerald-500/15 text-emerald-100 border border-emerald-500/30">🎁 +{fmtT(extra)} token</span>}
-          {cheaperPct > 0 && <span className="text-[11.5px] font-semibold rounded-full px-2.5 py-1 bg-emerald-500/15 text-emerald-100 border border-emerald-500/30">⚡ {cheaperPct}% lebih murah per token</span>}
+          {cheaperPct > 0 && <span className="text-[11.5px] font-semibold rounded-full px-2.5 py-1 bg-emerald-500/15 text-emerald-100 border border-emerald-500/30">⚡ {t("{pct}% lebih murah per token", { pct: cheaperPct })}</span>}
         </div>
         <SocialProof compact className="mt-3"/>
-        <div className="mt-2 text-[12px] text-emerald-200">🛡️ Termasuk Garansi Siap Imtihan: ikuti rencananya, tidak terbantu = token kembali.</div>
+        <div className="mt-2 text-[12px] text-emerald-200">🛡️ {t("Termasuk Garansi Siap Imtihan: ikuti rencananya, tidak terbantu = token kembali.")}</div>
         <div className="mt-3 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-[12.5px] text-amber-100 leading-snug" data-flash-once>
-          ⚠️ Promo ini <b>cuma muncul sekali</b> untuk akunmu. Setelah waktunya habis, promo hilang dan <b>tidak akan ditawarkan lagi</b>.
+          ⚠️ {t("Promo ini cuma muncul sekali untuk akunmu. Setelah waktunya habis, promo hilang dan tidak akan ditawarkan lagi.")}
         </div>
         <div className={`mt-3 rounded-2xl border py-2.5 ${clockLeft < 60e3 ? 'border-rose-400/60 bg-rose-500/15' : 'border-rose-400/30 bg-black/30'}`}>
-          <div className="text-[10px] uppercase tracking-wider text-rose-200 mb-0.5">Promo hangus dalam</div>
+          <div className="text-[10px] uppercase tracking-wider text-rose-200 mb-0.5">{t("Promo hangus dalam")}</div>
           <OfferClock endsAt={offer.endsAt} className="text-5xl font-bold text-rose-100"/>
-          <div className="text-[10.5px] text-ink-soft mt-0.5">berlaku {offer.minutes || 15} menit · sekali seumur akun</div>
+          <div className="text-[10.5px] text-ink-soft mt-0.5">{t("berlaku {m} menit · sekali seumur akun", { m: offer.minutes || 15 })}</div>
         </div>
         <div className="mt-4 rounded-2xl border border-white/10 overflow-hidden text-[12.5px]" data-flash-compare>
           <div className="grid grid-cols-[0.95fr_0.9fr_1.15fr] bg-white/[0.04] text-[10.5px] uppercase tracking-wider">
-            <div className="px-2 py-2 text-left text-ink-soft"></div><div className="px-2 py-2 text-ink-soft">Paket biasa</div><div className="px-2 py-2 text-gold-100 font-bold bg-gold-500/[0.12]">⚡ Promo Akhir Tahun</div>
+            <div className="px-2 py-2 text-left text-ink-soft"></div><div className="px-2 py-2 text-ink-soft">{t("Paket biasa")}</div><div className="px-2 py-2 text-gold-100 font-bold bg-gold-500/[0.12]">⚡ {t("Promo Akhir Tahun")}</div>
           </div>
           {rows.map(([k, a, b]) => (
             <div key={k} className="grid grid-cols-[0.95fr_0.9fr_1.15fr] border-t border-white/[0.06]">
@@ -1380,8 +1388,8 @@ const FlashOfferPopup = ({ offer, info, profile, path }) => {
           ))}
         </div>
         <div className="sticky -bottom-5 sm:-bottom-6 -mx-5 sm:-mx-6 px-5 sm:px-6 pt-3 pb-1 mt-3" style={{ background: "linear-gradient(transparent, var(--bg-1, #121614) 30%)" }}>
-          <button onClick={take} className="btn btn-gold w-full justify-center text-sm py-3.5" data-flash-take>Ambil Promo · {formatRupiah(offer.price)} · <OfferClock endsAt={offer.endsAt}/></button>
-          <button onClick={close} className="text-xs text-ink-soft hover:text-ink-muted mt-2.5 mb-1">Lewati promo (tidak akan muncul lagi setelah waktunya habis)</button>
+          <button onClick={take} className="btn btn-gold w-full justify-center text-sm py-3.5" data-flash-take>{t("Ambil Promo")} · {formatRupiah(offer.price)} · <OfferClock endsAt={offer.endsAt}/></button>
+          <button onClick={close} className="text-xs text-ink-soft hover:text-ink-muted mt-2.5 mb-1">{t("Lewati promo (tidak akan muncul lagi setelah waktunya habis)")}</button>
         </div>
       </div>
     </div>
@@ -1403,28 +1411,28 @@ const RunningOfferPopup = ({ offer, profile, path }) => {
       <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={close}/>
       <div className="relative w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-gold-500/30 p-6 text-center shadow-2xl"
         style={{ background: "radial-gradient(120% 80% at 50% 0%, rgba(201,168,106,0.20), transparent 60%), var(--bg-1, #121614)" }}>
-        <button onClick={close} aria-label="Tutup" className="absolute top-3 right-3 w-9 h-9 rounded-xl text-ink-muted hover:text-ink hover:bg-white/5 flex items-center justify-center">
+        <button onClick={close} aria-label={t("Tutup")} className="absolute top-3 right-3 w-9 h-9 rounded-xl text-ink-muted hover:text-ink hover:bg-white/5 flex items-center justify-center">
           <Icon name="x" className="w-4 h-4"/>
         </button>
         <div className="text-4xl mb-2" aria-hidden="true">🎁</div>
-        <div className="text-[11px] uppercase tracking-[0.2em] text-gold-300">Hadiah khusus akunmu</div>
-        <h2 id="offer-title" className="font-display text-2xl font-semibold text-ink mt-1 leading-tight">Paket Imtihan cuma {formatRupiah(offer.price)}</h2>
+        <div className="text-[11px] uppercase tracking-[0.2em] text-gold-300">{t("Hadiah khusus akunmu")}</div>
+        <h2 id="offer-title" className="font-display text-2xl font-semibold text-ink mt-1 leading-tight">{t("Paket Imtihan cuma {price}", { price: formatRupiah(offer.price) })}</h2>
         <p className="text-sm text-ink-muted mt-2">
-          Hemat <b className="text-ink">{formatRupiah(saving)}</b> dari harga normal <span className="line-through">{formatRupiah(IMTIHAN_PRICE_IDR)}</span>.
-          Harga ini hanya untukmu dan <b className="text-ink">hangus otomatis</b> saat waktunya habis.
+          {t("Hemat {saving} dari harga normal {normal}.", { saving: formatRupiah(saving), normal: formatRupiah(IMTIHAN_PRICE_IDR) })}{" "}
+          {t("Harga ini hanya untukmu dan hangus otomatis saat waktunya habis.")}
         </p>
         <div className="mt-5 rounded-2xl border border-white/10 bg-black/30 py-4">
-          <div className="text-[10px] uppercase tracking-wider text-ink-soft mb-1">Berakhir dalam</div>
+          <div className="text-[10px] uppercase tracking-wider text-ink-soft mb-1">{t("Berakhir dalam")}</div>
           <OfferClock endsAt={offer.endsAt} className="text-4xl font-semibold text-gold-200"/>
-          <div className="text-[10px] text-ink-soft mt-1">jam : menit : detik</div>
+          <div className="text-[10px] text-ink-soft mt-1">{t("jam : menit : detik")}</div>
         </div>
         <ul className="mt-4 space-y-1.5 text-left text-sm text-ink">
-          {["Talkhis otomatis muqarrar + PDF siap cetak", "Live Caption: terjemah kuliah duktur secara langsung", `${imtihanAi()}`, `Library ${CATALOG.maddah} maddah + bank soal, selamanya`].map(t => (
-            <li key={t} className="flex gap-2"><Icon name="check" className="w-4 h-4 text-emerald-300 flex-shrink-0 mt-0.5"/>{t}</li>
+          {[t("Talkhis otomatis muqarrar + PDF siap cetak"), t("Live Caption: terjemah kuliah duktur secara langsung"), `${imtihanAi()}`, t("Library {n} maddah + bank soal, selamanya", { n: CATALOG.maddah })].map(item => (
+            <li key={item} className="flex gap-2"><Icon name="check" className="w-4 h-4 text-emerald-300 flex-shrink-0 mt-0.5"/>{item}</li>
           ))}
         </ul>
-        <button onClick={take} className="btn btn-gold w-full justify-center text-sm py-3 mt-5">Ambil harga {formatRupiah(offer.price)} sekarang</button>
-        <button onClick={close} className="text-xs text-ink-soft hover:text-ink-muted mt-3">Nanti saja</button>
+        <button onClick={take} className="btn btn-gold w-full justify-center text-sm py-3 mt-5">{t("Ambil harga {price} sekarang", { price: formatRupiah(offer.price) })}</button>
+        <button onClick={close} className="text-xs text-ink-soft hover:text-ink-muted mt-3">{t("Nanti saja")}</button>
       </div>
     </div>
   );
@@ -1446,14 +1454,14 @@ const EventBanner = () => {
     return (
       <div className="relative z-[5] border-b border-gold-500/30" style={{ background: "linear-gradient(90deg, rgba(201,168,106,0.22), rgba(62,207,142,0.12))" }}>
         <div className="container-x py-2.5 flex items-center gap-2.5 md:gap-3 text-[12.5px] md:text-[13px]">
-          <span className={`hidden sm:inline px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider flex-shrink-0 ${offer.flash ? 'bg-rose-500 text-white' : 'bg-gold-400 text-black'}`}>{offer.flash ? '⚡ Akhir Tahun' : 'Hadiah'}</span>
+          <span className={`hidden sm:inline px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider flex-shrink-0 ${offer.flash ? 'bg-rose-500 text-white' : 'bg-gold-400 text-black'}`}>{offer.flash ? '⚡ ' + t('Akhir Tahun') : t('Hadiah')}</span>
           <span className="text-ink flex-1 min-w-0 leading-snug">
             Paket Imtihan <span className="line-through text-ink-soft whitespace-nowrap">{formatRupiah(IMTIHAN_PRICE_IDR)}</span>{" "}
-            <b className="text-gold-200 whitespace-nowrap">{formatRupiah(offer.price)}</b>{offer.flash ? <> + {Number(offer.tokens).toLocaleString("id-ID")} token · cuma sekali</> : " khusus untukmu"} · hangus dalam{" "}
+            <b className="text-gold-200 whitespace-nowrap">{formatRupiah(offer.price)}</b>{offer.flash ? " " + t("+ {n} token · cuma sekali", { n: Number(offer.tokens).toLocaleString("id-ID") }) : " " + t("khusus untukmu")} · {t("hangus dalam")}{" "}
             <b className="whitespace-nowrap"><OfferClock endsAt={offer.endsAt}/></b>
           </span>
           <button onClick={() => { window.logFunnel?.("view_join", "offer_banner"); navigate("/gabung?plan=imtihan"); }}
-            className="btn btn-gold text-xs px-3 py-1.5 flex-shrink-0 whitespace-nowrap">Ambil</button>
+            className="btn btn-gold text-xs px-3 py-1.5 flex-shrink-0 whitespace-nowrap">{t("Ambil")}</button>
         </div>
       </div>
     );
@@ -1462,12 +1470,12 @@ const EventBanner = () => {
     return (
       <div className="relative z-[5] border-b border-gold-500/30" style={{ background: "linear-gradient(90deg, rgba(201,168,106,0.22), rgba(62,207,142,0.12))" }}>
         <div className="container-x py-2.5 flex items-center gap-2.5 md:gap-3 text-[12.5px] md:text-[13px]">
-          <span className="hidden sm:inline px-2 py-0.5 rounded-full bg-gold-400 text-black text-[10px] font-bold uppercase tracking-wider flex-shrink-0">Kupon</span>
+          <span className="hidden sm:inline px-2 py-0.5 rounded-full bg-gold-400 text-black text-[10px] font-bold uppercase tracking-wider flex-shrink-0">{t("Kupon")}</span>
           <span className="text-ink flex-1 min-w-0 leading-snug">
-            Kode <b className="font-mono text-gold-200">{pendingCoupon.code}</b> siap dipakai · hangus dalam <b className="whitespace-nowrap"><OfferClock endsAt={pendingCoupon.endsAt}/></b>
+            {t("Kode")} <b className="font-mono text-gold-200">{pendingCoupon.code}</b> {t("siap dipakai · hangus dalam")} <b className="whitespace-nowrap"><OfferClock endsAt={pendingCoupon.endsAt}/></b>
           </span>
           <button onClick={() => { window.logFunnel?.("view_join", "coupon_code_banner"); navigate("/gabung?plan=imtihan"); }}
-            className="btn btn-gold text-xs px-3 py-1.5 flex-shrink-0 whitespace-nowrap">Pakai</button>
+            className="btn btn-gold text-xs px-3 py-1.5 flex-shrink-0 whitespace-nowrap">{t("Pakai")}</button>
         </div>
       </div>
     );
@@ -1476,13 +1484,13 @@ const EventBanner = () => {
     return (
       <div className="relative z-[5] border-b border-gold-500/30" style={{ background: "linear-gradient(90deg, rgba(201,168,106,0.18), rgba(62,207,142,0.10))" }}>
         <div className="container-x py-2.5 flex items-center gap-2.5 md:gap-3 text-[12.5px] md:text-[13px]">
-          <span className="hidden sm:inline px-2 py-0.5 rounded-full bg-gold-400 text-black text-[10px] font-bold uppercase tracking-wider flex-shrink-0">Kupon</span>
+          <span className="hidden sm:inline px-2 py-0.5 rounded-full bg-gold-400 text-black text-[10px] font-bold uppercase tracking-wider flex-shrink-0">{t("Kupon")}</span>
           <span className="text-ink flex-1 min-w-0 leading-snug">
-            Follow Instagram <b>@talqeeh</b>, dapat Paket Imtihan <span className="line-through text-ink-soft whitespace-nowrap">{formatRupiah(IMTIHAN_PRICE_IDR)}</span>{" "}
+            {t("Follow Instagram @talqeeh, dapat Paket Imtihan")} <span className="line-through text-ink-soft whitespace-nowrap">{formatRupiah(IMTIHAN_PRICE_IDR)}</span>{" "}
             <b className="text-gold-200 whitespace-nowrap">{formatRupiah(OFFER_COUPON_PRICE)}</b>
           </span>
           <button onClick={() => { window.logFunnel?.("view_join", "coupon_banner"); navigate("/gabung?plan=imtihan"); }}
-            className="btn btn-gold text-xs px-3 py-1.5 flex-shrink-0 whitespace-nowrap">Klaim</button>
+            className="btn btn-gold text-xs px-3 py-1.5 flex-shrink-0 whitespace-nowrap">{t("Klaim")}</button>
         </div>
       </div>
     );
@@ -1492,13 +1500,13 @@ const EventBanner = () => {
     return (
       <div className="relative z-[5] border-b border-rose-400/30" style={{ background: "linear-gradient(90deg, rgba(244,63,94,0.20), rgba(201,168,106,0.14))" }} data-flash-banner>
         <div className="container-x py-2.5 flex items-center gap-2.5 md:gap-3 text-[12.5px] md:text-[13px]">
-          <span className="hidden sm:inline px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold uppercase tracking-wider flex-shrink-0">⚡ Akhir Tahun</span>
+          <span className="hidden sm:inline px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold uppercase tracking-wider flex-shrink-0">⚡ {t("Akhir Tahun")}</span>
           <span className="text-ink flex-1 min-w-0 leading-snug">
             Paket Imtihan <span className="line-through text-ink-soft whitespace-nowrap">{formatRupiah(flashPromo.normal)}</span>{" "}
-            <b className="text-gold-200 whitespace-nowrap">{formatRupiah(flashPromo.price)}</b> + {formatTokens(flashPromo.tokens)} token · berakhir dalam <CampaignCountdown compact endsAt={flashPromo.endsAt}/>
+            <b className="text-gold-200 whitespace-nowrap">{formatRupiah(flashPromo.price)}</b> + {formatTokens(flashPromo.tokens)} token · {t("berakhir dalam")} <CampaignCountdown compact endsAt={flashPromo.endsAt}/>
           </span>
           <button onClick={() => { window.logFunnel?.("view_join", "flash_banner"); navigate("/gabung?plan=imtihan"); }}
-            className="btn btn-gold text-xs px-3 py-1.5 flex-shrink-0 whitespace-nowrap">Ambil promo</button>
+            className="btn btn-gold text-xs px-3 py-1.5 flex-shrink-0 whitespace-nowrap">{t("Ambil promo")}</button>
         </div>
       </div>
     );
@@ -1509,13 +1517,13 @@ const EventBanner = () => {
     return (
       <div className="relative z-[5] border-b border-sky-500/25" style={{ background: "linear-gradient(90deg, rgba(96,165,250,0.16), rgba(62,207,142,0.12))" }}>
         <div className="container-x py-2.5 flex items-center gap-2.5 md:gap-3 text-[12.5px] md:text-[13px]">
-          <span className="hidden sm:inline px-2 py-0.5 rounded-full bg-sky-400 text-black text-[10px] font-bold uppercase tracking-wider flex-shrink-0">Rombongan</span>
+          <span className="hidden sm:inline px-2 py-0.5 rounded-full bg-sky-400 text-black text-[10px] font-bold uppercase tracking-wider flex-shrink-0">{t("Rombongan")}</span>
           <span className="text-ink flex-1 min-w-0 leading-snug">
-            <b>{rombongan.name}</b> · Paket Imtihan bareng teman, mulai <b className="text-emerald-300 whitespace-nowrap">{formatRupiah(best.perSeat)}/orang</b> · sampai {rombongan.endLabel}
+            <b>{rombongan.name}</b> · {t("Paket Imtihan bareng teman, mulai")} <b className="text-emerald-300 whitespace-nowrap">{t("{price}/orang", { price: formatRupiah(best.perSeat) })}</b> · {t("sampai {date}", { date: rombongan.endLabel })}
           </span>
           <button onClick={() => { window.logFunnel?.("view_join", "rombongan_banner"); navigate("/gabung?plan=rombongan"); }}
-            className="btn btn-primary text-xs px-3 py-1.5 flex-shrink-0 whitespace-nowrap">Lihat</button>
-          <button onClick={() => setHidden(true)} aria-label="Tutup banner event" className="w-7 h-7 -mr-1 rounded-lg text-ink-muted hover:text-ink hover:bg-white/5 flex items-center justify-center flex-shrink-0">
+            className="btn btn-primary text-xs px-3 py-1.5 flex-shrink-0 whitespace-nowrap">{t("Lihat")}</button>
+          <button onClick={() => setHidden(true)} aria-label={t("Tutup banner event")} className="w-7 h-7 -mr-1 rounded-lg text-ink-muted hover:text-ink hover:bg-white/5 flex items-center justify-center flex-shrink-0">
             <Icon name="x" className="w-3.5 h-3.5"/>
           </button>
         </div>
@@ -1530,11 +1538,11 @@ const EventBanner = () => {
         <span className="hidden sm:inline px-2 py-0.5 rounded-full bg-emerald-500 text-black text-[10px] font-bold uppercase tracking-wider flex-shrink-0">Event</span>
         <span className="text-ink flex-1 min-w-0 leading-snug">
           <b>{IMTIHAN_PROMO.name}</b> · Paket Imtihan <span className="line-through text-ink-soft whitespace-nowrap">{formatRupiah(IMTIHAN_PRICE_IDR)}</span>{" "}
-          <b className="text-emerald-300 whitespace-nowrap">{formatRupiah(IMTIHAN_PROMO.price)}</b> · berakhir dalam <b className="whitespace-nowrap">{Date.parse(IMTIHAN_PROMO.endsAt) - Date.now() < 48 * 3600e3 ? <OfferClock endsAt={IMTIHAN_PROMO.endsAt}/> : left}</b>
+          <b className="text-emerald-300 whitespace-nowrap">{formatRupiah(IMTIHAN_PROMO.price)}</b> · {t("berakhir dalam")} <b className="whitespace-nowrap">{Date.parse(IMTIHAN_PROMO.endsAt) - Date.now() < 48 * 3600e3 ? <OfferClock endsAt={IMTIHAN_PROMO.endsAt}/> : left}</b>
         </span>
         <button onClick={() => { window.logFunnel?.("view_join", "event_banner"); navigate("/gabung?plan=imtihan"); }}
-          className="btn btn-primary text-xs px-3 py-1.5 flex-shrink-0 whitespace-nowrap">Ambil promo</button>
-        <button onClick={close} aria-label="Tutup banner event" className="w-7 h-7 -mr-1 rounded-lg text-ink-muted hover:text-ink hover:bg-white/5 flex items-center justify-center flex-shrink-0">
+          className="btn btn-primary text-xs px-3 py-1.5 flex-shrink-0 whitespace-nowrap">{t("Ambil promo")}</button>
+        <button onClick={close} aria-label={t("Tutup banner event")} className="w-7 h-7 -mr-1 rounded-lg text-ink-muted hover:text-ink hover:bg-white/5 flex items-center justify-center flex-shrink-0">
           <Icon name="x" className="w-3.5 h-3.5"/>
         </button>
       </div>
@@ -1544,34 +1552,33 @@ const EventBanner = () => {
 
 // Manfaat AI Study Partner — hanya fitur yang memang ada di aplikasi.
 const AI_BUNDLE_FEATURES = [
-  "Tanya AI langsung di Talqeeh — tanpa salin-tempel ke ChatGPT, dijawab sesuai muqarrar & jurusanmu",
-  "Live Caption: dengar kuliah duktur, langsung muncul transkrip Arab + terjemah Indonesia — paham fushah & 'ammiyah Mesir",
-  "Unggah diktat, PDF scan, slide, foto, atau rekaman kuliah duktur",
-  "Ringkasan gaya kitab, peta konsep taqsimat, flashcard, dan kuis dari materimu sendiri",
-  "Talkhis otomatis muqarrar dalam bahasa Arab + PDF siap cetak",
-  "Terjemah & i'rab kalimat Arab, harakat otomatis, mufradat lengkap dengan wazan",
-  "Tutor yang mengajar dari materimu dan memperkuat bagian yang masih sering salah",
-  "Latihan tahriri dinilai AI + simulasi ujian syafawi dengan suara",
+  t("Tanya AI langsung di Talqeeh — tanpa salin-tempel ke ChatGPT, dijawab sesuai muqarrar & jurusanmu"),
+  t("Live Caption: dengar kuliah duktur, langsung muncul transkrip Arab + terjemah Indonesia — paham fushah & 'ammiyah Mesir"),
+  t("Unggah diktat, PDF scan, slide, foto, atau rekaman kuliah duktur"),
+  t("Ringkasan gaya kitab, peta konsep taqsimat, flashcard, dan kuis dari materimu sendiri"),
+  t("Talkhis otomatis muqarrar dalam bahasa Arab + PDF siap cetak"),
+  t("Terjemah & i'rab kalimat Arab, harakat otomatis, mufradat lengkap dengan wazan"),
+  t("Tutor yang mengajar dari materimu dan memperkuat bagian yang masih sering salah"),
+  t("Latihan tahriri dinilai AI + simulasi ujian syafawi dengan suara"),
 ];
 
 // Rincian harga paket: total besar, lalu apa yang didapat dan apa yang terjadi setelah 30 hari.
 const AiBundleBreakdown = ({ bundle, className = "" }) => bundle ? (
   <div className={`rounded-xl border border-white/10 bg-black/20 p-3.5 text-[13px] ${className}`}>
     <div className="flex items-start justify-between gap-3">
-      <span className="text-ink-muted"><span className="text-ink">Library</span> · akses selamanya</span>
+      <span className="text-ink-muted"><span className="text-ink">Library</span> · {t("akses selamanya")}</span>
       <span className="text-ink tabular-nums flex-shrink-0">{formatRupiah(LIBRARY_PRICE_IDR)}</span>
     </div>
     <div className="flex items-start justify-between gap-3 mt-1.5">
-      <span className="text-ink-muted"><span className="text-ink">AI Study Partner</span> · 30 hari penuh</span>
+      <span className="text-ink-muted"><span className="text-ink">AI Study Partner</span> · {t("30 hari penuh")}</span>
       <span className="text-ink tabular-nums flex-shrink-0">{formatRupiah(bundle.ai)}</span>
     </div>
     <div className="flex items-start justify-between gap-3 mt-2 pt-2 border-t border-white/10 font-semibold">
-      <span className="text-ink">Total sekali bayar</span>
+      <span className="text-ink">{t("Total sekali bayar")}</span>
       <span className="text-emerald-300 tabular-nums flex-shrink-0">{formatRupiah(bundle.total)}</span>
     </div>
     <p className="text-[11.5px] text-ink-soft leading-relaxed mt-2.5">
-      Setelah 30 hari, Library tetap milikmu selamanya. AI Partner bisa diperpanjang {formatRupiah(AI_RENEW_PRICE_IDR)}/30 hari
-      kapan saja — tanpa potongan otomatis, sisa hari tidak hangus.
+      {t("Setelah 30 hari, Library tetap milikmu selamanya. AI Partner bisa diperpanjang {price}/30 hari kapan saja — tanpa potongan otomatis, sisa hari tidak hangus.", { price: formatRupiah(AI_RENEW_PRICE_IDR) })}
     </p>
   </div>
 ) : null;
@@ -1581,14 +1588,14 @@ const AiBundleBreakdown = ({ bundle, className = "" }) => bundle ? (
    packs: paket token yang dijual; small/big: paket termurah & terbesar; imtihan: token di Paket Imtihan (= paket besar,
    tapi harga kupon/mitra/kekeluargaan berlaku); guide: perkiraan token per pemakaian. */
 const useTokens = () => {
-  const t = useAppSettings().tokens;
-  if (!t || !Array.isArray(t.packs) || !t.packs.length) return null;
-  const packs = [...t.packs].sort((a, b) => a.price - b.price);
-  const addons = Array.isArray(t.addons) ? [...t.addons].sort((a, b) => a.price - b.price) : [];
+  const tk = useAppSettings().tokens;
+  if (!tk || !Array.isArray(tk.packs) || !tk.packs.length) return null;
+  const packs = [...tk.packs].sort((a, b) => a.price - b.price);
+  const addons = Array.isArray(tk.addons) ? [...tk.addons].sort((a, b) => a.price - b.price) : [];
   const big = packs[packs.length - 1];
   // Paket Imtihan (plan 'imtihan') = paket besar: token bulan pertama + isi ulang bulanan.
-  const imtihanPack = { name: big.name || 'Paket Imtihan', tokens: t.imtihan || big.tokens, months: t.imtihanMonths || big.months || 1, refill: t.imtihanRefill ?? big.refill ?? 0 };
-  return { packs, addons, small: packs[0], big, imtihan: imtihanPack.tokens, imtihanPack, freeName: t.freeName || 'Coba Gratis', free: t.free || 0, guide: t.guide || {}, mawaris: t.mawaris || 300, talkhisTopic: t.talkhisTopic || 0 };
+  const imtihanPack = { name: big.name || 'Paket Imtihan', tokens: tk.imtihan || big.tokens, months: tk.imtihanMonths || big.months || 1, refill: tk.imtihanRefill ?? big.refill ?? 0 };
+  return { packs, addons, small: packs[0], big, imtihan: imtihanPack.tokens, imtihanPack, freeName: tk.freeName || t('Coba Gratis'), free: tk.free || 0, guide: tk.guide || {}, mawaris: tk.mawaris || 300, talkhisTopic: tk.talkhisTopic || 0 };
 };
 const formatTokens = (n) => Number(n || 0).toLocaleString("id-ID");
 /* Isi paket token dalam kalimat: "35.000 token" atau "75.000 token + bulan depan diisi ulang jadi 35.000".
@@ -1599,8 +1606,10 @@ const packText = (p, { short = false } = {}) => {
   if (!packMonthly(p)) return `${formatTokens(p.tokens)} token`;
   const more = Number(p.months) - 1;
   return short
-    ? `${formatTokens(p.tokens)} token + isi ulang ${formatTokens(p.refill)}`
-    : `${formatTokens(p.tokens)} token, lalu ${more === 1 ? 'bulan depan' : `${more} bulan berikutnya`} diisi ulang jadi ${formatTokens(p.refill)}`;
+    ? t("{n} token + isi ulang {refill}", { n: formatTokens(p.tokens), refill: formatTokens(p.refill) })
+    : more === 1
+      ? t("{n} token, lalu bulan depan diisi ulang jadi {refill}", { n: formatTokens(p.tokens), refill: formatTokens(p.refill) })
+      : t("{n} token, lalu {more} bulan berikutnya diisi ulang jadi {refill}", { n: formatTokens(p.tokens), more, refill: formatTokens(p.refill) });
 };
 // Kira-kira apa yang didapat dari sejumlah token (untuk teks paket). Angka dibulatkan ke bawah.
 const tokenExamples = (n, guide = {}) => {
@@ -1609,44 +1618,44 @@ const tokenExamples = (n, guide = {}) => {
 };
 // Bagian AI Paket Imtihan dalam teks: "AI Partner 60 hari" (paket lama) atau "60.000 token AI" (model token).
 const imtihanAi = () => {
-  const t = getAppSettings()?.tokens;
-  if (!t) return `AI Partner ${IMTIHAN_AI_DAYS} hari`;
-  const p = { tokens: t.imtihan, months: t.imtihanMonths || 1, refill: t.imtihanRefill || 0 };
+  const tk = getAppSettings()?.tokens;
+  if (!tk) return t("AI Partner {days} hari", { days: IMTIHAN_AI_DAYS });
+  const p = { tokens: tk.imtihan, months: tk.imtihanMonths || 1, refill: tk.imtihanRefill || 0 };
   return packMonthly(p)
-    ? `${formatTokens(p.tokens)} token AI + isi ulang ${formatTokens(p.refill)} bulan depan`
-    : `${formatTokens(p.tokens)} token AI (tidak hangus)`;
+    ? t("{n} token AI + isi ulang {refill} bulan depan", { n: formatTokens(p.tokens), refill: formatTokens(p.refill) })
+    : t("{n} token AI (tidak hangus)", { n: formatTokens(p.tokens) });
 };
-const TOKEN_RULES = "Semua fitur AI memakai token sesuai pemakaiannya. Token tidak hangus, dan bisa dibeli lagi kapan saja.";
+const TOKEN_RULES = t("Semua fitur AI memakai token sesuai pemakaiannya. Token tidak hangus, dan bisa dibeli lagi kapan saja.");
 
 const ImtihanBreakdown = ({ bundle, className = "" }) => { const tokens = useTokens(); return bundle ? (
   <div className={`rounded-xl border border-white/10 bg-black/20 p-3.5 text-[13px] ${className}`}>
     <div className="flex items-start justify-between gap-3">
-      <span className="text-ink-muted"><span className="text-ink">Library</span> · akses selamanya</span>
+      <span className="text-ink-muted"><span className="text-ink">Library</span> · {t("akses selamanya")}</span>
       <span className="text-ink tabular-nums flex-shrink-0">{formatRupiah(LIBRARY_PRICE_IDR)}</span>
     </div>
     <div className="flex items-start justify-between gap-3 mt-1.5">
-      <span className="text-ink-muted">{tokens ? <><span className="text-ink">Token AI</span> · {packText(tokens.imtihanPack, { short: true })}{packMonthly(tokens.imtihanPack) ? ' bulan depan' : ', tidak hangus'}</> : <><span className="text-ink">AI Study Partner</span> · {IMTIHAN_AI_DAYS} hari, sepuasnya</>}</span>
+      <span className="text-ink-muted">{tokens ? <><span className="text-ink">Token AI</span> · {packText(tokens.imtihanPack, { short: true })}{packMonthly(tokens.imtihanPack) ? ' ' + t('bulan depan') : ', ' + t('tidak hangus')}</> : <><span className="text-ink">AI Study Partner</span> · {t("{days} hari, sepuasnya", { days: IMTIHAN_AI_DAYS })}</>}</span>
       <span className="text-ink tabular-nums flex-shrink-0">{formatRupiah(bundle.aiPart)}</span>
     </div>
     <div className="flex items-start justify-between gap-3 mt-2 pt-2 border-t border-white/10 font-semibold">
-      <span className="text-ink">Total sekali bayar</span>
+      <span className="text-ink">{t("Total sekali bayar")}</span>
       <span className="text-emerald-300 tabular-nums flex-shrink-0">
         {bundle.promo && <span className="line-through text-ink-soft font-normal mr-1.5">{formatRupiah(bundle.promo.normal)}</span>}
         {formatRupiah(bundle.total)}
       </span>
     </div>
     {bundle.promo && (
-      <div className="text-[12px] text-gold-300 mt-1.5">Harga {bundle.promo.name} — sampai {bundle.promo.endLabel}</div>
+      <div className="text-[12px] text-gold-300 mt-1.5">{bundle.promo.endLabel ? t("Harga {name} — sampai {date}", { name: bundle.promo.name, date: bundle.promo.endLabel }) : t("Harga {name}", { name: bundle.promo.name })}</div>
     )}
     {bundle.saving && !tokens && (
       <div className="text-[12px] text-emerald-300/90 mt-1.5">
-        Beli terpisah {formatRupiah(bundle.separate)} → hemat {formatRupiah(bundle.saving)} ({bundle.savingPct}%)
+        {t("Beli terpisah {separate} → hemat {saving} ({pct}%)", { separate: formatRupiah(bundle.separate), saving: formatRupiah(bundle.saving), pct: bundle.savingPct })}
       </div>
     )}
     <p className="text-[11.5px] text-ink-soft leading-relaxed mt-2.5">
       {tokens
-        ? `Library milikmu selamanya. ${TOKEN_RULES} Tanpa potongan otomatis.`
-        : <>Setelah {IMTIHAN_AI_DAYS} hari, Library tetap milikmu selamanya. AI Partner bisa diperpanjang {formatRupiah(AI_RENEW_PRICE_IDR)}/30 hari kapan saja — tanpa potongan otomatis.</>}
+        ? `${t("Library milikmu selamanya.")} ${TOKEN_RULES} ${t("Tanpa potongan otomatis.")}`
+        : t("Setelah {days} hari, Library tetap milikmu selamanya. AI Partner bisa diperpanjang {price}/30 hari kapan saja — tanpa potongan otomatis.", { days: IMTIHAN_AI_DAYS, price: formatRupiah(AI_RENEW_PRICE_IDR) })}
     </p>
   </div>
 ) : null; };
@@ -1667,23 +1676,23 @@ const StepList = ({ items }) => (
 
 /* ---------------- Dinding upgrade untuk akun gratis ---------------- */
 const FREE_WALL_COPY = {
-  "/siap-imtihan":   { title: "Siap Imtihan", desc: "Bank soal lengkap dengan prompt jawaban, 4 mode latihan gaya ujian Azhar, dan Bedah Talkhisan." },
-  "/paths":          { title: "Learning Path & Muqaranah", desc: "Jalur belajar bertahap dan perbandingan qoul ulama 4 madzhab." },
-  "/prompt-library": { title: "Prompt Library", desc: `${CATALOG.prompts} template prompt yang disesuaikan dengan tingkat dan gaya belajarmu.` },
-  "/tools":          { title: "Tool Guide", desc: "Panduan memilih dan memakai AI yang tepat untuk tiap kebutuhan belajar." },
-  "/s2-maddah":      { title: "Maddah S2", desc: "Template prompt khusus mahasiswa pascasarjana: risalah, literatur, presentasi." },
+  "/siap-imtihan":   { title: "Siap Imtihan", desc: t("Bank soal lengkap dengan prompt jawaban, 4 mode latihan gaya ujian Azhar, dan Bedah Talkhisan.") },
+  "/paths":          { title: "Learning Path & Muqaranah", desc: t("Jalur belajar bertahap dan perbandingan qoul ulama 4 madzhab.") },
+  "/prompt-library": { title: "Prompt Library", desc: t("{n} template prompt yang disesuaikan dengan tingkat dan gaya belajarmu.", { n: CATALOG.prompts }) },
+  "/tools":          { title: "Tool Guide", desc: t("Panduan memilih dan memakai AI yang tepat untuk tiap kebutuhan belajar.") },
+  "/s2-maddah":      { title: "Maddah S2", desc: t("Template prompt khusus mahasiswa pascasarjana: risalah, literatur, presentasi.") },
 };
 
 const FreeUpgradeWall = ({ path }) => {
   const key = Object.keys(FREE_WALL_COPY).find(p => path === p || path.startsWith(p + "/") || path.startsWith(p + "?"));
-  const copy = FREE_WALL_COPY[key] || { title: "Fitur Library", desc: "Fitur ini termasuk dalam paket Library." };
+  const copy = FREE_WALL_COPY[key] || { title: t("Fitur Library"), desc: t("Fitur ini termasuk dalam paket Library.") };
   return (
     <div className="page-enter container-x py-10 md:py-16 max-w-2xl">
       <div className="card-glass-strong p-7 md:p-10 text-center" style={{ border: "1px solid rgba(201,168,106,0.3)" }}>
         <div className="w-14 h-14 rounded-2xl mx-auto mb-5 flex items-center justify-center bg-gold-500/12 border border-gold-500/25">
           <Icon name="crown" className="w-6 h-6 text-gold-300"/>
         </div>
-        <div className="text-xs uppercase tracking-[0.2em] text-gold-400 mb-2">Khusus paket Library</div>
+        <div className="text-xs uppercase tracking-[0.2em] text-gold-400 mb-2">{t("Khusus paket Library")}</div>
         <h1 className="font-display text-2xl md:text-3xl font-semibold text-ink mb-3">{copy.title}</h1>
         <p className="text-ink-muted leading-relaxed mb-6">{copy.desc}</p>
         <ul className="text-left text-sm text-ink space-y-2 max-w-sm mx-auto mb-7">
@@ -1692,10 +1701,10 @@ const FreeUpgradeWall = ({ path }) => {
           ))}
         </ul>
         <button onClick={() => navigate("/gabung?plan=library")} className="btn btn-gold px-7 py-3.5 text-base font-semibold">
-          Upgrade ke Library · {LIBRARY_PRICE}
+          {t("Upgrade ke Library")} · {LIBRARY_PRICE}
         </button>
         <div className="mt-4">
-          <button onClick={() => navigate("/dashboard")} className="text-sm text-ink-soft hover:text-ink">Kembali ke Beranda</button>
+          <button onClick={() => navigate("/dashboard")} className="text-sm text-ink-soft hover:text-ink">{t("Kembali ke Beranda")}</button>
         </div>
       </div>
     </div>
@@ -1715,7 +1724,7 @@ const FreeMaddahGate = ({ maddah, backPath, backLabel }) => {
   const promptCount = Object.values(maddah.prompts || {}).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0);
 
   const pick = () => {
-    if (!confirm(`Jadikan "${maddah.name}" maddah gratismu? Pilihan ini tidak bisa diganti.`)) return;
+    if (!confirm(t('Jadikan "{name}" maddah gratismu? Pilihan ini tidak bisa diganti.', { name: maddah.name }))) return;
     saveProfile({ ...profile, freeMaddahId: maddah.id });
   };
 
@@ -1730,26 +1739,26 @@ const FreeMaddahGate = ({ maddah, backPath, backLabel }) => {
         <div className="w-12 h-12 rounded-2xl mx-auto mb-4 flex items-center justify-center bg-gold-500/12 border border-gold-500/25">
           <Icon name="crown" className="w-5 h-5 text-gold-300"/>
         </div>
-        <div className="text-sm text-ink mb-1">{promptCount} template prompt siap pakai di maddah ini</div>
+        <div className="text-sm text-ink mb-1">{t("{n} template prompt siap pakai di maddah ini", { n: promptCount })}</div>
         {!chosenId ? (
           <>
             <p className="text-sm text-ink-muted leading-relaxed mb-5 max-w-md mx-auto">
-              Akun gratis bisa membuka Nahwu dan <span className="text-ink">1 maddah pilihan</span>. Mau pilih maddah ini?
+              {t("Akun gratis bisa membuka Nahwu dan 1 maddah pilihan. Mau pilih maddah ini?")}
             </p>
             <div className="flex gap-2 justify-center flex-wrap">
-              <button onClick={pick} className="btn btn-primary text-sm px-5 py-2.5">Jadikan maddah gratisku</button>
-              <button onClick={() => navigate("/gabung?plan=library")} className="btn btn-gold text-sm px-5 py-2.5">Buka semua · {LIBRARY_PRICE}</button>
+              <button onClick={pick} className="btn btn-primary text-sm px-5 py-2.5">{t("Jadikan maddah gratisku")}</button>
+              <button onClick={() => navigate("/gabung?plan=library")} className="btn btn-gold text-sm px-5 py-2.5">{t("Buka semua")} · {LIBRARY_PRICE}</button>
             </div>
           </>
         ) : (
           <>
             <p className="text-sm text-ink-muted leading-relaxed mb-5 max-w-md mx-auto">
-              Maddah gratismu: <span className="text-ink">{chosen?.name || chosenId}</span>. Upgrade ke Library untuk membuka semua {CATALOG.maddah} maddah.
+              {t("Maddah gratismu:")} <span className="text-ink">{chosen?.name || chosenId}</span>. {t("Upgrade ke Library untuk membuka semua {n} maddah.", { n: CATALOG.maddah })}
             </p>
             <div className="flex gap-2 justify-center flex-wrap">
-              <button onClick={() => navigate("/gabung?plan=library")} className="btn btn-gold text-sm px-5 py-2.5">Upgrade ke Library · {LIBRARY_PRICE}</button>
+              <button onClick={() => navigate("/gabung?plan=library")} className="btn btn-gold text-sm px-5 py-2.5">{t("Upgrade ke Library")} · {LIBRARY_PRICE}</button>
               <button onClick={() => navigate((window.getMaddahById?.(chosenId) ? "/maddah/" : "/mahad-maddah/") + chosenId)} className="btn btn-ghost text-sm px-5 py-2.5">
-                Buka {chosen?.name || "maddah gratisku"}
+                {t("Buka {name}", { name: chosen?.name || t("maddah gratisku") })}
               </button>
             </div>
           </>
@@ -1778,18 +1787,18 @@ const savePendingCheckout = (v) => {
 const checkoutOutpriced = (c, price) => !!c && (c.plan === "imtihan" || c.plan === "token") && price > 0 && Number(c.amount) > price;
 
 const CHECKOUT_ERRORS = {
-  payments_disabled: "Pembayaran online belum dibuka. Hubungi admin lewat WhatsApp untuk bergabung.",
-  ai_price_unset:    "Harga AI Partner belum diumumkan. Hubungi admin untuk akses AI Partner.",
-  already_library:   "Akunmu sudah member Library.",
-  needs_library:     "AI Partner adalah tambahan untuk member Library. Pilih paket Library + AI Partner.",
-  addon_needs_library: "Tambahan token khusus member Library. Pilih paket token (Rp100rb atau Rp199rb) yang sudah termasuk Library.",
-  rate_limited:      "Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.",
-  plan_closed:       "Paket ini sudah tidak dijual. Sekarang AI Talqeeh memakai token — pilih paket token di halaman Paket.",
-  invalid_pack:      "Paket token ini sudah tidak tersedia. Muat ulang halaman lalu pilih lagi.",
-  rombongan_closed:  "Event Paket Rombongan sudah berakhir atau ukuran rombongan ini tidak tersedia.",
-  partner_closed:    "Tautan harga khusus ini sudah berakhir. Muat ulang halaman untuk melihat harga saat ini.",
-  network:           "Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.",
-  error:             "Gagal membuat tagihan. Coba lagi sebentar, atau hubungi admin.",
+  payments_disabled: t("Pembayaran online belum dibuka. Hubungi admin lewat WhatsApp untuk bergabung."),
+  ai_price_unset:    t("Harga AI Partner belum diumumkan. Hubungi admin untuk akses AI Partner."),
+  already_library:   t("Akunmu sudah member Library."),
+  needs_library:     t("AI Partner adalah tambahan untuk member Library. Pilih paket Library + AI Partner."),
+  addon_needs_library: t("Tambahan token khusus member Library. Pilih paket token (Rp100rb atau Rp199rb) yang sudah termasuk Library."),
+  rate_limited:      t("Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi."),
+  plan_closed:       t("Paket ini sudah tidak dijual. Sekarang AI Talqeeh memakai token — pilih paket token di halaman Paket."),
+  invalid_pack:      t("Paket token ini sudah tidak tersedia. Muat ulang halaman lalu pilih lagi."),
+  rombongan_closed:  t("Event Paket Rombongan sudah berakhir atau ukuran rombongan ini tidak tersedia."),
+  partner_closed:    t("Tautan harga khusus ini sudah berakhir. Muat ulang halaman untuk melihat harga saat ini."),
+  network:           t("Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi."),
+  error:             t("Gagal membuat tagihan. Coba lagi sebentar, atau hubungi admin."),
 };
 
 // status: idle | creating | waiting | timeout | paid | expired | error
@@ -1886,42 +1895,42 @@ const CheckoutWaiting = ({ checkout, email, adminWa, betterPrice = null, onBette
   if (checkout.status === "timeout") {
     return (
       <div className="text-center">
-        <h2 className="font-display text-2xl font-semibold text-ink mb-2">Pembayaran belum terdeteksi</h2>
+        <h2 className="font-display text-2xl font-semibold text-ink mb-2">{t("Pembayaran belum terdeteksi")}</h2>
         <p className="text-sm text-ink-muted leading-relaxed mb-5">
-          Kalau belum bayar, buka lagi halaman pembayarannya. Kalau sudah bayar tapi belum aktif, kabari admin — kami cek dan aktifkan manual.
+          {t("Kalau belum bayar, buka lagi halaman pembayarannya. Kalau sudah bayar tapi belum aktif, kabari admin — kami cek dan aktifkan manual.")}
         </p>
         <div className="flex flex-col sm:flex-row gap-2 max-w-md mx-auto">
-          <button onClick={checkout.retry} className="btn btn-ghost flex-1 text-sm">Cek lagi</button>
-          {checkout.checkout?.link && <button onClick={checkout.reopen} className="btn btn-ghost flex-1 text-sm">Lanjutkan pembayaran</button>}
-          <a href={`https://wa.me/${adminWa}?text=${waMessage}`} target="_blank" rel="noopener noreferrer" className="btn btn-gold flex-1 text-sm">Hubungi admin</a>
+          <button onClick={checkout.retry} className="btn btn-ghost flex-1 text-sm">{t("Cek lagi")}</button>
+          {checkout.checkout?.link && <button onClick={checkout.reopen} className="btn btn-ghost flex-1 text-sm">{t("Lanjutkan pembayaran")}</button>}
+          <a href={`https://wa.me/${adminWa}?text=${waMessage}`} target="_blank" rel="noopener noreferrer" className="btn btn-gold flex-1 text-sm">{t("Hubungi admin")}</a>
         </div>
-        <button onClick={checkout.cancel} className="text-xs text-ink-soft hover:text-ink-muted mt-4">Batalkan tagihan ini</button>
+        <button onClick={checkout.cancel} className="text-xs text-ink-soft hover:text-ink-muted mt-4">{t("Batalkan tagihan ini")}</button>
       </div>
     );
   }
   return (
     <div className="text-center">
       <div className="w-12 h-12 border-2 border-emerald-500/30 border-t-emerald-400 rounded-full animate-spin mx-auto mb-5"/>
-      <h2 className="font-display text-2xl font-semibold text-ink mb-2">Menunggu pembayaran…</h2>
+      <h2 className="font-display text-2xl font-semibold text-ink mb-2">{t("Menunggu pembayaran…")}</h2>
       {(plan || amount) && (
         <p className="text-sm text-ink-muted leading-relaxed mb-1">
-          {PLAN_LABELS[plan] || "Paket Talqeeh"}{amount ? <> · <span className="text-ink">{formatRupiah(amount)}</span></> : null}
+          {t(PLAN_LABELS[plan] || "Paket Talqeeh")}{amount ? <> · <span className="text-ink">{formatRupiah(amount)}</span></> : null}
         </p>
       )}
       <p className="text-sm text-ink-muted leading-relaxed mb-5">
-        Selesaikan pembayaran lewat QRIS, virtual account, atau e-wallet. Halaman ini lanjut otomatis begitu pembayaranmu masuk.
+        {t("Selesaikan pembayaran lewat QRIS, virtual account, atau e-wallet. Halaman ini lanjut otomatis begitu pembayaranmu masuk.")}
       </p>
       {betterPrice && (
         <div className="rounded-2xl border border-emerald-400/30 bg-emerald-400/5 p-4 mb-5 text-sm text-ink" data-better-price>
-          <p>Harga khususmu sudah aktif: <b className="text-emerald-300">{formatRupiah(betterPrice)}</b>. Tagihan ini masih memakai harga lama. Kalau belum dibayar, ganti dulu.</p>
-          <button onClick={onBetterPrice} className="btn btn-gold text-sm px-5 py-2.5 mt-3">Bayar {formatRupiah(betterPrice)}</button>
+          <p>{t("Harga khususmu sudah aktif:")} <b className="text-emerald-300">{formatRupiah(betterPrice)}</b>. {t("Tagihan ini masih memakai harga lama. Kalau belum dibayar, ganti dulu.")}</p>
+          <button onClick={onBetterPrice} className="btn btn-gold text-sm px-5 py-2.5 mt-3">{t("Bayar {price}", { price: formatRupiah(betterPrice) })}</button>
         </div>
       )}
       <div className="flex flex-col items-center gap-2 text-xs">
         {checkout.checkout?.link && (
-          <button onClick={checkout.reopen} className={betterPrice ? "text-ink-soft hover:text-ink-muted underline underline-offset-2" : "btn btn-gold text-sm px-5 py-2.5 mb-1"}>{betterPrice ? "Tetap bayar tagihan lama" : "Lanjutkan pembayaran"}</button>
+          <button onClick={checkout.reopen} className={betterPrice ? "text-ink-soft hover:text-ink-muted underline underline-offset-2" : "btn btn-gold text-sm px-5 py-2.5 mb-1"}>{betterPrice ? t("Tetap bayar tagihan lama") : t("Lanjutkan pembayaran")}</button>
         )}
-        <button onClick={checkout.cancel} className="text-ink-soft hover:text-ink-muted">Batal</button>
+        <button onClick={checkout.cancel} className="text-ink-soft hover:text-ink-muted">{t("Batal")}</button>
       </div>
     </div>
   );
@@ -1939,20 +1948,20 @@ const CheckoutWatcher = ({ paused }) => {
     onPaid: async (c) => {
       window.dispatchEvent(new CustomEvent("talqeeh:checkout-paid", { detail: c }));
       if (isTalkhisAddonPlan(c.plan)) {
-        toast.push(`Pembayaran diterima — jatah talkhis bertambah ${c.plan === "talkhis_3" ? 3 : 1} muqarrar!`);
+        toast.push(t("Pembayaran diterima — jatah talkhis bertambah {n} muqarrar!", { n: c.plan === "talkhis_3" ? 3 : 1 }));
         return;
       }
       if (c.plan === "talkhis_bank") {
-        toast.push("Pembayaran diterima — talkhis lengkap & PDF-nya sudah terbuka!");
+        toast.push(t("Pembayaran diterima — talkhis lengkap & PDF-nya sudah terbuka!"));
         return;
       }
       window.dispatchEvent(new Event("talqeeh:ai-status-changed"));
       await refreshMemberSession();
-      toast.push(c.plan === "token" ? "Pembayaran diterima — token AI-mu sudah masuk!"
-        : c.plan === "ai" ? "Pembayaran diterima — AI Partner aktif 30 hari!"
-        : c.plan === "library_ai" ? "Pembayaran diterima — Library & AI Partner aktif!"
-        : c.plan === "imtihan" ? `Pembayaran diterima — Library & ${imtihanAi()} aktif!`
-        : "Pembayaran diterima — Library-mu sudah aktif!");
+      toast.push(c.plan === "token" ? t("Pembayaran diterima — token AI-mu sudah masuk!")
+        : c.plan === "ai" ? t("Pembayaran diterima — AI Partner aktif 30 hari!")
+        : c.plan === "library_ai" ? t("Pembayaran diterima — Library & AI Partner aktif!")
+        : c.plan === "imtihan" ? t("Pembayaran diterima — Library & {ai} aktif!", { ai: imtihanAi() })
+        : t("Pembayaran diterima — Library-mu sudah aktif!"));
     },
   });
   if (paused || onGabung || (checkout.status !== "waiting" && checkout.status !== "timeout")) return null;
@@ -1965,12 +1974,12 @@ const CheckoutWatcher = ({ paused }) => {
           ? <Icon name="alert" className="w-4 h-4 flex-shrink-0" style={{ stroke: "#c9a86a" }}/>
           : <span className="w-4 h-4 flex-shrink-0 border-2 border-emerald-500/30 border-t-emerald-400 rounded-full animate-spin"/>}
         <div className="flex-1 min-w-0 text-sm text-ink leading-snug">
-          {timedOut ? "Pembayaran belum terdeteksi" : "Menunggu pembayaran…"}
-          <span className="block text-[11px] text-ink-muted truncate">{PLAN_LABELS[checkout.checkout?.plan] || "Paket Talqeeh"} · aktif otomatis setelah lunas</span>
+          {timedOut ? t("Pembayaran belum terdeteksi") : t("Menunggu pembayaran…")}
+          <span className="block text-[11px] text-ink-muted truncate">{t(PLAN_LABELS[checkout.checkout?.plan] || "Paket Talqeeh")} · {t("aktif otomatis setelah lunas")}</span>
         </div>
         {isInlinePlan(checkout.checkout?.plan)
-          ? (checkout.checkout?.link && <button onClick={() => { window.location.href = checkout.checkout.link; }} className="text-xs text-emerald-300 hover:text-emerald-200 underline underline-offset-2 flex-shrink-0">Bayar</button>)
-          : <button onClick={() => navigate("/gabung")} className="text-xs text-emerald-300 hover:text-emerald-200 underline underline-offset-2 flex-shrink-0">Lihat</button>}
+          ? (checkout.checkout?.link && <button onClick={() => { window.location.href = checkout.checkout.link; }} className="text-xs text-emerald-300 hover:text-emerald-200 underline underline-offset-2 flex-shrink-0">{t("Bayar")}</button>)
+          : <button onClick={() => navigate("/gabung")} className="text-xs text-emerald-300 hover:text-emerald-200 underline underline-offset-2 flex-shrink-0">{t("Lihat")}</button>}
       </div>
     </div>
   );
@@ -1984,17 +1993,17 @@ const REDIRECT_DELAY_MS = 1600;
 
 const checkoutLines = (c) => {
   const amount = c?.amount || 0;
-  if (c?.plan === "library") return [["Library", "akses selamanya", amount]];
-  if (c?.plan === "ai") return [["AI Study Partner", "30 hari penuh", amount]];
+  if (c?.plan === "library") return [["Library", t("akses selamanya"), amount]];
+  if (c?.plan === "ai") return [["AI Study Partner", t("30 hari penuh"), amount]];
   // Tambahan token (add-on) lebih murah dari paket termurah dan tidak membawa Library.
   if (c?.plan === "token") {
     const smallest = Math.min(...((getAppSettings()?.tokens?.packs || []).map(p => p.price)), Infinity);
-    return [["Token AI", amount < smallest ? "tambahan token · tidak hangus" : "tidak hangus · termasuk Library selamanya", amount]];
+    return [["Token AI", amount < smallest ? t("tambahan token · tidak hangus") : t("tidak hangus · termasuk Library selamanya"), amount]];
   }
   const days = c?.plan === "imtihan" || c?.plan === "rombongan" ? IMTIHAN_AI_DAYS : 30;
-  const t = getAppSettings()?.tokens;
-  if (t && days !== 30) return [["Library", "akses selamanya", LIBRARY_PRICE_IDR], ["Token AI", imtihanAi(), Math.max(0, amount - LIBRARY_PRICE_IDR)]];
-  return [["Library", "akses selamanya", LIBRARY_PRICE_IDR], ["AI Study Partner", `${days} hari penuh`, Math.max(0, amount - LIBRARY_PRICE_IDR)]];
+  const tk = getAppSettings()?.tokens;
+  if (tk && days !== 30) return [["Library", t("akses selamanya"), LIBRARY_PRICE_IDR], ["Token AI", imtihanAi(), Math.max(0, amount - LIBRARY_PRICE_IDR)]];
+  return [["Library", t("akses selamanya"), LIBRARY_PRICE_IDR], ["AI Study Partner", t("{days} hari penuh", { days }), Math.max(0, amount - LIBRARY_PRICE_IDR)]];
 };
 
 const CheckoutPayModal = (props) => {
@@ -2026,11 +2035,11 @@ const CheckoutRedirect = ({ checkout, email, preparing = false }) => {
           <img src="/assets/talqeeh-logo.png" alt="" className="brand-logo w-8 h-8 object-contain"/>
           <div>
             <div className="font-display text-base font-semibold text-ink leading-tight">Talqeeh</div>
-            <div className="text-[11px] text-ink-soft">Checkout aman</div>
+            <div className="text-[11px] text-ink-soft">{t("Checkout aman")}</div>
           </div>
         </div>
-        <div className="text-[11px] uppercase tracking-[0.18em] text-gold-400 mb-1.5">Pesananmu</div>
-        <div className="font-display text-xl font-semibold text-ink mb-4">{PLAN_LABELS[c?.plan] || "Paket Talqeeh"}</div>
+        <div className="text-[11px] uppercase tracking-[0.18em] text-gold-400 mb-1.5">{t("Pesananmu")}</div>
+        <div className="font-display text-xl font-semibold text-ink mb-4">{t(PLAN_LABELS[c?.plan] || "Paket Talqeeh")}</div>
         {lines.length > 0 && <div className="space-y-2.5 text-sm rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
           {lines.map(([name, note, value]) => (
             <div key={name} className="flex items-start justify-between gap-3">
@@ -2039,27 +2048,26 @@ const CheckoutRedirect = ({ checkout, email, preparing = false }) => {
             </div>
           ))}
           <div className="flex items-center justify-between gap-3 pt-3 border-t border-white/10">
-            <span className="text-ink font-semibold">Total</span>
+            <span className="text-ink font-semibold">{t("Total")}</span>
             <span className="font-display text-2xl font-semibold text-emerald-300 tabular-nums">{formatRupiah(c.amount)}</span>
           </div>
         </div>}
-        {email && <div className="text-[11px] text-ink-soft mt-3">Untuk akun <span className="text-ink-muted">{email}</span></div>}
+        {email && <div className="text-[11px] text-ink-soft mt-3">{t("Untuk akun")} <span className="text-ink-muted">{email}</span></div>}
 
         <div className="flex items-center gap-2.5 mt-6 text-sm text-ink">
           <span className="w-4 h-4 flex-shrink-0 border-2 border-emerald-500/30 border-t-emerald-400 rounded-full animate-spin"/>
-          {preparing ? "Menyiapkan tagihanmu…" : "Mengalihkan ke halaman pembayaran aman…"}
+          {preparing ? t("Menyiapkan tagihanmu…") : t("Mengalihkan ke halaman pembayaran aman…")}
         </div>
         <p className="text-[12px] text-ink-soft leading-relaxed mt-2">
-          Bayar lewat QRIS, virtual account, atau e-wallet di halaman Mayar. Setelah lunas, kamu otomatis kembali ke Talqeeh
-          dan aksesnya langsung aktif.
+          {t("Bayar lewat QRIS, virtual account, atau e-wallet di halaman Mayar. Setelah lunas, kamu otomatis kembali ke Talqeeh dan aksesnya langsung aktif.")}
         </p>
 
         <button onClick={go} disabled={leaving || preparing} className={`btn btn-gold w-full py-3 text-sm font-semibold mt-5 ${preparing ? "opacity-60 cursor-wait" : ""}`}>
-          {preparing ? "Menyiapkan…" : leaving ? "Membuka halaman pembayaran…" : "Lanjut ke pembayaran"}
+          {preparing ? t("Menyiapkan…") : leaving ? t("Membuka halaman pembayaran…") : t("Lanjut ke pembayaran")}
         </button>
         <div className="flex items-center justify-between mt-3 text-[11px] text-ink-soft">
-          <span className="inline-flex items-center gap-1.5"><Icon name="shield" className="w-3.5 h-3.5"/> Diproses aman oleh Mayar</span>
-          {!leaving && !preparing && <button onClick={checkout.closePay} className="hover:text-ink">Batal</button>}
+          <span className="inline-flex items-center gap-1.5"><Icon name="shield" className="w-3.5 h-3.5"/> {t("Diproses aman oleh Mayar")}</span>
+          {!leaving && !preparing && <button onClick={checkout.closePay} className="hover:text-ink">{t("Batal")}</button>}
         </div>
       </div>
     </div>,
@@ -2068,7 +2076,7 @@ const CheckoutRedirect = ({ checkout, email, preparing = false }) => {
 };
 
 /* ---------------- AI Subscription Modal (AI Partner per 30 hari) ---------------- */
-const formatAiDate = (iso) => new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+const formatAiDate = (iso) => new Date(iso).toLocaleDateString(dateLocale(), { day: "numeric", month: "long", year: "numeric" });
 
 // Model token: tidak ada lagi langganan 30 hari — pintu "perpanjang AI" membuka pilihan paket token.
 const AiSubscriptionModal = (props) => (useTokens()
@@ -2099,7 +2107,7 @@ const AiSubscriptionModalLegacy = ({ open, onClose, onNeedMembership }) => {
     plans: ["ai"],
     enabled: open && !needsLibrary,
     onPaid: () => {
-      toast.push("Pembayaran diterima — AI Partner aktif 30 hari!");
+      toast.push(t("Pembayaran diterima — AI Partner aktif 30 hari!"));
       window.dispatchEvent(new Event("talqeeh:ai-status-changed"));
       loadStatus();
     },
@@ -2112,12 +2120,12 @@ const AiSubscriptionModalLegacy = ({ open, onClose, onNeedMembership }) => {
   const payButton = (label) => canPay ? (
     <button onClick={() => checkout.start("ai", { amount: aiPrice })} disabled={checkout.status === "creating"}
       className={`btn btn-gold w-full text-base py-3.5 font-semibold ${checkout.status === "creating" ? "opacity-60 cursor-wait" : ""}`}>
-      {checkout.status === "creating" ? "Menyiapkan tagihan…" : label}
+      {checkout.status === "creating" ? t("Menyiapkan tagihan…") : label}
     </button>
   ) : (
     <div className="card-glass p-4 text-sm text-ink-muted text-center">
-      Pembayaran AI Partner belum dibuka.{" "}
-      <a href={`https://wa.me/${adminWa}`} target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline underline-offset-2">Hubungi admin</a>{" "}untuk akses.
+      {t("Pembayaran AI Partner belum dibuka.")}{" "}
+      <a href={`https://wa.me/${adminWa}`} target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline underline-offset-2">{t("Hubungi admin untuk akses.")}</a>
     </div>
   );
 
@@ -2128,9 +2136,9 @@ const AiSubscriptionModalLegacy = ({ open, onClose, onNeedMembership }) => {
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium text-emerald-200"
             style={{background:"rgba(62,207,142,0.12)", border:"1px solid rgba(62,207,142,0.25)"}}>
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 inline-block"/>
-            AI Partner Belajar Muqarrar
+            {t("AI Partner Belajar Muqarrar")}
           </span>
-          <button onClick={onClose} className="w-8 h-8 rounded-lg text-ink-muted hover:bg-white/5 flex items-center justify-center">
+          <button onClick={onClose} aria-label={t("Tutup")} className="w-8 h-8 rounded-lg text-ink-muted hover:bg-white/5 flex items-center justify-center">
             <Icon name="x" className="w-4 h-4"/>
           </button>
         </div>
@@ -2138,11 +2146,10 @@ const AiSubscriptionModalLegacy = ({ open, onClose, onNeedMembership }) => {
         {needsLibrary ? (
           <div className="text-center py-4">
             <p className="text-ink-muted text-sm leading-relaxed mb-6">
-              AI Partner Belajar adalah tambahan untuk member Library. Ambil paket <span className="text-ink">Library + AI Partner</span> —
-              sekali bayar, Library aktif selamanya dan AI Partner aktif 30 hari.
+              {t("AI Partner Belajar adalah tambahan untuk member Library. Ambil paket Library + AI Partner — sekali bayar, Library aktif selamanya dan AI Partner aktif 30 hari.")}
             </p>
             <button onClick={() => { onClose(); onNeedMembership && onNeedMembership(); }} className="btn btn-primary w-full text-sm">
-              Pilih paket Library + AI
+              {t("Pilih paket Library + AI")}
             </button>
           </div>
         ) : waiting ? (
@@ -2157,29 +2164,29 @@ const AiSubscriptionModalLegacy = ({ open, onClose, onNeedMembership }) => {
             <div className="w-16 h-16 rounded-full text-emerald-200 flex items-center justify-center mx-auto mb-5" style={{background:"rgba(62,207,142,0.18)",border:"1px solid rgba(62,207,142,0.30)"}}>
               <Icon name="check" className="w-8 h-8" strokeWidth={2.4}/>
             </div>
-            <h2 className="font-display text-2xl font-semibold text-ink mb-2">AI Partner aktif</h2>
+            <h2 className="font-display text-2xl font-semibold text-ink mb-2">{t("AI Partner aktif")}</h2>
             {unlimited ? (
-              <p className="text-ink-muted text-sm leading-relaxed mb-6">Akses AI Partner Belajar-mu sedang aktif. Selamat belajar!</p>
+              <p className="text-ink-muted text-sm leading-relaxed mb-6">{t("Akses AI Partner Belajar-mu sedang aktif. Selamat belajar!")}</p>
             ) : (
               <>
                 <p className="text-ink-muted text-sm leading-relaxed mb-1">
-                  Aktif sampai <span className="text-ink font-medium">{formatAiDate(status.expiresAt)}</span>
-                  {daysLeft != null && <> · {daysLeft <= 0 ? "berakhir hari ini" : `${daysLeft} hari lagi`}</>}
+                  {t("Aktif sampai")} <span className="text-ink font-medium">{formatAiDate(status.expiresAt)}</span>
+                  {daysLeft != null && <> · {daysLeft <= 0 ? t("berakhir hari ini") : t("{n} hari lagi", { n: daysLeft })}</>}
                 </p>
-                <p className="text-[11px] text-ink-soft mb-6">Perpanjangan menambah 30 hari dari tanggal itu — sisa harimu tidak hangus.</p>
-                {payButton(`Perpanjang 30 hari · ${formatRupiah(aiPrice)}`)}
+                <p className="text-[11px] text-ink-soft mb-6">{t("Perpanjangan menambah 30 hari dari tanggal itu — sisa harimu tidak hangus.")}</p>
+                {payButton(t("Perpanjang 30 hari · {price}", { price: formatRupiah(aiPrice) }))}
                 <ErrorBox message={checkout.status === "error" ? checkout.error : null}/>
               </>
             )}
-            <button onClick={onClose} className="btn btn-ghost w-full text-sm mt-3">Tutup</button>
+            <button onClick={onClose} className="btn btn-ghost w-full text-sm mt-3">{t("Tutup")}</button>
           </div>
         ) : (
           <>
             <div className="mb-5">
               <div className="font-display font-bold text-ink leading-none mb-1" style={{fontSize:"clamp(1.6rem,6vw,2.2rem)"}}>
-                {aiPrice ? formatRupiah(aiPrice) : "Segera diumumkan"}
+                {aiPrice ? formatRupiah(aiPrice) : t("Segera diumumkan")}
               </div>
-              <div className="text-[11px] uppercase tracking-widest text-ink-muted">Per 30 hari · tanpa perpanjangan otomatis</div>
+              <div className="text-[11px] uppercase tracking-widest text-ink-muted">{t("Per 30 hari · tanpa perpanjangan otomatis")}</div>
             </div>
             <ul className="space-y-2 mb-6">
               {AI_PARTNER_FEATURES.map(f => (
@@ -2188,10 +2195,10 @@ const AiSubscriptionModalLegacy = ({ open, onClose, onNeedMembership }) => {
                 </li>
               ))}
             </ul>
-            {payButton(aiPrice ? `Bayar ${formatRupiah(aiPrice)}` : "Segera dibuka")}
+            {payButton(aiPrice ? t("Bayar {price}", { price: formatRupiah(aiPrice) }) : t("Segera dibuka"))}
             <ErrorBox message={checkout.status === "error" ? checkout.error : null}/>
             <p className="text-center text-[11px] text-ink-soft mt-3">
-              Bayar lewat Mayar: QRIS, virtual account, atau e-wallet. Aktif otomatis setelah pembayaran masuk.
+              {t("Bayar lewat Mayar: QRIS, virtual account, atau e-wallet. Aktif otomatis setelah pembayaran masuk.")}
             </p>
           </>
         )}
@@ -2247,23 +2254,23 @@ const MobileTabBar = () => {
   const isMahadUser = (typeof isMahadLevel !== "undefined") && isMahadLevel(profile?.level);
 
   const tabs = isS2 ? [
-    { to: "/dashboard",       label: "Beranda",  icon: "home" },
+    { to: "/dashboard",       label: t("Beranda"),  icon: "home" },
     { to: "/s2-maddah",       label: "Maddah",   icon: "layers" },
     { to: "/siap-imtihan",    label: "Imtihan",  icon: "target" },
     { to: "/kurasah",         label: "Kurasah",  icon: "bookOpen" },
-    { to: "/framework",       label: "Metode",   icon: "brain" },
+    { to: "/framework",       label: t("Metode"),   icon: "brain" },
   ] : isMahadUser ? [
-    { to: "/dashboard",    label: "Beranda",  icon: "home"     },
+    { to: "/dashboard",    label: t("Beranda"),  icon: "home"     },
     { to: "/mahad-maddah", label: "Maddah",   icon: "layers"   },
-    { to: "/siap-imtihan", label: "Ujian",    icon: "target"   },
+    { to: "/siap-imtihan", label: t("Ujian"),    icon: "target"   },
     { to: "/kurasah",      label: "Kurasah",  icon: "bookOpen" },
-    { to: "/framework",    label: "Metode",   icon: "brain"    },
+    { to: "/framework",    label: t("Metode"),   icon: "brain"    },
   ] : [
-    { to: "/dashboard",       label: "Beranda",   icon: "home" },
+    { to: "/dashboard",       label: t("Beranda"),   icon: "home" },
     { to: "/maddah",          label: "Maddah",    icon: "layers" },
     { to: "/paths/muqaranah", label: "Muqaranah", icon: "scale" },
     { to: "/kurasah",         label: "Kurasah",   icon: "bookOpen" },
-    { to: "/framework",       label: "Metode",    icon: "brain" },
+    { to: "/framework",       label: t("Metode"),    icon: "brain" },
   ];
 
   const isActive = (to) => {
@@ -2323,15 +2330,15 @@ const SupportButton = () => {
 
   const handleClick = () => {
     const num = wa.replace(/\D/g, "");
-    const msg = encodeURIComponent("Assalamu'alaikum, saya butuh bantuan dengan Talqeeh.");
+    const msg = encodeURIComponent(t("Assalamu'alaikum, saya butuh bantuan dengan Talqeeh."));
     window.open(`https://wa.me/${num}?text=${msg}`, "_blank");
   };
 
   return (
     <button
       onClick={handleClick}
-      aria-label="Hubungi Admin"
-      title="Butuh bantuan? Hubungi admin"
+      aria-label={t("Hubungi Admin")}
+      title={t("Butuh bantuan? Hubungi admin")}
       style={{
         position:"fixed",
         bottom: "calc(var(--tabbar-height, 0px) + 20px)",

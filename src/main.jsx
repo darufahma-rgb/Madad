@@ -4,6 +4,14 @@ import './index.css';
 import './theme-light.css';
 
 // Foundation (urutan ini penting — jangan diubah)
+// Terjemahan dulu: t() dipakai saat komponen dirender, kamus harus sudah terdaftar.
+import './i18n.js';
+import './i18n/landing.js';
+import './i18n/layout.js';
+import './i18n/onboarding.js';
+import './i18n/gabung.js';
+import './i18n/shared.js';
+import './components/lang-switch.jsx';
 import './icons.jsx';
 import './ui.jsx';
 import './theme.jsx';

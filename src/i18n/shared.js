@@ -1,0 +1,51 @@
+// Kunci yang muncul di beberapa kamus dengan terjemahan berbeda. Dimuat paling akhir, jadi nilai di sini yang dipakai
+// di semua halaman (supaya tombol dan istilah yang sama terbaca sama). Dibuat dari kamus yang lebih dulu dimuat.
+import { addDict } from '../i18n.js';
+
+addDict('ms', {
+  "Ambil promo": "Rebut promosi",
+  "Dari yang awalnya ngerasa gak yakin buat ujian jadi akhirnya yakin dan semangat belajar bisa naik berkat adanya Talqeeh.": "Daripada asalnya rasa tak yakin nak hadapi peperiksaan, akhirnya jadi yakin dan semangat belajar meningkat berkat Talqeeh.",
+  "Gagal memproses. Cek koneksi lalu coba lagi.": "Gagal diproses. Semak sambungan anda dan cuba lagi.",
+  "Keanggotaan ini dinonaktifkan. Hubungi admin.": "Keahlian ini telah dinyahaktifkan. Hubungi admin.",
+  "Keanggotaan ini sudah berakhir. Hubungi admin untuk perpanjangan.": "Keahlian ini sudah tamat. Hubungi admin untuk pembaharuan.",
+  "Live Caption: dengar kuliah duktur, langsung muncul transkrip Arab + terjemah Indonesia — paham fushah & 'ammiyah Mesir": "Live Caption: dengar kuliah duktur, transkrip Arab + terjemahan terus muncul — faham fusha & 'ammiyah Mesir",
+  "Masisir sudah merasakan manfaatnya": "Pelajar sudah merasai manfaatnya",
+  "Muqaranah qoul ulama 4 madzhab": "Muqaranah pendapat ulama 4 mazhab",
+  "Pembayaran diterima — AI Partner aktif 30 hari!": "Pembayaran diterima — AI Partner aktif 30 hari!",
+  "Ringkasan gaya kitab, peta konsep taqsimat, flashcard, dan kuis dari materimu sendiri": "Ringkasan gaya kitab, peta konsep taqsimat, flashcard dan kuiz daripada bahan anda sendiri",
+  "Semua fitur AI memakai token sesuai pemakaiannya. Token tidak hangus, dan bisa dibeli lagi kapan saja.": "Semua ciri AI menggunakan token mengikut penggunaan. Token tidak luput dan boleh dibeli lagi bila-bila masa.",
+  "Setiap prompt yang disediakan Talqeeh langsung menjelaskan materi yang kita perlukan, dengan penjelasan yang mudah.": "Setiap prompt yang disediakan Talqeeh terus menerangkan bahan yang kami perlukan, dengan penjelasan yang mudah.",
+  "Tanya AI langsung di Talqeeh — tanpa salin-tempel ke ChatGPT, dijawab sesuai muqarrar & jurusanmu": "Tanya AI terus dalam Talqeeh — tanpa salin-tampal ke ChatGPT, dijawab mengikut muqarrar & jurusan anda",
+  "Terlalu banyak percobaan. Coba lagi 15 menit lagi.": "Terlalu banyak cubaan. Cuba lagi dalam 15 minit.",
+  "Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.": "Terlalu banyak cubaan. Tunggu beberapa minit dan cuba lagi.",
+  "Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.": "Tidak dapat menyambung ke pelayan. Semak sambungan dan cuba lagi.",
+  "Unggah diktat, PDF scan, slide, foto, atau rekaman kuliah duktur": "Muat naik nota, PDF imbasan, slaid, foto atau rakaman kuliah duktur",
+  "sekali bayar": "bayar sekali",
+});
+
+addDict('en', {
+  "Ambil Paket Imtihan · {price}": "Get the Paket Imtihan · {price}",
+  "Ambil promo": "Get the deal",
+  "Gagal memproses. Cek koneksi lalu coba lagi.": "Something went wrong. Check your connection and try again.",
+  "Harga": "Pricing",
+  "Latihan tahriri dinilai AI + simulasi ujian syafawi dengan suara": "AI-graded tahriri practice + voice syafawi exam simulation",
+  "Library + AI Partner 30 hari": "Library + AI Partner 30 days",
+  "Library selamanya + {ai}": "Library forever + {ai}",
+  "Live Caption: dengar kuliah duktur, langsung muncul transkrip Arab + terjemah Indonesia — paham fushah & 'ammiyah Mesir": "Live Caption: listen to the duktur's lecture and get an Arabic transcript + translation instantly — understands fusha & Egyptian 'ammiyah",
+  "Masisir sudah merasakan manfaatnya": "Students already feel the benefit",
+  "Muqaranah qoul ulama 4 madzhab": "Muqaranah of scholars' views across the 4 madhhabs",
+  "PIN sudah kedaluwarsa (berlaku 14 hari). Minta PIN baru ke admin.": "This PIN has expired (valid for 14 days). Ask the admin for a new PIN.",
+  "Pilih paket": "Pick a plan",
+  "Sangat terbantu dengan urutan maddah, contoh prompt dan rekomendasi AI yang digunakan. Untuk latihan melalui Claude sangat bermanfaat dan nyaman.": "The maddah order, sample prompts and AI recommendations helped a lot. Practising with Claude is really useful and comfortable.",
+  "Selesai": "Done",
+  "Semua fitur AI memakai token sesuai pemakaiannya. Token tidak hangus, dan bisa dibeli lagi kapan saja.": "All AI features use tokens based on usage. Tokens don't expire and you can buy more anytime.",
+  "Setiap prompt yang disediakan Talqeeh langsung menjelaskan materi yang kita perlukan, dengan penjelasan yang mudah.": "Every prompt Talqeeh provides explains exactly the material we need, in a simple way.",
+  "Tanya AI langsung di Talqeeh — tanpa salin-tempel ke ChatGPT, dijawab sesuai muqarrar & jurusanmu": "Ask AI right inside Talqeeh — no copy-pasting into ChatGPT, answers fit your muqarrar & major",
+  "Terjemah & i'rab kalimat Arab, harakat otomatis, mufradat lengkap dengan wazan": "Arabic sentence translation & i'rab, automatic harakat, full mufradat with wazan",
+  "Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.": "Can't reach the server. Check your connection and try again.",
+  "Tutor yang mengajar dari materimu dan memperkuat bagian yang masih sering salah": "A tutor that teaches from your material and drills the parts you still get wrong",
+  "Ujian": "Exam",
+  "Unggah diktat, PDF scan, slide, foto, atau rekaman kuliah duktur": "Upload notes, scanned PDFs, slides, photos, or the duktur's lecture recordings",
+  "selamanya": "forever",
+  "{n} member sudah merasakan manfaatnya": "{n} members already feel the benefit",
+});

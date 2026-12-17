@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { HeirSprite } from '../components/heir-sprites.jsx';
+import { t } from '../i18n.js';
 
 /* Demo kecil yang bergerak di kartu fitur landing page.
    Hanya berjalan saat terlihat di layar; dengan reduced motion langsung tampil di keadaan akhir. */
@@ -52,36 +53,36 @@ const KuliahDemo = () => {
   return (
     <Box innerRef={ref}>
       <div className="flex items-center justify-between text-[10.5px] mb-1.5">
-        <span className="text-emerald-300">{step === 0 ? '● Mendengarkan kuliah…' : '● Ushul Fiqh · Qiyas'}</span>
+        <span className="text-emerald-300">{step === 0 ? '● ' + t('Mendengarkan kuliah…') : '● Ushul Fiqh · Qiyas'}</span>
         <span className="text-ink-soft tabular-nums">09:42</span>
       </div>
       <p dir="rtl" lang="ar" className="text-right text-ink leading-relaxed" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 14 }}>القياس إلحاق فرع بأصل في حكم لعلة جامعة</p>
       <div className="min-h-[38px] mt-1">
-        {step >= 1 && <p key="id" className="lp-pop text-[11.5px] leading-snug text-emerald-100/90">Qiyas: menyamakan cabang dengan pokok dalam hukum karena 'illat yang sama.</p>}
+        {step >= 1 && <p key="id" className="lp-pop text-[11.5px] leading-snug text-emerald-100/90">{t("Qiyas: menyamakan cabang dengan pokok dalam hukum karena 'illat yang sama.")}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-1.5 min-h-[22px]">
-        {step >= 2 && <span className="lp-pop rounded-md px-1.5 py-0.5 text-[10.5px] text-ink-muted" style={{ background: 'rgba(var(--fg, 255,255,255),0.06)' }}><span dir="rtl" lang="ar" className="text-ink" style={{ fontFamily: '"Noto Naskh Arabic", serif' }}>العلة</span> sebab hukum</span>}
-        {step >= 3 && <span className="lp-pop rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold" style={{ background: 'rgba(201,168,106,0.2)', color: '#f3dfb0' }}>✓ Masuk talkhis</span>}
+        {step >= 2 && <span className="lp-pop rounded-md px-1.5 py-0.5 text-[10.5px] text-ink-muted" style={{ background: 'rgba(var(--fg, 255,255,255),0.06)' }}><span dir="rtl" lang="ar" className="text-ink" style={{ fontFamily: '"Noto Naskh Arabic", serif' }}>العلة</span> {t('sebab hukum')}</span>}
+        {step >= 3 && <span className="lp-pop rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold" style={{ background: 'rgba(201,168,106,0.2)', color: '#f3dfb0' }}>✓ {t('Masuk talkhis')}</span>}
       </div>
     </Box>
   );
 };
-const TUGAS = ['Flashcard 15 kartu', 'Kuis 5 soal', "Muraja'ah materi pekan lalu"];
+const TUGAS = [t('Flashcard 15 kartu'), t('Kuis 5 soal'), t("Muraja'ah materi pekan lalu")];
 const TugasDemo = () => {
   const [ref, step] = useLoop(TUGAS.length + 1, [800, 800, 800, 2200]);
   return (
     <Box innerRef={ref}>
-      <div className="text-[10.5px] text-ink-soft mb-1.5">Hari ini · sekitar 15 menit</div>
+      <div className="text-[10.5px] text-ink-soft mb-1.5">{t('Hari ini · sekitar 15 menit')}</div>
       <div className="space-y-1.5">
-        {TUGAS.map((t, i) => {
+        {TUGAS.map((tugas, i) => {
           const done = i < step;
           return (
-            <div key={t} className="flex items-center gap-2 text-[12px]">
+            <div key={tugas} className="flex items-center gap-2 text-[12px]">
               <span className="w-4 h-4 rounded flex items-center justify-center text-[10px] font-bold lp-fade"
                 style={{ background: done ? 'rgba(62,207,142,0.9)' : 'transparent', border: done ? 'none' : '1px solid rgba(var(--fg, 255,255,255),0.25)', color: '#0b0f0d' }}>
                 {done ? '✓' : ''}
               </span>
-              <span className={'lp-fade ' + (done ? 'text-ink-soft line-through' : 'text-ink')}>{t}</span>
+              <span className={'lp-fade ' + (done ? 'text-ink-soft line-through' : 'text-ink')}>{tugas}</span>
             </div>
           );
         })}
@@ -98,7 +99,7 @@ const NilaiDemo = () => {
   return (
     <Box innerRef={ref}>
       <div className="flex items-center justify-between text-[11.5px]">
-        <span className="text-ink-muted">{step === 0 ? 'Duktur AI sedang menilai…' : 'Nilai jawaban tahririmu'}</span>
+        <span className="text-ink-muted">{step === 0 ? t('Duktur AI sedang menilai…') : t('Nilai jawaban tahririmu')}</span>
         <span className="font-semibold text-gold-200 tabular-nums lp-fade" style={{ opacity: step >= 1 ? 1 : 0 }}>86/100</span>
       </div>
       <div className="mt-2 h-2 rounded-full overflow-hidden" style={{ background: 'rgba(var(--fg, 255,255,255),0.07)' }}>
@@ -109,7 +110,7 @@ const NilaiDemo = () => {
           <span className="lp-pop rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: 'rgba(201,168,106,0.2)', color: '#f3dfb0' }}>
             <span dir="rtl" lang="ar" style={{ fontFamily: '"Noto Naskh Arabic", serif' }}>جيد جدًا</span>
           </span>
-          <span className="lp-pop text-[11px] text-emerald-200" style={{ animationDelay: '.15s' }}>+ 2 koreksi bahasa Arab</span>
+          <span className="lp-pop text-[11px] text-emerald-200" style={{ animationDelay: '.15s' }}>{t('+ 2 koreksi bahasa Arab')}</span>
         </>}
       </div>
     </Box>
@@ -125,30 +126,30 @@ export const LibraryDemo = () => {
   return (
     <Box innerRef={ref} className="mb-5">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="rounded-md px-2 py-0.5 text-[11px] font-semibold text-gold-200" style={{ background: 'rgba(201,168,106,0.16)' }}>Ushul Fiqh · Tk 2</span>
-        {TUJUAN.map(t => (
-          <span key={t} className="rounded-md px-2 py-0.5 text-[11px] lp-fade"
-            style={t === 'Hafal' && step >= 1 ? { background: 'rgba(201,168,106,0.9)', color: '#141414' } : { background: 'rgba(var(--fg, 255,255,255),0.05)', color: 'rgba(var(--fg, 255,255,255),0.6)' }}>{t}</span>
+        <span className="rounded-md px-2 py-0.5 text-[11px] font-semibold text-gold-200" style={{ background: 'rgba(201,168,106,0.16)' }}>{t('Ushul Fiqh · Tk 2')}</span>
+        {TUJUAN.map(tj => (
+          <span key={tj} className="rounded-md px-2 py-0.5 text-[11px] lp-fade"
+            style={tj === 'Hafal' && step >= 1 ? { background: 'rgba(201,168,106,0.9)', color: '#141414' } : { background: 'rgba(var(--fg, 255,255,255),0.05)', color: 'rgba(var(--fg, 255,255,255),0.6)' }}>{t(tj)}</span>
         ))}
       </div>
       <div className="mt-2.5 rounded-lg px-3 py-2 text-[11.5px] leading-relaxed min-h-[54px]" style={{ background: 'rgba(0,0,0,0.25)' }}>
         {step >= 1
-          ? <span key={'p' + (step >= 1)} className="lp-pop block text-ink-muted">Kamu adalah duktur Ushul Fiqh Al-Azhar. Bantu aku menghafal bab Qiyas: rukun, syarat, dan contohnya, lalu uji aku…</span>
-          : <span className="text-ink-soft">Pilih tujuan belajar…</span>}
+          ? <span key={'p' + (step >= 1)} className="lp-pop block text-ink-muted">{t('Kamu adalah duktur Ushul Fiqh Al-Azhar. Bantu aku menghafal bab Qiyas: rukun, syarat, dan contohnya, lalu uji aku…')}</span>
+          : <span className="text-ink-soft">{t('Pilih tujuan belajar…')}</span>}
       </div>
       <div className="mt-2.5 flex items-center gap-2 min-h-[28px]">
         <span className="rounded-md px-2.5 py-1 text-[11px] font-semibold lp-fade whitespace-nowrap flex-shrink-0"
           style={step >= 2 ? { background: '#3ecf8e', color: '#0b0f0d' } : { background: 'rgba(var(--fg, 255,255,255),0.08)', color: 'rgba(var(--fg, 255,255,255),0.7)' }}>
-          {step >= 2 ? '✓ Disalin' : 'Salin prompt'}
+          {step >= 2 ? '✓ ' + t('Disalin') : t('Salin prompt')}
         </span>
-        {step >= 3 && <span className="lp-pop text-[11.5px] text-ink-muted">→ ditempel ke Claude, jawabannya mengikuti muqarrar</span>}
+        {step >= 3 && <span className="lp-pop text-[11.5px] text-ink-muted">→ {t('ditempel ke Claude, jawabannya mengikuti muqarrar')}</span>}
       </div>
     </Box>
   );
 };
 
 /* ── AI Partner: unggah, lalu bahan belajarnya jadi ──────── */
-const HASIL = ['Ringkasan', 'Flashcard', 'Kuis', 'Soal tahriri', "I'rab", 'Tutor'];
+const HASIL = [t('Ringkasan'), t('Flashcard'), t('Kuis'), t('Soal tahriri'), "I'rab", t('Tutor')];
 export const PartnerDemo = () => {
   const [ref, step] = useLoop(5, [900, 1100, 800, 800, 2600]);
   const muncul = step < 2 ? 0 : step === 2 ? 2 : step === 3 ? 4 : HASIL.length;
@@ -159,7 +160,7 @@ export const PartnerDemo = () => {
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between text-[11.5px] gap-2">
             <span className="text-ink truncate">diktat-ushul-fiqh.pdf</span>
-            <span className="text-ink-soft flex-shrink-0">{step === 0 ? 'Mengunggah…' : step === 1 ? 'Membaca teks Arab…' : 'Selesai ✓'}</span>
+            <span className="text-ink-soft flex-shrink-0">{step === 0 ? t('Mengunggah…') : step === 1 ? t('Membaca teks Arab…') : t('Selesai') + ' ✓'}</span>
           </div>
           <div className="mt-1.5 h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(var(--fg, 255,255,255),0.07)' }}>
             <div className="h-full rounded-full lp-bar" style={{ background: '#3ecf8e', transform: `scaleX(${step === 0 ? 0.35 : 1})` }}/>
@@ -201,7 +202,7 @@ export const ArudhVisual = () => {
     <Panel innerRef={ref}>
       <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-[#b9c7bd]">
         <span>Imru'ul Qais · Mu'allaqah</span>
-        <span className="inline-flex items-center gap-1.5"><span className={'w-1.5 h-1.5 rounded-full ' + (step > 0 && step <= BEATS ? 'bg-emerald-400 animate-pulse' : 'bg-white/30')}/>{step === 0 ? 'Siap' : step <= BEATS ? 'Membaca irama' : 'Selesai'}</span>
+        <span className="inline-flex items-center gap-1.5"><span className={'w-1.5 h-1.5 rounded-full ' + (step > 0 && step <= BEATS ? 'bg-emerald-400 animate-pulse' : 'bg-white/30')}/>{step === 0 ? t('Siap') : step <= BEATS ? t('Membaca irama') : t('Selesai')}</span>
       </div>
       <p dir="rtl" lang="ar" className="text-center text-[19px] sm:text-[22px] lg:text-[26px] text-[#f3ebda] leading-snug mt-1.5" style={AR}>قِفا نَبكِ مِن ذِكرى حَبيبٍ وَمَنزِلِ</p>
       <div dir="rtl" className="mt-3 flex justify-center gap-2.5 sm:gap-4">
@@ -283,7 +284,7 @@ export const MantiqVisual = () => {
             <div className="text-[10px] leading-none mb-0.5 text-gold-300 font-sans" dir="ltr" style={{ textAlign: 'right' }}>Natijah</div>
             <div className="text-[17px] sm:text-[20px] lg:text-[25px] leading-[1.7] font-bold text-gold-200">فكلُّ <W c="#f6dfa4">إنسانٍ</W> <W c={C_JISM}>جسمٌ</W></div>
           </div>
-          <div dir="ltr" className="h-5 mt-1 text-right font-sans">{step >= 3 && <span className="lp-pop inline-block rounded-full px-2 py-0.5 text-[10.5px] text-emerald-200" style={{ background: 'rgba(62,207,142,0.14)' }}>Syakl pertama · muntij ✓</span>}</div>
+          <div dir="ltr" className="h-5 mt-1 text-right font-sans">{step >= 3 && <span className="lp-pop inline-block rounded-full px-2 py-0.5 text-[10.5px] text-emerald-200" style={{ background: 'rgba(62,207,142,0.14)' }}>{t('Syakl pertama · muntij')} ✓</span>}</div>
         </div>
       </div>
     </Panel>

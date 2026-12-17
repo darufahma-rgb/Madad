@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { claimPopup } from '../popup-gate.js';
 import { WhyAiPartner } from '../components/feature-guide.jsx';
 import { valueStack, GUARANTEE } from '../offer-value.js';
+import { t } from '../i18n.js';
 /* Talqeeh — halaman Gabung: pilih Gratis / Library / Library + AI, bayar di Mayar, atau tukar PIN member lama */
 
 const JOIN_PLAN_KEY = 'talqeeh_join_plan';
@@ -16,7 +17,7 @@ const SKY = '#60a5fa';
    Admin → Settings), yang harganya juga ditegakkan server saat tagihan dibuat; hilang sendiri saat waktunya habis. */
 const DeadlineBar = ({ promo, total, hideCta, onTake }) => {
   const [now, setNow] = useState(Date.now());
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  useEffect(() => { const iv = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(iv); }, []);
   const left = Date.parse(promo.endsAt) - now;
   if (!(left > 0)) return null;
   const days = Math.floor(left / 86400e3);
@@ -25,16 +26,16 @@ const DeadlineBar = ({ promo, total, hideCta, onTake }) => {
       <div className="container-x py-2 flex items-center gap-3">
         <div className="flex-1 min-w-0 leading-tight">
           <div className="text-[11px] text-ink-muted truncate">
-            {promo.personal ? 'Harga khusus akunmu' : promo.name} · <span className="line-through">{formatRupiah(promo.normal)}</span> <b className="text-gold-200">{formatRupiah(total)}</b>
+            {promo.personal ? t('Harga khusus akunmu') : promo.name} · <span className="line-through">{formatRupiah(promo.normal)}</span> <b className="text-gold-200">{formatRupiah(total)}</b>
           </div>
           <div className="text-sm text-ink">
-            Berakhir dalam{' '}
+            {t('Berakhir dalam')}{' '}
             {days >= 3
-              ? <b className="text-gold-200">{days} hari</b>
+              ? <b className="text-gold-200">{t('{n} hari', { n: days })}</b>
               : <OfferClock endsAt={promo.endsAt} className="font-semibold text-gold-200"/>}
           </div>
         </div>
-        {!hideCta && <button onClick={onTake} className="btn btn-gold text-xs px-3.5 py-2 flex-shrink-0 whitespace-nowrap">Ambil harga ini</button>}
+        {!hideCta && <button onClick={onTake} className="btn btn-gold text-xs px-3.5 py-2 flex-shrink-0 whitespace-nowrap">{t('Ambil harga ini')}</button>}
       </div>
     </div>
   );
@@ -49,10 +50,10 @@ const PersonalRecap = ({ profile }) => {
   if (!level && !faculty) return null;
   return (
     <div className="card-glass max-w-xl mx-auto mt-5 p-4 text-left" style={{ border: '1px solid rgba(201,168,106,0.25)' }}>
-      <div className="text-[11px] uppercase tracking-[0.16em] mb-1.5" style={{ color: GOLD }}>Disiapkan untukmu</div>
+      <div className="text-[11px] uppercase tracking-[0.16em] mb-1.5" style={{ color: GOLD }}>{t('Disiapkan untukmu')}</div>
       <p className="text-sm text-ink leading-relaxed">
         {[level, faculty].filter(Boolean).join(' · ')}
-        {maddahs > 0 && <>: <b>{maddahs} maddah</b> sesuai tingkat dan jurusanmu, lengkap dengan prompt siap pakai.</>}
+        {maddahs > 0 && <>: <b>{t('{n} maddah', { n: maddahs })}</b> {t('sesuai tingkat dan jurusanmu, lengkap dengan prompt siap pakai.')}</>}
       </p>
     </div>
   );
@@ -60,34 +61,36 @@ const PersonalRecap = ({ profile }) => {
 
 // Isi tiap paket: [teks, termasuk?]. Yang tidak termasuk ditampilkan redup + ikon silang.
 // Model token: akun gratis mendapat token gratis sekali, bukan jatah cicip per fitur.
-const freeItems = (t) => (t && t.free > 0 ? [
-  ['Maddah Nahwu + 1 maddah pilihanmu', true],
-  ['2 soal bank soal imtihan', true],
-  [`${formatTokens(t.free)} token AI gratis untuk mencoba ringkasan dan tanya tutor dari materimu`, true],
-  ['Kurasah, Statistik & Profil Belajar', true],
-  [`${CATALOG.maddah - 2} maddah lainnya`, false],
-  ['Siap Imtihan & Muqaranah 4 madzhab', false],
-] : FREE_ITEMS);
-const FREE_ITEMS = [
-  ['Maddah Nahwu + 1 maddah pilihanmu', true],
-  ['2 soal bank soal imtihan', true],
-  ["Coba AI Partner: 1 materi pendek + 2× i'rab + 3× tanya tutor", true],
-  ['Kurasah, Statistik & Profil Belajar', true],
-  [`${CATALOG.maddah - 2} maddah lainnya`, false],
-  ['Siap Imtihan & Muqaranah 4 madzhab', false],
+// Fungsi (bukan konstanta) supaya t() dijalankan saat render, setelah kamus terdaftar.
+const freeItems = (tk) => (tk && tk.free > 0 ? [
+  [t('Maddah Nahwu + 1 maddah pilihanmu'), true],
+  [t('2 soal bank soal imtihan'), true],
+  [t('{n} token AI gratis untuk mencoba ringkasan dan tanya tutor dari materimu', { n: formatTokens(tk.free) }), true],
+  [t('Kurasah, Statistik & Profil Belajar'), true],
+  [t('{n} maddah lainnya', { n: CATALOG.maddah - 2 }), false],
+  [t('Siap Imtihan & Muqaranah 4 madzhab'), false],
+] : FREE_ITEMS());
+const FREE_ITEMS = () => [
+  [t('Maddah Nahwu + 1 maddah pilihanmu'), true],
+  [t('2 soal bank soal imtihan'), true],
+  [t("Coba AI Partner: 1 materi pendek + 2× i'rab + 3× tanya tutor"), true],
+  [t('Kurasah, Statistik & Profil Belajar'), true],
+  [t('{n} maddah lainnya', { n: CATALOG.maddah - 2 }), false],
+  [t('Siap Imtihan & Muqaranah 4 madzhab'), false],
 ];
-const LIBRARY_ITEMS = [
-  [`Semua ${CATALOG.maddah} maddah S1 + Ma'had`, true],
-  [`${CATALOG.prompts} template prompt siap pakai`, true],
-  ['Bank soal imtihan tahriri + prompt jawaban', true],
-  ['Siap Imtihan: persiapan tahriri & syafawi', true],
-  ['Muqaranah qoul ulama 4 madzhab', true],
-  ["Coba AI Partner lebih banyak: 10× i'rab + 15× tanya tutor", true],
-  ['Semua update fitur ke depan ikut terbuka', true],
+const LIBRARY_ITEMS = () => [
+  [t("Semua {n} maddah S1 + Ma'had", { n: CATALOG.maddah }), true],
+  [t('{n} template prompt siap pakai', { n: CATALOG.prompts }), true],
+  [t('Bank soal imtihan tahriri + prompt jawaban'), true],
+  [t('Siap Imtihan: persiapan tahriri & syafawi'), true],
+  [t('Muqaranah qoul ulama 4 madzhab'), true],
+  [t("Coba AI Partner lebih banyak: 10× i'rab + 15× tanya tutor"), true],
+  [t('Semua update fitur ke depan ikut terbuka'), true],
 ];
-const AI_ITEMS = [
-  ['Semua isi paket Library — selamanya', true],
-  ...AI_BUNDLE_FEATURES.map(f => [f, true]),
+// Teks AI_BUNDLE_FEATURES (layout.jsx) diterjemahkan lewat kamus gabung juga.
+const AI_ITEMS = () => [
+  [t('Semua isi paket Library — selamanya'), true],
+  ...AI_BUNDLE_FEATURES.map(f => [t(f), true]),
 ];
 
 /* Isi kartu paket token. Contoh pemakaian dihitung dari perkiraan token per fitur (TOKEN_GUIDE di server) — angka kira-kira,
@@ -97,7 +100,9 @@ const AI_ITEMS = [
 const refillMeaning = (tokens, guide = {}) => {
   const chats = Math.floor(tokens / (guide.chat || 100));
   const talkhis = guide.talkhis ? Math.floor(tokens / guide.talkhis) : 0;
-  return `≈ ${formatTokens(chats)} pesan tutor${talkhis >= 1 ? ` atau ${talkhis} talkhis` : ''}`;
+  return talkhis >= 1
+    ? t('≈ {chats} pesan tutor atau {talkhis} talkhis', { chats: formatTokens(chats), talkhis })
+    : t('≈ {chats} pesan tutor', { chats: formatTokens(chats) });
 };
 /* Total token paket termasuk isi ulang bulan berikutnya (paling banyak), dan gambaran pemakaiannya dalam kegiatan nyata.
    Angka kira-kira dari panduan token (ikut tarif fitur): potongan sebenarnya mengikuti panjang materi dan jawaban AI. */
@@ -112,102 +117,119 @@ const usageExamples = (p, guide = {}) => {
 const tokenItems = (p, guide, withLibrary) => {
   const ex = tokenExamples(p.tokens, guide);
   const use = usageExamples(p, guide);
+  const more = Number(p.months) - 1;
+  const v = { tokens: formatTokens(p.tokens), refill: formatTokens(p.refill), months: more, chats: formatTokens(use.chats), makes: formatTokens(use.makes), talkhis: use.talkhis };
   return [
-    ...(withLibrary ? [['Semua isi paket Library — selamanya', true]] : []),
-    [packMonthly(p) ? `${formatTokens(p.tokens)} token sekarang, lalu ${Number(p.months) - 1 === 1 ? 'bulan depan' : `${Number(p.months) - 1} bulan berikutnya`} diisi ulang jadi ${formatTokens(p.refill)}` : `${formatTokens(p.tokens)} token sekali, tanpa isi ulang bulanan`, true],
-    ['Semua fitur AI Partner terbuka, tanpa batas harian', true],
-    [`Cukup untuk ±${formatTokens(use.chats)} pesan tutor, atau ±${formatTokens(use.makes)} ringkasan/kuis/flashcard, atau ±${use.talkhis} talkhis muqarrar${packMonthly(p) ? ' (paling banyak, termasuk isi ulang bulan depan)' : ''}`, true],
-    ...(use.fitsMedium ? [[`Contoh pemakai sedang menjelang imtihan: 4 muqarrar (baca scan + ringkasan + kuis + flashcard) + 100 tanya tutor + 1 talkhis ≈ ${formatTokens(use.medium)} token`, true]] : []),
-    ['Token tidak hangus — habis baru beli lagi', true],
-    ['Sisa token selalu terlihat di AI Partner', true],
+    ...(withLibrary ? [[t('Semua isi paket Library — selamanya'), true]] : []),
+    [packMonthly(p)
+      ? (more === 1
+        ? t('{tokens} token sekarang, lalu bulan depan diisi ulang jadi {refill}', v)
+        : t('{tokens} token sekarang, lalu {months} bulan berikutnya diisi ulang jadi {refill}', v))
+      : t('{tokens} token sekali, tanpa isi ulang bulanan', v), true],
+    [t('Semua fitur AI Partner terbuka, tanpa batas harian'), true],
+    [packMonthly(p)
+      ? t('Cukup untuk ±{chats} pesan tutor, atau ±{makes} ringkasan/kuis/flashcard, atau ±{talkhis} talkhis muqarrar (paling banyak, termasuk isi ulang bulan depan)', v)
+      : t('Cukup untuk ±{chats} pesan tutor, atau ±{makes} ringkasan/kuis/flashcard, atau ±{talkhis} talkhis muqarrar', v), true],
+    ...(use.fitsMedium ? [[t('Contoh pemakai sedang menjelang imtihan: 4 muqarrar (baca scan + ringkasan + kuis + flashcard) + 100 tanya tutor + 1 talkhis ≈ {n} token', { n: formatTokens(use.medium) }), true]] : []),
+    [t('Token tidak hangus — habis baru beli lagi'), true],
+    [t('Sisa token selalu terlihat di AI Partner'), true],
   ];
 };
 
 // Keunggulan yang memang ada di aplikasi — jangan tambah klaim yang belum dibangun.
-const ADVANTAGES = [
-  { icon: 'mosque', color: GOLD, tag: 'Library', title: 'Khusus muqarrar Al-Azhar',
-    text: `${CATALOG.maddah} maddah S1 & Ma'had disusun per tingkat — bukan materi umum yang harus kamu sesuaikan sendiri.` },
-  { icon: 'sparkles', color: GOLD, tag: 'Library', title: `${CATALOG.prompts} prompt siap pakai`,
-    text: 'Tinggal salin ke ChatGPT, Claude, atau Gemini. Lengkap dengan rekomendasi AI yang paling cocok per maddah.' },
-  { icon: 'target', color: GOLD, tag: 'Library', title: 'Fokus lulus imtihan',
-    text: 'Bank soal tahriri dari tahun-tahun sebelumnya, persiapan syafawi, dan muqaranah 4 madzhab.' },
-  { icon: 'type', color: EMERALD, tag: 'AI Partner', title: 'Kuat di bahasa Arab',
-    text: "Terjemah & i'rab per kalimat, harakat otomatis, mufradat lengkap dengan wazan — dari diktatmu sendiri." },
-  { icon: 'headphones', color: EMERALD, tag: 'AI Partner', title: 'Dari diktat & rekaman kuliah',
-    text: 'Unggah PDF scan, foto diktat, slide, atau rekaman duktur — atau pakai Live Caption untuk membaca terjemah kuliah secara langsung.' },
-  { icon: 'brain', color: SKY, tag: 'Semua akun', title: 'Menyesuaikan cara belajarmu',
-    text: 'Profil Belajar 8 dimensi membuat saran dan penjelasan AI mengikuti level Arab, target, dan gaya belajarmu.' },
+const ADVANTAGES = () => [
+  { icon: 'mosque', color: GOLD, tag: 'Library', title: t('Khusus muqarrar Al-Azhar'),
+    text: t("{n} maddah S1 & Ma'had disusun per tingkat — bukan materi umum yang harus kamu sesuaikan sendiri.", { n: CATALOG.maddah }) },
+  { icon: 'sparkles', color: GOLD, tag: 'Library', title: t('{n} prompt siap pakai', { n: CATALOG.prompts }),
+    text: t('Tinggal salin ke ChatGPT, Claude, atau Gemini. Lengkap dengan rekomendasi AI yang paling cocok per maddah.') },
+  { icon: 'target', color: GOLD, tag: 'Library', title: t('Fokus lulus imtihan'),
+    text: t('Bank soal tahriri dari tahun-tahun sebelumnya, persiapan syafawi, dan muqaranah 4 madzhab.') },
+  { icon: 'type', color: EMERALD, tag: 'AI Partner', title: t('Kuat di bahasa Arab'),
+    text: t("Terjemah & i'rab per kalimat, harakat otomatis, mufradat lengkap dengan wazan — dari diktatmu sendiri.") },
+  { icon: 'headphones', color: EMERALD, tag: 'AI Partner', title: t('Dari diktat & rekaman kuliah'),
+    text: t('Unggah PDF scan, foto diktat, slide, atau rekaman duktur — atau pakai Live Caption untuk membaca terjemah kuliah secara langsung.') },
+  { icon: 'brain', color: SKY, tag: t('Semua akun'), title: t('Menyesuaikan cara belajarmu'),
+    text: t('Profil Belajar 8 dimensi membuat saran dan penjelasan AI mengikuti level Arab, target, dan gaya belajarmu.') },
 ];
 
 // [fitur, gratis, library, library+ai] — true = termasuk, false = tidak, string = keterangan.
 // Angka jatah mengikuti api/ai-partner.js (TRIAL_TASTE, TRIAL_MAX_CONTENT, FREE_OCR_LIFETIME, LIMITS, IMTIHAN_TALKHIS_CAP).
 const IMTIHAN_TALKHIS_CAP = 3;
 // c = useTokens(): null selama model token belum berlaku (teks paket lama).
-const compareRows = (c) => c ? tokenCompareRows(c) : [
-  ['Maddah S1 + Ma\'had', 'Nahwu + 1', `Semua ${CATALOG.maddah}`, `Semua ${CATALOG.maddah}`],
-  ['Template prompt per maddah', 'Maddah terbuka', CATALOG.prompts, CATALOG.prompts],
-  ['Bank soal imtihan tahriri', '2 soal', 'Semua', 'Semua'],
-  ['Siap Imtihan (tahriri & syafawi)', false, true, true],
-  ['Muqaranah 4 madzhab', false, true, true],
-  ['Kurasah, Statistik & Profil Belajar', true, true, true],
-  ['AI Partner: ringkasan, flashcard, kuis, mufradat', '1 materi pendek', '1 materi', '10 materi/hari*'],
-  ["AI Partner: terjemah & i'rab", '2× coba', '10× coba', 'Sepuasnya*'],
-  ['AI Partner: tanya tutor dari materimu', '3× coba', '15× coba', 'Sepuasnya*'],
-  ['Tanya AI langsung di Talqeeh', '1 pesan', '2 pesan', 'Sepuasnya*'],
-  ['Baca foto halaman kitab', '3 foto', '3 per hari', 'Sepuasnya*'],
-  ['Upload PDF muqarrar utuh', false, false, true],
-  ['Talkhis otomatis bahasa Arab + PDF siap cetak & latihan soal', false, false, `${IMTIHAN_TALKHIS_CAP} muqarrar*`],
-  ['Peta konsep, harakat, tahriri dinilai AI, simulasi syafawi', false, false, true],
-  ['Live Caption kuliah duktur (Arab → Indonesia)', false, false, '8 jam/30 hari*'],
-  ['Unggah rekaman kuliah (audio/video)', false, false, true],
-];
+const compareRows = (c) => {
+  if (c) return tokenCompareRows(c);
+  const all = t('Semua {n}', { n: CATALOG.maddah }), unlimited = t('Sepuasnya*');
+  return [
+    [t("Maddah S1 + Ma'had"), 'Nahwu + 1', all, all],
+    [t('Template prompt per maddah'), t('Maddah terbuka'), CATALOG.prompts, CATALOG.prompts],
+    [t('Bank soal imtihan tahriri'), t('2 soal'), t('Semua'), t('Semua')],
+    [t('Siap Imtihan (tahriri & syafawi)'), false, true, true],
+    [t('Muqaranah 4 madzhab'), false, true, true],
+    [t('Kurasah, Statistik & Profil Belajar'), true, true, true],
+    [t('AI Partner: ringkasan, flashcard, kuis, mufradat'), t('1 materi pendek'), t('1 materi'), t('10 materi/hari*')],
+    [t("AI Partner: terjemah & i'rab"), t('2× coba'), t('10× coba'), unlimited],
+    [t('AI Partner: tanya tutor dari materimu'), t('3× coba'), t('15× coba'), unlimited],
+    [t('Tanya AI langsung di Talqeeh'), t('1 pesan'), t('2 pesan'), unlimited],
+    [t('Baca foto halaman kitab'), t('3 foto'), t('3 per hari'), unlimited],
+    [t('Upload PDF muqarrar utuh'), false, false, true],
+    [t('Talkhis otomatis bahasa Arab + PDF siap cetak & latihan soal'), false, false, t('{n} muqarrar*', { n: IMTIHAN_TALKHIS_CAP })],
+    [t('Peta konsep, harakat, tahriri dinilai AI, simulasi syafawi'), false, false, true],
+    [t('Live Caption kuliah duktur (Arab → Indonesia)'), false, false, t('8 jam/30 hari*')],
+    [t('Unggah rekaman kuliah (audio/video)'), false, false, true],
+  ];
+};
 
 // Model token: kolom ketiga = paket token (dua ukuran, fiturnya sama).
-const tokenCompareRows = (c) => [
-  ['Maddah S1 + Ma\'had', 'Nahwu + 1', `Semua ${CATALOG.maddah}`, `Semua ${CATALOG.maddah}`],
-  ['Template prompt per maddah', 'Maddah terbuka', CATALOG.prompts, CATALOG.prompts],
-  ['Bank soal imtihan tahriri', '2 soal', 'Semua', 'Semua'],
-  ['Siap Imtihan & Muqaranah 4 madzhab', false, true, true],
-  ['Token AI gratis untuk mencoba (sekali)', c.free ? formatTokens(c.free) : false, c.free ? formatTokens(c.free) : false, true],
-  ['AI Partner: ringkasan, flashcard, kuis, tutor, terjemah & i\'rab', 'Pakai token', 'Pakai token', 'Pakai token'],
-  ['Upload PDF muqarrar utuh, talkhis, peta konsep, tahriri, syafawi', 'Pakai token', 'Pakai token', 'Pakai token'],
-  ['Live Caption & rekaman kuliah duktur', 'Pakai token', 'Pakai token', 'Pakai token'],
-  ['Token AI yang dibeli (tidak hangus)', false, false, `${formatTokens(c.small.tokens)}, atau ${formatTokens(c.big.tokens)} + isi ulang`],
-];
+const tokenCompareRows = (c) => {
+  const all = t('Semua {n}', { n: CATALOG.maddah }), useTok = t('Pakai token');
+  return [
+    [t("Maddah S1 + Ma'had"), 'Nahwu + 1', all, all],
+    [t('Template prompt per maddah'), t('Maddah terbuka'), CATALOG.prompts, CATALOG.prompts],
+    [t('Bank soal imtihan tahriri'), t('2 soal'), t('Semua'), t('Semua')],
+    [t('Siap Imtihan & Muqaranah 4 madzhab'), false, true, true],
+    [t('Token AI gratis untuk mencoba (sekali)'), c.free ? formatTokens(c.free) : false, c.free ? formatTokens(c.free) : false, true],
+    [t("AI Partner: ringkasan, flashcard, kuis, tutor, terjemah & i'rab"), useTok, useTok, useTok],
+    [t('Upload PDF muqarrar utuh, talkhis, peta konsep, tahriri, syafawi'), useTok, useTok, useTok],
+    [t('Live Caption & rekaman kuliah duktur'), useTok, useTok, useTok],
+    [t('Token AI yang dibeli (tidak hangus)'), false, false, t('{small}, atau {big} + isi ulang', { small: formatTokens(c.small.tokens), big: formatTokens(c.big.tokens) })],
+  ];
+};
 
-const TESTIMONIALS = [
-  { text: 'Dari yang awalnya ngerasa gak yakin buat ujian jadi akhirnya yakin dan semangat belajar bisa naik berkat adanya Talqeeh.', color: EMERALD },
-  { text: 'Sangat terbantu dengan urutan maddah, contoh prompt dan rekomendasi AI yang digunakan. Untuk latihan melalui Claude sangat bermanfaat dan nyaman.', color: 'var(--a-violet, #a78bfa)' },
-  { text: 'Setiap prompt yang disediakan Talqeeh langsung menjelaskan materi yang kita perlukan, dengan penjelasan yang mudah.', color: 'var(--a-amber, #f97316)' },
+const TESTIMONIALS = () => [
+  { text: t('Dari yang awalnya ngerasa gak yakin buat ujian jadi akhirnya yakin dan semangat belajar bisa naik berkat adanya Talqeeh.'), color: EMERALD },
+  { text: t('Sangat terbantu dengan urutan maddah, contoh prompt dan rekomendasi AI yang digunakan. Untuk latihan melalui Claude sangat bermanfaat dan nyaman.'), color: 'var(--a-violet, #a78bfa)' },
+  { text: t('Setiap prompt yang disediakan Talqeeh langsung menjelaskan materi yang kita perlukan, dengan penjelasan yang mudah.'), color: 'var(--a-amber, #f97316)' },
 ];
 
 const faqs = (c) => [
-  ['Apa bedanya dengan pakai ChatGPT langsung?',
-    'Kamu tidak mulai dari nol. Talqeeh sudah menyiapkan prompt untuk tiap maddah muqarrar Azhar, rekomendasi AI yang paling cocok, dan bank soal imtihan. AI Partner juga dibuat khusus untuk teks Arab: i\'rab, harakat, dan ringkasan gaya kitab.'],
-  c ? ['Apa itu Paket Imtihan?',
-    `${c.imtihanPack.name}: Library selamanya + ${packText(c.imtihanPack)}, dalam sekali bayar. Token tidak hangus. Harga normal ${formatRupiah(IMTIHAN_PRICE_IDR)}, lebih murah lewat kupon atau event promo.`]
-  : ['Apa itu Paket Imtihan?',
-    `Library selamanya + ${imtihanAi()} untuk persiapan imtihan, dalam sekali bayar — harga normal ${formatRupiah(IMTIHAN_PRICE_IDR)}, lebih murah selama event promo. Setelah masanya habis, Library tetap milikmu dan AI bisa diperpanjang ${formatRupiah(AI_RENEW_PRICE_IDR)} per 30 hari, kapan saja.`],
-  c ? ['Library bayar sekali atau bulanan?',
-    `Sekali bayar, berlaku selamanya — termasuk semua update fitur Library ke depan. Library ikut di setiap paket token, atau bisa dibeli sendiri ${LIBRARY_PRICE} tanpa token AI.`]
-  : ['Library bayar sekali atau bulanan?',
-    `Sekali bayar ${LIBRARY_PRICE}, aksesnya berlaku selamanya — termasuk semua update fitur Library ke depan. AI Partner opsional: ambil Paket Imtihan untuk persiapan imtihan, atau per 30 hari.`],
-  c && c.free > 0 ? ['Boleh coba gratis dulu?',
-    `Boleh. Akun gratis membuka Nahwu + 1 maddah pilihanmu, 2 soal bank soal, dan ${formatTokens(c.free)} token AI gratis begitu kamu membuka AI Partner — cukup untuk mencoba ringkasan dan tanya tutor dari materimu sendiri. Kalau cocok, beli token kapan saja; progresmu tetap tersimpan.`]
-  : ['Boleh coba gratis dulu?',
-    "Boleh. Akun gratis membuka Nahwu + 1 maddah pilihanmu, 2 soal bank soal, dan AI Partner untuk 1 materi pendek (±10–15 halaman) — termasuk 2× terjemah & i'rab dan 3× tanya tutor (member Library: 10× dan 15×). Kalau cocok, upgrade kapan saja — progresmu tetap tersimpan."],
-  ['Bayarnya pakai apa? Berapa lama aktifnya?',
-    'Lewat Mayar: QRIS, virtual account, atau e-wallet. Tagihannya dibuat langsung untuk akun Google-mu, jadi akses aktif otomatis begitu pembayaran masuk — biasanya kurang dari 1 menit.'],
-  c ? ['Token itu apa? Dipakainya gimana?',
-    `Token adalah saldo untuk memakai AI di Talqeeh. Tiap kali AI bekerja untukmu (menjawab tutor, meng-i'rab, meringkas, Live Caption, talkhis), tokenmu berkurang sesuai besar pekerjaannya: kira-kira ${formatTokens(c.guide.chat || 100)} token per pesan tutor, ${formatTokens(c.guide.livePerMinute || 70)} per menit Live Caption, dan ${formatTokens(c.guide.talkhis || 15000)} per talkhis muqarrar. Ada dua paket: ${formatTokens(c.small.tokens)} token (${formatRupiah(c.small.price)}) dan ${formatTokens(c.big.tokens)} token (${formatRupiah(c.big.price)}). Fiturnya sama, yang beda cuma jumlah tokennya. Token tidak hangus, sisanya selalu terlihat di AI Partner, dan kalau habis tinggal beli lagi. Membuka materi dan hasil yang sudah dibuat tidak memakai token.`]
-  : ['Paket Imtihan benar-benar sepuasnya?',
-    `Ya. Selama ${IMTIHAN_AI_DAYS} hari, terjemah & i'rab, pesan tutor, Tanya AI, ringkasan/kuis/flashcard, materi baru, dan baca foto bisa kamu pakai sepuasnya. Pengecualiannya fitur yang biayanya dihitung per menit atau per muqarrar: talkhis ${IMTIHAN_TALKHIS_CAP} muqarrar per paket (bisa ditambah mulai Rp39.000 per muqarrar), dan Live Caption kuliah duktur: 8 jam per 30 hari, maksimal 3 jam per hari (mode Akurat untuk kelas ramai dihitung 4× menit).`],
-  c ? ['Ada potongan otomatis atau langganan?',
-    'Tidak ada. Token dibeli sekali bayar dan tidak hangus. Kalau habis, AI berhenti dan kamu bisa beli token lagi kapan saja — materi dan progresmu tetap tersimpan.']
-  : ['AI Partner diperpanjang otomatis?',
-    `Tidak. Tidak ada potongan otomatis, baik Paket Imtihan maupun per 30 hari. Kalau mau lanjut, perpanjang ${formatRupiah(AI_RENEW_PRICE_IDR)} per 30 hari kapan saja — sisa harimu tidak hangus.`],
-  ['Saya member lama, harus bayar lagi?',
-    'Tidak. Minta PIN aktivasi ke admin, lalu masukkan lewat tautan "Member lama? Masukkan PIN" di halaman ini.'],
+  [t('Apa bedanya dengan pakai ChatGPT langsung?'),
+    t("Kamu tidak mulai dari nol. Talqeeh sudah menyiapkan prompt untuk tiap maddah muqarrar Azhar, rekomendasi AI yang paling cocok, dan bank soal imtihan. AI Partner juga dibuat khusus untuk teks Arab: i'rab, harakat, dan ringkasan gaya kitab.")],
+  c ? [t('Apa itu Paket Imtihan?'),
+    t('{name}: Library selamanya + {pack}, dalam sekali bayar. Token tidak hangus. Harga normal {price}, lebih murah lewat kupon atau event promo.', { name: c.imtihanPack.name, pack: packText(c.imtihanPack), price: formatRupiah(IMTIHAN_PRICE_IDR) })]
+  : [t('Apa itu Paket Imtihan?'),
+    t('Library selamanya + {ai} untuk persiapan imtihan, dalam sekali bayar — harga normal {price}, lebih murah selama event promo. Setelah masanya habis, Library tetap milikmu dan AI bisa diperpanjang {renew} per 30 hari, kapan saja.', { ai: imtihanAi(), price: formatRupiah(IMTIHAN_PRICE_IDR), renew: formatRupiah(AI_RENEW_PRICE_IDR) })],
+  c ? [t('Library bayar sekali atau bulanan?'),
+    t('Sekali bayar, berlaku selamanya — termasuk semua update fitur Library ke depan. Library ikut di setiap paket token, atau bisa dibeli sendiri {price} tanpa token AI.', { price: LIBRARY_PRICE })]
+  : [t('Library bayar sekali atau bulanan?'),
+    t('Sekali bayar {price}, aksesnya berlaku selamanya — termasuk semua update fitur Library ke depan. AI Partner opsional: ambil Paket Imtihan untuk persiapan imtihan, atau per 30 hari.', { price: LIBRARY_PRICE })],
+  c && c.free > 0 ? [t('Boleh coba gratis dulu?'),
+    t('Boleh. Akun gratis membuka Nahwu + 1 maddah pilihanmu, 2 soal bank soal, dan {n} token AI gratis begitu kamu membuka AI Partner — cukup untuk mencoba ringkasan dan tanya tutor dari materimu sendiri. Kalau cocok, beli token kapan saja; progresmu tetap tersimpan.', { n: formatTokens(c.free) })]
+  : [t('Boleh coba gratis dulu?'),
+    t("Boleh. Akun gratis membuka Nahwu + 1 maddah pilihanmu, 2 soal bank soal, dan AI Partner untuk 1 materi pendek (±10–15 halaman) — termasuk 2× terjemah & i'rab dan 3× tanya tutor (member Library: 10× dan 15×). Kalau cocok, upgrade kapan saja — progresmu tetap tersimpan.")],
+  [t('Bayarnya pakai apa? Berapa lama aktifnya?'),
+    t('Lewat Mayar: QRIS, virtual account, atau e-wallet. Tagihannya dibuat langsung untuk akun Google-mu, jadi akses aktif otomatis begitu pembayaran masuk — biasanya kurang dari 1 menit.')],
+  c ? [t('Token itu apa? Dipakainya gimana?'),
+    t("Token adalah saldo untuk memakai AI di Talqeeh. Tiap kali AI bekerja untukmu (menjawab tutor, meng-i'rab, meringkas, Live Caption, talkhis), tokenmu berkurang sesuai besar pekerjaannya: kira-kira {chat} token per pesan tutor, {live} per menit Live Caption, dan {talkhis} per talkhis muqarrar. Ada dua paket: {small} token ({smallPrice}) dan {big} token ({bigPrice}). Fiturnya sama, yang beda cuma jumlah tokennya. Token tidak hangus, sisanya selalu terlihat di AI Partner, dan kalau habis tinggal beli lagi. Membuka materi dan hasil yang sudah dibuat tidak memakai token.", {
+      chat: formatTokens(c.guide.chat || 100), live: formatTokens(c.guide.livePerMinute || 70), talkhis: formatTokens(c.guide.talkhis || 15000),
+      small: formatTokens(c.small.tokens), smallPrice: formatRupiah(c.small.price), big: formatTokens(c.big.tokens), bigPrice: formatRupiah(c.big.price) })]
+  : [t('Paket Imtihan benar-benar sepuasnya?'),
+    t("Ya. Selama {days} hari, terjemah & i'rab, pesan tutor, Tanya AI, ringkasan/kuis/flashcard, materi baru, dan baca foto bisa kamu pakai sepuasnya. Pengecualiannya fitur yang biayanya dihitung per menit atau per muqarrar: talkhis {cap} muqarrar per paket (bisa ditambah mulai Rp39.000 per muqarrar), dan Live Caption kuliah duktur: 8 jam per 30 hari, maksimal 3 jam per hari (mode Akurat untuk kelas ramai dihitung 4× menit).", { days: IMTIHAN_AI_DAYS, cap: IMTIHAN_TALKHIS_CAP })],
+  c ? [t('Ada potongan otomatis atau langganan?'),
+    t('Tidak ada. Token dibeli sekali bayar dan tidak hangus. Kalau habis, AI berhenti dan kamu bisa beli token lagi kapan saja — materi dan progresmu tetap tersimpan.')]
+  : [t('AI Partner diperpanjang otomatis?'),
+    t('Tidak. Tidak ada potongan otomatis, baik Paket Imtihan maupun per 30 hari. Kalau mau lanjut, perpanjang {renew} per 30 hari kapan saja — sisa harimu tidak hangus.', { renew: formatRupiah(AI_RENEW_PRICE_IDR) })],
+  [t('Saya member lama, harus bayar lagi?'),
+    t('Tidak. Minta PIN aktivasi ke admin, lalu masukkan lewat tautan "Member lama? Masukkan PIN" di halaman ini.')],
 ];
 
 // Paket token yang dipilih sebelum login: dari tautan (#/gabung?plan=token&pack=t100) atau dari pilihan yang tersimpan.
@@ -223,18 +245,18 @@ const packFromHash = () => {
 /* Cara berlangganan dalam 3 langkah, dengan langkah yang sedang dijalani ditandai. Bantuan WhatsApp selalu terlihat. */
 const HowToJoin = ({ step, adminWa }) => {
   const steps = [
-    ['Pilih paket', 'Paket token kecil atau besar. Keduanya sudah termasuk Library selamanya.'],
-    ['Masuk Google', 'Satu klik, tanpa daftar atau isi formulir.'],
-    ['Bayar', 'QRIS, virtual account, atau e-wallet. Token langsung masuk otomatis.'],
+    [t('Pilih paket'), t('Paket token kecil atau besar. Keduanya sudah termasuk Library selamanya.')],
+    [t('Masuk Google'), t('Satu klik, tanpa daftar atau isi formulir.')],
+    [t('Bayar'), t('QRIS, virtual account, atau e-wallet. Token langsung masuk otomatis.')],
   ];
-  const help = encodeURIComponent('Assalamu\'alaikum admin Talqeeh, saya mau berlangganan tapi masih bingung caranya. Bisa dibantu? 🙏');
+  const help = encodeURIComponent(t("Assalamu'alaikum admin Talqeeh, saya mau berlangganan tapi masih bingung caranya. Bisa dibantu? 🙏"));
   return (
     <div className="max-w-4xl mx-auto mb-6 md:mb-8 card-glass p-3.5 md:p-5">
       <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
-        <div className="text-xs uppercase tracking-[0.18em] text-gold-400">Cara berlangganan</div>
+        <div className="text-xs uppercase tracking-[0.18em] text-gold-400">{t('Cara berlangganan')}</div>
         <a href={`https://wa.me/${adminWa}?text=${help}`} target="_blank" rel="noopener noreferrer"
           className="text-xs text-emerald-300 hover:text-emerald-200 inline-flex items-center gap-1.5">
-          <Icon name="messageSquare" className="w-3.5 h-3.5"/> Bingung? Chat admin
+          <Icon name="messageSquare" className="w-3.5 h-3.5"/> {t('Bingung? Chat admin')}
         </a>
       </div>
       <ol className="grid grid-cols-3 gap-2 sm:gap-3">
@@ -320,17 +342,17 @@ const AffiliateInviteModal = ({ affiliate, signedOut, normal, onLogin, onPay }) 
       <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={close}/>
       <div className="relative w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] overflow-hidden border bg-[#0f1311] shadow-2xl" style={{ borderColor: 'rgba(201,168,106,0.35)' }}>
         <div className="absolute inset-x-0 top-0 h-40 pointer-events-none" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(201,168,106,0.22), transparent 70%)' }}/>
-        <button onClick={close} aria-label="Tutup" className="absolute top-4 right-4 p-1.5 rounded-full text-ink-muted hover:text-ink hover:bg-white/10">
+        <button onClick={close} aria-label={t('Tutup')} className="absolute top-4 right-4 p-1.5 rounded-full text-ink-muted hover:text-ink hover:bg-white/10">
           <Icon name="x" className="w-5 h-5"/>
         </button>
         <div className="relative px-6 pt-8 pb-6 text-center">
           <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] px-3 py-1.5 rounded-full"
             style={{ color: GOLD, background: 'rgba(201,168,106,0.12)', border: '1px solid rgba(201,168,106,0.3)' }}>
-            {signedOut ? '🎁 Undangan harga khusus' : '✓ Diskon aktif'}
+            {signedOut ? `🎁 ${t('Undangan harga khusus')}` : `✓ ${t('Diskon aktif')}`}
           </div>
-          <div className="text-sm text-ink-muted mt-4">{signedOut ? <>Kamu diajak oleh <span className="text-ink font-medium">{affiliate.name}</span></> : <>Undangan dari <span className="text-ink font-medium">{affiliate.name}</span> sudah tersimpan di akunmu</>}</div>
+          <div className="text-sm text-ink-muted mt-4">{signedOut ? <>{t('Kamu diajak oleh')} <span className="text-ink font-medium">{affiliate.name}</span></> : <>{t('Undangan dari')} <span className="text-ink font-medium">{affiliate.name}</span> {t('sudah tersimpan di akunmu')}</>}</div>
           <h2 id="ref-invite-title" className="font-display text-4xl font-bold text-ink mt-1">
-            Hemat <span style={{ color: EMERALD }}>{formatRupiah(affiliate.discount)}</span>
+            {t('Hemat')} <span style={{ color: EMERALD }}>{formatRupiah(affiliate.discount)}</span>
           </h2>
           <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3">
             <div className="text-xs text-ink-muted">Paket Imtihan</div>
@@ -338,17 +360,17 @@ const AffiliateInviteModal = ({ affiliate, signedOut, normal, onLogin, onPay }) 
               <span className="text-ink-soft line-through">{formatRupiah(normal)}</span>
               <span className="font-display text-2xl font-bold text-ink">{formatRupiah(price)}</span>
             </div>
-            <div className="text-[11px] text-ink-soft mt-1">Library selamanya + token AI dengan isi ulang bulanan</div>
+            <div className="text-[11px] text-ink-soft mt-1">{t('Library selamanya + token AI dengan isi ulang bulanan')}</div>
           </div>
           <p className="text-xs text-ink-muted mt-4 leading-relaxed">
             {signedOut
-              ? 'Masuk dulu dengan Google supaya diskonnya terkunci ke akunmu. Setelah itu kamu langsung diarahkan ke pembayaran dengan harga khusus.'
-              : 'Harga khusus ini otomatis dipakai saat kamu membayar Paket Imtihan.'}
+              ? t('Masuk dulu dengan Google supaya diskonnya terkunci ke akunmu. Setelah itu kamu langsung diarahkan ke pembayaran dengan harga khusus.')
+              : t('Harga khusus ini otomatis dipakai saat kamu membayar Paket Imtihan.')}
           </p>
           <button onClick={act} data-ref-invite-cta className="btn btn-primary w-full mt-5 py-3.5 text-base">
-            {signedOut ? 'Masuk dengan Google & klaim diskon' : `Ambil Paket Imtihan · ${formatRupiah(price)}`}
+            {signedOut ? t('Masuk dengan Google & klaim diskon') : t('Ambil Paket Imtihan · {price}', { price: formatRupiah(price) })}
           </button>
-          <button onClick={close} className="w-full mt-2 py-2 text-sm text-ink-muted hover:text-ink">Lihat-lihat dulu</button>
+          <button onClick={close} className="w-full mt-2 py-2 text-sm text-ink-muted hover:text-ink">{t('Lihat-lihat dulu')}</button>
         </div>
       </div>
     </div>,
@@ -373,23 +395,23 @@ const useAffiliateRef = (memberCode) => {
   return affiliate;
 };
 
-const CLASS_TRIAL_ERRORS = {
-  trial_closed:   'Trial hanya bisa diaktifkan saat kelas berlangsung.',
-  trial_used:     'Akun ini sudah pernah memakai trial kelas.',
-  trial_full:     'Kuota trial kelas ini sudah penuh.',
-  already_active: 'AI Partner di akunmu masih aktif, jadi tidak perlu trial.',
-  rate_limited:   'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.',
-};
+const CLASS_TRIAL_ERRORS = () => ({
+  trial_closed:   t('Trial hanya bisa diaktifkan saat kelas berlangsung.'),
+  trial_used:     t('Akun ini sudah pernah memakai trial kelas.'),
+  trial_full:     t('Kuota trial kelas ini sudah penuh.'),
+  already_active: t('AI Partner di akunmu masih aktif, jadi tidak perlu trial.'),
+  rate_limited:   t('Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.'),
+});
 
-const GROUP_ERRORS = {
-  invalid_code:     'Kode tidak dikenal. Cek lagi penulisannya (format RMB-XXXX-XXXX).',
-  code_used:        'Kode ini sudah dipakai. Minta kode lain ke teman yang membeli rombongan.',
-  own_code:         'Ini kode dari rombonganmu sendiri — bagikan ke teman, bukan dipakai sendiri.',
-  already_redeemed: 'Akun ini sudah pernah menukar kode rombongan.',
-  rate_limited:     'Terlalu banyak percobaan. Coba lagi 15 menit lagi.',
-  network:          'Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.',
-  error:            'Gagal menukar kode. Coba lagi sebentar, atau hubungi admin.',
-};
+const GROUP_ERRORS = () => ({
+  invalid_code:     t('Kode tidak dikenal. Cek lagi penulisannya (format RMB-XXXX-XXXX).'),
+  code_used:        t('Kode ini sudah dipakai. Minta kode lain ke teman yang membeli rombongan.'),
+  own_code:         t('Ini kode dari rombonganmu sendiri — bagikan ke teman, bukan dipakai sendiri.'),
+  already_redeemed: t('Akun ini sudah pernah menukar kode rombongan.'),
+  rate_limited:     t('Terlalu banyak percobaan. Coba lagi 15 menit lagi.'),
+  network:          t('Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.'),
+  error:            t('Gagal menukar kode. Coba lagi sebentar, atau hubungi admin.'),
+});
 const formatGroupCodeInput = (v) => {
   const raw = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^RMB/, '').slice(0, 8);
   return raw ? `RMB-${raw.slice(0, 4)}${raw.length > 4 ? `-${raw.slice(4)}` : ''}` : '';
@@ -410,28 +432,27 @@ const GroupRedeemForm = ({ onDone, onClose }) => {
     setError(null);
     const r = await window.redeemGroupCode(code);
     setBusy(false);
-    if (!r.ok) { setError(GROUP_ERRORS[r.status] || GROUP_ERRORS.error); return; }
+    if (!r.ok) { const ge = GROUP_ERRORS(); setError(ge[r.status] || ge.error); return; }
     window.dispatchEvent(new Event('talqeeh:ai-status-changed'));
     await refreshMemberSession();
-    toast.push(`Kode diterima — Paket Imtihan (Library + ${imtihanAi()}) aktif!`);
+    toast.push(t('Kode diterima — Paket Imtihan (Library + {ai}) aktif!', { ai: imtihanAi() }));
     onDone?.();
   };
   return (
     <form onSubmit={submit} className="card-glass-strong p-6 md:p-8 max-w-lg mx-auto">
-      <h2 className="font-display text-2xl font-semibold text-ink mb-2">Tukar kode rombongan</h2>
+      <h2 className="font-display text-2xl font-semibold text-ink mb-2">{t('Tukar kode rombongan')}</h2>
       <p className="text-sm text-ink-muted mb-5 leading-relaxed">
-        Dapat kode dari teman yang membeli Paket Rombongan? Masukkan di sini — akunmu langsung dapat Paket Imtihan:
-        Library selamanya + {imtihanAi()}. Satu akun satu kode.
+        {t('Dapat kode dari teman yang membeli Paket Rombongan? Masukkan di sini — akunmu langsung dapat Paket Imtihan: Library selamanya + {ai}. Satu akun satu kode.', { ai: imtihanAi() })}
       </p>
       <input value={code} onChange={e => { setCode(formatGroupCodeInput(e.target.value)); setError(null); }}
-        placeholder="RMB-XXXX-XXXX" maxLength={13} autoComplete="one-time-code" aria-label="Kode rombongan"
+        placeholder="RMB-XXXX-XXXX" maxLength={13} autoComplete="one-time-code" aria-label={t('Kode rombongan')}
         className="code-input w-full bg-white/5 border border-white/10 rounded-xl px-5 py-4 text-xl text-ink text-center tracking-[0.2em] placeholder:text-ink-soft focus:outline-none"/>
       <ErrorBox message={error}/>
       <button type="submit" disabled={!complete || busy}
         className={`btn btn-primary w-full mt-5 ${!complete || busy ? 'opacity-50 cursor-not-allowed' : ''}`}>
-        {busy ? 'Memeriksa kode...' : 'Tukar kode'}
+        {busy ? t('Memeriksa kode...') : t('Tukar kode')}
       </button>
-      {onClose && <button type="button" onClick={onClose} className="w-full text-center text-xs text-ink-soft hover:text-ink-muted mt-4">Tutup</button>}
+      {onClose && <button type="button" onClick={onClose} className="w-full text-center text-xs text-ink-soft hover:text-ink-muted mt-4">{t('Tutup')}</button>}
     </form>
   );
 };
@@ -446,29 +467,29 @@ const RombonganCard = ({ event, seats, onSeats, onChoose }) => {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider mb-3"
             style={{ background: 'rgba(96,165,250,0.12)', color: SKY, border: '1px solid rgba(96,165,250,0.3)' }}>
-            <Icon name="users" className="w-3.5 h-3.5" style={{ stroke: SKY }}/> {event.name} · sampai {event.endLabel}
+            <Icon name="users" className="w-3.5 h-3.5" style={{ stroke: SKY }}/> {event.name} · {t('sampai {date}', { date: event.endLabel })}
           </div>
-          <h3 className="font-display text-2xl md:text-3xl font-semibold text-ink leading-tight mb-2">Paket Rombongan: belajar bareng teman serumah</h3>
+          <h3 className="font-display text-2xl md:text-3xl font-semibold text-ink leading-tight mb-2">{t('Paket Rombongan: belajar bareng teman serumah')}</h3>
           <p className="text-sm text-ink-muted leading-relaxed">
-            Satu orang bayar, semua dapat <span className="text-ink">Paket Imtihan</span> (Library selamanya + {imtihanAi()}).
-            Kamu langsung aktif, dan untuk teman-temanmu dibuatkan kode — mereka tinggal login Google lalu tukar kodenya.
+            {t('Satu orang bayar, semua dapat')} <span className="text-ink">Paket Imtihan</span> {t('(Library selamanya + {ai}).', { ai: imtihanAi() })}{' '}
+            {t('Kamu langsung aktif, dan untuk teman-temanmu dibuatkan kode — mereka tinggal login Google lalu tukar kodenya.')}
           </p>
         </div>
         <div>
-          <div className="grid gap-2" role="radiogroup" aria-label="Jumlah orang">
+          <div className="grid gap-2" role="radiogroup" aria-label={t('Jumlah orang')}>
             {event.sizes.map(s => (
               <button key={s.seats} type="button" role="radio" aria-checked={chosen.seats === s.seats} onClick={() => onSeats(s.seats)}
                 className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-left transition ${chosen.seats === s.seats ? 'border-sky-400/60 bg-sky-500/10' : 'border-white/10 hover:border-white/20'}`}>
                 <span>
-                  <span className="block text-ink font-medium">{s.seats} orang</span>
-                  <span className="block text-[11px] text-ink-muted">{formatRupiah(s.perSeat)}/orang · hemat {formatRupiah(s.saving)}</span>
+                  <span className="block text-ink font-medium">{t('{n} orang', { n: s.seats })}</span>
+                  <span className="block text-[11px] text-ink-muted">{t('{price}/orang · hemat {saving}', { price: formatRupiah(s.perSeat), saving: formatRupiah(s.saving) })}</span>
                 </span>
                 <span className="text-ink font-semibold tabular-nums">{formatRupiah(s.price)}</span>
               </button>
             ))}
           </div>
           <button onClick={() => onChoose(chosen.seats)} className="btn btn-primary w-full mt-3 py-3">
-            Bayar untuk {chosen.seats} orang · {formatRupiah(chosen.price)}
+            {t('Bayar untuk {n} orang · {price}', { n: chosen.seats, price: formatRupiah(chosen.price) })}
           </button>
         </div>
       </div>
@@ -522,7 +543,7 @@ const PlanCard = ({ color, icon, badge, title, tagline, price, priceNote, strike
           ))}
         </ul>
         {current ? (
-          <div className="text-center text-sm rounded-xl py-3" style={{ color, border: `1px solid ${color}55` }}>Paketmu sekarang</div>
+          <div className="text-center text-sm rounded-xl py-3" style={{ color, border: `1px solid ${color}55` }}>{t('Paketmu sekarang')}</div>
         ) : (
           <button onClick={onClick} className={`${ctaClass} w-full py-3.5 text-sm font-semibold justify-center`}>{cta}</button>
         )}
@@ -596,64 +617,69 @@ const GabungPage = () => {
   const affiliate    = useAffiliateRef(session?.code);
   // Potongan mitra dihitung dari harga yang sedang berlaku (event atau normal), sama seperti di server.
   const affiliateOffer = !paidMember && affiliate?.discount > 0
-    ? { price: (imtihanPromoActive() ? IMTIHAN_PROMO.price : IMTIHAN_PRICE_IDR) - affiliate.discount, name: `Ajakan ${affiliate.name}`, partner: true, affiliate: true, endsAt: null }
+    ? { price: (imtihanPromoActive() ? IMTIHAN_PROMO.price : IMTIHAN_PRICE_IDR) - affiliate.discount, name: t('Ajakan {name}', { name: affiliate.name }), partner: true, affiliate: true, endsAt: null }
     : null;
   const bestOffer    = [offer, affiliateOffer].filter(Boolean).sort((a, b) => a.price - b.price)[0] || null;
   const usePartner   = !!partner?.priceLive && (!bestOffer || partner.price <= bestOffer.price);
-  const imtihan      = imtihanBundle(settings, usePartner ? { price: partner.price, endsAt: partner.endsAt, name: `Kelas ${partner.name}`, partner: true } : bestOffer);
+  const imtihan      = imtihanBundle(settings, usePartner ? { price: partner.price, endsAt: partner.endsAt, name: t('Kelas {name}', { name: partner.name }), partner: true } : bestOffer);
   /* Tawaran Paket Imtihan ala "$100M Offers": hasil yang dijual, tumpukan nilai dengan harga asli kalau dibeli terpisah,
    bonus yang memang termasuk, dan Garansi Siap Imtihan (token kembali). */
 const OfferStack = ({ pack, addons, price, onTake }) => {
   const [terms, setTerms] = useState(false);
   const v = valueStack({ pack, addons, libraryPrice: LIBRARY_PRICE_IDR, price });
-  const BONUS = ['Mode Imtihan: rencana harian tiap maddah sampai hari H', 'Pola Soal Imtihan semua maddah + cocokkan dengan materimu', 'Simulasi tahriri & syafawi yang dinilai seperti duktur', 'Jadwal imtihan angkatan & kartu nilai untuk dibagikan'];
+  const BONUS = [t('Mode Imtihan: rencana harian tiap maddah sampai hari H'), t('Pola Soal Imtihan semua maddah + cocokkan dengan materimu'), t('Simulasi tahriri & syafawi yang dinilai seperti duktur'), t('Jadwal imtihan angkatan & kartu nilai untuk dibagikan')];
+  // Label baris dari offer-value.js diterjemahkan di sini menurut id-nya.
+  const rowLabel = (r) => r.id === 'library' ? t('Library semua maddah + bank soal, selamanya')
+    : r.id === 'tokens' && pack?.tokens ? t('{n} token AI bulan ini', { n: formatTokens(pack.tokens) })
+    : r.id === 'refill' && pack?.refill ? t('Bulan depan diisi ulang jadi {n} token', { n: formatTokens(pack.refill) })
+    : r.label;
   return (
     <div className="max-w-3xl mx-auto mb-6 rounded-3xl border border-gold-500/35 overflow-hidden" style={{ background: 'linear-gradient(160deg, rgba(201,168,106,0.12), rgba(16,185,129,0.05) 60%, rgba(11,14,12,0))' }} data-offer-stack>
       <div className="p-5 md:p-6">
         <div className="text-[11px] uppercase tracking-[0.2em] text-gold-300">Paket Imtihan</div>
-        <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink leading-tight mt-1">Siap semua maddah sebelum hari H</h2>
-        <p className="text-sm text-ink-muted mt-1.5">Bukan sekadar akses AI: rencana harian, latihan yang dinilai, dan bab yang paling sering keluar, dalam sekali bayar.</p>
+        <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink leading-tight mt-1">{t('Siap semua maddah sebelum hari H')}</h2>
+        <p className="text-sm text-ink-muted mt-1.5">{t('Bukan sekadar akses AI: rencana harian, latihan yang dinilai, dan bab yang paling sering keluar, dalam sekali bayar.')}</p>
         <div className="mt-4 rounded-2xl border border-white/10 bg-black/25 divide-y divide-white/[0.06]">
           {v.rows.map(r => (
             <div key={r.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13.5px]">
-              <span className="text-ink"><span className="text-emerald-300 mr-1.5">✓</span>{r.label}</span>
+              <span className="text-ink"><span className="text-emerald-300 mr-1.5">✓</span>{rowLabel(r)}</span>
               {r.price ? <span className="text-ink-soft tabular-nums whitespace-nowrap">{formatRupiah(r.price)}</span> : null}
             </div>
           ))}
           {BONUS.map(b => (
             <div key={b} className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13.5px]">
               <span className="text-ink"><span className="text-gold-300 mr-1.5">🎁</span>{b}</span>
-              <span className="text-[11px] font-semibold text-gold-200 whitespace-nowrap">termasuk</span>
+              <span className="text-[11px] font-semibold text-gold-200 whitespace-nowrap">{t('termasuk')}</span>
             </div>
           ))}
           {v.separate && (
             <div className="flex items-center justify-between gap-3 px-4 py-3 bg-white/[0.03]">
-              <span className="text-[13px] text-ink-muted">Kalau dibeli terpisah di Talqeeh</span>
+              <span className="text-[13px] text-ink-muted">{t('Kalau dibeli terpisah di Talqeeh')}</span>
               <span className="text-[14px] text-ink-soft line-through tabular-nums">{formatRupiah(v.separate)}</span>
             </div>
           )}
           <div className="flex items-center justify-between gap-3 px-4 py-3">
-            <span className="text-[14px] font-semibold text-ink">Harga Paket Imtihan</span>
-            <span className="text-right"><b className="text-xl text-gold-100 tabular-nums">{formatRupiah(price)}</b>{v.separate && v.separate > price && <span className="block text-[11.5px] text-emerald-300">hemat {formatRupiah(v.separate - price)}</span>}</span>
+            <span className="text-[14px] font-semibold text-ink">{t('Harga Paket Imtihan')}</span>
+            <span className="text-right"><b className="text-xl text-gold-100 tabular-nums">{formatRupiah(price)}</b>{v.separate && v.separate > price && <span className="block text-[11.5px] text-emerald-300">{t('hemat {amount}', { amount: formatRupiah(v.separate - price) })}</span>}</span>
           </div>
         </div>
         <div className="mt-4 rounded-2xl border border-emerald-500/35 bg-emerald-500/[0.07] p-4 flex gap-3" data-guarantee>
           <span className="text-2xl" aria-hidden>🛡️</span>
           <div className="min-w-0">
-            <div className="text-[14px] font-semibold text-ink">Garansi Siap Imtihan</div>
-            <p className="text-[12.5px] text-ink-muted leading-relaxed mt-0.5">Ikuti rencana Mode Imtihan sampai minimal {GUARANTEE.minPct}% tugasnya selesai. Kalau tetap merasa tidak terbantu, <b className="text-ink">token sebanyak yang kamu dapat saat membeli kami berikan lagi</b>.</p>
-            <button onClick={() => setTerms(t => !t)} className="text-[12px] text-emerald-300 underline mt-1.5">{terms ? 'Tutup syarat' : 'Lihat syaratnya'}</button>
+            <div className="text-[14px] font-semibold text-ink">{t('Garansi Siap Imtihan')}</div>
+            <p className="text-[12.5px] text-ink-muted leading-relaxed mt-0.5">{t('Ikuti rencana Mode Imtihan sampai minimal {pct}% tugasnya selesai. Kalau tetap merasa tidak terbantu,', { pct: GUARANTEE.minPct })} <b className="text-ink">{t('token sebanyak yang kamu dapat saat membeli kami berikan lagi')}</b>.</p>
+            <button onClick={() => setTerms(open => !open)} className="text-[12px] text-emerald-300 underline mt-1.5">{terms ? t('Tutup syarat') : t('Lihat syaratnya')}</button>
             {terms && (
               <ul className="mt-2 text-[12px] text-ink-muted space-y-1 list-disc pl-4" data-guarantee-terms>
-                <li>Berlaku untuk pembelian Paket Imtihan (harga normal, promo, atau mitra).</li>
-                <li>Buat rencana di Mode Imtihan setelah membeli, lalu centang minimal {GUARANTEE.minPct}% tugas sampai imtihan terakhir.</li>
-                <li>Klaim lewat tombol di Mode Imtihan, paling lambat {GUARANTEE.claimDays} hari setelah imtihan terakhir. Admin mengecek centangan tugasmu.</li>
-                <li>Yang diberikan berupa token Talqeeh (bukan uang), sebanyak token Paket Imtihan yang kamu dapat saat membeli. Satu kali per akun.</li>
+                <li>{t('Berlaku untuk pembelian Paket Imtihan (harga normal, promo, atau mitra).')}</li>
+                <li>{t('Buat rencana di Mode Imtihan setelah membeli, lalu centang minimal {pct}% tugas sampai imtihan terakhir.', { pct: GUARANTEE.minPct })}</li>
+                <li>{t('Klaim lewat tombol di Mode Imtihan, paling lambat {days} hari setelah imtihan terakhir. Admin mengecek centangan tugasmu.', { days: GUARANTEE.claimDays })}</li>
+                <li>{t('Yang diberikan berupa token Talqeeh (bukan uang), sebanyak token Paket Imtihan yang kamu dapat saat membeli. Satu kali per akun.')}</li>
               </ul>
             )}
           </div>
         </div>
-        {onTake && <button onClick={onTake} className="btn btn-primary w-full py-3 mt-4" data-offer-take>Ambil Paket Imtihan · {formatRupiah(price)}</button>}
+        {onTake && <button onClick={onTake} className="btn btn-primary w-full py-3 mt-4" data-offer-take>{t('Ambil Paket Imtihan · {price}', { price: formatRupiah(price) })}</button>}
       </div>
     </div>
   );
@@ -661,7 +687,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
 
 // Promo kilat (Promo Akhir Tahun): tagihannya memakai token promo, jadi yang tampil juga token promo.
   const flashPack    = tokens && !usePartner && offer?.flash && bestOffer === offer
-    ? { ...tokens.imtihanPack, name: 'Paket Imtihan · Promo Akhir Tahun', tokens: offer.tokens, refill: offer.refill, months: offer.months } : null;
+    ? { ...tokens.imtihanPack, name: t('Paket Imtihan · Promo Akhir Tahun'), tokens: offer.tokens, refill: offer.refill, months: offer.months } : null;
   const imtihanPack  = flashPack || tokens?.imtihanPack;
   const adminWa      = (settings.whatsapp || '').replace(/\D/g, '') || DEFAULT_ADMIN_WA;
   // Library + AI tanpa harga AI → hanya Library yang bisa dibayar sekarang.
@@ -694,14 +720,14 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
       clearPartnerLink();
       if (c.plan === 'ai') {
         window.dispatchEvent(new Event('talqeeh:ai-status-changed'));
-        toast.push('Pembayaran diterima — AI Partner aktif 30 hari!');
+        toast.push(t('Pembayaran diterima — AI Partner aktif 30 hari!'));
         navigate('/ai-partner');
         return;
       }
       if (c.plan === 'rombongan') {
         window.dispatchEvent(new Event('talqeeh:ai-status-changed'));
         await refreshMemberSession();
-        toast.push('Pembayaran diterima — Paket Imtihan-mu aktif. Bagikan kode ke teman-temanmu!');
+        toast.push(t('Pembayaran diterima — Paket Imtihan-mu aktif. Bagikan kode ke teman-temanmu!'));
         navigate('/rombongan');
         return;
       }
@@ -730,7 +756,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
     saveJoinPlanLocal(null);
     if (paidPlan === 'ai' || paidPlan === 'rombongan') return;
     const withAi = paidPlan === 'library_ai' || paidPlan === 'imtihan' || paidPlan === 'token';
-    toast.push(paidPlan === 'token' || (withAi && tokens) ? 'Selamat, Library & token AI-mu sudah aktif!' : withAi ? 'Selamat, Library & AI Partner-mu sudah aktif!' : 'Selamat, akses Library-mu sudah aktif!');
+    toast.push(paidPlan === 'token' || (withAi && tokens) ? t('Selamat, Library & token AI-mu sudah aktif!') : withAi ? t('Selamat, Library & AI Partner-mu sudah aktif!') : t('Selamat, akses Library-mu sudah aktif!'));
     navigate(withAi ? '/ai-partner' : '/dashboard');
   }, [paidMember, paidPlan]);
 
@@ -781,9 +807,9 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
     setFreeError('');
     const r = await startFreeAccount();
     setStartingFree(false);
-    if (!r.ok) { setFreeError('Gagal membuat akun gratis. Coba lagi sebentar, atau hubungi admin.'); return; }
+    if (!r.ok) { setFreeError(t('Gagal membuat akun gratis. Coba lagi sebentar, atau hubungi admin.')); return; }
     saveJoinPlanLocal(null);
-    toast.push('Akun gratismu sudah aktif. Selamat belajar!');
+    toast.push(t('Akun gratismu sudah aktif. Selamat belajar!'));
     navigate('/dashboard');
   };
 
@@ -808,16 +834,16 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
     try {
       if (noAccount) {
         const made = await startFreeAccount();
-        if (!made.ok) { setTrialError('Gagal membuat akun. Coba lagi sebentar.'); return; }
+        if (!made.ok) { setTrialError(t('Gagal membuat akun. Coba lagi sebentar.')); return; }
       }
       const res = await window.authFetch('/api/login?action=class-trial', { method: 'POST', body: JSON.stringify({ slug: partner.slug }) });
       const d = await res.json().catch(() => ({}));
-      if (!d.ok) { setTrialError(CLASS_TRIAL_ERRORS[d.status] || 'Gagal mengaktifkan trial. Coba lagi sebentar.'); return; }
+      if (!d.ok) { setTrialError(CLASS_TRIAL_ERRORS()[d.status] || t('Gagal mengaktifkan trial. Coba lagi sebentar.')); return; }
       window.dispatchEvent(new Event('talqeeh:ai-status-changed'));
-      toast.push(`Akun trial ${partner.trialHours} jam aktif. Selamat praktik!`);
+      toast.push(t('Akun trial {n} jam aktif. Selamat praktik!', { n: partner.trialHours }));
       navigate('/ai-partner');
     } catch {
-      setTrialError('Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.');
+      setTrialError(t('Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.'));
     } finally {
       setTrialBusy(false);
     }
@@ -831,11 +857,12 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
     setPinError(null);
     const r = await redeemPin(pin);
     setRedeeming(false);
-    if (r.ok) toast.push('Akun berhasil terhubung. Selamat datang kembali!');
-    else setPinError(ACTIVATION_ERRORS[r.status] || ACTIVATION_ERRORS.error);
+    if (r.ok) toast.push(t('Akun berhasil terhubung. Selamat datang kembali!'));
+    // ACTIVATION_ERRORS ada di layout.jsx; teks statisnya ikut diterjemahkan lewat kamus gabung.
+    else setPinError(t(ACTIVATION_ERRORS[r.status] || ACTIVATION_ERRORS.error));
   };
 
-  const askPinMessage = encodeURIComponent(`Assalamu'alaikum admin Talqeeh, saya member lama dan mau pindah ke login Google (${email}). Mohon dikirimkan PIN aktivasi 🙏`);
+  const askPinMessage = encodeURIComponent(t("Assalamu'alaikum admin Talqeeh, saya member lama dan mau pindah ke login Google ({email}). Mohon dikirimkan PIN aktivasi 🙏", { email }));
 
   if (authStatus === 'loading') {
     return <div className="container-x py-16"><div className="card-glass p-6 max-w-xl mx-auto"><Skeleton lines={3}/></div></div>;
@@ -846,17 +873,17 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
       {instagramPromo && !waiting && (
         <Section className="pt-6">
           <div className="card-glass p-5 max-w-2xl mx-auto border border-emerald-400/30">
-            <h2 className="text-lg font-semibold text-ink">Promo Instagram · Paket Imtihan {formatRupiah(OFFER_COUPON_PRICE)}</h2>
+            <h2 className="text-lg font-semibold text-ink">{t('Promo Instagram · Paket Imtihan {price}', { price: formatRupiah(OFFER_COUPON_PRICE) })}</h2>
             <p className="mt-1 text-sm text-ink-muted">
               {paidMember
-                ? 'Akun ini sudah punya akses berbayar. Kupon Instagram tersedia untuk akun gratis yang memenuhi syarat.'
+                ? t('Akun ini sudah punya akses berbayar. Kupon Instagram tersedia untuk akun gratis yang memenuhi syarat.')
                 : offer?.code
-                  ? 'Kupon sudah aktif. Harga yang berlaku tampil di ringkasan pembayaran.'
-                  : 'Harga promo aktif otomatis setelah kamu masuk dengan akun gratis yang memenuhi syarat.'}
+                  ? t('Kupon sudah aktif. Harga yang berlaku tampil di ringkasan pembayaran.')
+                  : t('Harga promo aktif otomatis setelah kamu masuk dengan akun gratis yang memenuhi syarat.')}
             </p>
             {signedOut && (
               <button type="button" onClick={() => requireLogin('imtihan')} className="mt-3 font-semibold text-emerald-400 underline underline-offset-2">
-                Masuk untuk klaim kupon
+                {t('Masuk untuk klaim kupon')}
               </button>
             )}
           </div>
@@ -869,7 +896,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
       )}
       {flashPromo && !waiting && !step && !offer && !usePartner && !affiliate && (signedOut || noAccount || flashInfo) && (
         <Section className="pt-6">
-          <FlashPromoCard promo={flashPromo} className="max-w-3xl mx-auto" cta={signedOut ? 'Masuk & ambil promo' : 'Ambil promo'}
+          <FlashPromoCard promo={flashPromo} className="max-w-3xl mx-auto" cta={signedOut ? t('Masuk & ambil promo') : t('Ambil promo')}
             onTake={() => { window.logFunnel?.('click_pay', 'flash_card'); choosePaid('imtihan'); }}/>
         </Section>
       )}
@@ -884,27 +911,27 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
         <div className="relative">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-[0.18em] mb-4"
             style={{ background: 'rgba(201,168,106,0.12)', color: GOLD, border: '1px solid rgba(201,168,106,0.3)' }}>
-            <Icon name="mosque" className="w-3.5 h-3.5" style={{ stroke: GOLD }}/> Gabung Talqeeh
+            <Icon name="mosque" className="w-3.5 h-3.5" style={{ stroke: GOLD }}/> {t('Gabung Talqeeh')}
           </div>
           <h1 className="font-display text-3xl md:text-5xl font-semibold text-ink leading-tight mb-3 max-w-3xl mx-auto">
             {canUpgrade
-              ? <>Buka semua yang kamu butuhkan untuk <span style={{ color: GOLD }}>lulus imtihan</span></>
-              : <>Belajar muqarrar Azhar jadi <span style={{ color: GOLD }}>lebih terarah</span> dengan AI</>}
+              ? <>{t('Buka semua yang kamu butuhkan untuk')} <span style={{ color: GOLD }}>{t('lulus imtihan')}</span></>
+              : <>{t('Belajar muqarrar Azhar jadi')} <span style={{ color: GOLD }}>{t('lebih terarah')}</span> {t('dengan AI')}</>}
           </h1>
           <p className="text-ink-muted max-w-2xl mx-auto">
             {isTrial
-              ? `Aksesmu sekarang masih trial (sementara). Ambil Paket Imtihan supaya Library jadi milikmu selamanya, plus ${imtihanAi()} tanpa kuota bulanan.`
+              ? t('Aksesmu sekarang masih trial (sementara). Ambil Paket Imtihan supaya Library jadi milikmu selamanya, plus {ai} tanpa kuota bulanan.', { ai: imtihanAi() })
               : isFree
-              ? `Kamu sedang memakai akun gratis. Paket Imtihan membuka semua maddah, bank soal, dan persiapan imtihan selamanya, plus ${imtihanAi()} — sekali bayar.`
-              : `${CATALOG.maddah} maddah, ${CATALOG.prompts} prompt siap pakai, bank soal imtihan, dan AI Partner yang paham teks Arab. Mulai gratis, upgrade kapan saja.`}
+              ? t('Kamu sedang memakai akun gratis. Paket Imtihan membuka semua maddah, bank soal, dan persiapan imtihan selamanya, plus {ai} — sekali bayar.', { ai: imtihanAi() })
+              : t('{maddah} maddah, {prompts} prompt siap pakai, bank soal imtihan, dan AI Partner yang paham teks Arab. Mulai gratis, upgrade kapan saja.', { maddah: CATALOG.maddah, prompts: CATALOG.prompts })}
           </p>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 max-w-3xl mx-auto mt-7">
             {[
-              [CATALOG.maddah, 'maddah S1 + Ma\'had', GOLD],
-              [CATALOG.prompts, 'template prompt', GOLD],
-              memberCount && [memberCount, 'member Masisir', EMERALD],
-              ['8', 'dimensi Profil Belajar', SKY],
+              [CATALOG.maddah, t("maddah S1 + Ma'had"), GOLD],
+              [CATALOG.prompts, t('template prompt'), GOLD],
+              memberCount && [memberCount, t('member Masisir'), EMERALD],
+              ['8', t('dimensi Profil Belajar'), SKY],
             ].filter(Boolean).map(([n, label, c]) => (
               <div key={label} className="card-glass px-3 py-3">
                 <div className="font-display text-2xl font-semibold" style={{ color: c }}>{n}</div>
@@ -917,8 +944,8 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
 
           {email && (
             <div className="inline-flex items-center gap-2 mt-6 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-ink-muted">
-              Masuk sebagai <span className="text-ink">{email}</span>
-              <button onClick={google.switchAccount} className="text-emerald-300 hover:text-emerald-200 underline underline-offset-2">ganti</button>
+              {t('Masuk sebagai')} <span className="text-ink">{email}</span>
+              <button onClick={google.switchAccount} className="text-emerald-300 hover:text-emerald-200 underline underline-offset-2">{t('ganti')}</button>
             </div>
           )}
         </div>
@@ -930,26 +957,26 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
           <div className="card-glass p-4 max-w-3xl mx-auto mb-8 text-sm text-ink-muted flex items-center gap-3" style={{ border: '1px solid rgba(201,168,106,0.3)' }}>
             <Icon name="users" className="w-5 h-5 flex-shrink-0" style={{ stroke: GOLD }}/>
             <span>
-              Kamu diajak oleh <span className="text-ink">{affiliate.name}</span>
-              {affiliate.discount > 0 ? <>, jadi Paket Imtihan-mu lebih hemat <b className="text-gold-200">{formatRupiah(affiliate.discount)}</b>.</> : '.'}
-              {signedOut && affiliate.discount > 0 ? ' Potongannya berlaku setelah kamu masuk dengan Google.' : ''}
+              {t('Kamu diajak oleh')} <span className="text-ink">{affiliate.name}</span>
+              {affiliate.discount > 0 ? <>, {t('jadi Paket Imtihan-mu lebih hemat')} <b className="text-gold-200">{formatRupiah(affiliate.discount)}</b>.</> : '.'}
+              {signedOut && affiliate.discount > 0 ? ` ${t('Potongannya berlaku setelah kamu masuk dengan Google.')}` : ''}
             </span>
           </div>
         )}
         {partner && !partner.priceLive && !paidMember && (
           <div className="card-glass p-5 max-w-3xl mx-auto mb-8 text-sm text-ink-muted" style={{ border: '1px solid rgba(62,207,142,0.25)' }}>
-            Kamu mendaftar lewat <span className="text-ink">{partner.name}</span>. Buat akun gratis dulu, lalu harga khusus dan akun trial dibuka di hari kelas.
+            {t('Kamu mendaftar lewat')} <span className="text-ink">{partner.name}</span>. {t('Buat akun gratis dulu, lalu harga khusus dan akun trial dibuka di hari kelas.')}
           </div>
         )}
         {partner?.trialOpen && (
           <div className="card-glass p-5 max-w-3xl mx-auto mb-8" style={{ border: '1px solid rgba(62,207,142,0.35)' }}>
             <div className="flex items-center gap-4 flex-wrap">
               <div className="flex-1 min-w-[220px]">
-                <div className="font-display text-lg font-semibold text-ink">Akun trial {partner.trialHours} jam untuk peserta kelas</div>
-                <p className="text-sm text-ink-muted mt-1">Gratis, dari kelas bersama {partner.name}. Aktifkan sekarang, lalu praktik dengan diktatmu sendiri.</p>
+                <div className="font-display text-lg font-semibold text-ink">{t('Akun trial {n} jam untuk peserta kelas', { n: partner.trialHours })}</div>
+                <p className="text-sm text-ink-muted mt-1">{t('Gratis, dari kelas bersama {name}. Aktifkan sekarang, lalu praktik dengan diktatmu sendiri.', { name: partner.name })}</p>
               </div>
               <button onClick={startClassTrial} disabled={trialBusy} className={`btn btn-primary text-sm px-5 py-3 ${trialBusy ? 'opacity-60 cursor-wait' : ''}`}>
-                {trialBusy ? 'Mengaktifkan…' : signedOut ? 'Masuk dan aktifkan trial' : 'Aktifkan trial'}
+                {trialBusy ? t('Mengaktifkan…') : signedOut ? t('Masuk dan aktifkan trial') : t('Aktifkan trial')}
               </button>
             </div>
             {trialError && <p className="text-sm text-amber-300 mt-3">{trialError}</p>}
@@ -958,8 +985,8 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
         {paidMember && !step && (
           <div className="card-glass p-5 max-w-3xl mx-auto mb-8 flex items-center gap-4 flex-wrap" style={{ border: '1px solid rgba(62,207,142,0.3)' }}>
             <Icon name="check" className="w-5 h-5" style={{ stroke: EMERALD }}/>
-            <div className="flex-1 min-w-[200px] text-sm text-ink">{tokens ? 'Kamu sudah punya Library. Beli token kalau mau memakai AI Partner; token tidak hangus.' : 'Kamu sudah member Library. Tambah AI Partner kalau mau belajar langsung dari materimu.'}</div>
-            <button onClick={() => navigate('/dashboard')} className="btn btn-ghost text-sm px-4 py-2">Ke Beranda</button>
+            <div className="flex-1 min-w-[200px] text-sm text-ink">{tokens ? t('Kamu sudah punya Library. Beli token kalau mau memakai AI Partner; token tidak hangus.') : t('Kamu sudah member Library. Tambah AI Partner kalau mau belajar langsung dari materimu.')}</div>
+            <button onClick={() => navigate('/dashboard')} className="btn btn-ghost text-sm px-4 py-2">{t('Ke Beranda')}</button>
           </div>
         )}
         {tokens && !paidMember && <HowToJoin step={signedOut ? 1 : 3} adminWa={adminWa}/>}
@@ -967,82 +994,82 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
         {!paidMember && window.SocialProof && <window.SocialProof compact className="max-w-3xl mx-auto mb-4"/>}
         {!paidMember && tokens && imtihanPack && !step && <OfferStack pack={imtihanPack} addons={tokens.addons} price={imtihan.total} onTake={() => choosePaid('imtihan')}/>}
         <div className="grid md:grid-cols-3 gap-5 md:gap-4 max-w-6xl mx-auto items-stretch md:pt-4">
-          <PlanCard color={SKY} icon="leaf" title={tokens?.freeName || 'Gratis'} tagline="Coba dulu, rasakan bedanya"
-            price="Rp 0" sub="Tanpa kartu · tanpa pembayaran" items={freeItems(tokens)}
+          <PlanCard color={SKY} icon="leaf" title={tokens?.freeName || t('Gratis')} tagline={t('Coba dulu, rasakan bedanya')}
+            price="Rp 0" sub={t('Tanpa kartu · tanpa pembayaran')} items={freeItems(tokens)}
             current={isFree} selected={plan === 'free'} ctaClass="btn btn-ghost"
-            cta={startingFree ? 'Menyiapkan akun…' : paidMember ? 'Sudah termasuk di Library' : isTrial ? 'Kamu sedang trial' : 'Mulai gratis'}
+            cta={startingFree ? t('Menyiapkan akun…') : paidMember ? t('Sudah termasuk di Library') : isTrial ? t('Kamu sedang trial') : t('Mulai gratis')}
             onClick={paidMember || isTrial ? () => navigate('/dashboard') : chooseFree}/>
           {tokens ? (
             <>
               {/* Model token: dua paket, yang membedakan hanya jumlah tokennya. Pembeli baru memakai plan 'imtihan' untuk
                   paket besar (harga kupon/mitra/kekeluargaan berlaku); yang sudah punya Library membeli plan 'token'. */}
               <PlanCard className="order-first md:order-none" color={EMERALD} icon="sparkles" recommended
-                badge={!paidMember && flashPack ? "⚡ Promo Akhir Tahun" : !paidMember && imtihan.promo ? (imtihan.promo.personal ? "🎁 Khusus untukmu" : imtihan.promo.affiliate ? `🤝 ${imtihan.promo.name}` : `Promo ${imtihan.promo.name}`) : "Paling hemat per token"}
-                title={(paidMember ? tokens.big : imtihanPack).name} tagline={`${packText(paidMember ? tokens.big : imtihanPack, { short: true })}${packMonthly(paidMember ? tokens.big : imtihanPack) ? ' bulan depan' : ''}`}
+                badge={!paidMember && flashPack ? `⚡ ${t('Promo Akhir Tahun')}` : !paidMember && imtihan.promo ? (imtihan.promo.personal ? `🎁 ${t('Khusus untukmu')}` : imtihan.promo.affiliate ? `🤝 ${imtihan.promo.name}` : t('Promo {name}', { name: imtihan.promo.name })) : t('Paling hemat per token')}
+                title={(paidMember ? tokens.big : imtihanPack).name} tagline={`${packText(paidMember ? tokens.big : imtihanPack, { short: true })}${packMonthly(paidMember ? tokens.big : imtihanPack) ? ` ${t('bulan depan')}` : ''}`}
                 strike={!paidMember && imtihan.promo ? formatRupiah(imtihan.promo.normal) : undefined}
-                price={formatRupiah(paidMember ? tokens.big.price : imtihan.total)} priceNote="sekali bayar"
-                sub={paidMember ? 'Token AI, isi ulang bulanan' : 'Library selamanya + token AI dengan isi ulang bulanan'}
+                price={formatRupiah(paidMember ? tokens.big.price : imtihan.total)} priceNote={t('sekali bayar')}
+                sub={paidMember ? t('Token AI, isi ulang bulanan') : t('Library selamanya + token AI dengan isi ulang bulanan')}
                 items={tokenItems(paidMember ? tokens.big : imtihanPack, tokens.guide, !paidMember)} selected={plan === 'imtihan'} ctaClass="btn btn-primary"
-                cta={`Ambil ${(paidMember ? tokens.big : imtihanPack).name} · ${formatRupiah(paidMember ? tokens.big.price : imtihan.total)}`}
+                cta={t('Ambil {name} · {price}', { name: (paidMember ? tokens.big : imtihanPack).name, price: formatRupiah(paidMember ? tokens.big.price : imtihan.total) })}
                 onClick={() => (paidMember ? chooseToken(tokens.big.id) : choosePaid('imtihan'))}/>
               <PlanCard color={GOLD} icon="layers" title={tokens.small.name} tagline={packText(tokens.small, { short: true })}
-                price={formatRupiah(tokens.small.price)} priceNote="sekali bayar"
-                sub={paidMember ? 'Dipakai kapan saja sampai habis' : 'Library selamanya + token yang tidak hangus'}
+                price={formatRupiah(tokens.small.price)} priceNote={t('sekali bayar')}
+                sub={paidMember ? t('Dipakai kapan saja sampai habis') : t('Library selamanya + token yang tidak hangus')}
                 items={tokenItems(tokens.small, tokens.guide, !paidMember)} ctaClass="btn btn-gold"
-                cta={`Ambil ${tokens.small.name} · ${formatRupiah(tokens.small.price)}`}
+                cta={t('Ambil {name} · {price}', { name: tokens.small.name, price: formatRupiah(tokens.small.price) })}
                 onClick={() => chooseToken(tokens.small.id)}
                 secondary={!paidMember && (
                   <button onClick={() => choosePaid('library')} className="mt-3 text-xs text-ink-muted hover:text-ink underline underline-offset-2">
-                    Cuma butuh Library tanpa AI? {LIBRARY_PRICE}, sekali bayar
+                    {t('Cuma butuh Library tanpa AI? {price}, sekali bayar', { price: LIBRARY_PRICE })}
                   </button>
                 )}/>
             </>
           ) : paidMember ? (
             <>
-              <PlanCard color={GOLD} icon="bookOpen" title="Library" tagline="Semua bekal belajar & imtihan"
-                price={LIBRARY_PRICE} sub="Sekali bayar · akses selamanya"
-                items={LIBRARY_ITEMS} current selected={plan === 'library'} ctaClass="btn btn-gold"
-                cta="Pilih Library" onClick={() => choosePaid('library')}/>
+              <PlanCard color={GOLD} icon="bookOpen" title="Library" tagline={t('Semua bekal belajar & imtihan')}
+                price={LIBRARY_PRICE} sub={t('Sekali bayar · akses selamanya')}
+                items={LIBRARY_ITEMS()} current selected={plan === 'library'} ctaClass="btn btn-gold"
+                cta={t('Pilih Library')} onClick={() => choosePaid('library')}/>
               {/* Sudah punya Library (termasuk Paket Imtihan yang masanya habis): cukup bayar AI Partner — paket 'ai',
                   harga tetap AI_RENEW_PRICE_IDR per 30 hari. */}
-              <PlanCard color={EMERALD} icon="sparkles" recommended badge="Untuk member Library" title="AI Study Partner" tagline="Tambahan untuk Library-mu"
-                price={formatRupiah(AI_RENEW_PRICE_IDR)} priceNote="/ 30 hari"
-                sub="Library-mu sudah aktif — cukup bayar AI"
+              <PlanCard color={EMERALD} icon="sparkles" recommended badge={t('Untuk member Library')} title="AI Study Partner" tagline={t('Tambahan untuk Library-mu')}
+                price={formatRupiah(AI_RENEW_PRICE_IDR)} priceNote={t('/ 30 hari')}
+                sub={t('Library-mu sudah aktif — cukup bayar AI')}
                 extra={
                   <p className="text-[11.5px] mb-5 -mt-2" style={{ color: EMERALD }}>
-                    Cuma sekitar {formatRupiah(Math.ceil(AI_RENEW_PRICE_IDR / 30 / 100) * 100)}/hari · tanpa potongan otomatis, perpanjang kapan saja.
+                    {t('Cuma sekitar {price}/hari · tanpa potongan otomatis, perpanjang kapan saja.', { price: formatRupiah(Math.ceil(AI_RENEW_PRICE_IDR / 30 / 100) * 100) })}
                   </p>
                 }
-                items={AI_BUNDLE_FEATURES.map(f => [f, true])} ctaClass="btn btn-primary"
-                cta={`Tambah AI Partner · ${formatRupiah(AI_RENEW_PRICE_IDR)}`} onClick={() => choosePaid('library_ai')}/>
+                items={AI_BUNDLE_FEATURES.map(f => [t(f), true])} ctaClass="btn btn-primary"
+                cta={t('Tambah AI Partner · {price}', { price: formatRupiah(AI_RENEW_PRICE_IDR) })} onClick={() => choosePaid('library_ai')}/>
             </>
           ) : (
             <>
               {/* Paket utama di tengah: persiapan sampai imtihan, sekali bayar. */}
-              <PlanCard className="order-first md:order-none" color={EMERALD} icon="sparkles" recommended badge={imtihan.promo ? (imtihan.promo.personal ? "🎁 Khusus untukmu" : imtihan.promo.affiliate ? `🤝 ${imtihan.promo.name}` : `Promo ${imtihan.promo.name}`) : "Untuk persiapan imtihan"} title="Paket Imtihan" tagline="Library + AI, persiapan imtihan"
-                strike={imtihan.promo ? formatRupiah(imtihan.promo.normal) : undefined} saving={imtihan.promo ? (imtihan.promo.personal ? <>Hangus dalam <OfferClock endsAt={imtihan.promo.endsAt}/></> : imtihan.promo.endLabel ? `Sampai ${imtihan.promo.endLabel}` : `Hemat ${formatRupiah(imtihan.promo.normal - imtihan.total)}`) : undefined}
-                price={formatRupiah(imtihan.total)} priceNote="sekali bayar"
-                sub={`Library selamanya + ${imtihanAi()}`}
+              <PlanCard className="order-first md:order-none" color={EMERALD} icon="sparkles" recommended badge={imtihan.promo ? (imtihan.promo.personal ? `🎁 ${t('Khusus untukmu')}` : imtihan.promo.affiliate ? `🤝 ${imtihan.promo.name}` : t('Promo {name}', { name: imtihan.promo.name })) : t('Untuk persiapan imtihan')} title="Paket Imtihan" tagline={t('Library + AI, persiapan imtihan')}
+                strike={imtihan.promo ? formatRupiah(imtihan.promo.normal) : undefined} saving={imtihan.promo ? (imtihan.promo.personal ? <>{t('Hangus dalam')} <OfferClock endsAt={imtihan.promo.endsAt}/></> : imtihan.promo.endLabel ? t('Sampai {date}', { date: imtihan.promo.endLabel }) : t('Hemat {amount}', { amount: formatRupiah(imtihan.promo.normal - imtihan.total) })) : undefined}
+                price={formatRupiah(imtihan.total)} priceNote={t('sekali bayar')}
+                sub={t('Library selamanya + {ai}', { ai: imtihanAi() })}
                 extra={<div className="mb-5 -mt-2"><ImtihanBreakdown bundle={imtihan}/></div>}
-                items={AI_ITEMS} selected={plan === 'imtihan'} ctaClass="btn btn-primary"
-                cta={`Ambil Paket Imtihan · ${formatRupiah(imtihan.total)}`} onClick={() => choosePaid('imtihan')}
+                items={AI_ITEMS()} selected={plan === 'imtihan'} ctaClass="btn btn-primary"
+                cta={t('Ambil Paket Imtihan · {price}', { price: formatRupiah(imtihan.total) })} onClick={() => choosePaid('imtihan')}
                 secondary={bundle && (
                   <button onClick={() => choosePaid('library_ai')} className="mt-3 text-xs text-ink-muted hover:text-ink underline underline-offset-2">
-                    Atau coba AI 30 hari dulu · Library + AI {formatRupiah(bundle.total)}
+                    {t('Atau coba AI 30 hari dulu · Library + AI {price}', { price: formatRupiah(bundle.total) })}
                   </button>
                 )}/>
-              <PlanCard color={GOLD} icon="bookOpen" title="Library" tagline="Semua bekal belajar & imtihan"
-                price={LIBRARY_PRICE} sub="Sekali bayar · akses selamanya"
-                items={LIBRARY_ITEMS} selected={plan === 'library'} ctaClass="btn btn-gold"
-                cta={isFree ? 'Upgrade ke Library' : 'Pilih Library'} onClick={() => choosePaid('library')}/>
+              <PlanCard color={GOLD} icon="bookOpen" title="Library" tagline={t('Semua bekal belajar & imtihan')}
+                price={LIBRARY_PRICE} sub={t('Sekali bayar · akses selamanya')}
+                items={LIBRARY_ITEMS()} selected={plan === 'library'} ctaClass="btn btn-gold"
+                cta={isFree ? t('Upgrade ke Library') : t('Pilih Library')} onClick={() => choosePaid('library')}/>
             </>
           )}
         </div>
         {tokens && paidMember && tokens.addons.length > 0 && (
           <div className="max-w-6xl mx-auto mt-5 card-glass p-5 flex items-center gap-4 flex-wrap" style={{ border: `1px solid ${GOLD}44` }}>
             <div className="flex-1 min-w-[220px]">
-              <div className="text-ink font-medium">Token hampir habis? Isi ulang di sini</div>
-              <div className="text-sm text-ink-muted">Khusus member Library, tanpa membayar Library lagi. Token langsung masuk ke saldomu dan tidak hangus.</div>
+              <div className="text-ink font-medium">{t('Token hampir habis? Isi ulang di sini')}</div>
+              <div className="text-sm text-ink-muted">{t('Khusus member Library, tanpa membayar Library lagi. Token langsung masuk ke saldomu dan tidak hangus.')}</div>
             </div>
             <div className="flex gap-2 flex-wrap">
               {tokens.addons.map(a => (
@@ -1059,10 +1086,10 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
 
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 mt-7 text-xs text-ink-muted">
           {[
-            ['shield', 'Bayar aman lewat Mayar'],
-            ['refresh', 'Akses aktif otomatis'],
+            ['shield', t('Bayar aman lewat Mayar')],
+            ['refresh', t('Akses aktif otomatis')],
             ['grid', 'QRIS · Virtual Account · E-wallet'],
-            ['heart', 'Progres gratis tetap tersimpan'],
+            ['heart', t('Progres gratis tetap tersimpan')],
           ].map(([icon, label]) => (
             <span key={label} className="inline-flex items-center gap-1.5">
               <Icon name={icon} className="w-3.5 h-3.5 opacity-70"/>{label}
@@ -1075,8 +1102,8 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
       <Section sectionRef={panelRef} className="pb-10 scroll-mt-24">
         {step === 'pay' && !waiting && (
           <div className="card-glass-strong p-6 md:p-8 max-w-2xl mx-auto">
-            <h2 className="font-display text-2xl font-semibold text-ink mb-1">Bayar {payPlan === 'rombongan' ? `Paket Rombongan ${rombonganSize.seats} orang` : (/^paket/i.test(PLAN_LABELS[payPlan] || '') ? PLAN_LABELS[payPlan] : `paket ${PLAN_LABELS[payPlan]}`)}</h2>
-            <p className="text-sm text-ink-muted mb-5">Tagihan dibuat langsung untuk akun <span className="text-ink">{email}</span> — tidak perlu isi data lagi.</p>
+            <h2 className="font-display text-2xl font-semibold text-ink mb-1">{t('Bayar {item}', { item: payPlan === 'rombongan' ? t('Paket Rombongan {n} orang', { n: rombonganSize.seats }) : (/^paket/i.test(PLAN_LABELS[payPlan] || '') ? t(PLAN_LABELS[payPlan]) : t('paket {name}', { name: t(PLAN_LABELS[payPlan]) })) })}</h2>
+            <p className="text-sm text-ink-muted mb-5">{t('Tagihan dibuat langsung untuk akun')} <span className="text-ink">{email}</span> {t('— tidak perlu isi data lagi.')}</p>
             {payPlan === 'imtihan' && isFree && (instagramPromo || !usePartner) && (
               <div className="mb-5 empty:hidden">
                 {instagramPromo ? <DirectImtihanPromo/> : <ImtihanCouponPanel/>}
@@ -1085,35 +1112,35 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
             <div className="card-glass p-4 mb-5 text-sm space-y-2">
               {payPlan === 'rombongan' ? (
                 <>
-                  <div className="flex justify-between gap-3"><span className="text-ink-muted">Paket Imtihan × {rombonganSize.seats} orang</span><span className="text-ink">{formatRupiah(rombonganSize.perSeat)}/orang</span></div>
-                  <p className="text-[11px] text-ink-soft">Kamu langsung aktif. {rombonganSize.seats - 1} kode untuk teman muncul setelah pembayaran — bagikan lewat WhatsApp.</p>
+                  <div className="flex justify-between gap-3"><span className="text-ink-muted">{t('Paket Imtihan × {n} orang', { n: rombonganSize.seats })}</span><span className="text-ink">{t('{price}/orang', { price: formatRupiah(rombonganSize.perSeat) })}</span></div>
+                  <p className="text-[11px] text-ink-soft">{t('Kamu langsung aktif. {n} kode untuk teman muncul setelah pembayaran — bagikan lewat WhatsApp.', { n: rombonganSize.seats - 1 })}</p>
                 </>
               ) : (
-              <div className="flex justify-between gap-3"><span className="text-ink-muted">Library · akses selamanya</span><span className="text-ink">{LIBRARY_PRICE}</span></div>
+              <div className="flex justify-between gap-3"><span className="text-ink-muted">{t('Library · akses selamanya')}</span><span className="text-ink">{LIBRARY_PRICE}</span></div>
               )}
               {payPlan === 'library_ai' && (
-                <div className="flex justify-between gap-3"><span className="text-ink-muted">AI Partner · 30 hari pertama</span><span className="text-ink">{formatRupiah(aiPrice)}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-ink-muted">{t('AI Partner · 30 hari pertama')}</span><span className="text-ink">{formatRupiah(aiPrice)}</span></div>
               )}
               {payPlan === 'imtihan' && (
                 <div className="flex justify-between gap-3">
-                  <span className="text-ink-muted">{tokens ? <>Token AI · {packText(imtihanPack, { short: true })}{packMonthly(imtihanPack) ? ' bulan depan' : ''}</> : <>AI Partner · {IMTIHAN_AI_DAYS} hari</>}</span>
+                  <span className="text-ink-muted">{tokens ? <>{t('Token AI')} · {packText(imtihanPack, { short: true })}{packMonthly(imtihanPack) ? ` ${t('bulan depan')}` : ''}</> : <>{t('AI Partner · {n} hari', { n: IMTIHAN_AI_DAYS })}</>}</span>
                   <span className="text-ink">{formatRupiah(imtihan.aiPart)}</span>
                 </div>
               )}
-              <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-semibold"><span className="text-ink">Total</span><span className="text-ink">{formatRupiah(payTotal)}</span></div>
+              <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-semibold"><span className="text-ink">{t('Total')}</span><span className="text-ink">{formatRupiah(payTotal)}</span></div>
               {plan === 'library_ai' && !aiPrice && (
-                <p className="text-[11px] text-amber-300/90 pt-1">Harga AI Partner belum dibuka. Bayar Library dulu — AI Partner bisa ditambahkan nanti dari akunmu.</p>
+                <p className="text-[11px] text-amber-300/90 pt-1">{t('Harga AI Partner belum dibuka. Bayar Library dulu — AI Partner bisa ditambahkan nanti dari akunmu.')}</p>
               )}
               {(payPlan === 'library_ai' || payPlan === 'imtihan' || payPlan === 'rombongan') && (
-                <p className="text-[11px] text-ink-soft pt-1">{tokens ? 'Token tidak hangus dan tidak ada potongan otomatis. Kalau habis, tinggal isi ulang kapan saja.' : 'AI Partner tidak diperpanjang otomatis. Perpanjang kapan saja dari akunmu.'}</p>
+                <p className="text-[11px] text-ink-soft pt-1">{tokens ? t('Token tidak hangus dan tidak ada potongan otomatis. Kalau habis, tinggal isi ulang kapan saja.') : t('AI Partner tidak diperpanjang otomatis. Perpanjang kapan saja dari akunmu.')}</p>
               )}
               {payPlan === 'imtihan' && imtihan.saving && !tokens && (
-                <p className="text-[11px] pt-1" style={{ color: EMERALD }}>Hemat {formatRupiah(imtihan.saving)} dibanding beli terpisah.</p>
+                <p className="text-[11px] pt-1" style={{ color: EMERALD }}>{t('Hemat {amount} dibanding beli terpisah.', { amount: formatRupiah(imtihan.saving) })}</p>
               )}
             </div>
             {payPlan === 'imtihan' && flashPack && (
               <div className="mb-3 rounded-2xl border border-rose-400/40 bg-rose-500/10 px-4 py-3 flex items-center justify-between gap-3" data-flash-pay-clock>
-                <span className="text-sm text-ink leading-snug">Harga promo hangus dalam<span className="block text-xs text-ink-muted">Setelah itu kembali ke {formatRupiah(offer.normal || imtihan.promo?.normal)}</span></span>
+                <span className="text-sm text-ink leading-snug">{t('Harga promo hangus dalam')}<span className="block text-xs text-ink-muted">{t('Setelah itu kembali ke {price}', { price: formatRupiah(offer.normal || imtihan.promo?.normal) })}</span></span>
                 <OfferClock endsAt={offer.endsAt} className="text-3xl font-bold text-rose-100"/>
               </div>
             )}
@@ -1121,17 +1148,17 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
               <>
                 <button onClick={openPayment} disabled={checkout.status === 'creating' || flashBusy || (instagramPromo && payPlan === 'imtihan' && isFree && !offer)}
                   className={`btn btn-gold w-full text-base py-3.5 font-semibold ${checkout.status === 'creating' ? 'opacity-60 cursor-wait' : ''}`}>
-                  {flashBusy ? 'Mengaktifkan harga promo…' : checkout.status === 'creating' ? 'Menyiapkan pembayaran…' : `Bayar ${formatRupiah(payTotal)}`}
+                  {flashBusy ? t('Mengaktifkan harga promo…') : checkout.status === 'creating' ? t('Menyiapkan pembayaran…') : t('Bayar {price}', { price: formatRupiah(payTotal) })}
                 </button>
-                <p className="text-center text-[11px] text-ink-soft mt-2">QRIS · virtual account · e-wallet. {isFree ? 'Akun gratismu naik ke Library, progresmu tetap aman.' : isTrial ? 'Akses trial-mu jadi permanen, progresmu tetap aman.' : 'Akses aktif otomatis setelah pembayaran masuk.'}</p>
+                <p className="text-center text-[11px] text-ink-soft mt-2">QRIS · virtual account · e-wallet. {isFree ? t('Akun gratismu naik ke Library, progresmu tetap aman.') : isTrial ? t('Akses trial-mu jadi permanen, progresmu tetap aman.') : t('Akses aktif otomatis setelah pembayaran masuk.')}</p>
               </>
             ) : (
               <div className="card-glass p-4 text-sm text-ink-muted text-center">
-                Pembayaran online sedang disiapkan.{' '}
-                <a href={`https://wa.me/${adminWa}`} target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline underline-offset-2">Hubungi admin</a>{' '}untuk bergabung.
+                {t('Pembayaran online sedang disiapkan.')}{' '}
+                <a href={`https://wa.me/${adminWa}`} target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline underline-offset-2">{t('Hubungi admin')}</a>{' '}{t('untuk bergabung.')}
               </div>
             )}
-            <button onClick={() => setStep(null)} className="w-full text-center text-xs text-ink-soft hover:text-ink-muted mt-4">Batal</button>
+            <button onClick={() => setStep(null)} className="w-full text-center text-xs text-ink-soft hover:text-ink-muted mt-4">{t('Batal')}</button>
           </div>
         )}
 
@@ -1139,7 +1166,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
           <div className="max-w-2xl mx-auto mt-3"><ErrorBox message={checkout.error}/></div>
         )}
         {checkout.status === 'expired' && (
-          <div className="max-w-2xl mx-auto mt-3 text-center text-sm text-ink-muted">Tagihan sebelumnya sudah kedaluwarsa. Pilih paket lagi untuk membuat tagihan baru.</div>
+          <div className="max-w-2xl mx-auto mt-3 text-center text-sm text-ink-muted">{t('Tagihan sebelumnya sudah kedaluwarsa. Pilih paket lagi untuk membuat tagihan baru.')}</div>
         )}
 
         {waiting && (
@@ -1153,11 +1180,10 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
 
         {step === 'redeem' && (
           <form onSubmit={handleRedeem} className="card-glass-strong p-6 md:p-8 max-w-lg mx-auto">
-            <h2 className="font-display text-2xl font-semibold text-ink mb-2">Masukkan PIN aktivasi</h2>
+            <h2 className="font-display text-2xl font-semibold text-ink mb-2">{t('Masukkan PIN aktivasi')}</h2>
             <p className="text-sm text-ink-muted mb-5 leading-relaxed">
-              Untuk member lama atau member yang didaftarkan admin. PIN dikirim admin lewat WhatsApp — masukkan sekali untuk
-              menghubungkan keanggotaan, catatan, dan progressmu ke akun Google <span className="text-ink">{email}</span>.
-              {isFree && <span className="block text-amber-300/90 text-xs mt-2">Akun gratismu akan diganti keanggotaan lama. Catatan & progres di akun gratis tidak ikut dipindah.</span>}
+              {t('Untuk member lama atau member yang didaftarkan admin. PIN dikirim admin lewat WhatsApp — masukkan sekali untuk menghubungkan keanggotaan, catatan, dan progressmu ke akun Google')} <span className="text-ink">{email}</span>.
+              {isFree && <span className="block text-amber-300/90 text-xs mt-2">{t('Akun gratismu akan diganti keanggotaan lama. Catatan & progres di akun gratis tidak ikut dipindah.')}</span>}
             </p>
             <input value={pin} onChange={e => { setPin(formatPinInput(e.target.value)); setPinError(null); }}
               placeholder="XXXX-XXXX" maxLength={9} autoComplete="one-time-code"
@@ -1165,13 +1191,13 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
             <ErrorBox message={pinError}/>
             <button type="submit" disabled={!pinComplete || redeeming}
               className={`btn btn-primary w-full mt-5 ${!pinComplete || redeeming ? 'opacity-50 cursor-not-allowed' : ''}`}>
-              {redeeming ? 'Memverifikasi...' : 'Hubungkan akun'}
+              {redeeming ? t('Memverifikasi...') : t('Hubungkan akun')}
             </button>
             <div className="mt-4 flex flex-col items-center gap-2 text-xs">
               <a href={`https://wa.me/${adminWa}?text=${askPinMessage}`} target="_blank" rel="noopener noreferrer" className="text-emerald-300 hover:text-emerald-200 underline underline-offset-2">
-                Belum dapat PIN? Minta ke admin
+                {t('Belum dapat PIN? Minta ke admin')}
               </a>
-              <button type="button" onClick={() => setStep(null)} className="text-ink-soft hover:text-ink-muted">Tutup</button>
+              <button type="button" onClick={() => setStep(null)} className="text-ink-soft hover:text-ink-muted">{t('Tutup')}</button>
             </div>
           </form>
         )}
@@ -1183,18 +1209,18 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
         {!waiting && step !== 'group' && (
           <div className="text-center mt-6 text-sm flex flex-col items-center gap-2">
             <button onClick={() => (signedOut ? navigate('/rombongan') : setStep('group'))} className="text-sky-300 hover:text-sky-200 underline underline-offset-2">
-              Punya kode rombongan dari teman? Tukar di sini
+              {t('Punya kode rombongan dari teman? Tukar di sini')}
             </button>
             {(noAccount || canUpgrade) && step !== 'redeem' && (
               <button onClick={() => setStep('redeem')} className="text-emerald-300 hover:text-emerald-200 underline underline-offset-2">
-                Member lama? Masukkan PIN aktivasi dari admin
+                {t('Member lama? Masukkan PIN aktivasi dari admin')}
               </button>
             )}
           </div>
         )}
         {signedOut && (
           <div className="max-w-sm mx-auto mt-6 text-center">
-            <p className="text-xs text-ink-soft mb-3">Semua paket memakai akun Google sebagai identitas.</p>
+            <p className="text-xs text-ink-soft mb-3">{t('Semua paket memakai akun Google sebagai identitas.')}</p>
             <GoogleButton onClick={google.start} loading={google.loading}/>
             <ErrorBox message={google.error}/>
           </div>
@@ -1204,14 +1230,14 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
       {/* Kenapa Talqeeh */}
       <Section className="py-12 md:py-16">
         <div className="text-center mb-9">
-          <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-2">Kenapa Talqeeh</div>
-          <h2 className="font-display text-2xl md:text-4xl font-semibold text-ink leading-tight">Dibuat khusus untuk Masisir, bukan AI umum</h2>
+          <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-2">{t('Kenapa Talqeeh')}</div>
+          <h2 className="font-display text-2xl md:text-4xl font-semibold text-ink leading-tight">{t('Dibuat khusus untuk Masisir, bukan AI umum')}</h2>
           <p className="text-ink-muted max-w-xl mx-auto mt-3 text-sm md:text-base">
-            ChatGPT bisa menjawab apa saja — Talqeeh menyiapkan jalannya: maddah yang tepat, prompt yang teruji, dan latihan yang mengarah ke imtihan.
+            {t('ChatGPT bisa menjawab apa saja — Talqeeh menyiapkan jalannya: maddah yang tepat, prompt yang teruji, dan latihan yang mengarah ke imtihan.')}
           </p>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 md:gap-4 max-w-6xl mx-auto">
-          {ADVANTAGES.map(a => (
+          {ADVANTAGES().map(a => (
             <div key={a.title} className="card-glass p-3.5 md:p-6 relative overflow-hidden min-w-0">
               <div className="absolute -top-16 -right-16 w-40 h-40 rounded-full blur-3xl pointer-events-none" style={{ background: `${a.color}18` }}/>
               <div className="relative">
@@ -1232,15 +1258,15 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
       {/* Perbandingan */}
       <Section className="pb-12 md:pb-16">
         <div className="text-center mb-7">
-          <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink">Bandingkan paketnya</h2>
-          <p className="text-sm text-ink-muted mt-2">Semua yang kamu dapat, dalam satu tabel.</p>
+          <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink">{t('Bandingkan paketnya')}</h2>
+          <p className="text-sm text-ink-muted mt-2">{t('Semua yang kamu dapat, dalam satu tabel.')}</p>
         </div>
         <div className="card-glass-strong max-w-4xl mx-auto overflow-hidden">
           <table className="w-full table-fixed text-sm">
             <thead>
               <tr className="border-b border-white/10">
-                <th className="text-left font-medium text-ink-muted text-xs px-3 md:px-5 py-4 w-[34%] md:w-[40%]">Fitur</th>
-                {[[tokens?.freeName || 'Gratis', SKY], ['Library', GOLD], [tokens ? 'Paket token' : 'Paket Imtihan', EMERALD]].map(([label, c]) => (
+                <th className="text-left font-medium text-ink-muted text-xs px-3 md:px-5 py-4 w-[34%] md:w-[40%]">{t('Fitur')}</th>
+                {[[tokens?.freeName || t('Gratis'), SKY], ['Library', GOLD], [tokens ? t('Paket token') : 'Paket Imtihan', EMERALD]].map(([label, c]) => (
                   <th key={label} className="px-1.5 md:px-3 py-4 text-center font-display font-semibold text-xs md:text-sm leading-tight" style={{ color: c }}>{label}</th>
                 ))}
               </tr>
@@ -1257,37 +1283,37 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
                 </tr>
               ))}
               <tr className="border-t border-white/10">
-                <td className="px-3 md:px-5 py-4 text-ink-muted text-xs">Harga</td>
+                <td className="px-3 md:px-5 py-4 text-ink-muted text-xs">{t('Harga')}</td>
                 <td className="px-1.5 md:px-3 py-4 text-center text-ink font-semibold text-xs md:text-sm">Rp 0</td>
-                <td className="px-1.5 md:px-3 py-4 text-center text-ink font-semibold text-xs md:text-sm" style={{ background: 'rgba(201,168,106,0.05)' }}>{LIBRARY_PRICE}<div className="text-[10px] text-ink-soft font-normal">sekali bayar</div></td>
-                <td className="px-1.5 md:px-3 py-4 text-center text-ink font-semibold text-xs md:text-sm">{formatRupiah(imtihan.total)}<div className="text-[10px] text-ink-soft font-normal">Library selamanya + {imtihanAi()}</div></td>
+                <td className="px-1.5 md:px-3 py-4 text-center text-ink font-semibold text-xs md:text-sm" style={{ background: 'rgba(201,168,106,0.05)' }}>{LIBRARY_PRICE}<div className="text-[10px] text-ink-soft font-normal">{t('sekali bayar')}</div></td>
+                <td className="px-1.5 md:px-3 py-4 text-center text-ink font-semibold text-xs md:text-sm">{formatRupiah(imtihan.total)}<div className="text-[10px] text-ink-soft font-normal">{t('Library selamanya + {ai}', { ai: imtihanAi() })}</div></td>
               </tr>
             </tbody>
           </table>
         </div>
         <p className="text-[11px] text-ink-soft text-center mt-3 max-w-2xl mx-auto">
-          {tokens ? <>*Paket token sekaligus membuka Library selamanya. {TOKEN_RULES} Pemakaian token mengikuti panjang materi dan jawaban AI. Materi gratis maksimal ±10–15 halaman.</> : <>
-          *Paket Imtihan: materi baru, i'rab, pesan tutor, Tanya AI, dan baca foto sepuasnya selama {IMTIHAN_AI_DAYS} hari. Live Caption: 8 jam kuliah per 30 hari, mode Akurat dihitung 4×. Talkhis: {IMTIHAN_TALKHIS_CAP} muqarrar per paket, maksimal 1 per hari; tambahan Rp39.000/muqarrar atau Rp99.000/3 muqarrar. Materi gratis maksimal ±10–15 halaman.</>}
+          {tokens ? <>*{t('Paket token sekaligus membuka Library selamanya.')} {t(TOKEN_RULES)} {t('Pemakaian token mengikuti panjang materi dan jawaban AI. Materi gratis maksimal ±10–15 halaman.')}</> : <>
+          *{t("Paket Imtihan: materi baru, i'rab, pesan tutor, Tanya AI, dan baca foto sepuasnya selama {days} hari. Live Caption: 8 jam kuliah per 30 hari, mode Akurat dihitung 4×. Talkhis: {cap} muqarrar per paket, maksimal 1 per hari; tambahan Rp39.000/muqarrar atau Rp99.000/3 muqarrar. Materi gratis maksimal ±10–15 halaman.", { days: IMTIHAN_AI_DAYS, cap: IMTIHAN_TALKHIS_CAP })}</>}
         </p>
       </Section>
 
       {/* Testimoni */}
       <Section className="pb-12 md:pb-16">
         <div className="text-center mb-7">
-          <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink">{memberCount ? `${memberCount} member sudah merasakan manfaatnya` : 'Masisir sudah merasakan manfaatnya'}</h2>
-          <p className="text-sm text-ink-muted mt-2">Dari Masisir, untuk Masisir.</p>
+          <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink">{memberCount ? t('{n} member sudah merasakan manfaatnya', { n: memberCount }) : t('Masisir sudah merasakan manfaatnya')}</h2>
+          <p className="text-sm text-ink-muted mt-2">{t('Dari Masisir, untuk Masisir.')}</p>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 md:gap-4 max-w-6xl mx-auto">
-          {TESTIMONIALS.map(t => (
-            <div key={t.text} className="card-glass p-3.5 md:p-5 flex flex-col gap-3 md:gap-4 min-w-0">
+          {TESTIMONIALS().map(tm => (
+            <div key={tm.text} className="card-glass p-3.5 md:p-5 flex flex-col gap-3 md:gap-4 min-w-0">
               <div className="flex gap-0.5">
                 {[0, 1, 2, 3, 4].map(i => <Icon key={i} name="star" className="w-3.5 h-3.5" style={{ stroke: '#fbbf24', fill: '#fbbf24' }}/>)}
               </div>
-              <p className="text-xs md:text-sm text-ink leading-relaxed flex-1">“{t.text}”</p>
+              <p className="text-xs md:text-sm text-ink leading-relaxed flex-1">“{tm.text}”</p>
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-black" style={{ background: t.color }}>M</div>
+                <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-black" style={{ background: tm.color }}>M</div>
                 <div>
-                  <div className="text-xs font-medium text-ink">Member Talqeeh</div>
+                  <div className="text-xs font-medium text-ink">{t('Member Talqeeh')}</div>
                   <div className="text-[11px] text-ink-soft">Al-Azhar Cairo</div>
                 </div>
               </div>
@@ -1298,7 +1324,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
 
       {/* FAQ */}
       <Section className="pb-12 md:pb-16">
-        <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink text-center mb-7">Pertanyaan yang sering muncul</h2>
+        <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink text-center mb-7">{t('Pertanyaan yang sering muncul')}</h2>
         <div className="max-w-2xl mx-auto space-y-2.5">
           {faqs(tokens).map(([q, a]) => <FaqItem key={q} q={q} a={a}/>)}
         </div>
@@ -1313,20 +1339,20 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
               style={{ background: 'radial-gradient(ellipse at 50% 120%, rgba(201,168,106,0.18), transparent 60%)' }}/>
             <div className="relative">
               <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink mb-2">
-                {isFree ? 'Siap buka semua maddah?' : 'Imtihan berikutnya, datang lebih siap.'}
+                {isFree ? t('Siap buka semua maddah?') : t('Imtihan berikutnya, datang lebih siap.')}
               </h2>
               <p className="text-sm text-ink-muted mb-6 max-w-lg mx-auto">
                 {isFree
-                  ? `Upgrade sekali ${LIBRARY_PRICE}, semua maddah, bank soal, dan Siap Imtihan terbuka selamanya.`
-                  : `Mulai gratis hari ini, atau langsung buka semuanya dengan Library ${LIBRARY_PRICE} sekali bayar.`}
+                  ? t('Upgrade sekali {price}, semua maddah, bank soal, dan Siap Imtihan terbuka selamanya.', { price: LIBRARY_PRICE })
+                  : t('Mulai gratis hari ini, atau langsung buka semuanya dengan Library {price} sekali bayar.', { price: LIBRARY_PRICE })}
               </p>
               <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
                 <button onClick={() => choosePaid('library')} className="btn btn-gold flex-1 py-3.5 text-sm font-semibold justify-center">
-                  {isFree ? 'Upgrade ke Library' : `Pilih Library · ${LIBRARY_PRICE}`}
+                  {isFree ? t('Upgrade ke Library') : t('Pilih Library · {price}', { price: LIBRARY_PRICE })}
                 </button>
                 {!isFree && (
                   <button onClick={chooseFree} disabled={startingFree} className="btn btn-ghost flex-1 py-3.5 text-sm font-semibold justify-center">
-                    {startingFree ? 'Menyiapkan akun…' : 'Coba gratis dulu'}
+                    {startingFree ? t('Menyiapkan akun…') : t('Coba gratis dulu')}
                   </button>
                 )}
               </div>
@@ -1356,10 +1382,10 @@ const RombonganPage = () => {
   }, [signedOut, authStatus]);
   const link = `${window.location.origin}/#/gabung`;
   const shareText = (code) => encodeURIComponent(
-    `Assalamu'alaikum! Aku sudah bayarin Paket Imtihan Talqeeh buat kamu (Library + ${imtihanAi()}). ` +
-    `Buka ${link}, login pakai Google, lalu pilih "Punya kode rombongan dari teman?" dan masukkan kode: ${code}`);
+    t("Assalamu'alaikum! Aku sudah bayarin Paket Imtihan Talqeeh buat kamu (Library + {ai}).", { ai: imtihanAi() }) + ' ' +
+    t('Buka {link}, login pakai Google, lalu pilih "Punya kode rombongan dari teman?" dan masukkan kode: {code}', { link, code }));
   const copy = async (code) => {
-    try { await navigator.clipboard.writeText(code); toast.push(`Kode ${code} disalin`); } catch { toast.push(code); }
+    try { await navigator.clipboard.writeText(code); toast.push(t('Kode {code} disalin', { code })); } catch { toast.push(code); }
   };
   const rombongan = rombonganEvent(settings);
   // Setelah login Google (termasuk akun baru yang otomatis dibuatkan akun gratis), kembali ke halaman ini.
@@ -1379,12 +1405,12 @@ const RombonganPage = () => {
             style={{ background: 'rgba(96,165,250,0.12)', color: SKY, border: '1px solid rgba(96,165,250,0.3)' }}>
             <Icon name="users" className="w-3.5 h-3.5" style={{ stroke: SKY }}/> Paket Rombongan
           </div>
-          <h1 className="font-display text-3xl md:text-4xl font-semibold text-ink leading-tight mb-2">Belajar bareng teman serumah</h1>
-          <p className="text-ink-muted mb-8">Kode di bawah untuk teman-temanmu. Tiap kode memberi satu akun Paket Imtihan (Library selamanya + {imtihanAi()}).</p>
+          <h1 className="font-display text-3xl md:text-4xl font-semibold text-ink leading-tight mb-2">{t('Belajar bareng teman serumah')}</h1>
+          <p className="text-ink-muted mb-8">{t('Kode di bawah untuk teman-temanmu. Tiap kode memberi satu akun Paket Imtihan (Library selamanya + {ai}).', { ai: imtihanAi() })}</p>
 
           {signedOut ? (
             <div className="card-glass p-6 text-center">
-              <p className="text-sm text-ink-muted mb-4">Login dengan Google untuk melihat kode rombonganmu atau menukar kode dari teman.</p>
+              <p className="text-sm text-ink-muted mb-4">{t('Login dengan Google untuk melihat kode rombonganmu atau menukar kode dari teman.')}</p>
               <div className="max-w-sm mx-auto"><GoogleButton onClick={loginHere} loading={google.loading}/></div>
               <ErrorBox message={google.error}/>
             </div>
@@ -1394,29 +1420,29 @@ const RombonganPage = () => {
                 <div className="card-glass p-6"><Skeleton lines={3}/></div>
               ) : codes.length ? (
                 <div className="card-glass-strong p-5 md:p-6 mb-8">
-                  <div className="text-xs uppercase tracking-wider text-sky-300 mb-3">Kode untuk teman · {codes.filter(c => !c.redeemedAt).length} belum dipakai</div>
+                  <div className="text-xs uppercase tracking-wider text-sky-300 mb-3">{t('Kode untuk teman · {n} belum dipakai', { n: codes.filter(c => !c.redeemedAt).length })}</div>
                   <ul className="divide-y divide-white/8">
                     {codes.map(c => (
                       <li key={c.code} className="py-3 flex items-center gap-3 flex-wrap">
                         <span className={`font-mono text-base tracking-wider ${c.redeemedAt ? 'text-ink-soft line-through' : 'text-ink'}`}>{c.code}</span>
-                        <span className="text-[11px] text-ink-muted flex-1 min-w-[140px]">{c.redeemedAt ? `Dipakai ${c.redeemedBy || ''}` : 'Belum dipakai'}</span>
+                        <span className="text-[11px] text-ink-muted flex-1 min-w-[140px]">{c.redeemedAt ? t('Dipakai {who}', { who: c.redeemedBy || '' }).trim() : t('Belum dipakai')}</span>
                         {!c.redeemedAt && (
                           <span className="flex gap-2">
-                            <button onClick={() => copy(c.code)} className="btn btn-ghost text-xs px-3 py-1.5">Salin</button>
-                            <a href={`https://wa.me/?text=${shareText(c.code)}`} target="_blank" rel="noopener noreferrer" className="btn btn-primary text-xs px-3 py-1.5">Kirim via WA</a>
+                            <button onClick={() => copy(c.code)} className="btn btn-ghost text-xs px-3 py-1.5">{t('Salin')}</button>
+                            <a href={`https://wa.me/?text=${shareText(c.code)}`} target="_blank" rel="noopener noreferrer" className="btn btn-primary text-xs px-3 py-1.5">{t('Kirim via WA')}</a>
                           </span>
                         )}
                       </li>
                     ))}
                   </ul>
-                  <p className="text-[11px] text-ink-soft mt-3">Kode tidak bisa dipakai akunmu sendiri ({email}). Satu akun teman hanya bisa menukar satu kode.</p>
+                  <p className="text-[11px] text-ink-soft mt-3">{t('Kode tidak bisa dipakai akunmu sendiri ({email}). Satu akun teman hanya bisa menukar satu kode.', { email })}</p>
                 </div>
               ) : (
                 <div className="card-glass p-5 mb-8 text-sm text-ink-muted">
-                  Belum ada kode rombongan di akun ini.{' '}
+                  {t('Belum ada kode rombongan di akun ini.')}{' '}
                   {rombongan
-                    ? <button onClick={() => navigate('/gabung?plan=rombongan')} className="text-sky-300 underline underline-offset-2">Beli Paket Rombongan</button>
-                    : 'Paket Rombongan hanya dibuka saat event.'}
+                    ? <button onClick={() => navigate('/gabung?plan=rombongan')} className="text-sky-300 underline underline-offset-2">{t('Beli Paket Rombongan')}</button>
+                    : t('Paket Rombongan hanya dibuka saat event.')}
                 </div>
               )}
               <GroupRedeemForm onDone={() => navigate('/ai-partner')}/>

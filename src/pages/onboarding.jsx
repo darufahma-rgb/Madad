@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
 import { createPortal } from 'react-dom';
+import { t } from '../i18n.js';
 /* Talqih — Onboarding (faculty · level · major conditional · S2 maddah) */
 
 const S2SetupStep = ({ profile, onSave }) => {
@@ -34,23 +35,22 @@ const S2SetupStep = ({ profile, onSave }) => {
 
   return (
     <div className="max-w-2xl mx-auto w-full pt-4">
-      <div className="text-xs uppercase tracking-wider text-gold-400 mb-3">Langkah tambahan — S2</div>
+      <div className="text-xs uppercase tracking-wider text-gold-400 mb-3">{t("Langkah tambahan — S2")}</div>
       <div className="arabic-classic text-gold-300 text-2xl mb-2" style={{direction:"rtl"}}>
         مَوَادُّ الدِّرَاسَةِ
       </div>
       <h2 className="font-display text-3xl font-semibold text-ink mb-2">
-        Maddah S2-mu
+        {t("Maddah S2-mu")}
       </h2>
       <p className="text-ink-muted mb-8 leading-relaxed">
-        Masukkan maddah yang sedang kamu ambil semester ini.
-        Tambahkan kitab yang dipakai — ini yang bikin AI langsung paham konteksnya.
+        {t("Masukkan maddah yang sedang kamu ambil semester ini. Tambahkan kitab yang dipakai — ini yang bikin AI langsung paham konteksnya.")}
       </p>
 
       {/* Manahij Bahts Ilmi — preset */}
       <div className="card-glass p-4 mb-3 border border-gold-500/20">
         <div className="flex items-center gap-2 mb-1">
           <span className="text-[10px] bg-gold-500/15 text-gold-300 px-2 py-0.5 rounded border border-gold-500/20">
-            Otomatis — wajib semua jurusan
+            {t("Otomatis — wajib semua jurusan")}
           </span>
         </div>
         <div className="text-sm font-medium text-ink">Manahij Bahts Ilmi</div>
@@ -64,16 +64,16 @@ const S2SetupStep = ({ profile, onSave }) => {
         {maddahList.map((m, i) => (
           <div key={m.id} className="card-glass p-4 relative">
             <div className="text-xs uppercase tracking-wider text-ink-soft mb-3">
-              Maddah {i + 1}
+              {t("Maddah {n}", { n: i + 1 })}
             </div>
             <div className="mb-2">
               <label className="text-xs text-ink-soft mb-1 block">
-                Nama maddah (Indonesia atau Arab):
+                {t("Nama maddah (Indonesia atau Arab):")}
               </label>
               <input
                 value={m.nama}
                 onChange={e => updateMaddah(m.id, "nama", e.target.value)}
-                placeholder="mis. Fiqh Nawazil / فقه النوازل"
+                placeholder={t("mis. Fiqh Nawazil / فقه النوازل")}
                 className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-ink outline-none transition-colors"
                 style={{fontSize: 16, borderRadius: 12}}
                 onFocus={e => e.target.style.borderColor="rgba(62,207,142,0.50)"}
@@ -82,20 +82,20 @@ const S2SetupStep = ({ profile, onSave }) => {
             </div>
             <div>
               <label className="text-xs text-ink-soft mb-1 block">
-                Kitab muqarrar yang dipakai:
-                <span className="text-ink-soft/60 ml-1">(opsional tapi sangat membantu)</span>
+                {t("Kitab muqarrar yang dipakai:")}
+                <span className="text-ink-soft/60 ml-1">{t("(opsional tapi sangat membantu)")}</span>
               </label>
               <input
                 value={m.kitab}
                 onChange={e => updateMaddah(m.id, "kitab", e.target.value)}
-                placeholder="mis. Al-Fiqh al-Islami wa Adillatuh / نظرية الضرورة"
+                placeholder={t("mis. Al-Fiqh al-Islami wa Adillatuh / نظرية الضرورة")}
                 className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-ink outline-none transition-colors"
                 style={{fontSize: 16, borderRadius: 12}}
                 onFocus={e => e.target.style.borderColor="rgba(62,207,142,0.50)"}
                 onBlur={e => e.target.style.borderColor="rgba(var(--fg, 255,255,255),0.10)"}
               />
               <p className="text-[11px] text-ink-soft/60 mt-1">
-                AI akan menyesuaikan penjelasan berdasarkan kitab ini
+                {t("AI akan menyesuaikan penjelasan berdasarkan kitab ini")}
               </p>
             </div>
             {maddahList.length > 1 && (
@@ -113,12 +113,12 @@ const S2SetupStep = ({ profile, onSave }) => {
         <button
           onClick={addMaddah}
           className="w-full py-2.5 rounded-xl border border-dashed text-sm text-ink-soft hover:text-ink transition-colors mb-8" style={{borderColor:"rgba(62,207,142,0.28)"}}>
-          + Tambah maddah lain
+          {t("+ Tambah maddah lain")}
         </button>
       )}
 
       <button onClick={handleNext} className="btn btn-primary w-full py-3.5">
-        Lanjut <Icon name="arrowRight" className="w-4 h-4"/>
+        {t("Lanjut")} <Icon name="arrowRight" className="w-4 h-4"/>
       </button>
     </div>
   );
@@ -188,7 +188,7 @@ const OnboardingPage = ({ overlay = false }) => {
       mahad_struggle: [],
       arabicLevel: null, studyGoal: null, examWindow: null, madzhab: null,
       school: null, country: null,
-      studyCountry: null, pesantrenLevel: null, activity: null, aiLang: null,
+      studyCountry: null, pesantrenLevel: null, activity: null, aiLang: window.uiLang?.() !== "id" ? window.uiLang?.() : null,
     };
     if (profile?.onboarded) {
       return {
@@ -211,7 +211,7 @@ const OnboardingPage = ({ overlay = false }) => {
         studyCountry: profile.studyCountry ?? null,
         pesantrenLevel: profile.pesantrenLevel ?? null,
         activity: profile.activity ?? null,
-        aiLang: profile.aiLang ?? "id",
+        aiLang: profile.aiLang ?? (window.uiLang?.() || "id"),
       };
     }
     return base;
@@ -538,10 +538,10 @@ const OnboardingPage = ({ overlay = false }) => {
     if (!isEditMode && isFree) { try { localStorage.setItem(UPGRADE_OFFER_KEY, "1"); } catch {} }
     saveProfile(finalProfile);
     if (isEditMode) {
-      toast.push("Profil berhasil diperbarui. Dashboard sudah disesuaikan.");
+      toast.push(t("Profil berhasil diperbarui. Dashboard sudah disesuaikan."));
       setTimeout(() => navigate("/dashboard"), 400);
     } else {
-      toast.push("Dashboard personal sudah siap untukmu.");
+      toast.push(t("Dashboard personal sudah siap untukmu."));
       if (!overlay) navigate("/dashboard");
     }
   };
@@ -582,7 +582,7 @@ const OnboardingPage = ({ overlay = false }) => {
         {!(hasIntro && step === 0) && (
           <div className={`max-w-2xl mx-auto w-full ${overlay ? "mb-6" : "mb-10"}`}>
             <div className="flex items-center justify-between mb-2 text-xs">
-              <span className="text-gold-400 uppercase tracking-wider">Langkah {stepNo} dari {totalSteps}</span>
+              <span className="text-gold-400 uppercase tracking-wider">{t("Langkah {n} dari {total}", { n: stepNo, total: totalSteps })}</span>
               <span className="text-ink-muted num">{progress}%</span>
             </div>
             <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
@@ -613,18 +613,18 @@ const OnboardingPage = ({ overlay = false }) => {
         {cur?.kind !== "intro" && cur?.kind !== "s2_setup" && (
           <div className={`max-w-2xl mx-auto w-full ${overlay ? "mt-6" : "mt-10"} flex items-center justify-between`}>
             <button onClick={onBack} disabled={step === 0} className={`btn btn-ghost ${step === 0 ? "invisible" : ""}`}>
-              <Icon name="chevronLeft" className="w-4 h-4"/> Kembali
+              <Icon name="chevronLeft" className="w-4 h-4"/> {t("Kembali")}
             </button>
             <button onClick={onNext} disabled={!canNext}
               className={`btn btn-primary ${!canNext ? "opacity-40 cursor-not-allowed" : ""}`}>
-              {isLast ? (isEditMode ? "Simpan Perubahan" : "Selesai") : "Lanjut"} <Icon name="arrowRight" className="w-4 h-4"/>
+              {isLast ? (isEditMode ? t("Simpan Perubahan") : t("Selesai")) : t("Lanjut")} <Icon name="arrowRight" className="w-4 h-4"/>
             </button>
           </div>
         )}
         {cur?.kind === "s2_setup" && (
           <div className="max-w-2xl mx-auto w-full mt-6">
             <button onClick={onBack} className="btn btn-ghost">
-              <Icon name="chevronLeft" className="w-4 h-4"/> Kembali
+              <Icon name="chevronLeft" className="w-4 h-4"/> {t("Kembali")}
             </button>
           </div>
         )}
@@ -657,8 +657,8 @@ const OverlayFrame = ({ firstName, children }) => (
         <div className="flex items-center gap-3 mb-6">
           <LogoMark size={36}/>
           <div className="min-w-0">
-            <div className="text-ink font-semibold">Ahlan{firstName ? `, ${firstName}` : ""}! Kenalan dulu, 1 menit saja</div>
-            <div className="text-xs text-ink-muted">Supaya maddah, prompt, dan AI langsung menyesuaikan tingkat & fakultasmu.</div>
+            <div className="text-ink font-semibold">Ahlan{firstName ? `, ${firstName}` : ""}! {t("Kenalan dulu, 1 menit saja")}</div>
+            <div className="text-xs text-ink-muted">{t("Supaya maddah, prompt, dan AI langsung menyesuaikan tingkat & fakultasmu.")}</div>
           </div>
         </div>
         {children}
@@ -683,19 +683,19 @@ const UpgradeOfferModal = ({ onClose }) => {
   const go = (plan) => { clearUpgradeOffer(); onClose(); navigate(`/gabung?plan=${plan}`); };
   const later = () => { clearUpgradeOffer(); onClose(); };
   const plans = [
-    { plan: "library", title: "Library", price: LIBRARY_PRICE, note: "sekali bayar · selamanya", color: "var(--a-gold, #c9a86a)",
-      items: LIBRARY_FEATURES.slice(0, 4), cta: "Pilih Library" },
-    { plan: "imtihan", title: "Paket Imtihan", color: "var(--a-green, #3ecf8e)", recommended: true,
-      price: formatRupiah(imtihan.total), note: "sekali bayar",
-      tagline: `Library selamanya + ${imtihanAi()}`,
+    { plan: "library", title: "Library", price: LIBRARY_PRICE, note: t("sekali bayar · selamanya"), color: "var(--a-gold, #c9a86a)",
+      items: LIBRARY_FEATURES.slice(0, 4), cta: t("Pilih Library") },
+    { plan: "imtihan", title: t("Paket Imtihan"), color: "var(--a-green, #3ecf8e)", recommended: true,
+      price: formatRupiah(imtihan.total), note: t("sekali bayar"),
+      tagline: t("Library selamanya + {ai}", { ai: imtihanAi() }),
       imtihan,
-      itemsTitle: "Semua isi Library, ditambah:",
+      itemsTitle: t("Semua isi Library, ditambah:"),
       items: AI_BUNDLE_FEATURES,
-      footnote: offer ? <>🎁 Harga khususmu, hangus dalam <OfferClock endsAt={offer.endsAt}/></>
-        : flash ? <>⚡ {flash.name}: {formatRupiah(flash.price)} + {formatTokens(flash.tokens)} token, aktif otomatis di halaman bayar selama {flash.minutes} menit.</>
-        : couponOpen ? <>🎟️ Follow Instagram @talqeeh, dapat kupon {formatRupiah(OFFER_COUPON_PRICE)}. Klaim di halaman bayar.</>
-        : "Satu kali bayar untuk persiapan sampai imtihan.",
-      cta: `Ambil Paket Imtihan · ${formatRupiah(imtihan.total)}` },
+      footnote: offer ? <>🎁 {t("Harga khususmu, hangus dalam")} <OfferClock endsAt={offer.endsAt}/></>
+        : flash ? <>⚡ {t("{name}: {price} + {tokens} token, aktif otomatis di halaman bayar selama {minutes} menit.", { name: flash.name, price: formatRupiah(flash.price), tokens: formatTokens(flash.tokens), minutes: flash.minutes })}</>
+        : couponOpen ? <>🎟️ {t("Follow Instagram @talqeeh, dapat kupon {price}. Klaim di halaman bayar.", { price: formatRupiah(OFFER_COUPON_PRICE) })}</>
+        : t("Satu kali bayar untuk persiapan sampai imtihan."),
+      cta: t("Ambil Paket Imtihan · {price}", { price: formatRupiah(imtihan.total) }) },
   ];
   return (
     <Modal>
@@ -704,9 +704,9 @@ const UpgradeOfferModal = ({ onClose }) => {
         <div className="page-enter w-full max-w-3xl rounded-3xl border border-white/10 shadow-2xl shadow-black/60 p-5 md:p-8"
           style={{ background: "linear-gradient(180deg, var(--bg-2, #171717), var(--bg-1, #111))" }}>
           <div className="text-center mb-6">
-            <div className="text-xs uppercase tracking-[0.2em] text-gold-400 mb-2">Profilmu sudah siap ✦</div>
-            <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink leading-tight">Mau buka semua fitur Talqeeh?</h2>
-            <p className="text-sm text-ink-muted mt-2 max-w-lg mx-auto">Akun gratismu sudah aktif. Upgrade kapan saja untuk membuka semua maddah dan AI Study Partner.</p>
+            <div className="text-xs uppercase tracking-[0.2em] text-gold-400 mb-2">{t("Profilmu sudah siap")} ✦</div>
+            <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink leading-tight">{t("Mau buka semua fitur Talqeeh?")}</h2>
+            <p className="text-sm text-ink-muted mt-2 max-w-lg mx-auto">{t("Akun gratismu sudah aktif. Upgrade kapan saja untuk membuka semua maddah dan AI Study Partner.")}</p>
           </div>
           <div className="grid md:grid-cols-2 gap-3">
             {plans.map(p => (
@@ -714,7 +714,7 @@ const UpgradeOfferModal = ({ onClose }) => {
                 style={{ background: `${p.color}0f`, border: `1px solid ${p.color}${p.recommended ? "66" : "40"}` }}>
                 {p.recommended && (
                   <span className="absolute -top-2.5 right-4 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full"
-                    style={{ background: p.color, color: "#0b0b0b" }}>Rekomendasi</span>
+                    style={{ background: p.color, color: "#0b0b0b" }}>{t("Rekomendasi")}</span>
                 )}
                 <div className="font-display text-lg font-semibold text-ink">{p.title}</div>
                 <div className="mt-1">
@@ -726,7 +726,7 @@ const UpgradeOfferModal = ({ onClose }) => {
                 {p.itemsTitle && <div className="text-xs text-ink font-medium mt-3 mb-1.5">{p.itemsTitle}</div>}
                 <ul className={`space-y-1.5 text-[13px] text-ink-muted flex-1 ${p.itemsTitle ? "" : "mt-3"}`}>
                   {p.items.map(it => (
-                    <li key={it} className="flex gap-2"><Icon name="check" className="w-3.5 h-3.5 flex-shrink-0 mt-1" style={{ stroke: p.color }}/>{it}</li>
+                    <li key={it} className="flex gap-2"><Icon name="check" className="w-3.5 h-3.5 flex-shrink-0 mt-1" style={{ stroke: p.color }}/>{t(it)}</li>
                   ))}
                 </ul>
                 {p.footnote && <p className="text-[11.5px] mt-3" style={{ color: p.color }}>{p.footnote}</p>}
@@ -738,7 +738,7 @@ const UpgradeOfferModal = ({ onClose }) => {
             ))}
           </div>
           <button onClick={later} className="block mx-auto mt-5 text-sm text-ink-muted hover:text-ink underline underline-offset-4">
-            Nanti saja, pakai versi gratis dulu
+            {t("Nanti saja, pakai versi gratis dulu")}
           </button>
         </div>
       </div>
@@ -751,35 +751,35 @@ const Intro = ({ session, onNext, isEditMode }) => (
   <div className="max-w-2xl mx-auto text-center pt-10">
     <div className="arabic-display-classical text-3xl text-gold-300 mb-4">السلام عليكم</div>
     <h1 className="font-display text-4xl md:text-5xl font-semibold text-ink leading-tight mb-5">
-      {isEditMode ? "Ubah Profil Belajarmu" : `Selamat datang, ${session.name.split(" ")[0]}.`}
+      {isEditMode ? t("Ubah Profil Belajarmu") : t("Selamat datang, {name}.", { name: session.name.split(" ")[0] })}
     </h1>
     <p className="text-ink-muted text-lg leading-relaxed mb-10">
       {isEditMode
-        ? "Perbarui pilihan jenjang, fakultas, dan preferensi belajarmu. Setelah disimpan, dashboard langsung menyesuaikan."
-        : "Sebelum mulai, jawab beberapa pertanyaan singkat supaya maddah, prompt, dan AI Partner menyesuaikan cara belajarmu — bukan template umum."
+        ? t("Perbarui pilihan jenjang, fakultas, dan preferensi belajarmu. Setelah disimpan, dashboard langsung menyesuaikan.")
+        : t("Sebelum mulai, jawab beberapa pertanyaan singkat supaya maddah, prompt, dan AI Partner menyesuaikan cara belajarmu — bukan template umum.")
       }
     </p>
     <div className="card-glass p-6 mb-8 text-left max-w-md mx-auto">
-      <div className="text-xs uppercase tracking-wider text-gold-400 mb-3">Yang akan ditanyakan</div>
+      <div className="text-xs uppercase tracking-wider text-gold-400 mb-3">{t("Yang akan ditanyakan")}</div>
       <ol className="space-y-2.5 text-sm text-ink">
         {[
-          "Tingkat, fakultas, dan jurusan",
-          "Area belajar yang jadi tantangan",
-          "Cara belajar yang paling nyaman",
-          "Kelancaran membaca teks Arab",
-          "Target utama & kapan imtihan terdekat",
-        ].map((t, i) => (
+          t("Tingkat, fakultas, dan jurusan"),
+          t("Area belajar yang jadi tantangan"),
+          t("Cara belajar yang paling nyaman"),
+          t("Kelancaran membaca teks Arab"),
+          t("Target utama & kapan imtihan terdekat"),
+        ].map((item, i) => (
           <li key={i} className="flex items-start gap-3">
             <span className="w-6 h-6 rounded-full text-emerald-200 text-xs flex items-center justify-center font-semibold flex-shrink-0" style={{background:"rgba(62,207,142,0.20)",border:"1px solid rgba(62,207,142,0.30)"}}>
               {i + 1}
             </span>
-            {t}
+            {item}
           </li>
         ))}
       </ol>
     </div>
     <button onClick={onNext} className="btn btn-primary text-base px-7 py-3.5">
-      Mulai · 2 menit saja <Icon name="arrowRight" className="w-4 h-4"/>
+      {t("Mulai · 2 menit saja")} <Icon name="arrowRight" className="w-4 h-4"/>
     </button>
   </div>
 );
@@ -794,11 +794,11 @@ const QuestionStep = ({ question, options, value, onPick, mahadJenjang, onClearJ
 
   return (
     <div className="max-w-3xl mx-auto w-full pt-4">
-      <div className="text-xs uppercase tracking-wider text-gold-400 mb-3">Pertanyaan</div>
+      <div className="text-xs uppercase tracking-wider text-gold-400 mb-3">{t("Pertanyaan")}</div>
       <h2 className="font-display text-3xl md:text-4xl font-semibold text-ink leading-tight mb-3">
-        {question.title}
+        {t(question.title)}
       </h2>
-      <p className="text-ink-muted mb-8">{question.hint}</p>
+      <p className="text-ink-muted mb-8">{t(question.hint)}</p>
 
       {question.key === "level" && mahadJenjang && (
         <div className="mb-5">
@@ -806,14 +806,14 @@ const QuestionStep = ({ question, options, value, onPick, mahadJenjang, onClearJ
             onClick={onClearJenjang}
             className="text-sm text-ink-soft inline-flex items-center gap-1.5 hover:text-ink transition-colors">
             <Icon name="arrowLeft" className="w-4 h-4"/>
-            Kembali ke pilihan jenjang
+            {t("Kembali ke pilihan jenjang")}
           </button>
           <div className="mt-2 text-xs text-ink-soft">
             Ma'had Al-Azhar ·{" "}
             <span className="text-ink font-medium">
-              {mahadJenjang === "idad" ? "I'dadi (SMP)" : "Tsanawi (SMA)"}
+              {mahadJenjang === "idad" ? t("I'dadi (SMP)") : t("Tsanawi (SMA)")}
             </span>
-            {" "}— pilih kelasmu:
+            {" "}— {t("pilih kelasmu:")}
           </div>
         </div>
       )}
@@ -826,7 +826,7 @@ const QuestionStep = ({ question, options, value, onPick, mahadJenjang, onClearJ
                 <div className="h-px flex-1" style={{background:"rgba(var(--fg, 255,255,255),0.08)"}}/>
                 <span className="text-[10px] uppercase tracking-[0.2em] font-semibold"
                   style={{color:"rgba(201,168,106,0.65)"}}>
-                  {opt.label}
+                  {t(opt.label)}
                 </span>
                 <div className="h-px flex-1" style={{background:"rgba(var(--fg, 255,255,255),0.08)"}}/>
               </div>
@@ -867,9 +867,9 @@ const QuestionStep = ({ question, options, value, onPick, mahadJenjang, onClearJ
                   {!isMulti && sel && <Icon name="check" className="w-5 h-5 text-emerald-300" strokeWidth={2.4}/>}
                 </div>
               </div>
-              <div className="font-display text-lg font-semibold text-ink">{opt.label}</div>
-              {opt.desc && <div className="text-xs text-ink-muted mt-1 leading-relaxed">{opt.desc}</div>}
-              {opt.short && !opt.desc && <div className="text-xs text-ink-soft mt-1">{opt.short}</div>}
+              <div className="font-display text-lg font-semibold text-ink">{t(opt.label)}</div>
+              {opt.desc && <div className="text-xs text-ink-muted mt-1 leading-relaxed">{t(opt.desc)}</div>}
+              {opt.short && !opt.desc && <div className="text-xs text-ink-soft mt-1">{t(opt.short)}</div>}
             </button>
           );
         })}
