@@ -311,9 +311,14 @@ const LandingHero = ({ onOpenLogin, onOpenJoin }) => (
         <Reveal delay={240}>
           <div className="flex flex-col sm:flex-row gap-3 items-center justify-center mb-5 w-full sm:w-auto px-4 sm:px-0">
             {/* StoryBrand: ajakan transisi (rencana gratis) + ajakan langsung (paket). */}
-            <button onClick={() => { window.logFunnel?.('imtihan', 'landing_cta'); navigate("/mode-imtihan"); }}
+            <button onClick={() => {
+                window.logFunnel?.('starter', 'landing_hero');
+                // Belum masuk: /mulai membuka login Google, lalu postLoginPath kembali ke sini.
+                try { sessionStorage.setItem('talqeeh_return_to', JSON.stringify({ path: '/mulai', at: Date.now() })); } catch {}
+                navigate("/mulai");
+              }}
               className="btn-hero-gold w-full sm:w-auto" style={{ justifyContent: "center" }} data-hero-plan>
-              Susun rencana imtihanku · gratis <Icon name="arrowRight" className="w-4 h-4"/>
+              Coba 1 menit · gratis <Icon name="arrowRight" className="w-4 h-4"/>
             </button>
             <button onClick={() => { document.getElementById("paket")?.scrollIntoView({ behavior: "smooth" }); }}
               className="btn-hero-dark w-full sm:w-auto" style={{ justifyContent: "center" }} data-hero-paket>
