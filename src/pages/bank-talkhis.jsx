@@ -162,7 +162,7 @@ const BankTalkhisList = () => {
             <MetaChips x={x}/>
             <div className="text-[11px] uppercase tracking-wider text-ink-soft mt-3">{t('Maddah')}</div>
             <div className="font-display text-lg font-semibold text-ink leading-snug">{x.maddah}</div>
-            {x.kitab && <div className="text-sm text-ink-muted mt-0.5" dir="rtl" style={{ textAlign: 'right' }}>{x.kitab}</div>}
+            {x.kitab && <div className="text-sm text-ink-muted mt-0.5" dir="auto" style={{ textAlign: 'start' }}>{x.kitab}</div>}
             <div className="text-sm text-ink-muted mt-0.5">{x.title}</div>
             <TebalPdf slug={x.slug} className="mt-2"/>
             <div className="flex items-center justify-between mt-4 text-xs">
@@ -297,7 +297,7 @@ const BankTalkhisRead = ({ slug }) => {
             <MetaChips x={data.item}/>
             <div className="text-[11px] uppercase tracking-wider text-ink-soft mt-3">{t('Maddah')}</div>
             <h1 className="font-display text-2xl md:text-3xl font-semibold text-ink leading-tight">{data.item.maddah}</h1>
-            {data.item.kitab && <div className="text-ink-muted mt-1" dir="rtl" style={{ textAlign: 'right' }}>{data.item.kitab}{data.item.halaman ? ` (${data.item.halaman})` : ''}</div>}
+            {data.item.kitab && <div className="text-ink-muted mt-1" dir="auto" style={{ textAlign: 'start' }}>{data.item.kitab}{data.item.halaman ? ` (${data.item.halaman})` : ''}</div>}
             <div className="text-ink-muted mt-1">{data.item.title}{!data.item.kitab && data.item.halaman ? <> · <bdi>{data.item.halaman}</bdi></> : ''}</div>
             <TebalPdf slug={slug} className="mt-2"/>
             <div className="flex flex-wrap items-center gap-2 mt-4">
