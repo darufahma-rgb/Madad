@@ -5,7 +5,8 @@
 /* Konsep: liga mengajak teman BELAJAR, bukan lomba jualan.
    - Poin hanya dari teman baru yang benar-benar memakai AI: hasil AI pertama (+1) dan kembali belajar di hari lain (+1).
      Sekadar daftar = 0 poin (email palsu tidak berguna). Pembelian = 0 poin (sudah ada komisi Program Mitra).
-   - Juara umum adalah kekeluargaan: jumlah poin `teamTop` agen terbaiknya, supaya kekeluargaan kecil tetap bisa menang.
+   - Tiap kekeluargaan punya `teamSlots` slot agen (dijaga server saat mendaftar dan saat disetujui admin), jadi kekeluargaan
+     kecil dan besar berangkat sama. Juara umum = jumlah poin agen-agennya; hadiahnya dibagi rata untuk mereka, bukan ke kas.
    - Seri diputuskan oleh siapa yang lebih dulu mencapai skornya.
    Jumlah hadiah harus sama dengan totalPrize (dites di scripts/kompetisi.test.mjs). */
 export const KOMPETISI = {
@@ -17,18 +18,19 @@ export const KOMPETISI = {
   endLabel: '10 Januari',
   resultLabel: '13 Januari',
   totalPrize: 1000000,
-  teamPrize: 350000,                  // untuk kas kekeluargaan juara umum
+  teamPrize: 350000,                  // dibagi rata untuk agen-agen tim juara umum
   agentPrizes: [200000, 150000, 100000],
   bonus: { amount: 10000, slots: 20, target: 10 },   // 20 agen tercepat dengan 10 teman nyobain
   points: { tried: 1, returned: 1 },
-  teamTop: 5,
+  teamSlots: 3,                       // slot agen per kekeluargaan
+  teamTop: 3,                         // agen yang poinnya dijumlahkan (sama dengan teamSlots)
   minTeamAgents: 3,                   // kekeluargaan juara minimal punya sekian agen yang berpoin
   minAgentTried: 10,                  // agen juara minimal mengajak sekian teman sampai nyobain
   // Pengaman lonjakan: paling banyak sekian akun daftar per agen per hari (Kairo) yang bisa memberi poin.
   maxSignupsPerDay: 40,
 };
 /* 16 kekeluargaan peserta. kode = awalan tautan agen (huruf kecil/angka, tanpa strip).
-   Baru 15 dan masih perlu dikonfirmasi panitia; lengkapi sebelum kompetisi dibuka. Jangan ubah kode yang sudah dipakai agen. */
+   Jangan ubah kode yang sudah dipakai agen. */
 export const KEKELUARGAAN = [
   { kode: 'kpj', nama: 'KPJ', lengkap: 'Keluarga Pelajar Jakarta' },
   { kode: 'ksw', nama: 'KSW', lengkap: 'Kelompok Studi Walisongo' },

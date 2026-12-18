@@ -18,7 +18,7 @@ import { WELCOME_OFFER, FLASH_OFFER, startFlashOffer, getWelcomeOffer, getOfferS
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
 import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
-import { getBoard, publicBoard } from './_lib/kompetisi.js';
+import { getBoard, publicBoard, fullTeam } from './_lib/kompetisi.js';
 import { KOMPETISI } from '../src/kompetisi-config.js';
 import { myChallenge, submitChallenge } from './_lib/challenge.js';
 import { workshopInfo, registerWorkshop, getMyRegistration, refreshRegistration, publicRegistration, grantPracticeTokens, grantEventBonus, myCertificate, testimonialState, submitTestimonial, listCheckin, setAttendance, setGroupJoined, setDeclined, setRegistrationStatus } from './_lib/workshop.js';
@@ -829,6 +829,9 @@ async function handleAffiliateApply(req, user, res) {
   if (await isSlugTaken(form.value.slug, member.code)) {
     return res.status(200).json({ ok: false, status: 'invalid', error: `Kode "${form.value.slug}" sudah dipakai mitra lain. Coba kode lain.` });
   }
+  // Dauri Talqeeh: kode berawalan kekeluargaan menempati slot timnya.
+  const penuh = await fullTeam(form.value.slug, { exceptCode: member.code });
+  if (penuh) return res.status(200).json({ ok: false, status: 'invalid', error: `${KOMPETISI.teamSlots} slot agen ${penuh.nama} sudah terisi. Kalau ada yang mundur, slotnya dibuka lagi.` });
   const { url, key } = sbConfig();
   const r = await fetch(`${url}/rest/v1/affiliates?on_conflict=member_code&select=${AFFILIATE_FIELDS}`, {
     method: 'POST',

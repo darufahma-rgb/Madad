@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { computeBoard, kekeluargaanOf, publicName, phaseAt, KOMPETISI, KEKELUARGAAN } from '../src/kompetisi-config.js';
-import { publicBoard } from '../api/_lib/kompetisi.js';
+import { publicBoard, fullTeam, readBoardData } from '../api/_lib/kompetisi.js';
 
 const EV = { ...KOMPETISI, startsAt: '2026-12-21T22:00:00Z', endsAt: '2027-01-10T21:59:59Z', maxSignupsPerDay: 3 };
 const LIST = [{ kode: 'kpj', nama: 'KPJ' }, { kode: 'kmm', nama: 'KMM' }];
@@ -12,6 +12,51 @@ const pakai = (member_code, at) => ({ member_code, at });
 test('hadiah: jumlahnya sama dengan total yang diumumkan', () => {
   const { teamPrize, agentPrizes, bonus, totalPrize } = KOMPETISI;
   assert.equal(teamPrize + agentPrizes.reduce((a, b) => a + b, 0) + bonus.amount * bonus.slots, totalPrize);
+});
+
+test('slot: semua agen yang muat di slot ikut dijumlahkan, dan bagian tiap agen juara di atas Rp100.000', () => {
+  const { teamSlots, teamTop, minTeamAgents, teamPrize } = KOMPETISI;
+  assert.equal(teamTop, teamSlots);
+  assert.ok(minTeamAgents <= teamSlots);
+  assert.ok(teamPrize / teamSlots > 100000);
+});
+
+// Meniru tabel affiliates di Supabase: menyaring menurut awalan kode dan status yang diminta.
+const denganTabel = async (rows, fn) => {
+  const asli = globalThis.fetch, env = { ...process.env };
+  process.env.SUPABASE_URL = 'https://uji.test'; process.env.SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY = 'uji';
+  globalThis.fetch = async (u) => {
+    const q = new URL(u).searchParams, awal = (q.get('slug') || 'like.*').slice(5, -1), st = q.get('status');
+    return { ok: true, status: 200, json: async () => (u.includes('/affiliates?') ? rows.filter(r => r.slug.startsWith(awal) && st.includes(r.status)) : []) };
+  };
+  try { return await fn(); } finally { globalThis.fetch = asli; process.env = env; }
+};
+const mitra = (slug, status = 'approved') => ({ slug, status, name: slug, member_code: slug.toUpperCase() });
+const SEBELUM = Date.parse('2026-12-20T00:00:00Z');
+
+test('slot penuh: 3 orang per kekeluargaan, yang menunggu ikut dihitung, yang ditolak atau nonaktif tidak', async () => {
+  const cek = (rows, slug, o) => denganTabel(rows, async () => (await fullTeam(slug, { now: SEBELUM, ...o }))?.nama || null);
+  const dua = [mitra('kpj-a'), mitra('kpj-b', 'pending'), mitra('kpj-c', 'rejected'), mitra('kpj-d', 'suspended')];
+  assert.equal(await cek(dua, 'kpj-baru'), null);
+  const tiga = [...dua, mitra('kpj-e')];
+  assert.equal(await cek(tiga, 'kpj-baru'), 'KPJ');
+  assert.equal(await cek(tiga, 'ksw-baru'), null);
+  assert.equal(await cek(tiga, 'ahmad'), null);                                      // mitra biasa tidak terikat slot
+  assert.equal(await cek(tiga, 'kpj-a', { exceptCode: 'KPJ-A' }), null);             // mengirim ulang formulirnya sendiri
+  assert.equal(await cek(tiga, 'kpj-b', { onlyApproved: true }), null);              // admin menyetujui yang ketiga
+  assert.equal(await cek([...tiga, mitra('kpj-f')], 'kpj-b', { onlyApproved: true, exceptCode: 'KPJ-B' }), 'KPJ');
+  assert.equal(await cek(tiga, 'kpj-baru', { now: Date.parse('2027-01-12T00:00:00Z') }), null);   // selesai: tidak dibatasi
+});
+
+test('slot penuh: kode yang cuma mirip awalannya tidak dihitung', async () => {
+  const rows = [mitra('kmm-a'), mitra('kmmx-b'), mitra('kmmuslim'), mitra('kmm-c')];
+  assert.equal(await denganTabel(rows, () => fullTeam('kmm-d', { now: SEBELUM })), null);
+});
+
+test('papan skor: slot terpakai mencakup pendaftar yang menunggu, agen hanya yang disetujui', async () => {
+  const d = await denganTabel([mitra('kpj-a'), mitra('kpj-b', 'pending'), mitra('ksw-c', 'pending'), mitra('ahmad')], () => readBoardData());
+  assert.deepEqual(d.terisi, { kpj: 2, ksw: 1 });
+  assert.deepEqual(d.agents.map(a => a.slug), ['kpj-a']);
 });
 
 test('kekeluargaan: kode unik, dan tautan terpanjang muat di batas 24 huruf', () => {

@@ -51,10 +51,12 @@ const Countdown = () => {
   );
 };
 
-const { points, bonus, teamTop, minTeamAgents, minAgentTried } = KOMPETISI;
+const { points, bonus, teamSlots, minTeamAgents, minAgentTried } = KOMPETISI;
+// Bagian tiap agen tim juara, dibulatkan ke bawah ke ribuan untuk teks "sekitar".
+const teamShare = Math.floor(KOMPETISI.teamPrize / teamSlots / 1000) * 1000;
 
 const STEPS = [
-  ['Daftar dan pilih kekeluargaan', 'Masuk pakai Google lalu isi formulir singkat. Setelah disetujui, kamu dapat tautan sendiri.'],
+  ['Daftar dan pilih kekeluargaan', `Tiap kekeluargaan punya ${teamSlots} slot agen. Masuk pakai Google, isi formulir singkat, lalu kamu dapat tautan sendiri setelah disetujui.`],
   ['Ajak teman yang butuh', 'Kirim tautanmu ke teman sekelas atau serumah yang lagi kesulitan dengan muqarrarnya. Nyobainnya gratis.'],
   ['Temani sampai mereka bisa', 'Bantu mereka memakai materinya sendiri. Poinmu naik waktu mereka belajar, bukan waktu mereka sekadar daftar.'],
 ];
@@ -67,22 +69,24 @@ const SCORING = [
 
 const RULES = [
   'Yang dihitung hanya akun baru yang dibuat lewat tautanmu selama kompetisi, dan pemakaian AI selama kompetisi.',
-  `Poin kekeluargaan adalah jumlah poin ${teamTop} agen terbaiknya. Agen lain tetap berguna, karena siapa pun bisa masuk ${teamTop} besar.`,
+  `Tiap kekeluargaan diwakili paling banyak ${teamSlots} agen, siapa cepat dia dapat. Poin tim adalah jumlah poin semua agennya.`,
+  `Hadiah juara umum dibagi rata untuk ${teamSlots} agen tim juara.`,
   'Kalau skornya seri, yang lebih dulu mencapai skor itu yang menang.',
-  `Syarat juara: kekeluargaan punya minimal ${minTeamAgents} agen yang berpoin, dan agen juara mengajak minimal ${minAgentTried} teman sampai nyobain. Hadiah yang tidak ada pemenang memenuhi syaratnya tidak dibagikan.`,
+  `Syarat juara: ${minTeamAgents} agen di tim itu semuanya berpoin, dan agen juara mengajak minimal ${minAgentTried} teman sampai nyobain. Hadiah yang tidak ada pemenang memenuhi syaratnya tidak dibagikan.`,
   `Satu orang satu akun. Akun palsu dan akun ganda dicoret. Lebih dari ${KOMPETISI.maxSignupsPerDay} pendaftar sehari dari satu agen tidak otomatis diberi poin dan dicek panitia.`,
   'Share cukup sekali per grup dan ikuti aturan adminnya. Spam atau janji palsu tentang Talqeeh bisa didiskualifikasi.',
   'Panitia memeriksa semua calon pemenang sebelum pengumuman. Keputusan panitia final.',
 ];
 
 const FAQ = [
-  ['Siapa yang boleh ikut?', 'Masisir yang punya akun Talqeeh. Kamu mewakili kekeluargaanmu sendiri, dan satu kekeluargaan boleh punya banyak agen.'],
+  ['Siapa yang boleh ikut?', 'Masisir yang punya akun Talqeeh. Kamu mewakili kekeluargaanmu sendiri, dan tiap kekeluargaan punya ' + teamSlots + ' slot agen.'],
+  ['Slot timku sudah penuh, gimana?', 'Slotnya dibuka lagi kalau ada agen yang mundur atau pendaftarannya ditolak. Sementara itu kamu bisa membantu membagikan tautan agen timmu.'],
   ['Temanku harus bayar?', 'Tidak. Temanmu bisa daftar dan nyobain gratis. Jatah gratisnya terbatas, jadi sarankan dia langsung memakai materi yang memang sedang dipelajari.'],
   ['Kalau temanku membeli paket?', 'Tidak ada pengaruhnya ke poin, supaya tidak ada yang merasa dipaksa membeli. Agen juga terdaftar di Program Mitra, jadi pembelian lewat tautanmu dihitung terpisah di sana.'],
-  ['Kekeluargaanku kecil, bisa menang?', `Bisa. Yang dijumlahkan cuma ${teamTop} agen terbaik, jadi lima agen yang serius bisa mengalahkan tim yang jauh lebih ramai.`],
-  ['Aku baru ikut di tengah jalan, masih sempat?', 'Masih. Agen bisa mendaftar selama kompetisi berlangsung, tapi poin baru dihitung setelah tautanmu aktif.'],
+  ['Kekeluargaanku kecil, bisa menang?', `Bisa. Semua tim cuma boleh punya ${teamSlots} agen, jadi jumlah anggota kekeluargaan tidak berpengaruh.`],
+  ['Aku baru ikut di tengah jalan, masih sempat?', 'Masih. Agen bisa mendaftar selama slot timnya masih ada, tapi poin baru dihitung setelah tautanmu aktif.'],
   ['Kekeluargaanku belum ada di pilihan', 'Hubungi admin Talqeeh supaya ditambahkan sebelum kamu mendaftar. Jangan memilih kekeluargaan lain, karena kodenya tidak bisa diganti setelah disetujui.'],
-  ['Kapan hadiah dibayar?', `Pemenang diumumkan ${KOMPETISI.resultLabel}. Hadiah agen ditransfer ke DANA atau rekening yang diisi saat daftar, dan hadiah juara umum diserahkan ke kas kekeluargaan.`],
+  ['Kapan hadiah dibayar?', `Pemenang diumumkan ${KOMPETISI.resultLabel}. Semua hadiah, termasuk bagian tiap agen tim juara, ditransfer ke DANA atau rekening yang diisi saat daftar.`],
 ];
 const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
@@ -100,7 +104,7 @@ const KartuKu = ({ kode, nama }) => (
   </div>
 );
 
-const AgentPanel = ({ me, bonusLeft = 0, onChanged, pilihan, onPilih }) => {
+const AgentPanel = ({ me, bonusLeft = 0, onChanged, pilihan, onPilih, sisaSlot }) => {
   const { authStatus, session } = window.useAuth ? window.useAuth() : {};
   const signedIn = authStatus === 'member' || !!session;
   const [data, setData] = useState(null);
@@ -143,8 +147,9 @@ const AgentPanel = ({ me, bonusLeft = 0, onChanged, pilihan, onPilih }) => {
     <div className={`${box} flex flex-col sm:flex-row gap-6`}>
       {team && <KartuKu kode={team.kode}/>}
       <div className="self-center">
-        <p className="text-xl font-bold text-ink">{team ? `Kamu mewakili ${team.nama}` : 'Masuk dulu pakai Google'}</p>
-        <p className="text-ink-muted mt-1 mb-4 leading-relaxed">{team ? 'Masuk pakai Google, lalu lengkapi formulirnya.' : 'Setelah itu pilih kekeluargaanmu dan isi formulir singkat.'} Tautanmu aktif setelah disetujui admin.</p>
+        <p className="text-xl font-bold text-ink">{!team ? 'Masuk dulu pakai Google' : sisaSlot(team.kode) === 0 ? `Slot ${team.nama} sudah penuh` : `Kamu mewakili ${team.nama}`}</p>
+        <p className="text-ink-muted mt-1 mb-4 leading-relaxed">{team && sisaSlot(team.kode) === 0 ? `${teamSlots} agennya sudah lengkap. Kalau kamu salah satunya, masuk untuk membuka tautanmu.`
+          : `${team ? 'Masuk pakai Google, lalu lengkapi formulirnya.' : 'Setelah itu pilih kekeluargaanmu dan isi formulir singkat.'} Tautanmu aktif setelah disetujui admin.`}</p>
         <button onClick={login} className="btn btn-primary !px-6 !py-3.5 !text-base" data-kompetisi-login>Masuk dengan Google</button>
       </div>
     </div>
@@ -207,7 +212,7 @@ const AgentPanel = ({ me, bonusLeft = 0, onChanged, pilihan, onPilih }) => {
         <span className="text-sm text-ink">Kekeluargaan</span>
         <select value={form.kode} onChange={(e) => { set('kode')(e); onPilih && onPilih(e.target.value); }} required className={inputCls} data-kompetisi-kekeluargaan>
           <option value="" disabled>Pilih kekeluargaanmu</option>
-          {KEKELUARGAAN.map(k => <option key={k.kode} value={k.kode}>{k.nama}, {k.lengkap}</option>)}
+          {KEKELUARGAAN.map(k => <option key={k.kode} value={k.kode} disabled={sisaSlot(k.kode) === 0}>{k.nama}, {k.lengkap}{sisaSlot(k.kode) === 0 ? ' (penuh)' : ''}</option>)}
         </select>
       </label>
       <label className="block">
@@ -230,8 +235,9 @@ const AgentPanel = ({ me, bonusLeft = 0, onChanged, pilihan, onPilih }) => {
         </div>
         <span className="text-[13px] text-ink-muted">Huruf kecil, angka, atau strip. Tidak bisa diubah setelah disetujui.</span>
       </label>
+      {team && sisaSlot(team.kode) === 0 && <p className="text-sm text-amber-300">{teamSlots} slot agen {team.nama} sudah terisi. Kalau ada yang mundur, slotnya dibuka lagi.</p>}
       {err && <p className="text-sm text-rose-300" role="alert">{err}</p>}
-      <button disabled={busy} className="btn btn-primary !px-6 !py-3.5 !text-base disabled:opacity-60" data-kompetisi-submit>{busy ? 'Mengirim…' : 'Daftar jadi agen'}</button>
+      <button disabled={busy || (team && sisaSlot(team.kode) === 0)} className="btn btn-primary !px-6 !py-3.5 !text-base disabled:opacity-60" data-kompetisi-submit>{busy ? 'Mengirim…' : 'Daftar jadi agen'}</button>
       </div>
     </form>
   );
@@ -271,7 +277,7 @@ const Klasemen = ({ teams, mine }) => {
   const isi = teams.filter(r => r.agen > 0 || r.poin > 0);
   return <ol className="space-y-1.5">
     {isi.map((r, i) => <Baris key={r.kode} tim no={i + 1} kode={r.kode} nama={r.nama} nilai={r.poin} juara={i === 0 && r.poin > 0} aku={r.kode === mine}
-      ket={`${r.agen} agen${r.poin > 0 && !r.layak ? `, perlu ${minTeamAgents} agen berpoin untuk juara` : ''}`}/>)}
+      ket={`${r.agen} dari ${teamSlots} agen${r.poin > 0 && !r.layak ? `, perlu ${minTeamAgents} agen berpoin untuk juara` : ''}`}/>)}
     {kosong(5 - isi.length, isi.length)}
   </ol>;
 };
@@ -299,6 +305,8 @@ const KompetisiPage = () => {
   const empty = !board ? 'Memuat papan skor…' : !board.ok ? 'Papan skor belum bisa dimuat. Coba lagi sebentar.'
     : phaseAt(Date.now()).phase === 'soon' ? `Poin mulai dihitung ${ev.startLabel}.` : 'Belum ada poin. Jadilah yang pertama.';
   const goDaftar = () => scrollTo('daftar');
+  // Sisa slot agen satu tim; null selama papan skor belum termuat (server tetap memeriksa saat mendaftar).
+  const sisaSlot = (kode) => (board?.ok ? Math.max(0, teamSlots - (board.terisi?.[kode] || 0)) : null);
   const pilih = (kode) => { setPilihan(kode); try { sessionStorage.setItem('dauri_tim', kode); } catch {} };
   const timku = board?.me ? KEKELUARGAAN.find(k => k.nama === board.me.kekeluargaan)?.kode : pilihan;
 
@@ -330,7 +338,7 @@ const KompetisiPage = () => {
 
       <div className="container-x">
         <section className="pt-14" data-kompetisi-peserta>
-          <H2 note="Ketuk kekeluargaanmu untuk mulai mendaftar.">Siapa yang kamu wakili?</H2>
+          <H2 note={`Tiap kekeluargaan cuma punya ${teamSlots} slot agen. Ketuk timmu untuk mendaftar.`}>Siapa yang kamu wakili?</H2>
           <div className="relative rounded-2xl overflow-hidden px-2 py-5 sm:px-5 sm:py-7 grid grid-cols-4 lg:grid-cols-8 gap-x-1 gap-y-5 sm:gap-y-7" style={{ background: PANGGUNG }}>
             <Lantai className="h-full"/>
             {KEKELUARGAAN.map((k, i) => (
@@ -338,6 +346,7 @@ const KompetisiPage = () => {
                 aria-pressed={timku === k.kode} data-dauri-tim={k.kode} style={{ '--i': i * 0.6 }} className="dauri-naik relative rounded-xl py-1 text-center">
                 <Regu kode={k.kode}/>
                 <span className={`inline-block mt-2 px-1.5 sm:px-2.5 py-1 rounded-md text-[13px] sm:text-[15px] leading-tight font-bold ${timku === k.kode ? 'bg-[#3ecf8e] text-[#04150d]' : 'text-[#ffffff]'}`}>{k.nama}</span>
+                {sisaSlot(k.kode) != null && <span className={`block mt-0.5 text-xs sm:text-[13px] ${sisaSlot(k.kode) ? 'text-[#b9c7bd]' : 'text-[#e9c46a]'}`} data-dauri-slot={sisaSlot(k.kode)}>{sisaSlot(k.kode) ? `${sisaSlot(k.kode)} slot lagi` : 'Penuh'}</span>}
               </button>
             ))}
           </div>
@@ -347,11 +356,11 @@ const KompetisiPage = () => {
 
         <section id="daftar" className="pt-16 scroll-mt-16">
           <H2>{board?.me ? 'Markasmu' : 'Daftar jadi agen'}</H2>
-          <AgentPanel me={board?.me} bonusLeft={board?.bonusLeft} onChanged={loadBoard} pilihan={pilihan} onPilih={pilih}/>
+          <AgentPanel me={board?.me} bonusLeft={board?.bonusLeft} onChanged={loadBoard} pilihan={pilihan} onPilih={pilih} sisaSlot={sisaSlot}/>
         </section>
 
         <section id="klasemen" className="pt-20 scroll-mt-12" data-kompetisi-klasemen>
-          <H2 note={agents.length ? `Poin tim adalah jumlah poin ${teamTop} agen terbaiknya. Diperbarui tiap 5 menit${updated ? `, terakhir ${updated} waktu Kairo` : ''}.` : `${empty} Poin tim adalah jumlah poin ${teamTop} agen terbaiknya.`}>Papan skor</H2>
+          <H2 note={agents.length ? `Poin tim adalah jumlah poin ${teamSlots} agennya. Diperbarui tiap 5 menit${updated ? `, terakhir ${updated} waktu Kairo` : ''}.` : `${empty} Poin tim adalah jumlah poin ${teamSlots} agennya.`}>Papan skor</H2>
           {(!board || board.ok) && <div className="grid lg:grid-cols-2 gap-x-8 gap-y-10 items-start">
             <div data-kompetisi-tim><h3 className="text-xl font-bold text-ink mb-3">Kekeluargaan</h3><Klasemen teams={teams} mine={timku}/></div>
             <div data-kompetisi-agenboard><h3 className="text-xl font-bold text-ink mb-3">Agen teratas</h3><TopSkor agents={agents}/></div>
@@ -374,13 +383,13 @@ const KompetisiPage = () => {
         </section>
 
         <section id="hadiah" className="pt-20 scroll-mt-12" data-kompetisi-hadiah>
-          <H2 note={`Total ${rp(ev.totalPrize)}, dan hadiah terbesar untuk kekeluargaan.`}>Hadiah</H2>
+          <H2 note={`Total ${rp(ev.totalPrize)}, semuanya untuk agen.`}>Hadiah</H2>
           <div className="relative rounded-2xl overflow-hidden px-4 pt-7 pb-6 sm:px-8 sm:pt-9 sm:pb-9 grid grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-10 lg:items-end" style={{ background: PANGGUNG }}>
             <Lantai className="h-32"/>
             <div className="relative lg:self-center">
               <h3 className="text-xl font-bold text-[#ffffff]">Juara umum kekeluargaan</h3>
               <p className="font-display text-[clamp(44px,14vw,76px)] font-extrabold leading-tight text-[#3ecf8e] whitespace-nowrap">{rp(ev.teamPrize)}</p>
-              <p className="text-[17px] text-[#d5e0d8] leading-relaxed">Masuk ke kas kekeluargaan di puncak papan skor.</p>
+              <p className="text-[17px] text-[#d5e0d8] leading-relaxed">Dibagi rata untuk {teamSlots} agen tim juara, sekitar <b className="text-[#ffffff]">{rp(teamShare)} per orang</b>.</p>
               <p className="mt-5 text-[17px] text-[#ffffff] leading-relaxed max-w-md">Bonus <b>{rp(bonus.amount)}</b> untuk {bonus.slots} agen tercepat yang mengajak {bonus.target} teman sampai nyobain. Juara juga bisa dapat.</p>
             </div>
             <div className="relative" data-kompetisi-podium>
@@ -394,7 +403,7 @@ const KompetisiPage = () => {
           <H2>Jadwal</H2>
           <dl className="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-7">
             {[
-              ['Sekarang', 'Pendaftaran dibuka', 'Ajak minimal dua teman sekekeluargaan jadi agen.'],
+              ['Sekarang', 'Pendaftaran dibuka', `Ajak dua teman sekekeluargaan supaya ${teamSlots} slot timmu lengkap.`],
               [ev.startLabel, 'Arena dibuka', 'Poin mulai dihitung pukul 00.00 waktu Kairo.'],
               [ev.endLabel, 'Hari terakhir', 'Kompetisi ditutup pukul 23.59 waktu Kairo.'],
               [ev.resultLabel, 'Penobatan juara', 'Pemenang diumumkan setelah pengecekan akun.'],

@@ -3,7 +3,7 @@
    Pembelian tidak dihitung. Aturan hitungnya di src/kompetisi-config.js.
    Tidak butuh tabel baru. Hasil di-cache 5 menit supaya halaman publik tidak membebani database. */
 import { sbConfig, sbHeaders } from './member.js';
-import { KOMPETISI, KEKELUARGAAN, computeBoard, kekeluargaanOf } from '../../src/kompetisi-config.js';
+import { KOMPETISI, KEKELUARGAAN, computeBoard, kekeluargaanOf, phaseAt } from '../../src/kompetisi-config.js';
 
 const CACHE_MS = 5 * 60 * 1000;
 let cache = { at: 0, value: null };
@@ -22,10 +22,23 @@ async function getAll(path, max = 20000) {
   return out;
 }
 
+/* Slot agen: kekeluargaan dari `slug` kalau slotnya sudah penuh, selain itu null. Pendaftar yang menunggu ikut menempati slot
+   saat mendaftar; saat admin menyetujui hanya yang sudah disetujui yang dihitung (onlyApproved). Setelah kompetisi
+   selesai batasnya tidak berlaku, supaya Program Mitra tidak ikut terkunci. */
+export async function fullTeam(slug, { exceptCode = null, onlyApproved = false, now = Date.now(), ev = KOMPETISI } = {}) {
+  const team = kekeluargaanOf(slug);
+  if (!team || phaseAt(now, ev).phase === 'done') return null;
+  const rows = await getAll(`affiliates?slug=like.${team.kode}*&status=${onlyApproved ? 'eq.approved' : 'in.(approved,pending)'}&select=slug,member_code&order=slug.asc`);
+  return rows.filter(a => kekeluargaanOf(a.slug)?.kode === team.kode && a.member_code !== exceptCode).length >= ev.teamSlots ? team : null;
+}
+
 export async function readBoardData(ev = KOMPETISI) {
-  const agents = (await getAll('affiliates?status=eq.approved&select=slug,name&order=slug.asc'))
+  const all = (await getAll('affiliates?status=in.(approved,pending)&select=slug,name,status&order=slug.asc'))
     .filter(a => kekeluargaanOf(a.slug, KEKELUARGAAN));
-  if (!agents.length) return { agents: [], members: [], uses: [] };
+  const terisi = {};   // slot terpakai per kode kekeluargaan
+  for (const a of all) { const { kode } = kekeluargaanOf(a.slug, KEKELUARGAAN); terisi[kode] = (terisi[kode] || 0) + 1; }
+  const agents = all.filter(a => a.status === 'approved');
+  if (!agents.length) return { agents: [], members: [], uses: [], terisi };
   const slugs = agents.map(a => a.slug);
   const inList = (arr) => `(${arr.map(s => `"${String(s).replace(/"/g, '')}"`).join(',')})`;
   const members = [];
@@ -37,13 +50,13 @@ export async function readBoardData(ev = KOMPETISI) {
   for (let i = 0; i < codes.length; i += 100) {
     uses.push(...await getAll(`ai_cost_log?member_code=in.${encodeURIComponent(inList(codes.slice(i, i + 100)))}&at=gte.${ev.startsAt}&at=lte.${ev.endsAt}&select=member_code,at&order=at.asc,id.asc`));
   }
-  return { agents, members, uses };
+  return { agents, members, uses, terisi };
 }
 // Papan skor lengkap (dengan slug & tanda lonjakan) untuk server; publicBoard() membuang yang tidak perlu publik.
 export async function getBoard() {
   if (cache.value && Date.now() - cache.at < CACHE_MS) return cache.value;
-  const board = computeBoard(await readBoardData());
-  cache = { at: Date.now(), value: { ...board, updatedAt: new Date().toISOString() } };
+  const data = await readBoardData();
+  cache = { at: Date.now(), value: { ...computeBoard(data), terisi: data.terisi, updatedAt: new Date().toISOString() } };
   return cache.value;
 }
 
@@ -56,6 +69,7 @@ export const publicBoard = (board, mySlug = null) => {
     agents: board.agents.slice(0, 50).map(r => ({ ...clean(r), me: r === mine })),
     teams: board.teams.map((t, n) => ({ ...t, me: n === ti })),
     bonusLeft: board.bonusLeft,
+    terisi: board.terisi || {},
     updatedAt: board.updatedAt,
     me: mine ? { ...clean(mine), rank: i + 1, teamRank: ti + 1, gap: i > 0 ? board.agents[i - 1].poin - mine.poin : 0 } : null,
   };
