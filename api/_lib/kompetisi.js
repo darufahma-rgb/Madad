@@ -94,10 +94,12 @@ export async function getBoard() {
 export const publicBoard = (board, mySlug = null) => {
   const i = mySlug ? board.agents.findIndex(r => r.slug === mySlug) : -1;
   const clean = ({ slug, lonjakan, kode, ...r }) => r;
+  // Jumlah pembelian hanya untuk agennya sendiri (me). balik ikut dibuang: tanpa itu pembelian bisa dihitung dari selisih poin.
+  const umum = ({ beli, balik, ...r }) => r;
   const mine = i >= 0 ? board.agents[i] : null;
   const ti = mine ? board.teams.findIndex(t => t.kode === mine.kode) : -1;
   return {
-    agents: board.agents.slice(0, 50).map(r => ({ ...clean(r), me: r === mine })),
+    agents: board.agents.slice(0, 50).map(r => ({ ...umum(clean(r)), me: r === mine })),
     teams: board.teams.map((t, n) => ({ ...t, me: n === ti })),
     bonusLeft: board.bonusLeft,
     terisi: board.terisi || {},

@@ -278,7 +278,7 @@ const Klasemen = ({ teams, mine }) => {
 const TopSkor = ({ agents }) => (
   <ol className="space-y-1.5">
     {agents.slice(0, 20).map((r, i) => <Baris key={`${r.agen}-${i}`} no={i + 1} kode={KEKELUARGAAN.find(k => k.nama === r.kekeluargaan)?.kode} nama={`${r.agen}${r.me ? ' (kamu)' : ''}`}
-      nilai={r.poin} juara={i === 0} aku={r.me} ket={`${r.kekeluargaan}, ${r.nyobain} nyobain, ${r.balik} balik${r.beli ? `, ${r.beli} beli paket` : ''}`}/>)}
+      nilai={r.poin} juara={i === 0} aku={r.me} ket={`${r.kekeluargaan}, ${r.nyobain} teman nyobain`}/>)}
     {kosong(5 - agents.length, agents.length)}
   </ol>
 );

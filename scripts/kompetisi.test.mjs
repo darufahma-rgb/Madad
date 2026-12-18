@@ -197,6 +197,9 @@ test('papan publik: tanpa kode tautan dan tanda lonjakan; posisi sendiri ikut di
   assert.ok(!/slug|lonjakan|kmm-b/.test(JSON.stringify(pub)));
   assert.deepEqual([pub.me.rank, pub.me.teamRank, pub.me.gap], [2, 2, 1]);
   assert.equal(pub.agents[1].me, true);
+  // Jumlah pembelian (dan balik, yang membuatnya bisa dihitung) hanya dikirim ke agennya sendiri.
+  assert.ok(pub.agents.every(r => !('beli' in r) && !('balik' in r)));
+  assert.deepEqual([pub.me.beli, pub.me.balik], [0, 0]);
   assert.equal(publicBoard(board).me, null);
 });
 
