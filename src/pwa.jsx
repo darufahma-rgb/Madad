@@ -184,18 +184,59 @@ const PwaInstallBanner = () => {
   );
 };
 
-/* Dipasang sekali di App: banner + modal panduan. */
+/* ── Login Google yang tidak tersimpan (lihat OAUTH_RETURN di auth.jsx) ── */
+
+const LoginFailedModal = ({ open, onClose }) => {
+  const [copied, setCopied] = useState(false);
+  const copyLink = () => {
+    navigator.clipboard?.writeText(window.location.origin).then(() => setCopied(true)).catch(() => {});
+  };
+  const retry = () => {
+    onClose();
+    window.dispatchEvent(new CustomEvent('talqeeh:open-login', { detail: { keepPlan: true } }));
+  };
+  return (
+    <Modal open={open} onClose={onClose} size="md">
+      <div className="p-6" role="alertdialog" aria-labelledby="login-gagal-judul">
+        <h3 id="login-gagal-judul" className="font-display text-xl font-semibold text-ink mb-2">{t('Login belum tersimpan')}</h3>
+        <p className="text-sm text-ink-muted leading-relaxed mb-5">
+          {t('Kamu sudah memilih akun Google, tapi browser ini tidak menyimpan login-nya. Biasanya ini terjadi kalau Talqeeh dibuka dari ikon layar utama iPhone/iPad, dari dalam aplikasi lain (WhatsApp, Instagram), atau di tab pribadi.')}
+        </p>
+        <ol className="space-y-3">
+          <GuideStep n="1">{t('Buka talqeeh.id langsung di Safari atau Chrome, bukan di tab pribadi.')}</GuideStep>
+          <GuideStep n="2">{t('Ketuk Masuk, lalu pilih akun Google-mu lagi.')}</GuideStep>
+          <GuideStep n="3">{t('Masih gagal? Pastikan cookie tidak diblokir. Di iPhone/iPad: Pengaturan, Safari, matikan Blokir Semua Cookie.')}</GuideStep>
+        </ol>
+        <div className="flex gap-2 mt-6">
+          <button onClick={copyLink} className="btn btn-ghost flex-1 text-sm justify-center">{copied ? t('Link tersalin') : t('Salin link talqeeh.id')}</button>
+          <button onClick={retry} className="btn btn-primary flex-1 text-sm justify-center">{t('Coba masuk lagi')}</button>
+        </div>
+      </div>
+    </Modal>
+  );
+};
+
+/* Dipasang sekali di App: banner + modal panduan + pemberitahuan login gagal. */
 const PwaHost = () => {
   const [guideOpen, setGuideOpen] = useState(false);
+  const [loginFailed, setLoginFailed] = useState(() => !!window.__talqeehLoginFailed);
   useEffect(() => {
     const open = () => setGuideOpen(true);
+    const failed = () => setLoginFailed(true);
     window.addEventListener('talqeeh:pwa-guide', open);
-    return () => window.removeEventListener('talqeeh:pwa-guide', open);
+    window.addEventListener('talqeeh:login-failed', failed);
+    if (window.__talqeehLoginFailed) setLoginFailed(true);
+    return () => {
+      window.removeEventListener('talqeeh:pwa-guide', open);
+      window.removeEventListener('talqeeh:login-failed', failed);
+    };
   }, []);
+  const closeFailed = () => { window.__talqeehLoginFailed = false; setLoginFailed(false); };
   return (
     <>
       <PwaInstallBanner/>
       <PwaGuideModal open={guideOpen} onClose={() => setGuideOpen(false)}/>
+      <LoginFailedModal open={loginFailed} onClose={closeFailed}/>
     </>
   );
 };

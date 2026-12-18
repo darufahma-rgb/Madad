@@ -2,6 +2,16 @@
 import { addDict } from '../i18n.js';
 
 addDict('ms', {
+  "Login belum tersimpan": "Log masuk belum tersimpan",
+  "Kamu sudah memilih akun Google, tapi browser ini tidak menyimpan login-nya. Biasanya ini terjadi kalau Talqeeh dibuka dari ikon layar utama iPhone/iPad, dari dalam aplikasi lain (WhatsApp, Instagram), atau di tab pribadi.": "Anda sudah memilih akaun Google, tetapi pelayar ini tidak menyimpan log masuknya. Biasanya ini berlaku jika Talqeeh dibuka daripada ikon skrin utama iPhone/iPad, dari dalam aplikasi lain (WhatsApp, Instagram), atau dalam tab peribadi.",
+  "Buka talqeeh.id langsung di Safari atau Chrome, bukan di tab pribadi.": "Buka talqeeh.id terus dalam Safari atau Chrome, bukan dalam tab peribadi.",
+  "Ketuk Masuk, lalu pilih akun Google-mu lagi.": "Ketik Masuk, kemudian pilih akaun Google anda sekali lagi.",
+  "Masih gagal? Pastikan cookie tidak diblokir. Di iPhone/iPad: Pengaturan, Safari, matikan Blokir Semua Cookie.": "Masih gagal? Pastikan kuki tidak disekat. Di iPhone/iPad: Tetapan, Safari, matikan Sekat Semua Kuki.",
+  "Salin link talqeeh.id": "Salin pautan talqeeh.id",
+  "Link tersalin": "Pautan disalin",
+  "Coba masuk lagi": "Cuba log masuk semula",
+  "Kamu membuka Talqeeh dari ikon di layar utama. Di iPhone dan iPad, login Google dari sini kadang tidak tersimpan.": "Anda membuka Talqeeh daripada ikon di skrin utama. Di iPhone dan iPad, log masuk Google dari sini kadangkala tidak tersimpan.",
+  "Kalau setelah masuk kamu kembali ke halaman awal, buka talqeeh.id di Safari lalu masuk dan belajar dari sana.": "Jika selepas log masuk anda kembali ke halaman utama, buka talqeeh.id dalam Safari, kemudian log masuk dan belajar dari situ.",
   "Artinya:": "Maksudnya:",
   "Kutipan dari sumber": "Petikan daripada sumber",
   "Ketuk ulama lain untuk mendengar qaulnya.": "Ketuk ulama lain untuk mendengar qaulnya.",
@@ -126,6 +136,16 @@ addDict('ms', {
 });
 
 addDict('en', {
+  "Login belum tersimpan": "Your sign-in wasn't saved",
+  "Kamu sudah memilih akun Google, tapi browser ini tidak menyimpan login-nya. Biasanya ini terjadi kalau Talqeeh dibuka dari ikon layar utama iPhone/iPad, dari dalam aplikasi lain (WhatsApp, Instagram), atau di tab pribadi.": "You chose your Google account, but this browser didn't keep the sign-in. This usually happens when Talqeeh is opened from the iPhone/iPad home screen icon, from inside another app (WhatsApp, Instagram), or in a private tab.",
+  "Buka talqeeh.id langsung di Safari atau Chrome, bukan di tab pribadi.": "Open talqeeh.id directly in Safari or Chrome, not in a private tab.",
+  "Ketuk Masuk, lalu pilih akun Google-mu lagi.": "Tap Sign in, then choose your Google account again.",
+  "Masih gagal? Pastikan cookie tidak diblokir. Di iPhone/iPad: Pengaturan, Safari, matikan Blokir Semua Cookie.": "Still failing? Make sure cookies aren't blocked. On iPhone/iPad: Settings, Safari, turn off Block All Cookies.",
+  "Salin link talqeeh.id": "Copy talqeeh.id link",
+  "Link tersalin": "Link copied",
+  "Coba masuk lagi": "Try signing in again",
+  "Kamu membuka Talqeeh dari ikon di layar utama. Di iPhone dan iPad, login Google dari sini kadang tidak tersimpan.": "You opened Talqeeh from the home screen icon. On iPhone and iPad, Google sign-in from here sometimes isn't saved.",
+  "Kalau setelah masuk kamu kembali ke halaman awal, buka talqeeh.id di Safari lalu masuk dan belajar dari sana.": "If you land back on the start page after signing in, open talqeeh.id in Safari, then sign in and study from there.",
   "Artinya:": "Meaning:",
   "Kutipan dari sumber": "Quotation from the source",
   "Ketuk ulama lain untuk mendengar qaulnya.": "Tap another scholar to hear their view.",

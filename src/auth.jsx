@@ -172,6 +172,27 @@ const cleanOAuthParams = () => {
   window.history.replaceState(null, "", url.pathname + url.search + url.hash);
 };
 
+// Kembali dari Google? Dicatat sebelum parameternya dibuang, supaya login yang tidak tersimpan bisa diberi tahu.
+// access_denied = pengguna sendiri membatalkan, bukan kegagalan.
+const OAUTH_RETURN = (() => {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    if (q.has("code")) return "code";
+    const err = q.get("error");
+    if (err && err !== "access_denied") return "error";
+  } catch {}
+  return null;
+})();
+
+// Talqeeh dibuka dari ikon layar utama iPhone/iPad: login Google di mode ini sering tidak tersimpan.
+const isIosHomeScreenApp = () => {
+  try {
+    const ua = navigator.userAgent || "";
+    const ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    return ios && (window.navigator.standalone === true || !!window.matchMedia?.("(display-mode: standalone)").matches);
+  } catch { return false; }
+};
+
 whenSupabaseReady()
   .then(client => {
     client.auth.onAuthStateChange((event, supaSession) => {
@@ -180,6 +201,14 @@ whenSupabaseReady()
       // Ditunda: supabase-js melarang memanggil API auth lain di dalam callback ini.
       setTimeout(() => queueSync(supaSession), 0);
     });
+    // getSession menunggu penukaran kode selesai. Tetap tanpa sesi = browser ini tidak menyimpan login-nya
+    // (mis. kode verifikasi tersimpan di aplikasi layar utama, tapi Google kembali ke jendela lain).
+    if (OAUTH_RETURN) client.auth.getSession().then(({ data }) => {
+      if (data?.session) return;
+      cleanOAuthParams();
+      window.__talqeehLoginFailed = true;
+      window.dispatchEvent(new Event("talqeeh:login-failed"));
+    }).catch(() => {});
   })
   .catch(() => setAuthState({ status: readSessionRaw() ? "member" : "signed_out", email: null }));
 
@@ -392,7 +421,7 @@ Object.assign(window, {
   isAdminLoggedIn, setAdminLoggedIn,
   generateCode,
   signInWithGoogle, redeemActivationPin, getAuthState, refreshMemberSession,
-  startFreeAccount, isFreeTier,
+  startFreeAccount, isFreeTier, isIosHomeScreenApp,
   useAuth, getSession,
   getProfile, saveProfile, clearProfile,
   getProgress, saveProgress, markModuleComplete, setLastActivity,

@@ -604,6 +604,19 @@ const useGoogleSignIn = () => {
   return { loading, error, start, switchAccount };
 };
 
+// Dibuka dari ikon layar utama iPhone/iPad: login Google di mode ini sering tidak tersimpan.
+const IosHomeScreenLoginHint = () => {
+  const [copied, setCopied] = useState(false);
+  const copy = () => navigator.clipboard?.writeText(window.location.origin).then(() => setCopied(true)).catch(() => {});
+  return (
+    <div className="mb-4 p-3.5 rounded-xl text-sm leading-relaxed" style={{ background: "rgba(212,175,55,0.10)", border: "1px solid rgba(212,175,55,0.35)" }}>
+      <p className="text-ink">{t("Kamu membuka Talqeeh dari ikon di layar utama. Di iPhone dan iPad, login Google dari sini kadang tidak tersimpan.")}</p>
+      <p className="text-ink-muted mt-1.5">{t("Kalau setelah masuk kamu kembali ke halaman awal, buka talqeeh.id di Safari lalu masuk dan belajar dari sana.")}</p>
+      <button onClick={copy} className="mt-2.5 text-sm font-medium text-gold-400 underline underline-offset-2">{copied ? t("Link tersalin") : t("Salin link talqeeh.id")}</button>
+    </div>
+  );
+};
+
 // Login saja. Pengguna yang sudah login tapi belum punya akun diarahkan ke halaman /gabung oleh App.
 const LoginModal = ({ open, onClose, onSuccess, joinPlan }) => {
   const { authStatus, authInfo } = useAuth();
@@ -641,6 +654,7 @@ const LoginModal = ({ open, onClose, onSuccess, joinPlan }) => {
                 ? t("Paket pilihanmu sudah tersimpan. Setelah masuk dengan Google, kamu langsung diarahkan ke pembayaran (QRIS, virtual account, atau e-wallet). Tidak perlu daftar atau isi formulir.")
                 : t("Login pakai akun Google. Belum jadi member? Setelah login kamu bisa pilih paket — atau coba gratis dulu.")}
             </p>
+            {window.isIosHomeScreenApp?.() && <IosHomeScreenLoginHint/>}
             <GoogleButton onClick={google.start} loading={google.loading} disabled={authStatus === "loading"}/>
             <ErrorBox message={google.error}/>
             <div className="mt-5 pt-5 border-t border-line text-xs text-ink-soft text-center leading-relaxed">
