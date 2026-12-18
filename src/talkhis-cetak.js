@@ -1,7 +1,7 @@
 /* Talqeeh — tampilan cetak talkhis model kitab: sampul gaya kitab Arab, kop & nomor halaman di tiap halaman isi, dan halaman
    ajakan dengan QR ke talqeeh.id. Hitam putih. Murni teks (tanpa window/React) supaya bisa dites.
    Dipakai Bank Talkhis (modelKitab) dan talkhis buatan pengguna (modelPengguna: AI Partner, Kurasah, Kanvas) lewat talkhisDocHtml (src/talkhis-doc.js) & baganDocHtml (src/bagan-doc.js). */
-import { esc, norm } from './talkhis-doc.js';
+import { bacaKiri, esc, norm } from './talkhis-doc.js';
 import { t } from './i18n.js';
 
 /* Talkhis dipecah per bab (judul "## ") untuk disalin ke AI Partner. Bab yang melebihi `maks` huruf dipecah lagi di batas
@@ -104,6 +104,12 @@ const SAMPUL = {
     kitab: 'تَدْرِيبِ الرَّاوِي لِلسُّيُوطِيِّ', ket: ['الجزء الأول · تحقيق وتعليق', 'أ.د/ الخشوعي الخشوعي محمد الخشوعي'] },
   'qadhaya-muamalat': { maddah: 'قَضَايَا الْمُعَامَلَاتِ الْمَالِيَّةِ الْمُعَاصِرَةِ', ukuran: 42, kuliah: 'شعبة الشريعة الإسلامية', kop: 'قضايا المعاملات المالية المعاصرة',
     ket: ['إعداد أ.د/ شفيقة الشهاوي رضوان وآخرين', 'قسم الفقه المقارن'] },
+  'syubuhat-hadis': { maddah: 'شُبُهَاتٌ حَوْلَ الْحَدِيثِ', ukuran: 58, kuliah: 'كلية أصول الدين', kop: 'شبهات حول الحديث',
+    kitab: 'دِفَاعٍ عَنِ السُّنَّةِ', ket: ['للدكتور/ محمد محمد أبو شهبة (ت ١٤٠٣هـ) · الجزء الأول', 'إعداد أ.د/ محمد نصر الدسوقي اللبان وآخرين'] },
+  'falsafah-ammah': { maddah: 'الْفَلْسَفَةُ الْعَامَّةُ', ukuran: 64, kuliah: 'كلية أصول الدين', kop: 'الفلسفة العامة',
+    kitab: 'مَعَ الْفَلْسَفَةِ الْعَامَّةِ', ket: ['أ.د/ محمود حمدي زقزوق', 'و أ.د/ جمال الدين حسين عفيفي'] },
+  'bahasa-inggris-syariah': { maddah: 'اللُّغَةُ الْإِنْجِلِيزِيَّةُ', ukuran: 60, kuliah: 'كلية الشريعة', kop: 'اللغة الإنجليزية',
+    kitab: 'English Course I', ket: ['For Al-Azhar University Students', 'Dr. Amr Abdelaty Saleh'] },
 };
 /* Jumlah halaman PDF [lengkap, bagan], termasuk sampul & halaman ajakan; dihitung dari hasil cetak A4. Bisa beda sedikit
    antarperamban, jadi ditampilkan dengan ±. Talkhis tanpa angka di sini tidak menampilkan jumlah halaman. */
@@ -112,6 +118,7 @@ const HALAMAN_PDF = {
   'tarikh-tasyri': [92, 44], 'tafsir-ayat-ahkam': [86, 57], 'fiqh-syafii': [69, 43], 'fiqh-ibadat': [60, 34],
   'ulum-quran': [56, 28], 'fiqh-ibadat-banat': [56, 33], 'tarikh-sunnah': [42, 25],
   'ulum-hadis': [93, 46], 'qadhaya-muamalat': [67, 32], 'tafsir-ayat-ahkam-1': [140, 61],
+  'syubuhat-hadis': [92, 40], 'falsafah-ammah': [104, 47], 'bahasa-inggris-syariah': [134, 59],
 };
 export const halamanPdf = (slug) => (Object.hasOwn(HALAMAN_PDF, slug) ? HALAMAN_PDF[slug] : null);
 const TINGKAT = ['', 'الْفِرْقَةُ الْأُولَى', 'الْفِرْقَةُ الثَّانِيَةُ', 'الْفِرْقَةُ الثَّالِثَةُ', 'الْفِرْقَةُ الرَّابِعَةُ', 'الْفِرْقَةُ الْخَامِسَةُ', 'الْفِرْقَةُ السَّادِسَةُ'];
@@ -198,7 +205,7 @@ const rakit = (d, md, { asal = '', bagan = false, a5 = false, pengguna = false, 
   const bab = (md.match(/^##\s/gm) || []).length, pembahasan = (md.match(/^###\s/gm) || []).length;
   return {
     sampul: sampulHtml({ ...d, kredit: pengguna ? t('Disusun dengan talqeeh.id') : t('Disusun oleh talqeeh.id') }, { logo, bagan }) + `<img class="ck-air" src="${esc(logo)}" alt="">`,
-    catatan: `<p class="ck-ket">${esc(catatan)}</p>`,
+    catatan: `<p class="ck-ket">${esc(bacaKiri(md) ? catatan.replace('(ص)', '(p.)') : catatan)}</p>`,
     after: ajakanHtml({ logo, teks: { isi: t('Unggah diktat atau muqarrarmu di Talqeeh, pilih babnya, lalu susun talkhis, flashcard, dan latihan soal dari teks aslinya. Daftarnya gratis.'), ...teks } }),
     css: cetakCss({ asal, logo, kop, kredit, bagan, a5, pengguna, banyakBab: bab > 15, barisToc: bab + pembahasan }),
   };

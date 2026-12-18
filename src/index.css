@@ -698,6 +698,15 @@ html.app-shell { --app-header-h: calc(57px + var(--safe-top)); }
 .tk-mini { font-family: "Noto Naskh Arabic", Amiri, serif; font-size: 15px; line-height: 1.85; color: #e7e0d2; text-align: right; padding-inline-start: 18px; list-style: disc; }
 @media (max-width: 767px) { .tk-body { font-size: 17px; } .tk-body .tk-nass { font-size: 18px; padding: 6px 10px; } }
 /* Versi bagan Bank Talkhis (src/bagan-doc.js): pohon berkurung kurawal, kotak berpanah, kurung samping. */
+/* Talkhis berbahasa Inggris (Bank Talkhis): kiri ke kanan, tiap baris & sel mengikuti arah huruf pertamanya. */
+.tk-body[dir="ltr"]:not(.tk-id), .bg-body[dir="ltr"] { font-family: inherit; text-align: left; line-height: 1.75; }
+.tk-body[dir="ltr"]:not(.tk-id) { font-size: 16px; }
+:is(.tk-body, .bg-body)[dir="ltr"]:not(.tk-id) :is(p, li, th, td, .tk-nass > div, .bg-det, .bg-lab, .bg-bx-in > div, .bg-side-b > div) { unicode-bidi: plaintext; }
+:is(.tk-body, .bg-body)[dir="ltr"]:not(.tk-id) :is(th, td) { text-align: start; }
+.tk-body[dir="ltr"]:not(.tk-id) .tk-sec { border-right: 0; border-left: 3px solid rgba(201,168,106,.35); }
+.bg-body[dir="ltr"] .bg-arrow { margin: 0 0 0 -1px; transform: scaleX(-1); }
+.bg-body[dir="ltr"] .bg-bx-list, .bg-body[dir="ltr"] .bg-side-b { border-right: 0; border-left: 1.5px solid rgba(201,168,106,.6); }
+.bg-body[dir="ltr"] .bg-side-b { border-radius: 0 18px 18px 0; padding: 2px 0 2px 14px; }
 .bg-body { font-family: "Noto Naskh Arabic", Amiri, serif; font-size: 16px; line-height: 1.8; color: #ece7dc; text-align: right; overflow-wrap: anywhere; }
 .bg-body b { color: #fff; }
 .bg-body p { margin: 4px 0; }

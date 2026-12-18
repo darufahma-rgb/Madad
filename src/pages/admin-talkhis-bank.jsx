@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { talkhisHtml } from '../talkhis-doc.js';
+import { talkhisHtml, bacaKiri } from '../talkhis-doc.js';
 import { baganHtml, isBagan } from '../bagan-doc.js';
 /* Talqeeh — Admin: Bank Talkhis. Tempel/unggah markdown talkhis (hasil tab Talkhis AI Partner atau file .md),
    isi keterangan maddahnya, lalu terbitkan ke #/bank-talkhis. Server: api/admin-members.js action talkhis-bank. */
@@ -95,7 +95,7 @@ const Editor = ({ id, onDone }) => {
         </label>
         <button type="button" onClick={() => togglePreview('full')} className="text-xs px-3 py-2 rounded-lg border border-white/15 text-ink-muted hover:bg-white/5">{preview === 'full' ? 'Sembunyikan pratinjau' : 'Pratinjau'}</button>
       </div>
-      {preview === 'full' && <div className="rounded-xl border border-white/10 p-4 max-h-[60vh] overflow-y-auto"><div className="tk-body" dir="rtl" dangerouslySetInnerHTML={{ __html: talkhisHtml(row.body_md) }}/></div>}
+      {preview === 'full' && <div className="rounded-xl border border-white/10 p-4 max-h-[60vh] overflow-y-auto"><div className="tk-body" dir={bacaKiri(row.body_md) ? 'ltr' : 'rtl'} dangerouslySetInnerHTML={{ __html: talkhisHtml(row.body_md, undefined, { ltr: bacaKiri(row.body_md) }) }}/></div>}
       <Field label={`Versi bagan (opsional) · ${row.bagan_md.length.toLocaleString('id-ID')} huruf`} hint="Talkhis ringkas berbentuk pohon & kotak (blok :::tree / :::boxes / :::side). Terbuka bersama isi lengkap dengan harga yang sama. Kosongkan kalau tidak ada.">
         <textarea className={`${inputCls} font-mono h-40`} dir="auto" value={row.bagan_md} onChange={e => set('bagan_md')(e.target.value)} data-admin-talkhis-bagan/>
       </Field>
@@ -108,7 +108,7 @@ const Editor = ({ id, onDone }) => {
         <button onClick={() => save('draft')} disabled={busy} className="btn btn-ghost text-sm px-4 py-2">Simpan draf</button>
         <button onClick={() => save('published')} disabled={busy} className="btn btn-primary text-sm px-4 py-2">{busy ? 'Menyimpan…' : 'Terbitkan'}</button>
       </div>
-      {preview === 'bagan' && <div className="rounded-xl border border-white/10 p-4 max-h-[60vh] overflow-y-auto"><div className="bg-body" dir="rtl" dangerouslySetInnerHTML={{ __html: baganHtml(row.bagan_md) }}/></div>}
+      {preview === 'bagan' && <div className="rounded-xl border border-white/10 p-4 max-h-[60vh] overflow-y-auto"><div className="bg-body" dir={bacaKiri(row.bagan_md) ? 'ltr' : 'rtl'} dangerouslySetInnerHTML={{ __html: baganHtml(row.bagan_md) }}/></div>}
     </div>
   );
 };

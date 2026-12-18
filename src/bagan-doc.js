@@ -8,7 +8,7 @@
      | a | b |                       tabel                 ---               pindah halaman (hanya di PDF)
      :::tree judul / :::boxes judul / :::side judul  …  :::   blok bagan; isinya "- label | keterangan" bersarang 2 spasi. */
 
-import { FONT_KITAB, PRINT_SCRIPT } from './talkhis-doc.js';
+import { FONT_KITAB, LTR_CSS, PRINT_SCRIPT, bacaKiri } from './talkhis-doc.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 
@@ -166,11 +166,20 @@ p { margin: 1.5mm 0; }
 .end { text-align: center; font-family: "Noto Naskh Arabic", "Traditional Arabic", serif; font-size: 14pt; line-height: 1.9; margin-top: 15mm; break-inside: avoid; }
 `;
 
+// Bagan berbahasa Inggris: garis & panah pindah ke sisi kiri.
+const BAGAN_LTR_CSS = `${LTR_CSS}
+.bg-pts, .bg-bx-in ul { padding-right: 0; padding-left: 6mm; }
+.bg-bx-list { border-right: 0; border-left: 1.2px solid #222; }
+.bg-arrow { margin: 0 0 0 -1px; transform: scaleX(-1); }
+.bg-side-b { border-right: 0; border-left: 1.4px solid #222; border-radius: 0 6mm 6mm 0; padding: 1mm 0 1mm 4mm; }
+.end { direction: rtl; }
+`;
+
 // Halaman cetak utuh: sampul berbingkai, isi bagan, doa penutup, lalu opts.after (mis. halaman promo).
-export const baganDocHtml = (title, sub, md, opts = {}, autoPrint = true) => `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تلخيص مشجر — ${esc(title)}</title>
+export const baganDocHtml = (title, sub, md, opts = {}, autoPrint = true) => `<!doctype html><html lang="${bacaKiri(md) ? 'en' : 'ar'}" dir="${bacaKiri(md) ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><title>تلخيص مشجر — ${esc(title)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="${opts.sampul ? FONT_KITAB : 'https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap'}" rel="stylesheet">
-<style>${PRINT_CSS}${opts.css || ''}</style></head><body>
+<style>${PRINT_CSS}${opts.css || ''}${bacaKiri(md) ? BAGAN_LTR_CSS : ''}</style></head><body>
 ${opts.sampul ? opts.sampul + opts.catatan : `<section class="cover"><div class="bsm">بسم الله الرحمن الرحيم</div><div class="t">${esc(title)}</div>${sub ? `<div class="st">${esc(sub)}</div>` : ''}
 <div class="qsm">تلخيص مُشجَّر</div><div class="orn"></div><div class="by">${opts.byline || 'مُلخَّص من المقرر الدراسي<br>جامعة الأزهر الشريف'}</div>
 <div class="note">Disusun dengan Talqeeh · talqeeh.id — cocokkan dengan muqarrar sebelum dihafal</div></section>`}

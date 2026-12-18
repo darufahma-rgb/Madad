@@ -16,7 +16,7 @@ const inline = (s) => esc(s)
 
 // Jenis bagian dari judul "#### " (dicocokkan tanpa harakat) → warna sendiri di PDF berwarna & di layar.
 const SEC_KINDS = [
-  ['ex', /تدريب|تمارين|اسيله/], ['exam', /يتوقع|امتحان/], ['def', /تعريف/], ['nass', /^النص|نص الحديث|الايه/],
+  ['ex', /تدريب|تمارين|اسيله/], ['exam', /يتوقع|امتحان|in the exam/], ['def', /تعريف/], ['nass', /^النص|نص الحديث|الايه/],
   ['gharib', /غريب|مفردات|الفاظ/], ['masail', /مسايل|خلاف|احكام|اقسام|شروط|اركان|حكم/], ['fawaid', /فوايد|يستفاد/],
 ];
 const secKind = (title) => { const n = norm(title); return (SEC_KINDS.find(([, re]) => re.test(n)) || ['other'])[0]; };
@@ -47,7 +47,20 @@ const splitTables = (rows) => {
 const toNum = (s) => Number(String(s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
 const LIST_CLASS = ['tk-list', 'tk-sub', 'tk-sub tk-sub2'];
 
-export const talkhisHtml = (md, sourceNorm) => {
+/* Talkhis yang ditulis dalam bahasa Inggris (mis. maddah Bahasa Inggris) dibaca dari kiri ke kanan. Dilihat dari judul-judulnya. */
+export const bacaKiri = (md) => {
+  const judul = (String(md || '').match(/^#{1,4}\s+.*$/gm) || []).join(' ');
+  return (judul.match(/[a-z]/gi) || []).length > (judul.match(/[\u0621-\u064A]/g) || []).length;
+};
+// Gaya cetak kiri-ke-kanan: tiap baris & sel mengikuti arah huruf pertamanya, jadi arti Arab tetap rata kanan.
+export const LTR_CSS = `
+body { direction: ltr; font-family: D, "Noto Naskh Arabic", "Amiri", sans-serif; }
+p, li, th, td, .tk-nass > div, .bg-det, .bg-lab, .bg-bx-in > div, .bg-side-b > div { unicode-bidi: plaintext; }
+.tk-th, .tk-td, .bg-table th, .bg-table td { text-align: start; }
+p { text-align: start; }
+`;
+
+export const talkhisHtml = (md, sourceNorm, { ltr = false } = {}) => {
   const lines = String(md || '').replace(/\r/g, '').split('\n');
   let html = '', nass = [], rows = [], sec = false;
   const stack = [];   // daftar yang sedang terbuka: { type, indent }, terdalam di akhir (maksimal 3 tingkat)
@@ -88,7 +101,7 @@ export const talkhisHtml = (md, sourceNorm) => {
       const level = head[1].length;
       if (level <= 2) {
         const name = head[2].replace(/^﴿\s*|\s*﴾$/g, '');
-        html += `<h2 class="tk-bab${norm(name).includes('مفتاح') ? ' tk-key' : ''}">﴿ ${inline(name)} ﴾</h2>`;
+        html += `<h2 class="tk-bab${norm(name).includes('مفتاح') ? ' tk-key' : ''}">${ltr ? inline(name) : `﴿ ${inline(name)} ﴾`}</h2>`;
       } else if (level === 3) html += `<h3 class="tk-title">${inline(head[2])}</h3>`;
       else { html += `<div class="tk-sec tk-sec-${secKind(head[2])}"><h4 class="tk-h4">${inline(head[2])}</h4>`; sec = true; }
       continue;
@@ -262,18 +275,19 @@ export const FONT_KITAB = 'https://fonts.googleapis.com/css2?family=Noto+Naskh+A
 export const talkhisDocHtml = (title, md, opts = {}, autoPrint = true) => {
   const compact = opts.layout === 'ringkas';
   const kitab = !!opts.sampul;
-  const toc = kitab ? tocHtml(md).replace(/\s*\(ص[^)]*\)(?=<)/g, '') : tocHtml(md);   // daftar isi model kitab tanpa nomor halaman kitab asli
+  const ltr = kitab && bacaKiri(md);
+  const toc = kitab ? tocHtml(md).replace(/\s*\((?:ص|p\.)[^)]*\)(?=<)/g, '') : tocHtml(md);   // daftar isi model kitab tanpa nomor halaman kitab asli
   const cover = kitab ? opts.sampul + opts.catatan : compact
     ? `<div class="cover"><h1>مُلَخَّصٌ شَامِلٌ: ${esc(title)}</h1><div class="brand">Disusun dengan Talqeeh — cocokkan dengan muqarrar sebelum dihafal</div></div>`
     : opts.cover === false ? `<h1 style="text-align:center;font-size:26px;line-height:1.5;margin:0 0 10px">تلخيص ${esc(title)}</h1>`   // pilihan "Tanpa sampul"
     : `<div class="cover"><h1>تَلْخِيصُ</h1><div class="orn"></div><div class="sub">${esc(title)}</div><div class="brand">Disusun dengan Talqeeh · talqeeh.id — cocokkan dengan muqarrar sebelum dihafal</div></div>`;
-  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تلخيص — ${esc(title)}</title>
+  return `<!doctype html><html lang="${ltr ? 'en' : 'ar'}" dir="${ltr ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><title>تلخيص — ${esc(title)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="${kitab ? FONT_KITAB : 'https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap'}" rel="stylesheet">
-<style>${compact ? compactCss(opts) : printCss(opts)}${opts.css || ''}</style></head><body>
+<style>${compact ? compactCss(opts) : printCss(opts)}${opts.css || ''}${ltr ? LTR_CSS : ''}</style></head><body>
 ${cover}
-${toc ? `<div class="toc"><h2>فِهْرِسُ الْمَبَاحِثِ</h2><div class="${(toc.match(/<li>/g) || []).length > 7 ? 'cols' : ''}">${toc}</div></div>` : ''}
-${talkhisHtml(md)}
+${toc ? `<div class="toc"><h2>${ltr ? 'Contents' : 'فِهْرِسُ الْمَبَاحِثِ'}</h2><div class="${(toc.match(/<li>/g) || []).length > 7 ? 'cols' : ''}">${toc}</div></div>` : ''}
+${talkhisHtml(md, undefined, { ltr })}
 ${opts.after || ''}
 ${kitab ? '' : '<div class="foot">Talqeeh — talkhis dari muqarrarmu sendiri</div>'}
 ${autoPrint ? PRINT_SCRIPT : ''}

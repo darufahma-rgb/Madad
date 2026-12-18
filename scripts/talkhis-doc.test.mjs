@@ -1,7 +1,9 @@
 // Markdown talkhis → HTML, halaman PDF, dan teks biasa (src/talkhis-doc.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { talkhisHtml, talkhisDocHtml, plainText } from '../src/talkhis-doc.js';
+import { talkhisHtml, talkhisDocHtml, plainText, bacaKiri } from '../src/talkhis-doc.js';
+import { baganDocHtml } from '../src/bagan-doc.js';
+import { modelKitab } from '../src/talkhis-cetak.js';
 
 // Semua tag yang dibuka harus ditutup dengan urutan yang benar.
 const balanced = (html) => {
@@ -57,4 +59,16 @@ test('PDF ringkas tanpa halaman sampul dan bernomor halaman; klasik tidak beruba
   assert.ok(!compact.includes('page-break-after: always'));
   assert.match(classic, /page-break-after: always/);
   assert.match(classic, /class="orn"/);
+});
+
+test('talkhis berbahasa Inggris dicetak dari kiri ke kanan, talkhis Arab tetap kanan ke kiri', () => {
+  const en = '## Grammar\n### Articles\n#### The (p. 48–50)\n- **the:** أداة التعريف\n| Word | المعنى |\n|---|---|\n| book | كتاب |\n#### What to expect in the exam\n1. a → b';
+  const ar = '## ﴿ بَابٌ ﴾\n### عُنْوَانٌ\n#### أَوَّلًا (ص ٢)\n- English';
+  assert.equal(bacaKiri(en), true); assert.equal(bacaKiri(ar), false); assert.equal(bacaKiri(''), false);
+  const item = { slug: 'bahasa-inggris-syariah', maddah: 'Bahasa Inggris', tingkat: 1 };
+  const a = talkhisDocHtml('x', en, { layout: 'ringkas', color: false, ...modelKitab(item, en) });
+  assert.match(a, /<html lang="en" dir="ltr">/); assert.match(a, /<h2 class="tk-bab">Grammar<\/h2>/); assert.match(a, /Contents/); assert.match(a, /tk-sec-exam/);
+  const b = talkhisDocHtml('x', ar, { layout: 'ringkas', color: false, ...modelKitab(item, ar) });
+  assert.match(b, /<html lang="ar" dir="rtl">/); assert.match(b, /﴿ بَابٌ ﴾/); assert.doesNotMatch(b, /direction: ltr; font-family: D, "Noto/);
+  assert.match(baganDocHtml('x', '', '# Grammar\n## 1) Articles\n:::boxes The\n- a | b\n:::'), /dir="ltr"/);
 });

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { talkhisHtml, talkhisDocHtml } from '../talkhis-doc.js';
+import { talkhisHtml, talkhisDocHtml, bacaKiri } from '../talkhis-doc.js';
 import { baganHtml, baganDocHtml } from '../bagan-doc.js';
 import { modelKitab, halamanPdf, babTalkhis } from '../talkhis-cetak.js';
 import { t } from '../i18n.js';
@@ -267,10 +267,10 @@ const BankTalkhisRead = ({ slug }) => {
   const [view, setView] = useState('full');
   useEffect(() => { setView('full'); }, [slug]);
   const bagan = view === 'bagan' && data?.hasBagan;
-  const html = useMemo(() => (data?.md ? talkhisHtml(data.md) : ''), [data?.md]);
+  const html = useMemo(() => (data?.md ? talkhisHtml(data.md, undefined, { ltr: bacaKiri(data.md) }) : ''), [data?.md]);
   const baganBody = useMemo(() => (data?.bagan ? baganHtml(data.bagan) : ''), [data?.bagan]);
   // Pratinjau untuk yang belum membuka: contoh pembahasan dari tengah + awal versi bagan.
-  const sampleHtml = useMemo(() => (data?.sample?.md ? talkhisHtml(data.sample.md) : ''), [data?.sample?.md]);
+  const sampleHtml = useMemo(() => (data?.sample?.md ? talkhisHtml(data.sample.md, undefined, { ltr: bacaKiri(data.sample.md) }) : ''), [data?.sample?.md]);
   const baganPreviewHtml = useMemo(() => (data?.baganPreview ? baganHtml(data.baganPreview) : ''), [data?.baganPreview]);
   const topics = (data?.toc || []).filter(h => h.level === 3);
   const download = () => {
@@ -342,19 +342,19 @@ const BankTalkhisRead = ({ slug }) => {
           {bagan && !data.bagan && (
             <div className="relative mt-4 rounded-2xl border border-white/10 bg-white/[0.02] p-4 md:p-6 overflow-hidden" data-bank-talkhis-bagan-locked>
               {baganPreviewHtml
-                ? <div className="bg-body" dir="rtl" dangerouslySetInnerHTML={{ __html: baganPreviewHtml }} data-bank-talkhis-bagan-preview/>
+                ? <div className="bg-body" dir={bacaKiri(data.baganPreview) ? 'ltr' : 'rtl'} dangerouslySetInnerHTML={{ __html: baganPreviewHtml }} data-bank-talkhis-bagan-preview/>
                 : <div className="text-sm text-ink-muted">{t('Versi bagan terbuka bersama talkhis lengkapnya, sudah termasuk PDF.')}</div>}
               {baganPreviewHtml && <div className="absolute inset-x-0 bottom-0 h-32 pointer-events-none" style={{ background: 'linear-gradient(transparent, var(--bg-0, #0c0c0c))' }}/>}
             </div>
           )}
           {bagan && data.bagan && (
             <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.02] p-4 md:p-6">
-              <div className="bg-body" dir="rtl" dangerouslySetInnerHTML={{ __html: baganBody }} data-bank-talkhis-bagan/>
+              <div className="bg-body" dir={bacaKiri(data.bagan) ? 'ltr' : 'rtl'} dangerouslySetInnerHTML={{ __html: baganBody }} data-bank-talkhis-bagan/>
             </div>
           )}
           {!bagan && (
             <div className="relative mt-5 rounded-2xl border border-white/10 bg-white/[0.02] p-4 md:p-6">
-              <div className="tk-body" dir="rtl" dangerouslySetInnerHTML={{ __html: html }}/>
+              <div className="tk-body" dir={bacaKiri(data.md) ? 'ltr' : 'rtl'} dangerouslySetInnerHTML={{ __html: html }}/>
               {data.locked && !sampleHtml && <div className="absolute inset-x-0 bottom-0 h-32 rounded-b-2xl pointer-events-none" style={{ background: 'linear-gradient(transparent, var(--bg-0, #0c0c0c))' }}/>}
             </div>
           )}
@@ -366,7 +366,7 @@ const BankTalkhisRead = ({ slug }) => {
                 <span className="h-px flex-1 bg-white/10"/>
               </div>
               <div className="relative mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 md:p-6 overflow-hidden" data-bank-talkhis-sample>
-                <div className="tk-body" dir="rtl" dangerouslySetInnerHTML={{ __html: sampleHtml }}/>
+                <div className="tk-body" dir={bacaKiri(data.sample?.md) ? 'ltr' : 'rtl'} dangerouslySetInnerHTML={{ __html: sampleHtml }}/>
                 <div className="absolute inset-x-0 bottom-0 h-32 pointer-events-none" style={{ background: 'linear-gradient(transparent, var(--bg-0, #0c0c0c))' }}/>
               </div>
             </>
