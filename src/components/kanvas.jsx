@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useLayoutEffect } from 're
 import { createRoot } from 'react-dom/client';
 import { renderAiHtml, aiTextForCopy } from './AiRichText.jsx';
 import { talkhisHtml, talkhisDocHtml } from '../talkhis-doc.js';
+import { modelPengguna } from '../talkhis-cetak.js';
 import { splitSections } from '../kanvas-doc.js';
 import { t, uiLang } from '../i18n.js';
 
@@ -318,7 +319,7 @@ const exportPdf = (opts, sections, st, fontScale) => {
       const notes = (st.notes[s.key] || []).map(n => `${n.type === 'hafal' ? '⭐' : n.type === 'tanya' ? '❓' : '📝'} ${n.text.replace(/\n+/g, ' ')}`);
       return [s.md.trim(), ...notes].join('\n\n');
     }).join('\n\n');
-    w.document.write(talkhisDocHtml(opts.title, md, {}, true));
+    w.document.write(talkhisDocHtml(opts.title, md, modelPengguna(opts.title, md, { asal: window.location.origin }), true));
     w.document.close();
     return;
   }

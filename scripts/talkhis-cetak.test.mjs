@@ -1,0 +1,52 @@
+// Model kitab untuk PDF talkhis: sampul, kop, halaman ajakan + QR (src/talkhis-cetak.js).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { talkhisDocHtml, talkhisHtml } from '../src/talkhis-doc.js';
+import { baganDocHtml } from '../src/bagan-doc.js';
+import { modelKitab, modelPengguna, judulMateri, dataSampul } from '../src/talkhis-cetak.js';
+
+const MD = '## ﴿ باب ﴾\n\n### عنوان (ص ٥)\n\n- نقطة\n\n### ثان\n\n- نقطة\n\n## ﴿ مِفْتَاحُ الْإِجَابَاتِ ﴾\n\n### عنوان\n\n- نعم';
+const asal = 'https://contoh.test';
+
+test('Bank Talkhis: sampul dari data kitab, kop, satu halaman ajakan, tanpa sampul & kaki lama', () => {
+  const item = { slug: 'mawaris-washaya', maddah: 'Mawaris', tingkat: 3, fakultas: 'syariah' };
+  const h = talkhisDocHtml('Mawaris', MD, { layout: 'ringkas', color: false, ...modelKitab(item, MD, { asal }) });
+  assert.match(h, /الْمَوَارِيثُ وَالْوَصَايَا/);
+  assert.match(h, /الْفِرْقَةُ الثَّالِثَةُ/);
+  assert.match(h, /contoh\.test\/assets\/talqeeh-hitam\.png/);
+  assert.equal((h.match(/<section class="ck-hal/g) || []).length, 2);
+  assert.ok(!h.includes('class="foot"') && !h.includes('class="cover"'));
+  assert.ok(!/<li>عنوان \(ص/.test(h));   // daftar isi tanpa nomor halaman kitab asli
+  const b = baganDocHtml('Mawaris', 'x', '# باب\n## قسم\nنص', modelKitab(item, '', { asal, bagan: true }), false);
+  assert.match(b, /مُشَجَّرٌ لِمَادَّةِ/);
+  assert.ok(!b.includes('class="cover"'));
+});
+
+test('talkhis baru di bank tanpa data sampul memakai kolom kitab, tingkat, dan fakultas', () => {
+  const d = dataSampul({ slug: 'baru', maddah: 'Fiqh', kitab: 'الإقناع', tingkat: 2, fakultas: 'syariah', tahun: '2025/2026' });
+  assert.deepEqual([d.maddah, d.kuliah, d.tingkat, d.tahun], ['الإقناع', 'كلية الشريعة', 'الْفِرْقَةُ الثَّانِيَةُ', '٢٠٢٥–٢٠٢٦م']);
+});
+
+test('talkhis buatan pengguna: judul dirapikan & di-escape, kunci jawaban tidak dihitung, kertas A5', () => {
+  assert.equal(judulMateri('Talkhis — Ushul_Fiqh  1.pdf'), 'Ushul Fiqh 1');
+  assert.equal(judulMateri(''), 'تلخيص');
+  assert.ok(judulMateri('a'.repeat(200)).length <= 90);
+  const judul = 'x"}</style><script>1</script>';
+  const m = modelPengguna(judul, MD, { asal, paper: 'A5' });
+  const h = talkhisDocHtml(judul, MD, { paper: 'A5', ...m }, false);
+  assert.ok(!h.includes('<script>') && (h.match(/<\/style>/g) || []).length === 1);
+  assert.match(h, /عَدَدُ الْمَبَاحِثِ: ٢</);
+  assert.match(m.css, /size: A5/);
+});
+
+test('tanpa sampul: tampilan klasik hanya judul di atas, tidak ada halaman sampul atau ajakan', () => {
+  const h = talkhisDocHtml('أصول', MD, { cover: false }, false);
+  assert.ok(!h.includes('class="cover"') && !h.includes('ck-hal'));
+  assert.match(h, /<h1[^>]*>تلخيص أصول<\/h1>/);
+});
+
+test('dua tabel yang dipisah baris kosong tidak menyatu; satu tabel berbaris kosong tetap satu', () => {
+  const n = (md) => (talkhisHtml(md).match(/<table/g) || []).length;
+  assert.equal(n('| أ | ب |\n|---|---|\n| ١ | ٢ |\n\n| ج | د |\n|---|---|\n| ٣ | ٤ |'), 2);
+  assert.equal(n('| أ | ب |\n|---|---|\n| ١ | ٢ |\n\n| ٣ | ٤ |'), 1);
+});

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { talkhisHtml, talkhisDocHtml } from '../talkhis-doc.js';
 import { baganHtml, baganDocHtml } from '../bagan-doc.js';
+import { modelKitab } from '../talkhis-cetak.js';
 import { t } from '../i18n.js';
 /* Talqeeh — Bank Talkhis (#/bank-talkhis, #/bank-talkhis/<kode>).
    Talkhis muqarrar yang diterbitkan admin. Semua orang membaca daftar isi + pembahasan pertama. Isi lengkap & PDF:
@@ -36,13 +37,6 @@ const callBank = async (body) => {
   const r = await send('/api/login?action=talkhis-bank', { method: 'POST', body: JSON.stringify(body) });
   return r.json();
 };
-
-// Halaman terakhir PDF unduhan: ajakan + tautan promo (sama dengan versi bagikan talkhis).
-const PDF_PROMO = `<div style="break-before:page;direction:ltr;text-align:center;font-family:system-ui,sans-serif;padding-top:60px">
-<div style="font-size:24px;font-weight:700;color:#0f5f46">${t('Mau talkhis seperti ini untuk maddah lain?')}</div>
-<p style="font-size:14px;color:#444;max-width:440px;margin:12px auto;text-align:center">${t("Unggah muqarrar atau diktatmu sendiri di Talqeeh. AI menyusunkan ringkasan, talkhis, flashcard, kuis, i'rab, dan latihan syafawi dari bab yang kamu pilih.")}</p>
-<div style="display:inline-block;margin-top:10px;border:2px solid #0f5f46;border-radius:14px;padding:12px 22px;font-size:18px;font-weight:700;color:#0f5f46">talqeeh.id/promo</div>
-<p style="font-size:12px;color:#777;text-align:center;margin-top:14px">${t('Talkhis muqarrar lain ada di talqeeh.id/bank-talkhis')}</p></div>`;
 
 const BankTalkhisList = () => {
   const [items, setItems] = useState(null);
@@ -193,10 +187,11 @@ const BankTalkhisRead = ({ slug }) => {
     const w = window.open('', '_blank');
     if (!w) return;
     const x = data.item;
+    const model = (md, pilihan) => modelKitab(x, md, { asal: window.location.origin, ...pilihan });
     w.document.open();
     w.document.write(bagan && data.bagan
-      ? baganDocHtml(x.maddah, x.title, data.bagan, { after: PDF_PROMO, byline: [x.kitab, x.tahun ? `العام الجامعي ${x.tahun}` : ''].filter(Boolean).map(s => s.replace(/[<>&]/g, '')).join('<br>') || undefined })
-      : talkhisDocHtml(`${x.maddah} — ${x.title}`, data.md, { layout: 'ringkas', after: PDF_PROMO }));
+      ? baganDocHtml(x.maddah, x.title, data.bagan, model(data.bagan, { bagan: true }))
+      : talkhisDocHtml(`${x.maddah} — ${x.title}`, data.md, { layout: 'ringkas', color: false, ...model(data.md) }));
     w.document.close();
     window.logFunnel?.('click_pay', bagan ? 'bank_talkhis_pdf_bagan' : 'bank_talkhis_pdf');
   };

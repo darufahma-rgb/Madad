@@ -8,6 +8,7 @@
      | a | b |                       tabel                 ---               pindah halaman (hanya di PDF)
      :::tree judul / :::boxes judul / :::side judul  …  :::   blok bagan; isinya "- label | keterangan" bersarang 2 spasi. */
 
+import { FONT_KITAB, PRINT_SCRIPT } from './talkhis-doc.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 
@@ -168,13 +169,13 @@ p { margin: 1.5mm 0; }
 // Halaman cetak utuh: sampul berbingkai, isi bagan, doa penutup, lalu opts.after (mis. halaman promo).
 export const baganDocHtml = (title, sub, md, opts = {}, autoPrint = true) => `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تلخيص مشجر — ${esc(title)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
-<style>${PRINT_CSS}</style></head><body>
-<section class="cover"><div class="bsm">بسم الله الرحمن الرحيم</div><div class="t">${esc(title)}</div>${sub ? `<div class="st">${esc(sub)}</div>` : ''}
+<link href="${opts.sampul ? FONT_KITAB : 'https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap'}" rel="stylesheet">
+<style>${PRINT_CSS}${opts.css || ''}</style></head><body>
+${opts.sampul ? opts.sampul + opts.catatan : `<section class="cover"><div class="bsm">بسم الله الرحمن الرحيم</div><div class="t">${esc(title)}</div>${sub ? `<div class="st">${esc(sub)}</div>` : ''}
 <div class="qsm">تلخيص مُشجَّر</div><div class="orn"></div><div class="by">${opts.byline || 'مُلخَّص من المقرر الدراسي<br>جامعة الأزهر الشريف'}</div>
-<div class="note">Disusun dengan Talqeeh · talqeeh.id — cocokkan dengan muqarrar sebelum dihafal</div></section>
+<div class="note">Disusun dengan Talqeeh · talqeeh.id — cocokkan dengan muqarrar sebelum dihafal</div></section>`}
 ${baganHtml(md)}
 <div class="end">تم بعون الله وتوفيقه<br>نسأل الله لنا ولكم التوفيق والنجاح<br>وصلى الله وسلم على سيدنا محمد والحمد لله رب العالمين</div>
 ${opts.after || ''}
-${autoPrint ? '<script>(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(() => print(), 300));</script>' : ''}
+${autoPrint ? PRINT_SCRIPT : ''}
 </body></html>`;

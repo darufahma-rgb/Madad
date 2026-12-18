@@ -35,6 +35,15 @@ const tableHtml = (rows) => {
   return `<div class="tk-tw"><table class="tk-table"><thead><tr>${first.map(c => `<th class="tk-th">${cellHtml(c)}</th>`).join('')}</tr></thead>`
     + `<tbody>${rest.map(r => `<tr>${r.map((c, i) => (i ? `<td class="tk-td">${cellHtml(c)}</td>` : `<th class="tk-th">${cellHtml(c)}</th>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
 };
+// Dua tabel yang hanya dipisah baris kosong tetap dua tabel (baris judul + garis baru = tabel baru).
+const splitTables = (rows) => {
+  const out = [[]];
+  rows.forEach((r, i) => {
+    if (r) out[out.length - 1].push(r);
+    else if (rows[i + 1] && rows[i + 2] && isRule(rows[i + 2])) out.push([]);
+  });
+  return out;
+};
 const toNum = (s) => Number(String(s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
 const LIST_CLASS = ['tk-list', 'tk-sub', 'tk-sub tk-sub2'];
 
@@ -62,10 +71,10 @@ export const talkhisHtml = (md, sourceNorm) => {
       + (bad ? '<div class="tk-warn-note">Baris bergaris putus-putus tidak ditemukan persis di muqarrar. Cocokkan dulu sebelum dihafal.</div>' : '') + '</div>';
     nass = [];
   };
-  const flushRows = () => { if (rows.length) { html += tableHtml(rows); rows = []; } };
+  const flushRows = () => { if (rows.length) { html += splitTables(rows).map(tableHtml).join(''); rows = []; } };
   for (const line0 of lines) {
     const line = line0.trimEnd();
-    if (!line.trim()) continue;
+    if (!line.trim()) { if (rows.length && rows[rows.length - 1]) rows.push(''); continue; }
     if (isRow(line)) { flushNass(); if (!rows.length) closeTo(0); rows.push(line); continue; }
     flushRows();
     const quote = line.match(/^\s*>\s?(.*)$/);
@@ -239,23 +248,35 @@ const tocHtml = (md) => {
   return groups.map(g => `${g.bab ? `<div class="tb">${esc(g.bab)}</div>` : ''}${g.items.length ? `<ol start="${n + 1}">${g.items.map(x => { n++; return `<li>${esc(x)}</li>`; }).join('')}</ol>` : ''}`).join('');
 };
 
-// Halaman HTML utuh yang siap dicetak. autoPrint = buka kotak cetak setelah huruf termuat.
+/* Buka kotak cetak setelah huruf & gambar termuat. Huruf di kop halaman (@page) tidak memicu pemuatan sendiri, jadi dimuat
+   di sini; paling lama 8 detik supaya koneksi lambat tetap bisa mencetak. */
+export const PRINT_SCRIPT = `<script>(function(){ var f = document.fonts, w = [];
+if (f) { ['400','700'].forEach(function(b){ ['"Noto Naskh Arabic"','Amiri','D'].forEach(function(n){ w.push(f.load(b + ' 16px ' + n, 'تلخيص ١ Talqeeh')); }); }); }
+Array.prototype.forEach.call(document.images, function(i){ if (i.decode) w.push(i.decode()); });
+var siap = Promise.all(w.map(function(p){ return p.catch(function(){}); })).then(function(){ return f && f.ready; });
+Promise.race([siap, new Promise(function(r){ setTimeout(r, 8000); })]).then(function(){ setTimeout(function(){ window.print(); }, 300); }); })();</script>`;
+export const FONT_KITAB = 'https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&family=Amiri:wght@400;700&display=swap';
+
+// Halaman HTML utuh yang siap dicetak. opts.sampul dkk. = model kitab (src/talkhis-cetak.js): sampul, kop, dan halaman ajakan.
+// autoPrint = buka kotak cetak setelah huruf termuat.
 export const talkhisDocHtml = (title, md, opts = {}, autoPrint = true) => {
   const compact = opts.layout === 'ringkas';
-  const toc = tocHtml(md);
-  const cover = compact
+  const kitab = !!opts.sampul;
+  const toc = kitab ? tocHtml(md).replace(/\s*\(ص[^)]*\)(?=<)/g, '') : tocHtml(md);   // daftar isi model kitab tanpa nomor halaman kitab asli
+  const cover = kitab ? opts.sampul + opts.catatan : compact
     ? `<div class="cover"><h1>مُلَخَّصٌ شَامِلٌ: ${esc(title)}</h1><div class="brand">Disusun dengan Talqeeh — cocokkan dengan muqarrar sebelum dihafal</div></div>`
+    : opts.cover === false ? `<h1 style="text-align:center;font-size:26px;line-height:1.5;margin:0 0 10px">تلخيص ${esc(title)}</h1>`   // pilihan "Tanpa sampul"
     : `<div class="cover"><h1>تَلْخِيصُ</h1><div class="orn"></div><div class="sub">${esc(title)}</div><div class="brand">Disusun dengan Talqeeh · talqeeh.id — cocokkan dengan muqarrar sebelum dihafal</div></div>`;
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تلخيص — ${esc(title)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
-<style>${compact ? compactCss(opts) : printCss(opts)}</style></head><body>
+<link href="${kitab ? FONT_KITAB : 'https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap'}" rel="stylesheet">
+<style>${compact ? compactCss(opts) : printCss(opts)}${opts.css || ''}</style></head><body>
 ${cover}
 ${toc ? `<div class="toc"><h2>فِهْرِسُ الْمَبَاحِثِ</h2><div class="${(toc.match(/<li>/g) || []).length > 7 ? 'cols' : ''}">${toc}</div></div>` : ''}
 ${talkhisHtml(md)}
 ${opts.after || ''}
-<div class="foot">Talqeeh — talkhis dari muqarrarmu sendiri</div>
-${autoPrint ? '<script>(document.fonts ? document.fonts.ready : Promise.resolve()).then(function(){ setTimeout(function(){ window.print(); }, 300); });</script>' : ''}
+${kitab ? '' : '<div class="foot">Talqeeh — talkhis dari muqarrarmu sendiri</div>'}
+${autoPrint ? PRINT_SCRIPT : ''}
 </body></html>`;
 };
 

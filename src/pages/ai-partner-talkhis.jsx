@@ -3,6 +3,7 @@ import AiRichText from '../components/AiRichText.jsx';
 import { createPortal } from 'react-dom';
 import { updateStudyProgress } from '../study-progress.js';
 import { norm, esc, talkhisHtml, talkhisDocHtml, plainText } from '../talkhis-doc.js';
+import { modelPengguna } from '../talkhis-cetak.js';
 import { t } from '../i18n.js';
 /* Talqeeh — AI Partner: Talkhis otomatis.
    Muqarrar dipetakan jadi daftar mabahits, tiap judul ditalkhis dalam bahasa Arab dari potongan sumbernya sendiri,
@@ -49,7 +50,7 @@ const groupByBab = (topics) => topics.reduce((acc, x, i) => {
    Pilihan sebelum unduh: berwarna / hitam-putih, ukuran huruf, kertas A4 / A5, dan latihan. Tiap bagian "#### "
    sudah dibungkus menurut jenisnya (talkhisHtml), jadi warnanya diatur di sini. */
 const PDF_PREF_KEY = 'talqeeh_talkhis_pdf';
-const PDF_DEFAULTS = { color: true, size: 'large', paper: 'A4', exercises: true };   // layout: 'klasik' | 'ringkas', kosong = ikut bentuk tulisannya
+const PDF_DEFAULTS = { color: true, size: 'large', paper: 'A4', exercises: true, cover: true };   // layout: 'klasik' | 'ringkas', kosong = ikut bentuk tulisannya
 const loadPdfPrefs = () => { try { return { ...PDF_DEFAULTS, ...JSON.parse(localStorage.getItem(PDF_PREF_KEY) || '{}') }; } catch { return { ...PDF_DEFAULTS }; } };
 const savePdfPrefs = (p) => { try { localStorage.setItem(PDF_PREF_KEY, JSON.stringify(p)); } catch {} };
 
@@ -60,7 +61,8 @@ const printTalkhisDoc = (title, md, opts = {}, w = null) => {
   w = w || window.open('', '_blank');
   if (!w) return null;
   w.document.open();
-  w.document.write(talkhisDocHtml(title, md, opts));
+  const model = opts.cover === false ? {} : modelPengguna(title, md, { asal: window.location.origin, paper: opts.paper });
+  w.document.write(talkhisDocHtml(title, md, { ...opts, ...model }));
   w.document.close();
   return true;
 };
@@ -106,7 +108,8 @@ const TalkhisPdfDialog = ({ onClose, onDownload, exercises = null, busy = '', la
         </div>
         <div className="space-y-4">
           <div data-pdf-layout><div className="text-[11px] text-ink-soft mb-1.5">{t('Tampilan')}</div><div className="flex gap-2 flex-wrap">{opt('layout', 'klasik', t('Klasik'))}{opt('layout', 'ringkas', t('Ringkas (gaya malzamah)'))}</div>
-            <p className="text-[11px] text-ink-soft mt-1.5">{p.layout === 'ringkas' ? t('Tanpa sampul, garis pemisah antarbagian, tabel bergaris, dan nomor halaman. Lebih hemat kertas.') : t('Halaman sampul, nash dalam kotak, dan tiap bagian punya warna sendiri.')}</p></div>
+            <p className="text-[11px] text-ink-soft mt-1.5">{p.layout === 'ringkas' ? t('Garis pemisah antarbagian dan tabel bergaris. Lebih hemat kertas.') : t('Nash dalam kotak dan tiap bagian punya warna sendiri.')}</p></div>
+          <div data-pdf-cover><div className="text-[11px] text-ink-soft mb-1.5">{t('Sampul')}</div><div className="flex gap-2 flex-wrap">{opt('cover', true, t('Sampul gaya kitab'))}{opt('cover', false, t('Tanpa sampul'))}</div></div>
           <div><div className="text-[11px] text-ink-soft mb-1.5">{t('Warna')}</div><div className="flex gap-2 flex-wrap">{opt('color', true, t('Berwarna'))}{opt('color', false, t('Hitam-putih (fotokopi)'))}</div></div>
           <div><div className="text-[11px] text-ink-soft mb-1.5">{t('Ukuran huruf')}</div><div className="flex gap-2 flex-wrap">{opt('size', 'normal', t('Normal'))}{opt('size', 'large', t('Besar'))}{opt('size', 'xlarge', t('Sangat besar'))}</div></div>
           <div><div className="text-[11px] text-ink-soft mb-1.5">{t('Kertas')}</div><div className="flex gap-2 flex-wrap">{opt('paper', 'A4', 'A4')}{opt('paper', 'A5', t('A5 (buku saku)'))}</div></div>
