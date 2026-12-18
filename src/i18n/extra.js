@@ -2,7 +2,7 @@
 import { addDict } from '../i18n.js';
 
 addDict('ms', {
-  "Bayar dari luar Indonesia": "Bayar dari luar Indonesia",
+  "Bayar tanpa rekening Indonesia": "Bayar tanpa akaun bank Indonesia",
   "Tidak punya m-banking atau e-wallet Indonesia? Admin bantu lewat WhatsApp. Paket diaktifkan setelah pembayaranmu diterima.": "Tiada perbankan mudah alih atau e-dompet Indonesia? Admin bantu melalui WhatsApp. Pakej diaktifkan selepas bayaran anda diterima.",
   "Login belum tersimpan": "Log masuk belum tersimpan",
   "Kamu sudah memilih akun Google, tapi browser ini tidak menyimpan login-nya. Biasanya ini terjadi kalau Talqeeh dibuka dari ikon layar utama iPhone/iPad, dari dalam aplikasi lain (WhatsApp, Instagram), atau di tab pribadi.": "Anda sudah memilih akaun Google, tetapi pelayar ini tidak menyimpan log masuknya. Biasanya ini berlaku jika Talqeeh dibuka daripada ikon skrin utama iPhone/iPad, dari dalam aplikasi lain (WhatsApp, Instagram), atau dalam tab peribadi.",
@@ -138,7 +138,7 @@ addDict('ms', {
 });
 
 addDict('en', {
-  "Bayar dari luar Indonesia": "Pay from outside Indonesia",
+  "Bayar tanpa rekening Indonesia": "Pay without an Indonesian bank account",
   "Tidak punya m-banking atau e-wallet Indonesia? Admin bantu lewat WhatsApp. Paket diaktifkan setelah pembayaranmu diterima.": "No Indonesian mobile banking or e-wallet? Our admin will help on WhatsApp. Your plan is activated once your payment is received.",
   "Login belum tersimpan": "Your sign-in wasn't saved",
   "Kamu sudah memilih akun Google, tapi browser ini tidak menyimpan login-nya. Biasanya ini terjadi kalau Talqeeh dibuka dari ikon layar utama iPhone/iPad, dari dalam aplikasi lain (WhatsApp, Instagram), atau di tab pribadi.": "You chose your Google account, but this browser didn't keep the sign-in. This usually happens when Talqeeh is opened from the iPhone/iPad home screen icon, from inside another app (WhatsApp, Instagram), or in a private tab.",

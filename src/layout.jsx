@@ -1898,11 +1898,11 @@ const useCheckout = ({ plans, enabled = true, onPaid } = {}) => {
   return { ...state, start, reopen, retry, cancel, payOpen, closePay: () => setPayOpen(false) };
 };
 
-// Mayar belum menerima kartu luar negeri: pembeli di luar Indonesia dibantu admin lewat WhatsApp, paketnya diaktifkan manual.
+// Mayar belum menerima kartu luar negeri: pembeli tanpa rekening Indonesia (bukan Masisir pada umumnya) dibantu admin lewat WhatsApp, paketnya diaktifkan manual.
 // Pesannya tetap berbahasa Indonesia karena admin yang membaca. item/amount kosong = paket belum dipilih.
 const OverseasPayLink = ({ adminWa, item, amount, email, className = "" }) => {
   const message = [
-    "Assalamu'alaikum admin Talqeeh, saya di luar Indonesia dan mau bayar paket Talqeeh.",
+    "Assalamu'alaikum admin Talqeeh, saya mau bayar paket Talqeeh tapi tidak punya rekening atau e-wallet Indonesia.",
     "",
     `Paket: ${item ? `${item}${amount ? ` (${formatRupiah(amount)})` : ""}` : ""}`,
     `Email Google di Talqeeh: ${email || ""}`,
@@ -1912,7 +1912,7 @@ const OverseasPayLink = ({ adminWa, item, amount, email, className = "" }) => {
   return (
     <div className={`text-center ${className}`} data-overseas-pay>
       <a href={`https://wa.me/${adminWa}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost text-sm px-5 py-2.5">
-        {t("Bayar dari luar Indonesia")}
+        {t("Bayar tanpa rekening Indonesia")}
       </a>
       <p className="text-xs text-ink-muted leading-relaxed mt-2 max-w-md mx-auto">
         {t("Tidak punya m-banking atau e-wallet Indonesia? Admin bantu lewat WhatsApp. Paket diaktifkan setelah pembayaranmu diterima.")}
