@@ -18,6 +18,8 @@ import { WELCOME_OFFER, FLASH_OFFER, startFlashOffer, getWelcomeOffer, getOfferS
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
 import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
+import { getBoard, publicBoard } from './_lib/kompetisi.js';
+import { KOMPETISI } from '../src/kompetisi-config.js';
 import { myChallenge, submitChallenge } from './_lib/challenge.js';
 import { workshopInfo, registerWorkshop, getMyRegistration, refreshRegistration, publicRegistration, grantPracticeTokens, grantEventBonus, myCertificate, testimonialState, submitTestimonial, listCheckin, setAttendance, setGroupJoined, setDeclined, setRegistrationStatus } from './_lib/workshop.js';
 import crypto from 'crypto';
@@ -903,6 +905,55 @@ async function handleTalkhisBank(req, res) {
   });
 }
 
+/* Halaman kompetisi agen (talqeeh.id/kompetisi): pratinjau WhatsApp/Instagram dengan nama event & hadiah,
+   lalu ke /#/kompetisi. Nama, tanggal, dan hadiah dari src/kompetisi-config.js. */
+function handleKompetisiPage(req, res) {
+  const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
+  const title = `🏆 ${KOMPETISI.name}: hadiah total ${rp(KOMPETISI.totalPrize)}`;
+  const desc = `${KOMPETISI.tagline}, ${KOMPETISI.startLabel} sampai ${KOMPETISI.endLabel}. Jadi agen, ajak teman nyobain Talqeeh gratis, kumpulkan poin, rebut juara 1 ${rp(KOMPETISI.prizes[0])}.`;
+  const img = 'https://talqeeh.id/assets/og-kompetisi.jpg';
+  const target = '/#/kompetisi';
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.status(200).send(`<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Talqeeh">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${img}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="refresh" content="0;url=${esc(target)}">
+</head><body style="background:#0c0c0c;color:#eee;font-family:system-ui,sans-serif;text-align:center;padding:40px">
+<p>Membuka ${esc(KOMPETISI.name)}… <a href="${esc(target)}" style="color:#3ecf8e">Klik di sini kalau tidak terbuka.</a></p>
+<script>location.replace(${JSON.stringify(target)});</script>
+</body></html>`);
+}
+
+// Papan skor kompetisi (publik). Kalau yang membuka sudah login dan terdaftar sebagai agen, posisinya ikut dikirim.
+async function handleKompetisiBoard(req, res) {
+  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+  if (!checkTrackLimit(ip)) return res.status(429).json({ ok: false });
+  let mySlug = null;
+  if (req.headers.authorization) {
+    try {
+      const user = await getAuthUser(req);
+      const member = user ? await resolveMember(user) : null;
+      const mine = member ? await getAffiliateByMember(member.code).catch(() => null) : null;
+      if (mine?.status === 'approved') mySlug = mine.slug;
+    } catch {}
+  }
+  try {
+    return res.status(200).json({ ok: true, ...publicBoard(await getBoard(), mySlug) });
+  } catch (err) {
+    console.error('[login:kompetisi-board]', err.message);
+    return res.status(200).json({ ok: false, status: 'unavailable' });
+  }
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -917,12 +968,14 @@ export default async function handler(req, res) {
   // Tautan mitra (talqeeh.id/ajak/<kode>): pratinjau yang menyebut harga khusus, lalu ke #/gabung?ref=<kode>.
   if (action === 'mitra-page') return await handleMitraPage(req, res).catch(() => res.redirect(302, '/'));
   if (action === 'jadwal-page') return await handleJadwalPage(req, res).catch(() => res.redirect(302, '/#/mode-imtihan'));
+  if (action === 'kompetisi-page') return handleKompetisiPage(req, res);
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return; }
 
   try {
     if (action === 'track') return await handleTrack(req, res);
     if (action === 'partner-info') return await handlePartnerInfo(req, res);
     if (action === 'affiliate-info') return await handleAffiliateInfo(req, res);
+    if (action === 'kompetisi-board') return await handleKompetisiBoard(req, res);
     // Bukti sosial (publik): jumlah akun, mahasiswa satu fakultas & tingkat, pembelian 30 hari. Angka asli, di-cache 10 menit.
     if (action === 'social-proof') return res.status(200).json(await socialProof(await parseBody(req)).catch(() => ({ ok: false })));
     // Pustaka jadwal imtihan per fakultas/tingkat/banin-banat (publik): baca jadwal yang sudah diunggah orang lain.

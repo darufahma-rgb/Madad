@@ -43,6 +43,7 @@
     { "source": "/ajak/:s",           "destination": "/api/login?action=mitra-page&s=:s" },
     { "source": "/kupon/:k",          "destination": "/api/login?action=kupon-page&k=:k" },
     { "source": "/jadwal/:c",         "destination": "/api/login?action=jadwal-page&c=:c" },
+    { "source": "/kompetisi",         "destination": "/api/login?action=kompetisi-page" },
     { "source": "/(.*)",               "destination": "/index.html" }
   ]
 }
