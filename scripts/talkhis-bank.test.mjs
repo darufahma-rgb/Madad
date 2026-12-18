@@ -237,3 +237,22 @@ test('kupon Bank Talkhis GRUPWA cocok tanpa peduli huruf besar & spasi', async (
   for (const s of ['GRUPWA', 'grupwa', ' Grup WA ', 'grup-wa']) assert.equal(normalizeCoupon(s), TALKHIS_COUPON);
   assert.notEqual(normalizeCoupon('GRUPW'), TALKHIS_COUPON);
 });
+
+test('kupon GRUPWA hanya untuk pembeli Paket Imtihan', async t => {
+  const { ownsImtihan } = await import('../api/_lib/payments.js');
+  process.env.SUPABASE_URL = 'https://db.invalid';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only';
+  let hit = null, broken = false;
+  const seen = [];
+  t.mock.method(globalThis, 'fetch', async (u) => {
+    seen.push(String(u));
+    return broken ? new Response('{}', { status: 500 }) : new Response(hit && String(u).includes(hit) ? '[{"id":"x"}]' : '[]');
+  });
+  const who = { memberCode: 'TLQ-1', authUserId: 'user-1' };
+  assert.equal(await ownsImtihan(who), false);                        // hanya Library / paket token sekali pakai
+  assert.ok(seen.filter(u => u.includes('payment_checkouts')).every(u => u.includes('status=eq.paid') && u.includes('or=(member_code.eq.TLQ-1,auth_user_id.eq.user-1)')));
+  for (hit of ['plan=in.(imtihan,rombongan)', 'plan=eq.token&token_months=gt.1', 'group_codes?redeemed_by=eq.TLQ-1']) assert.equal(await ownsImtihan(who), true, hit);
+  broken = true;
+  assert.equal(await ownsImtihan(who), null);                         // gagal membaca ≠ bukan pembeli
+  assert.equal(await ownsImtihan({}), false);
+});

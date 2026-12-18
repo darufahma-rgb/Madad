@@ -8,7 +8,7 @@ import { tokensOn, getTokenConfig, packIsImtihan } from './_lib/tokens.js';
 import { verifyUnsubToken, addOptout } from './_lib/email.js';
 import {
   CHECKOUT_PLANS, TOKEN_MODE_CLOSED_PLANS, mayarConfigured, checkoutBlockReason, createCheckout, getOwnedCheckout, refreshCheckout,
-  listGroupCodes, redeemGroupCode, claimClassTrial, imtihanPrice, isTalkhisAddon, runningImtihan, boughtTalkhis, grantFreeTalkhis,
+  listGroupCodes, redeemGroupCode, claimClassTrial, imtihanPrice, isTalkhisAddon, runningImtihan, boughtTalkhis, grantFreeTalkhis, ownsImtihan,
 } from './_lib/payments.js';
 import {
   readAffiliateProgram, resolveMemberAffiliate, getApprovedAffiliate, getAffiliateByMember, affiliatePrice, affiliateDiscount, commissionAmount, commissionLabel,
@@ -508,10 +508,12 @@ async function handleTalkhisCheckout(req, user, member, body, res) {
     if (out.member) member = await resolveMember(user);
     if (!member) return res.status(200).json({ ok: false, status: 'error' });
   }
-  // Kupon GRUPWA: khusus member Paket, talkhis langsung terbuka tanpa tagihan Mayar.
+  // Kupon GRUPWA: khusus pembeli Paket Imtihan (ownsImtihan), talkhis langsung terbuka tanpa tagihan Mayar.
   if (String(body.coupon || '').trim()) {
     if (normalizeCoupon(body.coupon) !== TALKHIS_COUPON) return res.status(200).json({ ok: false, status: 'coupon_invalid' });
-    if (!isPaidMember(member)) return res.status(200).json({ ok: false, status: 'coupon_paket_only' });
+    const imtihan = isPaidMember(member) && (await ownsImtihan({ memberCode: member.code, authUserId: user.id }));
+    if (imtihan === null) return res.status(200).json({ ok: false, status: 'coupon_check_failed' });
+    if (!imtihan) return res.status(200).json({ ok: false, status: 'coupon_paket_only' });
     const granted = await grantFreeTalkhis({ user, member, talkhisId: row.id, via: 'kupon_grupwa' });
     return res.status(200).json(granted ? { ok: true, free: true } : { ok: false, status: 'talkhis_not_ready' });
   }

@@ -546,6 +546,25 @@ export async function boughtTalkhis(authUserId, talkhisId) {
   return !!(r?.ok && (await r.json().catch(() => []))?.length);
 }
 
+/* Akun ini pernah punya Paket Imtihan (masa paketnya boleh sudah lewat)? Dihitung: tagihan lunas Paket Imtihan/Rombongan,
+   termasuk yang dicatat admin; paket token bulanan (Paket Imtihan yang dibeli member yang sudah punya Library, ditagih sebagai
+   'token' dengan token_months > 1); dan kode rombongan yang sudah ditukar. Paket token sekali pakai, Library, dan akses pemberian
+   admin tidak. Mengembalikan null kalau database gagal dibaca, supaya pembeli tidak diberi tahu bahwa ia bukan pembeli. */
+export async function ownsImtihan({ memberCode, authUserId }) {
+  const { url, h } = sb();
+  const read = (path) => fetch(`${url}/rest/v1/${path}&limit=1`, { headers: h() })
+    .then(async r => (r.ok ? (await r.json()).length > 0 : null)).catch(() => null);
+  const who = [memberCode && `member_code.eq.${encodeURIComponent(memberCode)}`, authUserId && `auth_user_id.eq.${encodeURIComponent(authUserId)}`].filter(Boolean);
+  if (!who.length) return false;
+  const paid = `payment_checkouts?or=(${who.join(',')})&status=eq.paid&select=id`;
+  const found = await Promise.all([
+    read(`${paid}&plan=in.(imtihan,rombongan)`),
+    read(`${paid}&plan=eq.token&token_months=gt.1`),
+    memberCode ? read(`group_codes?redeemed_by=eq.${encodeURIComponent(memberCode)}&select=code`) : false,
+  ]);
+  return found.includes(true) ? true : found.includes(null) ? null : false;
+}
+
 /* ── Webhook ── */
 
 const ID_PATTERN = /^[A-Za-z0-9_-]{6,80}$/;

@@ -188,7 +188,7 @@ const BankTalkhisRead = ({ slug }) => {
     window.savePendingCheckout?.({ ...r.checkout, at: Date.now(), returnTo: `/bank-talkhis/${slug}` });
     window.location.href = r.checkout.link;
   };
-  // Kupon grup WhatsApp (GRUPWA): khusus member Paket, talkhis langsung terbuka tanpa tagihan.
+  // Kupon grup WhatsApp (GRUPWA): khusus pembeli Paket Imtihan, talkhis langsung terbuka tanpa tagihan.
   const redeem = async (e) => {
     e?.preventDefault?.();
     if (!kupon.trim() || kuponBusy) return;
