@@ -2,7 +2,7 @@
    Dua sumber: buku token (ai_token_ledger) dan tagihan lunas (payment_checkouts, termasuk penjualan manual lewat
    "Beri akses" dengan paid_via = 'admin'). Tujuannya supaya admin tidak bingung: token ini dibeli, hadiah, atau gratis,
    dan paketnya dibayar berapa. */
-import { NOT_COUPON } from './talkhis-bank.js';
+import { NOT_COUPON, talkhisTitles } from './talkhis-bank.js';
 import { sbConfig, sbHeaders } from './member.js';
 import { WELCOME_OFFER } from './offer.js';
 
@@ -43,10 +43,14 @@ export async function buildMemberHistory(code) {
   const c = encodeURIComponent(String(code || '').slice(0, 40));
   const [ledger, pays] = await Promise.all([
     get(`ai_token_ledger?member_code=eq.${c}&select=id,delta,reason,ref,created_at&order=created_at.desc&limit=300`),
-    get(`payment_checkouts?member_code=eq.${c}&status=eq.paid&select=id,plan,amount,paid_at,paid_via,created_at&order=paid_at.desc&limit=100`),
+    // talkhis_id (migrations/talkhis_bank.sql) supaya talkhis yang dibeli terlihat; tanpa kolom itu baca seperti dulu.
+    get(`payment_checkouts?member_code=eq.${c}&status=eq.paid&select=id,plan,amount,paid_at,paid_via,created_at,talkhis_id&order=paid_at.desc&limit=100`)
+      .then(rows => rows ?? get(`payment_checkouts?member_code=eq.${c}&status=eq.paid&select=id,plan,amount,paid_at,paid_via,created_at&order=paid_at.desc&limit=100`)),
   ]);
+  const titles = await talkhisTitles((pays || []).filter(p => p.plan === 'talkhis_bank').map(p => p.talkhis_id));
   const payments = (pays || []).map(p => ({
-    id: p.id, plan: p.plan, label: PLAN_LABELS[p.plan] || p.plan, amount: p.amount, at: p.paid_at || p.created_at,
+    id: p.id, plan: p.plan, amount: p.amount, at: p.paid_at || p.created_at,
+    label: p.plan === 'talkhis_bank' && titles[p.talkhis_id] ? `Beli talkhis: ${titles[p.talkhis_id]}` : PLAN_LABELS[p.plan] || p.plan,
     via: p.paid_via === 'admin' ? 'Manual (dicatat admin)' : p.paid_via === 'kupon_grupwa' ? 'Kupon GRUPWA' : 'Online (Mayar)',
   }));
   const totals = {};

@@ -4534,6 +4534,7 @@ const AdminSubscriptions = () => {
                   <td className="px-4 py-3 text-ink">
                     {c.plan === 'token' ? `Token ${Number(c.tokens || 0).toLocaleString('id-ID')}`
                       : { library: 'Library', library_ai: 'Library + AI', ai: 'AI 30 hari', imtihan: 'Paket Imtihan', rombongan: 'Paket Rombongan', talkhis_1: 'Tambahan talkhis 1', talkhis_3: 'Tambahan talkhis 3', talkhis_bank: 'Beli talkhis' }[c.plan] || c.plan}
+                    {c.talkhis_title && <div className="text-[11px] text-ink-muted" data-talkhis-title>{c.talkhis_title}</div>}
                   </td>
                   <td className="px-4 py-3 text-ink-muted">
                     <div className="text-ink">{c.name || '-'}</div>

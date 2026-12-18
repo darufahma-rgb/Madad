@@ -31,6 +31,21 @@ export const priceFor = (row, paidMember) => {
   return paidMember && p > 0 ? Math.min(p, MEMBER_PRICE) : p;
 };
 const BASE_FIELDS = 'id,slug,title,maddah,fakultas,tingkat,kitab,tahun,fashl,halaman,topics,published_at';
+/* Judul talkhis untuk tagihan 'talkhis_bank' di Admin ("Ulum Hadis — Talkhis lengkap"). Email Mayar tidak bisa dipakai untuk
+   ini: kolom "Nama" di sana nama pelanggan Mayar, terkunci dari tagihan pertama pembeli (18 Des 2026: talkhis Rp5.000
+   tampil sebagai "Paket Imtihan"). Gagal membaca → peta kosong, Admin tetap tampil dengan label umum. */
+export const talkhisLabel = (row) => [String(row?.maddah || '').trim(), String(row?.title || '').trim()].filter(Boolean).join(' — ');
+export async function talkhisTitles(ids) {
+  const list = [...new Set((ids || []).filter(v => /^[0-9a-f-]{36}$/i.test(String(v || ''))))].slice(0, 300);
+  if (!list.length) return {};
+  try {
+    const { url, key } = sbConfig();
+    const r = await fetch(`${url}/rest/v1/talkhis_bank?id=in.(${list.join(',')})&select=id,maddah,title`, { headers: sbHeaders(key) });
+    if (!r.ok) return {};
+    const rows = await r.json();
+    return Object.fromEntries((Array.isArray(rows) ? rows : []).map(row => [row.id, talkhisLabel(row)]).filter(([, v]) => v));
+  } catch { return {}; }
+}
 /* Kolom price dan bagan_md ditambahkan belakangan. Sebelum migrasinya dijalankan, baca tanpa kolom itu (harga bawaan, tanpa
    versi bagan). Dicoba lagi tiap 5 menit, supaya setelah migrasi dijalankan kolomnya terbaca tanpa menunggu server dimulai ulang. */
 const OPTIONAL = ['price', 'bagan_md'];
