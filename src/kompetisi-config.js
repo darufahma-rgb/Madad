@@ -19,9 +19,23 @@ export const KOMPETISI = {
 };
 
 /* 16 kekeluargaan peserta. kode = awalan tautan agen (huruf kecil/angka, tanpa strip).
-   Baru KPJ yang pasti; lengkapi sebelum kompetisi dibuka. */
+   Baru 15 dan masih perlu dikonfirmasi panitia; lengkapi sebelum kompetisi dibuka. Jangan ubah kode yang sudah dipakai agen. */
 export const KEKELUARGAAN = [
   { kode: 'kpj', nama: 'KPJ' },
+  { kode: 'ksw', nama: 'KSW' },
+  { kode: 'kmm', nama: 'KMM' },
+  { kode: 'kpmjb', nama: 'KPMJB' },
+  { kode: 'gamajatim', nama: 'Gamajatim' },
+  { kode: 'kks', nama: 'KKS' },
+  { kode: 'kma', nama: 'KMA' },
+  { kode: 'ikmal', nama: 'IKMAL' },
+  { kode: 'hmmsu', nama: 'HMMSU' },
+  { kode: 'kemass', nama: 'Kemass' },
+  { kode: 'ksmr', nama: 'KSMR' },
+  { kode: 'kmb', nama: 'KMB' },
+  { kode: 'kmkm', nama: 'KMKM' },
+  { kode: 'kmntb', nama: 'KMNTB' },
+  { kode: 'kmj', nama: 'KMJ' },
 ];
 
 const KODE_RE = /^[a-z0-9]{2,10}$/;

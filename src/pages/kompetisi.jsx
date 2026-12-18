@@ -84,7 +84,7 @@ const AgentPanel = ({ me, onChanged }) => {
   const { authStatus, session } = window.useAuth ? window.useAuth() : {};
   const signedIn = authStatus === 'member' || !!session;
   const [data, setData] = useState(null);
-  const [form, setForm] = useState({ kode: KEKELUARGAAN[0]?.kode || '', name: '', whatsapp: '', payout: '', suffix: '' });
+  const [form, setForm] = useState({ kode: '', name: '', whatsapp: '', payout: '', suffix: '' });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [copied, setCopied] = useState(false);
@@ -171,6 +171,7 @@ const AgentPanel = ({ me, onChanged }) => {
       <label className="block">
         <span className="text-sm text-ink">Kekeluargaan</span>
         <select value={form.kode} onChange={set('kode')} required className={inputCls} data-kompetisi-kekeluargaan>
+          <option value="" disabled>Pilih kekeluargaanmu</option>
           {KEKELUARGAAN.map(k => <option key={k.kode} value={k.kode}>{k.nama}</option>)}
         </select>
       </label>
@@ -189,7 +190,7 @@ const AgentPanel = ({ me, onChanged }) => {
       <label className="block">
         <span className="text-sm text-ink">Kode tautan</span>
         <div className="mt-1.5 flex items-center rounded-xl bg-white/5 border border-white/10 focus-within:border-emerald-500/50">
-          <span className="pl-3.5 text-ink-muted text-sm whitespace-nowrap">talqeeh.id/ajak/{form.kode}-</span>
+          <span className="pl-3.5 text-ink-muted text-sm whitespace-nowrap">talqeeh.id/ajak/{form.kode || '…'}-</span>
           <input value={form.suffix} onChange={set('suffix')} required className="flex-1 min-w-0 bg-transparent px-1 py-3 text-ink outline-none"/>
         </div>
         <span className="text-[11px] text-ink-soft">Huruf kecil, angka, atau strip. Tidak bisa diubah setelah disetujui.</span>
