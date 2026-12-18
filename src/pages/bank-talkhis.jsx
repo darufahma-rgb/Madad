@@ -283,7 +283,9 @@ const BankTalkhisRead = ({ slug }) => {
             <div className="mt-4 rounded-2xl border border-emerald-400/30 bg-emerald-500/[0.07] p-5 text-center" data-bank-talkhis-gate="login">
               <div className="font-display text-xl font-semibold text-ink">{t('Buka semua {n} pembahasan', { n: topics.length })}</div>
               <p className="text-sm text-ink-muted mt-1.5 max-w-md mx-auto">
-                {t('Masuk dengan Google dulu, lalu bayar {harga} sekali untuk talkhis ini, sudah termasuk PDF-nya. Member Paket Imtihan cukup bayar {member}.', { harga: rupiah(data.price), member: rupiah(data.memberPrice ?? 5000) })}
+                {data.price > 0
+                  ? t('Masuk dengan Google dulu, lalu bayar {harga} sekali untuk talkhis ini, sudah termasuk PDF-nya. Member Paket Imtihan cukup bayar {member}.', { harga: rupiah(data.price), member: rupiah(data.memberPrice ?? 5000) })
+                  : t('Masuk dengan Google, langsung bisa baca semuanya dan unduh PDF-nya. Gratis.')}
               </p>
               <button onClick={join} className="btn btn-gold text-sm px-5 py-3 mt-4 justify-center">{t('Masuk untuk membuka')}</button>
             </div>
