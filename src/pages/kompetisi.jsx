@@ -263,10 +263,10 @@ const KompetisiPage = () => {
 
   return (
     <div className="pb-16" data-kompetisi>
-      <section className="relative overflow-hidden border-b border-white/10">
+      <section className="relative overflow-hidden border-b border-white/10 py-10 md:py-16">
         <div aria-hidden className="absolute inset-0 pointer-events-none"
           style={{ background: 'radial-gradient(60% 80% at 85% 0%, rgba(62,207,142,0.18), transparent 60%), radial-gradient(50% 70% at 0% 100%, rgba(201,168,106,0.16), transparent 60%)' }}/>
-        <div className="container-x relative py-10 md:py-16 grid lg:grid-cols-[1.15fr_1fr] gap-10 items-center">
+        <div className="container-x relative grid lg:grid-cols-[1.15fr_1fr] gap-10 items-center">
           <div>
             <p className="text-gold-300 font-medium">{ev.startLabel} sampai {ev.endLabel}</p>
             <h1 className="font-display text-[44px] leading-[1.02] sm:text-6xl md:text-7xl font-bold text-ink mt-2 tracking-tight">{ev.name}</h1>
