@@ -114,6 +114,35 @@ test('poin: nyobain 1, balik di hari lain +1; sekadar daftar 0; hanya akun baru 
   assert.deepEqual(board.agents.map(r => [r.agen, r.daftar, r.nyobain, r.balik, r.poin]), [['Lulu', 2, 1, 1, 2], ['Ahmad F.', 2, 1, 0, 1]]);
 });
 
+test('poin: teman membeli Paket Imtihan +5, sekali per teman, hanya akun baru dan pembayaran dalam periode', () => {
+  const lunas = (member_code, paid_at) => ({ member_code, paid_at });
+  const [r, b] = computeBoard({
+    agents: [{ slug: 'kpj-1', name: 'Ahmad' }, { slug: 'kmm-1', name: 'Budi' }],
+    members: [akun('A1', 'kpj-1'), akun('A2', 'kpj-1'), akun('LAMA', 'kpj-1', '2026-12-01T10:00:00Z'), akun('B1', 'kmm-1')],
+    uses: [pakai('A1', '2026-12-22T09:00:00Z')],
+    buys: [lunas('A1', '2026-12-23T09:00:00Z'), lunas('A1', '2026-12-24T09:00:00Z'),   // dua kali beli: tetap sekali
+      lunas('A2', '2026-12-23T09:00:00Z'),                                              // beli tanpa memakai AI: 5
+      lunas('LAMA', '2026-12-23T09:00:00Z'), lunas('B1', '2027-01-11T09:00:00Z')],
+  }, EV, LIST).agents;
+  assert.deepEqual([r.agen, r.nyobain, r.beli, r.poin, r.layak], ['Ahmad', 1, 2, 11, false]);
+  assert.deepEqual([b.beli, b.poin], [0, 0]);
+});
+
+test('data pembelian: hanya Paket Imtihan lunas berbayar milik akun yang diajak', async () => {
+  const asli = globalThis.fetch, env = { ...process.env }, url = [];
+  process.env.SUPABASE_URL = 'https://uji.test'; process.env.SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY = 'uji';
+  globalThis.fetch = async (u) => {
+    url.push(decodeURIComponent(u));
+    const rows = u.includes('/affiliates?') ? [mitra('kpj-1')] : u.includes('/members?') ? [akun('A1', 'kpj-1')] : u.includes('/payment_checkouts?') ? [{ member_code: 'A1', paid_at: '2026-12-23T09:00:00Z' }] : [];
+    return { ok: true, status: 200, json: async () => rows };
+  };
+  try {
+    assert.equal(computeBoard(await readBoardData()).agents[0].poin, 5);
+    const q = url.find(u => u.includes('/payment_checkouts?'));
+    for (const syarat of ['member_code=in.("A1")', 'plan=in.(imtihan)', 'status=eq.paid', 'amount=gt.0']) assert.ok(q.includes(syarat), syarat);
+  } finally { globalThis.fetch = asli; process.env = env; }
+});
+
 test('"hari lain" memakai tanggal Kairo, bukan UTC', () => {
   const hitung = (a, b) => computeBoard({ agents: [{ slug: 'kpj-a', name: 'A' }], members: [akun('M', 'kpj-a')], uses: [pakai('M', a), pakai('M', b)] }, EV, LIST).agents[0].balik;
   assert.equal(hitung('2026-12-22T21:30:00Z', '2026-12-22T22:30:00Z'), 1);   // 23.30 lalu 00.30 Kairo

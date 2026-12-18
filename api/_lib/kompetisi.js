@@ -1,6 +1,6 @@
 /* Papan skor kompetisi agen (/kompetisi). Data asli dari Supabase:
-   mitra disetujui (affiliates), akun yang ditandai ke mitra (members.affiliate_slug), dan pemakaian AI (ai_cost_log).
-   Pembelian tidak dihitung. Aturan hitungnya di src/kompetisi-config.js.
+   mitra disetujui (affiliates), akun yang ditandai ke mitra (members.affiliate_slug), pemakaian AI (ai_cost_log),
+   dan Paket Imtihan yang lunas (payment_checkouts). Aturan hitungnya di src/kompetisi-config.js.
    Tidak butuh tabel baru. Hasil di-cache 5 menit supaya halaman publik tidak membebani database. */
 import crypto from 'crypto';
 import { sbConfig, sbHeaders } from './member.js';
@@ -67,7 +67,7 @@ export async function readBoardData(ev = KOMPETISI) {
   const terisi = {};   // slot terpakai per kode kekeluargaan
   for (const a of all) { const { kode } = kekeluargaanOf(a.slug, KEKELUARGAAN); terisi[kode] = (terisi[kode] || 0) + 1; }
   const agents = all.filter(a => a.status === 'approved');
-  if (!agents.length) return { agents: [], members: [], uses: [], terisi };
+  if (!agents.length) return { agents: [], members: [], uses: [], buys: [], terisi };
   const slugs = agents.map(a => a.slug);
   const inList = (arr) => `(${arr.map(s => `"${String(s).replace(/"/g, '')}"`).join(',')})`;
   const members = [];
@@ -75,11 +75,13 @@ export async function readBoardData(ev = KOMPETISI) {
     members.push(...await getAll(`members?affiliate_slug=in.${encodeURIComponent(inList(slugs.slice(i, i + 100)))}&created_at=gte.${ev.startsAt}&created_at=lte.${ev.endsAt}&select=code,affiliate_slug,created_at&order=created_at.asc,code.asc`));
   }
   const codes = members.map(m => m.code);
-  const uses = [];
+  const uses = [], buys = [];
   for (let i = 0; i < codes.length; i += 100) {
     uses.push(...await getAll(`ai_cost_log?member_code=in.${encodeURIComponent(inList(codes.slice(i, i + 100)))}&at=gte.${ev.startsAt}&at=lte.${ev.endsAt}&select=member_code,at&order=at.asc,id.asc`));
+    // Dicocokkan lewat akun pembeli, jadi pembayaran yang dicatat admin manual ikut terhitung. Yang gratis (Rp0) tidak.
+    buys.push(...await getAll(`payment_checkouts?member_code=in.${encodeURIComponent(inList(codes.slice(i, i + 100)))}&plan=in.(${ev.boughtPlans.join(',')})&status=eq.paid&amount=gt.0&paid_at=gte.${ev.startsAt}&paid_at=lte.${ev.endsAt}&select=member_code,paid_at&order=paid_at.asc,id.asc`));
   }
-  return { agents, members, uses, terisi };
+  return { agents, members, uses, buys, terisi };
 }
 // Papan skor lengkap (dengan slug & tanda lonjakan) untuk server; publicBoard() membuang yang tidak perlu publik.
 export async function getBoard() {
