@@ -66,6 +66,10 @@ const SCORING = [
   ['0', 'Cuma daftar', 'Akun yang belum dipakai belajar belum memberi poin.'],
 ];
 
+// Contoh hitungan di bawah daftar poin; ikut berubah kalau nilai poinnya diubah.
+const CONTOH = { nyobain: 10, balik: 6, beli: 2 };
+const contohPoin = CONTOH.nyobain * points.tried + CONTOH.balik * points.returned + CONTOH.beli * points.bought;
+
 const RULES = [
   'Yang dihitung hanya akun baru yang dibuat lewat tautanmu selama kompetisi. Pemakaian AI dan pembayarannya juga harus selama kompetisi.',
   `Poin pembelian hanya dari Paket Imtihan, ${points.bought} poin sekali per teman. Token dan talkhis satuan tidak memberi poin.`,
@@ -178,8 +182,8 @@ const AgentPanel = ({ me, bonusLeft = 0, onChanged, pilihan, onPilih, sisaSlot }
         </div>
         <a href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noopener" className="btn btn-primary !px-6 !py-3.5 !text-base mt-3 inline-flex">Share ke WhatsApp</a>
         {me && <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 text-center">
-          {[['Daftar', me.daftar], ['Nyobain', me.nyobain], ['Balik belajar', me.balik], ['Beli paket', me.beli || 0]].map(([l, n]) => (
-            <div key={l} className="rounded-lg bg-white/[0.06] py-3"><div className="font-display text-2xl font-extrabold text-ink">{n}</div><div className="mt-1 text-[13px] text-ink-muted">{l}</div></div>
+          {[['Daftar', me.daftar, 0], ['Nyobain', me.nyobain, points.tried], ['Balik belajar', me.balik, points.returned], ['Beli paket', me.beli || 0, points.bought]].map(([l, n, nilai]) => (
+            <div key={l} className="rounded-lg bg-white/[0.06] py-3"><div className="font-display text-2xl font-extrabold text-ink">{n}</div><div className="mt-1 text-[13px] text-ink-muted">{l}</div>{nilai > 0 && <div className={`text-[13px] font-semibold ${n ? 'text-emerald-400' : 'text-ink-muted'}`}>{n ? `+${n * nilai} poin` : `+${nilai} per teman`}</div>}</div>
           ))}
         </div>}
         {me && <div className="mt-4 space-y-1.5 text-sm text-ink-muted" data-kompetisi-saran>
@@ -330,7 +334,20 @@ const KompetisiPage = () => {
       </section>
 
       <div className="container-x">
-        <section className="pt-14" data-kompetisi-peserta>
+        <section className="pt-14" data-kompetisi-perolehan>
+          <H2 note={`Satu teman bisa memberi sampai ${points.tried + points.returned + points.bought} poin untukmu dan kekeluargaanmu.`}>Cara dapat poin</H2>
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-x-10 gap-y-7" data-kompetisi-poin>
+            {SCORING.map(([n, title, d], i) => (
+              <div key={title} className="flex md:block items-start gap-5">
+                <div className={`font-display w-[72px] md:w-auto shrink-0 text-6xl md:text-8xl font-extrabold leading-none ${n !== '0' ? 'text-emerald-400' : 'text-rose-300'}`}>{n}</div>
+                <div className="md:pt-4"><h3 className="text-xl font-bold text-ink">{title}</h3><p className="mt-1 text-ink-muted leading-relaxed">{d}</p></div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-8 rounded-xl bg-emerald-500/15 px-5 py-4 text-[17px] text-ink leading-relaxed" data-kompetisi-contoh>Contoh: {CONTOH.nyobain} teman nyobain, {CONTOH.balik} balik belajar, dan {CONTOH.beli} beli Paket Imtihan. Kamu menyumbang <b className="text-emerald-400">{contohPoin} poin</b> untuk kekeluargaanmu.</p>
+        </section>
+
+        <section className="pt-20" data-kompetisi-peserta>
           <H2 note={`Tiap kekeluargaan cuma punya ${teamSlots} slot agen. Ketuk timmu untuk mendaftar.`}>Siapa yang kamu wakili?</H2>
           <div className="relative rounded-2xl overflow-hidden px-2 py-5 sm:px-5 sm:py-7 grid grid-cols-4 lg:grid-cols-8 gap-x-1 gap-y-5 sm:gap-y-7" style={{ background: PANGGUNG }}>
             <Lantai className="h-full"/>
@@ -361,16 +378,8 @@ const KompetisiPage = () => {
         </section>
 
         <section className="pt-20" data-kompetisi-cara>
-          <H2 note="Menyebar link saja belum memberi poin. Poin masuk waktu temanmu mulai memakai Talqeeh.">Cara mengumpulkan poin</H2>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-x-10 gap-y-7" data-kompetisi-poin>
-            {SCORING.map(([n, title, d], i) => (
-              <div key={title} className="flex md:block items-start gap-5">
-                <div className={`font-display w-[72px] md:w-auto shrink-0 text-6xl md:text-8xl font-extrabold leading-none ${n !== '0' ? 'text-emerald-400' : 'text-rose-300'}`}>{n}</div>
-                <div className="md:pt-4"><h3 className="text-xl font-bold text-ink">{title}</h3><p className="mt-1 text-ink-muted leading-relaxed">{d}</p></div>
-              </div>
-            ))}
-          </div>
-          <ol className="mt-10 rounded-2xl text-[#ffffff] p-6 sm:p-8 grid md:grid-cols-3 gap-x-10 gap-y-6" style={{ background: PANGGUNG }}>
+          <H2>Cara ikut</H2>
+          <ol className="rounded-2xl text-[#ffffff] p-6 sm:p-8 grid md:grid-cols-3 gap-x-10 gap-y-6" style={{ background: PANGGUNG }}>
             {STEPS.map(([title, d]) => <li key={title}><h3 className="text-lg font-bold">{title}</h3><p className="text-[#d5e0d8] mt-1 leading-relaxed">{d}</p></li>)}
           </ol>
         </section>
