@@ -1898,6 +1898,29 @@ const useCheckout = ({ plans, enabled = true, onPaid } = {}) => {
   return { ...state, start, reopen, retry, cancel, payOpen, closePay: () => setPayOpen(false) };
 };
 
+// Mayar belum menerima kartu luar negeri: pembeli di luar Indonesia dibantu admin lewat WhatsApp, paketnya diaktifkan manual.
+// Pesannya tetap berbahasa Indonesia karena admin yang membaca. item/amount kosong = paket belum dipilih.
+const OverseasPayLink = ({ adminWa, item, amount, email, className = "" }) => {
+  const message = [
+    "Assalamu'alaikum admin Talqeeh, saya di luar Indonesia dan mau bayar paket Talqeeh.",
+    "",
+    `Paket: ${item ? `${item}${amount ? ` (${formatRupiah(amount)})` : ""}` : ""}`,
+    `Email Google di Talqeeh: ${email || ""}`,
+    "Negara saya: ",
+    "Biasanya saya bayar online pakai: ",
+  ].join("\n");
+  return (
+    <div className={`text-center ${className}`} data-overseas-pay>
+      <a href={`https://wa.me/${adminWa}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost text-sm px-5 py-2.5">
+        {t("Bayar dari luar Indonesia")}
+      </a>
+      <p className="text-xs text-ink-muted leading-relaxed mt-2 max-w-md mx-auto">
+        {t("Tidak punya m-banking atau e-wallet Indonesia? Admin bantu lewat WhatsApp. Paket diaktifkan setelah pembayaranmu diterima.")}
+      </p>
+    </div>
+  );
+};
+
 // Panel "menunggu pembayaran" yang dipakai halaman Gabung dan modal AI Partner.
 // betterPrice/onBetterPrice: harga khusus yang berlaku setelah tagihan ini dibuat → tawarkan mengganti tagihannya.
 const CheckoutWaiting = ({ checkout, email, adminWa, betterPrice = null, onBetterPrice }) => {
@@ -1946,6 +1969,7 @@ const CheckoutWaiting = ({ checkout, email, adminWa, betterPrice = null, onBette
         )}
         <button onClick={checkout.cancel} className="text-ink-soft hover:text-ink-muted">{t("Batal")}</button>
       </div>
+      <OverseasPayLink adminWa={adminWa} item={PLAN_LABELS[plan] || "Paket Talqeeh"} amount={amount} email={email} className="mt-6 pt-5 border-t border-white/10"/>
     </div>
   );
 };
@@ -2386,7 +2410,7 @@ Object.assign(window, {
   rombonganEvent,
   useWelcomeOffer, OfferClock, WelcomeOfferPopup, SocialProof, useOfferCoupon, useCouponCode, InstagramCouponCard, ImtihanCouponPanel, DirectImtihanPromo, PromoPage, useFlashPromo, useFlashEligible, startFlashOffer, FlashPromoCard, OFFER_COUPON_PRICE, readAppliedCoupon, offerEndLabel, checkoutOutpriced,
   useTokens, formatTokens, packText, packMonthly, tokenExamples, TOKEN_RULES, imtihanAi,
-  useCheckout, CheckoutWaiting, CheckoutWatcher, CheckoutPayModal, readPendingCheckout, savePendingCheckout, formatRupiah, isTalkhisAddonPlan,
+  useCheckout, CheckoutWaiting, OverseasPayLink, CheckoutWatcher, CheckoutPayModal, readPendingCheckout, savePendingCheckout, formatRupiah, isTalkhisAddonPlan,
   LIBRARY_PRICE, LIBRARY_PRICE_IDR, AI_RENEW_PRICE_IDR, LIBRARY_PRICE_ORIGINAL, LIBRARY_FEATURES, AI_PARTNER_FEATURES, CATALOG,
   scrollToLandingSection, scrollToPaket,
   MobileTabBar, SupportButton,

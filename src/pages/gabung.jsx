@@ -1096,6 +1096,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
             </span>
           ))}
         </div>
+        {!step && !waiting && <OverseasPayLink adminWa={adminWa} email={email} className="mt-6"/>}
       </Section>
 
       {/* Panel bayar / tunggu / PIN */}
@@ -1158,6 +1159,8 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
                 <a href={`https://wa.me/${adminWa}`} target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline underline-offset-2">{t('Hubungi admin')}</a>{' '}{t('untuk bergabung.')}
               </div>
             )}
+            <OverseasPayLink adminWa={adminWa} email={email} amount={payTotal} className="mt-6 pt-5 border-t border-white/10"
+              item={payPlan === 'rombongan' ? `Paket Rombongan ${rombonganSize.seats} orang` : PLAN_LABELS[payPlan]}/>
             <button onClick={() => setStep(null)} className="w-full text-center text-xs text-ink-soft hover:text-ink-muted mt-4">{t('Batal')}</button>
           </div>
         )}
