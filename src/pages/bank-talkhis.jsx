@@ -38,16 +38,21 @@ const TebalPdf = ({ slug, className = '' }) => {
   return h && <div className={`text-xs text-ink-muted ${className}`} data-bank-talkhis-halaman>{t('PDF ±{a} halaman · versi bagan ±{b} halaman', { a: h[0], b: h[1] })}</div>;
 };
 
+// Buka form masuk, lalu kembali ke `path` setelah login (postLoginPath di src/app.jsx).
+const masukLalu = (path) => {
+  try { sessionStorage.setItem('talqeeh_return_to', JSON.stringify({ path, at: Date.now() })); } catch {}
+  window.dispatchEvent(new CustomEvent('talqeeh:open-login'));
+};
 // /ai-partner mengalihkan yang belum masuk ke beranda, jadi untuk mereka yang dibuka form masuk.
 const bukaAiPartner = () => {
   if (window.getSession?.()) navigate('/ai-partner');
-  else window.dispatchEvent(new CustomEvent('talqeeh:open-login'));
+  else masukLalu('/ai-partner');
 };
 
 // Ajakan ke langkah Pahami di AI Partner (ringkasan & peta konsep dari muqarrar yang diunggah).
 const AjakanPahami = ({ className = '' }) => (
   <div className={`rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.06] p-5 flex flex-col sm:flex-row sm:items-center gap-3 ${className}`} data-bank-talkhis-pahami>
-    <div className="flex-1 text-sm text-ink-muted"><b className="text-ink">{t('Mau yang lebih ringkas dan lebih mudah dipahami?')}</b> {t('Coba fitur Pahami di Talqeeh: unggah muqarrarmu, nanti disusun jadi ringkasan dan peta konsep.')}</div>
+    <div className="flex-1 text-sm text-ink-muted"><b className="text-ink">{t('Mau yang lebih ringkas dan lebih mudah dipahami?')}</b> {t('Coba fitur Pahami di Talqeeh: unggah muqarrarmu, nanti disusun jadi ringkasan. Dengan Paket Imtihan, ada peta konsepnya juga.')}</div>
     <button onClick={() => { window.logFunnel?.('visit', 'bank_talkhis_pahami'); bukaAiPartner(); }} className="btn btn-primary text-sm px-4 py-2.5 justify-center shrink-0">{t('Coba fitur Pahami')}</button>
   </div>
 );
@@ -73,7 +78,7 @@ const BankTalkhisList = () => {
     <div className="container-x py-8 md:py-12 max-w-5xl">
       <div className="text-xs uppercase tracking-[0.2em] text-gold-300 mb-2">{t('Member Paket Imtihan cuma Rp5rb per talkhis')}</div>
       <h1 className="font-display text-3xl md:text-4xl font-semibold text-ink">Bank Talkhis</h1>
-      <p className="text-ink-muted mt-2 max-w-2xl">{t('Talkhis muqarrar Al-Azhar yang sudah diperiksa, disusun per maddah, lengkap dengan prediksi soal imtihan. Baca di sini atau unduh PDF-nya. Tetap cocokkan dengan muqarrar-mu sebelum dihafal.')}</p>
+      <p className="text-ink-muted mt-2 max-w-2xl">{t('Talkhis muqarrar Al-Azhar per maddah, disusun dari kitabnya dan lengkap dengan prediksi soal imtihan. Baca di sini atau unduh PDF-nya. Tetap cocokkan dengan muqarrar-mu sebelum dihafal.')}</p>
       <div className="flex flex-wrap gap-2 mt-6">
         <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('Cari maddah atau kitab…')} aria-label={t('Cari talkhis')}
           className="flex-1 min-w-[200px] bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-ink focus:outline-none focus:border-emerald-400/50"/>
@@ -217,7 +222,7 @@ const BankTalkhisRead = ({ slug }) => {
     w.document.close();
     window.logFunnel?.('click_pay', bagan ? 'bank_talkhis_pdf_bagan' : 'bank_talkhis_pdf');
   };
-  const join = () => { window.logFunnel?.('view_join', 'bank_talkhis'); window.dispatchEvent(new CustomEvent('talqeeh:open-login')); };
+  const join = () => { window.logFunnel?.('view_join', 'bank_talkhis'); masukLalu(`/bank-talkhis/${slug}`); };
   return (
     <div className="container-x py-6 md:py-10 max-w-4xl">
       <button onClick={() => navigate('/bank-talkhis')} className="text-sm text-ink-muted hover:text-ink">← Bank Talkhis</button>
