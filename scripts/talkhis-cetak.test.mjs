@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { talkhisDocHtml, talkhisHtml } from '../src/talkhis-doc.js';
 import { baganDocHtml } from '../src/bagan-doc.js';
-import { modelKitab, modelPengguna, judulMateri, dataSampul } from '../src/talkhis-cetak.js';
+import { modelKitab, modelPengguna, judulMateri, dataSampul, halamanPdf } from '../src/talkhis-cetak.js';
 
 const MD = '## ﴿ باب ﴾\n\n### عنوان (ص ٥)\n\n- نقطة\n\n### ثان\n\n- نقطة\n\n## ﴿ مِفْتَاحُ الْإِجَابَاتِ ﴾\n\n### عنوان\n\n- نعم';
 const asal = 'https://contoh.test';
@@ -25,6 +25,12 @@ test('Bank Talkhis: sampul dari data kitab, kop, satu halaman ajakan, tanpa samp
 test('talkhis baru di bank tanpa data sampul memakai kolom kitab, tingkat, dan fakultas', () => {
   const d = dataSampul({ slug: 'baru', maddah: 'Fiqh', kitab: 'الإقناع', tingkat: 2, fakultas: 'syariah', tahun: '2025/2026' });
   assert.deepEqual([d.maddah, d.kuliah, d.tingkat, d.tahun], ['الإقناع', 'كلية الشريعة', 'الْفِرْقَةُ الثَّانِيَةُ', '٢٠٢٥–٢٠٢٦م']);
+});
+
+test('jumlah halaman PDF: ada untuk talkhis yang sudah dihitung, kosong untuk yang belum', () => {
+  assert.deepEqual(halamanPdf('ulum-quran'), [56, 28]);
+  assert.equal(halamanPdf('baru'), null);
+  assert.equal(halamanPdf('constructor'), null);
 });
 
 test('talkhis buatan pengguna: judul dirapikan & di-escape, kunci jawaban tidak dihitung, kertas A5', () => {

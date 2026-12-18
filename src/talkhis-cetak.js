@@ -86,6 +86,14 @@ const SAMPUL = {
   'tafsir-ayat-ahkam': { maddah: 'تَفْسِيرُ آيَاتِ الْأَحْكَامِ', ukuran: 58, kuliah: 'كليات الشريعة والشعب المناظرة', kop: 'تفسير آيات الأحكام',
     kitab: 'أَحْكَامِ الْقُرْآنِ لِلْجَصَّاصِ', ket: ['تعليق: قسم التفسير وأ.د/ رفعت فوزي القيعي'] },
 };
+/* Jumlah halaman PDF [lengkap, bagan], termasuk sampul & halaman ajakan; dihitung dari hasil cetak A4. Bisa beda sedikit
+   antarperamban, jadi ditampilkan dengan ±. Talkhis tanpa angka di sini tidak menampilkan jumlah halaman. */
+const HALAMAN_PDF = {
+  'lughah-arabiyah-nahwu-sharaf': [148, 57], 'mawaris-washaya': [128, 57], 'nuzhum-islamiyah': [123, 56], 'adab-jahili': [95, 49],
+  'tarikh-tasyri': [92, 44], 'tafsir-ayat-ahkam': [86, 57], 'fiqh-syafii': [69, 43], 'fiqh-ibadat': [60, 34],
+  'ulum-quran': [56, 28], 'fiqh-ibadat-banat': [56, 33], 'tarikh-sunnah': [42, 25],
+};
+export const halamanPdf = (slug) => (Object.hasOwn(HALAMAN_PDF, slug) ? HALAMAN_PDF[slug] : null);
 const TINGKAT = ['', 'الْفِرْقَةُ الْأُولَى', 'الْفِرْقَةُ الثَّانِيَةُ', 'الْفِرْقَةُ الثَّالِثَةُ', 'الْفِرْقَةُ الرَّابِعَةُ', 'الْفِرْقَةُ الْخَامِسَةُ', 'الْفِرْقَةُ السَّادِسَةُ'];
 const KULIAH = { ushuluddin: 'كلية أصول الدين', syariah: 'كلية الشريعة', lughah: 'كلية اللغة العربية', dirasat: 'كلية الدراسات الإسلامية', dakwah: 'كلية الدعوة الإسلامية' };
 const tanpaHarakat = (s) => s.replace(/[ً-ْ]/g, '');

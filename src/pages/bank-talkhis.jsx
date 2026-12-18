@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { talkhisHtml, talkhisDocHtml } from '../talkhis-doc.js';
 import { baganHtml, baganDocHtml } from '../bagan-doc.js';
-import { modelKitab } from '../talkhis-cetak.js';
+import { modelKitab, halamanPdf } from '../talkhis-cetak.js';
 import { t } from '../i18n.js';
 /* Talqeeh — Bank Talkhis (#/bank-talkhis, #/bank-talkhis/<kode>).
    Talkhis muqarrar yang diterbitkan admin. Semua orang membaca daftar isi + pembahasan pertama. Isi lengkap & PDF:
@@ -29,6 +29,26 @@ const MetaChips = ({ x }) => (
     <span className="text-[11px] font-semibold rounded-full px-2.5 py-1 bg-emerald-400/10 text-emerald-300 border border-emerald-400/25">{t('Jurusan {nama}', { nama: FAKULTAS_LABEL[x.fakultas] || t('Umum') })}</span>
     {x.tingkat ? <span className="text-[11px] font-semibold rounded-full px-2.5 py-1 bg-gold-500/10 text-gold-300 border border-gold-500/30">{tingkatLabel(x.tingkat)}</span> : null}
     {[FASHL_LABEL[x.fashl], x.tahun].filter(Boolean).map(v => <span key={v} className="text-[11px] rounded-full px-2.5 py-1 bg-white/5 text-ink-soft border border-white/10">{v}</span>)}
+  </div>
+);
+
+// Tebal PDF-nya (perkiraan): versi lengkap & versi bagan.
+const TebalPdf = ({ slug, className = '' }) => {
+  const h = halamanPdf(slug);
+  return h && <div className={`text-xs text-ink-muted ${className}`} data-bank-talkhis-halaman>{t('PDF ±{a} halaman · versi bagan ±{b} halaman', { a: h[0], b: h[1] })}</div>;
+};
+
+// /ai-partner mengalihkan yang belum masuk ke beranda, jadi untuk mereka yang dibuka form masuk.
+const bukaAiPartner = () => {
+  if (window.getSession?.()) navigate('/ai-partner');
+  else window.dispatchEvent(new CustomEvent('talqeeh:open-login'));
+};
+
+// Ajakan ke langkah Pahami di AI Partner (ringkasan & peta konsep dari muqarrar yang diunggah).
+const AjakanPahami = ({ className = '' }) => (
+  <div className={`rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.06] p-5 flex flex-col sm:flex-row sm:items-center gap-3 ${className}`} data-bank-talkhis-pahami>
+    <div className="flex-1 text-sm text-ink-muted"><b className="text-ink">{t('Mau yang lebih ringkas dan lebih mudah dipahami?')}</b> {t('Coba fitur Pahami di Talqeeh: unggah muqarrarmu, nanti disusun jadi ringkasan dan peta konsep.')}</div>
+    <button onClick={() => { window.logFunnel?.('visit', 'bank_talkhis_pahami'); bukaAiPartner(); }} className="btn btn-primary text-sm px-4 py-2.5 justify-center shrink-0">{t('Coba fitur Pahami')}</button>
   </div>
 );
 
@@ -64,6 +84,7 @@ const BankTalkhisList = () => {
           </select>
         )}
       </div>
+      <AjakanPahami className="mt-6"/>
       {error && <div className="mt-6 text-sm text-amber-300">{error}</div>}
       {!items && !error && <div className="grid sm:grid-cols-2 gap-3 mt-6">{[0, 1, 2, 3].map(i => <div key={i} className="h-32 rounded-2xl bg-white/[0.03] border border-white/5 animate-pulse"/>)}</div>}
       {items && !shown.length && <div className="mt-10 text-center text-sm text-ink-muted">{items.length ? t('Tidak ada talkhis yang cocok.') : t('Talkhis pertama sedang disiapkan. Cek lagi sebentar lagi ya.')}</div>}
@@ -76,6 +97,7 @@ const BankTalkhisList = () => {
             <div className="font-display text-lg font-semibold text-ink leading-snug">{x.maddah}</div>
             {x.kitab && <div className="text-sm text-ink-muted mt-0.5" dir="rtl" style={{ textAlign: 'right' }}>{x.kitab}</div>}
             <div className="text-sm text-ink-muted mt-0.5">{x.title}</div>
+            <TebalPdf slug={x.slug} className="mt-2"/>
             <div className="flex items-center justify-between mt-4 text-xs">
               <span className="text-emerald-300 font-semibold">{t('{n} pembahasan', { n: x.topics })}{x.halaman ? <> · <bdi>{x.halaman}</bdi></> : ''}</span>
               <span className="text-ink-soft">{x.price > 0 ? <b className="text-gold-300 font-semibold">{rbLabel(x.price)}</b> : t('Gratis')} · {t('Baca')} →</span>
@@ -85,7 +107,7 @@ const BankTalkhisList = () => {
       </div>
       <div className="mt-10 rounded-2xl border border-gold-500/25 bg-gold-500/[0.06] p-5 flex flex-col sm:flex-row sm:items-center gap-3">
         <div className="flex-1 text-sm text-ink-muted"><b className="text-ink">{t('Maddah-mu belum ada?')}</b> {t('Unggah muqarrar atau diktatmu ke AI Partner, talkhisnya jadi dalam beberapa menit.')}</div>
-        <button onClick={() => navigate('/ai-partner')} className="btn btn-gold text-sm px-4 py-2.5 justify-center">{t('Bikin talkhis sendiri')}</button>
+        <button onClick={bukaAiPartner} className="btn btn-gold text-sm px-4 py-2.5 justify-center">{t('Bikin talkhis sendiri')}</button>
       </div>
     </div>
   );
@@ -209,6 +231,7 @@ const BankTalkhisRead = ({ slug }) => {
             <h1 className="font-display text-2xl md:text-3xl font-semibold text-ink leading-tight">{data.item.maddah}</h1>
             {data.item.kitab && <div className="text-ink-muted mt-1" dir="rtl" style={{ textAlign: 'right' }}>{data.item.kitab}{data.item.halaman ? ` (${data.item.halaman})` : ''}</div>}
             <div className="text-ink-muted mt-1">{data.item.title}{!data.item.kitab && data.item.halaman ? <> · <bdi>{data.item.halaman}</bdi></> : ''}</div>
+            <TebalPdf slug={slug} className="mt-2"/>
             <div className="flex flex-wrap items-center gap-2 mt-4">
               {data.access && <button onClick={download} className="btn btn-gold text-sm px-4 py-2.5" data-bank-talkhis-pdf>{bagan ? t('Unduh PDF bagan') : t('Unduh PDF')}</button>}
               {data.access === 'bought' && (
@@ -321,6 +344,7 @@ const BankTalkhisRead = ({ slug }) => {
               )}
             </div>
           )}
+          <AjakanPahami className="mt-6"/>
           {data.access && (
             <div className="mt-6 rounded-2xl border border-gold-500/25 bg-gold-500/[0.06] p-5 flex flex-col sm:flex-row sm:items-center gap-3">
               <div className="flex-1 text-sm text-ink-muted"><b className="text-ink">{t('Ujikan dirimu:')}</b> {t('unggah bab ini ke AI Partner untuk kuis, flashcard, dan latihan syafawi dari teks aslinya.')}</div>
