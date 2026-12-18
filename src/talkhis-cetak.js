@@ -4,6 +4,19 @@
 import { esc, norm } from './talkhis-doc.js';
 import { t } from './i18n.js';
 
+/* Talkhis dipecah per bab (judul "## ") untuk disalin ke AI Partner. Bab yang melebihi `maks` huruf dipecah lagi di batas
+   pembahasan ("### "), supaya muat di batas materi akun gratis (25.000 huruf). Hasil: [{ judul, teks }]. */
+export const babTalkhis = (md, maks = 24000) => String(md || '').split(/^(?=## )/m).filter(b => b.trim()).flatMap(b => {
+  const judul = (b.match(/^## (.+)$/m)?.[1] || '').replace(/[﴿﴾*]/g, '').trim();
+  const bagian = [];
+  for (const p of b.split(/^(?=### )/m)) {
+    const i = bagian.length - 1;
+    if (i >= 0 && bagian[i].length + p.length <= maks) bagian[i] += p;
+    else bagian.push(p);
+  }
+  return bagian.map((teks, i) => ({ judul: bagian.length > 1 ? `${judul} (${i + 1}/${bagian.length})` : judul, teks: teks.trim() }));
+});
+
 /* ── Ornamen: digambar dari geometri bintang delapan (khatam). Satuan 0,1 mm, kertas 2100 × 2970. ── */
 const G = '#111', K = '#fff';
 const r1 = (n) => Math.round(n * 10) / 10;

@@ -56,3 +56,16 @@ test('dua tabel yang dipisah baris kosong tidak menyatu; satu tabel berbaris kos
   assert.equal(n('| أ | ب |\n|---|---|\n| ١ | ٢ |\n\n| ج | د |\n|---|---|\n| ٣ | ٤ |'), 2);
   assert.equal(n('| أ | ب |\n|---|---|\n| ١ | ٢ |\n\n| ٣ | ٤ |'), 1);
 });
+
+test('babTalkhis: satu entri per bab; bab panjang dipecah di batas pembahasan tanpa kehilangan isi', async () => {
+  const { babTalkhis } = await import('../src/talkhis-cetak.js');
+  const topik = (n) => `### مسألة ${n}\n\n${'نص '.repeat(40)}\n\n`;
+  const md = `## ﴿ الباب الأول ﴾\n\n${topik(1)}## الباب الثاني\n\n${topik(2)}${topik(3)}${topik(4)}`;
+  assert.deepEqual(babTalkhis(md).map(b => b.judul), ['الباب الأول', 'الباب الثاني']);
+  const kecil = babTalkhis(md, 300);
+  assert.ok(kecil.length > 2 && kecil.every(b => b.teks.length <= 300));
+  assert.match(kecil[1].judul, /^الباب الثاني \(1\/\d\)$/);
+  const rapat = (s) => s.replace(/\s+/g, '');
+  assert.equal(rapat(kecil.map(b => b.teks).join('')), rapat(md));
+  assert.deepEqual(babTalkhis(''), []);
+});

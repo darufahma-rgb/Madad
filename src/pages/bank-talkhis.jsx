@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { talkhisHtml, talkhisDocHtml } from '../talkhis-doc.js';
 import { baganHtml, baganDocHtml } from '../bagan-doc.js';
-import { modelKitab, halamanPdf } from '../talkhis-cetak.js';
+import { modelKitab, halamanPdf, babTalkhis } from '../talkhis-cetak.js';
 import { t } from '../i18n.js';
 /* Talqeeh — Bank Talkhis (#/bank-talkhis, #/bank-talkhis/<kode>).
    Talkhis muqarrar yang diterbitkan admin. Semua orang membaca daftar isi + pembahasan pertama. Isi lengkap & PDF:
@@ -57,6 +57,69 @@ const AjakanPahami = ({ className = '' }) => (
   </div>
 );
 
+/* Panduan belajar dari talkhis memakai AI Partner. md ada (talkhis terbuka) → langkah 1 berisi pilihan bab & tombol salin.
+   Memakai salin-tempel, bukan unggah PDF: tempel teks bisa untuk semua akun. */
+const SalinBab = ({ md }) => {
+  const bab = useMemo(() => babTalkhis(md), [md]);
+  const [i, setI] = useState(0);
+  const [hasil, setHasil] = useState('');
+  useEffect(() => { setI(0); setHasil(''); }, [md]);
+  const salin = async () => {
+    try { await navigator.clipboard.writeText(bab[i].teks); setHasil('ok'); window.logFunnel?.('visit', 'bank_talkhis_salin_bab'); }
+    catch { setHasil('gagal'); }
+  };
+  if (!bab.length) return null;
+  return (
+    <div className="mt-2.5" data-bank-talkhis-salin>
+      <div className="flex flex-col sm:flex-row gap-2">
+        <select value={i} onChange={e => { setI(Number(e.target.value)); setHasil(''); }} aria-label={t('Pilih bab yang mau disalin')} dir="rtl"
+          className="flex-1 min-w-0 bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-ink">
+          {bab.map((b, k) => <option key={k} value={k}>{b.judul || k + 1}</option>)}
+        </select>
+        <button onClick={salin} className="btn btn-ghost text-sm px-4 py-2.5 justify-center shrink-0">{t('Salin bab ini')}</button>
+      </div>
+      <p role="status" className={`text-xs mt-1.5 ${hasil === 'gagal' ? 'text-amber-300' : 'text-emerald-300'}`}>{hasil === 'ok' ? t('Tersalin. Sekarang tempel di AI Partner.') : hasil === 'gagal' ? t('Browser menolak menyalin. Blok teks babnya di bawah, lalu salin manual.') : ''}</p>
+    </div>
+  );
+};
+const PanduanAiPartner = ({ md, className = '' }) => {
+  const langkah = [
+    [t('Salin satu bab'), md ? t('Pilih babnya di bawah, lalu tekan Salin. Satu bab dulu supaya fokus.') : t('Di halaman talkhis yang sudah terbuka, pilih satu bab, lalu tekan Salin.'), md && <SalinBab md={md}/>],
+    [t('Tempel di AI Partner'), t('Tambah materi baru, pilih "Atau tempel teks langsung", tempel babnya, lalu simpan.')],
+    [t('Baca ringkasannya di Pahami'), t('AI menyusun inti bab itu jadi ringkasan. Dengan Paket Imtihan, ada peta konsepnya juga.')],
+    [t('Hafalkan, lalu uji dirimu'), t('Pakai Flashcard untuk hafalan dan Kuis untuk cek paham atau belum. Yang masih bingung, tanyakan di tab Tanya (Paket Imtihan).')],
+  ];
+  const isi = (
+    <>
+      <ol className="mt-4 space-y-4">
+        {langkah.map(([judul, teks, extra], n) => (
+          <li key={n} className="flex gap-3">
+            <span aria-hidden="true" className="shrink-0 w-7 h-7 rounded-full bg-emerald-500/15 text-emerald-200 text-sm font-semibold flex items-center justify-center">{n + 1}</span>
+            <div className="flex-1 min-w-0 text-sm text-ink-muted"><b className="text-ink block">{judul}</b>{teks}{extra}</div>
+          </li>
+        ))}
+      </ol>
+      <div className="mt-5 flex flex-col sm:flex-row sm:items-center gap-3">
+        <button onClick={() => { window.logFunnel?.('visit', 'bank_talkhis_panduan'); bukaAiPartner(); }} className="btn btn-primary text-sm px-4 py-2.5 justify-center shrink-0">{t('Buka AI Partner')}</button>
+        <p className="text-xs text-ink-soft">{t('Hasil AI memakai token akunmu. Tetap cocokkan dengan muqarrar sebelum dihafal.')}</p>
+      </div>
+    </>
+  );
+  const kotak = `rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.06] p-5 ${className}`;
+  // Di talkhis yang terbuka panduannya di atas isi, jadi dilipat supaya tidak mendorong teksnya ke bawah.
+  return md ? (
+    <details className={kotak} data-bank-talkhis-panduan>
+      <summary className="cursor-pointer text-sm font-semibold text-ink">{t('Cara mudah memahami talkhis pakai AI Partner')}</summary>
+      {isi}
+    </details>
+  ) : (
+    <section className={kotak} data-bank-talkhis-panduan>
+      <h2 className="font-display text-lg font-semibold text-ink">{t('Cara mudah memahami talkhis pakai AI Partner')}</h2>
+      {isi}
+    </section>
+  );
+};
+
 const callBank = async (body) => {
   const send = window.authFetch || ((url, opts) => fetch(url, { ...opts, headers: { 'Content-Type': 'application/json' } }));
   const r = await send('/api/login?action=talkhis-bank', { method: 'POST', body: JSON.stringify(body) });
@@ -110,7 +173,8 @@ const BankTalkhisList = () => {
           </button>
         ))}
       </div>
-      <div className="mt-10 rounded-2xl border border-gold-500/25 bg-gold-500/[0.06] p-5 flex flex-col sm:flex-row sm:items-center gap-3">
+      <PanduanAiPartner className="mt-10"/>
+      <div className="mt-3 rounded-2xl border border-gold-500/25 bg-gold-500/[0.06] p-5 flex flex-col sm:flex-row sm:items-center gap-3">
         <div className="flex-1 text-sm text-ink-muted"><b className="text-ink">{t('Maddah-mu belum ada?')}</b> {t('Unggah muqarrar atau diktatmu ke AI Partner, talkhisnya jadi dalam beberapa menit.')}</div>
         <button onClick={bukaAiPartner} className="btn btn-gold text-sm px-4 py-2.5 justify-center">{t('Bikin talkhis sendiri')}</button>
       </div>
@@ -261,6 +325,7 @@ const BankTalkhisRead = ({ slug }) => {
               ))}
             </div>
           )}
+          {data.access && data.md && <PanduanAiPartner md={data.md} className="mt-5"/>}
           {!bagan && data.locked && topics.length > 1 && (
             <details className="mt-5 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
               <summary className="cursor-pointer text-sm text-ink">{t('Daftar isi ({n} pembahasan)', { n: topics.length })}</summary>
@@ -349,7 +414,7 @@ const BankTalkhisRead = ({ slug }) => {
               )}
             </div>
           )}
-          <AjakanPahami className="mt-6"/>
+          {!data.access && <PanduanAiPartner className="mt-6"/>}
           {data.access && (
             <div className="mt-6 rounded-2xl border border-gold-500/25 bg-gold-500/[0.06] p-5 flex flex-col sm:flex-row sm:items-center gap-3">
               <div className="flex-1 text-sm text-ink-muted"><b className="text-ink">{t('Ujikan dirimu:')}</b> {t('unggah bab ini ke AI Partner untuk kuis, flashcard, dan latihan syafawi dari teks aslinya.')}</div>
