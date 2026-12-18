@@ -2,6 +2,7 @@
    Satu email per orang, paling cepat 3 jam setelah tagihan dibuat dan paling lambat 36 jam. Yang sudah membayar sejak
    itu, atau sudah berhenti berlangganan email, dilewati. Dikirim manual dari Admin → Email & Event (tanpa cron).
    Migrasi: migrations/checkout_reminder.sql. */
+import { NOT_COUPON } from './talkhis-bank.js';
 import { sbConfig, sbHeaders } from './member.js';
 import { emailConfigured, toMessage, resendBatch, renderEmail } from './email.js';
 
@@ -84,7 +85,7 @@ export async function findReminderTargets(now = Date.now()) {
   const pending = await sb('GET', `payment_checkouts?status=eq.pending&reminded_at=is.null&plan=in.(${plans})&created_at=gte.${from}&created_at=lte.${to}&select=id,plan,amount,email,name,member_code,created_at,reminded_at&order=created_at.asc&limit=1000`);
   if (!pending.ok) return { error: pending.status === 400 ? MIGRATION_HINT : `Gagal membaca tagihan (${pending.status})` };
   const [paid, optouts] = await Promise.all([
-    sb('GET', `payment_checkouts?status=eq.paid&paid_at=gte.${from}&select=email,member_code&limit=2000`),
+    sb('GET', `payment_checkouts?status=eq.paid&paid_at=gte.${from}&select=email,member_code&limit=2000${NOT_COUPON}`),
     sb('GET', 'email_optouts?select=email&limit=20000'),
   ]);
   if (!paid.ok) return { error: `Gagal membaca pembayaran (${paid.status})` };

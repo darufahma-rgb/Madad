@@ -2,6 +2,7 @@
    Per fakultas × tingkat × banin/banat: jumlah akun (profil belajar), yang sudah membayar, konversi, kelengkapan Bank Soal
    (lembar soal & jumlah tahun), dan apakah jadwal imtihannya sudah ada di pustaka jadwal. Skor kandidat menimbang
    ukuran, konversi, dan kesiapan produk; yang tertinggi = kandidat pasar pertama. */
+import { NOT_COUPON } from './talkhis-bank.js';
 import { sbConfig, sbHeaders } from './member.js';
 import { fetchAnalyticsRows } from './analytics-rows.js';
 
@@ -52,7 +53,7 @@ const readAll = async (path) => {
 export async function marketMap() {
   const [profiles, paid, bank, libRows] = await Promise.all([
     readAll('user_profiles?select=member_code,profile'),
-    readAll('payment_checkouts?status=eq.paid&select=member_code'),
+    readAll(`payment_checkouts?status=eq.paid&select=member_code${NOT_COUPON}`),
     readAll('bank_soal?status=eq.approved&select=fakultas,tingkat,tahun'),
     readAll('app_settings?key=like.jadwalLib_*&select=value'),
   ]);

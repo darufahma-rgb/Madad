@@ -1,3 +1,4 @@
+import { NOT_COUPON } from './talkhis-bank.js';
 import { businessHealth } from './business-health.js';
 import { fetchAnalyticsRows } from './analytics-rows.js';
 import { tokensOn } from './tokens.js';
@@ -407,9 +408,9 @@ export async function buildAdminAnalytics(days) {
      kohort yang dilacak orang per orang. */
   const [fev, chk, prof, paidHistory] = await Promise.all([
     fetchAll(`funnel_events?select=event,detail,visitor,member_code&day=gte.${from}&day=lte.${to}`),
-    fetchAll(`payment_checkouts?select=created_at,email,member_code,status&created_at=gte.${from}T00:00:00Z`),
+    fetchAll(`payment_checkouts?select=created_at,email,member_code,status&created_at=gte.${from}T00:00:00Z${NOT_COUPON}`),
     fetchAll('user_profiles?select=member_code,profile'),
-    fetchAll('payment_checkouts?select=id,member_code,amount,paid_at&status=eq.paid&order=paid_at.asc,id.asc'),
+    fetchAll(`payment_checkouts?select=id,member_code,amount,paid_at&status=eq.paid&order=paid_at.asc,id.asc${NOT_COUPON}`),
   ]);
   const uniqVisitors = (events) => new Set(fev.rows.filter(r => events.includes(r.event)).map(r => r.visitor)).size;
   const signups = m.filter(x => x.created_at && inRange(x.created_at, from, to));

@@ -2,6 +2,7 @@
    Semua penghitungan inti berupa fungsi murni (diuji di scripts/admin-reports.test.mjs); builder di bawahnya hanya mengambil
    data (dengan pembacaan halaman yang tidak memotong diam-diam) lalu memanggil fungsi itu. Definisi ditulis di komentar tiap fungsi
    supaya angka di layar bisa dijelaskan. */
+import { NOT_COUPON } from './talkhis-bank.js';
 import { sbConfig, sbHeaders } from './member.js';
 import { fetchAnalyticsRows } from './analytics-rows.js';
 import { TOKEN_USD, getTokenConfig, minRate } from './tokens.js';
@@ -164,7 +165,7 @@ export async function buildFinance({ days = 30 } = {}) {
   const { from, to } = dateRange(days);
   const cfg = await getTokenConfig().catch(() => null);
   const [pay, cost, mem] = await Promise.all([
-    rows(`payment_checkouts?status=eq.paid&paid_at=gte.${from}T00:00:00Z&select=member_code,plan,amount,paid_at&order=paid_at.asc,id.asc`),
+    rows(`payment_checkouts?status=eq.paid&paid_at=gte.${from}T00:00:00Z&select=member_code,plan,amount,paid_at&order=paid_at.asc,id.asc${NOT_COUPON}`),
     rows(`ai_cost_log?day=gte.${from}&select=member_code,day,cost_usd&order=at.asc,id.asc`),
     rows('members?select=code,name,tier,ai_tokens,ai_tokens_granted&order=code.asc'),
   ]);
@@ -194,7 +195,7 @@ export async function buildCohorts() {
   const [mem, cost, pay] = await Promise.all([
     rows(`members?created_at=gte.${from}T00:00:00Z&select=code,created_at&order=created_at.asc,code.asc`),
     rows(`ai_cost_log?day=gte.${from}&select=member_code,day&order=at.asc,id.asc`),
-    rows(`payment_checkouts?status=eq.paid&paid_at=gte.${from}T00:00:00Z&select=member_code,amount,paid_at&order=paid_at.asc,id.asc`),
+    rows(`payment_checkouts?status=eq.paid&paid_at=gte.${from}T00:00:00Z&select=member_code,amount,paid_at&order=paid_at.asc,id.asc${NOT_COUPON}`),
   ]);
   if (mem.missing) return { missing: true };
   return { cohorts: computeCohorts({ members: mem.rows, costs: cost.missing ? [] : cost.rows, payments: pay.missing ? [] : pay.rows, weeks }) };
@@ -204,7 +205,7 @@ export async function buildChannels({ days = 90 } = {}) {
   const { from, to } = dateRange(days);
   const [mem, pay, ev] = await Promise.all([
     rows(`members?created_at=gte.${from}T00:00:00Z&select=code,created_at,notes,partner_slug,affiliate_slug,offer_coupon_at&order=created_at.asc,code.asc`),
-    rows(`payment_checkouts?status=eq.paid&paid_at=gte.${from}T00:00:00Z&select=member_code,amount,paid_at&order=paid_at.asc,id.asc`),
+    rows(`payment_checkouts?status=eq.paid&paid_at=gte.${from}T00:00:00Z&select=member_code,amount,paid_at&order=paid_at.asc,id.asc${NOT_COUPON}`),
     rows(`event_registrations?status=eq.paid&member_code=not.is.null&select=member_code&order=created_at.asc`),
   ]);
   if (mem.missing) {

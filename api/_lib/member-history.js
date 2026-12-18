@@ -2,6 +2,7 @@
    Dua sumber: buku token (ai_token_ledger) dan tagihan lunas (payment_checkouts, termasuk penjualan manual lewat
    "Beri akses" dengan paid_via = 'admin'). Tujuannya supaya admin tidak bingung: token ini dibeli, hadiah, atau gratis,
    dan paketnya dibayar berapa. */
+import { NOT_COUPON } from './talkhis-bank.js';
 import { sbConfig, sbHeaders } from './member.js';
 import { WELCOME_OFFER } from './offer.js';
 
@@ -46,7 +47,7 @@ export async function buildMemberHistory(code) {
   ]);
   const payments = (pays || []).map(p => ({
     id: p.id, plan: p.plan, label: PLAN_LABELS[p.plan] || p.plan, amount: p.amount, at: p.paid_at || p.created_at,
-    via: p.paid_via === 'admin' ? 'Manual (dicatat admin)' : 'Online (Mayar)',
+    via: p.paid_via === 'admin' ? 'Manual (dicatat admin)' : p.paid_via === 'kupon_grupwa' ? 'Kupon GRUPWA' : 'Online (Mayar)',
   }));
   const totals = {};
   const rows = (ledger || []).map(x => {
@@ -96,7 +97,7 @@ const aggregate = (pays, grants) => {
 
 export async function buildTracking() {
   const [pays, grants] = await Promise.all([
-    fetchAll('payment_checkouts?status=eq.paid&member_code=not.is.null&select=member_code,plan,amount,paid_via,paid_at&order=paid_at.asc'),
+    fetchAll(`payment_checkouts?status=eq.paid&member_code=not.is.null&select=member_code,plan,amount,paid_via,paid_at&order=paid_at.asc${NOT_COUPON}`),
     fetchAll('ai_token_ledger?delta=gt.0&select=member_code,delta,reason,ref'),
   ]);
   return { map: aggregate(pays, grants), paymentsMissing: pays === null, ledgerMissing: grants === null };
@@ -113,7 +114,7 @@ export async function trackingFor(codes) {
   for (let i = 0; i < list.length; i += 60) {
     const inList = list.slice(i, i + 60).map(c => `"${String(c).replace(/"/g, '')}"`).join(',');
     const [p, g] = await Promise.all([
-      fetchAll(`payment_checkouts?status=eq.paid&member_code=in.(${inList})&select=member_code,plan,amount,paid_via,paid_at`),
+      fetchAll(`payment_checkouts?status=eq.paid&member_code=in.(${inList})&select=member_code,plan,amount,paid_via,paid_at${NOT_COUPON}`),
       fetchAll(`ai_token_ledger?delta=gt.0&member_code=in.(${inList})&select=member_code,delta,reason,ref`),
     ]);
     pays.push(...(p || [])); grants.push(...(g || []));
