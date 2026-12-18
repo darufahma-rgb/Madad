@@ -12,6 +12,7 @@ import {
 } from './_lib/ai-partner/prompts.js';
 import { imtihanDaysFor, IMTIHAN_LEGACY_DAYS, talkhisAddonCredits } from './_lib/payments.js';
 import { CLASS_TRIAL_PRODUCT } from './_lib/events.js';
+import { talkhisTitles } from './_lib/talkhis-bank.js';
 import { makeRunContinued, isContinueAfterCut, chatTimeLeft, withinBudget, LIBRARY_BUDGET_MS, libraryFits } from './_lib/ai-partner/continue.js';
 import { handleEvalAdmin } from './_lib/ai-partner/eval.js';
 import { handleTalkhis } from './_lib/ai-partner/talkhis.js';
@@ -1859,10 +1860,15 @@ async function handleAdmin(action, req, res, body) {
   if (action === 'admin-checkouts') {
     // tokens: jumlah token paket token (kolom dari migrations/ai_tokens.sql; tanpa kolom itu ambil tanpa tokens).
     const base = 'id,created_at,plan,amount,email,name,member_code,status,paid_via,paid_at,link';
-    let r = await fetch(`${url}/rest/v1/payment_checkouts?select=${base},tokens&order=created_at.desc&limit=100`, { headers: sbHeaders(key) });
+    // talkhis_id: talkhis yang dibeli (plan 'talkhis_bank'); kolom yang belum ada dilewati satu per satu.
+    let r = await fetch(`${url}/rest/v1/payment_checkouts?select=${base},tokens,talkhis_id&order=created_at.desc&limit=100`, { headers: sbHeaders(key) });
+    if (r.status === 400) r = await fetch(`${url}/rest/v1/payment_checkouts?select=${base},tokens&order=created_at.desc&limit=100`, { headers: sbHeaders(key) });
     if (r.status === 400) r = await fetch(`${url}/rest/v1/payment_checkouts?select=${base}&order=created_at.desc&limit=100`, { headers: sbHeaders(key) });
-    const data = r.ok ? await r.json() : [];
-    return res.status(200).json({ ok: true, data: Array.isArray(data) ? data : [], missing: !r.ok });
+    let data = r.ok ? await r.json() : [];
+    if (!Array.isArray(data)) data = [];
+    const titles = await talkhisTitles(data.filter(c => c.plan === 'talkhis_bank').map(c => c.talkhis_id));
+    data = data.map(c => (titles[c.talkhis_id] ? { ...c, talkhis_title: titles[c.talkhis_id] } : c));
+    return res.status(200).json({ ok: true, data, missing: !r.ok });
   }
 
   if (action === 'admin-grant') {

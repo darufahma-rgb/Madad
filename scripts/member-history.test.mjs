@@ -122,3 +122,36 @@ test('pelacakan menandai pembayaran Paket Imtihan di harga kupon Instagram', asy
     assert.equal(map.T.couponPaid, undefined);   // harga sama tapi bukan Paket Imtihan
   });
 });
+
+/* 18 Des 2026: talkhis Rp5.000 tampil di email Mayar sebagai "Paket Imtihan" (nama pelanggan Mayar terkunci dari tagihan
+   pertamanya). Riwayat Admin sekarang menyebut talkhis yang dibeli. */
+import { buildMemberHistory } from '../api/_lib/member-history.js';
+const TID = '11111111-2222-4333-8444-555555555555';
+
+test('riwayat Admin menyebut judul talkhis yang dibeli', async () => {
+  await withFetch(url => {
+    if (url.includes('ai_token_ledger')) return [];
+    if (url.includes('payment_checkouts')) return [
+      { id: 'a', plan: 'talkhis_bank', amount: 5000, paid_at: '2026-12-18T21:20:00Z', paid_via: 'webhook', talkhis_id: TID },
+      { id: 'b', plan: 'imtihan', amount: 149000, paid_at: '2026-12-13T20:05:00Z', paid_via: 'webhook', talkhis_id: null },
+    ];
+    if (url.includes('talkhis_bank?id=in.')) return [{ id: TID, maddah: 'Ulum Hadis', title: 'Talkhis lengkap' }];
+    return [];
+  }, async () => {
+    const h = await buildMemberHistory('MSR-1');
+    assert.deepEqual(h.payments.map(p => p.label), ['Beli talkhis: Ulum Hadis — Talkhis lengkap', 'Paket Imtihan']);
+  });
+});
+
+test('judul talkhis tidak terbaca → label umum, riwayat tetap tampil', async () => {
+  await withFetch(url => {
+    if (url.includes('ai_token_ledger')) return [];
+    if (url.includes('talkhis_bank?id=in.')) return null;
+    if (url.includes('payment_checkouts') && url.includes('talkhis_id')) return null; // kolom belum ada
+    if (url.includes('payment_checkouts')) return [{ id: 'a', plan: 'talkhis_bank', amount: 5000, paid_at: '2026-12-18T21:20:00Z' }];
+    return [];
+  }, async () => {
+    const h = await buildMemberHistory('MSR-1');
+    assert.deepEqual(h.payments.map(p => p.label), ['Beli talkhis (Bank Talkhis)']);
+  });
+});
