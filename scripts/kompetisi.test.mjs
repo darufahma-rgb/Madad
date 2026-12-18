@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { computeBoard, kekeluargaanOf, nomorSlot, publicName, phaseAt, KOMPETISI, KEKELUARGAAN } from '../src/kompetisi-config.js';
-import { publicBoard, fullTeam, takeSlot, readBoardData } from '../api/_lib/kompetisi.js';
+import { publicBoard, fullTeam, takeSlot, readBoardData, cekKiriman, tandaiUlang, kirimMisi, pengajakOf } from '../api/_lib/kompetisi.js';
 
 const EV = { ...KOMPETISI, startsAt: '2026-12-21T22:00:00Z', endsAt: '2027-01-10T21:59:59Z', maxSignupsPerDay: 3 };
 const LIST = [{ kode: 'kpj', nama: 'KPJ' }, { kode: 'kmm', nama: 'KMM' }];
@@ -27,8 +27,8 @@ const denganTabel = async (rows, fn, ubah = []) => {
   process.env.SUPABASE_URL = 'https://uji.test'; process.env.SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY = 'uji';
   globalThis.fetch = async (u, o) => {
     if (o?.method === 'PATCH') { ubah.push([decodeURIComponent(u.split('/rest/v1/')[1]), JSON.parse(o.body)]); return { ok: true, status: 204 }; }
-    const q = new URL(u).searchParams, awal = (q.get('slug') || 'like.*').slice(5, -1), st = q.get('status');
-    return { ok: true, status: 200, json: async () => (u.includes('/affiliates?') ? rows.filter(r => r.slug.startsWith(awal) && (!st || st.includes(r.status))) : []) };
+    const q = new URL(u).searchParams, sl = q.get('slug') || 'like.*', st = q.get('status');
+    return { ok: true, status: 200, json: async () => (u.includes('/affiliates?') ? rows.filter(r => (sl.startsWith('eq.') ? r.slug === sl.slice(3) : r.slug.startsWith(sl.slice(5, -1))) && (!st || st.includes(r.status))) : []) };
   };
   try { return await fn(); } finally { globalThis.fetch = asli; process.env = env; }
 };
@@ -111,7 +111,7 @@ test('poin: nyobain 1, balik di hari lain +1; sekadar daftar 0; hanya akun baru 
       pakai('L2', '2027-01-11T09:00:00Z'),                                        // setelah ditutup: 0
     ],
   }, EV, LIST);
-  assert.deepEqual(board.agents.map(r => [r.agen, r.daftar, r.nyobain, r.balik, r.poin]), [['Lulu', 2, 1, 1, 2], ['Ahmad F.', 2, 1, 0, 1]]);
+  assert.deepEqual(board.agents.map(r => [r.agen, r.daftar, r.nyobain, r.balik, r.poinTim, r.poin]), [['Ahmad F.', 2, 1, 0, 1, 0], ['Lulu', 2, 1, 1, 2, 0]]);
 });
 
 test('poin: teman membeli Paket Imtihan +5, sekali per teman, hanya akun baru dan pembayaran dalam periode', () => {
@@ -124,8 +124,8 @@ test('poin: teman membeli Paket Imtihan +5, sekali per teman, hanya akun baru da
       lunas('A2', '2026-12-23T09:00:00Z'),                                              // beli tanpa memakai AI: 5
       lunas('LAMA', '2026-12-23T09:00:00Z'), lunas('B1', '2027-01-11T09:00:00Z')],
   }, EV, LIST).agents;
-  assert.deepEqual([r.agen, r.nyobain, r.beli, r.poin, r.layak], ['Ahmad', 1, 2, 11, false]);
-  assert.deepEqual([b.beli, b.poin], [0, 0]);
+  assert.deepEqual([r.agen, r.nyobain, r.beli, r.poinTim, r.layak], ['Ahmad', 1, 2, 11, false]);
+  assert.deepEqual([b.beli, b.poinTim], [0, 0]);
 });
 
 test('data pembelian: hanya Paket Imtihan lunas berbayar milik akun yang diajak', async () => {
@@ -137,7 +137,7 @@ test('data pembelian: hanya Paket Imtihan lunas berbayar milik akun yang diajak'
     return { ok: true, status: 200, json: async () => rows };
   };
   try {
-    assert.equal(computeBoard(await readBoardData()).agents[0].poin, 5);
+    assert.equal(computeBoard(await readBoardData()).agents[0].poinTim, 5);
     const q = url.find(u => u.includes('/payment_checkouts?'));
     for (const syarat of ['member_code=in.("A1")', 'plan=in.(imtihan)', 'status=eq.paid', 'amount=gt.0']) assert.ok(q.includes(syarat), syarat);
   } finally { globalThis.fetch = asli; process.env = env; }
@@ -159,13 +159,12 @@ test('juara umum: hanya agen terbaik yang dijumlahkan, jadi banyak agen kecil ti
   assert.deepEqual(teams.map(t => [t.nama, t.poin, t.agen, t.berpoin, t.layak]), [['KMM', 5, 3, 2, true], ['KPJ', 4, 4, 4, true]]);
 });
 
-test('seri: yang lebih dulu mencapai skornya di atas', () => {
+test('seri kekeluargaan: yang lebih dulu mencapai skornya di atas', () => {
   const board = computeBoard({
     agents: [{ slug: 'kpj-a', name: 'Aa' }, { slug: 'kmm-z', name: 'Zz' }],
     members: [akun('A', 'kpj-a'), akun('Z', 'kmm-z')],
     uses: [pakai('A', '2026-12-24T09:00:00Z'), pakai('Z', '2026-12-23T09:00:00Z')],
   }, EV, LIST);
-  assert.deepEqual(board.agents.map(r => r.agen), ['Zz', 'Aa']);
   assert.deepEqual(board.teams.map(t => t.nama), ['KMM', 'KPJ']);
 });
 
@@ -176,7 +175,7 @@ test('bonus: hanya agen tercepat yang mencapai target, sesuai jumlah slot', () =
     members: [akun('A1', 'kpj-a'), akun('A2', 'kpj-a'), akun('A3', 'kpj-a'), akun('B1', 'kmm-b'), akun('B2', 'kmm-b')],
     uses: [pakai('A1', '2026-12-22T09:00:00Z'), pakai('A2', '2026-12-26T09:00:00Z'), pakai('A3', '2026-12-26T10:00:00Z'), pakai('B1', '2026-12-23T09:00:00Z'), pakai('B2', '2026-12-24T09:00:00Z')],
   }, ev, LIST);
-  assert.deepEqual(board.agents.map(r => [r.agen, r.poin, r.bonus]), [['A', 3, false], ['B', 2, true]]);
+  assert.deepEqual(board.agents.map(r => [r.agen, r.poinTim, r.bonus]), [['A', 3, false], ['B', 2, true]]);
   assert.equal(board.bonusLeft, 0);
 });
 
@@ -184,7 +183,7 @@ test('lonjakan: pendaftar di atas batas harian tidak diberi poin dan ditandai', 
   const members = Array.from({ length: 5 }, (_, i) => akun(`X${i}`, 'kpj-ahmad', `2026-12-22T1${i}:00:00Z`));
   const uses = members.map(m => pakai(m.code, '2026-12-22T18:00:00Z'));
   const [r] = computeBoard({ agents: [{ slug: 'kpj-ahmad', name: 'Ahmad' }], members, uses }, EV, LIST).agents;
-  assert.deepEqual([r.daftar, r.poin, r.lonjakan], [3, 3, true]);
+  assert.deepEqual([r.daftar, r.poinTim, r.lonjakan], [3, 3, true]);
 });
 
 test('papan publik: tanpa kode tautan dan tanda lonjakan; posisi sendiri ikut dikirim', () => {
@@ -195,10 +194,10 @@ test('papan publik: tanpa kode tautan dan tanda lonjakan; posisi sendiri ikut di
   }, EV, LIST);
   const pub = publicBoard(board, 'kmm-b');
   assert.ok(!/slug|lonjakan|kmm-b/.test(JSON.stringify(pub)));
-  assert.deepEqual([pub.me.rank, pub.me.teamRank, pub.me.gap], [2, 2, 1]);
+  assert.deepEqual([pub.me.rank, pub.me.teamRank, pub.me.gap], [2, 2, 0]);
   assert.equal(pub.agents[1].me, true);
   // Jumlah pembelian (dan balik, yang membuatnya bisa dihitung) hanya dikirim ke agennya sendiri.
-  assert.ok(pub.agents.every(r => !('beli' in r) && !('balik' in r)));
+  assert.ok(pub.agents.every(r => !('beli' in r) && !('balik' in r) && !('poinTim' in r)));
   assert.deepEqual([pub.me.beli, pub.me.balik], [0, 0]);
   assert.equal(publicBoard(board).me, null);
 });
@@ -207,4 +206,106 @@ test('fase hitung mundur', () => {
   assert.equal(phaseAt(Date.parse('2026-12-20T00:00:00Z'), EV).phase, 'soon');
   assert.equal(phaseAt(Date.parse('2027-01-01T00:00:00Z'), EV).phase, 'live');
   assert.equal(phaseAt(Date.parse('2027-01-12T00:00:00Z'), EV).phase, 'done');
+});
+
+const agenA = { slug: 'kpj-1', name: 'Aa', member_code: 'A' }, agenB = { slug: 'kmm-1', name: 'Bb', member_code: 'B', invited_by: 'A' };
+const share = (member_code, day) => ({ member_code, day, submitted_at: `${day}T18:00:00Z` });
+
+test('misi share: +10 per hari yang disetujui ke poin agen saja, sekali sehari, hanya dalam periode', () => {
+  const b = computeBoard({ agents: [agenA], members: [], uses: [], misi: [share('A', '2026-12-22'), share('A', '2026-12-22'), share('A', '2026-12-23'), share('A', '2026-12-21'), share('A', '2027-01-11'), share('LAIN', '2026-12-22')] }, EV, LIST);
+  assert.deepEqual([b.agents[0].share, b.agents[0].poin, b.agents[0].poinTim, b.teams[0].poin], [2, 20, 0, 0]);
+});
+
+test('misi ajak: +5 baru masuk setelah agen yang diajak punya teman yang nyobain; mengajak diri sendiri tidak dihitung', () => {
+  const hitung = (uses, b = agenB) => computeBoard({ agents: [agenA, b], members: [akun('T', 'kmm-1')], uses }, EV, LIST).agents.find(r => r.agen === 'Aa');
+  assert.deepEqual([hitung([]).poin, hitung([pakai('T', '2026-12-22T09:00:00Z')]).poin], [0, 5]);
+  assert.equal(computeBoard({ agents: [agenA, agenB], members: [akun('T', 'kmm-1')], uses: [pakai('T', '2026-12-22T09:00:00Z')] }, EV, LIST).teams.find(x => x.nama === 'KPJ').poin, 0);
+  assert.equal(computeBoard({ agents: [{ ...agenB, invited_by: 'B' }], members: [akun('T', 'kmm-1')], uses: [pakai('T', '2026-12-22T09:00:00Z')] }, EV, LIST).agents[0].poin, 0);
+});
+
+test('seri poin agen: yang temannya lebih banyak nyobain di atas, meski lebih lambat', () => {
+  const b = computeBoard({ agents: [agenA, { ...agenB, invited_by: null }], members: [akun('T', 'kmm-1')], uses: [pakai('T', '2026-12-25T09:00:00Z')], misi: [share('A', '2026-12-22'), share('B', '2026-12-24')] }, EV, LIST);
+  assert.deepEqual(b.agents.map(r => [r.agen, r.poin]), [['Bb', 10], ['Aa', 10]]);
+});
+
+const JPG = (n) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(2000, n)]).toString('base64');
+const LIMA = ['Grup A', 'Grup B', 'Grup C', 'Status WA', 'Story IG'];
+
+test('kiriman misi: wajib 5 tempat berbeda dan 1-5 screenshot JPEG', () => {
+  assert.equal(cekKiriman({ places: LIMA, photos: [JPG(1)] }).places.length, 5);
+  for (const b of [{ places: LIMA.slice(1), photos: [JPG(1)] }, { places: ['Grup A', 'grup a!', 'B', 'C', 'D'], photos: [JPG(1)] }, { places: LIMA, photos: [] },
+    { places: LIMA, photos: Array(6).fill(JPG(1)) }, { places: LIMA, photos: [Buffer.alloc(3000).toString('base64')] }, null]) assert.ok(cekKiriman(b).error);
+});
+
+test('tempat yang dipakai lagi dalam 3 hari ditandai, kecuali status dan story', () => {
+  const r = (day, places, status = 'approved') => ({ member_code: 'A', day, places, status });
+  const ulang = (rows) => tandaiUlang(rows)[0].ulang;
+  assert.deepEqual(ulang([r('2026-12-25', ['Grup  a', 'Status WA', 'X']), r('2026-12-23', ['grup A', 'status wa'])]), ['Grup  a']);
+  assert.deepEqual(ulang([r('2026-12-26', ['Grup A']), r('2026-12-23', ['Grup A'])]), []);
+  assert.deepEqual(ulang([r('2026-12-25', ['Grup A']), r('2026-12-24', ['Grup A'], 'rejected')]), []);
+});
+
+// Supabase tiruan untuk kirimMisi: mencatat permintaan dan menjawab menurut `isi`.
+const denganDb = async (isi, fn) => {
+  const asli = globalThis.fetch, env = { ...process.env }, log = [];
+  process.env.SUPABASE_URL = 'https://uji.test'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'uji';
+  globalThis.fetch = async (u, o = {}) => {
+    const m = o.method || 'GET', url = decodeURIComponent(u); log.push([m, url]);
+    if (isi.status) return { ok: false, status: isi.status, json: async () => ({}) };
+    const rows = url.includes('/storage/') ? {} : m === 'GET' ? (url.includes('hashes=ov') ? isi.kembar || [] : isi.lama || []) : isi.simpan || [JSON.parse(o.body)];
+    return { ok: true, status: 200, json: async () => rows };
+  };
+  try { return [await fn(), log]; } finally { globalThis.fetch = asli; process.env = env; }
+};
+const AGEN = { slug: 'kpj-1', status: 'approved', member_code: 'A' }, LIVE = Date.parse('2026-12-22T22:30:00Z');   // 23 Des 00.30 Kairo
+const kirim = (isi, { agen = AGEN, now = LIVE, photos = [JPG(1)] } = {}) => denganDb(isi, () => kirimMisi(agen, { places: LIMA, photos }, now));
+
+test('kirim misi: tersimpan untuk tanggal Kairo, menunggu diperiksa', async () => {
+  const [d, log] = await kirim({});
+  assert.deepEqual([d.ok, d.hariIni.status, d.hariIni.foto], [true, 'pending', 1]);
+  assert.ok(log[0][1].includes('day=eq.2026-12-23'));
+  assert.equal(log.filter(([m, u]) => m === 'POST' && u.includes('/storage/v1/object/kompetisi-misi/2026-12-23/')).length, 1);
+});
+
+test('kirim misi ditolak: bukan agen, di luar periode, sudah disetujui, screenshot lama, tabel belum ada', async () => {
+  const tolak = async (isi, o) => { const [d, log] = await kirim(isi, o); assert.equal(d.ok, false); assert.ok(d.error); assert.ok(!log.some(([m]) => m !== 'GET')); return d; };
+  await tolak({}, { agen: null });
+  await tolak({}, { agen: { ...AGEN, status: 'pending' } });
+  await tolak({}, { agen: { ...AGEN, slug: 'ahmad' } });
+  await tolak({}, { now: Date.parse('2026-12-21T21:00:00Z') });
+  await tolak({}, { now: Date.parse('2027-01-10T22:00:00Z') });
+  await tolak({}, { photos: [JPG(1), JPG(1)] });
+  await tolak({ lama: [{ id: 'x', status: 'approved', photos: [] }] });
+  await tolak({ kembar: [{ id: 'y' }] });
+  assert.equal((await tolak({ status: 404 })).status, 'not_ready');
+});
+
+test('mengganti kiriman: foto lama dihapus; kalau keburu disetujui admin, foto baru yang dihapus', async () => {
+  const lama = [{ id: 'x', status: 'pending', photos: ['2026-12-23/lama.jpg'] }];
+  const [ok, log] = await kirim({ lama });
+  assert.equal(ok.ok, true);
+  assert.ok(log.some(([m, u]) => m === 'PATCH' && u.includes('id=eq.x&status=neq.approved')));
+  assert.equal(log.at(-1)[0], 'DELETE');
+  assert.equal((await kirim({ lama, simpan: [] }))[0].ok, false);
+});
+
+test('pengajak: hanya agen aktif lain', async () => {
+  const cari = (slug, siapa) => denganTabel([mitra('kpj-1'), mitra('kpj-2', 'pending')], () => pengajakOf(slug, siapa));
+  assert.deepEqual([await cari('kpj-1', 'BARU'), await cari('kpj-1', 'KPJ-1'), await cari('kpj-2', 'BARU'), await cari('ahmad', 'BARU'), await cari('', 'BARU')], ['KPJ-1', null, null, null, null]);
+});
+
+test('papan skor tetap jalan sebelum migrasi misi, tetapi galat database lain tidak disembunyikan', async () => {
+  const asli = globalThis.fetch, env = { ...process.env };
+  process.env.SUPABASE_URL = 'https://uji.test'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'uji';
+  const coba = (tabel) => { globalThis.fetch = async (u) => {
+    if (u.includes('kompetisi_misi')) return { ok: tabel === 200, status: tabel, json: async () => [] };
+    if (u.includes('invited_by') && tabel !== 200) return { ok: false, status: 400, json: async () => ({}) };
+    return { ok: true, status: 200, json: async () => (u.includes('/affiliates?') ? [mitra('kpj-1')] : []) };
+  }; return readBoardData(); };
+  try {
+    const belum = await coba(404);
+    assert.deepEqual([belum.misiSiap, belum.agents.length], [false, 1]);
+    assert.equal((await coba(200)).misiSiap, true);
+    await assert.rejects(coba(500));
+  } finally { globalThis.fetch = asli; process.env = env; }
 });

@@ -18,7 +18,7 @@ import { WELCOME_OFFER, FLASH_OFFER, startFlashOffer, getWelcomeOffer, getOfferS
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
 import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
-import { getBoard, publicBoard, takeSlot } from './_lib/kompetisi.js';
+import { getBoard, publicBoard, takeSlot, myMisi, kirimMisi, catatPengajak } from './_lib/kompetisi.js';
 import { KOMPETISI, KEKELUARGAAN, kekeluargaanOf, phaseAt } from '../src/kompetisi-config.js';
 import { myChallenge, submitChallenge } from './_lib/challenge.js';
 import { workshopInfo, registerWorkshop, getMyRegistration, refreshRegistration, publicRegistration, grantPracticeTokens, grantEventBonus, myCertificate, testimonialState, submitTestimonial, listCheckin, setAttendance, setGroupJoined, setDeclined, setRegistrationStatus } from './_lib/workshop.js';
@@ -861,6 +861,8 @@ async function handleAffiliateApply(req, user, res) {
     console.error('[login:affiliate-apply]', r.status, (await r.text()).slice(0, 200));
     return res.status(200).json({ ok: false, status: 'error' });
   }
+  // Misi ajak agen: gagal mencatat pengajak tidak boleh menggagalkan pendaftaran.
+  if (tim && body.ajak) await catatPengajak(body.ajak, member.code).catch(err => console.warn('[login:affiliate-apply] pengajak:', err.message));
   return res.status(200).json({ ok: true, affiliate: (await r.json())?.[0] || null });
 }
 
@@ -933,7 +935,9 @@ function handleKompetisiPage(req, res) {
   const title = `🏆 ${KOMPETISI.name}: hadiah total ${rp(KOMPETISI.totalPrize)}`;
   const desc = `${KOMPETISI.tagline}, ${KOMPETISI.startLabel} sampai ${KOMPETISI.endLabel}. Ajak teman belajar pakai Talqeeh, gratis, dan bawa kekeluargaanmu jadi juara umum.`;
   const img = 'https://talqeeh.id/assets/og-piala-talqeeh.jpg';
-  const target = '/#/kompetisi';
+  // Tautan ajakan antar agen: /kompetisi?ajak=ksw-1.
+  const ajak = /^[a-z0-9]{2,10}-[1-9]$/.test(String(req.query?.ajak || '')) ? `?ajak=${req.query.ajak}` : '';
+  const target = `/#/kompetisi${ajak}`;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300');
   res.status(200).send(`<!doctype html><html lang="id"><head><meta charset="utf-8">
@@ -1041,6 +1045,13 @@ export default async function handler(req, res) {
       return res.status(200).json(await createJadwal(member, await parseBody(req)));
     }
     if (action === 'affiliate-apply') return await handleAffiliateApply(req, user, res);
+    if (action === 'kompetisi-misi-me' || action === 'kompetisi-misi-kirim') {
+      const kirim = action === 'kompetisi-misi-kirim';
+      if (kirim && !checkRedeemLimit(`misi:${user.id}`)) return res.status(429).json({ ok: false, error: 'Terlalu sering. Tunggu beberapa menit.' });
+      const member = await resolveMember(user);
+      if (!member?.code || member.status !== 'active') return res.status(200).json({ ok: false, error: 'Akun belum aktif.' });
+      return res.status(200).json(kirim ? await kirimMisi(await getAffiliateByMember(member.code), await parseBody(req)) : await myMisi(member.code));
+    }
     if (action === 'offer') {
       const member = await resolveMember(user);
       const state = await offerStateFor(member);

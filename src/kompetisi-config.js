@@ -2,13 +2,14 @@
    Agen = member Program Mitra (api/_lib/affiliates.js) yang kode tautannya kode kekeluargaan + nomor slot: kpj-1, kpj-2, kpj-3.
    Nama event, tanggal, hadiah, dan daftar kekeluargaan cukup diubah di sini; halaman dan server membaca berkas yang sama. */
 
-/* Konsep: liga mengajak teman belajar.
-   - Poin dari teman baru: hasil AI pertama (+1), kembali belajar di hari lain (+1), dan membeli Paket Imtihan (+5, sekali per teman).
-     Sekadar daftar = 0 poin (email palsu tidak berguna). Produk lain (token, talkhis satuan) tidak berpoin, sama seperti komisi mitra.
-     Agen juara tetap wajib punya `minAgentTried` teman yang nyobain, jadi gelar tidak bisa didapat dari pembelian saja.
+/* Konsep: liga mengajak teman belajar, dengan dua papan skor yang terpisah.
+   - Poin KEKELUARGAAN (`points`) dari teman baru: hasil AI pertama (+1), kembali belajar di hari lain (+1), dan membeli Paket
+     Imtihan (+5, sekali per teman). Sekadar daftar = 0 poin (email palsu tidak berguna). Produk lain tidak berpoin.
+   - Poin AGEN (`misi`) dari misi: share ke 5 tempat (+10, sekali sehari, screenshot-nya disetujui admin) dan mengajak agen lain
+     (+5, setelah agen itu disetujui dan 1 temannya nyobain). Agen juara tetap wajib punya `minAgentTried` teman yang nyobain.
    - Tiap kekeluargaan punya `teamSlots` slot agen (dijaga server saat mendaftar dan saat disetujui admin), jadi kekeluargaan
-     kecil dan besar berangkat sama. Juara umum = jumlah poin agen-agennya; hadiahnya dibagi rata untuk mereka, bukan ke kas.
-   - Seri diputuskan oleh siapa yang lebih dulu mencapai skornya.
+     kecil dan besar berangkat sama. Hadiah juara umum dibagi rata untuk agen-agennya, bukan ke kas.
+   - Poin kekeluargaan seri: yang lebih dulu mencapai skornya. Poin agen seri: yang temannya paling banyak nyobain, lalu yang lebih dulu.
    Jumlah hadiah harus sama dengan totalPrize (dites di scripts/kompetisi.test.mjs). */
 export const KOMPETISI = {
   name: 'Piala Talqeeh',
@@ -22,7 +23,8 @@ export const KOMPETISI = {
   teamPrize: 350000,                  // dibagi rata untuk agen-agen tim juara umum
   agentPrizes: [200000, 150000, 100000],
   bonus: { amount: 10000, slots: 20, target: 10 },   // 20 agen tercepat dengan 10 teman nyobain
-  points: { tried: 1, returned: 1, bought: 5 },
+  points: { tried: 1, returned: 1, bought: 5 },      // poin kekeluargaan, per teman
+  misi: { share: 10, tempat: 5, jedaHari: 3, ajak: 5 },   // poin agen; grup yang sama paling cepat dipakai lagi setelah jedaHari
   boughtPlans: ['imtihan'],           // plan di payment_checkouts yang memberi poin
   teamSlots: 3,                       // slot agen per kekeluargaan
   teamTop: 3,                         // agen yang poinnya dijumlahkan (sama dengan teamSlots)
@@ -69,15 +71,18 @@ export const publicName = (name) => {
 };
 
 // Tanggal Kairo (UTC+2) untuk batas harian dan "hari lain".
-const cairoDay = (ms) => new Date(ms + 2 * 3600e3).toISOString().slice(0, 10);
+export const cairoDay = (ms) => new Date(ms + 2 * 3600e3).toISOString().slice(0, 10);
 
 // Skor lebih tinggi dulu; kalau seri, yang lebih dulu mencapai skornya.
 const byScore = (a, b) => b.poin - a.poin || a._at - b._at;
+const byAgent = (a, b) => b.poin - a.poin || b.nyobain - a.nyobain || a._at - b._at || a.agen.localeCompare(b.agen);
 
 /* Hitung papan skor dari data mentah (murni, dites di scripts/kompetisi.test.mjs).
-   agents: [{ slug, name }] (mitra disetujui), members: [{ code, affiliate_slug, created_at }],
-   uses: [{ member_code, at }] = tiap hasil AI yang berhasil, buys: [{ member_code, paid_at }] = Paket Imtihan yang lunas. Semua hanya dihitung selama periode kompetisi. */
-export const computeBoard = ({ agents, members, uses, buys }, ev = KOMPETISI, list = KEKELUARGAAN) => {
+   agents: [{ slug, name, member_code, invited_by }] (mitra disetujui), members: [{ code, affiliate_slug, created_at }],
+   uses: [{ member_code, at }] = tiap hasil AI yang berhasil, buys: [{ member_code, paid_at }] = Paket Imtihan yang lunas,
+   misi: [{ member_code, day, submitted_at }] = misi share yang disetujui. Semua hanya dihitung selama periode kompetisi.
+   Hasil per agen: `poin` = poin agen (misi), `poinTim` = yang disumbangkan ke kekeluargaan. */
+export const computeBoard = ({ agents, members, uses, buys, misi }, ev = KOMPETISI, list = KEKELUARGAAN) => {
   const s = Date.parse(ev.startsAt), e = Date.parse(ev.endsAt);
   const inWindow = (t) => Number.isFinite(t) && t >= s && t <= e;
   const usedAt = new Map();
@@ -113,26 +118,46 @@ export const computeBoard = ({ agents, members, uses, buys }, ev = KOMPETISI, li
     const again = times.find(t => cairoDay(t) !== cairoDay(times[0]));
     if (again) r._returned.push(again);
   }
-  const ranked = [...rows.values()].map(r => ({
-    ...r, nyobain: r._tried.length, balik: r._returned.length, beli: r._bought.length,
-    poin: r._tried.length * ev.points.tried + r._returned.length * ev.points.returned + r._bought.length * ev.points.bought,
-    _at: Math.max(0, ...r._tried, ...r._returned, ...r._bought),
-    _bonusAt: [...r._tried].sort((a, b) => a - b)[ev.bonus.target - 1] || null,
-    lonjakan: Object.values(r._perDay).some(n => n > ev.maxSignupsPerDay),
-  })).sort((a, b) => byScore(a, b) || a.agen.localeCompare(b.agen));
+  // Misi share: sekali per hari Kairo. Misi ajak: dihitung sejak teman pertama agen yang diajak nyobain.
+  const hariAwal = cairoDay(s), hariAkhir = cairoDay(e);
+  const shareOf = new Map();   // member_code → Map(hari → waktu kirim)
+  for (const m of misi || []) {
+    if (!(m.day >= hariAwal && m.day <= hariAkhir)) continue;
+    if (!shareOf.has(m.member_code)) shareOf.set(m.member_code, new Map());
+    shareOf.get(m.member_code).set(m.day, Date.parse(m.submitted_at) || Date.parse(m.day));
+  }
+  const ajakOf = new Map();    // member_code pengajak → [waktu]
+  for (const a of agents || []) {
+    const tried = rows.get(a.slug)?._tried;
+    if (!a.invited_by || a.invited_by === a.member_code || !tried?.length) continue;
+    ajakOf.set(a.invited_by, [...(ajakOf.get(a.invited_by) || []), Math.min(...tried)]);
+  }
+  const kodeOf = new Map((agents || []).map(a => [a.slug, a.member_code]));
+  const ranked = [...rows.values()].map(r => {
+    const share = [...(shareOf.get(kodeOf.get(r.slug))?.values() || [])], ajak = ajakOf.get(kodeOf.get(r.slug)) || [];
+    return {
+      ...r, nyobain: r._tried.length, balik: r._returned.length, beli: r._bought.length, share: share.length, ajak: ajak.length,
+      poin: share.length * ev.misi.share + ajak.length * ev.misi.ajak,
+      poinTim: r._tried.length * ev.points.tried + r._returned.length * ev.points.returned + r._bought.length * ev.points.bought,
+      _at: Math.max(0, ...share, ...ajak),
+      _timAt: Math.max(0, ...r._tried, ...r._returned, ...r._bought),
+      _bonusAt: [...r._tried].sort((a, b) => a - b)[ev.bonus.target - 1] || null,
+      lonjakan: Object.values(r._perDay).some(n => n > ev.maxSignupsPerDay),
+    };
+  }).sort(byAgent);
   // Bonus: sekian agen TERCEPAT yang mencapai target.
   const bonus = new Set(ranked.filter(r => r._bonusAt).sort((a, b) => a._bonusAt - b._bonusAt).slice(0, ev.bonus.slots).map(r => r.slug));
 
   const teams = {};
-  for (const r of ranked) {
+  for (const r of [...ranked].sort((a, b) => b.poinTim - a.poinTim || a._timAt - b._timAt)) {
     const t = teams[r.kode] || (teams[r.kode] = { kode: r.kode, nama: r.kekeluargaan, poin: 0, agen: 0, berpoin: 0, _at: 0 });
     t.agen += 1;
-    if (!r.poin) continue;
+    if (!r.poinTim) continue;
     t.berpoin += 1;
-    if (t.berpoin <= ev.teamTop) { t.poin += r.poin; t._at = Math.max(t._at, r._at); }   // ranked sudah urut skor
+    if (t.berpoin <= ev.teamTop) { t.poin += r.poinTim; t._at = Math.max(t._at, r._timAt); }   // sudah urut sumbangan poin
   }
   return {
-    agents: ranked.map(({ _perDay, _tried, _returned, _bought, _at, _bonusAt, ...r }) => ({ ...r, bonus: bonus.has(r.slug), layak: r.nyobain >= ev.minAgentTried })),
+    agents: ranked.map(({ _perDay, _tried, _returned, _bought, _at, _timAt, _bonusAt, ...r }) => ({ ...r, bonus: bonus.has(r.slug), layak: r.nyobain >= ev.minAgentTried })),
     teams: Object.values(teams).sort((a, b) => byScore(a, b) || a.nama.localeCompare(b.nama))
       .map(({ _at, ...t }) => ({ ...t, layak: t.berpoin >= ev.minTeamAgents })),
     bonusLeft: Math.max(0, ev.bonus.slots - bonus.size),

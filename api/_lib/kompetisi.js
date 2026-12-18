@@ -1,10 +1,11 @@
 /* Papan skor kompetisi agen (/kompetisi). Data asli dari Supabase:
    mitra disetujui (affiliates), akun yang ditandai ke mitra (members.affiliate_slug), pemakaian AI (ai_cost_log),
    dan Paket Imtihan yang lunas (payment_checkouts). Aturan hitungnya di src/kompetisi-config.js.
-   Tidak butuh tabel baru. Hasil di-cache 5 menit supaya halaman publik tidak membebani database. */
+   Misi agen memakai tabel kompetisi_misi dan kolom affiliates.invited_by (migrations/kompetisi_misi.sql); sebelum dibuat,
+   papan tetap jalan dan misinya belum dibuka. Hasil di-cache 5 menit supaya halaman publik tidak membebani database. */
 import crypto from 'crypto';
 import { sbConfig, sbHeaders } from './member.js';
-import { KOMPETISI, KEKELUARGAAN, computeBoard, kekeluargaanOf, phaseAt } from '../../src/kompetisi-config.js';
+import { KOMPETISI, KEKELUARGAAN, cairoDay, computeBoard, kekeluargaanOf, nomorSlot, phaseAt } from '../../src/kompetisi-config.js';
 
 const CACHE_MS = 5 * 60 * 1000;
 let cache = { at: 0, value: null };
@@ -15,7 +16,7 @@ async function getAll(path, max = 20000) {
   const out = [];
   for (let from = 0; from < max; from += 1000) {
     const r = await fetch(`${url}/rest/v1/${path}`, { headers: sbHeaders(key, { Range: `${from}-${from + 999}`, 'Range-Unit': 'items' }) });
-    if (!r.ok) throw new Error(`kompetisi ${path.split('?')[0]} ${r.status}`);
+    if (!r.ok) throw Object.assign(new Error(`kompetisi ${path.split('?')[0]} ${r.status}`), { status: r.status });
     const rows = await r.json();
     out.push(...rows);
     if (rows.length < 1000) break;
@@ -61,13 +62,21 @@ export async function takeSlot(team, memberCode, ev = KOMPETISI) {
   return slug;
 }
 
+// Tabel/kolom misi belum dibuat (PostgREST: 404 tabel, 400 kolom) → null. Galat lain tetap dilempar, supaya poin misi tidak hilang diam-diam.
+const belumAda = (err) => { if (err.status === 404 || err.status === 400) return null; throw err; };
+
 export async function readBoardData(ev = KOMPETISI) {
-  const all = (await getAll('affiliates?status=in.(approved,pending)&select=slug,name,status&order=slug.asc'))
-    .filter(a => kekeluargaanOf(a.slug, KEKELUARGAAN));
+  const baca = (kolom) => getAll(`affiliates?status=in.(approved,pending)&select=slug,name,status,member_code${kolom}&order=slug.asc`);
+  const [denganPengajak, misi] = await Promise.all([
+    baca(',invited_by').catch(belumAda),
+    getAll(`kompetisi_misi?status=eq.approved&day=gte.${cairoDay(Date.parse(ev.startsAt))}&day=lte.${cairoDay(Date.parse(ev.endsAt))}&select=member_code,day,submitted_at&order=day.asc,id.asc`).catch(belumAda),
+  ]);
+  const misiSiap = !!denganPengajak && !!misi;
+  const all = (denganPengajak || await baca('')).filter(a => kekeluargaanOf(a.slug, KEKELUARGAAN));
   const terisi = {};   // slot terpakai per kode kekeluargaan
   for (const a of all) { const { kode } = kekeluargaanOf(a.slug, KEKELUARGAAN); terisi[kode] = (terisi[kode] || 0) + 1; }
   const agents = all.filter(a => a.status === 'approved');
-  if (!agents.length) return { agents: [], members: [], uses: [], buys: [], terisi };
+  if (!agents.length) return { agents: [], members: [], uses: [], buys: [], misi: misi || [], misiSiap, terisi };
   const slugs = agents.map(a => a.slug);
   const inList = (arr) => `(${arr.map(s => `"${String(s).replace(/"/g, '')}"`).join(',')})`;
   const members = [];
@@ -81,21 +90,21 @@ export async function readBoardData(ev = KOMPETISI) {
     // Dicocokkan lewat akun pembeli, jadi pembayaran yang dicatat admin manual ikut terhitung. Yang gratis (Rp0) tidak.
     buys.push(...await getAll(`payment_checkouts?member_code=in.${encodeURIComponent(inList(codes.slice(i, i + 100)))}&plan=in.(${ev.boughtPlans.join(',')})&status=eq.paid&amount=gt.0&paid_at=gte.${ev.startsAt}&paid_at=lte.${ev.endsAt}&select=member_code,paid_at&order=paid_at.asc,id.asc`));
   }
-  return { agents, members, uses, buys, terisi };
+  return { agents, members, uses, buys, misi: misi || [], misiSiap, terisi };
 }
 // Papan skor lengkap (dengan slug & tanda lonjakan) untuk server; publicBoard() membuang yang tidak perlu publik.
 export async function getBoard() {
   if (cache.value && Date.now() - cache.at < CACHE_MS) return cache.value;
   const data = await readBoardData();
-  cache = { at: Date.now(), value: { ...computeBoard(data), terisi: data.terisi, updatedAt: new Date().toISOString() } };
+  cache = { at: Date.now(), value: { ...computeBoard(data), terisi: data.terisi, misiSiap: data.misiSiap, updatedAt: new Date().toISOString() } };
   return cache.value;
 }
 
 export const publicBoard = (board, mySlug = null) => {
   const i = mySlug ? board.agents.findIndex(r => r.slug === mySlug) : -1;
   const clean = ({ slug, lonjakan, kode, ...r }) => r;
-  // Jumlah pembelian hanya untuk agennya sendiri (me). balik ikut dibuang: tanpa itu pembelian bisa dihitung dari selisih poin.
-  const umum = ({ beli, balik, ...r }) => r;
+  // Jumlah pembelian hanya untuk agennya sendiri (me). balik & poinTim ikut dibuang: darinya pembelian bisa dihitung.
+  const umum = ({ beli, balik, poinTim, ...r }) => r;
   const mine = i >= 0 ? board.agents[i] : null;
   const ti = mine ? board.teams.findIndex(t => t.kode === mine.kode) : -1;
   return {
@@ -103,7 +112,141 @@ export const publicBoard = (board, mySlug = null) => {
     teams: board.teams.map((t, n) => ({ ...t, me: n === ti })),
     bonusLeft: board.bonusLeft,
     terisi: board.terisi || {},
+    misiSiap: !!board.misiSiap,
     updatedAt: board.updatedAt,
     me: mine ? { ...clean(mine), rank: i + 1, teamRank: ti + 1, gap: i > 0 ? board.agents[i - 1].poin - mine.poin : 0 } : null,
   };
 };
+
+/* ── Misi agen ──
+   Share: agen mengunggah 1-5 screenshot + menulis 5 tempatnya, sekali per hari Kairo; admin menyetujui di Admin > Mitra.
+   Selama belum disetujui, kiriman hari itu boleh diganti. */
+const BUCKET = 'kompetisi-misi';
+const MAX_FOTO = 5, MAX_BYTE = 700 * 1024;
+const BELUM_SIAP = { ok: false, status: 'not_ready', error: 'Misi belum dibuka. Coba lagi nanti.' };
+const rapi = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+const samakan = (s) => rapi(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+// Status WA dan story boleh dipakai tiap hari; jeda hanya untuk grup dan chat.
+const bolehTiapHari = (s) => /\b(status|story|stories|snap)\b/.test(s);
+
+const sb = async (path, opts = {}) => {
+  const { url, key } = sbConfig();
+  const r = await fetch(`${url}/${path}`, { ...opts, headers: sbHeaders(key, opts.headers) });
+  if (!r.ok) throw Object.assign(new Error(`kompetisi ${path.split('?')[0]} ${r.status}`), { status: r.status });
+  return r.status === 204 ? null : r.json().catch(() => null);
+};
+
+// Validasi kiriman misi (murni, dites). → { places, photos: [Buffer] } atau { error }
+export const cekKiriman = (body, ev = KOMPETISI) => {
+  const places = (Array.isArray(body?.places) ? body.places : []).map(rapi).filter(s => samakan(s));
+  if (new Set(places.map(samakan)).size < ev.misi.tempat) return { error: `Tulis ${ev.misi.tempat} tempat yang berbeda.` };
+  const src = Array.isArray(body?.photos) ? body.photos : [];
+  if (!src.length) return { error: 'Unggah minimal 1 screenshot.' };
+  if (src.length > MAX_FOTO) return { error: `Paling banyak ${MAX_FOTO} screenshot.` };
+  const photos = src.map(p => Buffer.from(String(p || ''), 'base64'));
+  // JPEG asli selalu diawali FF D8 FF.
+  if (photos.some(b => b.length < 1000 || b.length > MAX_BYTE || b[0] !== 0xff || b[1] !== 0xd8 || b[2] !== 0xff)) return { error: 'Ada screenshot yang tidak bisa dibaca. Coba unggah ulang.' };
+  return { places: places.slice(0, ev.misi.tempat), photos };
+};
+
+const misiPublik = (r) => (r ? { status: r.status, alasan: r.reject_reason || '', tempat: r.places || [], foto: (r.photos || []).length } : null);
+
+export async function myMisi(memberCode, now = Date.now()) {
+  const day = cairoDay(now);
+  try {
+    const rows = await sb(`rest/v1/kompetisi_misi?member_code=eq.${encodeURIComponent(memberCode)}&select=day,status,reject_reason,places,photos&order=day.desc&limit=40`);
+    const hitung = (st) => rows.filter(r => r.status === st).length;
+    return { ok: true, fase: phaseAt(now).phase, hariIni: misiPublik(rows.find(r => r.day === day)), disetujui: hitung('approved'), menunggu: hitung('pending'), ditolak: hitung('rejected') };
+  } catch (err) { if (err.status === 404) return BELUM_SIAP; throw err; }
+}
+
+export async function kirimMisi(affiliate, body, now = Date.now()) {
+  if (affiliate?.status !== 'approved' || !kekeluargaanOf(affiliate.slug) || !nomorSlot(affiliate.slug)) return { ok: false, error: 'Misi hanya untuk agen yang sudah disetujui.' };
+  const { phase } = phaseAt(now);
+  if (phase !== 'live') return { ok: false, error: phase === 'soon' ? `Misi dibuka ${KOMPETISI.startLabel}.` : 'Kompetisi sudah selesai.' };
+  const cek = cekKiriman(body);
+  if (cek.error) return { ok: false, error: cek.error };
+  const day = cairoDay(now), kode = affiliate.member_code, siapa = encodeURIComponent(kode);
+  const hashes = cek.photos.map(b => crypto.createHash('sha256').update(b).digest('hex'));
+  if (new Set(hashes).size < hashes.length) return { ok: false, error: 'Ada screenshot yang sama dua kali.' };
+  try {
+    const [lama] = await sb(`rest/v1/kompetisi_misi?member_code=eq.${siapa}&day=eq.${day}&select=id,status,photos&limit=1`);
+    if (lama?.status === 'approved') return { ok: false, error: 'Misi hari ini sudah disetujui.' };
+    const [kembar] = await sb(`rest/v1/kompetisi_misi?hashes=ov.{${hashes.join(',')}}${lama ? `&id=neq.${lama.id}` : ''}&select=id&limit=1`);
+    if (kembar) return { ok: false, error: 'Screenshot ini sudah pernah dikirim. Pakai screenshot hari ini.' };
+    const { url, key } = sbConfig();
+    const photos = [];
+    for (const b of cek.photos) {
+      const path = `${day}/${crypto.randomUUID()}.jpg`;
+      const r = await fetch(`${url}/storage/v1/object/${BUCKET}/${path}`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'image/jpeg' }, body: b });
+      if (!r.ok) { await hapusFoto(photos); throw new Error(`kompetisi unggah ${r.status}`); }
+      photos.push(path);
+    }
+    const row = { places: cek.places, photos, hashes, status: 'pending', reject_reason: null, reviewed_at: null, submitted_at: new Date(now).toISOString() };
+    let saved;
+    try {
+      // Mengganti hanya kalau belum disetujui admin di saat yang sama.
+      saved = lama
+        ? await sb(`rest/v1/kompetisi_misi?id=eq.${lama.id}&status=neq.approved&select=status,reject_reason,places,photos`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(row) })
+        : await sb('rest/v1/kompetisi_misi?select=status,reject_reason,places,photos', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ member_code: kode, day, ...row }) });
+    } catch (err) { await hapusFoto(photos); if (err.status === 409) return { ok: false, error: 'Misi hari ini sudah terkirim. Muat ulang halaman.' }; throw err; }
+    if (!saved?.[0]) { await hapusFoto(photos); return { ok: false, error: 'Misi hari ini sudah disetujui.' }; }
+    if (lama) await hapusFoto(lama.photos);
+    return { ok: true, hariIni: misiPublik(saved[0]) };
+  } catch (err) { if (err.status === 404) return BELUM_SIAP; throw err; }
+}
+
+// Foto yang tidak terhapus hanya menyisakan berkas di bucket privat, jadi kegagalannya tidak menggagalkan kiriman.
+async function hapusFoto(paths) {
+  if (!paths?.length) return;
+  await sb(`storage/v1/object/${BUCKET}`, { method: 'DELETE', body: JSON.stringify({ prefixes: paths }) }).catch(err => console.warn('[kompetisi] hapus foto:', err.message));
+}
+
+/* Kode member agen yang mengajak, dari kode tautan di ?ajak=. null kalau bukan agen aktif atau mengajak diri sendiri. */
+export async function pengajakOf(slug, memberCode) {
+  const s = String(slug || '').toLowerCase();
+  if (!kekeluargaanOf(s) || !nomorSlot(s)) return null;
+  const rows = await getAll(`affiliates?slug=eq.${s}&status=eq.approved&select=slug,member_code&order=slug.asc`);
+  const kode = rows.find(a => a.slug === s)?.member_code;
+  return kode && kode !== memberCode ? kode : null;
+}
+// Pengajak pertama yang menang. Kolom belum ada → diabaikan (tautan ajakan baru tampil setelah migrasi dijalankan).
+export async function catatPengajak(slug, memberCode) {
+  const pengajak = await pengajakOf(slug, memberCode);
+  if (pengajak) await ubahBaris(`affiliates?member_code=eq.${encodeURIComponent(memberCode)}&invited_by=is.null`, { invited_by: pengajak });
+}
+
+/* Daftar misi untuk admin, dengan tautan foto sementara. `ulang` = tempat yang juga dipakai agen itu dalam jedaHari terakhir. */
+export const tandaiUlang = (rows, ev = KOMPETISI) => rows.map(r => {
+  const t = Date.parse(r.day);
+  const dekat = new Set(rows.filter(x => x.member_code === r.member_code && x.status !== 'rejected' && Date.parse(x.day) < t && t - Date.parse(x.day) < ev.misi.jedaHari * 86400e3).flatMap(x => x.places.map(samakan)));
+  return { ...r, ulang: r.places.filter(p => dekat.has(samakan(p)) && !bolehTiapHari(samakan(p))) };
+});
+
+export async function listMisi() {
+  try {
+    const rows = tandaiUlang(await getAll('kompetisi_misi?select=id,member_code,day,places,photos,status,reject_reason,submitted_at&order=submitted_at.desc,id.asc'));
+    const agen = new Map((await getAll('affiliates?select=member_code,name,slug&order=slug.asc')).map(a => [a.member_code, a]));
+    // Semua yang menunggu + 60 terakhir yang sudah diperiksa.
+    const tampil = [...rows.filter(r => r.status === 'pending').reverse(), ...rows.filter(r => r.status !== 'pending').slice(0, 60)];
+    const paths = tampil.flatMap(r => r.photos);
+    const { url } = sbConfig(), tautan = {};
+    for (let i = 0; i < paths.length; i += 200) {
+      for (const x of await sb(`storage/v1/object/sign/${BUCKET}`, { method: 'POST', body: JSON.stringify({ expiresIn: 3600, paths: paths.slice(i, i + 200) }) }) || []) {
+        if (x?.path && x.signedURL) tautan[x.path] = `${url}/storage/v1${x.signedURL}`;
+      }
+    }
+    return { siap: true, misi: tampil.map(({ member_code, ...r }) => ({ ...r, photos: r.photos.map(p => tautan[p] || null), agen: agen.get(member_code)?.name || member_code, slug: agen.get(member_code)?.slug || '' })) };
+  } catch (err) { if (err.status === 404) return { siap: false, misi: [] }; throw err; }
+}
+
+// submittedAt dicocokkan supaya admin tidak menyetujui kiriman yang baru saja diganti agennya.
+export async function reviewMisi({ id, approve, reason, submittedAt }) {
+  if (!/^[0-9a-f-]{36}$/i.test(String(id || '')) || !Number.isFinite(Date.parse(submittedAt))) return { ok: false, error: 'Data misi tidak valid' };
+  const rows = await sb(`rest/v1/kompetisi_misi?id=eq.${id}&submitted_at=eq.${encodeURIComponent(submittedAt)}&select=id,status`, {
+    method: 'PATCH', headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({ status: approve ? 'approved' : 'rejected', reject_reason: approve ? null : rapi(reason) || null, reviewed_at: new Date().toISOString() }),
+  });
+  cache = { at: 0, value: null };
+  return rows?.[0] ? { ok: true, status: rows[0].status } : { ok: false, error: 'Agen baru saja mengganti kirimannya. Muat ulang daftar.' };
+}

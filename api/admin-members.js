@@ -23,7 +23,7 @@ import { handleEmailAdmin } from './_lib/email.js';
 import { previewReminders, sendReminders } from './_lib/checkout-reminder.js';
 import { adminTalkhisBank } from './_lib/talkhis-bank.js';
 import { validateAffiliateProgram, readAffiliateProgram, slugAllowed, cleanSlug, summarizeSales, AFFILIATE_FIELDS, AFFILIATE_FIELDS_BASE, commissionLabel, affiliateDiscount, commissionAmount } from './_lib/affiliates.js';
-import { fullTeam } from './_lib/kompetisi.js';
+import { fullTeam, listMisi, reviewMisi } from './_lib/kompetisi.js';
 import { KOMPETISI } from '../src/kompetisi-config.js';
 
 const AFFILIATE_STATUSES = ['pending', 'approved', 'rejected', 'suspended'];
@@ -542,6 +542,13 @@ export default async function handler(req, res) {
         await sbRequest(supabaseUrl, serviceKey, 'PATCH', `members?affiliate_slug=eq.${encodeURIComponent(oldSlug)}`, moved, 'return=minimal');
         await sbRequest(supabaseUrl, serviceKey, 'PATCH', `payment_checkouts?affiliate_slug=eq.${encodeURIComponent(oldSlug)}`, moved, 'return=minimal');
       }
+    } else if (action === 'kompetisi-misi-list') {
+      result = { status: 200, data: await listMisi() };
+    } else if (action === 'kompetisi-misi-review') {
+      const p = JSON.parse(body || '{}');
+      const out = await reviewMisi({ id: p.id, approve: !!p.approve, reason: p.reason, submittedAt: p.submittedAt });
+      if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }
+      result = { status: 200, data: out };
     } else if (action === 'affiliate-payout') {
       // Admin sudah mentransfer komisi → semua komisi lunas yang belum dibayar untuk mitra ini ditandai dibayar.
       const one = String(code || '').trim().toUpperCase();

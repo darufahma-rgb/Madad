@@ -320,7 +320,7 @@ const App = () => {
   else if (path === "/panitia") { page = <PanitiaPage/>; routeLabel = "Daftar Periksa Panitia"; }
   else if (path === "/sertifikat") { page = <SertifikatPage/>; routeLabel = "Sertifikat Workshop"; }
   else if (path === "/challenge") { page = <ChallengePage/>; routeLabel = "Challenge Story & Reels"; }
-  else if (path === "/kompetisi") { page = <KompetisiPage/>; routeLabel = "Kompetisi Agen"; }
+  else if (path.split("?")[0] === "/kompetisi") { page = <KompetisiPage/>; routeLabel = "Kompetisi Agen"; }
   else if (path === "/syafawi") { page = <SyafawiHubPage/>; routeLabel = "Latihan Syafawi"; }
   else if (path === "/tahriri") { page = <TahririHubPage/>; routeLabel = "Simulasi Tahriri"; }
   // Publik: pengunjung tanpa akun boleh menyusun rencana (tersimpan di perangkat); alat AI-nya meminta masuk dulu.
