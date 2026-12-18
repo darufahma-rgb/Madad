@@ -1,59 +1,78 @@
-/* Gambar untuk halaman Dauri Talqeeh: jersey tiap kekeluargaan, piala, dan garis lapangan. Semua digambar sendiri
-   (SVG datar, tanpa logo atau piala resmi turnamen mana pun). Warna jersey pilihan Talqeeh, bukan warna resmi kekeluargaan. */
-import React, { useId } from 'react';
+/* Gambar untuk halaman Dauri Talqeeh, bertema panggung adu pintar: para penantang memakai almamater kekeluargaannya,
+   lampu sorot, dan piala. Semua digambar sendiri (SVG datar) dan tidak memakai aset acara mana pun.
+   Warna almamater pilihan Talqeeh, bukan warna resmi kekeluargaan. */
+import React from 'react';
 
-// kode: [warna utama, warna kedua, motif, warna tulisan]
-const JERSEY = {
-  kpj:       ['#d7263d', '#ffffff', 'dada', '#ffffff'],
-  ksw:       ['#1d4ed8', '#f4c95d', 'selempang', '#ffffff'],
-  kmm:       ['#b91c1c', '#111111', 'garis', '#f4c95d'],
-  kpmjb:     ['#2aa5e0', '#ffffff', 'garis', '#0b2545'],
-  gamajatim: ['#c2185b', '#ffffff', 'lengan', '#ffffff'],
-  kks:       ['#7a1f2b', '#f4c95d', 'tengah', '#ffffff'],
-  kma:       ['#f5f5f5', '#d7263d', 'selempang', '#111111'],
-  ikmal:     ['#f59e0b', '#111111', 'lengan', '#111111'],
-  hmmsu:     ['#f4c95d', '#b91c1c', 'belah', '#111111'],
-  kemass:    ['#5b2a86', '#f4c95d', 'dada', '#ffffff'],
-  ksmr:      ['#f2c200', '#1e3a8a', 'lengan', '#1e3a8a'],
-  kmb:       ['#1f2937', '#e5e7eb', 'tengah', '#ffffff'],
-  kmkm:      ['#0e7490', '#f5f5f5', 'lingkar', '#0b2545'],
-  kmntb:     ['#f97316', '#ffffff', 'belah', '#111111'],
-  kmj:       ['#0b2545', '#f97316', 'lingkar', '#ffffff'],
+// kode: [warna almamater, warna kedua]
+const ALMAMATER = {
+  kpj:       ['#e02d45', '#ffffff'],
+  ksw:       ['#2456e6', '#ffc72c'],
+  kmm:       ['#a3161f', '#ffc72c'],
+  kpmjb:     ['#2aa5e0', '#ffffff'],
+  gamajatim: ['#0f9d58', '#ffffff'],
+  kks:       ['#8a2432', '#ffd98a'],
+  kma:       ['#f0f2f7', '#e02d45'],
+  ikmal:     ['#f59e0b', '#1b1b1f'],
+  hmmsu:     ['#ffc72c', '#a3161f'],
+  kemass:    ['#6b35a3', '#ffc72c'],
+  ksmr:      ['#e8d21d', '#1e3a8a'],
+  kmb:       ['#46536b', '#e5e7eb'],
+  kmkm:      ['#0e8a96', '#f0f2f7'],
+  kmntb:     ['#f97316', '#ffffff'],
+  kmj:       ['#26408f', '#ff8a3d'],
 };
-const CADANGAN = ['#374151', '#e5e7eb', 'dada', '#ffffff'];
+const CADANGAN = ['#3b4463', '#9aa5c9'];
+const warna = (kode) => ALMAMATER[kode] || CADANGAN;
 
-const BADAN = 'M35 10 L19 16 L3 39 L18 49 L24 42 L24 93 L76 93 L76 42 L82 49 L97 39 L81 16 L65 10 Q50 24 35 10 Z';
-const MOTIF = {
-  dada: <rect x="0" y="40" width="100" height="13"/>,
-  selempang: <path d="M22 12 L38 12 L78 80 L78 93 L70 93 Z"/>,
-  garis: <><rect x="30" y="0" width="8" height="100"/><rect x="46" y="0" width="8" height="100"/><rect x="62" y="0" width="8" height="100"/></>,
-  lingkar: <><rect x="24" y="30" width="52" height="10"/><rect x="24" y="52" width="52" height="10"/><rect x="24" y="74" width="52" height="10"/></>,
-  tengah: <rect x="40" y="0" width="20" height="100"/>,
-  belah: <rect x="50" y="0" width="50" height="100"/>,
-  lengan: <><path d="M0 0 H24 V60 H0 Z"/><path d="M76 0 H100 V60 H76 Z"/></>,
-};
+/* Penantang putra (berpeci) dan putri (berjilbab), setengah badan, tanpa wajah. Ruang gambar 300 x 360. */
+const Putra = ({ jas, aksen, kulit = '#d9a07a' }) => (
+  <g>
+    <path d="M6 360 C10 276 58 250 112 234 H188 C242 250 290 276 294 360 Z" fill={jas}/>
+    <path d="M188 234 C242 250 290 276 294 360 H214 C214 310 204 270 188 234 Z" fill="#000" opacity="0.18"/>
+    <path d="M112 234 L150 330 L188 234 L150 252 Z" fill="#ffffff"/>
+    <path d="M126 192 H174 V238 L150 262 L126 238 Z" fill={kulit}/><path d="M126 206 Q150 226 174 206 V222 Q150 240 126 222 Z" fill="#000" opacity="0.16"/>
+    <path d="M112 234 L96 246 L132 360 H146 Z M188 234 L204 246 L168 360 H154 Z" fill={aksen}/>
+    <circle cx="97" cy="146" r="11" fill={kulit}/><circle cx="203" cy="146" r="11" fill={kulit}/>
+    <path d="M98 104 H202 V142 C202 186 180 212 150 212 C120 212 98 186 98 142 Z" fill={kulit}/>
+    <path d="M94 124 L102 62 Q150 42 198 62 L206 124 Q150 104 94 124 Z" fill="#15161c"/><path d="M98 100 Q150 80 202 100 L204 110 Q150 90 96 110 Z" fill={aksen}/>
+  </g>
+);
+const Putri = ({ jas, aksen, kulit = '#e3b08c' }) => (
+  <g>
+    <path d="M14 360 C18 284 62 262 108 246 H192 C238 262 282 284 286 360 Z" fill={jas}/>
+    <path d="M192 246 C238 262 282 284 286 360 H208 C208 320 202 280 192 246 Z" fill="#000" opacity="0.18"/>
+    <path d="M150 40 C92 40 82 96 84 152 C85 206 70 238 62 282 Q104 320 150 320 Q196 320 238 282 C230 238 215 206 216 152 C218 96 208 40 150 40 Z" fill={aksen}/>
+    <path d="M216 152 C218 96 208 40 150 40 C196 60 198 110 194 160 C190 216 160 262 92 304 Q120 320 150 320 Q196 320 238 282 C230 238 215 206 216 152 Z" fill="#000" opacity="0.13"/>
+    <ellipse cx="150" cy="138" rx="43" ry="55" fill={kulit}/>
+  </g>
+);
 
-/* Jersey. Dengan `nama`/`nomor` tampil sisi belakangnya. */
-export const Jersey = ({ kode, nama, nomor, className = '', label }) => {
-  const id = `j${useId().replace(/[^a-z0-9]/gi, '')}`;
-  const [utama, kedua, motif, tulisan] = JERSEY[kode] || CADANGAN;
-  const belakang = nama || nomor;
-  const teks = String(nama || '').toUpperCase().slice(0, 12);
+/* Satu penantang besar untuk panggung pembuka. */
+export const Penantang = ({ putri, jas, aksen, className = '' }) => (
+  <svg viewBox="0 0 300 360" className={className} aria-hidden>{putri ? <Putri jas={jas} aksen={aksen}/> : <Putra jas={jas} aksen={aksen}/>}</svg>
+);
+
+/* Kartu tim: dua penantang memakai almamater kekeluargaannya di bawah lampu sorot. */
+export const KartuTim = ({ kode, className = '' }) => {
+  const [jas, aksen] = warna(kode);
   return (
-    <svg viewBox="0 0 100 100" className={className} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
-      <clipPath id={id}><path d={BADAN}/></clipPath>
-      <g clipPath={`url(#${id})`}>
-        <rect width="100" height="100" fill={utama}/>
-        {/* Sisi belakang hanya memakai motif di lengan supaya nama dan nomor terbaca. */}
-        <g fill={kedua}>{belakang ? MOTIF.lengan : MOTIF[motif]}</g>
-        <path d="M76 0 H100 V100 H70 Q76 70 76 42 Z" fill="#000" opacity="0.14"/>
-      </g>
-      <path d="M35 10 Q50 24 65 10" fill="none" stroke={kedua} strokeWidth="3.5"/>
-      <path d={BADAN} fill="none" stroke="#fff" strokeOpacity="0.5" strokeWidth="1.4"/>
-      {belakang && <g fill={tulisan} textAnchor="middle" fontFamily='"DM Sans", sans-serif' fontWeight="800">
-        {teks && <text x="50" y="36" fontSize={teks.length > 8 ? 6.4 : 8.4}>{teks}</text>}
-        <text x="50" y="74" fontSize="38" letterSpacing="-1">{nomor}</text>
-      </g>}
+    <svg viewBox="0 0 120 120" className={className} aria-hidden>
+      <rect width="120" height="120" fill="#101a45"/>
+      <path d="M44 0 H76 L120 120 H0 Z" fill={jas} opacity="0.34"/>
+      <svg x="46" y="22" width="82" height="98" viewBox="0 0 300 360"><Putri jas={jas} aksen={aksen}/></svg>
+      <svg x="-8" y="16" width="87" height="104" viewBox="0 0 300 360"><Putra jas={jas} aksen={aksen}/></svg>
+    </svg>
+  );
+};
+
+/* Lencana segi enam untuk papan skor. */
+export const Lencana = ({ kode, children, className = '' }) => {
+  const [jas, aksen] = warna(kode);
+  return (
+    <svg viewBox="0 0 100 100" className={className} aria-hidden>
+      <path d="M50 3 L92 27 V73 L50 97 L8 73 V27 Z" fill={aksen} stroke="#8b96bd" strokeOpacity="0.6" strokeWidth="2"/>
+      <path d="M50 14 L82 32.500 V67.500 L50 86 L18 67.500 V32.500 Z" fill={jas}/>
+      {children != null && <><circle cx="50" cy="50" r="25" fill="#070b1f"/><text x="50" y="61" textAnchor="middle" fill="#fff" fontSize="31" fontWeight="800" fontFamily='"DM Sans", sans-serif'>{children}</text></>}
     </svg>
   );
 };
@@ -76,11 +95,14 @@ export const Piala = ({ className = '' }) => (
   </svg>
 );
 
-/* Lingkaran tengah lapangan, dipasang tepat di belakang piala. */
-export const LingkaranTengah = ({ className = '' }) => (
-  <svg viewBox="0 0 400 400" className={className} aria-hidden>
-    <circle cx="200" cy="200" r="197" fill="#ffffff" fillOpacity="0.05" stroke="#ffffff" strokeOpacity="0.4" strokeWidth="3"/>
+/* Lampu sorot dan lantai panggung. Mengisi seluruh bidang pembuka. */
+export const Panggung = ({ className = '' }) => (
+  <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" className={className} aria-hidden>
+    <g data-dauri-lampu="a"><path d="M120 -40 H200 L640 700 H250 Z" fill="#2f6bff" opacity="0.3"/></g>
+    <g data-dauri-lampu="b"><path d="M1000 -40 H1080 L950 700 H560 Z" fill="#ff3d4f" opacity="0.24"/></g>
+    <g data-dauri-lampu="a"><path d="M570 -40 H630 L860 700 H340 Z" fill="#ffc72c" opacity="0.13"/></g>
+    <g fill="#ffffff">{[150, 600, 1050].map(x => <React.Fragment key={x}><rect x={x - 62} y="-2" width="124" height="9" fill="#2a3566"/><circle cx={x - 38} cy="13" r="8"/><circle cx={x} cy="13" r="8"/><circle cx={x + 38} cy="13" r="8"/></React.Fragment>)}</g>
   </svg>
 );
-// Rumput dua warna dengan batas tegas.
-export const RUMPUT = { background: 'repeating-linear-gradient(90deg, #0a5f3c 0 90px, #0b6a43 90px 180px)' };
+
+export const MALAM = '#070b1f';
