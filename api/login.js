@@ -816,7 +816,7 @@ async function handleAffiliateApply(req, user, res) {
   const program = await readAffiliateProgram();
   if (!program.open) return res.status(200).json({ ok: false, status: 'closed' });
   const body = await parseBody(req);
-  // Agen Dauri Talqeeh (/kompetisi) mengirim `tim`; kode tautannya diberi server: kode kekeluargaan + nomor slot (ksw-1).
+  // Agen Piala Talqeeh (/kompetisi) mengirim `tim`; kode tautannya diberi server: kode kekeluargaan + nomor slot (ksw-1).
   const tim = KEKELUARGAAN.find(k => k.kode === body?.tim) || null;
   const selesai = phaseAt(Date.now()).phase === 'done';
   if (tim && selesai) return res.status(200).json({ ok: false, status: 'closed', error: 'Pendaftaran agen sudah ditutup.' });
@@ -932,7 +932,7 @@ function handleKompetisiPage(req, res) {
   const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
   const title = `🏆 ${KOMPETISI.name}: hadiah total ${rp(KOMPETISI.totalPrize)}`;
   const desc = `${KOMPETISI.tagline}, ${KOMPETISI.startLabel} sampai ${KOMPETISI.endLabel}. Ajak teman belajar pakai Talqeeh, gratis, dan bawa kekeluargaanmu jadi juara umum.`;
-  const img = 'https://talqeeh.id/assets/og-dauri.jpg';
+  const img = 'https://talqeeh.id/assets/og-piala-talqeeh.jpg';
   const target = '/#/kompetisi';
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300');

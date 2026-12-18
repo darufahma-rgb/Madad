@@ -11,7 +11,7 @@
    - Seri diputuskan oleh siapa yang lebih dulu mencapai skornya.
    Jumlah hadiah harus sama dengan totalPrize (dites di scripts/kompetisi.test.mjs). */
 export const KOMPETISI = {
-  name: 'Dauri Talqeeh',
+  name: 'Piala Talqeeh',
   tagline: 'Liga belajar antar kekeluargaan Masisir',
   startsAt: '2026-12-21T22:00:00Z',   // 22 Desember 2026, 00.00 Kairo
   endsAt: '2027-01-10T21:59:59Z',     // 10 Januari 2027, 23.59 Kairo

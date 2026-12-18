@@ -1,4 +1,4 @@
-/* Gambar halaman Dauri Talqeeh, segaya Majelis Waris: tiap kekeluargaan diwakili tokoh pixel (PixelSprite) berwarna logonya
+/* Gambar halaman Piala Talqeeh, segaya Majelis Waris: tiap kekeluargaan diwakili tokoh pixel (PixelSprite) berwarna logonya
    dan panji pixel berisi logo aslinya. Logo diambil dari foto profil akun Instagram resmi tiap kekeluargaan (Desember 2026)
    dan tersusun di public/assets/dauri/logo-tim.webp (4 x 4, urutannya sama dengan KEKELUARGAAN). */
 import React, { useState, useEffect } from 'react';

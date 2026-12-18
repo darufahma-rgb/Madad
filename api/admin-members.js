@@ -527,7 +527,7 @@ export default async function handler(req, res) {
       const before = patch.slug || patch.status === 'approved' ? await sbRequest(supabaseUrl, serviceKey, 'GET', `affiliates?member_code=eq.${encodeURIComponent(one)}&select=slug,status&limit=1`) : null;
       const prev = Array.isArray(before?.data) ? before.data[0] : null;
       const oldSlug = patch.slug ? prev?.slug : null;
-      // Dauri Talqeeh: yang akan aktif di satu kekeluargaan tidak boleh melebihi slotnya (src/kompetisi-config.js).
+      // Piala Talqeeh: yang akan aktif di satu kekeluargaan tidak boleh melebihi slotnya (src/kompetisi-config.js).
       if (prev && (patch.status || prev.status) === 'approved') {
         const penuh = await fullTeam(patch.slug || prev.slug, { exceptCode: one });
         if (penuh) { res.status(400).json({ ok: false, error: `Slot agen ${penuh.nama} sudah penuh (${KOMPETISI.teamSlots} orang). Nonaktifkan salah satu dulu.` }); return; }

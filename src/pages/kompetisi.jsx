@@ -1,4 +1,4 @@
-/* Dauri Talqeeh (/kompetisi): liga mengajak teman belajar, antar kekeluargaan. Konsep & aturan: src/kompetisi-config.js.
+/* Piala Talqeeh (/kompetisi): liga mengajak teman belajar, antar kekeluargaan. Konsep & aturan: src/kompetisi-config.js.
    Pendaftaran agen memakai Program Mitra (affiliate-apply); server memberi kode tautan kekeluargaan + nomor slot (ksw-1);
    papan skor dihitung server dari data asli (kompetisi-board, api/_lib/kompetisi.js).
    Nama event, tanggal, hadiah, dan daftar kekeluargaan juga ada di berkas konfigurasi itu.
@@ -165,7 +165,7 @@ const AgentPanel = ({ me, bonusLeft = 0, onChanged, pilihan, onPilih, sisaSlot }
   if (aff && aff.status === 'approved') {
     const link = `https://talqeeh.id/ajak/${aff.slug}`;
     const team = KEKELUARGAAN.find(k => aff.slug.startsWith(`${k.kode}-`));
-    const share = `Lagi belajar buat imtihan? Coba Talqeeh. Foto atau unggah diktatmu, nanti dibantu jadi ringkasan, flashcard, dan latihan soal. Gratis buat nyobain: ${link}${team ? `\n\nAku lagi ikut Dauri Talqeeh mewakili ${team.nama}. Kalau kamu nyobain lewat tautan ini, kekeluargaanku dapat poin 🙏` : ""}`;
+    const share = `Lagi belajar buat imtihan? Coba Talqeeh. Foto atau unggah diktatmu, nanti dibantu jadi ringkasan, flashcard, dan latihan soal. Gratis buat nyobain: ${link}${team ? `\n\nAku lagi ikut Piala Talqeeh mewakili ${team.nama}. Kalau kamu nyobain lewat tautan ini, kekeluargaanku dapat poin 🙏` : ""}`;
     const inTeam = !!team;
     const copy = async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch {} };
     return (
@@ -320,7 +320,7 @@ const KompetisiPage = () => {
         <Umbul/>
         <div className="container-x relative"><div className="pt-8 pb-8 lg:pt-12 lg:pb-12 flex flex-col-reverse lg:grid lg:grid-cols-[1fr_1.1fr] gap-x-10 gap-y-7 lg:items-center">
           <div>
-            <h1 className="dauri-naik font-display !text-[clamp(44px,14.5vw,64px)] sm:!text-7xl lg:!text-[88px] !leading-[0.98] font-extrabold text-[#ffffff]">Dauri<br/><span className="text-[#3ecf8e]">Talqeeh</span></h1>
+            <h1 className="dauri-naik font-display !text-[clamp(44px,14.5vw,64px)] sm:!text-7xl lg:!text-[88px] !leading-[0.98] font-extrabold text-[#ffffff]">Piala<br/><span className="text-[#3ecf8e]">Talqeeh</span></h1>
             <p className="dauri-naik mt-4 max-w-md text-xl lg:text-2xl font-bold text-[#ffffff] leading-snug" style={{ '--i': 1 }}>Ajak temanmu belajar. Bawa kekeluargaanmu jadi juara.</p>
             <p className="dauri-naik mt-2 max-w-lg text-[17px] leading-relaxed text-[#d5e0d8]" style={{ '--i': 2 }}>{ev.startLabel} sampai {ev.endLabel}. Total hadiah {rp(ev.totalPrize)}.</p>
             <div className="dauri-naik mt-6 flex flex-col sm:flex-row gap-3" style={{ '--i': 3 }}>
