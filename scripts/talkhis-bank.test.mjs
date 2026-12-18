@@ -238,6 +238,27 @@ test('kupon Bank Talkhis GRUPWA cocok tanpa peduli huruf besar & spasi', async (
   assert.notEqual(normalizeCoupon('GRUPW'), TALKHIS_COUPON);
 });
 
+test('kupon GRUPWA hanya untuk 50 akun pertama; satu akun dihitung sekali', async t => {
+  const { couponHolders, couponAllows, COUPON_LIMIT } = await import('../api/_lib/talkhis-bank.js');
+  process.env.SUPABASE_URL = 'https://db.invalid';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only';
+  assert.equal(COUPON_LIMIT, 50);
+  // 1.029 klaim (lebih dari satu halaman Supabase) dari 49 akun.
+  const klaim = Array.from({ length: 1029 }, (_, i) => ({ auth_user_id: `u${i % 49}` }));
+  t.mock.method(globalThis, 'fetch', async (u) => {
+    const q = new URL(u).searchParams, dari = Number(q.get('offset'));
+    assert.equal(q.get('paid_via'), 'eq.kupon_grupwa');
+    return new Response(JSON.stringify(klaim.slice(dari, dari + Number(q.get('limit')))));
+  });
+  const h = await couponHolders();
+  assert.equal(h.length, 49);
+  assert.equal(couponAllows(h, 'baru'), true);
+  const penuh = [...h, 'ke50'];
+  assert.equal(couponAllows(penuh, 'baru'), false);   // orang ke-51 harus membeli
+  assert.equal(couponAllows(penuh, 'ke50'), true);    // yang sudah masuk kuota tetap bisa membuka talkhis lain
+  assert.equal(couponAllows([...penuh, 'ke51'], 'ke51'), false);
+});
+
 test('kupon GRUPWA mencatat talkhis terbuka Rp0 untuk akun gratis', async t => {
   const { grantFreeTalkhis } = await import('../api/_lib/payments.js');
   process.env.SUPABASE_URL = 'https://db.invalid';

@@ -20,6 +20,7 @@ const BUY_ERRORS = {
   payments_disabled: t('Pembayaran online belum dibuka. Hubungi admin lewat WhatsApp.'),
   rate_limited: t('Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.'),
   coupon_invalid: t('Kode kupon tidak dikenal. Periksa lagi ejaannya.'),
+  coupon_full: t('Kuota kupon ini sudah habis. Kamu tetap bisa membuka talkhis ini dengan membelinya.'),
   network: t('Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.'),
 };
 // Jurusan & tingkat sebagai label yang menonjol; fashl & tahun lebih redup.
@@ -251,7 +252,7 @@ const BankTalkhisRead = ({ slug }) => {
     window.savePendingCheckout?.({ ...r.checkout, at: Date.now(), returnTo: `/bank-talkhis/${slug}` });
     window.location.href = r.checkout.link;
   };
-  // Kupon grup WhatsApp (GRUPWA): untuk semua akun yang masuk, talkhis langsung terbuka tanpa tagihan.
+  // Kupon grup WhatsApp (GRUPWA): untuk 50 akun pertama yang memakainya, talkhis langsung terbuka tanpa tagihan.
   const redeem = async (e) => {
     e?.preventDefault?.();
     if (!kupon.trim() || kuponBusy) return;

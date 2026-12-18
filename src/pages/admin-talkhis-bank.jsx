@@ -141,6 +141,7 @@ const AdminTalkhisBank = () => {
         <div className="flex-1">
           <div className="text-xs uppercase tracking-wider text-gold-400 mb-1">Bank Talkhis</div>
           <p className="text-[11px] text-ink-soft leading-relaxed">Tampil di <span className="font-mono">#/bank-talkhis</span>. Semua orang membaca daftar isi + pembahasan pertama. Isi lengkap & PDF dibeli per talkhis: akun gratis sesuai harganya, member berbayar Rp5.000. Periksa isinya dulu sebelum diterbitkan.</p>
+          {data.coupon && <p className="text-[11px] text-ink-muted mt-1" data-admin-talkhis-kupon>Kupon <span className="font-mono">{data.coupon.code}</span>: {data.coupon.used ?? '?'} dari {data.coupon.limit} orang sudah memakai{data.coupon.used >= data.coupon.limit ? ' (habis, sisanya membeli)' : ''}.</p>}
           {data.priceReady === false && <p className="text-[11px] text-amber-300 mt-1">Penjualan talkhis belum aktif: jalankan lagi <span className="font-mono">migrations/talkhis_bank.sql</span> di Supabase SQL Editor (menambah kolom harga & pencatatan pembelian).</p>}
         </div>
         {editing === undefined && <button onClick={() => setEditing(null)} className="btn btn-primary text-sm px-4 py-2">+ Talkhis baru</button>}

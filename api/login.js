@@ -1,4 +1,4 @@
-import { listPublished, getPublishedRow, entryView, priceFor, TALKHIS_COUPON } from './_lib/talkhis-bank.js';
+import { listPublished, getPublishedRow, entryView, priceFor, TALKHIS_COUPON, couponHolders, couponAllows, revokeCoupon } from './_lib/talkhis-bank.js';
 import { sbConfig, sbHeaders, getAuthUser, resolveMember, newMemberCode, consumeQuota, getAiAccess } from './_lib/member.js';
 import { normalizeWa } from './_lib/whatsapp.js';
 import { recordFeature } from './_lib/features.js';
@@ -510,10 +510,18 @@ async function handleTalkhisCheckout(req, user, member, body, res) {
     if (out.member) member = await resolveMember(user);
     if (!member) return res.status(200).json({ ok: false, status: 'error' });
   }
-  // Kupon GRUPWA: untuk semua akun yang masuk, termasuk akun gratis. Talkhis langsung terbuka tanpa tagihan Mayar.
+  // Kupon GRUPWA: 50 akun pertama (COUPON_LIMIT), termasuk akun gratis. Talkhis langsung terbuka tanpa tagihan Mayar.
   if (String(body.coupon || '').trim()) {
     if (normalizeCoupon(body.coupon) !== TALKHIS_COUPON) return res.status(200).json({ ok: false, status: 'coupon_invalid' });
+    const holders = await couponHolders().catch(() => null);
+    if (!holders) return res.status(200).json({ ok: false, status: 'error' });
+    if (!couponAllows(holders, user.id)) return res.status(200).json({ ok: false, status: 'coupon_full' });
     const granted = await grantFreeTalkhis({ user, member, talkhisId: row.id, via: 'kupon_grupwa' });
+    // Dicek lagi sesudah dicatat: kalau kuota terakhir keduluan orang lain, klaim ini dibatalkan.
+    if (granted && !holders.includes(user.id) && !couponAllows(await couponHolders().catch(() => []), user.id)) {
+      await revokeCoupon(user.id, row.id);
+      return res.status(200).json({ ok: false, status: 'coupon_full' });
+    }
     return res.status(200).json(granted ? { ok: true, free: true } : { ok: false, status: 'talkhis_not_ready' });
   }
   const result = await createCheckout({

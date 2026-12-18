@@ -20,8 +20,10 @@ export const priceOf = (row) => {
 };
 // Harga untuk member berbayar: Rp5rb per talkhis (tidak pernah lebih mahal dari harga biasanya; talkhis gratis tetap gratis).
 export const MEMBER_PRICE = 5000;
-// Kupon grup WhatsApp: semua akun yang masuk (gratis maupun berbayar) membuka talkhis mana pun tanpa bayar.
+/* Kupon grup WhatsApp: membuka talkhis mana pun tanpa bayar, hanya untuk COUPON_LIMIT akun pertama yang memakainya (gratis
+   maupun berbayar). Akun sesudahnya membeli dengan harga biasa (priceFor). */
 export const TALKHIS_COUPON = 'GRUPWA';
+export const COUPON_LIMIT = 50;
 // Klaim kupon tercatat sebagai tagihan lunas Rp0 (grantFreeTalkhis). Tempelkan ke kueri payment_checkouts yang menghitung pembeli.
 export const NOT_COUPON = '&or=(paid_via.is.null,paid_via.neq.kupon_grupwa)';
 export const priceFor = (row, paidMember) => {
@@ -254,13 +256,32 @@ export function entryView(row, { full = false, have = null } = {}) {
   };
 }
 
+/* ── Kupon ── */
+// Akun yang pernah memakai kupon, urut dari klaim pertamanya (satu akun dihitung sekali walau membuka banyak talkhis).
+export async function couponHolders() {
+  const ids = new Set(), page = 1000;
+  for (let from = 0; ; from += page) {
+    const rows = await db(`payment_checkouts?paid_via=eq.kupon_grupwa&status=eq.paid&select=auth_user_id&order=created_at.asc,id.asc&limit=${page}&offset=${from}`) || [];
+    for (const r of rows) if (r.auth_user_id) ids.add(r.auth_user_id);
+    if (rows.length < page) return [...ids];
+  }
+}
+// Akun ini masih boleh memakai kupon: sudah termasuk 50 akun pertama, atau kuotanya belum habis.
+export const couponAllows = (holders, userId) => {
+  const i = holders.indexOf(userId);
+  return (i < 0 ? holders.length : i) < COUPON_LIMIT;
+};
+// Batalkan klaim yang baru dicatat (dua orang berebut kuota terakhir di saat bersamaan).
+export const revokeCoupon = (userId, talkhisId) => db(`payment_checkouts?paid_via=eq.kupon_grupwa&amount=eq.0&auth_user_id=eq.${enc(userId)}&talkhis_id=eq.${enc(talkhisId)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+
 /* ── Admin ── */
 export async function adminTalkhisBank(body = {}) {
   const op = String(body.op || '');
   try {
     if (op === 'list') {
       const rows = await read(f => `talkhis_bank?select=${f},status,updated_at&order=updated_at.desc&limit=500`) || [];
-      return { ok: true, available: true, priceReady: colOn('price'), items: rows.map(r => ({ ...r, price: priceOf(r) })) };
+      const used = await couponHolders().then(h => h.length).catch(() => null);
+      return { ok: true, available: true, priceReady: colOn('price'), coupon: { code: TALKHIS_COUPON, used, limit: COUPON_LIMIT }, items: rows.map(r => ({ ...r, price: priceOf(r) })) };
     }
     if (op === 'get') {
       const row = (await db(`talkhis_bank?id=eq.${enc(body.id)}&select=*&limit=1`))?.[0];
