@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { computeBoard, kekeluargaanOf, nomorSlot, publicName, phaseAt, KOMPETISI, KEKELUARGAAN } from '../src/kompetisi-config.js';
-import { publicBoard, fullTeam, takeSlot, readBoardData, cekKiriman, tandaiUlang, kirimMisi, pengajakOf } from '../api/_lib/kompetisi.js';
+import { publicBoard, fullTeam, takeSlot, readBoardData, cekKiriman, nilaiBacaan, tandaiUlang, kirimMisi, pengajakOf } from '../api/_lib/kompetisi.js';
 
 const EV = { ...KOMPETISI, startsAt: '2026-12-21T22:00:00Z', endsAt: '2027-01-10T21:59:59Z', maxSignupsPerDay: 3 };
 const LIST = [{ kode: 'kpj', nama: 'KPJ' }, { kode: 'kmm', nama: 'KMM' }];
@@ -229,12 +229,26 @@ test('seri poin agen: yang temannya lebih banyak nyobain di atas, meski lebih la
 });
 
 const JPG = (n) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(2000, n)]).toString('base64');
-const LIMA = ['Grup A', 'Grup B', 'Grup C', 'Status WA', 'Story IG'];
+const HARI = '2026-12-23';
+const BACAAN = { tempat: [...['Grup A', 'Grup B', 'Grup C'].map(nama => ({ gambar: 1, jenis: 'grup', nama, aplikasi: 'WhatsApp' })), { gambar: 2, jenis: 'status', nama: '', aplikasi: 'WhatsApp' }, { gambar: 3, jenis: 'story', nama: 'x', aplikasi: 'Instagram' }], kode: ['kpj-1'], tanggal_lain: [], editan: [] };
 
-test('kiriman misi: wajib 5 tempat berbeda dan 1-5 screenshot JPEG', () => {
-  assert.equal(cekKiriman({ places: LIMA, photos: [JPG(1)] }).places.length, 5);
-  for (const b of [{ places: LIMA.slice(1), photos: [JPG(1)] }, { places: ['Grup A', 'grup a!', 'B', 'C', 'D'], photos: [JPG(1)] }, { places: LIMA, photos: [] },
-    { places: LIMA, photos: Array(6).fill(JPG(1)) }, { places: LIMA, photos: [Buffer.alloc(3000).toString('base64')] }, null]) assert.ok(cekKiriman(b).error);
+test('kiriman misi: 1-5 screenshot JPEG, semua file bertanggal hari ini', () => {
+  assert.equal(cekKiriman({ photos: [JPG(1)], dates: [HARI] }, HARI).photos.length, 1);
+  for (const b of [{ photos: [], dates: [] }, { photos: Array(6).fill(JPG(1)), dates: Array(6).fill(HARI) }, { photos: [Buffer.alloc(3000).toString('base64')], dates: [HARI] },
+    { photos: [JPG(1)] }, { photos: [JPG(1)], dates: ['ngawur'] }, { photos: [JPG(1)], dates: ['2026-99-99'] }, null]) assert.ok(cekKiriman(b, HARI).error);
+  assert.match(cekKiriman({ photos: [JPG(1), JPG(2)], dates: [HARI, '2026-12-20'] }, HARI).error, /ke-2 bertanggal 20 Desember.*23 Desember/);
+});
+
+test('bacaan AI: lolos kalau 5 tempat berbeda terbukti dengan tautan sendiri', () => {
+  assert.deepEqual(nilaiBacaan(BACAAN, 'kpj-1').places, ['Grup A', 'Grup B', 'Grup C', 'Status WhatsApp', 'Story Instagram']);
+  assert.ok(nilaiBacaan({ ...BACAAN, kode: ['https://talqeeh.id/ajak/KPJ-1'] }, 'kpj-1').places);
+  const tolak = (x, re) => assert.match(nilaiBacaan(x, 'kpj-1').error, re);
+  tolak({ ...BACAAN, tempat: [...BACAAN.tempat.slice(1), { jenis: 'grup', nama: 'grup b!' }] }, /Baru 4 tempat/);
+  tolak({ ...BACAAN, kode: [] }, /tidak terlihat/);
+  tolak({ ...BACAAN, kode: ['kpj-1', 'ksw-2'] }, /agen lain \(ksw-2\)/);
+  tolak({ ...BACAAN, tanggal_lain: [2] }, /gambar 2 bukan dari hari ini/);
+  tolak({ ...BACAAN, editan: [1, 3] }, /Gambar 1, 3/);
+  for (const rusak of [null, {}, [], { tempat: 'x', kode: 'kpj-1' }]) assert.ok(nilaiBacaan(rusak, 'kpj-1').error);
 });
 
 test('tempat yang dipakai lagi dalam 3 hari ditandai, kecuali status dan story', () => {
@@ -252,22 +266,22 @@ const denganDb = async (isi, fn) => {
   globalThis.fetch = async (u, o = {}) => {
     const m = o.method || 'GET', url = decodeURIComponent(u); log.push([m, url]);
     if (isi.status) return { ok: false, status: isi.status, json: async () => ({}) };
-    const rows = url.includes('/storage/') ? {} : m === 'GET' ? (url.includes('hashes=ov') ? isi.kembar || [] : isi.lama || []) : isi.simpan || [JSON.parse(o.body)];
+    const rows = url.includes('/storage/') ? {} : m === 'GET' ? (url.includes('hashes=ov') ? isi.kembar || [] : url.includes('day=lt') ? isi.dekat || [] : isi.lama || []) : isi.simpan || [JSON.parse(o.body)];
     return { ok: true, status: 200, json: async () => rows };
   };
   try { return [await fn(), log]; } finally { globalThis.fetch = asli; process.env = env; }
 };
 const AGEN = { slug: 'kpj-1', status: 'approved', member_code: 'A' }, LIVE = Date.parse('2026-12-22T22:30:00Z');   // 23 Des 00.30 Kairo
-const kirim = (isi, { agen = AGEN, now = LIVE, photos = [JPG(1)] } = {}) => denganDb(isi, () => kirimMisi(agen, { places: LIMA, photos }, now));
+const kirim = (isi, { agen = AGEN, now = LIVE, photos = [JPG(1)], dates = photos.map(() => HARI), baca = async () => BACAAN } = {}) => denganDb(isi, () => kirimMisi(agen, { photos, dates }, now, baca));
 
-test('kirim misi: tersimpan untuk tanggal Kairo, menunggu diperiksa', async () => {
+test('kirim misi: lolos pemeriksaan langsung disetujui untuk tanggal Kairo', async () => {
   const [d, log] = await kirim({});
-  assert.deepEqual([d.ok, d.hariIni.status, d.hariIni.foto], [true, 'pending', 1]);
+  assert.deepEqual([d.ok, d.hariIni.status, d.hariIni.foto], [true, 'approved', 1]);
   assert.ok(log[0][1].includes('day=eq.2026-12-23'));
   assert.equal(log.filter(([m, u]) => m === 'POST' && u.includes('/storage/v1/object/kompetisi-misi/2026-12-23/')).length, 1);
 });
 
-test('kirim misi ditolak: bukan agen, di luar periode, sudah disetujui, screenshot lama, tabel belum ada', async () => {
+test('kirim misi ditolak: bukan agen, di luar periode, sudah disetujui, screenshot lama, tidak lolos AI, AI mati, tabel belum ada', async () => {
   const tolak = async (isi, o) => { const [d, log] = await kirim(isi, o); assert.equal(d.ok, false); assert.ok(d.error); assert.ok(!log.some(([m]) => m !== 'GET')); return d; };
   await tolak({}, { agen: null });
   await tolak({}, { agen: { ...AGEN, status: 'pending' } });
@@ -277,11 +291,15 @@ test('kirim misi ditolak: bukan agen, di luar periode, sudah disetujui, screensh
   await tolak({}, { photos: [JPG(1), JPG(1)] });
   await tolak({ lama: [{ id: 'x', status: 'approved', photos: [] }] });
   await tolak({ kembar: [{ id: 'y' }] });
+  await tolak({}, { dates: ['2026-12-22'] });
+  await tolak({}, { baca: async () => ({ ...BACAAN, kode: [] }) });
+  assert.match((await tolak({}, { baca: async () => { throw new Error('mati'); } })).error, /sibuk/);
+  assert.match((await tolak({ dekat: [{ member_code: 'A', day: '2026-12-21', status: 'approved', places: ['grup a', 'Status WhatsApp'] }] })).error, /^Grup A sudah dipakai/);
   assert.equal((await tolak({ status: 404 })).status, 'not_ready');
 });
 
-test('mengganti kiriman: foto lama dihapus; kalau keburu disetujui admin, foto baru yang dihapus', async () => {
-  const lama = [{ id: 'x', status: 'pending', photos: ['2026-12-23/lama.jpg'] }];
+test('mengirim lagi setelah dibatalkan: foto lama dihapus; kalau keburu disetujui di tab lain, foto baru yang dihapus', async () => {
+  const lama = [{ id: 'x', status: 'rejected', photos: ['2026-12-23/lama.jpg'] }];
   const [ok, log] = await kirim({ lama });
   assert.equal(ok.ok, true);
   assert.ok(log.some(([m, u]) => m === 'PATCH' && u.includes('id=eq.x&status=neq.approved')));

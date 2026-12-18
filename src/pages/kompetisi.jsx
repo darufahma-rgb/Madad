@@ -62,7 +62,7 @@ const STEPS = [
 ];
 
 const MISI = [
-  [`+${misi.share}`, `Share ke ${misi.tempat} tempat`, 'Sekali sehari. Unggah screenshot-nya, poin masuk setelah disetujui panitia.'],
+  [`+${misi.share}`, `Share ke ${misi.tempat} tempat`, 'Sekali sehari. Unggah screenshot hari itu, diperiksa otomatis dan poinnya langsung masuk.'],
   [`+${misi.ajak}`, 'Ajak agen lain', 'Poin masuk setelah dia disetujui dan 1 temannya nyobain.'],
 ];
 const SCORING = [
@@ -79,7 +79,7 @@ const contohPoin = CONTOH.nyobain * points.tried + CONTOH.balik * points.returne
 const RULES = [
   'Yang dihitung hanya akun baru yang dibuat lewat tautanmu selama kompetisi. Pemakaian AI dan pembayarannya juga harus selama kompetisi.',
   `Poin pembelian hanya dari Paket Imtihan, ${points.bought} poin sekali per teman. Token dan talkhis satuan tidak memberi poin.`,
-  `Poin agen hanya dari misi: share ke ${misi.tempat} tempat (${misi.share} poin, sekali sehari) dan mengajak agen lain (${misi.ajak} poin per agen). Screenshot lama, editan, atau milik orang lain tidak diterima.`,
+  `Poin agen hanya dari misi: share ke ${misi.tempat} tempat (${misi.share} poin, sekali sehari) dan mengajak agen lain (${misi.ajak} poin per agen). Screenshot harus diambil di hari yang sama dan memperlihatkan tautanmu. Screenshot lama, editan, atau milik orang lain tidak diterima, dan poin dari kiriman curang dibatalkan.`,
   'Jangan memaksa teman membeli. Membeli dengan akun sendiri atau akun ganda dicoret.',
   `Tiap kekeluargaan diwakili paling banyak ${teamSlots} agen, siapa cepat dia dapat. Poin kekeluargaan adalah jumlah poin dari teman yang diajak semua agennya.`,
   `Hadiah juara umum dibagi rata untuk ${teamSlots} agen tim juara.`,
