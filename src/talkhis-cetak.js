@@ -98,6 +98,12 @@ const SAMPUL = {
     kitab: 'عُمْدَةِ السَّالِكِ وَعُدَّةِ النَّاسِكِ', ket: ['لابن النقيب المصري (ت ٧٦٩هـ)', 'بتعليق أ.د/ علي محمد علي مهدي عثمان'] },
   'tafsir-ayat-ahkam': { maddah: 'تَفْسِيرُ آيَاتِ الْأَحْكَامِ', ukuran: 58, kuliah: 'كليات الشريعة والشعب المناظرة', kop: 'تفسير آيات الأحكام',
     kitab: 'أَحْكَامِ الْقُرْآنِ لِلْجَصَّاصِ', ket: ['تعليق: قسم التفسير وأ.د/ رفعت فوزي القيعي'] },
+  'tafsir-ayat-ahkam-1': { maddah: 'تَفْسِيرُ آيَاتِ الْأَحْكَامِ', ukuran: 58, kuliah: 'كلية الشريعة · شعبة الشريعة الإسلامية', kop: 'تفسير آيات الأحكام',
+    kitab: 'أَحْكَامِ الْقُرْآنِ لِابْنِ الْفَرَسِ', ket: ['حققه أ.د/ زكي صبري محمد عبد الله', 'و أ.م.د/ أمل محمد عبد الفراج علي راشد'] },
+  'ulum-hadis': { maddah: 'عُلُومُ الْحَدِيثِ', ukuran: 68, kuliah: 'كلية الشريعة', kop: 'علوم الحديث',
+    kitab: 'تَدْرِيبِ الرَّاوِي لِلسُّيُوطِيِّ', ket: ['الجزء الأول · تحقيق وتعليق', 'أ.د/ الخشوعي الخشوعي محمد الخشوعي'] },
+  'qadhaya-muamalat': { maddah: 'قَضَايَا الْمُعَامَلَاتِ الْمَالِيَّةِ الْمُعَاصِرَةِ', ukuran: 42, kuliah: 'شعبة الشريعة الإسلامية', kop: 'قضايا المعاملات المالية المعاصرة',
+    ket: ['إعداد أ.د/ شفيقة الشهاوي رضوان وآخرين', 'قسم الفقه المقارن'] },
 };
 /* Jumlah halaman PDF [lengkap, bagan], termasuk sampul & halaman ajakan; dihitung dari hasil cetak A4. Bisa beda sedikit
    antarperamban, jadi ditampilkan dengan ±. Talkhis tanpa angka di sini tidak menampilkan jumlah halaman. */
@@ -105,6 +111,7 @@ const HALAMAN_PDF = {
   'lughah-arabiyah-nahwu-sharaf': [148, 57], 'mawaris-washaya': [128, 57], 'nuzhum-islamiyah': [123, 56], 'adab-jahili': [95, 49],
   'tarikh-tasyri': [92, 44], 'tafsir-ayat-ahkam': [86, 57], 'fiqh-syafii': [69, 43], 'fiqh-ibadat': [60, 34],
   'ulum-quran': [56, 28], 'fiqh-ibadat-banat': [56, 33], 'tarikh-sunnah': [42, 25],
+  'ulum-hadis': [93, 46], 'qadhaya-muamalat': [67, 32], 'tafsir-ayat-ahkam-1': [140, 61],
 };
 export const halamanPdf = (slug) => (Object.hasOwn(HALAMAN_PDF, slug) ? HALAMAN_PDF[slug] : null);
 const TINGKAT = ['', 'الْفِرْقَةُ الْأُولَى', 'الْفِرْقَةُ الثَّانِيَةُ', 'الْفِرْقَةُ الثَّالِثَةُ', 'الْفِرْقَةُ الرَّابِعَةُ', 'الْفِرْقَةُ الْخَامِسَةُ', 'الْفِرْقَةُ السَّادِسَةُ'];
