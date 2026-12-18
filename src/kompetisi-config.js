@@ -30,21 +30,22 @@ export const KOMPETISI = {
 /* 16 kekeluargaan peserta. kode = awalan tautan agen (huruf kecil/angka, tanpa strip).
    Baru 15 dan masih perlu dikonfirmasi panitia; lengkapi sebelum kompetisi dibuka. Jangan ubah kode yang sudah dipakai agen. */
 export const KEKELUARGAAN = [
-  { kode: 'kpj', nama: 'KPJ' },
-  { kode: 'ksw', nama: 'KSW' },
-  { kode: 'kmm', nama: 'KMM' },
-  { kode: 'kpmjb', nama: 'KPMJB' },
-  { kode: 'gamajatim', nama: 'Gamajatim' },
-  { kode: 'kks', nama: 'KKS' },
-  { kode: 'kma', nama: 'KMA' },
-  { kode: 'ikmal', nama: 'IKMAL' },
-  { kode: 'hmmsu', nama: 'HMMSU' },
-  { kode: 'kemass', nama: 'Kemass' },
-  { kode: 'ksmr', nama: 'KSMR' },
-  { kode: 'kmb', nama: 'KMB' },
-  { kode: 'kmkm', nama: 'KMKM' },
-  { kode: 'kmntb', nama: 'KMNTB' },
-  { kode: 'kmj', nama: 'KMJ' },
+  { kode: 'kpj', nama: 'KPJ', lengkap: 'Keluarga Pelajar Jakarta' },
+  { kode: 'ksw', nama: 'KSW', lengkap: 'Kelompok Studi Walisongo' },
+  { kode: 'kmm', nama: 'KMM', lengkap: 'Kesepakatan Mahasiswa Minangkabau' },
+  { kode: 'kpmjb', nama: 'KPMJB', lengkap: 'Keluarga Paguyuban Masyarakat Jawa Barat' },
+  { kode: 'gamajatim', nama: 'Gamajatim', lengkap: 'Keluarga Masyarakat Jawa Timur' },
+  { kode: 'kks', nama: 'KKS', lengkap: 'Kerukunan Keluarga Sulawesi' },
+  { kode: 'kma', nama: 'KMA', lengkap: 'Keluarga Mahasiswa Aceh' },
+  { kode: 'ikmal', nama: 'IKMAL', lengkap: 'Ikatan Keluarga Mahasiswa Lampung' },
+  { kode: 'hmmsu', nama: 'HMMSU', lengkap: 'Himpunan Masyarakat dan Mahasiswa Sumatera Utara' },
+  { kode: 'kemass', nama: 'Kemass', lengkap: 'Keluarga Masyarakat Sumatera Selatan' },
+  { kode: 'ksmr', nama: 'KSMR', lengkap: 'Kelompok Studi Mahasiswa Riau' },
+  { kode: 'kmb', nama: 'KMB', lengkap: 'Keluarga Mahasiswa Banten' },
+  { kode: 'kmkm', nama: 'KMKM', lengkap: 'Keluarga Mahasiswa Kalimantan Mesir' },
+  { kode: 'kmntb', nama: 'KMNTB', lengkap: 'Keluarga Mahasiswa Nusa Tenggara dan Bali' },
+  { kode: 'kmj', nama: 'KMJ', lengkap: 'Keluarga Mahasiswa Jambi' },
+  { kode: 'fosgama', nama: 'Fosgama', lengkap: 'Forum Studi Keluarga Madura' },
 ];
 
 const KODE_RE = /^[a-z0-9]{2,10}$/;
