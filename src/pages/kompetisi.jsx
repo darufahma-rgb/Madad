@@ -1,17 +1,15 @@
 /* Dauri Talqeeh (/kompetisi): liga mengajak teman belajar, antar kekeluargaan. Konsep & aturan: src/kompetisi-config.js.
-   Pendaftaran agen memakai Program Mitra (affiliate-apply) dengan kode tautan berawalan kode kekeluargaan;
+   Pendaftaran agen memakai Program Mitra (affiliate-apply); server memberi kode tautan kekeluargaan + nomor slot (ksw-1);
    papan skor dihitung server dari data asli (kompetisi-board, api/_lib/kompetisi.js).
    Nama event, tanggal, hadiah, dan daftar kekeluargaan juga ada di berkas konfigurasi itu.
    Tampilan segaya Majelis Waris: tokoh pixel, panggung hijau tua, dan perabot kayu (src/kompetisi-art.jsx).
    Bidang panggung memakai warna tetap; bagian lain mengikuti tema aplikasi. */
 import React, { useState, useEffect } from 'react';
-import { KOMPETISI, KEKELUARGAAN, phaseAt } from '../kompetisi-config.js';
+import { KOMPETISI, KEKELUARGAAN, phaseAt, nomorSlot } from '../kompetisi-config.js';
 import { Regu, Lambang, TokohTim, Kerumunan, PodiumJuara, Umbul, Lantai, PANGGUNG } from '../kompetisi-art.jsx';
 import { HeirSpriteStyles } from '../components/heir-sprites.jsx';
 
 const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
-const slugify = (name) => String(name || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
-  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 13).replace(/-+$/, '');
 
 const api = async (action, body, authed) => {
   try {
@@ -93,13 +91,13 @@ const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior:
 const inputCls = 'mt-1.5 w-full rounded-xl bg-white/5 border border-white/10 px-3.5 py-3 text-ink outline-none focus:border-emerald-500/60';
 
 /* Panel agen: login → formulir pendaftaran (Program Mitra) → menunggu persetujuan → tautan + skor sendiri. */
-const KartuKu = ({ kode, nama }) => (
+const KartuKu = ({ kode, nama, nomor }) => (
   <div className="relative w-full sm:w-52 shrink-0 self-center rounded-xl overflow-hidden text-center pt-5" style={{ background: PANGGUNG }} data-kompetisi-kartu={kode}>
     <Lantai className="h-24"/>
     <div className="relative"><Regu kode={kode} besar/></div>
     <div className="relative px-3 pt-3 pb-4 leading-tight">
       <p className="text-xl font-extrabold text-[#ffffff] truncate">{String(nama || '').trim().split(/\s+/)[0] || 'Kamu'}</p>
-      <p className="mt-0.5 font-bold text-[#e9c46a]">{KEKELUARGAAN.find(k => k.kode === kode)?.nama}</p>
+      <p className="mt-0.5 font-bold text-[#e9c46a]">{nomor ? `Agen ${nomor} ` : ''}{KEKELUARGAAN.find(k => k.kode === kode)?.nama}</p>
     </div>
   </div>
 );
@@ -108,7 +106,7 @@ const AgentPanel = ({ me, bonusLeft = 0, onChanged, pilihan, onPilih, sisaSlot }
   const { authStatus, session } = window.useAuth ? window.useAuth() : {};
   const signedIn = authStatus === 'member' || !!session;
   const [data, setData] = useState(null);
-  const [form, setForm] = useState({ kode: '', name: '', whatsapp: '', payout: '', suffix: '' });
+  const [form, setForm] = useState({ kode: '', name: '', whatsapp: '', payout: '' });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [copied, setCopied] = useState(false);
@@ -116,7 +114,7 @@ const AgentPanel = ({ me, bonusLeft = 0, onChanged, pilihan, onPilih, sisaSlot }
   const load = async () => {
     const d = await api('affiliate-me', {}, true);
     setData(d);
-    if (d?.suggestedName) setForm(f => (f.name ? f : { ...f, name: d.suggestedName, suffix: f.suffix || slugify(d.suggestedName) }));
+    if (d?.suggestedName) setForm(f => (f.name ? f : { ...f, name: d.suggestedName }));
   };
   useEffect(() => { if (signedIn) load(); }, [signedIn]);
   useEffect(() => { if (pilihan) setForm(f => ({ ...f, kode: pilihan })); }, [pilihan]);
@@ -125,16 +123,15 @@ const AgentPanel = ({ me, bonusLeft = 0, onChanged, pilihan, onPilih, sisaSlot }
     try { sessionStorage.setItem('talqeeh_return_to', JSON.stringify({ path: '/kompetisi', at: Date.now() })); } catch {}
     window.dispatchEvent(new CustomEvent('talqeeh:open-login', { detail: { keepPlan: false } }));
   };
-  const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value, ...(k === 'name' && !f.suffixTouched ? { suffix: slugify(e.target.value) } : {}), ...(k === 'suffix' ? { suffixTouched: true } : {}) }));
+  const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }));
   const team = KEKELUARGAAN.find(k => k.kode === form.kode);
-  const slug = `${form.kode}-${slugify(form.suffix)}`;
 
   const submit = async (e) => {
     e.preventDefault(); setErr('');
     if (!team) { setErr('Pilih kekeluargaanmu dulu.'); return; }
     setBusy(true);
     const d = await api('affiliate-apply', {
-      name: form.name, whatsapp: form.whatsapp, payout: form.payout, slug,
+      name: form.name, whatsapp: form.whatsapp, payout: form.payout, tim: team.kode,
       channel: `Agen ${KOMPETISI.name} dari ${team.nama}: share ke grup dan teman.`,
     }, true);
     setBusy(false);
@@ -166,7 +163,7 @@ const AgentPanel = ({ me, bonusLeft = 0, onChanged, pilihan, onPilih, sisaSlot }
     const copy = async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch {} };
     return (
       <div className={`${box} flex flex-col sm:flex-row gap-6`} data-kompetisi-agen>
-        {team && <KartuKu kode={team.kode} nama={aff.name}/>}
+        {team && <KartuKu kode={team.kode} nama={aff.name} nomor={nomorSlot(aff.slug)}/>}
         <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="font-semibold text-ink">Tautan agenmu</div>
@@ -196,7 +193,7 @@ const AgentPanel = ({ me, bonusLeft = 0, onChanged, pilihan, onPilih, sisaSlot }
   if (aff && aff.status === 'pending') return (
     <div className={box}>
       <div className="font-semibold text-ink">Pendaftaranmu sedang diperiksa</div>
-      <p className="text-sm text-ink-muted mt-1">Kode tautan: <b className="text-ink">{aff.slug}</b>. Biasanya disetujui dalam 1×24 jam, lalu tautanmu muncul di sini.</p>
+      <p className="text-sm text-ink-muted mt-1">Tautanmu nanti: <b className="text-ink">talqeeh.id/ajak/{aff.slug}</b>. Biasanya disetujui dalam 1×24 jam, lalu tautanmu muncul di sini.</p>
     </div>
   );
   if (aff && aff.status === 'suspended') return <div className={box}><p className="text-sm text-ink-muted">Akun agenmu sedang dinonaktifkan. Hubungi admin Talqeeh.</p></div>;
@@ -227,14 +224,7 @@ const AgentPanel = ({ me, bonusLeft = 0, onChanged, pilihan, onPilih, sisaSlot }
         <span className="text-sm text-ink">DANA atau rekening untuk hadiah</span>
         <input value={form.payout} onChange={set('payout')} required placeholder="Contoh: DANA 0812xxxx a.n. Ahmad" className={inputCls}/>
       </label>
-      <label className="block">
-        <span className="text-sm text-ink">Kode tautan</span>
-        <div className="mt-1.5 flex items-center rounded-xl bg-white/5 border border-white/10 focus-within:border-emerald-500/60">
-          <span className="pl-3.5 text-ink-muted text-sm whitespace-nowrap">talqeeh.id/ajak/{form.kode || '…'}-</span>
-          <input value={form.suffix} onChange={set('suffix')} required className="flex-1 min-w-0 bg-transparent px-1 py-3 text-ink outline-none"/>
-        </div>
-        <span className="text-[13px] text-ink-muted">Huruf kecil, angka, atau strip. Tidak bisa diubah setelah disetujui.</span>
-      </label>
+      {team && sisaSlot(team.kode) !== 0 && <p className="text-sm text-ink-muted leading-relaxed" data-kompetisi-nomor>Tautanmu dibuat otomatis: <b className="text-ink">talqeeh.id/ajak/{team.kode}-1</b>{Array.from({ length: teamSlots - 1 }, (_, i) => `${i === teamSlots - 2 ? ' atau' : ','} -${i + 2}`).join('')}, sesuai slot yang kosong.</p>}
       {team && sisaSlot(team.kode) === 0 && <p className="text-sm text-amber-300">{teamSlots} slot agen {team.nama} sudah terisi. Kalau ada yang mundur, slotnya dibuka lagi.</p>}
       {err && <p className="text-sm text-rose-300" role="alert">{err}</p>}
       <button disabled={busy || (team && sisaSlot(team.kode) === 0)} className="btn btn-primary !px-6 !py-3.5 !text-base disabled:opacity-60" data-kompetisi-submit>{busy ? 'Mengirim…' : 'Daftar jadi agen'}</button>

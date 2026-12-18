@@ -2,6 +2,7 @@
    mitra disetujui (affiliates), akun yang ditandai ke mitra (members.affiliate_slug), dan pemakaian AI (ai_cost_log).
    Pembelian tidak dihitung. Aturan hitungnya di src/kompetisi-config.js.
    Tidak butuh tabel baru. Hasil di-cache 5 menit supaya halaman publik tidak membebani database. */
+import crypto from 'crypto';
 import { sbConfig, sbHeaders } from './member.js';
 import { KOMPETISI, KEKELUARGAAN, computeBoard, kekeluargaanOf, phaseAt } from '../../src/kompetisi-config.js';
 
@@ -22,14 +23,42 @@ async function getAll(path, max = 20000) {
   return out;
 }
 
-/* Slot agen: kekeluargaan dari `slug` kalau slotnya sudah penuh, selain itu null. Pendaftar yang menunggu ikut menempati slot
-   saat mendaftar; saat admin menyetujui hanya yang sudah disetujui yang dihitung (onlyApproved). Setelah kompetisi
-   selesai batasnya tidak berlaku, supaya Program Mitra tidak ikut terkunci. */
-export async function fullTeam(slug, { exceptCode = null, onlyApproved = false, now = Date.now(), ev = KOMPETISI } = {}) {
+/* Pemeriksaan saat admin menyetujui agen atau mengganti kodenya: kekeluargaan dari `slug` kalau agen yang disetujui sudah
+   memenuhi slot, selain itu null. Setelah kompetisi selesai batasnya tidak berlaku. */
+export async function fullTeam(slug, { exceptCode = null, now = Date.now(), ev = KOMPETISI } = {}) {
   const team = kekeluargaanOf(slug);
   if (!team || phaseAt(now, ev).phase === 'done') return null;
-  const rows = await getAll(`affiliates?slug=like.${team.kode}*&status=${onlyApproved ? 'eq.approved' : 'in.(approved,pending)'}&select=slug,member_code&order=slug.asc`);
+  const rows = await getAll(`affiliates?slug=like.${team.kode}*&status=eq.approved&select=slug,member_code&order=slug.asc`);
   return rows.filter(a => kekeluargaanOf(a.slug)?.kode === team.kode && a.member_code !== exceptCode).length >= ev.teamSlots ? team : null;
+}
+
+async function ubahBaris(path, body) {
+  const { url, key } = sbConfig();
+  const r = await fetch(`${url}/rest/v1/${path}`, { method: 'PATCH', headers: sbHeaders(key, { Prefer: 'return=minimal' }), body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(`kompetisi ubah ${path.split('?')[0]} ${r.status}`);
+}
+
+/* Nomor slot yang diberikan ke pendaftar: kode tautan "<kode>-1" sampai "<kode>-3", atau null kalau slotnya penuh.
+   Nomor milik agen yang ditolak/dinonaktifkan boleh dipakai lagi, tapi akun dan komisi yang menempel ke kode itu
+   dipindah dulu ke kode arsip agen lamanya (mis. ksw-1-3f9a), supaya penggantinya mulai dari nol.
+   Kolom slug unik di database, jadi dua pendaftar bersamaan tidak bisa mendapat nomor yang sama (pemanggil mengulang saat 409). */
+export async function takeSlot(team, memberCode, ev = KOMPETISI) {
+  const rows = await getAll(`affiliates?slug=like.${team.kode}-*&select=slug,member_code,status&order=slug.asc`);
+  const aktif = rows.filter(a => a.member_code !== memberCode && (a.status === 'approved' || a.status === 'pending'));
+  if (aktif.length >= ev.teamSlots) return null;
+  const nomor = Array.from({ length: ev.teamSlots }, (_, i) => `${team.kode}-${i + 1}`);
+  const mine = rows.find(a => a.member_code === memberCode)?.slug;
+  if (nomor.includes(mine)) return mine;
+  const kosong = nomor.find(s => !rows.some(a => a.slug === s));
+  if (kosong) return kosong;
+  const slug = nomor.find(s => !aktif.some(a => a.slug === s));
+  const lama = rows.find(a => a.slug === slug).member_code;
+  const arsip = `${slug}-${crypto.createHash('sha256').update(String(lama)).digest('hex').slice(0, 4)}`;
+  // Data dulu, baru barisnya: kalau terputus di tengah, nomornya belum lepas dan bisa diulang dengan kode arsip yang sama.
+  await ubahBaris(`members?affiliate_slug=eq.${slug}`, { affiliate_slug: arsip });
+  await ubahBaris(`payment_checkouts?affiliate_slug=eq.${slug}`, { affiliate_slug: arsip });
+  await ubahBaris(`affiliates?member_code=eq.${encodeURIComponent(lama)}&status=in.(rejected,suspended)`, { slug: arsip });
+  return slug;
 }
 
 export async function readBoardData(ev = KOMPETISI) {

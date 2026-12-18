@@ -529,7 +529,7 @@ export default async function handler(req, res) {
       const oldSlug = patch.slug ? prev?.slug : null;
       // Dauri Talqeeh: yang akan aktif di satu kekeluargaan tidak boleh melebihi slotnya (src/kompetisi-config.js).
       if (prev && (patch.status || prev.status) === 'approved') {
-        const penuh = await fullTeam(patch.slug || prev.slug, { exceptCode: one, onlyApproved: true });
+        const penuh = await fullTeam(patch.slug || prev.slug, { exceptCode: one });
         if (penuh) { res.status(400).json({ ok: false, error: `Slot agen ${penuh.nama} sudah penuh (${KOMPETISI.teamSlots} orang). Nonaktifkan salah satu dulu.` }); return; }
       }
       result = await sbRequest(supabaseUrl, serviceKey, 'PATCH', `affiliates?member_code=eq.${encodeURIComponent(one)}&select=${AFFILIATE_FIELDS_BASE}`, patch);

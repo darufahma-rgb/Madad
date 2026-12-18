@@ -1,5 +1,5 @@
 /* Kompetisi agen antar kekeluargaan (halaman /kompetisi, server api/_lib/kompetisi.js).
-   Agen = member Program Mitra (api/_lib/affiliates.js) yang kode tautannya diawali kode kekeluargaan, mis. kpj-ahmad.
+   Agen = member Program Mitra (api/_lib/affiliates.js) yang kode tautannya kode kekeluargaan + nomor slot: kpj-1, kpj-2, kpj-3.
    Nama event, tanggal, hadiah, dan daftar kekeluargaan cukup diubah di sini; halaman dan server membaca berkas yang sama. */
 
 /* Konsep: liga mengajak teman BELAJAR, bukan lomba jualan.
@@ -49,6 +49,9 @@ export const KEKELUARGAAN = [
   { kode: 'kmj', nama: 'KMJ', lengkap: 'Keluarga Mahasiswa Jambi' },
   { kode: 'fosgama', nama: 'Fosgama', lengkap: 'Forum Studi Keluarga Madura' },
 ];
+
+// Nomor slot dari kode tautan: "ksw-2" → 2. Kode lain (mis. arsip agen yang sudah diganti) → null.
+export const nomorSlot = (slug) => Number(/^[a-z0-9]+-([1-9])$/.exec(String(slug || ''))?.[1]) || null;
 
 const KODE_RE = /^[a-z0-9]{2,10}$/;
 export const kekeluargaanOf = (slug, list = KEKELUARGAAN) => {
