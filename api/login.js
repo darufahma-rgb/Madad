@@ -910,8 +910,8 @@ async function handleTalkhisBank(req, res) {
 function handleKompetisiPage(req, res) {
   const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
   const title = `🏆 ${KOMPETISI.name}: hadiah total ${rp(KOMPETISI.totalPrize)}`;
-  const desc = `${KOMPETISI.tagline}, ${KOMPETISI.startLabel} sampai ${KOMPETISI.endLabel}. Jadi agen, ajak teman nyobain Talqeeh gratis, kumpulkan poin, rebut juara 1 ${rp(KOMPETISI.prizes[0])}.`;
-  const img = 'https://talqeeh.id/assets/og-kompetisi.jpg';
+  const desc = `${KOMPETISI.tagline}, ${KOMPETISI.startLabel} sampai ${KOMPETISI.endLabel}. Ajak teman belajar pakai Talqeeh, gratis, dan bawa kekeluargaanmu jadi juara umum.`;
+  const img = 'https://talqeeh.id/assets/og-dauri.jpg';
   const target = '/#/kompetisi';
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300');

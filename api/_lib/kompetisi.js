@@ -1,6 +1,6 @@
 /* Papan skor kompetisi agen (/kompetisi). Data asli dari Supabase:
-   mitra disetujui (affiliates), akun yang ditandai ke mitra (members.affiliate_slug), pemakaian AI (ai_cost_log),
-   dan tagihan lunas lewat tautan mitra (payment_checkouts). Aturan hitungnya di src/kompetisi-config.js.
+   mitra disetujui (affiliates), akun yang ditandai ke mitra (members.affiliate_slug), dan pemakaian AI (ai_cost_log).
+   Pembelian tidak dihitung. Aturan hitungnya di src/kompetisi-config.js.
    Tidak butuh tabel baru. Hasil di-cache 5 menit supaya halaman publik tidak membebani database. */
 import { sbConfig, sbHeaders } from './member.js';
 import { KOMPETISI, KEKELUARGAAN, computeBoard, kekeluargaanOf } from '../../src/kompetisi-config.js';
@@ -25,26 +25,20 @@ async function getAll(path, max = 20000) {
 export async function readBoardData(ev = KOMPETISI) {
   const agents = (await getAll('affiliates?status=eq.approved&select=slug,name&order=slug.asc'))
     .filter(a => kekeluargaanOf(a.slug, KEKELUARGAAN));
-  if (!agents.length) return { agents: [], members: [], triedCodes: new Set(), purchases: [] };
+  if (!agents.length) return { agents: [], members: [], uses: [] };
   const slugs = agents.map(a => a.slug);
   const inList = (arr) => `(${arr.map(s => `"${String(s).replace(/"/g, '')}"`).join(',')})`;
   const members = [];
   for (let i = 0; i < slugs.length; i += 100) {
-    members.push(...await getAll(`members?affiliate_slug=in.${encodeURIComponent(inList(slugs.slice(i, i + 100)))}&created_at=gte.${ev.startsAt}&created_at=lte.${ev.endsAt}&select=code,affiliate_slug,created_at&order=created_at.asc`));
+    members.push(...await getAll(`members?affiliate_slug=in.${encodeURIComponent(inList(slugs.slice(i, i + 100)))}&created_at=gte.${ev.startsAt}&created_at=lte.${ev.endsAt}&select=code,affiliate_slug,created_at&order=created_at.asc,code.asc`));
   }
   const codes = members.map(m => m.code);
-  const triedCodes = new Set();
+  const uses = [];
   for (let i = 0; i < codes.length; i += 100) {
-    const rows = await getAll(`ai_cost_log?member_code=in.${encodeURIComponent(inList(codes.slice(i, i + 100)))}&select=member_code&order=member_code.asc`, 10000);
-    for (const r of rows) triedCodes.add(r.member_code);
+    uses.push(...await getAll(`ai_cost_log?member_code=in.${encodeURIComponent(inList(codes.slice(i, i + 100)))}&at=gte.${ev.startsAt}&at=lte.${ev.endsAt}&select=member_code,at&order=at.asc,id.asc`));
   }
-  const purchases = [];
-  for (let i = 0; i < slugs.length; i += 100) {
-    purchases.push(...await getAll(`payment_checkouts?status=eq.paid&affiliate_slug=in.${encodeURIComponent(inList(slugs.slice(i, i + 100)))}&paid_at=gte.${ev.startsAt}&paid_at=lte.${ev.endsAt}&select=affiliate_slug,paid_at&order=paid_at.asc`));
-  }
-  return { agents, members, triedCodes, purchases };
+  return { agents, members, uses };
 }
-
 // Papan skor lengkap (dengan slug & tanda lonjakan) untuk server; publicBoard() membuang yang tidak perlu publik.
 export async function getBoard() {
   if (cache.value && Date.now() - cache.at < CACHE_MS) return cache.value;
@@ -53,14 +47,16 @@ export async function getBoard() {
   return cache.value;
 }
 
-export const publicBoard = (board, mySlug = null) => ({
-  agents: board.agents.slice(0, 50).map(({ slug, lonjakan, kode, ...r }) => ({ ...r, me: !!mySlug && slug === mySlug })),
-  teams: board.teams,
-  updatedAt: board.updatedAt,
-  me: mySlug ? (() => {
-    const i = board.agents.findIndex(r => r.slug === mySlug);
-    if (i < 0) return null;
-    const { lonjakan, kode, ...r } = board.agents[i];
-    return { ...r, rank: i + 1 };
-  })() : null,
-});
+export const publicBoard = (board, mySlug = null) => {
+  const i = mySlug ? board.agents.findIndex(r => r.slug === mySlug) : -1;
+  const clean = ({ slug, lonjakan, kode, ...r }) => r;
+  const mine = i >= 0 ? board.agents[i] : null;
+  const ti = mine ? board.teams.findIndex(t => t.kode === mine.kode) : -1;
+  return {
+    agents: board.agents.slice(0, 50).map(r => ({ ...clean(r), me: r === mine })),
+    teams: board.teams.map((t, n) => ({ ...t, me: n === ti })),
+    bonusLeft: board.bonusLeft,
+    updatedAt: board.updatedAt,
+    me: mine ? { ...clean(mine), rank: i + 1, teamRank: ti + 1, gap: i > 0 ? board.agents[i - 1].poin - mine.poin : 0 } : null,
+  };
+};
