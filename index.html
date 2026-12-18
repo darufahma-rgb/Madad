@@ -14,6 +14,19 @@
     // Tema terang dipasang sebelum halaman tergambar supaya tidak berkedip gelap dulu (lihat src/theme.jsx).
     try { if (localStorage.getItem('talqeeh_theme') === 'light') { document.documentElement.classList.add('light'); document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f5f4ef'); } } catch (e) {}
   </script>
+  <script>
+    // Halaman yang terbuka tepat saat situs ganti versi bisa mencari JS/CSS lama yang sudah tidak ada → layar kosong.
+    // Kalau file build gagal dimuat, muat ulang sendiri, paling banyak sekali per 10 menit supaya tidak berputar terus.
+    window.addEventListener('error', function (e) {
+      var el = e.target, url = el && (el.tagName === 'SCRIPT' ? el.src : el.tagName === 'LINK' && el.rel === 'stylesheet' ? el.href : '');
+      if (!url || url.indexOf(location.origin + '/assets/') !== 0 || navigator.onLine === false) return;
+      try {
+        if (Date.now() - Number(sessionStorage.getItem('talqeeh_muat_ulang') || 0) < 600000) return;
+        sessionStorage.setItem('talqeeh_muat_ulang', String(Date.now()));
+      } catch (err) { return; }
+      setTimeout(function () { location.reload(); }, 1500);
+    }, true);
+  </script>
   <title>Talqeeh — Paham Muqarrar Al-Azhar dengan AI</title>
   <meta name="description" content="Unggah diktat atau muqarrarmu, lalu AI Partner membuat ringkasan, talkhis, flashcard, kuis, i'rab, dan latihan syafawi. Lahir dari Al-Azhar, untuk pelajar ilmu syar'i di kampus, pesantren, dan belajar mandiri." />
   <meta property="og:type" content="website" />

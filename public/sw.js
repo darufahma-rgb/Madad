@@ -55,11 +55,15 @@ const networkFirstPage = async (request) => {
   }
 };
 
+/* File build yang tidak ada dijawab server dengan index.html berstatus 200 (rewrite di vercel.json). Jawaban itu jangan
+   disimpan sebagai JS/CSS, dan yang terlanjur tersimpan diabaikan; kalau tidak, layar tetap kosong walau dimuat ulang. */
+const isHtml = (res) => /text\/html/i.test(res.headers.get('content-type') || '');
+
 const cacheFirst = async (request) => {
   const cached = await caches.match(request);
-  if (cached) return cached;
+  if (cached && !isHtml(cached)) return cached;
   const res = await fetch(request);
-  if (res.ok) {
+  if (res.ok && !isHtml(res)) {
     const cache = await caches.open(ASSET_CACHE);
     cache.put(request, res.clone());
     trimCache(ASSET_CACHE, ASSET_LIMIT);
