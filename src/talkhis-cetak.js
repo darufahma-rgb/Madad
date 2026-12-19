@@ -113,6 +113,8 @@ const SAMPUL = {
   // Ma'had (I'dadi/Tsanawi): kelasnya ditulis di sini, menggantikan "الفرقة" milik kuliah.
   'mantiq-tsanawi-1': { maddah: 'عِلْمُ الْمَنْطِقِ', ukuran: 72, tingkat: 'الْأَوَّلُ الثَّانَوِيُّ', kuliah: 'المعاهد الأزهرية · المرحلة الثانوية', kop: 'علم المنطق',
     kitab: 'تَيْسِيرِ شَرْحِ الْمَلَّوِي عَلَى السُّلَّمِ', ket: ['لجنة إعداد وتطوير المناهج بالأزهر الشريف'] },
+  'tauhid-tsanawi-1': { maddah: 'عِلْمُ التَّوْحِيدِ', ukuran: 72, tingkat: 'الْأَوَّلُ الثَّانَوِيُّ', kuliah: 'المعاهد الأزهرية · المرحلة الثانوية', kop: 'علم التوحيد',
+    kitab: 'تَيْسِيرِ شَرْحِ جَوْهَرَةِ التَّوْحِيدِ', ket: ['للشيخ إبراهيم البيجوري', 'لجنة إعداد وتطوير المناهج بالأزهر الشريف'] },
 };
 /* Jumlah halaman PDF [lengkap, bagan], termasuk sampul & halaman ajakan; dihitung dari hasil cetak A4. Bisa beda sedikit
    antarperamban, jadi ditampilkan dengan ±. Talkhis tanpa angka di sini tidak menampilkan jumlah halaman. */
@@ -122,7 +124,7 @@ const HALAMAN_PDF = {
   'ulum-quran': [56, 28], 'fiqh-ibadat-banat': [56, 33], 'tarikh-sunnah': [42, 25],
   'ulum-hadis': [93, 46], 'qadhaya-muamalat': [67, 32], 'tafsir-ayat-ahkam-1': [140, 61],
   'syubuhat-hadis': [92, 40], 'falsafah-ammah': [104, 47], 'bahasa-inggris-syariah': [134, 59],
-  'mantiq-tsanawi-1': [37, 14],
+  'mantiq-tsanawi-1': [37, 14], 'tauhid-tsanawi-1': [52, 21],
 };
 export const halamanPdf = (slug) => (Object.hasOwn(HALAMAN_PDF, slug) ? HALAMAN_PDF[slug] : null);
 const TINGKAT = ['', 'الْفِرْقَةُ الْأُولَى', 'الْفِرْقَةُ الثَّانِيَةُ', 'الْفِرْقَةُ الثَّالِثَةُ', 'الْفِرْقَةُ الرَّابِعَةُ', 'الْفِرْقَةُ الْخَامِسَةُ', 'الْفِرْقَةُ السَّادِسَةُ'];

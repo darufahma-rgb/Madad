@@ -49,6 +49,9 @@ test('sampul ma\'had memakai kelas Tsanawi, bukan "الفرقة" kuliah', () => 
   const d = dataSampul({ slug: 'mantiq-tsanawi-1', tingkat: 1, fakultas: 'umum', tahun: '2026/2027' });
   assert.equal(d.tingkat, 'الْأَوَّلُ الثَّانَوِيُّ');
   assert.equal(d.tahun, '٢٠٢٦–٢٠٢٧م');
+  const t = dataSampul({ slug: 'tauhid-tsanawi-1', tingkat: 1, fakultas: 'umum', tahun: '2026/2027' });
+  assert.equal(t.tingkat, 'الْأَوَّلُ الثَّانَوِيُّ');
+  assert.equal(t.maddah, 'عِلْمُ التَّوْحِيدِ');
 });
 
 test('tanpa sampul: tampilan klasik hanya judul di atas, tidak ada halaman sampul atau ajakan', () => {
