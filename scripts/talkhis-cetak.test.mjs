@@ -57,6 +57,16 @@ test('sampul ma\'had memakai kelas Tsanawi, bukan "الفرقة" kuliah', () => 
   assert.equal(n.maddah, 'عِلْمُ النَّحْوِ');
 });
 
+test('sampul Lughah tingkat 1: nama maddah, kuliah, dan jumlah halaman terisi', () => {
+  for (const [slug, maddah] of [['qaah-bahts', 'قَاعَةُ الْبَحْثِ'], ['fan-maqal', 'فَنُّ الْمَقَالِ']]) {
+    const d = dataSampul({ slug, tingkat: 1, fakultas: 'lughah', tahun: '2024/2025' });
+    assert.equal(d.maddah, maddah);
+    assert.equal(d.tingkat, 'الْفِرْقَةُ الْأُولَى');
+    assert.equal(d.kuliah, 'كلية اللغة العربية');
+    assert.equal(halamanPdf(slug).length, 2);
+  }
+});
+
 test('tanpa sampul: tampilan klasik hanya judul di atas, tidak ada halaman sampul atau ajakan', () => {
   const h = talkhisDocHtml('أصول', MD, { cover: false }, false);
   assert.ok(!h.includes('class="cover"') && !h.includes('ck-hal'));
