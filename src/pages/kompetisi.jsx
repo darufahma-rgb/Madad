@@ -28,7 +28,7 @@ const splitTime = (ms) => {
   return [Math.floor(t / 86400), Math.floor((t % 86400) / 3600), Math.floor((t % 3600) / 60), t % 60];
 };
 
-/* Papan jadwal: hitung mundur di atas garis waktu lomba (22 Desember sampai 10 Januari). Garisnya terisi selama lomba berjalan. */
+/* Papan jadwal: hitung mundur di atas garis waktu lomba (mulai sampai selesai). Garisnya terisi selama lomba berjalan. */
 const Jadwal = () => {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
@@ -134,21 +134,76 @@ const SCORING = [
 const CONTOH = { nyobain: 10, balik: 6, beli: 2 };
 const contohPoin = CONTOH.nyobain * points.tried + CONTOH.balik * points.returned + CONTOH.beli * points.bought;
 
-const RULES = [
-  'Yang dihitung hanya akun baru yang dibuat lewat linkmu selama lomba. Pemakaian AI dan pembayarannya juga harus selama lomba.',
-  'Poin kekeluargaan adalah jumlah poin semua pesertanya. Tidak ada batas jumlah peserta.',
-  `Hadiah juara umum dibagi rata untuk ${teamWinners} peserta yang menyumbang poin terbanyak di kekeluargaan juara.`,
-  `Poin pembelian hanya dari Paket Imtihan, ${points.bought} poin sekali per teman. Token dan talkhis satuan tidak memberi poin.`,
-  `Poin peserta adalah semua poin dari temanmu, ditambah ${misi.ajak} poin per orang yang kamu ajak ikut lomba dan ${misi.share} poin per hari share ke ${misi.tempat} tempat. Screenshot harus diambil di hari yang sama dan memperlihatkan linkmu. Screenshot lama, editan, atau milik orang lain tidak diterima, dan poin dari kiriman curang dibatalkan.`,
-  `${hadiahToken} untuk tiap peserta yang ${token.teman} temannya nyobain, sekali per orang. Peserta di kekeluargaan juara yang juga mencapai itu dapat ${hadiahToken} lagi setelah pengumuman. Token dipakai untuk belajar di Talqeeh dan tidak bisa diuangkan.`,
-  `Bonus ${rp(bonus.amount)} dibagi dalam ${bonus.babak.length} babak, masing-masing ${slotBabak} peserta tercepat yang ${bonus.target} temannya nyobain di babak itu. Babak kedua mulai ${bonus.babak[1].label} dan hitungannya dari nol. Satu orang hanya bisa dapat sekali.`,
-  'Jangan memaksa teman membeli. Membeli dengan akun sendiri atau akun ganda dicoret.',
-  'Kalau poin kekeluargaan seri, yang lebih dulu mencapainya yang menang. Kalau poin peserta seri, yang temannya paling banyak nyobain yang menang, lalu yang lebih dulu mencapainya.',
-  `Syarat juara: kekeluargaan juara punya minimal ${minTeamAgents} peserta yang berpoin, dan peserta terbaik mengajak minimal ${minAgentTried} teman sampai nyobain. Hadiah yang tidak ada pemenang memenuhi syaratnya tidak dibagikan.`,
-  `Satu orang satu akun. Akun palsu dan akun ganda dicoret. Lebih dari ${KOMPETISI.maxSignupsPerDay} pendaftar sehari dari satu peserta tidak otomatis diberi poin dan dicek panitia.`,
-  `Grup yang sama maksimal dipakai sekali dalam ${misi.jedaHari} hari, dan ikuti aturan adminnya. Spam atau janji palsu tentang Talqeeh bisa didiskualifikasi.`,
-  'Panitia memeriksa semua calon pemenang sebelum pengumuman. Keputusan panitia final.',
+// Aturan main: dua papan yang kebaca sekilas, lalu rincian resminya per topik (ATURAN_DETAIL).
+const DIHITUNG = [
+  ['Akun baru dari linkmu', 'Dibuat dan dipakai belajar selama lomba.'],
+  ['Paket Imtihan yang lunas', 'Sekali per teman. Token dan talkhis satuan tidak memberi poin.'],
+  ['Screenshot dari hari itu', 'Linkmu harus kelihatan di gambarnya.'],
+  [`Grup yang sama tiap ${misi.jedaHari} hari`, 'Ikuti juga aturan admin grupnya.'],
 ];
+const DICORET = [
+  ['Akun palsu atau akun ganda', 'Satu orang cuma boleh punya satu akun.'],
+  ['Beli pakai akun sendiri', 'Yang dihitung cuma pembelian temanmu.'],
+  ['Screenshot lama, editan, atau punya orang', 'Poin dari kiriman curang dibatalkan.'],
+  ['Spam, maksa beli, atau janji palsu', 'Kamu bisa dikeluarkan dari lomba.'],
+];
+const ATURAN_DETAIL = [
+  ['Syarat jadi juara', [
+    `Kekeluargaan juara punya minimal ${minTeamAgents} peserta yang berpoin.`,
+    `Peserta terbaik mengajak minimal ${minAgentTried} teman sampai nyobain.`,
+    'Hadiah yang tidak ada pemenang memenuhi syaratnya tidak dibagikan.',
+  ]],
+  ['Kalau poinnya seri', [
+    'Kekeluargaan: yang lebih dulu mencapai poin itu yang menang.',
+    'Peserta: yang temannya paling banyak nyobain yang menang. Kalau masih sama, yang lebih dulu mencapainya.',
+  ]],
+  ['Hadiah token', [
+    `${hadiahToken} untuk tiap peserta yang ${token.teman} temannya nyobain, sekali per orang.`,
+    `Kalau kekeluargaannya juara, peserta itu dapat ${hadiahToken} lagi setelah pengumuman.`,
+    'Token dipakai untuk belajar di Talqeeh dan tidak bisa diuangkan.',
+  ]],
+  [`Bonus ${rp(bonus.amount)}`, [
+    `Dibuka ${bonus.babak.length} kali, mulai ${bonus.babak.map(b => b.label).join(' dan ')}. Tiap kali ada ${slotBabak} tempat.`,
+    `Dapatnya yang paling cepat ${bonus.target} temannya nyobain. Hitungannya mulai dari nol lagi di pembukaan kedua.`,
+    'Satu orang cuma bisa dapat sekali.',
+  ]],
+  ['Pembagian hadiah juara umum', [
+    `Dibagi rata untuk ${teamWinners} peserta yang menyumbang poin terbanyak di kekeluargaan juara.`,
+    'Poin kekeluargaan adalah jumlah poin semua pesertanya, tanpa batas jumlah peserta.',
+  ]],
+  ['Pengecekan panitia', [
+    `Lebih dari ${KOMPETISI.maxSignupsPerDay} pendaftar sehari dari satu peserta tidak otomatis dapat poin. Panitia cek dulu.`,
+    'Semua calon pemenang diperiksa sebelum pengumuman.',
+    'Keputusan panitia final.',
+  ]],
+];
+// Tanda centang dan silang dari kotak pixel, 7 x 7.
+const TANDA = { ya: ['6,1', '5,2', '4,3', '3,4', '2,5', '1,4', '0,3'], tidak: ['0,0', '1,1', '2,2', '3,3', '4,4', '5,5', '6,6', '6,0', '5,1', '4,2', '2,4', '1,5', '0,6'] };
+const PapanAturan = ({ judul, isi, jenis }) => {
+  const ya = jenis === 'ya';
+  return (
+    <section className={`rounded-2xl p-5 sm:p-7 ${ya ? 'bg-[#f8efda] text-[#0a2419]' : 'bg-[#0c2a1f] text-[#ffffff]'}`} data-kompetisi-aturan={jenis}>
+      <h3 className={`font-display text-[28px] sm:text-[32px] font-extrabold leading-tight tracking-tight ${ya ? 'text-[#085c3d]' : 'text-[#fbd56f]'}`}>{judul}</h3>
+      <ul className="mt-5 space-y-4">
+        {isi.map(([t, d]) => (
+          <li key={t} className="flex gap-3.5">
+            <svg aria-hidden viewBox="-1 -1 9 9" shapeRendering="crispEdges" className="mt-0.5 h-6 w-6 shrink-0" fill={ya ? '#0c7a50' : '#f08a7c'}>{TANDA[jenis].map(p => { const [x, y] = p.split(',').map(Number); return <rect key={p} x={Math.max(0, x - .25)} y={Math.max(0, y - .25)} width="1.5" height="1.5"/>; })}</svg>
+            <span className="min-w-0 leading-relaxed"><b className="block text-lg leading-snug">{t}</b><span className={ya ? 'text-ink-muted' : 'text-[#d5e0d8]'}>{d}</span></span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+// Baris yang bisa dibuka, dipakai rincian aturan dan tanya jawab.
+const Lipat = ({ judul, children }) => (
+  <details className="group rounded-lg bg-[#f8efda]">
+    <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-3 rounded-lg px-5 py-4 text-ink font-semibold">
+      {judul}<span aria-hidden className="text-2xl leading-none text-emerald-400 transition-transform group-open:rotate-45">+</span>
+    </summary>
+    <div className="px-5 pb-4 text-ink-muted leading-relaxed">{children}</div>
+  </details>
+);
 
 const FAQ = [
   ['Siapa yang boleh ikut?', 'Semua Masisir. Kamu mewakili kekeluargaanmu sendiri, dan linkmu langsung jadi begitu selesai daftar.'],
@@ -159,7 +214,7 @@ const FAQ = [
   ['Temanku harus bayar?', 'Tidak. Temanmu bisa daftar dan nyobain gratis, dan kamu tetap dapat poin. Jatah gratisnya terbatas, jadi sarankan dia langsung memakai materi yang memang sedang dipelajari.'],
   ['Kalau temanku membeli paket?', `Kamu dan kekeluargaanmu dapat ${points.bought} poin kalau dia membeli Paket Imtihan dan pembayarannya lunas selama lomba. Link lomba tidak memberi komisi uang, hadiahnya dari lomba ini.`],
   ['Kekeluargaanku kecil, bisa menang?', 'Bisa. Yang dihitung teman yang benar-benar belajar, bukan jumlah anggotanya. Tim kecil yang aktif bisa mengalahkan tim besar yang diam.'],
-  ['Aku baru ikut di tengah jalan, masih sempat?', 'Masih. Bonus peserta tercepat dibuka lagi dari nol mulai 1 Januari. Pendaftaran dibuka sampai hari terakhir, dan poinmu dihitung sejak linkmu jadi.'],
+  ['Aku baru ikut di tengah jalan, masih sempat?', `Masih. Bonus peserta tercepat dibuka lagi dari nol mulai ${bonus.babak[1].label}. Pendaftaran dibuka sampai hari terakhir, dan poinmu dihitung sejak linkmu jadi.`],
   ['Kekeluargaanku belum ada di pilihan', 'Hubungi admin Talqeeh supaya ditambahkan sebelum kamu mendaftar. Jangan memilih kekeluargaan lain, karena tidak bisa diganti setelah daftar.'],
   ['Kapan hadiah dibayar?', `Pemenang diumumkan ${KOMPETISI.resultLabel}. Semua hadiah ditransfer ke DANA atau rekening yang diisi saat daftar.`],
 ];
@@ -569,25 +624,24 @@ const KompetisiPage = () => {
           </ul>
         </section>
 
-        <section className="pt-20 grid lg:grid-cols-2 gap-x-14 gap-y-16">
-          <div>
-            <H2>Aturan main</H2>
-            <ul className="list-disc pl-5 space-y-2.5 text-ink-muted leading-relaxed marker:text-emerald-400">{RULES.map(r => <li key={r}>{r}</li>)}</ul>
+        <section className="pt-20" data-kompetisi-aturan-main>
+          <H2 note="Ajak teman yang memang mau belajar, dan main jujur. Sisanya gampang.">Aturan main</H2>
+          <div className="grid md:grid-cols-2 gap-4 sm:gap-5">
+            <PapanAturan judul="Dihitung" isi={DIHITUNG} jenis="ya"/>
+            <PapanAturan judul="Dicoret" isi={DICORET} jenis="tidak"/>
           </div>
-          <div id="tanya" className="scroll-mt-12">
-            <H2>Tanya jawab</H2>
-            <div className="space-y-1.5">
-              {FAQ.map(([q, a]) => (
-                <details key={q} className="group rounded-lg bg-[#f8efda] px-5 py-4">
-                  <summary className="cursor-pointer list-none flex items-center justify-between gap-3 text-ink font-semibold">
-                    {q}<span aria-hidden className="text-2xl leading-none text-emerald-400 transition-transform group-open:rotate-45">+</span>
-                  </summary>
-                  <p className="text-ink-muted mt-2 leading-relaxed">{a}</p>
-                </details>
-              ))}
-            </div>
-            <button onClick={goDaftar} className="btn btn-primary !px-7 !py-4 !text-base !font-bold mt-8">{board?.me ? 'Buka linkmu' : 'Ikut lomba'}</button>
+          <h3 className="mt-9 mb-3 text-xl font-extrabold text-ink">Rincian lengkap</h3>
+          <div className="grid md:grid-cols-2 gap-x-5 gap-y-1.5 items-start">
+            {ATURAN_DETAIL.map(([t, isi]) => <Lipat key={t} judul={t}><ul className="space-y-1.5 list-disc pl-5 marker:text-emerald-400">{isi.map(d => <li key={d}>{d}</li>)}</ul></Lipat>)}
           </div>
+        </section>
+
+        <section id="tanya" className="pt-20 scroll-mt-12">
+          <H2>Tanya jawab</H2>
+          <div className="grid md:grid-cols-2 gap-x-5 gap-y-1.5 items-start">
+            {FAQ.map(([q, a]) => <Lipat key={q} judul={q}><p>{a}</p></Lipat>)}
+          </div>
+          <button onClick={goDaftar} className="btn btn-primary w-full sm:w-auto !px-10 !py-5 !text-lg !font-bold mt-9">{board?.me ? 'Buka linkmu' : 'Ikut lomba'}</button>
         </section>
       </div>
     </div>

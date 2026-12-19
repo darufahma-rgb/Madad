@@ -17,10 +17,10 @@ export const KOMPETISI = {
   name: 'Piala Talqeeh',
   tagline: 'Lomba belajar antar kekeluargaan Masisir',
   startsAt: '2026-12-21T22:00:00Z',   // 22 Desember 2026, 00.00 Kairo
-  endsAt: '2027-01-10T21:59:59Z',     // 10 Januari 2027, 23.59 Kairo
+  endsAt: '2027-01-01T21:59:59Z',     // 1 Januari 2027, 23.59 Kairo
   startLabel: '22 Desember',
-  endLabel: '10 Januari',
-  resultLabel: '13 Januari',
+  endLabel: '1 Januari',
+  resultLabel: '4 Januari',
   totalPrize: 1000000,
   teamPrize: 350000,                  // dibagi rata untuk teamWinners penyumbang poin terbanyak di tim juara umum
   agentPrizes: [200000, 150000, 100000],
@@ -28,12 +28,12 @@ export const KOMPETISI = {
   // supaya yang baru ikut di tengah lomba masih punya kesempatan.
   bonus: { amount: 10000, slots: 20, target: 5, babak: [
     { mulai: '2026-12-21T22:00:00Z', label: '22 Desember' },
-    { mulai: '2026-12-31T22:00:00Z', label: '1 Januari' },      // 1 Januari 2027, 00.00 Kairo
+    { mulai: '2026-12-26T22:00:00Z', label: '27 Desember' },    // 27 Desember 2026, 00.00 Kairo
   ] },
   /* Hadiah token (di luar totalPrize), masuk otomatis sekali per peserta: setelah `teman` temannya nyobain, dan sekali lagi
      untuk peserta di kekeluargaan juara yang juga mencapai itu, sejak juaraAt (sesudah pengecekan panitia).
      5.000 token = biaya AI paling besar sekitar Rp4.700 pada tarif 175%. */
-  token: { teman: 3, jumlah: 5000, juaraAt: '2027-01-13T22:00:00Z' },
+  token: { teman: 3, jumlah: 5000, juaraAt: '2027-01-04T22:00:00Z' },
   points: { tried: 1, returned: 1, bought: 5 },      // poin kekeluargaan, per teman
   misi: { share: 2, tempat: 5, jedaHari: 3, ajak: 5 },   // poin peserta; grup yang sama paling cepat dipakai lagi setelah jedaHari
   boughtPlans: ['imtihan'],           // plan di payment_checkouts yang memberi poin

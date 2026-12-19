@@ -10,7 +10,7 @@ const gambar = (src) => new Promise((ok, gagal) => { const i = new Image(); i.on
 const waktuKairo = (iso, o) => new Date(iso || Date.now()).toLocaleString('id-ID', { timeZone: 'Africa/Cairo', ...o });
 
 async function gambarKlasemen({ baris, satuan, kalimat }, updatedAt) {
-  const [latar, logo] = await Promise.all([gambar('/assets/dauri/klasemen-latar.jpg'), gambar('/assets/dauri/logo-tim.webp'),
+  const [latar, logo] = await Promise.all([gambar('/assets/dauri/klasemen-latar.jpg?v=2'), gambar('/assets/dauri/logo-tim.webp'),
     ...['500 26px "DM Sans"', '800 80px "DM Sans"'].map(f => document.fonts.load(f).catch(() => {}))]);
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');

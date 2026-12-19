@@ -943,7 +943,7 @@ function handleKompetisiPage(req, res) {
   const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
   const title = `🏆 ${KOMPETISI.name}: hadiah total ${rp(KOMPETISI.totalPrize)}`;
   const desc = `${KOMPETISI.tagline}, ${KOMPETISI.startLabel} sampai ${KOMPETISI.endLabel}. Semua Masisir boleh ikut. Ajak teman belajar pakai Talqeeh, gratis, dan bawa kekeluargaanmu jadi juara umum.`;
-  const img = 'https://talqeeh.id/assets/og-piala.jpg';
+  const img = 'https://talqeeh.id/assets/og-piala.jpg?v=2';
   // Link ajakan ikut lomba: /kompetisi?ajak=ksw-1.
   const ajak = /^[a-z0-9]{2,10}-[1-9]\d{0,2}$/.test(String(req.query?.ajak || '')) ? `?ajak=${req.query.ajak}` : '';
   const target = `/#/kompetisi${ajak}`;
