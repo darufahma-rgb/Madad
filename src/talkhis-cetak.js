@@ -116,6 +116,8 @@ const SAMPUL = {
     kitab: 'فَنِّ الْمَقَالِ فِي الْأَدَبِ الْمِصْرِيِّ الْحَدِيثِ', ket: ['أ.د. أحمد محمد علي حنطور', 'قسم الأدب والنقد'] },
   'adab-syariah-4': { maddah: 'الْأَدَبُ', ukuran: 84, kuliah: 'الشريعة · بنات', kop: 'الأدب (بنات)',
     ket: ['تأليف قسم الأدب والنقد', 'جامعة الأزهر · قطاع اللغة العربية'] },
+  'nahwu-sharaf-syariah': { maddah: 'النَّحْوُ وَالتَّصْرِيفُ', ukuran: 64, kuliah: 'قسم الشريعة الإسلامية', kop: 'النحو والتصريف',
+    kitab: 'الْجَامِعِ فِي النَّحْوِ وَالتَّصْرِيفِ', ket: ['أ.د. سعد منصور عرفة', 'و أ.د. محمد عبد الله سعادة'] },
   // Ma'had (I'dadi/Tsanawi): kelasnya ditulis di sini, menggantikan "الفرقة" milik kuliah.
   'mantiq-tsanawi-1': { maddah: 'عِلْمُ الْمَنْطِقِ', ukuran: 72, tingkat: 'الْأَوَّلُ الثَّانَوِيُّ', kuliah: 'المعاهد الأزهرية · المرحلة الثانوية', kop: 'علم المنطق',
     kitab: 'تَيْسِيرِ شَرْحِ الْمَلَّوِي عَلَى السُّلَّمِ', ket: ['لجنة إعداد وتطوير المناهج بالأزهر الشريف'] },
@@ -134,6 +136,7 @@ const HALAMAN_PDF = {
   'syubuhat-hadis': [92, 40], 'falsafah-ammah': [104, 47], 'bahasa-inggris-syariah': [134, 59],
   'mantiq-tsanawi-1': [37, 14], 'tauhid-tsanawi-1': [52, 21], 'nahwu-tsanawi-1': [103, 28],
   'qaah-bahts': [41, 19], 'fan-maqal': [31, 12], 'adab-syariah-4': [37, 19],
+  'nahwu-sharaf-syariah': [59, 27],
 };
 export const halamanPdf = (slug) => (Object.hasOwn(HALAMAN_PDF, slug) ? HALAMAN_PDF[slug] : null);
 const TINGKAT = ['', 'الْفِرْقَةُ الْأُولَى', 'الْفِرْقَةُ الثَّانِيَةُ', 'الْفِرْقَةُ الثَّالِثَةُ', 'الْفِرْقَةُ الرَّابِعَةُ', 'الْفِرْقَةُ الْخَامِسَةُ', 'الْفِرْقَةُ السَّادِسَةُ'];
