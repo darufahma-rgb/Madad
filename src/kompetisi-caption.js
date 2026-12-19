@@ -22,6 +22,15 @@ export const susunMateri = ({ slug = '', tim = null, ev = KOMPETISI } = {}) => {
       `Ajak teman belajar, poin semua peserta ${tim.nama} dijumlahkan. Kalau ${tim.nama} juara umum, hadiahnya ${rp(ev.teamPrize)}.`, '',
       `Lombanya ${jadwal}. Daftarnya gratis, semua warga ${tim.nama} boleh ikut:`, lomba,
     ]), id: 'tim' },
+    poster('nomor-1', 'Jadi nomor 1', 'Untuk ngajak orang gabung dan dukung kekeluargaannya.', [
+      '*Bawa kekeluargaanmu jadi nomor 1!* 🏆', '',
+      'Kekeluargaan mana yang paling kompak belajar pakai Talqeeh AI? Saatnya buktikan.', '',
+      '1. Daftar dan pilih kekeluargaanmu.',
+      '2. Ajak teman nyobain Talqeeh AI, gratis.',
+      '3. Poin semua peserta satu tim dijumlahkan.', '',
+      `Tim juara umum dapat ${rp(ev.teamPrize)}, dibagi ke ${ev.teamWinners} penyumbang poin terbanyak.`, '',
+      `Lombanya ${jadwal}. Gabung ke timmu di sini:`, lomba,
+    ]),
     poster('utama', 'Poster lomba', 'Untuk grup umum Masisir dan story.', [
       `*${ev.name}: adu kompak ngajak teman belajar* 🏆`, '',
       `Lomba antar kekeluargaan Masisir, ${jadwal}. Total hadiah ${rp(ev.totalPrize)}.`, '',

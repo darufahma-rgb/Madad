@@ -6,7 +6,7 @@ import { susunMateri, timBerposter } from './kompetisi-caption.js';
 import { Langit } from './kompetisi-art.jsx';
 
 // Nama pendek untuk deretan pilihan di HP.
-const PENDEK = { tim: 'Timmu', utama: 'Lomba', 'cara-ikut': 'Cara ikut', belajar: 'Belajar' };
+const PENDEK = { tim: 'Timmu', 'nomor-1': 'Nomor 1', utama: 'Lomba', 'cara-ikut': 'Cara ikut', belajar: 'Belajar' };
 
 const bisaShareFile = () => {
   try { return !!navigator.canShare?.({ files: [new File(['x'], 'x.png', { type: 'image/png' })] }); } catch { return false; }
@@ -59,10 +59,10 @@ export const MateriShare = ({ timku, ikut, signedIn, api }) => {
 
   return (
     <div data-materi={m.id}>
-      <div className="grid grid-cols-4 sm:flex sm:flex-wrap sm:gap-2 max-sm:rounded-xl max-sm:bg-[#0c2a1f] max-sm:p-1" role="group" aria-label="Pilih poster">
+      <div className="flex sm:flex-wrap sm:gap-2 max-sm:rounded-xl max-sm:bg-[#0c2a1f] max-sm:p-1" role="group" aria-label="Pilih poster">
         {materi.map(x => (
           <button key={x.id} type="button" aria-pressed={x.id === m.id} onClick={() => { setPilihan(x.id); setPesan(''); setTersalin(false); setBuka(false); }} data-materi-pilih={x.id}
-            className={`min-h-[44px] sm:min-h-[48px] rounded-lg sm:rounded-xl sm:px-4 py-2.5 text-[15px] sm:text-base font-bold whitespace-nowrap ${x.id === m.id ? 'bg-[#fbd56f] text-[#0a2419] sm:bg-[#0c2a1f] sm:text-[#ffffff]' : 'text-[#ffffff] sm:bg-[#f8efda] sm:text-[#0a2419]'}`}><span className="sm:hidden">{PENDEK[x.id]}</span><span className="max-sm:hidden">{x.id === 'tim' ? 'Poster timmu' : x.label}</span></button>
+            className={`min-h-[44px] sm:min-h-[48px] max-sm:flex-auto rounded-lg sm:rounded-xl px-1 sm:px-4 py-2.5 text-sm sm:text-base font-bold whitespace-nowrap ${x.id === m.id ? 'bg-[#fbd56f] text-[#0a2419] sm:bg-[#0c2a1f] sm:text-[#ffffff]' : 'text-[#ffffff] sm:bg-[#f8efda] sm:text-[#0a2419]'}`}><span className="sm:hidden">{PENDEK[x.id]}</span><span className="max-sm:hidden">{x.id === 'tim' ? 'Poster timmu' : x.label}</span></button>
         ))}
       </div>
       <div className="mt-3 sm:mt-4 grid gap-5 sm:gap-7 rounded-2xl bg-[#f8efda] p-4 sm:p-6 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">

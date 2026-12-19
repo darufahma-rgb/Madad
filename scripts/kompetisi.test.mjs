@@ -398,11 +398,11 @@ test('poster dan caption: link peserta sendiri, gambar tersedia, dan tim bisa di
   for (const tim of KEKELUARGAAN) for (const m of susunMateri({ tim })) assert.ok(ada(m), m.src);
   const tim = KEKELUARGAAN.find(k => k.kode === 'ksw');
   const punya = susunMateri({ slug: 'ksw-1', tim });
-  assert.deepEqual(punya.map(m => m.id), ['tim', 'utama', 'cara-ikut', 'belajar']);
-  assert.ok(punya.slice(0, 3).every(m => m.caption.endsWith('https://talqeeh.id/kompetisi?ajak=ksw-1')));
-  assert.ok(punya[3].caption.endsWith('https://talqeeh.id/ajak/ksw-1'));
+  assert.deepEqual(punya.map(m => m.id), ['tim', 'nomor-1', 'utama', 'cara-ikut', 'belajar']);
+  assert.ok(punya.slice(0, 4).every(m => m.caption.endsWith('https://talqeeh.id/kompetisi?ajak=ksw-1')));
+  assert.ok(punya[4].caption.endsWith('https://talqeeh.id/ajak/ksw-1'));
   const umum = susunMateri();
-  assert.deepEqual(umum.map(m => m.caption.split('\n').pop()), ['https://talqeeh.id/kompetisi', 'https://talqeeh.id/kompetisi', 'https://talqeeh.id']);
+  assert.deepEqual(umum.map(m => m.caption.split('\n').pop()), ['https://talqeeh.id/kompetisi', 'https://talqeeh.id/kompetisi', 'https://talqeeh.id/kompetisi', 'https://talqeeh.id']);
   // Link di caption lomba juga diakui pemeriksa misi share.
   const tempat = ['A', 'B', 'C', 'D', 'E'].map(nama => ({ jenis: 'grup', nama }));
   for (const kode of ['ksw-1', 'talqeeh.id/ajak/ksw-1', 'talqeeh.id/kompetisi?ajak=ksw-1']) assert.equal(nilaiBacaan({ kode: [kode], tempat }, 'ksw-1').places?.length, 5);
