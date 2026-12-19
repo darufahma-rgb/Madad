@@ -1,7 +1,7 @@
 // Piala Talqeeh (/kompetisi): hitungan papan skor murni di src/kompetisi-config.js dan bentuk publiknya.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { computeBoard, susunKlasemen, kekeluargaanOf, nomorPeserta, pesertaPiala, publicName, phaseAt, KOMPETISI, KEKELUARGAAN } from '../src/kompetisi-config.js';
+import { computeBoard, susunKlasemen, susunPapan, kekeluargaanOf, nomorPeserta, pesertaPiala, publicName, phaseAt, KOMPETISI, KEKELUARGAAN } from '../src/kompetisi-config.js';
 import { publicBoard, kodePeserta, readBoardData, cekKiriman, nilaiBacaan, tandaiUlang, kirimMisi, pengajakOf, catatPengajak, penerimaToken, bagiToken } from '../api/_lib/kompetisi.js';
 import { commissionAmount, affiliateDiscount, AFFILIATE_DEFAULTS } from '../api/_lib/affiliates.js';
 
@@ -377,4 +377,16 @@ test('papan skor tetap jalan sebelum migrasi misi, tetapi galat database lain ti
     assert.equal((await coba(200)).misiSiap, true);
     await assert.rejects(coba(500));
   } finally { globalThis.fetch = asli; process.env = env; }
+});
+
+test('papan skor: jarak ke tim di atas, urutan sebelum ada poin, dan tim yang belum punya wakil', () => {
+  const t = (kode, poin, agen) => ({ kode, nama: kode.toUpperCase(), poin, agen });
+  const p = susunPapan([t('ksw', 20, 3), t('kma', 15, 2), t('kpj', 15, 1), t('kmb', 0, 4)]);
+  assert.deepEqual(p.baris.map(r => [r.kode, r.pos, r.persen, r.kejar?.nama || null, r.kejar?.kurang || 0]),
+    [['ksw', 1, 100, null, 0], ['kma', 2, 75, 'KSW', 6], ['kpj', 3, 75, 'KMA', 1], ['kmb', 4, 0, 'KPJ', 16]]);
+  assert.equal(p.kosong.length, KEKELUARGAAN.length - 4);
+  const awal = susunPapan([t('kma', 0, 2), t('ksw', 0, 7), t('kpj', 0, 0)]);
+  assert.equal(awal.satuan, 'peserta');
+  assert.deepEqual(awal.baris.map(r => [r.kode, r.nilai]), [['ksw', 7], ['kma', 2]]);
+  assert.equal(susunPapan(undefined).kosong.length, KEKELUARGAAN.length);
 });

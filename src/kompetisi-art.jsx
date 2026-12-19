@@ -32,6 +32,7 @@ const TIM = {
   juara2:    ['#2fb886', '#e9c46a', 'kufi'],
   juara3:    ['#e9c46a', '#2fb886', 'tarboush'],
 };
+export const warnaTim = (kode) => (TIM[kode] || ['#6b7a72'])[0];
 const rupa = (kode, putri) => {
   const [c, veil, hat, beard] = TIM[kode] || ['#6b7a72', '#a9b5ad', 'kufi'];
   return putri ? { c, woman: true, veil } : { c, hat, face: beard ? 'short' : 'none', beard };
@@ -135,7 +136,7 @@ export const Umbul = ({ lendut = 4 }) => (
 );
 
 // Balok kayu, sewarna meja Majelis para ulama.
-const Kayu = ({ tinggi, children, className = '' }) => (
+export const Kayu = ({ tinggi, children, className = '' }) => (
   <div className={className}>
     <div style={{ height: 10, background: '#a8743f', boxShadow: 'inset 0 2px 0 #c9925a' }}/>
     <div className="mx-1 grid place-items-center" style={{ height: tinggi, background: '#6b4423', boxShadow: 'inset 0 -4px 0 #4a2e17, inset 0 2px 0 #7d5230' }}>{children}</div>

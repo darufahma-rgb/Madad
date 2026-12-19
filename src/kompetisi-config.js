@@ -202,6 +202,23 @@ export const susunKlasemen = (teams, ev = KOMPETISI) => {
     : selisih ? `${a.nama} unggul ${selisih} poin dari ${b.nama}. Kejar!` : `${a.nama} dan ${b.nama} sama kuat, ${a.nilai} poin!`;
   return { baris, satuan: adaPoin ? 'poin' : 'peserta', kalimat };
 };
+/* Isi papan skor di halaman lomba (murni, dites). Tiap baris tahu berapa lagi untuk menyalip yang di atasnya: selisih + 1, karena
+   poin yang sama dimenangkan yang lebih dulu. persen = jarak tempuh dibanding pemimpin. Baris masuk harus sudah terurut. */
+export const kejaran = (baris) => baris.map((r, i) => {
+  const atas = baris[i - 1], puncak = baris[0]?.nilai || 0;
+  return { ...r, pos: i + 1, persen: puncak ? Math.round(r.nilai / puncak * 100) : 0, kejar: atas ? { nama: atas.nama, kurang: atas.nilai - r.nilai + 1 } : null };
+});
+// Sebelum ada poin, tim diurutkan menurut jumlah peserta. kosong = kekeluargaan yang belum punya satu pun peserta.
+export const susunPapan = (teams, list = KEKELUARGAAN) => {
+  const ikut = (teams || []).filter(t => t.agen > 0);
+  const adaPoin = ikut.some(t => t.poin > 0);
+  const urut = adaPoin ? ikut : [...ikut].sort((a, b) => b.agen - a.agen || a.nama.localeCompare(b.nama));
+  return {
+    adaPoin, satuan: adaPoin ? 'poin' : 'peserta',
+    baris: kejaran(urut.map(t => ({ ...t, nilai: adaPoin ? t.poin : t.agen }))),
+    kosong: list.filter(k => !ikut.some(t => t.kode === k.kode)),
+  };
+};
 // Babak bonus yang sedang berjalan (0 = pertama; sebelum lomba juga 0).
 export const babakAt = (now, ev = KOMPETISI) => Math.max(0, ev.bonus.babak.filter(b => now >= Date.parse(b.mulai)).length - 1);
 
