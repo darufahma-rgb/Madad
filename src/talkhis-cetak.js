@@ -120,6 +120,10 @@ const SAMPUL = {
     kitab: 'عِلْمَيِ الْبَيَانِ وَالْبَدِيعِ', ket: ['إعداد كليات اللغة العربية: إيتاي البارود وجرجا وبنات القاهرة', 'مراجعة أ.د/ محمد عبد المنعم متولي وأ.د/ أحمد سعد ناجي'], warna: true },
   'qawaid-fiqhiyah-syariah-4': { maddah: 'الْقَوَاعِدُ الْفِقْهِيَّةُ', ukuran: 64, kuliah: 'الشريعة · بنات', kop: 'القواعد الفقهية (بنات)',
     kitab: 'مُحَاضَرَاتٍ فِي قَوَاعِدِ الْفِقْهِ الْكُلِّيَّةِ', ket: ['أ.د. نجاة السيد داود', 'قسم الفقه العام'], warna: true },
+  'ilmu-lughah-1': { maddah: 'عِلْمُ اللُّغَةِ', ukuran: 76, kuliah: 'كلية اللغة العربية', kop: 'علم اللغة',
+    kitab: 'عِلْمِ اللُّغَةِ: أُصُولِهِ وَقَضَايَاهُ', ket: ['أ.د/ عبد المنعم عبد الله حسن', 'قسم أصول اللغة · كلية اللغة العربية بالمنصورة'], warna: true },
+  'arudh-qafiyah-1': { maddah: 'الْعَرُوضُ وَالْقَافِيَةُ', ukuran: 66, kuliah: 'كلية اللغة العربية', kop: 'العروض والقافية',
+    kitab: 'تَقْرِيبِ الْعَرُوضِ وَالْقَافِيَةِ', ket: ['أ.د/ أحمد عيد عبد الفتاح حسن', 'مراجعة أ.د/ فتحي أحمد عبد العال'], warna: true },
   'nahwu-sharaf-syariah': { maddah: 'النَّحْوُ وَالتَّصْرِيفُ', ukuran: 64, kuliah: 'قسم الشريعة الإسلامية', kop: 'النحو والتصريف',
     kitab: 'الْجَامِعِ فِي النَّحْوِ وَالتَّصْرِيفِ', ket: ['أ.د. سعد منصور عرفة', 'و أ.د. محمد عبد الله سعادة'] },
   // Ma'had (I'dadi/Tsanawi): kelasnya ditulis di sini, menggantikan "الفرقة" milik kuliah.
@@ -141,6 +145,7 @@ const HALAMAN_PDF = {
   'mantiq-tsanawi-1': [37, 14], 'tauhid-tsanawi-1': [52, 21], 'nahwu-tsanawi-1': [103, 28],
   'qaah-bahts': [41, 19], 'fan-maqal': [31, 12], 'adab-syariah-4': [47, 19],
   'nahwu-sharaf-syariah': [67, 27], 'balaghah-syariah-4': [41, 18], 'qawaid-fiqhiyah-syariah-4': [60, 22],
+  'ilmu-lughah-1': [45, 14], 'arudh-qafiyah-1': [61, 14],
 };
 export const halamanPdf = (slug) => (Object.hasOwn(HALAMAN_PDF, slug) ? HALAMAN_PDF[slug] : null);
 const TINGKAT = ['', 'الْفِرْقَةُ الْأُولَى', 'الْفِرْقَةُ الثَّانِيَةُ', 'الْفِرْقَةُ الثَّالِثَةُ', 'الْفِرْقَةُ الرَّابِعَةُ', 'الْفِرْقَةُ الْخَامِسَةُ', 'الْفِرْقَةُ السَّادِسَةُ'];

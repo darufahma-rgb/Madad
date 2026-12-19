@@ -98,6 +98,18 @@ test('sampul Balaghah dan Qawaid Fiqhiyah Syariah tingkat 4 banat: terisi dan be
   }
 });
 
+test('sampul Ilmu Lughah dan Arudh Lughah tingkat 1: terisi dan berwarna', () => {
+  for (const [slug, maddah, kop, halaman] of [['ilmu-lughah-1', 'عِلْمُ اللُّغَةِ', 'علم اللغة', [45, 14]], ['arudh-qafiyah-1', 'الْعَرُوضُ وَالْقَافِيَةُ', 'العروض والقافية', [61, 14]]]) {
+    const d = dataSampul({ slug, tingkat: 1, fakultas: 'lughah', tahun: '2025/2026' });
+    assert.equal(d.maddah, maddah);
+    assert.equal(d.tingkat, 'الْفِرْقَةُ الْأُولَى');
+    assert.equal(d.kuliah, 'كلية اللغة العربية');
+    assert.equal(d.kop, kop);
+    assert.deepEqual(halamanPdf(slug), halaman);
+    assert.ok(modelKitab({ slug, tingkat: 1 }, MD, { asal }).css.includes('#0f4c3a'), 'talkhis ini dicetak berwarna');
+  }
+});
+
 test('sampul Nahwu Sharaf Syariah tingkat 1: nama maddah, kuliah, dan jumlah halaman terisi', () => {
   const d = dataSampul({ slug: 'nahwu-sharaf-syariah', tingkat: 1, fakultas: 'syariah', tahun: '2025/2026' });
   assert.equal(d.maddah, 'النَّحْوُ وَالتَّصْرِيفُ');
