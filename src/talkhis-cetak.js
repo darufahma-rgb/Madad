@@ -149,7 +149,8 @@ const HALAMAN_PDF = {
 };
 export const halamanPdf = (slug) => (Object.hasOwn(HALAMAN_PDF, slug) ? HALAMAN_PDF[slug] : null);
 const TINGKAT = ['', 'الْفِرْقَةُ الْأُولَى', 'الْفِرْقَةُ الثَّانِيَةُ', 'الْفِرْقَةُ الثَّالِثَةُ', 'الْفِرْقَةُ الرَّابِعَةُ', 'الْفِرْقَةُ الْخَامِسَةُ', 'الْفِرْقَةُ السَّادِسَةُ'];
-const KULIAH = { ushuluddin: 'كلية أصول الدين', syariah: 'كلية الشريعة', lughah: 'كلية اللغة العربية', dirasat: 'كلية الدراسات الإسلامية', dakwah: 'كلية الدعوة الإسلامية' };
+const KULIAH = { ushuluddin: 'كلية أصول الدين', syariah: 'كلية الشريعة', lughah: 'كلية اللغة العربية', dirasat: 'كلية الدراسات الإسلامية', dakwah: 'كلية الدعوة الإسلامية', mahad: 'المعاهد الأزهرية' };
+const KELAS_MAHAD = ['', 'الْأَوَّلُ الْإِعْدَادِيُّ', 'الثَّانِي الْإِعْدَادِيُّ', 'الثَّالِثُ الْإِعْدَادِيُّ', 'الْأَوَّلُ الثَّانَوِيُّ', 'الثَّانِي الثَّانَوِيُّ', 'الثَّالِثُ الثَّانَوِيُّ'];
 const tanpaHarakat = (s) => s.replace(/[ً-ْ]/g, '');
 const arab = (s) => String(s).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 
@@ -168,7 +169,7 @@ export const dataSampul = (item = {}) => {
   const nama = item.kitab || item.maddah || '';
   return {
     ...(s || { maddah: nama, kop: nama, kuliah: KULIAH[item.fakultas] || '', ukuran: ukuranNama(nama) }),
-    tingkat: s?.tingkat || TINGKAT[item.tingkat] || '', tahun: item.tahun ? `${arab(item.tahun).replace('/', '–')}م` : '',
+    tingkat: s?.tingkat || (item.fakultas === 'mahad' ? KELAS_MAHAD : TINGKAT)[item.tingkat] || '', tahun: item.tahun ? `${arab(item.tahun).replace('/', '–')}م` : '',
   };
 };
 

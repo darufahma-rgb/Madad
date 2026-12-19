@@ -3,15 +3,14 @@ import { talkhisHtml, talkhisDocHtml, bacaKiri } from '../talkhis-doc.js';
 import { baganHtml, baganDocHtml } from '../bagan-doc.js';
 import { modelKitab, halamanPdf, babTalkhis } from '../talkhis-cetak.js';
 import { titipBab } from '../titip-bab.js';
+import { FAKULTAS_LABEL, labelJurusan, labelTingkat } from '../talkhis-jenjang.js';
 import { t } from '../i18n.js';
 /* Talqeeh — Bank Talkhis (#/bank-talkhis, #/bank-talkhis/<kode>).
    Talkhis muqarrar yang diterbitkan admin. Semua orang membaca daftar isi + pembahasan pertama. Isi lengkap & PDF:
    akun yang membeli talkhis itu lewat Mayar (Rp20rb; member Paket Imtihan/berbayar Rp5rb), atau semua akun yang masuk
    kalau talkhisnya gratis. Server: api/login.js action talkhis-bank & checkout (plan 'talkhis_bank'). */
 
-const FAKULTAS_LABEL = { ushuluddin: 'Ushuluddin', syariah: 'Syariah', lughah: "Lughah 'Arabiyah", dirasat: 'Dirasat Islamiyah', dakwah: 'Dakwah', umum: t('Umum') };
 const FASHL_LABEL = { awwal: 'Fashl Awwal', tsani: 'Fashl Tsani' };
-const tingkatLabel = (n) => (n ? t('Tingkat {n}', { n }) : '');
 const rupiah = (n) => `Rp${Math.round(Number(n) || 0).toLocaleString('id-ID')}`;
 const rbLabel = (n) => (n % 1000 === 0 ? `Rp${n / 1000}rb` : rupiah(n));
 const BUY_ERRORS = {
@@ -27,8 +26,8 @@ const BUY_ERRORS = {
 // Jurusan & tingkat sebagai label yang menonjol; fashl & tahun lebih redup.
 const MetaChips = ({ x }) => (
   <div className="flex flex-wrap gap-1.5" data-bank-talkhis-meta>
-    <span className="text-[11px] font-semibold rounded-full px-2.5 py-1 bg-emerald-400/10 text-emerald-300 border border-emerald-400/25">{t('Jurusan {nama}', { nama: FAKULTAS_LABEL[x.fakultas] || t('Umum') })}</span>
-    {x.tingkat ? <span className="text-[11px] font-semibold rounded-full px-2.5 py-1 bg-gold-500/10 text-gold-300 border border-gold-500/30">{tingkatLabel(x.tingkat)}</span> : null}
+    <span className="text-[11px] font-semibold rounded-full px-2.5 py-1 bg-emerald-400/10 text-emerald-300 border border-emerald-400/25">{labelJurusan(x)}</span>
+    {x.tingkat ? <span className="text-[11px] font-semibold rounded-full px-2.5 py-1 bg-gold-500/10 text-gold-300 border border-gold-500/30">{labelTingkat(x)}</span> : null}
     {[FASHL_LABEL[x.fashl], x.tahun].filter(Boolean).map(v => <span key={v} className="text-[11px] rounded-full px-2.5 py-1 bg-white/5 text-ink-soft border border-white/10">{v}</span>)}
   </div>
 );

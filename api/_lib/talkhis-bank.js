@@ -7,7 +7,7 @@
    opsional (bagan_md, src/bagan-doc.js) yang terbuka bersama isi lengkapnya. */
 import { sbConfig, sbHeaders } from './member.js';
 
-export const FAKULTAS = ['ushuluddin', 'syariah', 'lughah', 'dirasat', 'dakwah', 'umum'];
+export const FAKULTAS = ['ushuluddin', 'syariah', 'lughah', 'dirasat', 'dakwah', 'mahad', 'umum'];
 const PREVIEW_MAX = 6000;
 const PREVIEW_MIN = 2500;
 const BODY_MAX = 600000;

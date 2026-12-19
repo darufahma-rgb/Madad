@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { talkhisHtml, bacaKiri } from '../talkhis-doc.js';
 import { baganHtml, isBagan } from '../bagan-doc.js';
+import { kelasMahad } from '../talkhis-jenjang.js';
 /* Talqeeh — Admin: Bank Talkhis. Tempel/unggah markdown talkhis (hasil tab Talkhis AI Partner atau file .md),
    isi keterangan maddahnya, lalu terbitkan ke #/bank-talkhis. Server: api/admin-members.js action talkhis-bank. */
 
@@ -20,7 +21,7 @@ const call = async (extra) => {
 // Harga bawaan per talkhis. Samakan dengan DEFAULT_PRICE di api/_lib/talkhis-bank.js.
 const DEFAULT_PRICE = 20000;
 const EMPTY = { title: '', maddah: '', fakultas: 'syariah', tingkat: '', fashl: '', tahun: '', kitab: '', halaman: '', slug: '', body_md: '', bagan_md: '', status: 'draft', price: DEFAULT_PRICE };
-const FAKULTAS = [['ushuluddin', 'Ushuluddin'], ['syariah', 'Syariah'], ['lughah', "Lughah 'Arabiyah"], ['dirasat', 'Dirasat Islamiyah'], ['dakwah', 'Dakwah'], ['umum', 'Umum']];
+const FAKULTAS = [['ushuluddin', 'Ushuluddin'], ['syariah', 'Syariah'], ['lughah', "Lughah 'Arabiyah"], ['dirasat', 'Dirasat Islamiyah'], ['dakwah', 'Dakwah'], ['mahad', "Ma'had (Bu'uts)"], ['umum', 'Umum']];
 const inputCls = 'w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-ink focus:outline-none focus:border-emerald-400/50';
 const Field = ({ label, hint, children }) => (
   <label className="block">
@@ -73,7 +74,7 @@ const Editor = ({ id, onDone }) => {
           <select className={inputCls} value={row.fakultas} onChange={e => set('fakultas')(e.target.value)}>{FAKULTAS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Tingkat"><select className={inputCls} value={row.tingkat} onChange={e => set('tingkat')(e.target.value)}><option value="">—</option>{[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{n}</option>)}</select></Field>
+          <Field label="Tingkat"><select className={inputCls} value={row.tingkat} onChange={e => set('tingkat')(e.target.value)}><option value="">—</option>{[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{row.fakultas === 'mahad' ? kelasMahad(n) : n}</option>)}</select></Field>
           <Field label="Fashl"><select className={inputCls} value={row.fashl} onChange={e => set('fashl')(e.target.value)}><option value="">—</option><option value="awwal">Awwal</option><option value="tsani">Tsani</option></select></Field>
         </div>
         <Field label="Kitab / diktat"><input className={inputCls} value={row.kitab} onChange={e => set('kitab')(e.target.value)} placeholder="Ahkam al-Qur'an, al-Jashshash"/></Field>

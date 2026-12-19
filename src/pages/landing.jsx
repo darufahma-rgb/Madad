@@ -4,6 +4,7 @@ import { MAWARIS_DEMO } from '../mawaris-demo.js';
 import { HeirSprite, HeirSpriteStyles } from '../components/heir-sprites.jsx';
 import { PlanDemo, LibraryDemo, PartnerDemo, ArudhVisual, MantiqVisual } from './landing-demos.jsx';
 import { t } from '../i18n.js';
+import { labelJurusan, labelTingkat } from '../talkhis-jenjang.js';
 /* Talqih — Landing page v6: hero premium 2-kolom, geometric bg */
 
 
@@ -1769,14 +1770,13 @@ const BankSoalPreview = ({ onOpenLogin }) => {
 
 /* ── Bank Talkhis ─────────────────────────────────────────────── */
 // Kartu talkhis diambil dari daftar terbit (cache 60 detik di server), jadi talkhis baru muncul sendiri.
-const TK_FAKULTAS = { ushuluddin: 'Ushuluddin', syariah: 'Syariah', lughah: "Lughah 'Arabiyah", dirasat: 'Dirasat Islamiyah', dakwah: 'Dakwah', umum: t('Umum') };
 const tkRb = (n) => (n % 1000 === 0 ? `Rp${n / 1000}rb` : `Rp${Math.round(n).toLocaleString('id-ID')}`);
 const TkChips = ({ x }) => (
   <div className="flex flex-wrap gap-1.5">
     <span className="text-[11px] font-semibold rounded-full px-2.5 py-1 bg-emerald-400/10 text-emerald-300 border border-emerald-400/25">
-      {t('Jurusan {name}', { name: TK_FAKULTAS[x.fakultas] || TK_FAKULTAS.umum })}
+      {labelJurusan(x)}
     </span>
-    {x.tingkat ? <span className="text-[11px] font-semibold rounded-full px-2.5 py-1 bg-gold-500/10 text-gold-300 border border-gold-500/30">{t('Tingkat {n}', { n: x.tingkat })}</span> : null}
+    {x.tingkat ? <span className="text-[11px] font-semibold rounded-full px-2.5 py-1 bg-gold-500/10 text-gold-300 border border-gold-500/30">{labelTingkat(x)}</span> : null}
   </div>
 );
 const BankTalkhisPreview = () => {
