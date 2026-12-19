@@ -2,6 +2,21 @@
 import { addDict } from '../i18n.js';
 
 addDict('ms', {
+  // aturan-pembelian
+  "Aturan Pembelian": "Peraturan Pembelian",
+  "Sebelum membeli, baca ini dulu.": "Sebelum membeli, baca ini dahulu.",
+  "Semua pembelian bersifat final": "Semua pembelian adalah muktamad",
+  "Uang yang sudah dibayarkan tidak dapat dikembalikan, termasuk kalau kamu berubah pikiran, salah pilih paket, atau belum sempat memakainya.": "Wang yang sudah dibayar tidak dapat dikembalikan, termasuk jika anda berubah fikiran, tersalah pilih pakej, atau belum sempat menggunakannya.",
+  "Akun gratis tersedia supaya kamu bisa mencoba dulu. Pastikan Talqeeh cocok untukmu sebelum membeli.": "Akaun percuma tersedia supaya anda boleh mencuba dahulu. Pastikan Talqeeh sesuai untuk anda sebelum membeli.",
+  "Pengecualian": "Pengecualian",
+  "Uang dikembalikan penuh kalau:": "Wang dikembalikan sepenuhnya jika:",
+  "Kamu terbayar dua kali untuk pembelian yang sama.": "Anda terbayar dua kali untuk pembelian yang sama.",
+  "Pembayaranmu berhasil, tapi aksesnya tidak bisa kami aktifkan dalam 3 hari kerja setelah kamu melapor.": "Pembayaran anda berjaya, tetapi kami tidak dapat mengaktifkan akses dalam 3 hari bekerja selepas anda melapor.",
+  "Tetap berlaku untuk Paket Imtihan. Penggantinya berupa token, bukan uang. Syaratnya ada di halaman Paket & Harga.": "Tetap terpakai untuk Paket Imtihan. Gantiannya berupa token, bukan wang. Syaratnya ada di halaman Pakej & Harga.",
+  "Ada kendala?": "Ada masalah?",
+  "Hubungi admin lewat WhatsApp dengan kode akunmu. Kami bantu sampai bisa dipakai:": "Hubungi admin melalui WhatsApp dengan kod akaun anda. Kami bantu sehingga boleh digunakan:",
+  "Pembelian bersifat final. Coba gratis dulu sebelum membeli.": "Pembelian adalah muktamad. Cuba percuma dahulu sebelum membeli.",
+  "Baca aturannya": "Baca peraturannya",
   // 01-framework
   "Ilmu Belajar yang Belajar": "Ilmu Cara Belajar",
   "Framework Belajar": "Framework Belajar",
@@ -786,6 +801,21 @@ addDict('ms', {
 });
 
 addDict('en', {
+  // aturan-pembelian
+  "Aturan Pembelian": "Purchase Policy",
+  "Sebelum membeli, baca ini dulu.": "Please read this before you buy.",
+  "Semua pembelian bersifat final": "All purchases are final",
+  "Uang yang sudah dibayarkan tidak dapat dikembalikan, termasuk kalau kamu berubah pikiran, salah pilih paket, atau belum sempat memakainya.": "Payments can't be refunded, including if you change your mind, pick the wrong plan, or haven't used it yet.",
+  "Akun gratis tersedia supaya kamu bisa mencoba dulu. Pastikan Talqeeh cocok untukmu sebelum membeli.": "A free account is available so you can try first. Make sure Talqeeh suits you before you buy.",
+  "Pengecualian": "Exceptions",
+  "Uang dikembalikan penuh kalau:": "You get a full refund if:",
+  "Kamu terbayar dua kali untuk pembelian yang sama.": "You were charged twice for the same purchase.",
+  "Pembayaranmu berhasil, tapi aksesnya tidak bisa kami aktifkan dalam 3 hari kerja setelah kamu melapor.": "Your payment went through, but we couldn't activate your access within 3 working days of your report.",
+  "Tetap berlaku untuk Paket Imtihan. Penggantinya berupa token, bukan uang. Syaratnya ada di halaman Paket & Harga.": "Still applies to Paket Imtihan. It is paid in tokens, not money. The terms are on the Plans & Pricing page.",
+  "Ada kendala?": "Having trouble?",
+  "Hubungi admin lewat WhatsApp dengan kode akunmu. Kami bantu sampai bisa dipakai:": "Message the admin on WhatsApp with your account code. We'll help until it works:",
+  "Pembelian bersifat final. Coba gratis dulu sebelum membeli.": "Purchases are final. Try it for free before you buy.",
+  "Baca aturannya": "Read the policy",
   // 01-framework
   "Ilmu Belajar yang Belajar": "The Science of Learning",
   "Framework Belajar": "Learning Frameworks",

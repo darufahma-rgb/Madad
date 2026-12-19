@@ -1096,6 +1096,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
             </span>
           ))}
         </div>
+        <PurchaseNote className="text-center mt-4"/>
         {!step && !waiting && <OverseasPayLink adminWa={adminWa} email={email} className="mt-6"/>}
       </Section>
 
@@ -1152,6 +1153,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
                   {flashBusy ? t('Mengaktifkan harga promo…') : checkout.status === 'creating' ? t('Menyiapkan pembayaran…') : t('Bayar {price}', { price: formatRupiah(payTotal) })}
                 </button>
                 <p className="text-center text-[11px] text-ink-soft mt-2">QRIS · virtual account · e-wallet. {isFree ? t('Akun gratismu naik ke Library, progresmu tetap aman.') : isTrial ? t('Akses trial-mu jadi permanen, progresmu tetap aman.') : t('Akses aktif otomatis setelah pembayaran masuk.')}</p>
+                <PurchaseNote className="text-center mt-1"/>
               </>
             ) : (
               <div className="card-glass p-4 text-sm text-ink-muted text-center">

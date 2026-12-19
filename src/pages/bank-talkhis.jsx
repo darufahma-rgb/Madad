@@ -394,6 +394,7 @@ const BankTalkhisRead = ({ slug }) => {
               <button onClick={buy} disabled={buying} className={`btn btn-gold text-sm px-5 py-3 mt-4 justify-center ${buying ? 'opacity-60 cursor-wait' : ''}`} data-bank-talkhis-buy>
                 {buying ? t('Menyiapkan tagihan…') : `${t('Beli talkhis ini')} · ${rupiah(data.price)}`}
               </button>
+              <PurchaseNote className="mt-2"/>
               {buyErr && <p className="text-xs text-rose-300 mt-2" role="alert">{buyErr}</p>}
               {kuponOpen ? (
                 <form onSubmit={redeem} className="mt-3 flex gap-2 max-w-xs mx-auto" data-bank-talkhis-kupon>

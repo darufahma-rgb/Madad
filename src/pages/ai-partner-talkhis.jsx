@@ -679,6 +679,7 @@ const TalkhisQuotaCard = ({ quota }) => {
             ))}
           </div>
           <p className="text-[11px] text-ink-soft mt-2">{t('Sekali bayar lewat QRIS, VA, atau e-wallet. Jatah tambahan berlaku selama Paket Imtihan-mu aktif, tetap maksimal 1 muqarrar dipetakan per hari.')}</p>
+          <PurchaseNote className="mt-1"/>
         </>
       )}
       {err && <p className="text-xs text-rose-300 mt-2">{err}</p>}

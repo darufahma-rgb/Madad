@@ -70,6 +70,7 @@ import './pages/paths.jsx';
 import './pages/ethics.jsx';
 import './pages/event-imtihan.jsx';
 import './pages/privacy.jsx';
+import './pages/aturan-pembelian.jsx';
 import './pages/developer.jsx';
 import './pages/seminar-ai.jsx';
 import './pages/seminar-viz.jsx';

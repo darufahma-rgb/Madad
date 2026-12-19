@@ -249,7 +249,7 @@ const App = () => {
   }, [session, authStatus, profile, isFree, canUpgrade]);
 
   const isAdmin = path === "/admin" || path.startsWith("/admin/");
-  const isPublic = path === "/promo" || path === "/" || path.startsWith("/gabung") || path === "/rombongan" || path === "/mitra" || path.startsWith("/mitra?") || path.startsWith("/sample/") || path === "/ethics" || path === "/event" || path.startsWith("/event/") || path.startsWith("/event?") || path === "/privacy" || path === "/developer" || path.split("?")[0] === "/presentasi" || path === "/seminar" || path.startsWith("/seminar/") || path.startsWith("/seminar?") || path === "/maddah-publik" || path.startsWith("/framework") || path === "/tutorial" || path === "/submit-soal" || path === "/bank-soal" || path === "/bank-talkhis" || path.startsWith("/bank-talkhis/") || path === "/checklist-soal" || path === "/battle" || path.startsWith("/battle") || path === "/game" || path === "/mawaris" || path.split("?")[0] === "/arudh" || path.split("?")[0] === "/mantiq" || path === "/materi-imtihan" || path === "/event-imtihan" || path.startsWith("/event-imtihan/") || path === "/panitia" || path === "/program-30-hari" || path === "/sertifikat" || path === "/challenge" || path === "/kompetisi";
+  const isPublic = path === "/promo" || path === "/" || path.startsWith("/gabung") || path === "/rombongan" || path === "/mitra" || path.startsWith("/mitra?") || path.startsWith("/sample/") || path === "/ethics" || path === "/event" || path.startsWith("/event/") || path.startsWith("/event?") || path === "/privacy" || path === "/aturan-pembelian" || path === "/developer" || path.split("?")[0] === "/presentasi" || path === "/seminar" || path.startsWith("/seminar/") || path.startsWith("/seminar?") || path === "/maddah-publik" || path.startsWith("/framework") || path === "/tutorial" || path === "/submit-soal" || path === "/bank-soal" || path === "/bank-talkhis" || path.startsWith("/bank-talkhis/") || path === "/checklist-soal" || path === "/battle" || path.startsWith("/battle") || path === "/game" || path === "/mawaris" || path.split("?")[0] === "/arudh" || path.split("?")[0] === "/mantiq" || path === "/materi-imtihan" || path === "/event-imtihan" || path.startsWith("/event-imtihan/") || path === "/panitia" || path === "/program-30-hari" || path === "/sertifikat" || path === "/challenge" || path === "/kompetisi";
 
   // Admin gets its own layout (no public nav/footer)
   if (isAdmin) {
@@ -273,6 +273,7 @@ const App = () => {
   else if (path === "/ethics")            { page = <EthicsPage/>; routeLabel = "Etika"; }
   else if (path === "/event" || path.startsWith("/event/") || path.startsWith("/event?")) { page = <EventImtihanPage/>; routeLabel = "Workshop Menuju Imtihan"; }
   else if (path === "/privacy")           { page = <PrivacyPage/>; routeLabel = "Kebijakan Privasi"; }
+  else if (path === "/aturan-pembelian")  { page = <PurchaseRulesPage/>; routeLabel = "Aturan Pembelian"; }
   else if (path === "/seminar/pemateri") { page = <SeminarGate view="pemateri"/>; routeLabel = "Panduan Pemateri"; }
   else if (path.split("?")[0] === "/seminar/slides") { page = <SeminarGate view="slides"/>; routeLabel = "Slide Seminar"; }
   else if (path === "/seminar" || path.startsWith("/seminar/") || path.startsWith("/seminar?")) { page = <SeminarGate view="baca"/>; routeLabel = "Materi Seminar"; }

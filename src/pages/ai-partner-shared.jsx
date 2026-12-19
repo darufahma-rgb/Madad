@@ -349,6 +349,7 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
                 </button>
               ))}
             </div>
+            <PurchaseNote className="-mt-2 mb-5"/>
           </>
         ) : <div className="text-sm text-ink-muted mb-5">{t('Pembayaran online belum dibuka. Hubungi admin untuk membeli token.')}</div>}
         {/* Alternatif gratis (challenge) di bawah pilihan beli, supaya tidak menyaingi tombol isi token. */}

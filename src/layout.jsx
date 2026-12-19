@@ -508,6 +508,7 @@ const Footer = () => {
             ["/mitra", t("Jadi Mitra")],
             ["/ethics", t("Etika Pakai AI")],
             ["/privacy", t("Kebijakan Privasi")],
+            ["/aturan-pembelian", t("Aturan Pembelian")],
             ["/developer", t("Tentang Developer")],
           ].map(([to, label]) => (
             <a key={to} href={"#" + to} onClick={(e)=>{e.preventDefault(); navigate(to);}} className="text-ink-muted hover:text-ink">{label}</a>
@@ -1898,6 +1899,14 @@ const useCheckout = ({ plans, enabled = true, onPaid } = {}) => {
   return { ...state, start, reopen, retry, cancel, payOpen, closePay: () => setPayOpen(false) };
 };
 
+// Ringkasan aturan pembelian di dekat setiap tombol bayar. Dibuka di tab baru supaya pembayaran yang sedang disiapkan tidak hilang.
+const PurchaseNote = ({ className = "" }) => (
+  <p className={`text-[12px] text-ink-muted leading-relaxed ${className}`} data-purchase-note>
+    {t("Pembelian bersifat final. Coba gratis dulu sebelum membeli.")}{" "}
+    <a href="#/aturan-pembelian" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">{t("Baca aturannya")}</a>
+  </p>
+);
+
 // Mayar belum menerima kartu luar negeri: pembeli tanpa rekening Indonesia (bukan Masisir pada umumnya) dibantu admin lewat WhatsApp, paketnya diaktifkan manual.
 // Pesannya tetap berbahasa Indonesia karena admin yang membaca. item/amount kosong = paket belum dipilih.
 const OverseasPayLink = ({ adminWa, item, amount, email, className = "" }) => {
@@ -2103,6 +2112,7 @@ const CheckoutRedirect = ({ checkout, email, preparing = false }) => {
         <button onClick={go} disabled={leaving || preparing} className={`btn btn-gold w-full py-3 text-sm font-semibold mt-5 ${preparing ? "opacity-60 cursor-wait" : ""}`}>
           {preparing ? t("Menyiapkan…") : leaving ? t("Membuka halaman pembayaran…") : t("Lanjut ke pembayaran")}
         </button>
+        <PurchaseNote className="mt-3"/>
         <div className="flex items-center justify-between mt-3 text-[11px] text-ink-soft">
           <span className="inline-flex items-center gap-1.5"><Icon name="shield" className="w-3.5 h-3.5"/> {t("Diproses aman oleh Mayar")}</span>
           {!leaving && !preparing && <button onClick={checkout.closePay} className="hover:text-ink">{t("Batal")}</button>}
@@ -2238,6 +2248,7 @@ const AiSubscriptionModalLegacy = ({ open, onClose, onNeedMembership }) => {
             <p className="text-center text-[11px] text-ink-soft mt-3">
               {t("Bayar lewat Mayar: QRIS, virtual account, atau e-wallet. Aktif otomatis setelah pembayaran masuk.")}
             </p>
+            <PurchaseNote className="text-center mt-1"/>
           </>
         )}
       </div>
@@ -2410,7 +2421,7 @@ Object.assign(window, {
   rombonganEvent,
   useWelcomeOffer, OfferClock, WelcomeOfferPopup, SocialProof, useOfferCoupon, useCouponCode, InstagramCouponCard, ImtihanCouponPanel, DirectImtihanPromo, PromoPage, useFlashPromo, useFlashEligible, startFlashOffer, FlashPromoCard, OFFER_COUPON_PRICE, readAppliedCoupon, offerEndLabel, checkoutOutpriced,
   useTokens, formatTokens, packText, packMonthly, tokenExamples, TOKEN_RULES, imtihanAi,
-  useCheckout, CheckoutWaiting, OverseasPayLink, CheckoutWatcher, CheckoutPayModal, readPendingCheckout, savePendingCheckout, formatRupiah, isTalkhisAddonPlan,
+  useCheckout, CheckoutWaiting, OverseasPayLink, PurchaseNote, CheckoutWatcher, CheckoutPayModal, readPendingCheckout, savePendingCheckout, formatRupiah, isTalkhisAddonPlan,
   LIBRARY_PRICE, LIBRARY_PRICE_IDR, AI_RENEW_PRICE_IDR, LIBRARY_PRICE_ORIGINAL, LIBRARY_FEATURES, AI_PARTNER_FEATURES, CATALOG,
   scrollToLandingSection, scrollToPaket,
   MobileTabBar, SupportButton,
