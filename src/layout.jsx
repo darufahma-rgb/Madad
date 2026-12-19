@@ -798,7 +798,7 @@ const CampaignCountdown = ({ endsAt, compact = false }) => {
   const left = Math.max(0, Date.parse(endsAt) - now);
   const d = Math.floor(left / 86400e3), h = Math.floor((left % 86400e3) / 3600e3), m = Math.floor((left % 3600e3) / 60e3), s = Math.floor((left % 60e3) / 1000);
   const two = (n) => String(n).padStart(2, "0");
-  if (compact) return <b className="font-mono tabular-nums whitespace-nowrap">{d > 0 ? t("{d} hari", { d }) + " " : ""}{two(h)}:{two(m)}:{two(s)}</b>;
+  if (compact) return <b className="tabular-nums whitespace-nowrap">{d > 0 ? t("{d} hari", { d }) + " " : ""}{two(h)}:{two(m)}:{two(s)}</b>;
   return (
     <div className="mt-4" data-flash-countdown>
       <div className="text-[11px] font-semibold text-rose-200 mb-1.5">{t("Promo berakhir dalam")}</div>
@@ -1453,8 +1453,28 @@ const RunningOfferPopup = ({ offer, profile, path }) => {
   );
 };
 
-/* Banner event untuk pengunjung, akun gratis, dan member trial (member Library berbayar tidak bisa membeli Paket Imtihan).
-   Selama penawaran pribadi berjalan, banner ini berganti menjadi hitung mundur pribadi. */
+/* Bar promo di bawah header: satu desain untuk semua promo. Emas polos dengan tulisan hijau tua di tema gelap maupun terang.
+   HP: harga di baris pertama, rincian (children) di baris kedua. Laptop: satu baris di tengah. */
+const BarPromo = ({ label, judul = "Paket Imtihan", harga, coret, cta, onTake, onClose, children, ...rest }) => (
+  <div className="relative z-[5] bg-[#e9c46a] py-2 text-[#0a2419]" {...rest}>
+    <div className="container-x flex items-center sm:justify-center gap-3 sm:gap-5">
+      <div className="min-w-0 flex-1 sm:flex-none flex flex-col sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-4 leading-snug">
+        {label && <b className="hidden lg:inline text-sm">{label}</b>}
+        <span className="flex flex-wrap items-baseline gap-x-1.5 text-[15px] sm:text-base font-bold">
+          {judul}
+          {harga && <b className="font-extrabold whitespace-nowrap">{harga}</b>}
+        </span>
+        <span className="flex flex-wrap gap-x-2.5 text-[13px] sm:text-sm sm:gap-x-4">{coret && <s className="whitespace-nowrap">{coret}</s>}{children}</span>
+      </div>
+      <button type="button" onClick={onTake}
+        className="shrink-0 rounded-lg bg-[#0c2a1f] px-4 py-3 text-sm font-bold leading-none whitespace-nowrap text-[#ffffff] transition-colors hover:bg-[#14503a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0c2a1f]">{cta}</button>
+      {onClose && <button type="button" onClick={onClose} aria-label={t("Tutup banner event")} className="-mx-2 grid h-9 w-9 shrink-0 place-items-center rounded-lg hover:bg-[#0c2a1f]/10"><Icon name="x" className="w-4 h-4"/></button>}
+    </div>
+  </div>
+);
+
+/* Bar promo untuk pengunjung, akun gratis, dan member trial (member Library berbayar tidak bisa membeli Paket Imtihan).
+   Selama penawaran pribadi berjalan, isinya berganti menjadi hitung mundur pribadi. */
 const EventBanner = () => {
   const { session, canUpgrade } = useAuth();
   const flashPromo = useFlashPromo();
@@ -1465,103 +1485,55 @@ const EventBanner = () => {
   const couponOpen = useOfferCoupon();
   const pendingCoupon = useCouponCode();
   const [hidden, setHidden] = useState(() => { try { return sessionStorage.getItem("talqeeh_event_hide") === IMTIHAN_PROMO.endsAt; } catch { return false; } });
+  const ambil = (sumber, plan = "imtihan") => () => { window.logFunnel?.("view_join", sumber); navigate(`/gabung?plan=${plan}`); };
   if (offer && !/^\/(admin|seminar|gabung)/.test(path)) {
     return (
-      <div className="relative z-[5] border-b border-gold-500/30" style={{ background: "linear-gradient(90deg, rgba(201,168,106,0.22), rgba(62,207,142,0.12))" }}>
-        <div className="container-x py-2.5 flex items-center gap-2.5 md:gap-3 text-[12.5px] md:text-[13px]">
-          <span className={`hidden sm:inline px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider flex-shrink-0 ${offer.flash ? 'bg-rose-500 text-white' : 'bg-gold-400 text-black'}`}>{offer.flash ? '⚡ ' + t('Akhir Tahun') : t('Hadiah')}</span>
-          <span className="text-ink flex-1 min-w-0 leading-snug">
-            Paket Imtihan <span className="line-through text-ink-soft whitespace-nowrap">{formatRupiah(IMTIHAN_PRICE_IDR)}</span>{" "}
-            <b className="text-gold-200 whitespace-nowrap">{formatRupiah(offer.price)}</b>{offer.flash ? " " + t("+ {n} token · cuma sekali", { n: Number(offer.tokens).toLocaleString("id-ID") }) : " " + t("khusus untukmu")} · {t("hangus dalam")}{" "}
-            <b className="whitespace-nowrap"><OfferClock endsAt={offer.endsAt}/></b>
-          </span>
-          <button onClick={() => { window.logFunnel?.("view_join", "offer_banner"); navigate("/gabung?plan=imtihan"); }}
-            className="btn btn-gold text-xs px-3 py-1.5 flex-shrink-0 whitespace-nowrap">{t("Ambil")}</button>
-        </div>
-      </div>
+      <BarPromo label={offer.flash ? t("Akhir Tahun") : t("Hadiah")} harga={formatRupiah(offer.price)} coret={formatRupiah(IMTIHAN_PRICE_IDR)} cta={t("Ambil")} onTake={ambil("offer_banner")}>
+        <span className="hidden sm:inline">{offer.flash ? t("+ {n} token · cuma sekali", { n: Number(offer.tokens).toLocaleString("id-ID") }) : t("khusus untukmu")}</span>
+        <span>{t("hangus dalam")} <b className="whitespace-nowrap"><OfferClock endsAt={offer.endsAt}/></b></span>
+      </BarPromo>
     );
   }
   if (pendingCoupon && !/^\/(admin|seminar|gabung)/.test(path)) {
     return (
-      <div className="relative z-[5] border-b border-gold-500/30" style={{ background: "linear-gradient(90deg, rgba(201,168,106,0.22), rgba(62,207,142,0.12))" }}>
-        <div className="container-x py-2.5 flex items-center gap-2.5 md:gap-3 text-[12.5px] md:text-[13px]">
-          <span className="hidden sm:inline px-2 py-0.5 rounded-full bg-gold-400 text-black text-[10px] font-bold uppercase tracking-wider flex-shrink-0">{t("Kupon")}</span>
-          <span className="text-ink flex-1 min-w-0 leading-snug">
-            {t("Kode")} <b className="font-mono text-gold-200">{pendingCoupon.code}</b> {t("siap dipakai · hangus dalam")} <b className="whitespace-nowrap"><OfferClock endsAt={pendingCoupon.endsAt}/></b>
-          </span>
-          <button onClick={() => { window.logFunnel?.("view_join", "coupon_code_banner"); navigate("/gabung?plan=imtihan"); }}
-            className="btn btn-gold text-xs px-3 py-1.5 flex-shrink-0 whitespace-nowrap">{t("Pakai")}</button>
-        </div>
-      </div>
+      <BarPromo label={t("Kupon")} judul={<span>{t("Kode")} {pendingCoupon.code}</span>} cta={t("Pakai")} onTake={ambil("coupon_code_banner")}>
+        <span>{t("siap dipakai · hangus dalam")} <b className="whitespace-nowrap"><OfferClock endsAt={pendingCoupon.endsAt}/></b></span>
+      </BarPromo>
     );
   }
   if (couponOpen && !left && !/^\/(admin|seminar|gabung)/.test(path)) {
     return (
-      <div className="relative z-[5] border-b border-gold-500/30" style={{ background: "linear-gradient(90deg, rgba(201,168,106,0.18), rgba(62,207,142,0.10))" }}>
-        <div className="container-x py-2.5 flex items-center gap-2.5 md:gap-3 text-[12.5px] md:text-[13px]">
-          <span className="hidden sm:inline px-2 py-0.5 rounded-full bg-gold-400 text-black text-[10px] font-bold uppercase tracking-wider flex-shrink-0">{t("Kupon")}</span>
-          <span className="text-ink flex-1 min-w-0 leading-snug">
-            {t("Follow Instagram @talqeeh, dapat Paket Imtihan")} <span className="line-through text-ink-soft whitespace-nowrap">{formatRupiah(IMTIHAN_PRICE_IDR)}</span>{" "}
-            <b className="text-gold-200 whitespace-nowrap">{formatRupiah(OFFER_COUPON_PRICE)}</b>
-          </span>
-          <button onClick={() => { window.logFunnel?.("view_join", "coupon_banner"); navigate("/gabung?plan=imtihan"); }}
-            className="btn btn-gold text-xs px-3 py-1.5 flex-shrink-0 whitespace-nowrap">{t("Klaim")}</button>
-        </div>
-      </div>
+      <BarPromo label={t("Kupon")} harga={formatRupiah(OFFER_COUPON_PRICE)} coret={formatRupiah(IMTIHAN_PRICE_IDR)} cta={t("Klaim")} onTake={ambil("coupon_banner")}>
+        <span>{t("untuk yang follow Instagram @talqeeh")}</span>
+      </BarPromo>
     );
   }
   // Promo Akhir Tahun: pengunjung & akun gratis yang belum memakainya. Pengunjung dari tautan mitra memakai harga mitranya.
   if (flashPromo && !left && (session ? flashEligible : !window.readAffiliateRef?.()) && !/^\/(admin|seminar|gabung|promo)/.test(path)) {
     return (
-      <div className="relative z-[5] border-b border-rose-400/30" style={{ background: "linear-gradient(90deg, rgba(244,63,94,0.20), rgba(201,168,106,0.14))" }} data-flash-banner>
-        <div className="container-x py-2.5 flex items-center gap-2.5 md:gap-3 text-[12.5px] md:text-[13px]">
-          <span className="hidden sm:inline px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold uppercase tracking-wider flex-shrink-0">⚡ {t("Akhir Tahun")}</span>
-          <span className="text-ink flex-1 min-w-0 leading-snug">
-            Paket Imtihan <span className="line-through text-ink-soft whitespace-nowrap">{formatRupiah(flashPromo.normal)}</span>{" "}
-            <b className="text-gold-200 whitespace-nowrap">{formatRupiah(flashPromo.price)}</b> + {formatTokens(flashPromo.tokens)} token · {t("berakhir dalam")} <CampaignCountdown compact endsAt={flashPromo.endsAt}/>
-          </span>
-          <button onClick={() => { window.logFunnel?.("view_join", "flash_banner"); navigate("/gabung?plan=imtihan"); }}
-            className="btn btn-gold text-xs px-3 py-1.5 flex-shrink-0 whitespace-nowrap">{t("Ambil promo")}</button>
-        </div>
-      </div>
+      <BarPromo label={flashPromo.name} harga={formatRupiah(flashPromo.price)} coret={formatRupiah(flashPromo.normal)} cta={t("Ambil")} onTake={ambil("flash_banner")} data-flash-banner>
+        <span className="hidden sm:inline whitespace-nowrap">+{formatTokens(flashPromo.tokens)} token</span>
+        <span className="whitespace-nowrap">{t("tinggal")} <CampaignCountdown compact endsAt={flashPromo.endsAt}/></span>
+      </BarPromo>
     );
   }
   const rombongan = rombonganEvent(window.getAppSettings?.());
   if (!left && rombongan && !hidden && !/^\/(admin|seminar|gabung|rombongan)/.test(path)) {
     const best = rombongan.sizes[rombongan.sizes.length - 1];
     return (
-      <div className="relative z-[5] border-b border-sky-500/25" style={{ background: "linear-gradient(90deg, rgba(96,165,250,0.16), rgba(62,207,142,0.12))" }}>
-        <div className="container-x py-2.5 flex items-center gap-2.5 md:gap-3 text-[12.5px] md:text-[13px]">
-          <span className="hidden sm:inline px-2 py-0.5 rounded-full bg-sky-400 text-black text-[10px] font-bold uppercase tracking-wider flex-shrink-0">{t("Rombongan")}</span>
-          <span className="text-ink flex-1 min-w-0 leading-snug">
-            <b>{rombongan.name}</b> · {t("Paket Imtihan bareng teman, mulai")} <b className="text-emerald-300 whitespace-nowrap">{t("{price}/orang", { price: formatRupiah(best.perSeat) })}</b> · {t("sampai {date}", { date: rombongan.endLabel })}
-          </span>
-          <button onClick={() => { window.logFunnel?.("view_join", "rombongan_banner"); navigate("/gabung?plan=rombongan"); }}
-            className="btn btn-primary text-xs px-3 py-1.5 flex-shrink-0 whitespace-nowrap">{t("Lihat")}</button>
-          <button onClick={() => setHidden(true)} aria-label={t("Tutup banner event")} className="w-7 h-7 -mr-1 rounded-lg text-ink-muted hover:text-ink hover:bg-white/5 flex items-center justify-center flex-shrink-0">
-            <Icon name="x" className="w-3.5 h-3.5"/>
-          </button>
-        </div>
-      </div>
+      <BarPromo label={t("Rombongan")} judul={rombongan.name} cta={t("Lihat")} onTake={ambil("rombongan_banner", "rombongan")} onClose={() => setHidden(true)}>
+        <span>{t("Paket Imtihan bareng teman, mulai")} <b className="whitespace-nowrap">{t("{price}/orang", { price: formatRupiah(best.perSeat) })}</b></span>
+        <span>{t("sampai {date}", { date: rombongan.endLabel })}</span>
+      </BarPromo>
     );
   }
   if (!left || hidden || (session && !canUpgrade) || /^\/(admin|seminar|gabung)/.test(path)) return null;
   const close = () => { setHidden(true); try { sessionStorage.setItem("talqeeh_event_hide", IMTIHAN_PROMO.endsAt); } catch {} };
   return (
-    <div className="relative z-[5] border-b border-emerald-500/25" style={{ background: "linear-gradient(90deg, rgba(62,207,142,0.16), rgba(201,168,106,0.14))" }}>
-      <div className="container-x py-2.5 flex items-center gap-2.5 md:gap-3 text-[12.5px] md:text-[13px]">
-        <span className="hidden sm:inline px-2 py-0.5 rounded-full bg-emerald-500 text-black text-[10px] font-bold uppercase tracking-wider flex-shrink-0">Event</span>
-        <span className="text-ink flex-1 min-w-0 leading-snug">
-          <b>{IMTIHAN_PROMO.name}</b> · Paket Imtihan <span className="line-through text-ink-soft whitespace-nowrap">{formatRupiah(IMTIHAN_PRICE_IDR)}</span>{" "}
-          <b className="text-emerald-300 whitespace-nowrap">{formatRupiah(IMTIHAN_PROMO.price)}</b> · {t("berakhir dalam")} <b className="whitespace-nowrap">{Date.parse(IMTIHAN_PROMO.endsAt) - Date.now() < 48 * 3600e3 ? <OfferClock endsAt={IMTIHAN_PROMO.endsAt}/> : left}</b>
-        </span>
-        <button onClick={() => { window.logFunnel?.("view_join", "event_banner"); navigate("/gabung?plan=imtihan"); }}
-          className="btn btn-primary text-xs px-3 py-1.5 flex-shrink-0 whitespace-nowrap">{t("Ambil promo")}</button>
-        <button onClick={close} aria-label={t("Tutup banner event")} className="w-7 h-7 -mr-1 rounded-lg text-ink-muted hover:text-ink hover:bg-white/5 flex items-center justify-center flex-shrink-0">
-          <Icon name="x" className="w-3.5 h-3.5"/>
-        </button>
-      </div>
-    </div>
+    <BarPromo harga={formatRupiah(IMTIHAN_PROMO.price)} coret={formatRupiah(IMTIHAN_PRICE_IDR)} cta={t("Ambil")} onTake={ambil("event_banner")} onClose={close}>
+      <span>{IMTIHAN_PROMO.name}</span>
+      <span>{t("tinggal")} <b className="whitespace-nowrap">{Date.parse(IMTIHAN_PROMO.endsAt) - Date.now() < 48 * 3600e3 ? <OfferClock endsAt={IMTIHAN_PROMO.endsAt}/> : left}</b></span>
+    </BarPromo>
   );
 };
 
