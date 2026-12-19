@@ -1,7 +1,7 @@
 // Piala Talqeeh (/kompetisi): hitungan papan skor murni di src/kompetisi-config.js dan bentuk publiknya.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { computeBoard, kekeluargaanOf, nomorPeserta, pesertaPiala, publicName, phaseAt, KOMPETISI, KEKELUARGAAN } from '../src/kompetisi-config.js';
+import { computeBoard, susunKlasemen, kekeluargaanOf, nomorPeserta, pesertaPiala, publicName, phaseAt, KOMPETISI, KEKELUARGAAN } from '../src/kompetisi-config.js';
 import { publicBoard, kodePeserta, readBoardData, cekKiriman, nilaiBacaan, tandaiUlang, kirimMisi, pengajakOf } from '../api/_lib/kompetisi.js';
 import { commissionAmount, affiliateDiscount, AFFILIATE_DEFAULTS } from '../api/_lib/affiliates.js';
 
@@ -172,6 +172,18 @@ test('papan publik: tanpa kode tautan dan tanda lonjakan; posisi sendiri ikut di
   assert.ok(pub.agents.every(r => !('beli' in r) && !('balik' in r) && !('poinTim' in r) && !('urutTim' in r)));
   assert.deepEqual([pub.me.beli, pub.me.balik], [0, 0]);
   assert.equal(publicBoard(board).me, null);
+});
+
+test('gambar klasemen: urut poin, atau jumlah peserta sebelum ada poin; kalimatnya sesuai selisih', () => {
+  const t = (nama, poin, agen = 3) => ({ kode: nama.toLowerCase(), nama, poin, agen });
+  assert.equal(susunKlasemen([]), null);
+  assert.equal(susunKlasemen([t('KMA', 0, 0)]), null);
+  const awal = susunKlasemen([t('KMA', 0, 2), t('KSW', 0, 7)]);
+  assert.deepEqual([awal.satuan, awal.baris.map(r => r.nama), awal.kalimat], ['peserta', ['KSW', 'KMA'], `Poin mulai dihitung ${KOMPETISI.startLabel}. Timmu sudah daftar?`]);
+  const penuh = susunKlasemen(['A', 'B', 'C', 'D', 'E', 'F'].map((n, i) => t(n, 20 - i * 4)));
+  assert.deepEqual([penuh.satuan, penuh.baris.length, penuh.kalimat], ['poin', 5, 'A unggul 4 poin dari B. Kejar!']);
+  assert.match(susunKlasemen([t('A', 9), t('B', 9)]).kalimat, /sama kuat, 9 poin/);
+  assert.match(susunKlasemen([t('A', 9), t('B', 0)]).kalimat, /memimpin sendirian/);
 });
 
 test('fase hitung mundur', () => {

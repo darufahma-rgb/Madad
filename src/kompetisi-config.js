@@ -167,6 +167,21 @@ export const computeBoard = ({ agents, members, uses, buys, misi }, ev = KOMPETI
     bonusLeft: Math.max(0, ev.bonus.slots - bonus.size),
   };
 };
+
+/* Isi gambar klasemen yang dibagikan (murni, dites): 5 tim teratas menurut poin, atau menurut jumlah peserta selama belum
+   ada poin. teams = keluaran computeBoard (sudah urut poin). null kalau belum ada tim yang ikut. */
+export const susunKlasemen = (teams, ev = KOMPETISI) => {
+  const ikut = (teams || []).filter(t => t.agen > 0);
+  if (!ikut.length) return null;
+  const adaPoin = ikut.some(t => t.poin > 0);
+  const urut = adaPoin ? ikut : [...ikut].sort((a, b) => b.agen - a.agen || a.nama.localeCompare(b.nama));
+  const baris = urut.slice(0, 5).map(t => ({ kode: t.kode, nama: t.nama, nilai: adaPoin ? t.poin : t.agen, ket: adaPoin ? `${t.agen} peserta` : 'Sudah siap bertanding' }));
+  const [a, b] = baris, selisih = b ? a.nilai - b.nilai : 0;
+  const kalimat = !adaPoin ? `Poin mulai dihitung ${ev.startLabel}. Timmu sudah daftar?`
+    : !b || !b.nilai ? `${a.nama} memimpin sendirian. Siapa berani nyusul?`
+    : selisih ? `${a.nama} unggul ${selisih} poin dari ${b.nama}. Kejar!` : `${a.nama} dan ${b.nama} sama kuat, ${a.nilai} poin!`;
+  return { baris, satuan: adaPoin ? 'poin' : 'peserta', kalimat };
+};
 export const phaseAt = (now, ev = KOMPETISI) => {
   const s = Date.parse(ev.startsAt), e = Date.parse(ev.endsAt);
   if (now < s) return { phase: 'soon', target: s };

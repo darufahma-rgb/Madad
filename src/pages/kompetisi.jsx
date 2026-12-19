@@ -9,6 +9,7 @@ import { KOMPETISI, KEKELUARGAAN, phaseAt, nomorPeserta } from '../kompetisi-con
 import { Regu, Lambang, TokohTim, Kerumunan, PodiumJuara, Umbul, Lantai, PANGGUNG } from '../kompetisi-art.jsx';
 import { HeirSpriteStyles } from '../components/heir-sprites.jsx';
 import { MisiPeserta, simpanAjak, bacaAjak } from '../kompetisi-misi.jsx';
+import { ShareKlasemen } from '../kompetisi-klasemen.jsx';
 
 const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
 
@@ -389,7 +390,7 @@ const KompetisiPage = () => {
         <section id="klasemen" className="pt-20 scroll-mt-12" data-kompetisi-klasemen>
           <H2 note={berjalan ? `Poin kekeluargaan dari teman yang belajar, poin peserta dari misi. Diperbarui tiap 5 menit${updated ? `, terakhir ${updated} waktu Kairo` : ''}.` : `${empty} Poin kekeluargaan dari teman yang belajar, poin peserta dari misi.`}>Papan skor</H2>
           {(!board || board.ok) && <div className="grid lg:grid-cols-2 gap-x-8 gap-y-10 items-start">
-            <div data-kompetisi-tim><h3 className="text-xl font-bold text-ink mb-3">Kekeluargaan</h3><Klasemen teams={teams} mine={timku}/></div>
+            <div data-kompetisi-tim><h3 className="text-xl font-bold text-ink mb-3">Kekeluargaan</h3><Klasemen teams={teams} mine={timku}/><ShareKlasemen board={board} signedIn={signedIn} api={api}/></div>
             <div data-kompetisi-agenboard><h3 className="text-xl font-bold text-ink mb-3">Peserta teratas</h3><TopSkor agents={agents}/></div>
           </div>}
         </section>
