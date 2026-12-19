@@ -45,6 +45,12 @@ test('talkhis buatan pengguna: judul dirapikan & di-escape, kunci jawaban tidak 
   assert.match(m.css, /size: A5/);
 });
 
+test('sampul ma\'had memakai kelas Tsanawi, bukan "الفرقة" kuliah', () => {
+  const d = dataSampul({ slug: 'mantiq-tsanawi-1', tingkat: 1, fakultas: 'umum', tahun: '2026/2027' });
+  assert.equal(d.tingkat, 'الْأَوَّلُ الثَّانَوِيُّ');
+  assert.equal(d.tahun, '٢٠٢٦–٢٠٢٧م');
+});
+
 test('tanpa sampul: tampilan klasik hanya judul di atas, tidak ada halaman sampul atau ajakan', () => {
   const h = talkhisDocHtml('أصول', MD, { cover: false }, false);
   assert.ok(!h.includes('class="cover"') && !h.includes('ck-hal'));

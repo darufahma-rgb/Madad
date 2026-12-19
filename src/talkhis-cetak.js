@@ -110,6 +110,9 @@ const SAMPUL = {
     kitab: 'مَعَ الْفَلْسَفَةِ الْعَامَّةِ', ket: ['أ.د/ محمود حمدي زقزوق', 'و أ.د/ جمال الدين حسين عفيفي'] },
   'bahasa-inggris-syariah': { maddah: 'اللُّغَةُ الْإِنْجِلِيزِيَّةُ', ukuran: 60, kuliah: 'كلية الشريعة', kop: 'اللغة الإنجليزية',
     kitab: 'English Course I', ket: ['For Al-Azhar University Students', 'Dr. Amr Abdelaty Saleh'] },
+  // Ma'had (I'dadi/Tsanawi): kelasnya ditulis di sini, menggantikan "الفرقة" milik kuliah.
+  'mantiq-tsanawi-1': { maddah: 'عِلْمُ الْمَنْطِقِ', ukuran: 72, tingkat: 'الْأَوَّلُ الثَّانَوِيُّ', kuliah: 'المعاهد الأزهرية · المرحلة الثانوية', kop: 'علم المنطق',
+    kitab: 'تَيْسِيرِ شَرْحِ الْمَلَّوِي عَلَى السُّلَّمِ', ket: ['لجنة إعداد وتطوير المناهج بالأزهر الشريف'] },
 };
 /* Jumlah halaman PDF [lengkap, bagan], termasuk sampul & halaman ajakan; dihitung dari hasil cetak A4. Bisa beda sedikit
    antarperamban, jadi ditampilkan dengan ±. Talkhis tanpa angka di sini tidak menampilkan jumlah halaman. */
@@ -119,6 +122,7 @@ const HALAMAN_PDF = {
   'ulum-quran': [56, 28], 'fiqh-ibadat-banat': [56, 33], 'tarikh-sunnah': [42, 25],
   'ulum-hadis': [93, 46], 'qadhaya-muamalat': [67, 32], 'tafsir-ayat-ahkam-1': [140, 61],
   'syubuhat-hadis': [92, 40], 'falsafah-ammah': [104, 47], 'bahasa-inggris-syariah': [134, 59],
+  'mantiq-tsanawi-1': [37, 14],
 };
 export const halamanPdf = (slug) => (Object.hasOwn(HALAMAN_PDF, slug) ? HALAMAN_PDF[slug] : null);
 const TINGKAT = ['', 'الْفِرْقَةُ الْأُولَى', 'الْفِرْقَةُ الثَّانِيَةُ', 'الْفِرْقَةُ الثَّالِثَةُ', 'الْفِرْقَةُ الرَّابِعَةُ', 'الْفِرْقَةُ الْخَامِسَةُ', 'الْفِرْقَةُ السَّادِسَةُ'];
@@ -141,7 +145,7 @@ export const dataSampul = (item = {}) => {
   const nama = item.kitab || item.maddah || '';
   return {
     ...(s || { maddah: nama, kop: nama, kuliah: KULIAH[item.fakultas] || '', ukuran: ukuranNama(nama) }),
-    tingkat: TINGKAT[item.tingkat] || '', tahun: item.tahun ? `${arab(item.tahun).replace('/', '–')}م` : '',
+    tingkat: s?.tingkat || TINGKAT[item.tingkat] || '', tahun: item.tahun ? `${arab(item.tahun).replace('/', '–')}م` : '',
   };
 };
 
