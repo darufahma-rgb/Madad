@@ -136,7 +136,7 @@ const HALAMAN_PDF = {
   'syubuhat-hadis': [92, 40], 'falsafah-ammah': [104, 47], 'bahasa-inggris-syariah': [134, 59],
   'mantiq-tsanawi-1': [37, 14], 'tauhid-tsanawi-1': [52, 21], 'nahwu-tsanawi-1': [103, 28],
   'qaah-bahts': [41, 19], 'fan-maqal': [31, 12], 'adab-syariah-4': [37, 19],
-  'nahwu-sharaf-syariah': [59, 27],
+  'nahwu-sharaf-syariah': [67, 27],
 };
 export const halamanPdf = (slug) => (Object.hasOwn(HALAMAN_PDF, slug) ? HALAMAN_PDF[slug] : null);
 const TINGKAT = ['', 'الْفِرْقَةُ الْأُولَى', 'الْفِرْقَةُ الثَّانِيَةُ', 'الْفِرْقَةُ الثَّالِثَةُ', 'الْفِرْقَةُ الرَّابِعَةُ', 'الْفِرْقَةُ الْخَامِسَةُ', 'الْفِرْقَةُ السَّادِسَةُ'];

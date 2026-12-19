@@ -82,7 +82,7 @@ test('sampul Nahwu Sharaf Syariah tingkat 1: nama maddah, kuliah, dan jumlah hal
   assert.equal(d.maddah, 'النَّحْوُ وَالتَّصْرِيفُ');
   assert.equal(d.tingkat, 'الْفِرْقَةُ الْأُولَى');
   assert.equal(d.kuliah, 'قسم الشريعة الإسلامية');
-  assert.deepEqual(halamanPdf('nahwu-sharaf-syariah'), [59, 27]);
+  assert.deepEqual(halamanPdf('nahwu-sharaf-syariah'), [67, 27]);
 });
 
 test('tanpa sampul: tampilan klasik hanya judul di atas, tidak ada halaman sampul atau ajakan', () => {
