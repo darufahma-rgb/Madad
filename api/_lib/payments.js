@@ -5,7 +5,7 @@ import crypto from 'crypto';
 import { sbConfig, sbHeaders, newMemberCode } from './member.js';
 import { readSettings } from './settings.js';
 import { getLiveEvents, CLASS_TRIAL_PRODUCT, CLASS_TRIAL_HOURS, CLASS_TRIAL_DEFAULT_MAX } from './events.js';
-import { ensureGrants, tokensOn, getTokenConfig } from './tokens.js';
+import { ensureGrants, tokensOn, tokensOnStrict, getTokenConfig } from './tokens.js';
 
 // Samakan dengan LIBRARY_PRICE di src/layout.jsx.
 export const LIBRARY_PRICE_IDR = 63000;
@@ -263,7 +263,7 @@ export async function createCheckout({ user, member, plan, appOrigin, imtihanAmo
   let tokenFields = {};
   if (plan === 'talkhis_bank') tokenFields = { talkhis_id: talkhis.id };
   else if (plan === 'token') tokenFields = { tokens: pack.tokens, token_months: pack.months || 1, token_refill: pack.refill || 0 };
-  else if (plan === 'imtihan' && (await tokensOn())) {
+  else if (plan === 'imtihan' && (await tokensOnStrict())) {
     const g = (await getTokenConfig()).grants;
     tokenFields = { tokens: g.imtihan, token_months: Math.max(1, g.imtihanMonths || 1), token_refill: g.imtihanRefill || 0 };
     // Promo kilat (api/_lib/offer.js FLASH_OFFER): token khusus promo menggantikan token Paket Imtihan biasa.

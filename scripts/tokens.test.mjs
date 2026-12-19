@@ -306,3 +306,46 @@ test('batas pemakaian harian: bawaan 25.000, bisa diatur, hari dihitung waktu Ka
   assert.equal(cairoDayStart(Date.parse('2026-12-07T21:30:00Z')), '2026-12-06T22:00:00.000Z');
   assert.equal(cairoDayStart(Date.parse('2026-12-07T22:30:00Z')), '2026-12-07T22:00:00.000Z');
 });
+
+/* 15 Des 2026: satu tagihan Paket Imtihan dibuat dengan judul lama "AI Partner 60 hari". Bacaan setting yang gagal sesaat
+   dulu disimpan 60 detik sebagai "model token mati". */
+test('bacaan setting gagal sesaat tidak mematikan model token', async () => {
+  const realFetch = globalThis.fetch, realNow = Date.now;
+  const start = new Date(realNow() - DAY).toISOString();
+  const ok = () => new Response(JSON.stringify([{ key: 'aiTokensStart', value: start }]), { status: 200 });
+  try {
+    // Gagal sekali lalu berhasil → dicoba ulang, model token tetap hidup.
+    let calls = 0;
+    globalThis.fetch = async () => { calls++; if (calls === 1) throw new TypeError('fetch failed'); return ok(); };
+    clearTokenCache();
+    assert.equal(await tokensOn(), true);
+    assert.equal(calls, 2);
+    // Cache kedaluwarsa lalu Supabase tidak terjangkau sama sekali → pakai setting terakhir yang berhasil dibaca.
+    let t = realNow() + 61000;
+    Date.now = () => t;
+    globalThis.fetch = async () => new Response('{}', { status: 503 });
+    assert.equal(await tokensOn(), true);
+    // Begitu terjangkau lagi, setting dibaca ulang (bacaan gagal tidak disimpan ke cache).
+    calls = 0;
+    globalThis.fetch = async () => { calls++; return new Response('[]', { status: 200 }); };
+    assert.equal(await tokensOn(), false);
+    assert.equal(calls, 1);
+  } finally {
+    globalThis.fetch = realFetch; Date.now = realNow; clearTokenCache();
+  }
+});
+
+test('tagihan baru: setting belum pernah terbaca → tokensOnStrict menolak, bukan diam-diam model lama', async () => {
+  const { tokensOnStrict, TokenSettingsUnavailable } = await import('../api/_lib/tokens.js');
+  const realFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => { throw new TypeError('fetch failed'); };
+    clearTokenCache();
+    await assert.rejects(tokensOnStrict(), TokenSettingsUnavailable);
+    assert.equal(await tokensOn(), false); // pemanggil lain tetap jalan seperti dulu
+    globalThis.fetch = async () => new Response(JSON.stringify([{ key: 'aiTokensStart', value: new Date(Date.now() - DAY).toISOString() }]), { status: 200 });
+    assert.equal(await tokensOnStrict(), true);
+  } finally {
+    globalThis.fetch = realFetch; clearTokenCache();
+  }
+});

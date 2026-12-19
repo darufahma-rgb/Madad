@@ -119,3 +119,26 @@ test('Promo Akhir Tahun tidak ditawarkan ke akun mitra yang harganya lebih murah
   assert.equal((await buy(t, {}, { ...tagged, ...flashNow }, { ...kecil, action: 'offer' })).offer.price, 149000);
   assert.equal((await buy(t, {}, flashNow, { action: 'offer' })).offer.tokens, 100000);
 });
+
+test('Supabase sesaat tidak terjangkau saat membuat tagihan → gagal & bisa dicoba lagi, tidak ada tagihan judul lama', async t => {
+  const { clearTokenCache } = await import('../api/_lib/tokens.js');
+  clearTokenCache();
+  const sent = { mayar: null, insert: false };
+  t.mock.method(globalThis, 'fetch', async (url, init = {}) => {
+    const u = String(url);
+    if (u.includes('/auth/v1/user')) return json({ id: 'user-down', email: 'tes@contoh.test' });
+    if (u.includes('/app_settings')) throw new TypeError('fetch failed');
+    if (u.includes('/payments/create')) { sent.mayar = JSON.parse(init.body); return json({ statusCode: 200, data: { id: 'inv', link: 'https://bayar.test/inv' } }); }
+    if (u.includes('/members?')) return json([{ code: 'MSR-DOWN', name: 'Tes', email: 'tes@contoh.test', status: 'active', tier: 'free', member_type: null, auth_user_id: 'user-down' }]);
+    if (u.includes('/payment_checkouts') && (init.method || 'GET') === 'POST') sent.insert = true;
+    return json([]);
+  });
+  const out = {};
+  const res = { setHeader() {}, status(c) { out.code = c; return this; }, json(v) { out.body = v; return this; }, end() {} };
+  const req = Object.assign(Readable.from([JSON.stringify({ plan: 'imtihan' })]), { method: 'POST', query: { action: 'checkout' }, headers: { authorization: 'Bearer tes', host: 'localhost' } });
+  await handler(req, res);
+  assert.equal(out.body.ok, false);
+  assert.equal(sent.mayar, null);
+  assert.equal(sent.insert, false);
+  clearTokenCache();
+});
