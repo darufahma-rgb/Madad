@@ -11,6 +11,7 @@ import { HeirSpriteStyles } from '../components/heir-sprites.jsx';
 import { MisiPeserta, simpanAjak, bacaAjak } from '../kompetisi-misi.jsx';
 import { PapanSkor, PAPAN_CSS } from '../kompetisi-papan.jsx';
 import { ShareKlasemen } from '../kompetisi-klasemen.jsx';
+import { MateriShare } from '../kompetisi-materi.jsx';
 
 const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
 
@@ -536,7 +537,12 @@ const KompetisiPage = () => {
           <AgentPanel me={board?.me} misiSiap={!!board?.misiSiap} bonusLeft={board?.bonusLeft} onChanged={loadBoard} pilihan={pilihan} onPilih={pilih}/>
         </section>
 
-        <section id="klasemen" className="pt-11 sm:pt-20 scroll-mt-12" data-kompetisi-klasemen>
+        <section id="poster" className="pt-11 sm:pt-20 scroll-mt-12" data-kompetisi-poster>
+          <H2 note="Ambil posternya, salin caption-nya, lalu sebar ke grup atau story.">Poster dan caption</H2>
+          <MateriShare timku={timku} ikut={!!board?.me} signedIn={signedIn} api={api}/>
+        </section>
+
+        <section id="klasemen"className="pt-11 sm:pt-20 scroll-mt-12" data-kompetisi-klasemen>
           <H2 note={berjalan ? `Yang paling banyak mengajak teman belajar, paling tinggi poinnya. Diperbarui tiap 5 menit${updated ? `, terakhir ${updated} waktu Kairo` : ''}.` : `${empty} Yang paling banyak mengajak teman belajar, paling tinggi poinnya.`}>Papan skor</H2>
           {(!board || board.ok) && <PapanSkor board={board} timku={timku} onIkut={goDaftar} onPilih={(k) => { pilih(k); goDaftar(); }}/>}
           <ShareKlasemen board={board} signedIn={signedIn} api={api}/>

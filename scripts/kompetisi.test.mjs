@@ -1,7 +1,9 @@
 // Piala Talqeeh (/kompetisi): hitungan papan skor murni di src/kompetisi-config.js dan bentuk publiknya.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { computeBoard, susunKlasemen, susunPapan, kekeluargaanOf, nomorPeserta, pesertaPiala, publicName, phaseAt, KOMPETISI, KEKELUARGAAN } from '../src/kompetisi-config.js';
+import { susunMateri, timBerposter } from '../src/kompetisi-caption.js';
 import { publicBoard, kodePeserta, readBoardData, cekKiriman, nilaiBacaan, tandaiUlang, kirimMisi, pengajakOf, catatPengajak, penerimaToken, bagiToken } from '../api/_lib/kompetisi.js';
 import { commissionAmount, affiliateDiscount, AFFILIATE_DEFAULTS } from '../api/_lib/affiliates.js';
 
@@ -389,4 +391,21 @@ test('papan skor: jarak ke tim di atas, urutan sebelum ada poin, dan tim yang be
   assert.equal(awal.satuan, 'peserta');
   assert.deepEqual(awal.baris.map(r => [r.kode, r.nilai]), [['ksw', 7], ['kma', 2]]);
   assert.equal(susunPapan(undefined).kosong.length, KEKELUARGAAN.length);
+});
+
+test('poster dan caption: link peserta sendiri, gambar tersedia, dan tim bisa dilepas', () => {
+  const ada = (m) => fs.existsSync(new URL(`../public${m.src.split('?')[0]}`, import.meta.url));
+  for (const tim of KEKELUARGAAN) for (const m of susunMateri({ tim })) assert.ok(ada(m), m.src);
+  const tim = KEKELUARGAAN.find(k => k.kode === 'ksw');
+  const punya = susunMateri({ slug: 'ksw-1', tim });
+  assert.deepEqual(punya.map(m => m.id), ['tim', 'utama', 'cara-ikut', 'belajar']);
+  assert.ok(punya.slice(0, 3).every(m => m.caption.endsWith('https://talqeeh.id/kompetisi?ajak=ksw-1')));
+  assert.ok(punya[3].caption.endsWith('https://talqeeh.id/ajak/ksw-1'));
+  const umum = susunMateri();
+  assert.deepEqual(umum.map(m => m.caption.split('\n').pop()), ['https://talqeeh.id/kompetisi', 'https://talqeeh.id/kompetisi', 'https://talqeeh.id']);
+  // Link di caption lomba juga diakui pemeriksa misi share.
+  const tempat = ['A', 'B', 'C', 'D', 'E'].map(nama => ({ jenis: 'grup', nama }));
+  for (const kode of ['ksw-1', 'talqeeh.id/ajak/ksw-1', 'talqeeh.id/kompetisi?ajak=ksw-1']) assert.equal(nilaiBacaan({ kode: [kode], tempat }, 'ksw-1').places?.length, 5);
+  assert.ok(nilaiBacaan({ kode: ['kompetisi?ajak=kma-2'], tempat }, 'ksw-1').error);
+  assert.equal(timBerposter(['ksw']).some(k => k.kode === 'ksw'), false);
 });
