@@ -7,8 +7,9 @@
    - Poin KEKELUARGAAN (`points`) dari teman baru: hasil AI pertama (+1), kembali belajar di hari lain (+1), dan membeli Paket
      Imtihan (+5, sekali per teman). Sekadar daftar = 0 poin. Poin SEMUA peserta satu kekeluargaan dijumlahkan, jadi mengajak
      orang bergabung ke kekeluargaannya memperkuat timnya. Hadiahnya dibagi ke `teamWinners` penyumbang terbanyak di tim juara.
-   - Poin PESERTA (`misi`) dari misi: share ke 5 tempat (+10, sekali sehari, screenshot diperiksa otomatis) dan mengajak orang
-     ikut lomba (+5, setelah 1 temannya nyobain). Juaranya tetap wajib punya `minAgentTried` teman yang nyobain.
+   - Poin PESERTA = semua poin dari temannya sendiri (sama dengan sumbangannya ke tim) + misi (`misi`): mengajak orang ikut lomba
+     (+5, setelah 1 temannya nyobain) dan share ke 5 tempat (+2, sekali sehari, screenshot diperiksa otomatis). Share sengaja kecil
+     supaya yang menang yang paling banyak mengajak. Juaranya tetap wajib punya `minAgentTried` teman yang nyobain.
    - Hadiah peserta hanya dari lomba; komisi Program Mitra tidak berlaku untuk link lomba (commissionAmount di affiliates.js).
    - Poin kekeluargaan seri: yang lebih dulu mencapai skornya. Poin peserta seri: yang temannya paling banyak nyobain, lalu yang lebih dulu.
    Jumlah hadiah harus sama dengan totalPrize (dites di scripts/kompetisi.test.mjs). */
@@ -25,7 +26,7 @@ export const KOMPETISI = {
   agentPrizes: [200000, 150000, 100000],
   bonus: { amount: 10000, slots: 20, target: 10 },   // 20 peserta tercepat dengan 10 teman nyobain
   points: { tried: 1, returned: 1, bought: 5 },      // poin kekeluargaan, per teman
-  misi: { share: 10, tempat: 5, jedaHari: 3, ajak: 5 },   // poin peserta; grup yang sama paling cepat dipakai lagi setelah jedaHari
+  misi: { share: 2, tempat: 5, jedaHari: 3, ajak: 5 },   // poin peserta; grup yang sama paling cepat dipakai lagi setelah jedaHari
   boughtPlans: ['imtihan'],           // plan di payment_checkouts yang memberi poin
   teamWinners: 3,                     // penyumbang poin terbanyak di tim juara yang berbagi teamPrize
   minTeamAgents: 3,                   // kekeluargaan juara minimal punya sekian peserta yang berpoin
@@ -84,7 +85,7 @@ const byAgent = (a, b) => b.poin - a.poin || b.nyobain - a.nyobain || a._at - b.
    agents: [{ slug, name, member_code, invited_by }] (peserta aktif), members: [{ code, affiliate_slug, created_at }],
    uses: [{ member_code, at }] = tiap hasil AI yang berhasil, buys: [{ member_code, paid_at }] = Paket Imtihan yang lunas,
    misi: [{ member_code, day, submitted_at }] = misi share yang disetujui. Semua hanya dihitung selama periode kompetisi.
-   Hasil per peserta: `poin` = poin peserta (misi), `poinTim` = yang disumbangkan ke kekeluargaan, `urutTim` = peringkat sumbangannya di tim. */
+   Hasil per peserta: `poin` = poin peserta (poinTim + misi), `poinTim` = yang disumbangkan ke kekeluargaan, `urutTim` = peringkat sumbangannya di tim. */
 export const computeBoard = ({ agents, members, uses, buys, misi }, ev = KOMPETISI, list = KEKELUARGAAN) => {
   const s = Date.parse(ev.startsAt), e = Date.parse(ev.endsAt);
   const inWindow = (t) => Number.isFinite(t) && t >= s && t <= e;
@@ -138,12 +139,14 @@ export const computeBoard = ({ agents, members, uses, buys, misi }, ev = KOMPETI
   const kodeOf = new Map((agents || []).map(a => [a.slug, a.member_code]));
   const ranked = [...rows.values()].map(r => {
     const share = [...(shareOf.get(kodeOf.get(r.slug))?.values() || [])], ajak = ajakOf.get(kodeOf.get(r.slug)) || [];
+    const poinTim = r._tried.length * ev.points.tried + r._returned.length * ev.points.returned + r._bought.length * ev.points.bought;
+    const timAt = Math.max(0, ...r._tried, ...r._returned, ...r._bought);
     return {
       ...r, nyobain: r._tried.length, balik: r._returned.length, beli: r._bought.length, share: share.length, ajak: ajak.length,
-      poin: share.length * ev.misi.share + ajak.length * ev.misi.ajak,
-      poinTim: r._tried.length * ev.points.tried + r._returned.length * ev.points.returned + r._bought.length * ev.points.bought,
-      _at: Math.max(0, ...share, ...ajak),
-      _timAt: Math.max(0, ...r._tried, ...r._returned, ...r._bought),
+      poin: poinTim + share.length * ev.misi.share + ajak.length * ev.misi.ajak,
+      poinTim,
+      _at: Math.max(timAt, ...share, ...ajak),
+      _timAt: timAt,
       _bonusAt: [...r._tried].sort((a, b) => a - b)[ev.bonus.target - 1] || null,
       lonjakan: Object.values(r._perDay).some(n => n > ev.maxSignupsPerDay),
     };

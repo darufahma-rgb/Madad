@@ -59,12 +59,12 @@ const STEPS = [
   ['Daftar dan pilih kekeluargaan', 'Semua Masisir boleh ikut. Masuk pakai Google, isi formulir singkat, dan linkmu langsung jadi.'],
   ['Ajak teman yang butuh', 'Kirim linkmu ke teman sekelas atau serumah yang lagi kesulitan dengan muqarrarnya. Nyobainnya gratis.'],
   ['Ajak orang gabung ke timmu', 'Yang kamu ajak ikut lomba juga dapat link sendiri dan bisa mengajak lagi. Makin banyak yang ikut, makin besar peluang timmu.'],
-  ['Kerjakan misi harian', `Share ke ${misi.tempat} tempat tiap hari. Misi menambah poin pesertamu sendiri.`],
+  ['Kerjakan misi harian', `Share ke ${misi.tempat} tempat tiap hari untuk tambahan poin pesertamu.`],
 ];
 
 const MISI = [
-  [`+${misi.share}`, `Share ke ${misi.tempat} tempat`, 'Sekali sehari. Unggah screenshot hari itu, diperiksa otomatis dan poinnya langsung masuk.'],
   [`+${misi.ajak}`, 'Ajak orang ikut lomba', 'Poin masuk setelah dia ikut lomba dari linkmu dan 1 temannya nyobain.'],
+  [`+${misi.share}`, `Share ke ${misi.tempat} tempat`, 'Sekali sehari. Unggah screenshot hari itu, diperiksa otomatis dan poinnya langsung masuk.'],
 ];
 const SCORING = [
   [`+${points.tried}`, 'Teman nyobain', 'Dia memakai AI Talqeeh sampai dapat hasil pertamanya.'],
@@ -82,7 +82,7 @@ const RULES = [
   'Poin kekeluargaan adalah jumlah poin semua pesertanya. Tidak ada batas jumlah peserta.',
   `Hadiah juara umum dibagi rata untuk ${teamWinners} peserta yang menyumbang poin terbanyak di kekeluargaan juara.`,
   `Poin pembelian hanya dari Paket Imtihan, ${points.bought} poin sekali per teman. Token dan talkhis satuan tidak memberi poin.`,
-  `Poin peserta hanya dari misi: share ke ${misi.tempat} tempat (${misi.share} poin, sekali sehari) dan mengajak orang ikut lomba (${misi.ajak} poin per orang). Screenshot harus diambil di hari yang sama dan memperlihatkan linkmu. Screenshot lama, editan, atau milik orang lain tidak diterima, dan poin dari kiriman curang dibatalkan.`,
+  `Poin peserta adalah semua poin dari temanmu, ditambah ${misi.ajak} poin per orang yang kamu ajak ikut lomba dan ${misi.share} poin per hari share ke ${misi.tempat} tempat. Screenshot harus diambil di hari yang sama dan memperlihatkan linkmu. Screenshot lama, editan, atau milik orang lain tidak diterima, dan poin dari kiriman curang dibatalkan.`,
   'Jangan memaksa teman membeli. Membeli dengan akun sendiri atau akun ganda dicoret.',
   'Kalau poin kekeluargaan seri, yang lebih dulu mencapainya yang menang. Kalau poin peserta seri, yang temannya paling banyak nyobain yang menang, lalu yang lebih dulu mencapainya.',
   `Syarat juara: kekeluargaan juara punya minimal ${minTeamAgents} peserta yang berpoin, dan peserta terbaik mengajak minimal ${minAgentTried} teman sampai nyobain. Hadiah yang tidak ada pemenang memenuhi syaratnya tidak dibagikan.`,
@@ -94,10 +94,10 @@ const RULES = [
 const FAQ = [
   ['Siapa yang boleh ikut?', 'Semua Masisir. Kamu mewakili kekeluargaanmu sendiri, dan linkmu langsung jadi begitu selesai daftar.'],
   ['Gimana caranya kekeluargaanku menang?', 'Kekeluargaan dengan poin terbanyak yang menang. Poin semua pesertanya dijumlahkan, jadi ajak teman belajar lewat linkmu dan ajak orang sekekeluargaanmu ikut lomba juga.'],
-  ['Apa bedanya poin peserta dan poin kekeluargaan?', 'Poin kekeluargaan datang dari temanmu yang belajar, dan menentukan juara umum. Poin peserta datang dari misimu sendiri, dan menentukan tiga peserta terbaik.'],
+  ['Apa bedanya poin peserta dan poin kekeluargaan?', 'Poin dari temanmu yang belajar masuk ke dua-duanya. Di kekeluargaan, poin semua peserta dijumlahkan untuk menentukan juara umum. Poin pesertamu cuma dari ajakanmu sendiri ditambah misi, dan menentukan tiga peserta terbaik.'],
   ['Siapa yang menerima hadiah juara umum?', `${teamWinners} peserta yang menyumbang poin terbanyak di kekeluargaan juara, dibagi rata.`],
-  ['Temanku harus bayar?', 'Tidak. Temanmu bisa daftar dan nyobain gratis, dan kekeluargaanmu tetap dapat poin. Jatah gratisnya terbatas, jadi sarankan dia langsung memakai materi yang memang sedang dipelajari.'],
-  ['Kalau temanku membeli paket?', `Kekeluargaanmu dapat ${points.bought} poin kalau dia membeli Paket Imtihan dan pembayarannya lunas selama lomba. Link lomba tidak memberi komisi uang, hadiahnya dari lomba ini.`],
+  ['Temanku harus bayar?', 'Tidak. Temanmu bisa daftar dan nyobain gratis, dan kamu tetap dapat poin. Jatah gratisnya terbatas, jadi sarankan dia langsung memakai materi yang memang sedang dipelajari.'],
+  ['Kalau temanku membeli paket?', `Kamu dan kekeluargaanmu dapat ${points.bought} poin kalau dia membeli Paket Imtihan dan pembayarannya lunas selama lomba. Link lomba tidak memberi komisi uang, hadiahnya dari lomba ini.`],
   ['Kekeluargaanku kecil, bisa menang?', 'Bisa. Yang dihitung teman yang benar-benar belajar, bukan jumlah anggotanya. Tim kecil yang aktif bisa mengalahkan tim besar yang diam.'],
   ['Aku baru ikut di tengah jalan, masih sempat?', 'Masih. Pendaftaran dibuka sampai hari terakhir, dan poinmu dihitung sejak linkmu jadi.'],
   ['Kekeluargaanku belum ada di pilihan', 'Hubungi admin Talqeeh supaya ditambahkan sebelum kamu mendaftar. Jangan memilih kekeluargaan lain, karena tidak bisa diganti setelah daftar.'],
@@ -199,7 +199,7 @@ const AgentPanel = ({ me, misiSiap, bonusLeft = 0, onChanged, pilihan, onPilih }
         {me && <div className="mt-4 space-y-1.5 text-sm text-ink-muted" data-kompetisi-saran>
           {me.poinTim > 0 && me.teamRank > 0 && <p>{me.kekeluargaan} sekarang di peringkat <b className="text-ink">#{me.teamRank}</b>.{me.urutTim ? ` Kamu penyumbang poin ke-${me.urutTim} di ${me.kekeluargaan}${me.urutTim <= teamWinners ? ', masuk penerima hadiah kalau timmu juara' : ''}.` : ''}</p>}
           {me.poin > 0 && me.rank > 1 && <p>{me.gap > 0 ? `Peserta di atasmu unggul ${me.gap} poin.` : "Poinmu sama dengan peserta di atasmu. Tambah teman yang nyobain untuk menyalip."}</p>}
-          {me.daftar > me.nyobain && <p>{me.daftar - me.nyobain} temanmu sudah daftar tapi belum nyobain. Temani mereka mencoba, poinnya masuk ke kekeluargaanmu.</p>}
+          {me.daftar > me.nyobain && <p>{me.daftar - me.nyobain} temanmu sudah daftar tapi belum nyobain. Temani mereka mencoba, poinnya masuk ke kamu dan kekeluargaanmu.</p>}
           {me.bonus ? <p className="text-emerald-300">Kamu masuk daftar penerima bonus {rp(bonus.amount)}, menunggu pengecekan panitia.</p>
             : me.nyobain < bonus.target && bonusLeft > 0 && <p>{bonus.target - me.nyobain} teman lagi sampai nyobain untuk bonus {rp(bonus.amount)}. Sisa {bonusLeft} tempat.</p>}
         </div>}
@@ -437,9 +437,9 @@ const KompetisiPage = () => {
           <H2 note="Semua Masisir boleh ikut. Kekeluargaan saling bersaing, dan warga di dalamnya juga.">Cara dapat poin</H2>
           <div className="grid lg:grid-cols-2 gap-4 sm:gap-5 items-start">
             <KartuPoin judul="Tim juara umum" hadiah={rp(ev.teamPrize)} isi={SCORING} ket="Dari teman yang diajak. Poin semua peserta satu kekeluargaan dijumlahkan." kaki={`${teamWinners} penyumbang poin terbanyak di tim juara berbagi hadiahnya, sekitar ${rp(teamShare)} per orang.`} data-kompetisi-poin/>
-            <KartuPoin judul="Peserta terbaik" hadiah={rp(ev.agentPrizes[0])} isi={MISI} ket="Dari misimu sendiri, dihitung per orang." kaki={`Juara 2 ${rp(ev.agentPrizes[1])}, juara 3 ${rp(ev.agentPrizes[2])}.`} data-kompetisi-misi/>
+            <KartuPoin judul="Peserta terbaik" hadiah={rp(ev.agentPrizes[0])} isi={MISI} ket="Semua poin dari temanmu juga masuk ke poinmu sendiri, ditambah dua misi ini." kaki={`Juara 2 ${rp(ev.agentPrizes[1])}, juara 3 ${rp(ev.agentPrizes[2])}.`} data-kompetisi-misi/>
           </div>
-          <p className="mt-6 max-w-3xl text-[17px] text-ink leading-relaxed" data-kompetisi-contoh>Contoh: {CONTOH.nyobain} teman nyobain, {CONTOH.balik} balik belajar, dan {CONTOH.beli} beli Paket Imtihan. Kamu menyumbang <b>{contohPoin} poin</b> untuk kekeluargaanmu.</p>
+          <p className="mt-6 max-w-3xl text-[17px] text-ink leading-relaxed" data-kompetisi-contoh>Contoh: {CONTOH.nyobain} teman nyobain, {CONTOH.balik} balik belajar, dan {CONTOH.beli} beli Paket Imtihan. <b>{contohPoin} poin</b> masuk ke kekeluargaanmu, dan {contohPoin} poin juga ke poin pesertamu.</p>
         </section>
 
         <section className="pt-20" data-kompetisi-peserta>
@@ -465,10 +465,10 @@ const KompetisiPage = () => {
         </section>
 
         <section id="klasemen" className="pt-20 scroll-mt-12" data-kompetisi-klasemen>
-          <H2 note={berjalan ? `Poin kekeluargaan dari teman yang belajar, poin peserta dari misi. Diperbarui tiap 5 menit${updated ? `, terakhir ${updated} waktu Kairo` : ''}.` : `${empty} Poin kekeluargaan dari teman yang belajar, poin peserta dari misi.`}>Papan skor</H2>
+          <H2 note={berjalan ? `Yang paling banyak mengajak teman belajar, paling tinggi poinnya. Diperbarui tiap 5 menit${updated ? `, terakhir ${updated} waktu Kairo` : ''}.` : `${empty} Yang paling banyak mengajak teman belajar, paling tinggi poinnya.`}>Papan skor</H2>
           {(!board || board.ok) && <div className="grid lg:grid-cols-2 gap-x-8 gap-y-10 items-start">
             <div data-kompetisi-tim><h3 className="text-xl font-bold text-ink">Kekeluargaan</h3><p className="mt-0.5 mb-3 text-ink-muted">Ketuk satu tim untuk lihat saingan di dalamnya.</p><Klasemen teams={teams} mine={timku}/><ShareKlasemen board={board} signedIn={signedIn} api={api}/></div>
-            <div data-kompetisi-agenboard><h3 className="text-xl font-bold text-ink">Peserta teratas</h3><p className="mt-0.5 mb-3 text-ink-muted">Dari poin misi, semua kekeluargaan.</p><TopSkor agents={agents}/></div>
+            <div data-kompetisi-agenboard><h3 className="text-xl font-bold text-ink">Peserta teratas</h3><p className="mt-0.5 mb-3 text-ink-muted">Poin dari teman ditambah misi.</p><TopSkor agents={agents}/></div>
           </div>}
         </section>
 

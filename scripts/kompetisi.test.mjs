@@ -82,7 +82,7 @@ test('poin: nyobain 1, balik di hari lain +1; sekadar daftar 0; hanya akun baru 
       pakai('L2', '2027-01-11T09:00:00Z'),                                        // setelah ditutup: 0
     ],
   }, EV, LIST);
-  assert.deepEqual(board.agents.map(r => [r.agen, r.daftar, r.nyobain, r.balik, r.poinTim, r.poin]), [['Ahmad F.', 2, 1, 0, 1, 0], ['Lulu', 2, 1, 1, 2, 0]]);
+  assert.deepEqual(board.agents.map(r => [r.agen, r.daftar, r.nyobain, r.balik, r.poinTim, r.poin]), [['Lulu', 2, 1, 1, 2, 2], ['Ahmad F.', 2, 1, 0, 1, 1]]);
 });
 
 test('poin: teman membeli Paket Imtihan +5, sekali per teman, hanya akun baru dan pembayaran dalam periode', () => {
@@ -166,7 +166,7 @@ test('papan publik: tanpa kode tautan dan tanda lonjakan; posisi sendiri ikut di
   }, EV, LIST);
   const pub = publicBoard(board, 'kmm-b');
   assert.ok(!/slug|lonjakan|kmm-b/.test(JSON.stringify(pub)));
-  assert.deepEqual([pub.me.rank, pub.me.teamRank, pub.me.gap], [2, 2, 0]);
+  assert.deepEqual([pub.me.rank, pub.me.teamRank, pub.me.gap], [2, 2, 1]);
   assert.equal(pub.agents[1].me, true);
   // Jumlah pembelian (dan balik, yang membuatnya bisa dihitung) hanya dikirim ke agennya sendiri.
   assert.ok(pub.agents.every(r => !('beli' in r) && !('balik' in r) && !('poinTim' in r) && !('urutTim' in r)));
@@ -195,26 +195,34 @@ test('fase hitung mundur', () => {
 const agenA = { slug: 'kpj-1', name: 'Aa', member_code: 'A' }, agenB = { slug: 'kmm-1', name: 'Bb', member_code: 'B', invited_by: 'A' };
 const share = (member_code, day) => ({ member_code, day, submitted_at: `${day}T18:00:00Z` });
 
-test('misi share: +10 per hari yang disetujui ke poin agen saja, sekali sehari, hanya dalam periode', () => {
+test('misi share: +2 per hari yang disetujui ke poin agen saja, sekali sehari, hanya dalam periode', () => {
   const b = computeBoard({ agents: [agenA], members: [], uses: [], misi: [share('A', '2026-12-22'), share('A', '2026-12-22'), share('A', '2026-12-23'), share('A', '2026-12-21'), share('A', '2027-01-11'), share('LAIN', '2026-12-22')] }, EV, LIST);
-  assert.deepEqual([b.agents[0].share, b.agents[0].poin, b.agents[0].poinTim, b.teams[0].poin], [2, 20, 0, 0]);
+  assert.deepEqual([b.agents[0].share, b.agents[0].poin, b.agents[0].poinTim, b.teams[0].poin], [2, 4, 0, 0]);
 });
 
 test('misi ajak: +5 baru masuk setelah agen yang diajak punya teman yang nyobain; mengajak diri sendiri tidak dihitung', () => {
   const hitung = (uses, b = agenB) => computeBoard({ agents: [agenA, b], members: [akun('T', 'kmm-1')], uses }, EV, LIST).agents.find(r => r.agen === 'Aa');
   assert.deepEqual([hitung([]).poin, hitung([pakai('T', '2026-12-22T09:00:00Z')]).poin], [0, 5]);
   assert.equal(computeBoard({ agents: [agenA, agenB], members: [akun('T', 'kmm-1')], uses: [pakai('T', '2026-12-22T09:00:00Z')] }, EV, LIST).teams.find(x => x.nama === 'KPJ').poin, 0);
-  assert.equal(computeBoard({ agents: [{ ...agenB, invited_by: 'B' }], members: [akun('T', 'kmm-1')], uses: [pakai('T', '2026-12-22T09:00:00Z')] }, EV, LIST).agents[0].poin, 0);
+  assert.equal(computeBoard({ agents: [{ ...agenB, invited_by: 'B' }], members: [akun('T', 'kmm-1')], uses: [pakai('T', '2026-12-22T09:00:00Z')] }, EV, LIST).agents[0].poin, 1);   // hanya dari temannya yang nyobain
 });
 
 test('seri poin agen: yang temannya lebih banyak nyobain di atas, meski lebih lambat', () => {
-  const b = computeBoard({ agents: [agenA, { ...agenB, invited_by: null }], members: [akun('T', 'kmm-1')], uses: [pakai('T', '2026-12-25T09:00:00Z')], misi: [share('A', '2026-12-22'), share('B', '2026-12-24')] }, EV, LIST);
-  assert.deepEqual(b.agents.map(r => [r.agen, r.poin]), [['Bb', 10], ['Aa', 10]]);
+  const b = computeBoard({ agents: [agenA, { ...agenB, invited_by: null }], members: [akun('T', 'kmm-1'), akun('U', 'kmm-1')], uses: [pakai('T', '2026-12-25T09:00:00Z'), pakai('U', '2026-12-25T10:00:00Z')], misi: [share('A', '2026-12-22')] }, EV, LIST);
+  assert.deepEqual(b.agents.map(r => [r.agen, r.poin]), [['Bb', 2], ['Aa', 2]]);
 });
 
 const JPG = (n) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(2000, n)]).toString('base64');
 const HARI = '2026-12-23';
 const BACAAN = { tempat: [...['Grup A', 'Grup B', 'Grup C'].map(nama => ({ gambar: 1, jenis: 'grup', nama, aplikasi: 'WhatsApp' })), { gambar: 2, jenis: 'status', nama: '', aplikasi: 'WhatsApp' }, { gambar: 3, jenis: 'story', nama: 'x', aplikasi: 'Instagram' }], kode: ['kpj-1'], tanggal_lain: [], editan: [] };
+
+test('poin peserta: mengajak lebih menentukan daripada share tiap hari', () => {
+  const hari = Array.from({ length: 20 }, (_, i) => new Date(Date.parse('2026-12-22T12:00:00Z') + i * 864e5).toISOString().slice(0, 10));
+  const members = Array.from({ length: 21 }, (_, i) => akun(`T${i}`, 'kmm-1', `2026-12-${22 + (i % 7)}T08:00:00Z`));
+  const uses = members.flatMap(m => [pakai(m.code, '2026-12-29T09:00:00Z'), pakai(m.code, '2026-12-30T09:00:00Z')]);
+  const b = computeBoard({ agents: [agenA, { ...agenB, invited_by: null }], members, uses, misi: hari.map(d => share('A', d)) }, EV, LIST);
+  assert.deepEqual(b.agents.map(r => [r.agen, r.poin]), [['Bb', 42], ['Aa', 40]]);
+});
 
 test('kiriman misi: 1-5 screenshot JPEG, semua file bertanggal hari ini', () => {
   assert.equal(cekKiriman({ photos: [JPG(1)], dates: [HARI] }, HARI).photos.length, 1);
