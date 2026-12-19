@@ -218,23 +218,53 @@ ${barisToc > 55 ? '.toc .cols { font-size: 11.8px; line-height: 1.4; }' : ''}
 .tk-bab + * { break-after: avoid; } li > ul, li > ol { break-before: avoid; } p:has(+ .tk-tw) { break-after: avoid; }`}
 `;
 
-const rakit = (d, md, { asal = '', bagan = false, a5 = false, pengguna = false, kop, kredit, catatan, teks }) => {
+/* Model kitab berwarna (pilihan `warna`): hijau tua untuk judul, emas untuk aksen, krem tipis untuk inti & soal. Dipasang
+   setelah cetakCss, jadi model hitam putih tidak berubah. */
+const HIJAU = '#0f4c3a', EMAS = '#b8893a';
+const WARNA_CSS = `
+.ck-hal { color: ${HIJAU}; }
+.ck-ket { background: #f3f7f5; color: #33514a; }
+.toc h2, .toc .tb { color: ${HIJAU}; } .toc .tb { border-bottom: 1px solid #e3d3ae; } .toc li::marker { color: ${EMAS}; font-weight: 700; }
+.tk-bab { background: ${HIJAU}; box-shadow: inset 0 -4px 0 ${EMAS}; padding-bottom: 11px; }
+.tk-title { color: ${HIJAU}; text-align: center; border-bottom: 2px solid ${EMAS}; padding-bottom: 5px; margin: 24px 0 12px; }
+.tk-sec + .tk-sec { border-top: 0; margin-top: 10px; padding-top: 0; }
+.tk-h4 { color: ${HIJAU}; background: #eaf3ee; border-right: 5px solid ${EMAS}; border-radius: 4px; padding: 3px 11px; margin-bottom: 6px; }
+li::marker { color: ${EMAS}; font-weight: 700; }
+b { color: #8c5a12; } li > b:first-child { color: #12694f; } .tk-nass b { color: inherit; }
+.tk-nass { color: #0d3b2e; background: #f7faf8; border-right: 2px solid #9cc3b1; border-radius: 4px; padding: 4px 14px; }
+.tk-penting { background: #fdf6e4; border: 1.2px solid #dcc07f; border-radius: 7px; padding: 7px 13px; margin: 9px 0; break-inside: avoid; }
+.tk-sec-exam { margin-top: 18px; }
+.tk-sec-exam > .tk-h4 { color: #fff; background: #8c5a12; border-right-color: ${HIJAU}; }
+.tk-sec-exam > .tk-list > li { margin: 5px 0; break-inside: avoid; } .tk-sec-exam > .tk-list > li > b:first-child { color: #8c5a12; }
+.tk-th, .tk-td { border: 1px solid #9cb9ac; } .tk-table thead .tk-th { background: ${HIJAU}; color: #fff; } .tk-table thead .tk-th b { color: #fff; }
+.tk-table tbody .tk-th { background: #f3f7f5; color: ${HIJAU}; }
+.bg-fasl { background: ${HIJAU}; color: #fff; border: 0; border-radius: 8px; box-shadow: inset 0 -4px 0 ${EMAS}; padding: 2mm 0 3mm; margin-bottom: 4mm; }
+.bg-h { color: ${HIJAU}; border-bottom: 2px solid #dcc07f; padding-bottom: .5mm; margin: 4.5mm 0 2.5mm; } .bg-boxes, .bg-tree { margin: 3.5mm 0; } .bg-sh { color: ${HIJAU}; }
+.bg-brace, .bg-arrow { color: ${EMAS}; } .bg-bx-list, .bg-side-b { border-color: ${EMAS}; }
+.bg-bx-in { border-color: #9cb9ac; background: #f7faf8; border-radius: 4px; } .bg-lab, .bg-bx-lab, .bg-bx-title, .bg-side-t { color: ${HIJAU}; }
+.bg-table th, .bg-table td { border-color: #9cb9ac; } .bg-table th { background: #eaf3ee; color: ${HIJAU}; }
+.bg-pts li::marker { color: ${EMAS}; }
+.end { color: ${HIJAU}; }
+`;
+
+const rakit = (d, md, { asal = '', bagan = false, a5 = false, pengguna = false, kop, kredit, catatan, teks, warna = false }) => {
+  const cat = (s) => (warna ? s.replaceAll(G, HIJAU) : s);   // ornamen sampul, QR, kop, dan kaki halaman
   const logo = `${asal}/assets/talqeeh-hitam.png`;
   const bab = (md.match(/^##\s/gm) || []).length, pembahasan = (md.match(/^###\s/gm) || []).length;
   return {
-    sampul: sampulHtml({ ...d, kredit: pengguna ? t('Disusun dengan talqeeh.id') : t('Disusun oleh talqeeh.id') }, { logo, bagan }) + `<img class="ck-air" src="${esc(logo)}" alt="">`,
+    sampul: cat(sampulHtml({ ...d, kredit: pengguna ? t('Disusun dengan talqeeh.id') : t('Disusun oleh talqeeh.id') }, { logo, bagan })) + `<img class="ck-air" src="${esc(logo)}" alt="">`,
     catatan: `<p class="ck-ket">${esc(bacaKiri(md) ? catatan.replace('(ص)', '(p.)') : catatan)}</p>`,
-    after: ajakanHtml({ logo, teks: { isi: t('Unggah diktat atau muqarrarmu di Talqeeh, pilih babnya, lalu susun talkhis, flashcard, dan latihan soal dari teks aslinya. Daftarnya gratis.'), ...teks } }),
-    css: cetakCss({ asal, logo, kop, kredit, bagan, a5, pengguna, banyakBab: bab > 15, barisToc: bab + pembahasan }),
+    after: cat(ajakanHtml({ logo, teks: { isi: t('Unggah diktat atau muqarrarmu di Talqeeh, pilih babnya, lalu susun talkhis, flashcard, dan latihan soal dari teks aslinya. Daftarnya gratis.'), ...teks } })),
+    css: cat(cetakCss({ asal, logo, kop, kredit, bagan, a5, pengguna, banyakBab: bab > 15, barisToc: bab + pembahasan })) + (warna ? WARNA_CSS : ''),
   };
 };
 
 /* Pilihan tambahan untuk talkhisDocHtml / baganDocHtml: { sampul, catatan, css, after }.
    asal = alamat situs (window.location.origin), untuk logo & huruf. */
-export const modelKitab = (item, md, { asal, bagan = false } = {}) => {
+export const modelKitab = (item, md, { asal, bagan = false, warna = false } = {}) => {
   const d = dataSampul(item);
   return rakit(d, md, {
-    asal, bagan, kop: `${bagan ? 'تلخيص مشجر:' : 'تلخيص'} ${d.kop}${d.tingkat ? ` · ${tanpaHarakat(d.tingkat)}` : ''}`,
+    asal, bagan, warna, kop: `${bagan ? 'تلخيص مشجر:' : 'تلخيص'} ${d.kop}${d.tingkat ? ` · ${tanpaHarakat(d.tingkat)}` : ''}`,
     kredit: t('Talkhis ini disusun oleh Talqeeh · talqeeh.id'),
     catatan: t('Talkhis ini disusun oleh Talqeeh (talqeeh.id). Nomor halaman (ص) merujuk ke kitab asli. Ini alat bantu belajar, bukan pengganti muqarrar dan bukan terbitan resmi kuliah.'),
     teks: { judul: t('Mau talkhis untuk maddah lain?'), lain: t('Talkhis ini disusun oleh Talqeeh. Kalau ada yang keliru, kabari kami supaya diperbaiki.') },

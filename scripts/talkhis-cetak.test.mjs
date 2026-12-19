@@ -22,6 +22,14 @@ test('Bank Talkhis: sampul dari data kitab, kop, satu halaman ajakan, tanpa samp
   assert.ok(!b.includes('class="cover"'));
 });
 
+test('model kitab berwarna: hanya kalau diminta; inti pembahasan jadi kotak', () => {
+  const item = { slug: 'mawaris-washaya', tingkat: 3 }, md = '## باب\n### بحث\n#### عنوان\n**مُهِمٌّ:** خلاصة\n\nفقرة', buat = (o) => talkhisDocHtml('x', md, { layout: 'ringkas', color: false, ...modelKitab(item, md, { asal: '', ...o }) });
+  const polos = buat({}), warna = buat({ warna: true });
+  assert.ok(!polos.includes('#0f4c3a'), 'model biasa tetap hitam putih');
+  assert.ok(warna.includes('#0f4c3a') && !warna.slice(warna.indexOf('<section class="ck-hal ck-sampul">')).includes('#111'), 'sampul & ajakan ikut warna');
+  assert.match(warna, /<p class="tk-penting"><b>مُهِمٌّ:<\/b> خلاصة<\/p>\s*<p>فقرة<\/p>/);
+});
+
 test('talkhis baru di bank tanpa data sampul memakai kolom kitab, tingkat, dan fakultas', () => {
   const d = dataSampul({ slug: 'baru', maddah: 'Fiqh', kitab: 'الإقناع', tingkat: 2, fakultas: 'syariah', tahun: '2025/2026' });
   assert.deepEqual([d.maddah, d.kuliah, d.tingkat, d.tahun], ['الإقناع', 'كلية الشريعة', 'الْفِرْقَةُ الثَّانِيَةُ', '٢٠٢٥–٢٠٢٦م']);

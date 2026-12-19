@@ -127,7 +127,7 @@ export const talkhisHtml = (md, sourceNorm, { ltr = false } = {}) => {
       continue;
     }
     closeTo(0);
-    html += `<p>${inline(line.trim())}</p>`;
+    html += `<p${/^\*\*مُهِمٌّ/.test(line.trim()) ? ' class="tk-penting"' : ''}>${inline(line.trim())}</p>`;   // "**مُهِمٌّ:** …" = kotak inti pembahasan (berwarna di model kitab berwarna)
   }
   flushRows();
   flushNass();
