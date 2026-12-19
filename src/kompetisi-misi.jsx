@@ -113,7 +113,7 @@ export const MisiPeserta = ({ slug, tim, me, siap, api }) => {
   const ajakan = `Ayo ikut ${KOMPETISI.name} dan bela ${tim}! Lomba belajar antar kekeluargaan Masisir, total hadiah Rp${KOMPETISI.totalPrize.toLocaleString('id-ID')}. Semua boleh ikut, dan poin kita dijumlahkan. Daftar di sini: ${tautan}`;
   const salin = async () => { try { await navigator.clipboard.writeText(tautan); setTersalin(true); setTimeout(() => setTersalin(false), 1500); } catch {} };
   return (
-    <div className="mt-4 rounded-2xl bg-white/[0.05] p-5 sm:p-6" data-misi>
+    <div className="mt-4 rounded-2xl bg-[#f8efda] p-5 sm:p-6" data-misi>
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
         <h3 className="text-xl font-bold text-ink">Misimu</h3>
         {me && <p className="text-sm text-ink-muted"><b className="text-ink">{me.poin}</b> poin peserta</p>}

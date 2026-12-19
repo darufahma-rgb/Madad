@@ -89,7 +89,7 @@ export const ShareKlasemen = ({ board, signedIn, api }) => {
       {err && <p className="mt-2 text-sm text-rose-300" role="alert">{err}</p>}
       {hasil && (
         <dialog ref={dialog} onClose={() => setHasil(null)} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }} aria-label="Gambar klasemen"
-          className="m-auto w-[min(92vw,400px)] max-h-[94dvh] overflow-y-auto rounded-2xl bg-[#10261f] p-4 text-[#ffffff] backdrop:bg-black/80" data-klasemen-dialog>
+          className="piala-gelap m-auto w-[min(92vw,400px)] max-h-[94dvh] overflow-y-auto rounded-2xl bg-[#10261f] p-4 text-[#ffffff] backdrop:bg-black/80" data-klasemen-dialog>
           <img src={hasil.url} alt={`Klasemen ${KOMPETISI.name}: ${k.baris.map(r => `${r.nama} ${r.nilai} ${k.satuan}`).join(', ')}`} className="mx-auto max-h-[68dvh] w-auto rounded-lg"/>
           <div className="mt-4 grid grid-cols-2 gap-2">
             {bisaShare && <button type="button" onClick={share} className="btn btn-primary col-span-2 !py-3 text-base">Share gambar</button>}

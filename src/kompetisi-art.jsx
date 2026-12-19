@@ -5,7 +5,9 @@ import React, { useState, useEffect } from 'react';
 import { PixelSprite } from './components/heir-sprites.jsx';
 import { KEKELUARGAAN } from './kompetisi-config.js';
 
-export const PANGGUNG = 'linear-gradient(180deg, #0c1a16 0%, #10261f 60%, #1a2a1c 100%)';
+/* Langit hijau pixel seperti di poster: strip 4 x 190 titik yang diulang ke samping. Induknya harus relative + overflow-hidden.
+   `gelap` untuk panel bertulisan putih; tanpa itu langit pembuka yang makin terang ke cakrawala. */
+export const Langit = ({ gelap }) => <span aria-hidden className={`absolute inset-0 block ${gelap ? 'langit-gelap' : 'langit'}`}/>;
 
 // kode: [warna jubah, warna hijab, tutup kepala, janggut]
 const TIM = {
@@ -105,16 +107,10 @@ export const PialaPixel = ({ size = 120 }) => (
   </svg>
 );
 
-/* Lantai kotak-kotak, sama seperti panggung Majelis Waris. */
-export const Lantai = ({ className = '' }) => (
-  <div aria-hidden className={`absolute inset-x-0 bottom-0 pointer-events-none ${className}`}
-    style={{ backgroundImage: 'linear-gradient(rgba(201,168,106,0.14) 1px, transparent 1px), linear-gradient(90deg, rgba(201,168,106,0.14) 1px, transparent 1px)', backgroundSize: '24px 16px' }}/>
-);
-
 /* Deretan panji 16 tim yang tergantung di tepi atas panggung: satu baris di laptop, dua baris di HP. */
 export const Umbul = () => (
-  <div aria-hidden data-dauri-umbul className="relative grid grid-cols-8 lg:grid-cols-[repeat(16,minmax(0,1fr))] gap-y-1 px-1 lg:px-6">
-    {KEKELUARGAAN.map(k => <span key={k.kode} className="block border-t-[3px] border-[#c9a86a]"><Panji kode={k.kode} className="mx-auto w-[40px] sm:w-[60px]"/></span>)}
+  <div aria-hidden data-dauri-umbul className="relative grid grid-cols-8 lg:grid-cols-[repeat(16,minmax(0,1fr))] gap-y-0.5 px-1 lg:px-6">
+    {KEKELUARGAAN.map(k => <span key={k.kode} className="block border-t-[3px] border-[#c9a86a]"><Panji kode={k.kode} className="mx-auto w-[30px] sm:w-[52px]"/></span>)}
   </div>
 );
 
@@ -135,25 +131,23 @@ const useLebar = () => {
   return lebar;
 };
 
-/* Adegan pembuka: wakil tiap tim mengelilingi piala di atas meja kayu. */
-const BELAKANG = [['kmm', 0], ['kpmjb', 1], ['kks', 0], null, ['ikmal', 0], ['kemass', 1], ['kmb', 0]];
-const KIRI = [['ksw', 0], ['kpj', 1]], KANAN = [['gamajatim', 0], ['hmmsu', 1]];
-export const Kerumunan = () => {
-  const lebar = useLebar();
-  const depan = lebar ? 128 : 76, belakang = lebar ? 92 : 56;
-  const baris = (isi, size) => isi.map((v, i) => v ? <TokohTim key={v[0]} kode={v[0]} putri={!!v[1]} size={size} bob={i % 2 === 0}/> : <span key={i} style={{ width: size * 0.8 }}/>);
-  return (
-    <div className="relative mx-auto w-full max-w-[600px]" aria-hidden data-dauri-adegan>
-      <div className="absolute -inset-x-5 sm:-inset-x-10 -bottom-4 sm:-bottom-7 h-[46%]" style={{ maskImage: 'linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent)', WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent)' }}><Lantai className="h-full"/></div>
-      <div className="relative flex justify-between px-[4%]" style={{ marginBottom: -belakang * 0.42 }}>{baris(BELAKANG, belakang)}</div>
-      <div className="relative flex justify-between items-end">
-        <div className="flex">{baris(KIRI, depan)}</div>
-        <div className="flex flex-col items-center"><PialaPixel size={lebar ? 142 : 84}/><Kayu tinggi={lebar ? 34 : 20} className="w-[124px] sm:w-[200px] -mx-3 -mt-0.5"/></div>
-        <div className="flex">{baris(KANAN, depan)}</div>
-      </div>
-    </div>
-  );
-};
+/* Adegan pembuka, susunannya sama dengan poster: wakil 16 tim mengelilingi piala di atas meja kayu. Semua ukuran persen
+   dari bidang 960 x 322, jadi ikut menyusut utuh di HP. Tiap tokoh: [kode, putri, x tengah, y kaki, tinggi]. */
+const WAKIL = [
+  ...[['kmm', 0, 82], ['kpmjb', 1, 182], ['kks', 0, 282], ['ikmal', 0, 678], ['kemass', 1, 778], ['kmb', 0, 878]].map(v => [...v, 196, 86]),
+  ...[['ksmr', 0, 34], ['kmntb', 1, 138], ['kmkm', 0, 242], ['fosgama', 0, 718], ['kmj', 1, 822], ['kma', 0, 926]].map(v => [...v, 256, 100]),
+  ...[['ksw', 0, 84], ['kpj', 1, 206], ['gamajatim', 0, 754], ['hmmsu', 1, 876]].map(v => [...v, 318, 118]),
+];
+export const Kerumunan = () => (
+  <div className="piala-adegan relative mx-auto w-full" style={{ aspectRatio: '960 / 322' }} aria-hidden data-dauri-adegan>
+    <div className="absolute left-1/2 -translate-x-1/2 w-[27.1%]" style={{ top: '5.6%' }}><PialaPixel/></div>
+    <div className="absolute inset-x-[33.8%]" style={{ top: '81%', height: '6%', background: '#a8743f', boxShadow: 'inset 0 2px 0 #c9925a' }}/>
+    <div className="absolute inset-x-[34.7%]" style={{ top: '87%', height: '13%', background: '#6b4423', boxShadow: 'inset 0 -3px 0 #4a2e17' }}/>
+    {WAKIL.map(([kode, p, x, y, h]) => (
+      <span key={kode} className="absolute block -translate-x-1/2" style={{ left: `${x / 9.6}%`, top: `${(y - h) / 3.22}%`, width: `${h * 18 / 22 / 9.6}%` }}><TokohTim kode={kode} putri={!!p} size={h}/></span>
+    ))}
+  </div>
+);
 
 /* Podium tiga peserta terbaik: tokoh pixel berdiri di atas balok kayu, hadiahnya tertulis di atas kepala. */
 export const PodiumJuara = ({ hadiah }) => {

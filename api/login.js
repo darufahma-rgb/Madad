@@ -943,7 +943,7 @@ function handleKompetisiPage(req, res) {
   const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
   const title = `🏆 ${KOMPETISI.name}: hadiah total ${rp(KOMPETISI.totalPrize)}`;
   const desc = `${KOMPETISI.tagline}, ${KOMPETISI.startLabel} sampai ${KOMPETISI.endLabel}. Semua Masisir boleh ikut. Ajak teman belajar pakai Talqeeh, gratis, dan bawa kekeluargaanmu jadi juara umum.`;
-  const img = 'https://talqeeh.id/assets/og-piala-talqeeh.jpg';
+  const img = 'https://talqeeh.id/assets/og-piala.jpg';
   // Link ajakan ikut lomba: /kompetisi?ajak=ksw-1.
   const ajak = /^[a-z0-9]{2,10}-[1-9]\d{0,2}$/.test(String(req.query?.ajak || '')) ? `?ajak=${req.query.ajak}` : '';
   const target = `/#/kompetisi${ajak}`;
@@ -961,7 +961,7 @@ function handleKompetisiPage(req, res) {
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta http-equiv="refresh" content="0;url=${esc(target)}">
-</head><body style="background:#0c0c0c;color:#eee;font-family:system-ui,sans-serif;text-align:center;padding:40px">
+</head><body style="background:#0a2e22;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:40px">
 <p>Membuka ${esc(KOMPETISI.name)}… <a href="${esc(target)}" style="color:#3ecf8e">Klik di sini kalau tidak terbuka.</a></p>
 <script>location.replace(${JSON.stringify(target)});</script>
 </body></html>`);

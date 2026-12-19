@@ -2,11 +2,11 @@
    Terbuka untuk semua Masisir: pendaftaran (affiliate-apply) langsung aktif dan server memberi kode link ksw-1, ksw-2, ...;
    papan skor dihitung server dari data asli (kompetisi-board, api/_lib/kompetisi.js).
    Nama event, tanggal, hadiah, dan daftar kekeluargaan juga ada di berkas konfigurasi itu.
-   Tampilan segaya Majelis Waris: tokoh pixel, panggung hijau tua, dan perabot kayu (src/kompetisi-art.jsx).
-   Bidang panggung memakai warna tetap; bagian lain mengikuti tema aplikasi. */
+   Tampilannya mengikuti poster lomba: langit pixel hijau, tanah emas, kartu krem, tokoh pixel (src/kompetisi-art.jsx).
+   Warnanya tetap di tema gelap maupun terang; variabel tema diganti khusus di dalam .piala (lihat CSS di bawah). */
 import React, { useState, useEffect } from 'react';
 import { KOMPETISI, KEKELUARGAAN, phaseAt, nomorPeserta } from '../kompetisi-config.js';
-import { Regu, Lambang, TokohTim, Kerumunan, PodiumJuara, Umbul, Lantai, PANGGUNG } from '../kompetisi-art.jsx';
+import { Regu, Lambang, TokohTim, Kerumunan, PodiumJuara, Umbul, Langit } from '../kompetisi-art.jsx';
 import { HeirSpriteStyles } from '../components/heir-sprites.jsx';
 import { MisiPeserta, simpanAjak, bacaAjak } from '../kompetisi-misi.jsx';
 import { ShareKlasemen } from '../kompetisi-klasemen.jsx';
@@ -33,17 +33,17 @@ const Countdown = () => {
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
   const { phase, target } = phaseAt(now);
   if (phase === 'done') {
-    return <p className="text-xl font-bold text-[#e9c46a]" data-kompetisi-countdown="done">Arena sudah ditutup. Pemenang diumumkan {KOMPETISI.resultLabel}.</p>;
+    return <p className="text-xl font-bold text-ink" data-kompetisi-countdown="done">Arena sudah ditutup. Pemenang diumumkan {KOMPETISI.resultLabel}.</p>;
   }
   const parts = splitTime(target - now);
   return (
     <div data-kompetisi-countdown={phase}>
-      <p className="font-semibold text-[#ffffff]">{phase === 'soon' ? 'Arena dibuka dalam' : 'Sisa waktu'}</p>
+      <p className="font-semibold text-ink">{phase === 'soon' ? 'Arena dibuka dalam' : 'Sisa waktu'}</p>
       <div className="mt-2 flex gap-5 sm:gap-7">
         {['hari', 'jam', 'menit', 'detik'].map((label, i) => (
           <div key={label}>
-            <div className="font-display text-4xl sm:text-5xl font-extrabold text-[#e9c46a] tabular-nums leading-none min-w-[1.25em]">{String(parts[i]).padStart(2, '0')}</div>
-            <div className="text-sm text-[#b9c7bd] mt-1">{label}</div>
+            <div className="font-display text-4xl sm:text-5xl font-extrabold text-ink tabular-nums leading-none min-w-[1.25em]">{String(parts[i]).padStart(2, '0')}</div>
+            <div className="text-sm text-ink-muted mt-1">{label}</div>
           </div>
         ))}
       </div>
@@ -105,12 +105,12 @@ const FAQ = [
 ];
 const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-const inputCls = 'mt-1.5 w-full rounded-xl bg-white/5 border border-white/10 px-3.5 py-3 text-ink outline-none focus:border-emerald-500/60';
+const inputCls = 'mt-1.5 w-full rounded-xl bg-[#fffaf0] border border-white/25 px-3.5 py-3 text-ink outline-none focus:border-emerald-500/60';
 
 /* Panel peserta: login → formulir pendaftaran → link + skor sendiri. */
 const KartuKu = ({ kode, nama, nomor }) => (
-  <div className="relative w-full sm:w-52 shrink-0 self-center rounded-xl overflow-hidden text-center pt-5" style={{ background: PANGGUNG }} data-kompetisi-kartu={kode}>
-    <Lantai className="h-24"/>
+  <div className="relative w-full sm:w-52 shrink-0 self-center rounded-xl overflow-hidden text-center pt-5" data-kompetisi-kartu={kode}>
+    <Langit gelap/>
     <div className="relative"><Regu kode={kode} besar/></div>
     <div className="relative px-3 pt-3 pb-4 leading-tight">
       <p className="text-xl font-extrabold text-[#ffffff] truncate">{String(nama || '').trim().split(/\s+/)[0] || 'Kamu'}</p>
@@ -156,7 +156,7 @@ const AgentPanel = ({ me, misiSiap, bonusLeft = 0, onChanged, pilihan, onPilih }
     load(); onChanged && onChanged();
   };
 
-  const box = 'rounded-2xl bg-white/[0.05] p-5 sm:p-6';
+  const box = 'rounded-2xl bg-[#f8efda] p-5 sm:p-6';
   if (!signedIn) return (
     <div className={`${box} flex flex-col sm:flex-row gap-6`}>
       {team && <KartuKu kode={team.kode}/>}
@@ -258,19 +258,38 @@ const CSS = `
 [data-dauri-tim] .dauri-tokoh { transition: transform .18s steps(3, end); }
 [data-dauri-tim]:hover .dauri-tokoh, [data-dauri-tim][aria-pressed="true"] .dauri-tokoh { transform: translateY(-6px); }
 [data-dauri-tim]:focus-visible { outline: 2px solid #3ecf8e; outline-offset: 2px; }
+.piala {
+  color-scheme: light; background: #e9c46a; color: #0a2419;
+  --c-white: 10 36 25; --fg: 10,36,25; --t-1: #0a2419;
+  --c-ink: 10 36 25; --c-ink-muted: 48 66 52; --c-ink-soft: 66 82 68;
+}
+.piala-gelap { color-scheme: dark; --c-white: 255 255 255; --fg: 255,255,255; --t-1: #ffffff; --c-ink: 255 255 255; --c-ink-muted: 213 224 216; }
+.piala.piala .text-emerald-400, .piala.piala .text-emerald-300 { color: #085c3d; }
+.piala.piala .text-rose-300 { color: #a3231f; }
+.piala.piala .text-amber-300 { color: #7a4300; }
+.piala.piala .btn-primary { background: #0c2a1f; color: #ffffff; box-shadow: none; }
+.piala.piala .btn-primary:hover { background: #14402f; }
+.piala.piala .piala-gelap .btn-primary { background: #fbd56f; color: #0a2419; }
+.piala :focus-visible { outline: 3px solid #0c7a50; outline-offset: 2px; }
+.langit, .langit-gelap { image-rendering: pixelated; background-repeat: repeat-x; }
+.langit { background-color: #0a2e22; background-image: url(/assets/dauri/langit.png); background-size: 12px 570px; background-position: 0 100%; }
+.langit-gelap { background-color: #166347; background-image: url(/assets/dauri/langit-gelap.png); background-size: 12px 570px; }
+@media (min-width: 640px) { .langit, .langit-gelap { background-size: 16px 760px; } }
+.piala-adegan svg { display: block; width: 100%; height: auto; }
+.piala-cap { position: absolute; background: #c98f2c; opacity: .2; -webkit-mask: url(/assets/talqeeh-logo.png) center / contain no-repeat; mask: url(/assets/talqeeh-logo.png) center / contain no-repeat; }
 @media (prefers-reduced-motion: reduce) { .dauri-naik { animation: none; } [data-dauri-tim] .dauri-tokoh { transition: none; } }`;
 
 /* Papan skor: tim yang sudah punya peserta; baris kosong mengisi sampai 5 supaya bentuk papannya tetap terlihat sebelum arena dibuka. */
 const Baris = ({ no, kode, nama, ket, nilai, juara, aku, tim }) => (
-  <li className={`flex items-center gap-3 sm:gap-4 rounded-lg px-3 sm:px-4 py-1.5 min-h-[60px] ${juara ? 'bg-[#3ecf8e] text-[#04150d]' : aku ? 'bg-emerald-500/20 text-ink' : 'bg-white/[0.05] text-ink'} ${nama ? '' : 'opacity-60'}`} data-dauri-baris={nama ? kode || 'peserta' : 'kosong'}>
-    <span className="w-6 text-lg font-extrabold text-center tabular-nums">{no}</span>
+  <li className={`flex items-center gap-3 sm:gap-4 rounded-lg px-3 sm:px-4 py-1.5 min-h-[60px] ${juara ? 'bg-[#0c2a1f] text-[#ffffff]' : 'bg-[#f8efda] text-ink'} ${aku ? 'ring-[3px] ring-[#0c7a50]' : ''} ${nama ? '' : 'opacity-60'}`} data-dauri-baris={nama ? kode || 'peserta' : 'kosong'}>
+    <span className={`w-6 text-lg font-extrabold text-center tabular-nums ${juara ? 'text-[#fbd56f]' : ''}`}>{no}</span>
     {tim && nama ? <Lambang kode={kode} size={46}/>
       : <span className="relative block shrink-0"><TokohTim kode={kode} size={44} dim={!nama}/><Lambang kode={kode} size={24} className="absolute -right-2 -bottom-0.5"/></span>}
     <span className="min-w-0 flex-1 leading-tight">
       <span className="block truncate text-[17px] font-bold">{nama || 'Belum terisi'}</span>
-      {ket && <span className={`block mt-0.5 text-[13px] ${juara ? '' : 'text-ink-muted'}`}>{ket}</span>}
+      {ket && <span className={`block mt-0.5 text-[13px] ${juara ? 'text-[#d5e0d8]' : 'text-ink-muted'}`}>{ket}</span>}
     </span>
-    <span className="font-display text-2xl sm:text-3xl font-extrabold tabular-nums">{nilai}</span>
+    <span className={`font-display text-2xl sm:text-3xl font-extrabold tabular-nums ${juara ? 'text-[#fbd56f]' : nama ? 'text-emerald-400' : ''}`}>{nilai}</span>
   </li>
 );
 const kosong = (n, mulai) => Array.from({ length: Math.max(0, n) }, (_, i) => <Baris key={`kosong-${i}`} no={mulai + i + 1} nilai="0"/>);
@@ -292,16 +311,37 @@ const TopSkor = ({ agents }) => (
   </ol>
 );
 
-const DaftarPoin = ({ isi, className }) => (
-  <div className={`grid gap-x-10 gap-y-7 ${className}`}>
-    {isi.map(([n, title, d]) => (
-      <div key={title} className="flex md:block items-start gap-5">
-        <div className={`font-display w-[88px] md:w-auto shrink-0 text-5xl md:text-7xl font-extrabold leading-none ${n !== '0' ? 'text-emerald-400' : 'text-rose-300'}`}>{n}</div>
-        <div className="md:pt-4"><h4 className="text-lg font-bold text-ink">{title}</h4><p className="mt-1 text-ink-muted leading-relaxed">{d}</p></div>
-      </div>
-    ))}
-  </div>
+/* Kartu poin seperti di poster: siapa yang menang dan hadiahnya, lalu cara dapat poinnya. */
+const KartuPoin = ({ judul, hadiah, ket, isi, kaki, ...rest }) => (
+  <section className="rounded-2xl bg-[#f8efda] p-5 sm:p-7" {...rest}>
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+      <h3 className="text-xl font-extrabold text-ink">{judul}</h3>
+      <p className="font-display text-[32px] sm:text-4xl font-extrabold tracking-tight leading-tight text-emerald-400">{hadiah}</p>
+    </div>
+    <p className="mt-1 text-ink-muted leading-relaxed">{ket}</p>
+    <ul className="mt-5 space-y-4">
+      {isi.map(([n, title, d]) => (
+        <li key={title} className="flex gap-4">
+          <b className={`w-[76px] shrink-0 text-lg font-extrabold ${n === '0' ? 'text-ink-muted' : 'text-emerald-400'}`}>{n} poin</b>
+          <span className="leading-relaxed"><b className="block text-ink">{title}</b><span className="text-ink-muted">{d}</span></span>
+        </li>
+      ))}
+    </ul>
+    {kaki && <p className="mt-5 text-ink leading-relaxed">{kaki}</p>}
+  </section>
 );
+
+// Lembar kalender seperti di poster. label = "22 Desember".
+const Kalender = ({ label, ket }) => {
+  const [tgl, bulan] = label.split(' ');
+  return (
+    <div className="w-[104px] sm:w-[124px] shrink-0 overflow-hidden rounded-xl bg-[#f8efda] text-center" style={{ boxShadow: '0 5px 0 #b98a3a' }}>
+      <div className="bg-[#0c2a1f] py-1.5 text-sm sm:text-lg font-bold leading-tight text-[#e9c46a]">{bulan}</div>
+      <div className="pt-1 font-display text-5xl sm:text-6xl font-extrabold tracking-tight leading-none text-ink">{tgl}</div>
+      {ket ? <div className="pb-2.5 pt-1 text-sm sm:text-lg font-semibold leading-tight text-emerald-400">{ket}</div> : <div className="pb-3"/>}
+    </div>
+  );
+};
 
 const KompetisiPage = () => {
   const ev = KOMPETISI;
@@ -334,47 +374,61 @@ const KompetisiPage = () => {
   }, []);
 
   return (
-    <div className="pb-20" data-kompetisi>
+    <div className="piala pb-20" data-kompetisi>
       <style>{CSS}</style><HeirSpriteStyles/>
-      <section className="relative overflow-hidden" style={{ background: PANGGUNG }}>
+      <section className="relative overflow-hidden">
+        <Langit/>
         <Umbul/>
-        <div className="container-x relative"><div className="pt-8 pb-8 lg:pt-12 lg:pb-12 flex flex-col-reverse lg:grid lg:grid-cols-[1fr_1.1fr] gap-x-10 gap-y-7 lg:items-center">
-          <div>
-            <h1 className="dauri-naik font-display !text-[clamp(44px,14.5vw,64px)] sm:!text-7xl lg:!text-[88px] !leading-[0.98] font-extrabold text-[#ffffff]">Piala<br/><span className="text-[#3ecf8e]">Talqeeh</span></h1>
-            <p className="dauri-naik mt-4 max-w-md text-xl lg:text-2xl font-bold text-[#ffffff] leading-snug" style={{ '--i': 1 }}>Ajak temanmu belajar. Bawa kekeluargaanmu jadi juara.</p>
-            <p className="dauri-naik mt-2 max-w-lg text-[17px] leading-relaxed text-[#d5e0d8]" style={{ '--i': 2 }}>Semua Masisir boleh ikut. {ev.startLabel} sampai {ev.endLabel}, total hadiah {rp(ev.totalPrize)}.</p>
-            <div className="dauri-naik mt-6 flex flex-col sm:flex-row gap-3" style={{ '--i': 3 }}>
-              <button onClick={goDaftar} className="btn btn-primary !px-7 !py-4 !text-base !font-bold" data-kompetisi-cta>{board?.me ? 'Buka linkmu' : 'Ikut lomba'}</button>
-              <button onClick={() => scrollTo('klasemen')} className="rounded-lg px-7 py-4 text-base leading-none font-semibold text-[#ffffff] bg-[#1d4034] hover:bg-[#265343] transition">Lihat papan skor</button>
+        <div className="relative pt-3 sm:pt-5">
+          <img src="/assets/talqeeh-logo.png" alt="Talqeeh" className="dauri-naik mx-auto hidden sm:block h-11 w-auto"/>
+          <h1 className="dauri-naik px-3 sm:mt-2"><img src="/assets/dauri/judul-piala.webp" width="1464" height="435" fetchpriority="high" alt={`${ev.name}. Adu kompak ngajak teman belajar`} className="mx-auto h-auto w-full max-w-[460px] sm:max-w-[600px]"/></h1>
+          <p className="dauri-naik mt-1 text-center text-base sm:text-xl font-medium text-[#ffffff]" style={{ '--i': 1 }}>Lomba antar kekeluargaan Masisir</p>
+        </div>
+        <div className="relative mt-5 sm:mt-3">
+          <svg aria-hidden viewBox="0 0 100 10" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-[62%] w-full"><path d="M0,10V9Q50,-9 100,9V10Z" fill="#e9c46a"/></svg>
+          <div className="relative mx-auto max-w-[620px] px-2"><Kerumunan/></div>
+        </div>
+      </section>
+
+      <section className="relative -mt-px overflow-hidden bg-[#e9c46a]" data-kompetisi-inti>
+        <span aria-hidden className="piala-cap inset-y-0 right-0 w-[70%] sm:w-[46%]"/>
+        <div className="container-x relative pt-6 sm:pt-5">
+          <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+            <div>
+              <p className="text-lg sm:text-2xl font-semibold text-ink">Total hadiah</p>
+              <p className="font-display text-[clamp(40px,14.2vw,84px)] lg:text-[112px] font-extrabold leading-none tracking-[-.045em] text-ink whitespace-nowrap">{rp(ev.totalPrize)}</p>
+              <p className="mt-2 text-base sm:text-lg text-ink">Termasuk bonus {rp(bonus.amount)} untuk {bonus.slots} peserta tercepat</p>
             </div>
-            <div className="dauri-naik mt-8" style={{ '--i': 4 }}><Countdown/></div>
+            <div className="order-last sm:order-none flex gap-3 pb-1.5"><Kalender label={ev.startLabel} ket="Mulai"/><Kalender label={ev.endLabel} ket="Selesai"/></div>
+            <div className="w-full flex flex-col sm:flex-row gap-3">
+              <button onClick={goDaftar} className="btn btn-primary !px-8 !py-5 !text-lg !font-bold" data-kompetisi-cta>{board?.me ? 'Buka linkmu' : 'Ikut lomba'}</button>
+              <button onClick={() => scrollTo('klasemen')} className="btn btn-ghost !px-7 !py-4 !text-base">Lihat papan skor</button>
+            </div>
           </div>
-          <Kerumunan/>
-        </div></div>
+          <div className="mt-8"><Countdown/></div>
+        </div>
       </section>
 
       <div className="container-x">
-        <section className="pt-14" data-kompetisi-perolehan>
-          <H2 note="Ada dua papan skor: satu untuk kekeluargaan, satu untuk peserta.">Cara dapat poin</H2>
-          <h3 className="text-2xl font-bold text-ink">Poin kekeluargaan</h3>
-          <p className="mt-1 mb-6 text-ink-muted">Dari teman yang diajak semua peserta, dijumlahkan. Menentukan juara umum, hadiahnya {rp(ev.teamPrize)}.</p>
-          <div data-kompetisi-poin><DaftarPoin isi={SCORING} className="md:grid-cols-2 lg:grid-cols-4"/></div>
-          <p className="mt-8 rounded-xl bg-emerald-500/15 px-5 py-4 text-[17px] text-ink leading-relaxed" data-kompetisi-contoh>Contoh: {CONTOH.nyobain} teman nyobain, {CONTOH.balik} balik belajar, dan {CONTOH.beli} beli Paket Imtihan. Kamu menyumbang <b className="text-emerald-400">{contohPoin} poin</b> untuk kekeluargaanmu.</p>
-          <h3 className="mt-12 text-2xl font-bold text-ink">Poin peserta</h3>
-          <p className="mt-1 mb-6 text-ink-muted">Dari misimu sendiri. Menentukan tiga peserta terbaik, hadiahnya sampai {rp(ev.agentPrizes[0])}.</p>
-          <div data-kompetisi-misi><DaftarPoin isi={MISI} className="md:grid-cols-2"/></div>
+        <section className="pt-16" data-kompetisi-perolehan>
+          <H2 note="Semua Masisir boleh ikut. Ada dua lomba sekaligus: antar kekeluargaan dan antar peserta.">Cara dapat poin</H2>
+          <div className="grid lg:grid-cols-2 gap-4 sm:gap-5 items-start">
+            <KartuPoin judul="Tim juara umum" hadiah={rp(ev.teamPrize)} isi={SCORING} ket="Dari teman yang diajak. Poin semua peserta satu kekeluargaan dijumlahkan." data-kompetisi-poin/>
+            <KartuPoin judul="Peserta terbaik" hadiah={rp(ev.agentPrizes[0])} isi={MISI} ket="Dari misimu sendiri, dihitung per orang." kaki={`Juara 2 ${rp(ev.agentPrizes[1])}, juara 3 ${rp(ev.agentPrizes[2])}.`} data-kompetisi-misi/>
+          </div>
+          <p className="mt-6 max-w-3xl text-[17px] text-ink leading-relaxed" data-kompetisi-contoh>Contoh: {CONTOH.nyobain} teman nyobain, {CONTOH.balik} balik belajar, dan {CONTOH.beli} beli Paket Imtihan. Kamu menyumbang <b>{contohPoin} poin</b> untuk kekeluargaanmu.</p>
         </section>
 
         <section className="pt-20" data-kompetisi-peserta>
           <H2 note="Semua boleh ikut, dan poin satu kekeluargaan dijumlahkan. Ketuk timmu untuk mendaftar.">Siapa yang kamu wakili?</H2>
-          <div className="relative rounded-2xl overflow-hidden px-2 py-5 sm:px-5 sm:py-7 grid grid-cols-4 lg:grid-cols-8 gap-x-1 gap-y-5 sm:gap-y-7" style={{ background: PANGGUNG }}>
-            <Lantai className="h-full"/>
+          <div className="relative rounded-2xl overflow-hidden px-2 py-5 sm:px-5 sm:py-7 grid grid-cols-4 lg:grid-cols-8 gap-x-1 gap-y-5 sm:gap-y-7">
+            <Langit gelap/>
             {KEKELUARGAAN.map((k, i) => (
               <button key={k.kode} type="button" title={k.lengkap} onClick={() => { pilih(k.kode); goDaftar(); }}
                 aria-pressed={timku === k.kode} data-dauri-tim={k.kode} style={{ '--i': i * 0.6 }} className="dauri-naik relative rounded-xl py-1 text-center">
                 <Regu kode={k.kode}/>
-                <span className={`inline-block mt-2 px-1.5 sm:px-2.5 py-1 rounded-md text-[13px] sm:text-[15px] leading-tight font-bold ${timku === k.kode ? 'bg-[#3ecf8e] text-[#04150d]' : 'text-[#ffffff]'}`}>{k.nama}</span>
-                {jumlahPeserta(k.kode) > 0 && <span className="block mt-0.5 text-xs sm:text-[13px] text-[#b9c7bd]" data-dauri-peserta={jumlahPeserta(k.kode)}>{jumlahPeserta(k.kode)} peserta</span>}
+                <span className={`inline-block mt-2 px-1.5 sm:px-2.5 py-1 rounded-md text-[13px] sm:text-[15px] leading-tight font-bold ${timku === k.kode ? 'bg-[#fbd56f] text-[#0a2419]' : 'text-[#ffffff]'}`}>{k.nama}</span>
+                {jumlahPeserta(k.kode) > 0 && <span className="block mt-0.5 text-xs sm:text-[13px] text-[#d5e0d8]" data-dauri-peserta={jumlahPeserta(k.kode)}>{jumlahPeserta(k.kode)} peserta</span>}
               </button>
             ))}
           </div>
@@ -397,19 +451,19 @@ const KompetisiPage = () => {
 
         <section className="pt-20" data-kompetisi-cara>
           <H2>Cara ikut</H2>
-          <ol className="rounded-2xl text-[#ffffff] p-6 sm:p-8 grid md:grid-cols-2 lg:grid-cols-4 gap-x-10 gap-y-6" style={{ background: PANGGUNG }}>
-            {STEPS.map(([title, d]) => <li key={title}><h3 className="text-lg font-bold">{title}</h3><p className="text-[#d5e0d8] mt-1 leading-relaxed">{d}</p></li>)}
+          <ol className="grid md:grid-cols-2 lg:grid-cols-4 gap-x-10 gap-y-7">
+            {STEPS.map(([title, d]) => <li key={title}><h3 className="text-xl font-extrabold leading-snug text-ink">{title}</h3><p className="text-ink-muted mt-1.5 leading-relaxed">{d}</p></li>)}
           </ol>
         </section>
 
         <section id="hadiah" className="pt-20 scroll-mt-12" data-kompetisi-hadiah>
           <H2 note={`Total ${rp(ev.totalPrize)}, semuanya untuk peserta.`}>Hadiah</H2>
-          <div className="relative rounded-2xl overflow-hidden px-4 pt-7 pb-6 sm:px-8 sm:pt-9 sm:pb-9 grid grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-10 lg:items-end" style={{ background: PANGGUNG }}>
-            <Lantai className="h-32"/>
+          <div className="relative rounded-2xl overflow-hidden px-4 pt-7 pb-6 sm:px-8 sm:pt-9 sm:pb-9 grid grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-10 lg:items-end">
+            <Langit gelap/>
             <div className="relative lg:self-center">
               <h3 className="text-xl font-bold text-[#ffffff]">Juara umum kekeluargaan</h3>
-              <p className="font-display text-[clamp(44px,14vw,76px)] font-extrabold leading-tight text-[#3ecf8e] whitespace-nowrap">{rp(ev.teamPrize)}</p>
-              <p className="text-[17px] text-[#d5e0d8] leading-relaxed">Untuk kekeluargaan dengan poin terbanyak. Dibagi rata ke {teamWinners} peserta yang menyumbang poin terbanyak, sekitar <b className="text-[#ffffff]">{rp(teamShare)} per orang</b>.</p>
+              <p className="font-display text-[clamp(44px,14vw,76px)] font-extrabold leading-tight text-[#fbd56f] whitespace-nowrap">{rp(ev.teamPrize)}</p>
+              <p className="text-[17px] text-[#ffffff] leading-relaxed">Untuk kekeluargaan dengan poin terbanyak. Dibagi rata ke {teamWinners} peserta yang menyumbang poin terbanyak, sekitar <b className="text-[#ffffff]">{rp(teamShare)} per orang</b>.</p>
               <p className="mt-5 text-[17px] text-[#ffffff] leading-relaxed max-w-md">Bonus <b>{rp(bonus.amount)}</b> untuk {bonus.slots} peserta tercepat yang mengajak {bonus.target} teman sampai nyobain. Juara juga bisa dapat.</p>
             </div>
             <div className="relative" data-kompetisi-podium>
@@ -421,19 +475,15 @@ const KompetisiPage = () => {
 
         <section className="pt-20">
           <H2>Jadwal</H2>
-          <dl className="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-7">
+          <ul className="grid md:grid-cols-3 gap-x-8 gap-y-6">
             {[
-              ['Sekarang', 'Pendaftaran dibuka', 'Daftar dulu, lalu ajak teman sekekeluargaanmu ikut.'],
-              [ev.startLabel, 'Arena dibuka', 'Poin mulai dihitung pukul 00.00 waktu Kairo.'],
-              [ev.endLabel, 'Hari terakhir', 'Kompetisi ditutup pukul 23.59 waktu Kairo.'],
-              [ev.resultLabel, 'Penobatan juara', 'Pemenang diumumkan setelah pengecekan akun.'],
-            ].map(([when, judul, what]) => (
-              <div key={when}>
-                <dt className="font-display text-2xl font-extrabold text-emerald-400 whitespace-nowrap">{when}</dt>
-                <dd className="mt-1"><span className="block font-bold text-ink">{judul}</span><span className="block mt-0.5 text-ink-muted leading-relaxed">{what}</span></dd>
-              </div>
+              [ev.startLabel, 'Arena dibuka', 'Poin mulai dihitung pukul 00.00 waktu Kairo. Daftarnya sudah bisa dari sekarang.'],
+              [ev.endLabel, 'Hari terakhir', 'Lomba ditutup pukul 23.59 waktu Kairo.'],
+              [ev.resultLabel, 'Pengumuman juara', 'Pemenang diumumkan setelah pengecekan akun.'],
+            ].map(([label, judul, d]) => (
+              <li key={label} className="flex items-center gap-5"><Kalender label={label}/><div><h3 className="text-xl font-extrabold leading-snug text-ink">{judul}</h3><p className="mt-1 text-ink-muted leading-relaxed">{d}</p></div></li>
             ))}
-          </dl>
+          </ul>
         </section>
 
         <section className="pt-20 grid lg:grid-cols-2 gap-x-14 gap-y-16">
@@ -445,7 +495,7 @@ const KompetisiPage = () => {
             <H2>Tanya jawab</H2>
             <div className="space-y-1.5">
               {FAQ.map(([q, a]) => (
-                <details key={q} className="group rounded-lg bg-white/[0.05] px-5 py-4">
+                <details key={q} className="group rounded-lg bg-[#f8efda] px-5 py-4">
                   <summary className="cursor-pointer list-none flex items-center justify-between gap-3 text-ink font-semibold">
                     {q}<span aria-hidden className="text-2xl leading-none text-emerald-400 transition-transform group-open:rotate-45">+</span>
                   </summary>
