@@ -115,7 +115,7 @@ const SAMPUL = {
   'fan-maqal': { maddah: 'فَنُّ الْمَقَالِ', ukuran: 72, kuliah: 'كلية اللغة العربية · بنات', kop: 'فن المقال (بنات)',
     kitab: 'فَنِّ الْمَقَالِ فِي الْأَدَبِ الْمِصْرِيِّ الْحَدِيثِ', ket: ['أ.د. أحمد محمد علي حنطور', 'قسم الأدب والنقد'] },
   'adab-syariah-4': { maddah: 'الْأَدَبُ', ukuran: 84, kuliah: 'الشريعة · بنات', kop: 'الأدب (بنات)',
-    ket: ['تأليف قسم الأدب والنقد', 'جامعة الأزهر · قطاع اللغة العربية'] },
+    ket: ['تأليف قسم الأدب والنقد', 'جامعة الأزهر · قطاع اللغة العربية'], warna: true },
   'nahwu-sharaf-syariah': { maddah: 'النَّحْوُ وَالتَّصْرِيفُ', ukuran: 64, kuliah: 'قسم الشريعة الإسلامية', kop: 'النحو والتصريف',
     kitab: 'الْجَامِعِ فِي النَّحْوِ وَالتَّصْرِيفِ', ket: ['أ.د. سعد منصور عرفة', 'و أ.د. محمد عبد الله سعادة'] },
   // Ma'had (I'dadi/Tsanawi): kelasnya ditulis di sini, menggantikan "الفرقة" milik kuliah.
@@ -135,7 +135,7 @@ const HALAMAN_PDF = {
   'ulum-hadis': [93, 46], 'qadhaya-muamalat': [67, 32], 'tafsir-ayat-ahkam-1': [140, 61],
   'syubuhat-hadis': [92, 40], 'falsafah-ammah': [104, 47], 'bahasa-inggris-syariah': [134, 59],
   'mantiq-tsanawi-1': [37, 14], 'tauhid-tsanawi-1': [52, 21], 'nahwu-tsanawi-1': [103, 28],
-  'qaah-bahts': [41, 19], 'fan-maqal': [31, 12], 'adab-syariah-4': [37, 19],
+  'qaah-bahts': [41, 19], 'fan-maqal': [31, 12], 'adab-syariah-4': [47, 19],
   'nahwu-sharaf-syariah': [67, 27],
 };
 export const halamanPdf = (slug) => (Object.hasOwn(HALAMAN_PDF, slug) ? HALAMAN_PDF[slug] : null);
@@ -261,10 +261,10 @@ const rakit = (d, md, { asal = '', bagan = false, a5 = false, pengguna = false, 
 
 /* Pilihan tambahan untuk talkhisDocHtml / baganDocHtml: { sampul, catatan, css, after }.
    asal = alamat situs (window.location.origin), untuk logo & huruf. */
-export const modelKitab = (item, md, { asal, bagan = false, warna = false } = {}) => {
+export const modelKitab = (item, md, { asal, bagan = false, warna } = {}) => {
   const d = dataSampul(item);
   return rakit(d, md, {
-    asal, bagan, warna, kop: `${bagan ? 'تلخيص مشجر:' : 'تلخيص'} ${d.kop}${d.tingkat ? ` · ${tanpaHarakat(d.tingkat)}` : ''}`,
+    asal, bagan, warna: warna ?? !!d.warna, kop: `${bagan ? 'تلخيص مشجر:' : 'تلخيص'} ${d.kop}${d.tingkat ? ` · ${tanpaHarakat(d.tingkat)}` : ''}`,
     kredit: t('Talkhis ini disusun oleh Talqeeh · talqeeh.id'),
     catatan: t('Talkhis ini disusun oleh Talqeeh (talqeeh.id). Nomor halaman (ص) merujuk ke kitab asli. Ini alat bantu belajar, bukan pengganti muqarrar dan bukan terbitan resmi kuliah.'),
     teks: { judul: t('Mau talkhis untuk maddah lain?'), lain: t('Talkhis ini disusun oleh Talqeeh. Kalau ada yang keliru, kabari kami supaya diperbaiki.') },

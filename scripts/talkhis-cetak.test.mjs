@@ -82,7 +82,8 @@ test('sampul Adab Syariah tingkat 4 banat: nama maddah, kuliah, dan jumlah halam
   assert.equal(d.tingkat, 'الْفِرْقَةُ الرَّابِعَةُ');
   assert.equal(d.kuliah, 'الشريعة · بنات');
   assert.match(d.kop, /\(بنات\)$/);
-  assert.deepEqual(halamanPdf('adab-syariah-4'), [37, 19]);
+  assert.deepEqual(halamanPdf('adab-syariah-4'), [47, 19]);
+  assert.ok(modelKitab({ slug: 'adab-syariah-4', tingkat: 4 }, MD, { asal }).css.includes('#0f4c3a'), 'talkhis ini dicetak berwarna');
 });
 
 test('sampul Nahwu Sharaf Syariah tingkat 1: nama maddah, kuliah, dan jumlah halaman terisi', () => {
