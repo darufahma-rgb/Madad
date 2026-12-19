@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { mitraWelcomeMessage, waLink } from '../mitra-messages.js';
 import { AdminMisi } from '../kompetisi-misi.jsx';
+import { pesertaPiala } from '../kompetisi-config.js';
 /* Talqeeh — Admin: Program Mitra. Atur komisi & potongan, setujui pendaftar, lihat penjualan per mitra, dan tandai
    komisi sudah ditransfer. Server: action affiliate-* & save-settings (affiliateProgram) di api/admin-members.js. */
 
@@ -23,7 +24,7 @@ const STATUS_LABEL = {
   rejected:  ['Ditolak', 'border-rose-400/40 text-rose-200'],
   suspended: ['Nonaktif', 'border-white/20 text-ink-muted'],
 };
-const FILTERS = [['all', 'Semua'], ['pending', 'Menunggu'], ['approved', 'Aktif'], ['unpaid', 'Ada komisi belum dibayar'], ['rejected', 'Ditolak'], ['suspended', 'Nonaktif']];
+const FILTERS = [['all', 'Semua'], ['pending', 'Menunggu'], ['approved', 'Aktif'], ['unpaid', 'Ada komisi belum dibayar'], ['piala', 'Peserta Piala'], ['rejected', 'Ditolak'], ['suspended', 'Nonaktif']];
 
 const MiniInput = ({ label, value, onChange, hint, mono }) => (
   <label className="block">
@@ -167,13 +168,13 @@ const AffiliateRow = ({ a, program, onChanged }) => {
             {a.status !== 'approved' && <button onClick={() => update({ status: 'approved' }, 'Mitra disetujui.')} disabled={!!busy} className="btn btn-primary text-xs px-3 py-1.5">{a.status === 'suspended' ? 'Aktifkan lagi' : 'Setujui'}</button>}
             {a.status === 'pending' && <button onClick={() => update({ status: 'rejected' }, 'Pendaftaran ditolak.')} disabled={!!busy} className="text-xs px-3 py-1.5 rounded-lg border border-rose-400/40 text-rose-200 hover:bg-rose-500/10">Tolak</button>}
             {a.status === 'approved' && <button onClick={() => update({ status: 'suspended' }, 'Mitra dinonaktifkan.')} disabled={!!busy} className="text-xs px-3 py-1.5 rounded-lg border border-white/20 text-ink-muted hover:bg-white/5">Nonaktifkan</button>}
-            {a.status === 'approved' && wa && (
+            {a.status === 'approved' && wa && !pesertaPiala(a.slug) && (
               <a href={waLink(welcome(), wa)} target="_blank" rel="noopener noreferrer" data-wa-welcome
                 className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/10">
                 <Icon name="messageSquare" className="w-3.5 h-3.5"/>Kirim link ke WA {a.name.split(' ')[0]}
               </a>
             )}
-            {a.status === 'approved' && (
+            {a.status === 'approved' && !pesertaPiala(a.slug) && (
               <button type="button" onClick={copyWelcome} className="text-xs px-3 py-1.5 rounded-lg border border-white/20 text-ink-muted hover:bg-white/5">Salin pesannya</button>
             )}
             {a.unpaid > 0 && <button onClick={payout} disabled={!!busy} className="btn btn-gold text-xs px-3 py-1.5">Tandai {formatRupiah(a.unpaid)} sudah ditransfer</button>}
@@ -200,13 +201,13 @@ const AdminMitra = () => {
 
   if (error) return <div className="card-glass p-6 text-sm text-amber-300">{error}</div>;
   if (!data) return <div className="card-glass p-6"><Skeleton lines={4}/></div>;
-  const list = data.affiliates.filter(a => (filter === 'all' ? true : filter === 'unpaid' ? a.unpaid > 0 : a.status === filter));
+  const list = data.affiliates.filter(a => (filter === 'all' ? true : filter === 'unpaid' ? a.unpaid > 0 : filter === 'piala' ? pesertaPiala(a.slug) : a.status === filter));
   const sum = (k) => data.affiliates.reduce((n, a) => n + (a[k] || 0), 0);
   const pending = data.affiliates.filter(a => a.status === 'pending').length;
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-        {[['Mitra aktif', data.affiliates.filter(a => a.status === 'approved').length], ['Menunggu disetujui', pending],
+        {[['Mitra aktif', data.affiliates.filter(a => a.status === 'approved' && !pesertaPiala(a.slug)).length], ['Menunggu disetujui', pending],
           ['Terjual lewat mitra', sum('sold')], ['Komisi belum dibayar', formatRupiah(sum('unpaid'))]].map(([l, v]) => (
           <div key={l} className="card-glass px-4 py-3"><div className="text-[11px] text-ink-muted">{l}</div><div className="font-display text-xl font-semibold text-ink">{v}</div></div>
         ))}

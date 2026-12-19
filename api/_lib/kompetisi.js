@@ -1,13 +1,13 @@
-/* Papan skor kompetisi agen (/kompetisi). Data asli dari Supabase:
-   mitra disetujui (affiliates), akun yang ditandai ke mitra (members.affiliate_slug), pemakaian AI (ai_cost_log),
+/* Papan skor Piala Talqeeh (/kompetisi). Data asli dari Supabase:
+   peserta (affiliates), akun yang ditandai ke link-nya (members.affiliate_slug), pemakaian AI (ai_cost_log),
    dan Paket Imtihan yang lunas (payment_checkouts). Aturan hitungnya di src/kompetisi-config.js.
-   Misi agen memakai tabel kompetisi_misi dan kolom affiliates.invited_by (migrations/kompetisi_misi.sql); sebelum dibuat,
+   Misi memakai tabel kompetisi_misi dan kolom affiliates.invited_by (migrations/kompetisi_misi.sql); sebelum dibuat,
    papan tetap jalan dan misinya belum dibuka. Hasil di-cache 5 menit supaya halaman publik tidak membebani database. */
 import crypto from 'crypto';
 import { sbConfig, sbHeaders } from './member.js';
 import { callAIJson, aiErrorDetail } from './ai.js';
 import { resolveModels, TASK_DEFAULTS } from './models.js';
-import { KOMPETISI, KEKELUARGAAN, cairoDay, computeBoard, kekeluargaanOf, nomorSlot, phaseAt } from '../../src/kompetisi-config.js';
+import { KOMPETISI, KEKELUARGAAN, cairoDay, computeBoard, kekeluargaanOf, nomorPeserta, pesertaPiala, phaseAt } from '../../src/kompetisi-config.js';
 
 const CACHE_MS = 5 * 60 * 1000;
 let cache = { at: 0, value: null };
@@ -26,59 +26,33 @@ async function getAll(path, max = 20000) {
   return out;
 }
 
-/* Pemeriksaan saat admin menyetujui agen atau mengganti kodenya: kekeluargaan dari `slug` kalau agen yang disetujui sudah
-   memenuhi slot, selain itu null. Setelah kompetisi selesai batasnya tidak berlaku. */
-export async function fullTeam(slug, { exceptCode = null, now = Date.now(), ev = KOMPETISI } = {}) {
-  const team = kekeluargaanOf(slug);
-  if (!team || phaseAt(now, ev).phase === 'done') return null;
-  const rows = await getAll(`affiliates?slug=like.${team.kode}*&status=eq.approved&select=slug,member_code&order=slug.asc`);
-  return rows.filter(a => kekeluargaanOf(a.slug)?.kode === team.kode && a.member_code !== exceptCode).length >= ev.teamSlots ? team : null;
-}
-
 async function ubahBaris(path, body) {
   const { url, key } = sbConfig();
   const r = await fetch(`${url}/rest/v1/${path}`, { method: 'PATCH', headers: sbHeaders(key, { Prefer: 'return=minimal' }), body: JSON.stringify(body) });
   if (!r.ok) throw new Error(`kompetisi ubah ${path.split('?')[0]} ${r.status}`);
 }
 
-/* Nomor slot yang diberikan ke pendaftar: kode tautan "<kode>-1" sampai "<kode>-3", atau null kalau slotnya penuh.
-   Nomor milik agen yang ditolak/dinonaktifkan boleh dipakai lagi, tapi akun dan komisi yang menempel ke kode itu
-   dipindah dulu ke kode arsip agen lamanya (mis. ksw-1-3f9a), supaya penggantinya mulai dari nol.
+/* Kode link untuk pendaftar: "<kode>-<nomor berikutnya>". Nomor lama tidak pernah dipakai ulang, supaya teman yang sudah
+   diajak lewat link itu tidak pindah ke orang lain. Yang mendaftar ulang tetap memakai kodenya sendiri.
    Kolom slug unik di database, jadi dua pendaftar bersamaan tidak bisa mendapat nomor yang sama (pemanggil mengulang saat 409). */
-export async function takeSlot(team, memberCode, ev = KOMPETISI) {
-  const rows = await getAll(`affiliates?slug=like.${team.kode}-*&select=slug,member_code,status&order=slug.asc`);
-  const aktif = rows.filter(a => a.member_code !== memberCode && (a.status === 'approved' || a.status === 'pending'));
-  if (aktif.length >= ev.teamSlots) return null;
-  const nomor = Array.from({ length: ev.teamSlots }, (_, i) => `${team.kode}-${i + 1}`);
-  const mine = rows.find(a => a.member_code === memberCode)?.slug;
-  if (nomor.includes(mine)) return mine;
-  const kosong = nomor.find(s => !rows.some(a => a.slug === s));
-  if (kosong) return kosong;
-  const slug = nomor.find(s => !aktif.some(a => a.slug === s));
-  const lama = rows.find(a => a.slug === slug).member_code;
-  const arsip = `${slug}-${crypto.createHash('sha256').update(String(lama)).digest('hex').slice(0, 4)}`;
-  // Data dulu, baru barisnya: kalau terputus di tengah, nomornya belum lepas dan bisa diulang dengan kode arsip yang sama.
-  await ubahBaris(`members?affiliate_slug=eq.${slug}`, { affiliate_slug: arsip });
-  await ubahBaris(`payment_checkouts?affiliate_slug=eq.${slug}`, { affiliate_slug: arsip });
-  await ubahBaris(`affiliates?member_code=eq.${encodeURIComponent(lama)}&status=in.(rejected,suspended)`, { slug: arsip });
-  return slug;
+export async function kodePeserta(team, memberCode) {
+  const rows = await getAll(`affiliates?slug=like.${team.kode}-*&select=slug,member_code&order=slug.asc`);
+  const mine = rows.find(a => a.member_code === memberCode && nomorPeserta(a.slug))?.slug;
+  return mine || `${team.kode}-${Math.max(0, ...rows.map(a => nomorPeserta(a.slug) || 0)) + 1}`;
 }
 
 // Tabel/kolom misi belum dibuat (PostgREST: 404 tabel, 400 kolom) → null. Galat lain tetap dilempar, supaya poin misi tidak hilang diam-diam.
 const belumAda = (err) => { if (err.status === 404 || err.status === 400) return null; throw err; };
 
 export async function readBoardData(ev = KOMPETISI) {
-  const baca = (kolom) => getAll(`affiliates?status=in.(approved,pending)&select=slug,name,status,member_code${kolom}&order=slug.asc`);
+  const baca = (kolom) => getAll(`affiliates?status=eq.approved&select=slug,name,status,member_code${kolom}&order=slug.asc`);
   const [denganPengajak, misi] = await Promise.all([
     baca(',invited_by').catch(belumAda),
     getAll(`kompetisi_misi?status=eq.approved&day=gte.${cairoDay(Date.parse(ev.startsAt))}&day=lte.${cairoDay(Date.parse(ev.endsAt))}&select=member_code,day,submitted_at&order=day.asc,id.asc`).catch(belumAda),
   ]);
   const misiSiap = !!denganPengajak && !!misi;
-  const all = (denganPengajak || await baca('')).filter(a => kekeluargaanOf(a.slug, KEKELUARGAAN));
-  const terisi = {};   // slot terpakai per kode kekeluargaan
-  for (const a of all) { const { kode } = kekeluargaanOf(a.slug, KEKELUARGAAN); terisi[kode] = (terisi[kode] || 0) + 1; }
-  const agents = all.filter(a => a.status === 'approved');
-  if (!agents.length) return { agents: [], members: [], uses: [], buys: [], misi: misi || [], misiSiap, terisi };
+  const agents = (denganPengajak || await baca('')).filter(a => kekeluargaanOf(a.slug, KEKELUARGAAN));
+  if (!agents.length) return { agents: [], members: [], uses: [], buys: [], misi: misi || [], misiSiap };
   const slugs = agents.map(a => a.slug);
   const inList = (arr) => `(${arr.map(s => `"${String(s).replace(/"/g, '')}"`).join(',')})`;
   const members = [];
@@ -92,38 +66,37 @@ export async function readBoardData(ev = KOMPETISI) {
     // Dicocokkan lewat akun pembeli, jadi pembayaran yang dicatat admin manual ikut terhitung. Yang gratis (Rp0) tidak.
     buys.push(...await getAll(`payment_checkouts?member_code=in.${encodeURIComponent(inList(codes.slice(i, i + 100)))}&plan=in.(${ev.boughtPlans.join(',')})&status=eq.paid&amount=gt.0&paid_at=gte.${ev.startsAt}&paid_at=lte.${ev.endsAt}&select=member_code,paid_at&order=paid_at.asc,id.asc`));
   }
-  return { agents, members, uses, buys, misi: misi || [], misiSiap, terisi };
+  return { agents, members, uses, buys, misi: misi || [], misiSiap };
 }
 // Papan skor lengkap (dengan slug & tanda lonjakan) untuk server; publicBoard() membuang yang tidak perlu publik.
 export async function getBoard() {
   if (cache.value && Date.now() - cache.at < CACHE_MS) return cache.value;
   const data = await readBoardData();
-  cache = { at: Date.now(), value: { ...computeBoard(data), terisi: data.terisi, misiSiap: data.misiSiap, updatedAt: new Date().toISOString() } };
+  cache = { at: Date.now(), value: { ...computeBoard(data), misiSiap: data.misiSiap, updatedAt: new Date().toISOString() } };
   return cache.value;
 }
 
 export const publicBoard = (board, mySlug = null) => {
   const i = mySlug ? board.agents.findIndex(r => r.slug === mySlug) : -1;
   const clean = ({ slug, lonjakan, kode, ...r }) => r;
-  // Jumlah pembelian hanya untuk agennya sendiri (me). balik & poinTim ikut dibuang: darinya pembelian bisa dihitung.
-  const umum = ({ beli, balik, poinTim, ...r }) => r;
+  // Jumlah pembelian hanya untuk pesertanya sendiri (me). balik & poinTim ikut dibuang: darinya pembelian bisa dihitung.
+  const umum = ({ beli, balik, poinTim, urutTim, ...r }) => r;
   const mine = i >= 0 ? board.agents[i] : null;
   const ti = mine ? board.teams.findIndex(t => t.kode === mine.kode) : -1;
   return {
     agents: board.agents.slice(0, 50).map(r => ({ ...umum(clean(r)), me: r === mine })),
     teams: board.teams.map((t, n) => ({ ...t, me: n === ti })),
     bonusLeft: board.bonusLeft,
-    terisi: board.terisi || {},
     misiSiap: !!board.misiSiap,
     updatedAt: board.updatedAt,
     me: mine ? { ...clean(mine), rank: i + 1, teamRank: ti + 1, gap: i > 0 ? board.agents[i - 1].poin - mine.poin : 0 } : null,
   };
 };
 
-/* ── Misi agen ──
-   Share: agen mengunggah 1-5 screenshot sekali per hari Kairo, dan diperiksa otomatis saat dikirim: tanggal file aslinya
+/* ── Misi peserta ──
+   Share: peserta mengunggah 1-5 screenshot sekali per hari Kairo, dan diperiksa otomatis saat dikirim: tanggal file aslinya
    (dibaca di browser) harus hari ini, lalu AI membaca isi gambarnya. Lolos → langsung disetujui. Tidak lolos → alasannya
-   dikirim balik dan tidak ada yang disimpan, jadi agen bisa memperbaiki. Admin masih bisa membatalkan di Admin > Mitra. */
+   dikirim balik dan tidak ada yang disimpan, jadi peserta bisa memperbaiki. Admin masih bisa membatalkan di Admin > Mitra. */
 const BUCKET = 'kompetisi-misi';
 const MAX_FOTO = 5, MAX_BYTE = 700 * 1024;
 const BELUM_SIAP = { ok: false, status: 'not_ready', error: 'Misi belum dibuka. Coba lagi nanti.' };
@@ -157,8 +130,8 @@ export const cekKiriman = (body, day) => {
   return { photos };
 };
 
-const PROMPT_MISI = ({ slug, day, n }) => `Kamu memeriksa ${n} screenshot bukti seorang agen membagikan Talqeeh (aplikasi belajar, talqeeh.id) ke beberapa tempat.
-Hari ini ${tanggal(day)} ${day.slice(0, 4)}. Kode agen: ${slug}. Tautan agen: talqeeh.id/ajak/${slug}
+const PROMPT_MISI = ({ slug, day, n }) => `Kamu memeriksa ${n} screenshot bukti seorang peserta membagikan Talqeeh (aplikasi belajar, talqeeh.id) ke beberapa tempat.
+Hari ini ${tanggal(day)} ${day.slice(0, 4)}. Kode peserta: ${slug}. Link peserta: talqeeh.id/ajak/${slug}
 
 Daftar setiap tempat BERBEDA yang di gambar benar-benar terlihat sudah menerima kiriman tentang Talqeeh (grup, chat pribadi, status WhatsApp, story). Satu gambar boleh membuktikan lebih dari satu tempat, misalnya daftar chat atau daftar kontak yang sudah menerima pesannya.
 JANGAN dihitung: layar memilih penerima sebelum dikirim, pesan yang masih diketik, tempat yang hanya disebut namanya, kiriman orang lain, dan gambar yang bukan screenshot aplikasi pesan atau media sosial.
@@ -177,9 +150,9 @@ export const nilaiBacaan = (b, slug, ev = KOMPETISI) => {
   if (gambar(b?.editan)) return { error: `Gambar ${gambar(b.editan)} bukan screenshot asli.` };
   if (gambar(b?.tanggal_lain)) return { error: `Kiriman di gambar ${gambar(b.tanggal_lain)} bukan dari hari ini.` };
   const kode = arr(b?.kode).map(k => String(k).toLowerCase().split('/').pop().replace(/[^a-z0-9-]/g, '')).filter(Boolean);
-  const lain = kode.find(k => k !== slug && kekeluargaanOf(k) && nomorSlot(k));
-  if (lain) return { error: `Ada tautan milik agen lain (${lain}). Pakai tautanmu sendiri.` };
-  if (!kode.includes(slug)) return { error: `Tautanmu talqeeh.id/ajak/${slug} tidak terlihat di screenshot. Pastikan tautannya ikut terfoto.` };
+  const lain = kode.find(k => k !== slug && pesertaPiala(k));
+  if (lain) return { error: `Ada link milik peserta lain (${lain}). Pakai linkmu sendiri.` };
+  if (!kode.includes(slug)) return { error: `Linkmu talqeeh.id/ajak/${slug} tidak terlihat di screenshot. Pastikan linknya ikut terfoto.` };
   const beda = new Map();
   for (const t of arr(b?.tempat)) {
     const umum = t?.jenis === 'status' || t?.jenis === 'story';
@@ -223,7 +196,7 @@ export async function myMisi(memberCode, now = Date.now()) {
 }
 
 export async function kirimMisi(affiliate, body, now = Date.now(), baca = bacaScreenshot) {
-  if (affiliate?.status !== 'approved' || !kekeluargaanOf(affiliate.slug) || !nomorSlot(affiliate.slug)) return { ok: false, error: 'Misi hanya untuk agen yang sudah disetujui.' };
+  if (affiliate?.status !== 'approved' || !pesertaPiala(affiliate.slug)) return { ok: false, error: 'Misi hanya untuk peserta Piala Talqeeh.' };
   const { phase } = phaseAt(now);
   if (phase !== 'live') return { ok: false, error: phase === 'soon' ? `Misi dibuka ${KOMPETISI.startLabel}.` : 'Kompetisi sudah selesai.' };
   const day = cairoDay(now), cek = cekKiriman(body, day);
@@ -275,10 +248,10 @@ async function hapusFoto(paths) {
   await sb(`storage/v1/object/${BUCKET}`, { method: 'DELETE', body: JSON.stringify({ prefixes: paths }) }).catch(err => console.warn('[kompetisi] hapus foto:', err.message));
 }
 
-/* Kode member agen yang mengajak, dari kode tautan di ?ajak=. null kalau bukan agen aktif atau mengajak diri sendiri. */
+/* Kode member peserta yang mengajak, dari kode link di ?ajak=. null kalau bukan peserta aktif atau mengajak diri sendiri. */
 export async function pengajakOf(slug, memberCode) {
   const s = String(slug || '').toLowerCase();
-  if (!kekeluargaanOf(s) || !nomorSlot(s)) return null;
+  if (!pesertaPiala(s)) return null;
   const rows = await getAll(`affiliates?slug=eq.${s}&status=eq.approved&select=slug,member_code&order=slug.asc`);
   const kode = rows.find(a => a.slug === s)?.member_code;
   return kode && kode !== memberCode ? kode : null;
@@ -289,7 +262,7 @@ export async function catatPengajak(slug, memberCode) {
   if (pengajak) await ubahBaris(`affiliates?member_code=eq.${encodeURIComponent(memberCode)}&invited_by=is.null`, { invited_by: pengajak });
 }
 
-/* Daftar misi untuk admin, dengan tautan foto sementara. `ulang` = tempat yang juga dipakai agen itu dalam jedaHari terakhir. */
+/* Daftar misi untuk admin, dengan tautan foto sementara. `ulang` = tempat yang juga dipakai peserta itu dalam jedaHari terakhir. */
 export const tandaiUlang = (rows, ev = KOMPETISI) => rows.map(r => {
   const t = Date.parse(r.day);
   const dekat = new Set(rows.filter(x => x.member_code === r.member_code && x.status !== 'rejected' && Date.parse(x.day) < t && t - Date.parse(x.day) < ev.misi.jedaHari * 86400e3).flatMap(x => x.places.map(samakan)));
@@ -313,7 +286,7 @@ export async function listMisi() {
   } catch (err) { if (err.status === 404) return { siap: false, misi: [] }; throw err; }
 }
 
-// submittedAt dicocokkan supaya admin tidak menyetujui kiriman yang baru saja diganti agennya.
+// submittedAt dicocokkan supaya admin tidak menyetujui kiriman yang baru saja diganti pesertanya.
 export async function reviewMisi({ id, approve, reason, submittedAt }) {
   if (!/^[0-9a-f-]{36}$/i.test(String(id || '')) || !Number.isFinite(Date.parse(submittedAt))) return { ok: false, error: 'Data misi tidak valid' };
   const rows = await sb(`rest/v1/kompetisi_misi?id=eq.${id}&submitted_at=eq.${encodeURIComponent(submittedAt)}&select=id,status`, {
@@ -321,5 +294,5 @@ export async function reviewMisi({ id, approve, reason, submittedAt }) {
     body: JSON.stringify({ status: approve ? 'approved' : 'rejected', reject_reason: approve ? null : rapi(reason) || null, reviewed_at: new Date().toISOString() }),
   });
   cache = { at: 0, value: null };
-  return rows?.[0] ? { ok: true, status: rows[0].status } : { ok: false, error: 'Agen baru saja mengganti kirimannya. Muat ulang daftar.' };
+  return rows?.[0] ? { ok: true, status: rows[0].status } : { ok: false, error: 'Peserta baru saja mengganti kirimannya. Muat ulang daftar.' };
 }

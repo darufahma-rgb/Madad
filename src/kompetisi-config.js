@@ -1,40 +1,40 @@
-/* Kompetisi agen antar kekeluargaan (halaman /kompetisi, server api/_lib/kompetisi.js).
-   Agen = member Program Mitra (api/_lib/affiliates.js) yang kode tautannya kode kekeluargaan + nomor slot: kpj-1, kpj-2, kpj-3.
+/* Piala Talqeeh, lomba antar kekeluargaan (halaman /kompetisi, server api/_lib/kompetisi.js).
+   Peserta = baris di tabel affiliates (api/_lib/affiliates.js) yang kode link-nya kode kekeluargaan + nomor: kpj-1, kpj-2, ...
    Nama event, tanggal, hadiah, dan daftar kekeluargaan cukup diubah di sini; halaman dan server membaca berkas yang sama. */
 
-/* Konsep: liga mengajak teman belajar, dengan dua papan skor yang terpisah.
+/* Konsep: lomba mengajak teman belajar, terbuka untuk semua Masisir, dengan dua papan skor yang terpisah.
+   - Siapa pun boleh ikut dan langsung dapat link sendiri, tanpa batas jumlah per kekeluargaan dan tanpa persetujuan admin.
    - Poin KEKELUARGAAN (`points`) dari teman baru: hasil AI pertama (+1), kembali belajar di hari lain (+1), dan membeli Paket
-     Imtihan (+5, sekali per teman). Sekadar daftar = 0 poin (email palsu tidak berguna). Produk lain tidak berpoin.
-   - Poin AGEN (`misi`) dari misi: share ke 5 tempat (+10, sekali sehari, screenshot-nya disetujui admin) dan mengajak agen lain
-     (+5, setelah agen itu disetujui dan 1 temannya nyobain). Agen juara tetap wajib punya `minAgentTried` teman yang nyobain.
-   - Tiap kekeluargaan punya `teamSlots` slot agen (dijaga server saat mendaftar dan saat disetujui admin), jadi kekeluargaan
-     kecil dan besar berangkat sama. Hadiah juara umum dibagi rata untuk agen-agennya, bukan ke kas.
-   - Poin kekeluargaan seri: yang lebih dulu mencapai skornya. Poin agen seri: yang temannya paling banyak nyobain, lalu yang lebih dulu.
+     Imtihan (+5, sekali per teman). Sekadar daftar = 0 poin. Poin SEMUA peserta satu kekeluargaan dijumlahkan, jadi mengajak
+     orang bergabung ke kekeluargaannya memperkuat timnya. Hadiahnya dibagi ke `teamWinners` penyumbang terbanyak di tim juara.
+   - Poin PESERTA (`misi`) dari misi: share ke 5 tempat (+10, sekali sehari, screenshot diperiksa otomatis) dan mengajak orang
+     ikut lomba (+5, setelah 1 temannya nyobain). Juaranya tetap wajib punya `minAgentTried` teman yang nyobain.
+   - Hadiah peserta hanya dari lomba; komisi Program Mitra tidak berlaku untuk link lomba (commissionAmount di affiliates.js).
+   - Poin kekeluargaan seri: yang lebih dulu mencapai skornya. Poin peserta seri: yang temannya paling banyak nyobain, lalu yang lebih dulu.
    Jumlah hadiah harus sama dengan totalPrize (dites di scripts/kompetisi.test.mjs). */
 export const KOMPETISI = {
   name: 'Piala Talqeeh',
-  tagline: 'Liga belajar antar kekeluargaan Masisir',
+  tagline: 'Lomba belajar antar kekeluargaan Masisir',
   startsAt: '2026-12-21T22:00:00Z',   // 22 Desember 2026, 00.00 Kairo
   endsAt: '2027-01-10T21:59:59Z',     // 10 Januari 2027, 23.59 Kairo
   startLabel: '22 Desember',
   endLabel: '10 Januari',
   resultLabel: '13 Januari',
   totalPrize: 1000000,
-  teamPrize: 350000,                  // dibagi rata untuk agen-agen tim juara umum
+  teamPrize: 350000,                  // dibagi rata untuk teamWinners penyumbang poin terbanyak di tim juara umum
   agentPrizes: [200000, 150000, 100000],
-  bonus: { amount: 10000, slots: 20, target: 10 },   // 20 agen tercepat dengan 10 teman nyobain
+  bonus: { amount: 10000, slots: 20, target: 10 },   // 20 peserta tercepat dengan 10 teman nyobain
   points: { tried: 1, returned: 1, bought: 5 },      // poin kekeluargaan, per teman
-  misi: { share: 10, tempat: 5, jedaHari: 3, ajak: 5 },   // poin agen; grup yang sama paling cepat dipakai lagi setelah jedaHari
+  misi: { share: 10, tempat: 5, jedaHari: 3, ajak: 5 },   // poin peserta; grup yang sama paling cepat dipakai lagi setelah jedaHari
   boughtPlans: ['imtihan'],           // plan di payment_checkouts yang memberi poin
-  teamSlots: 3,                       // slot agen per kekeluargaan
-  teamTop: 3,                         // agen yang poinnya dijumlahkan (sama dengan teamSlots)
-  minTeamAgents: 3,                   // kekeluargaan juara minimal punya sekian agen yang berpoin
-  minAgentTried: 10,                  // agen juara minimal mengajak sekian teman sampai nyobain
-  // Pengaman lonjakan: paling banyak sekian akun daftar per agen per hari (Kairo) yang bisa memberi poin.
+  teamWinners: 3,                     // penyumbang poin terbanyak di tim juara yang berbagi teamPrize
+  minTeamAgents: 3,                   // kekeluargaan juara minimal punya sekian peserta yang berpoin
+  minAgentTried: 10,                  // peserta juara minimal mengajak sekian teman sampai nyobain
+  // Pengaman lonjakan: paling banyak sekian akun daftar per peserta per hari (Kairo) yang bisa memberi poin.
   maxSignupsPerDay: 40,
 };
-/* 16 kekeluargaan peserta. kode = awalan tautan agen (huruf kecil/angka, tanpa strip).
-   Jangan ubah kode yang sudah dipakai agen. */
+/* 16 kekeluargaan peserta. kode = awalan link peserta (huruf kecil/angka, tanpa strip).
+   Jangan ubah kode yang sudah dipakai peserta. */
 export const KEKELUARGAAN = [
   { kode: 'kpj', nama: 'KPJ', lengkap: 'Keluarga Pelajar Jakarta' },
   { kode: 'ksw', nama: 'KSW', lengkap: 'Kelompok Studi Walisongo' },
@@ -54,8 +54,8 @@ export const KEKELUARGAAN = [
   { kode: 'fosgama', nama: 'Fosgama', lengkap: 'Forum Studi Keluarga Madura' },
 ];
 
-// Nomor slot dari kode tautan: "ksw-2" → 2. Kode lain (mis. arsip agen yang sudah diganti) → null.
-export const nomorSlot = (slug) => Number(/^[a-z0-9]+-([1-9])$/.exec(String(slug || ''))?.[1]) || null;
+// Nomor peserta dari kode link: "ksw-12" → 12. Kode lain → null (paling banyak 3 angka, supaya kode mitra "kmm-2026" tidak ikut).
+export const nomorPeserta = (slug) => Number(/^[a-z0-9]+-([1-9]\d{0,2})$/.exec(String(slug || ''))?.[1]) || null;
 
 const KODE_RE = /^[a-z0-9]{2,10}$/;
 export const kekeluargaanOf = (slug, list = KEKELUARGAAN) => {
@@ -63,10 +63,13 @@ export const kekeluargaanOf = (slug, list = KEKELUARGAAN) => {
   return KODE_RE.test(kode) ? list.find(k => k.kode === kode) || null : null;
 };
 
+// Kode link ini milik peserta lomba (kode kekeluargaan + nomor), bukan mitra biasa.
+export const pesertaPiala = (slug) => !!(kekeluargaanOf(slug) && nomorPeserta(slug));
+
 // "Ahmad Fauzi Rahman" → "Ahmad F." (nama di papan skor publik dipendekkan).
 export const publicName = (name) => {
   const parts = String(name || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
-  if (!parts.length) return 'Agen';
+  if (!parts.length) return 'Peserta';
   return parts.length === 1 ? parts[0].slice(0, 20) : `${parts[0].slice(0, 20)} ${parts[1][0].toUpperCase()}.`;
 };
 
@@ -78,10 +81,10 @@ const byScore = (a, b) => b.poin - a.poin || a._at - b._at;
 const byAgent = (a, b) => b.poin - a.poin || b.nyobain - a.nyobain || a._at - b._at || a.agen.localeCompare(b.agen);
 
 /* Hitung papan skor dari data mentah (murni, dites di scripts/kompetisi.test.mjs).
-   agents: [{ slug, name, member_code, invited_by }] (mitra disetujui), members: [{ code, affiliate_slug, created_at }],
+   agents: [{ slug, name, member_code, invited_by }] (peserta aktif), members: [{ code, affiliate_slug, created_at }],
    uses: [{ member_code, at }] = tiap hasil AI yang berhasil, buys: [{ member_code, paid_at }] = Paket Imtihan yang lunas,
    misi: [{ member_code, day, submitted_at }] = misi share yang disetujui. Semua hanya dihitung selama periode kompetisi.
-   Hasil per agen: `poin` = poin agen (misi), `poinTim` = yang disumbangkan ke kekeluargaan. */
+   Hasil per peserta: `poin` = poin peserta (misi), `poinTim` = yang disumbangkan ke kekeluargaan, `urutTim` = peringkat sumbangannya di tim. */
 export const computeBoard = ({ agents, members, uses, buys, misi }, ev = KOMPETISI, list = KEKELUARGAAN) => {
   const s = Date.parse(ev.startsAt), e = Date.parse(ev.endsAt);
   const inWindow = (t) => Number.isFinite(t) && t >= s && t <= e;
@@ -118,7 +121,7 @@ export const computeBoard = ({ agents, members, uses, buys, misi }, ev = KOMPETI
     const again = times.find(t => cairoDay(t) !== cairoDay(times[0]));
     if (again) r._returned.push(again);
   }
-  // Misi share: sekali per hari Kairo. Misi ajak: dihitung sejak teman pertama agen yang diajak nyobain.
+  // Misi share: sekali per hari Kairo. Misi ajak: dihitung sejak teman pertama orang yang diajak nyobain.
   const hariAwal = cairoDay(s), hariAkhir = cairoDay(e);
   const shareOf = new Map();   // member_code → Map(hari → waktu kirim)
   for (const m of misi || []) {
@@ -145,7 +148,7 @@ export const computeBoard = ({ agents, members, uses, buys, misi }, ev = KOMPETI
       lonjakan: Object.values(r._perDay).some(n => n > ev.maxSignupsPerDay),
     };
   }).sort(byAgent);
-  // Bonus: sekian agen TERCEPAT yang mencapai target.
+  // Bonus: sekian peserta TERCEPAT yang mencapai target.
   const bonus = new Set(ranked.filter(r => r._bonusAt).sort((a, b) => a._bonusAt - b._bonusAt).slice(0, ev.bonus.slots).map(r => r.slug));
 
   const teams = {};
@@ -154,7 +157,8 @@ export const computeBoard = ({ agents, members, uses, buys, misi }, ev = KOMPETI
     t.agen += 1;
     if (!r.poinTim) continue;
     t.berpoin += 1;
-    if (t.berpoin <= ev.teamTop) { t.poin += r.poinTim; t._at = Math.max(t._at, r._timAt); }   // sudah urut sumbangan poin
+    r.urutTim = t.berpoin;   // sudah urut sumbangan poin
+    t.poin += r.poinTim; t._at = Math.max(t._at, r._timAt);
   }
   return {
     agents: ranked.map(({ _perDay, _tried, _returned, _bought, _at, _timAt, _bonusAt, ...r }) => ({ ...r, bonus: bonus.has(r.slug), layak: r.nyobain >= ev.minAgentTried })),

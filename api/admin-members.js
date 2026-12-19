@@ -23,8 +23,7 @@ import { handleEmailAdmin } from './_lib/email.js';
 import { previewReminders, sendReminders } from './_lib/checkout-reminder.js';
 import { adminTalkhisBank } from './_lib/talkhis-bank.js';
 import { validateAffiliateProgram, readAffiliateProgram, slugAllowed, cleanSlug, summarizeSales, AFFILIATE_FIELDS, AFFILIATE_FIELDS_BASE, commissionLabel, affiliateDiscount, commissionAmount } from './_lib/affiliates.js';
-import { fullTeam, listMisi, reviewMisi } from './_lib/kompetisi.js';
-import { KOMPETISI } from '../src/kompetisi-config.js';
+import { listMisi, reviewMisi } from './_lib/kompetisi.js';
 
 const AFFILIATE_STATUSES = ['pending', 'approved', 'rejected', 'suspended'];
 const AFFILIATE_MIGRATION_ERROR = 'Program Mitra belum siap. Jalankan migrations/mitra.sql di Supabase SQL Editor.';
@@ -524,14 +523,8 @@ export default async function handler(req, res) {
         patch.slug = slug;
       }
       if (!Object.keys(patch).length) { res.status(400).json({ ok: false, error: 'Tidak ada yang diubah' }); return; }
-      const before = patch.slug || patch.status === 'approved' ? await sbRequest(supabaseUrl, serviceKey, 'GET', `affiliates?member_code=eq.${encodeURIComponent(one)}&select=slug,status&limit=1`) : null;
-      const prev = Array.isArray(before?.data) ? before.data[0] : null;
-      const oldSlug = patch.slug ? prev?.slug : null;
-      // Piala Talqeeh: yang akan aktif di satu kekeluargaan tidak boleh melebihi slotnya (src/kompetisi-config.js).
-      if (prev && (patch.status || prev.status) === 'approved') {
-        const penuh = await fullTeam(patch.slug || prev.slug, { exceptCode: one });
-        if (penuh) { res.status(400).json({ ok: false, error: `Slot agen ${penuh.nama} sudah penuh (${KOMPETISI.teamSlots} orang). Nonaktifkan salah satu dulu.` }); return; }
-      }
+      const before = patch.slug ? await sbRequest(supabaseUrl, serviceKey, 'GET', `affiliates?member_code=eq.${encodeURIComponent(one)}&select=slug&limit=1`) : null;
+      const oldSlug = Array.isArray(before?.data) ? before.data[0]?.slug : null;
       result = await sbRequest(supabaseUrl, serviceKey, 'PATCH', `affiliates?member_code=eq.${encodeURIComponent(one)}&select=${AFFILIATE_FIELDS_BASE}`, patch);
       if (result.status === 400 && ('commission_amount' in patch || 'buyer_discount' in patch)) { res.status(400).json({ ok: false, error: 'Kolom komisi tetap/potongan khusus belum ada. Jalankan migrations/mitra_custom.sql di Supabase.' }); return; }
       if (result.status === 409) { res.status(400).json({ ok: false, error: 'Kode tautan itu sudah dipakai mitra lain' }); return; }

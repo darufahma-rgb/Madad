@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { mitraCaptions, waLink } from '../mitra-messages.js';
 import { t } from '../i18n.js';
+import { KOMPETISI, pesertaPiala } from '../kompetisi-config.js';
 
 // Yang dihitung komisinya: Paket Imtihan, dan di model token juga paket token utama yang dibeli teman baru.
 const soldWhat = () => 'Paket Imtihan';
@@ -325,6 +326,15 @@ const MitraPage = () => {
             {t("Pendaftaranmu belum disetujui.")}{a.admin_note ? <> {t("Catatan admin:")} <span className="text-ink">{a.admin_note}</span></> : null} {t("Kamu bisa memperbaiki datanya lalu kirim lagi.")}
           </div>
           {p.open && <ApplyForm initial={a} onDone={load}/>}
+        </div>
+      );
+    } else if (pesertaPiala(a.slug) && !a.amount && !state.stats?.earned) {
+      // Peserta lomba: hadiahnya dari lomba, jadi dasbor komisi tidak ditampilkan.
+      body = (
+        <div className="card-glass-strong p-6 max-w-xl mx-auto text-center space-y-3" data-mitra-peserta>
+          <div className="font-display text-xl font-semibold text-ink">{t("Kamu peserta {name}", { name: KOMPETISI.name })}</div>
+          <p className="text-sm text-ink-muted">{t("Link dan poinmu ada di halaman lomba. Link lomba tidak memberi komisi. Mau pindah ke Program Mitra setelah lomba? Hubungi admin.")}</p>
+          <button onClick={() => navigate('/kompetisi')} className="btn btn-primary px-6 py-3">{t("Buka halaman lomba")}</button>
         </div>
       );
     } else {

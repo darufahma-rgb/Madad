@@ -1,4 +1,4 @@
-/* Misi agen Piala Talqeeh: kartu di halaman /kompetisi (MisiAgen) dan riwayatnya di Admin > Mitra (AdminMisi).
+/* Misi peserta Piala Talqeeh: kartu di halaman /kompetisi (MisiPeserta) dan riwayatnya di Admin > Mitra (AdminMisi).
    Screenshot diperiksa otomatis di server saat dikirim: tanggal file aslinya, lalu isinya dibaca AI.
    Server: kompetisi-misi-me & kompetisi-misi-kirim (api/login.js), kompetisi-misi-list & -review (api/admin-members.js). */
 import React, { useState, useEffect } from 'react';
@@ -7,10 +7,10 @@ import { KOMPETISI, cairoDay, phaseAt } from './kompetisi-config.js';
 const { misi } = KOMPETISI;
 const KUNCI_AJAK = 'piala_ajak';
 
-// Kode agen yang mengajak (?ajak=ksw-1), disimpan supaya tidak hilang saat login Google.
+// Kode peserta yang mengajak (?ajak=ksw-1), disimpan supaya tidak hilang saat login Google.
 export const simpanAjak = (path) => {
   const kode = new URLSearchParams(String(path || '').split('?')[1] || '').get('ajak') || '';
-  if (/^[a-z0-9]{2,10}-[1-9]$/.test(kode)) { try { localStorage.setItem(KUNCI_AJAK, kode); } catch {} }
+  if (/^[a-z0-9]{2,10}-[1-9]\d{0,2}$/.test(kode)) { try { localStorage.setItem(KUNCI_AJAK, kode); } catch {} }
 };
 export const bacaAjak = () => { try { return localStorage.getItem(KUNCI_AJAK) || ''; } catch { return ''; } };
 
@@ -76,7 +76,7 @@ const FormShare = ({ api, onDone }) => {
         <p className="text-ink">Unggah screenshot buktinya</p>
         <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">
           <li>Diambil hari ini, paling banyak 5 gambar.</li>
-          <li>Nama grup atau kontaknya dan tautanmu ikut terlihat.</li>
+          <li>Nama grup atau kontaknya dan linkmu ikut terlihat.</li>
           <li>Satu gambar boleh memuat beberapa tempat.</li>
         </ul>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -101,8 +101,8 @@ const FormShare = ({ api, onDone }) => {
   );
 };
 
-/* Kartu misi untuk agen yang sudah disetujui. `api` = pemanggil /api/login di halaman kompetisi. */
-export const MisiAgen = ({ slug, me, siap, api }) => {
+/* Kartu misi untuk peserta. `api` = pemanggil /api/login di halaman kompetisi. */
+export const MisiPeserta = ({ slug, tim, me, siap, api }) => {
   const [data, setData] = useState(null);
   const [tersalin, setTersalin] = useState(false);
   const { phase } = phaseAt(Date.now());
@@ -110,17 +110,17 @@ export const MisiAgen = ({ slug, me, siap, api }) => {
   if (!siap) return null;
   const h = data?.hariIni, terkirim = (d) => setData(x => ({ ...x, hariIni: d, disetujui: (x?.disetujui || 0) + 1 }));
   const tautan = `https://talqeeh.id/kompetisi?ajak=${slug}`;
-  const ajakan = `Jadi agen kekeluargaanmu di ${KOMPETISI.name} yuk! Liga belajar antar kekeluargaan Masisir, total hadiah Rp${KOMPETISI.totalPrize.toLocaleString('id-ID')}. Tiap kekeluargaan cuma punya ${KOMPETISI.teamSlots} slot: ${tautan}`;
+  const ajakan = `Ayo ikut ${KOMPETISI.name} dan bela ${tim}! Lomba belajar antar kekeluargaan Masisir, total hadiah Rp${KOMPETISI.totalPrize.toLocaleString('id-ID')}. Semua boleh ikut, dan poin kita dijumlahkan. Daftar di sini: ${tautan}`;
   const salin = async () => { try { await navigator.clipboard.writeText(tautan); setTersalin(true); setTimeout(() => setTersalin(false), 1500); } catch {} };
   return (
     <div className="mt-4 rounded-2xl bg-white/[0.05] p-5 sm:p-6" data-misi>
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
-        <h3 className="text-xl font-bold text-ink">Misi agen</h3>
-        {me && <p className="text-sm text-ink-muted"><b className="text-ink">{me.poin}</b> poin agen</p>}
+        <h3 className="text-xl font-bold text-ink">Misimu</h3>
+        {me && <p className="text-sm text-ink-muted"><b className="text-ink">{me.poin}</b> poin peserta</p>}
       </div>
       <section className="mt-5" data-misi-share={h?.status || phase}>
         <div className="flex items-start justify-between gap-4">
-          <div><h4 className="font-bold text-ink">Share tautanmu ke {misi.tempat} tempat</h4>
+          <div><h4 className="font-bold text-ink">Share linkmu ke {misi.tempat} tempat</h4>
             <p className="mt-0.5 text-ink-muted leading-relaxed">Sekali sehari. Boleh grup, status, story, atau chat pribadi. Grup yang sama maksimal sekali dalam {misi.jedaHari} hari.</p></div>
           <Poin n={misi.share}/>
         </div>
@@ -135,13 +135,13 @@ export const MisiAgen = ({ slug, me, siap, api }) => {
       </section>
       {phase !== 'done' && <section className="mt-6" data-misi-ajak>
         <div className="flex items-start justify-between gap-4">
-          <div><h4 className="font-bold text-ink">Ajak agen lain</h4>
-            <p className="mt-0.5 text-ink-muted leading-relaxed">Boleh dari kekeluargaan mana pun. Poin masuk setelah dia disetujui dan 1 temannya nyobain.{me?.ajak ? ` Sudah ${me.ajak} agen.` : ''}</p></div>
+          <div><h4 className="font-bold text-ink">Ajak teman gabung ke {tim}</h4>
+            <p className="mt-0.5 text-ink-muted leading-relaxed">Poin semua peserta {tim} dijumlahkan, jadi makin banyak yang ikut makin kuat. Kamu dapat poin setelah 1 temannya nyobain.{me?.ajak ? ` Sudah ${me.ajak} orang.` : ''}</p></div>
           <Poin n={misi.ajak}/>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <a href={`https://wa.me/?text=${encodeURIComponent(ajakan)}`} target="_blank" rel="noopener" className="btn btn-ghost px-4 text-sm">Ajak lewat WhatsApp</a>
-          <button type="button" onClick={salin} className="btn btn-ghost px-4 text-sm">{tersalin ? 'Tersalin' : 'Salin tautan ajakan'}</button>
+          <button type="button" onClick={salin} className="btn btn-ghost px-4 text-sm">{tersalin ? 'Tersalin' : 'Salin link ajakan'}</button>
         </div>
       </section>}
     </div>
@@ -179,7 +179,7 @@ export const AdminMisi = ({ call }) => {
         {m.status !== 'approved' && <button type="button" disabled={!!busy} onClick={() => putuskan(m, true)} className="btn btn-primary text-xs px-3 py-1.5">Setujui (+{misi.share})</button>}
         {m.status !== 'rejected' && <>
           <button type="button" disabled={!!busy} onClick={() => putuskan(m, false)} className="text-xs px-3 py-1.5 rounded-lg border border-rose-400/40 text-rose-200 hover:bg-rose-500/10">{m.status === 'approved' ? 'Batalkan poinnya' : 'Tolak'}</button>
-          <input value={alasan[m.id] || ''} maxLength={80} onChange={e => setAlasan(a => ({ ...a, [m.id]: e.target.value }))} placeholder="Alasan (dibaca agen)" aria-label="Alasan"
+          <input value={alasan[m.id] || ''} maxLength={80} onChange={e => setAlasan(a => ({ ...a, [m.id]: e.target.value }))} placeholder="Alasan (dibaca peserta)" aria-label="Alasan"
             className="flex-1 min-w-[200px] bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-ink focus:outline-none focus:border-emerald-400/50"/>
         </>}
       </div>
@@ -188,7 +188,7 @@ export const AdminMisi = ({ call }) => {
   return (
     <div className="card-glass p-5 space-y-3" data-admin-misi-kartu>
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="text-sm text-ink font-medium">Misi agen {KOMPETISI.name}{tunggu.length > 0 && <span className="ml-2 rounded-full border border-amber-400/40 px-2 py-0.5 text-[11px] text-amber-200">{tunggu.length} menunggu</span>}</div>
+        <div className="text-sm text-ink font-medium">Misi peserta {KOMPETISI.name}{tunggu.length > 0 && <span className="ml-2 rounded-full border border-amber-400/40 px-2 py-0.5 text-[11px] text-amber-200">{tunggu.length} menunggu</span>}</div>
         <button type="button" onClick={load} className="text-xs text-emerald-300 underline underline-offset-2">Muat ulang</button>
       </div>
       {err && <p className="text-xs text-amber-300" role="alert">{err}</p>}

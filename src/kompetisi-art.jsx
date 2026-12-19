@@ -155,7 +155,7 @@ export const Kerumunan = () => {
   );
 };
 
-/* Podium tiga agen terbaik: tokoh pixel berdiri di atas balok kayu, hadiahnya tertulis di atas kepala. */
+/* Podium tiga peserta terbaik: tokoh pixel berdiri di atas balok kayu, hadiahnya tertulis di atas kepala. */
 export const PodiumJuara = ({ hadiah }) => {
   const lebar = useLebar();
   return (

@@ -18,8 +18,8 @@ import { WELCOME_OFFER, FLASH_OFFER, startFlashOffer, getWelcomeOffer, getOfferS
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
 import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
-import { getBoard, publicBoard, takeSlot, myMisi, kirimMisi, catatPengajak } from './_lib/kompetisi.js';
-import { KOMPETISI, KEKELUARGAAN, kekeluargaanOf, phaseAt } from '../src/kompetisi-config.js';
+import { getBoard, publicBoard, kodePeserta, myMisi, kirimMisi, catatPengajak } from './_lib/kompetisi.js';
+import { KOMPETISI, KEKELUARGAAN, kekeluargaanOf, pesertaPiala, phaseAt } from '../src/kompetisi-config.js';
 import { myChallenge, submitChallenge } from './_lib/challenge.js';
 import { workshopInfo, registerWorkshop, getMyRegistration, refreshRegistration, publicRegistration, grantPracticeTokens, grantEventBonus, myCertificate, testimonialState, submitTestimonial, listCheckin, setAttendance, setGroupJoined, setDeclined, setRegistrationStatus } from './_lib/workshop.js';
 import crypto from 'crypto';
@@ -823,13 +823,13 @@ async function handleAffiliateApply(req, user, res) {
   const program = await readAffiliateProgram();
   if (!program.open) return res.status(200).json({ ok: false, status: 'closed' });
   const body = await parseBody(req);
-  // Agen Piala Talqeeh (/kompetisi) mengirim `tim`; kode tautannya diberi server: kode kekeluargaan + nomor slot (ksw-1).
+  // Peserta Piala Talqeeh (/kompetisi) mengirim `tim`; kode link-nya diberi server (ksw-1, ksw-2, ...) dan langsung aktif.
   const tim = KEKELUARGAAN.find(k => k.kode === body?.tim) || null;
   const selesai = phaseAt(Date.now()).phase === 'done';
-  if (tim && selesai) return res.status(200).json({ ok: false, status: 'closed', error: 'Pendaftaran agen sudah ditutup.' });
+  if (tim && selesai) return res.status(200).json({ ok: false, status: 'closed', error: 'Pendaftaran lomba sudah ditutup.' });
   const form = validateApplication(tim ? { ...body, slug: `${tim.kode}-1` } : body);
   if (!form.error && !tim && !selesai && kekeluargaanOf(form.value.slug)) {
-    form.error = `Kode berawalan nama kekeluargaan khusus untuk agen ${KOMPETISI.name}. Pakai kode lain, atau daftar lewat talqeeh.id/kompetisi (muat ulang halamannya dulu).`;
+    form.error = `Kode berawalan nama kekeluargaan khusus untuk peserta ${KOMPETISI.name}. Pakai kode lain, atau daftar lewat talqeeh.id/kompetisi (muat ulang halamannya dulu).`;
   }
   if (form.error) return res.status(200).json({ ok: false, status: 'invalid', error: form.error });
 
@@ -843,6 +843,10 @@ async function handleAffiliateApply(req, user, res) {
   if (existing && existing.status !== 'pending' && existing.status !== 'rejected') {
     return res.status(200).json({ ok: false, status: 'already', error: 'Kamu sudah terdaftar sebagai mitra.' });
   }
+  // Peserta lomba langsung aktif, jadi yang pernah dicoret admin tidak boleh mendaftar lagi sendiri.
+  if (tim && existing?.status === 'rejected' && pesertaPiala(existing.slug)) {
+    return res.status(200).json({ ok: false, status: 'rejected', error: 'Pendaftaranmu pernah dibatalkan panitia. Hubungi admin Talqeeh.' });
+  }
   if (!tim && await isSlugTaken(form.value.slug, member.code)) {
     return res.status(200).json({ ok: false, status: 'invalid', error: `Kode "${form.value.slug}" sudah dipakai mitra lain. Coba kode lain.` });
   }
@@ -850,15 +854,13 @@ async function handleAffiliateApply(req, user, res) {
   const simpan = (slug) => fetch(`${url}/rest/v1/affiliates?on_conflict=member_code&select=${AFFILIATE_FIELDS}`, {
     method: 'POST',
     headers: sbHeaders(key, { Prefer: 'resolution=merge-duplicates,return=representation' }),
-    body: JSON.stringify({ member_code: member.code, ...form.value, slug, status: 'pending', admin_note: null, created_at: new Date().toISOString() }),
+    body: JSON.stringify({ member_code: member.code, ...form.value, slug, status: tim ? 'approved' : 'pending', admin_note: null, created_at: new Date().toISOString(), ...(tim ? { approved_at: new Date().toISOString() } : {}) }),
   });
   let r;
   if (tim) {
     // 409 = nomornya keburu diambil pendaftar lain di saat yang sama → ambil nomor berikutnya.
-    for (let i = 0; i < KOMPETISI.teamSlots; i++) {
-      const slug = await takeSlot(tim, member.code);
-      if (!slug) return res.status(200).json({ ok: false, status: 'invalid', error: `${KOMPETISI.teamSlots} slot agen ${tim.nama} sudah terisi. Kalau ada yang mundur, slotnya dibuka lagi.` });
-      r = await simpan(slug);
+    for (let i = 0; i < 8; i++) {
+      r = await simpan(await kodePeserta(tim, member.code));
       if (r.status !== 409) break;
     }
     if (r.status === 409) return res.status(200).json({ ok: false, status: 'error', error: 'Sedang banyak yang mendaftar. Coba sekali lagi.' });
@@ -868,7 +870,7 @@ async function handleAffiliateApply(req, user, res) {
     console.error('[login:affiliate-apply]', r.status, (await r.text()).slice(0, 200));
     return res.status(200).json({ ok: false, status: 'error' });
   }
-  // Misi ajak agen: gagal mencatat pengajak tidak boleh menggagalkan pendaftaran.
+  // Misi ajak peserta: gagal mencatat pengajak tidak boleh menggagalkan pendaftaran.
   if (tim && body.ajak) await catatPengajak(body.ajak, member.code).catch(err => console.warn('[login:affiliate-apply] pengajak:', err.message));
   return res.status(200).json({ ok: true, affiliate: (await r.json())?.[0] || null });
 }
@@ -935,15 +937,15 @@ async function handleTalkhisBank(req, res) {
   });
 }
 
-/* Halaman kompetisi agen (talqeeh.id/kompetisi): pratinjau WhatsApp/Instagram dengan nama event & hadiah,
+/* Halaman Piala Talqeeh (talqeeh.id/kompetisi): pratinjau WhatsApp/Instagram dengan nama event & hadiah,
    lalu ke /#/kompetisi. Nama, tanggal, dan hadiah dari src/kompetisi-config.js. */
 function handleKompetisiPage(req, res) {
   const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
   const title = `🏆 ${KOMPETISI.name}: hadiah total ${rp(KOMPETISI.totalPrize)}`;
-  const desc = `${KOMPETISI.tagline}, ${KOMPETISI.startLabel} sampai ${KOMPETISI.endLabel}. Ajak teman belajar pakai Talqeeh, gratis, dan bawa kekeluargaanmu jadi juara umum.`;
+  const desc = `${KOMPETISI.tagline}, ${KOMPETISI.startLabel} sampai ${KOMPETISI.endLabel}. Semua Masisir boleh ikut. Ajak teman belajar pakai Talqeeh, gratis, dan bawa kekeluargaanmu jadi juara umum.`;
   const img = 'https://talqeeh.id/assets/og-piala-talqeeh.jpg';
-  // Tautan ajakan antar agen: /kompetisi?ajak=ksw-1.
-  const ajak = /^[a-z0-9]{2,10}-[1-9]$/.test(String(req.query?.ajak || '')) ? `?ajak=${req.query.ajak}` : '';
+  // Link ajakan ikut lomba: /kompetisi?ajak=ksw-1.
+  const ajak = /^[a-z0-9]{2,10}-[1-9]\d{0,2}$/.test(String(req.query?.ajak || '')) ? `?ajak=${req.query.ajak}` : '';
   const target = `/#/kompetisi${ajak}`;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300');
@@ -965,7 +967,7 @@ function handleKompetisiPage(req, res) {
 </body></html>`);
 }
 
-// Papan skor kompetisi (publik). Kalau yang membuka sudah login dan terdaftar sebagai agen, posisinya ikut dikirim.
+// Papan skor kompetisi (publik). Kalau yang membuka sudah login dan terdaftar sebagai peserta, posisinya ikut dikirim.
 async function handleKompetisiBoard(req, res) {
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
   if (!checkTrackLimit(ip)) return res.status(429).json({ ok: false });

@@ -5,6 +5,7 @@
    dicatat di tagihannya. Admin mentransfer komisi sendiri lalu menandainya lunas di panel admin. */
 import { sbConfig, sbHeaders } from './member.js';
 import { readSettings } from './settings.js';
+import { pesertaPiala } from '../../src/kompetisi-config.js';
 
 // Komisi mitra berbentuk rupiah tetap per penjualan Paket Imtihan (paket token tidak diberi komisi).
 // Bawaan: pembeli hemat Rp54.000 (199rb → 145rb, di bawah Promo Akhir Tahun 149rb), mitra dapat Rp20.000, Talqeeh terima Rp125.000.
@@ -49,8 +50,9 @@ export const readAffiliateProgram = async () =>
    commission_amount = komisi rupiah per penjualan; buyer_discount = potongan Paket Imtihan untuk pembelinya. */
 export const affiliateDiscount = (affiliate, program) =>
   (affiliate && Number.isInteger(affiliate.buyer_discount) ? affiliate.buyer_discount : program.discount);
+// Peserta Piala Talqeeh mendapat hadiah lomba, bukan komisi (kecuali admin mengisi komisi khusus untuknya).
 export const commissionAmount = (affiliate, program) =>
-  (affiliate && Number.isInteger(affiliate.commission_amount) ? affiliate.commission_amount : program.amount);
+  (affiliate && Number.isInteger(affiliate.commission_amount) ? affiliate.commission_amount : pesertaPiala(affiliate?.slug) ? 0 : program.amount);
 // Teks komisi untuk dasbor/admin, mis. "Rp20.000".
 export const commissionLabel = (affiliate, program) => `Rp${commissionAmount(affiliate, program).toLocaleString('id-ID')}`;
 // Harga Paket Imtihan untuk pembeli lewat tautan mitra (base = harga normal atau harga event yang berlaku).
@@ -132,7 +134,7 @@ export const validateApplication = (body) => {
   const whatsapp = String(body?.whatsapp || '').replace(/\D/g, '').replace(/^0/, '62');
   if (!/^\d{9,15}$/.test(whatsapp)) return { error: 'Nomor WhatsApp tidak valid (contoh: 6281234567890 atau 201xxxxxxxxx).' };
   const payout = String(body?.payout || '').replace(/\s+/g, ' ').trim().slice(0, 120);
-  if (payout.length < 8) return { error: 'Isi rekening atau e-wallet tujuan komisi (contoh: DANA 0812xxxx a.n. Ahmad).' };
+  if (payout.length < 8) return { error: 'Isi rekening atau e-wallet tujuan (contoh: DANA 0812xxxx a.n. Ahmad).' };
   const channel = String(body?.channel || '').replace(/\s+/g, ' ').trim().slice(0, 300);
   if (channel.length < 10) return { error: 'Ceritakan singkat bagaimana kamu akan mengajak teman (minimal 10 huruf).' };
   const slug = cleanSlug(body?.slug) || slugFromName(name);
