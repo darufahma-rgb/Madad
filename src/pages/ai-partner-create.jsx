@@ -300,13 +300,14 @@ const PdfRangePicker = ({ info, onPick, onSkip }) => {
   );
 };
 
-const CreateWizard = ({ tier, onCancel, onCreated, continuation }) => {
+// draft { title, content }: teks yang sudah siap (satu bab dari Bank Talkhis) → langsung ke langkah cek & simpan.
+const CreateWizard = ({ tier, onCancel, onCreated, continuation, draft }) => {
   const toast = useToast();
   const { profile, isFree } = useAuth();
-  const [step, setStep]       = useState('pick'); // pick → process → review
+  const [step, setStep]       = useState(draft ? 'review' : 'pick'); // pick → process → review
   const [items, setItems]     = useState([]);
-  const [content, setContent] = useState('');
-  const [title, setTitle]     = useState('');
+  const [content, setContent] = useState(draft?.content || '');
+  const [title, setTitle]     = useState(draft?.title || '');
   const [maddahId, setMaddahId] = useState(continuation?.maddahId || '');
   const [error, setError]     = useState('');
   const [upgradeMsg, setUpgradeMsg] = useState('');
@@ -560,7 +561,7 @@ const CreateWizard = ({ tier, onCancel, onCreated, continuation }) => {
       const r = needOcr.length ? await ocrPdfPages(i, pdf, needOcr) : { texts: {}, pending: [], truncated: [] };
       Object.assign(texts, r.texts);
       if (r.kopOnly?.length > Object.keys(texts).length) {
-        fail(t('Isi Arab di PDF talkhis ini tidak terbaca. Unduh ulang PDF-nya dari Bank Talkhis, atau buka talkhisnya di sana, tekan "Salin bab ini", lalu tempel teksnya di sini.'));
+        fail(t('Isi Arab di PDF talkhis ini tidak terbaca. Buka talkhisnya di Bank Talkhis lalu tekan "Pelajari di AI Partner", atau unduh ulang PDF-nya dari sana.'));
       }
       const marker = crypto.randomUUID();
       if (!Object.keys(texts).length && r.pending.length) fail(r.reason.charAt(0).toUpperCase() + r.reason.slice(1) + '.', r.upgrade);
@@ -884,6 +885,7 @@ const CreateWizard = ({ tier, onCancel, onCreated, continuation }) => {
       {step === 'review' && (
         <>
           <Header n={3} label={t('Cek & simpan')}/>
+          {draft && <p className="mb-3 text-sm text-ink-muted" data-draft-talkhis>{t('Teks babnya sudah terisi dari Bank Talkhis. Tinggal simpan.')}</p>}
           {pdfRange?.from <= pdfRange?.numPages && <p className="mb-3 text-sm text-ink-muted">{t('PDF sumber disimpan di browser ini supaya kamu bisa lanjut dari halaman {n}.', { n: pdfRange.from })}</p>}
           <div className="grid md:grid-cols-2 gap-3 mb-3">
             <input value={title} onChange={e => setTitle(e.target.value)} placeholder={t('Judul materi (misal: Bab Thaharah)')}

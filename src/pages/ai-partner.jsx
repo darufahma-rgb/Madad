@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ImtihanTools } from '../components/feature-guide.jsx';
+import { lihatBab, lupakanBab } from '../titip-bab.js';
 import { forgetPdfContinuation, getPdfContinuation, nextPdfRange } from '../pdf-continuation.js';
 import { t, uiLang } from '../i18n.js';
 
@@ -308,7 +309,7 @@ const AiPartnerList = ({ status, creating, setCreating }) => {
           ? <div className="mb-8"><UpgradeCard title={t('Tambah materi baru')} message={t('Jatah coba gratis (1 materi) sudah terpakai. Berlangganan AI Partner untuk menambah materi tanpa batas, termasuk rekaman audio & video.')}/></div>
           : <>
               {empty && <HowItWorksStrip/>}
-              <CreateWizard tier={status.tier} onCancel={() => setCreating(false)}
+              <CreateWizard tier={status.tier} draft={creating.content ? creating : null} onCancel={() => setCreating(false)}
                 onCreated={(ids) => { setCreating(false); if (Array.isArray(ids) && ids.length) setJustCreated(ids); aiCall('list').then(d => d.ok ? setSets(d.data) : setError(d.error || t('Gagal memuat materi'))); }}/>
             </>
       )}
@@ -564,9 +565,15 @@ const RecentChats = () => {
 
 const AiPartnerPage = () => {
   const status = useAiStatus({ welcome: true });
-  const [creating, setCreating] = useState(false);
-  useEffect(() => { window.logFunnel?.('view_ai_partner'); }, []);
+  // false | true | { title, content }: bab yang dibawa dari Bank Talkhis langsung membuka formnya.
+  const [creating, setCreating] = useState(() => lihatBab() || false);
+  useEffect(() => { window.logFunnel?.('view_ai_partner'); lupakanBab(); }, []);
   const listRef = React.useRef(null);
+  useEffect(() => {
+    if (status.loading || !creating?.content) return;
+    const id = setTimeout(() => listRef.current?.scrollIntoView({ block: 'start' }), 150);
+    return () => clearTimeout(id);
+  }, [status.loading]);
 
   const startUpload = () => {
     if (status.tier === 'trial' && status.trial?.used) { openAiUpgrade('materi'); return; }
