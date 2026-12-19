@@ -62,7 +62,8 @@ test('sampul Lughah tingkat 1: nama maddah, kuliah, dan jumlah halaman terisi', 
     const d = dataSampul({ slug, tingkat: 1, fakultas: 'lughah', tahun: '2024/2025' });
     assert.equal(d.maddah, maddah);
     assert.equal(d.tingkat, 'الْفِرْقَةُ الْأُولَى');
-    assert.equal(d.kuliah, 'كلية اللغة العربية');
+    assert.equal(d.kuliah, 'كلية اللغة العربية · بنات');
+    assert.match(d.kop, /\(بنات\)$/);
     assert.equal(halamanPdf(slug).length, 2);
   }
 });

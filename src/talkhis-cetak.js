@@ -110,9 +110,9 @@ const SAMPUL = {
     kitab: 'مَعَ الْفَلْسَفَةِ الْعَامَّةِ', ket: ['أ.د/ محمود حمدي زقزوق', 'و أ.د/ جمال الدين حسين عفيفي'] },
   'bahasa-inggris-syariah': { maddah: 'اللُّغَةُ الْإِنْجِلِيزِيَّةُ', ukuran: 60, kuliah: 'كلية الشريعة', kop: 'اللغة الإنجليزية',
     kitab: 'English Course I', ket: ['For Al-Azhar University Students', 'Dr. Amr Abdelaty Saleh'] },
-  'qaah-bahts': { maddah: 'قَاعَةُ الْبَحْثِ', ukuran: 72, kuliah: 'كلية اللغة العربية', kop: 'قاعة البحث',
+  'qaah-bahts': { maddah: 'قَاعَةُ الْبَحْثِ', ukuran: 72, kuliah: 'كلية اللغة العربية · بنات', kop: 'قاعة البحث (بنات)',
     kitab: 'الْبَحْثِ الْأَدَبِيِّ: تَطَوُّرِهِ وَمُقَوِّمَاتِهِ', ket: ['أ.د. أحمد محمد علي حنطور', 'قسم الأدب والنقد'] },
-  'fan-maqal': { maddah: 'فَنُّ الْمَقَالِ', ukuran: 72, kuliah: 'كلية اللغة العربية', kop: 'فن المقال',
+  'fan-maqal': { maddah: 'فَنُّ الْمَقَالِ', ukuran: 72, kuliah: 'كلية اللغة العربية · بنات', kop: 'فن المقال (بنات)',
     kitab: 'فَنِّ الْمَقَالِ فِي الْأَدَبِ الْمِصْرِيِّ الْحَدِيثِ', ket: ['أ.د. أحمد محمد علي حنطور', 'قسم الأدب والنقد'] },
   // Ma'had (I'dadi/Tsanawi): kelasnya ditulis di sini, menggantikan "الفرقة" milik kuliah.
   'mantiq-tsanawi-1': { maddah: 'عِلْمُ الْمَنْطِقِ', ukuran: 72, tingkat: 'الْأَوَّلُ الثَّانَوِيُّ', kuliah: 'المعاهد الأزهرية · المرحلة الثانوية', kop: 'علم المنطق',
