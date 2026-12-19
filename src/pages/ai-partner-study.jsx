@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import AiRichText, { AiInline } from '../components/AiRichText.jsx';
+import TeksTalkhis from '../components/TeksTalkhis.jsx';
+import { isHeadingOnly, isTalkhisMd, plainText } from '../talkhis-doc.js';
 import ReferenceEvidence from '../components/ReferenceEvidence.jsx';
 import { sourceIndex, bestPassage, normalizeText } from '../components/sourceMatch.js';
 import {
@@ -1230,7 +1232,8 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
   // "Harakatin semua" / "Terjemahkan semua": paragraf Arab yang belum diolah, satu per satu (tiap paragraf = satu panggilan AI).
   const [batch, setBatch] = useState(null); // { mode, done, total } selama berjalan
   const stopBatch = useRef(false);
-  const arabicParas = paragraphs.filter(p => isMostlyArabic(p));
+  const rapi = useMemo(() => isTalkhisMd(set.content), [set.content]);   // materi berbentuk talkhis: judul, poin, tabel ditampilkan rapi
+  const arabicParas = paragraphs.filter(p => isMostlyArabic(p) && !(rapi && isHeadingOnly(p)));
   const pendingHarakat = arabicParas.filter(p => p.length <= 6000 && !harakatOf(p));
   const pendingTerjemah = arabicParas.filter(p => p.length <= 3000 && !terjemahOf(p));
   // Perkiraan token untuk daftar paragraf (kasar: sebanding dengan jumlah huruf). null bila model token tidak berlaku.
@@ -1329,19 +1332,21 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
         {paragraphs.map((p, i) => {
           const arabic = isMostlyArabic(p);
           const vowelled = showHarakat && harakatOf(p);
+          if (rapi && isHeadingOnly(p)) return <TeksTalkhis key={i} md={p} source={set.content}/>;
+          const polos = rapi ? plainText(vowelled || p) : vowelled || p;   // untuk didengar & dipilih i'rab-nya
           return (
             <div key={i} className="group relative">
               {arabic ? (
                 <>
-                  <ArabicText size={21}>{vowelled || p}</ArabicText>
+                  {rapi ? <TeksTalkhis md={vowelled || p} source={set.content}/> : <ArabicText size={21}>{vowelled || p}</ArabicText>}
                   {showTerjemah && terjemahOf(p) && <p dir="ltr" data-terjemah className="mt-2 text-sm text-ink-muted leading-relaxed whitespace-pre-wrap border-l-2 border-emerald-400/40 pl-3">{terjemahOf(p)}</p>}
                 </>
-              ) : (
+              ) : rapi ? <TeksTalkhis md={p} source={set.content}/> : (
                 <p dir="auto" className="text-[15px] text-ink leading-relaxed whitespace-pre-wrap">{p}</p>
               )}
               {arabic && (
                 <div className="flex gap-1.5 mt-1 justify-end opacity-80">
-                  <SpeakButton text={vowelled || p}/>
+                  <SpeakButton text={polos}/>
                   {vowelled && <FeedbackBar compact setId={set.id} kind="tasykil" model={harakatModel(p)} content={vowelled} className="flex flex-col items-end"/>}
                   <button onClick={() => irabParagraph(p, i)} data-irab-open
                     className="text-[11px] px-2.5 py-1 rounded-lg border border-white/10 text-ink-muted hover:text-emerald-300 hover:border-emerald-500/30 inline-flex items-center gap-1">
@@ -1368,7 +1373,7 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
                 <AiProgress compact kind={busyKind} label={busyKind === 'tasykil' ? t('Memberi harakat pada paragraf ini…') : t('Menerjemahkan paragraf ini…')} className="mt-2 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.05] px-3 py-2"/>
               )}
               {arabic && pickerFor === i && (
-                <IrabPicker text={vowelled || p} onClose={() => setPickerFor(null)} onPick={(x) => { setIrabText(x); setPickerFor(null); }}/>
+                <IrabPicker text={polos} onClose={() => setPickerFor(null)} onPick={(x) => { setIrabText(x); setPickerFor(null); }}/>
               )}
             </div>
           );

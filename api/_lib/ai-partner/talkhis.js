@@ -16,7 +16,8 @@
    tulis/cek per judul. Data disimpan di kolom study_sets.talkhis (jsonb). */
 import crypto from 'crypto';
 import { splitChunks } from './chunks.js';
-import { buildReadingGuide, GUIDED_READING_PROMPT, READING_FORMAT, readingKey, readingSegments } from './guided-reading.js';
+import { isTalkhisMd } from '../../../src/talkhis-doc.js';
+import { buildReadingGuide, readingPrompt, READING_FORMAT, readingKey, readingSegments } from './guided-reading.js';
 import { planReservation } from './talkhis-fee.js';
 
 export const TALKHIS_MAP_CHUNK = 30000;    // karakter per langkah pemetaan
@@ -240,6 +241,22 @@ export const publicTalkhis = (t) => {
   return rest;
 };
 
+/* Materi yang sudah berbentuk talkhis punya daftar judul sendiri ("## " bab, "### " pembahasan): dibaca langsung, tanpa AI, jadi
+   urutannya persis dan tidak ada yang terlewat. null = bukan talkhis, dipetakan AI seperti biasa. */
+export const headingItems = (content) => {
+  if (!isTalkhisMd(content)) return null;
+  const items = [];
+  let bab = '', babAt = null;
+  for (const m of content.matchAll(/^(##|###) +(.+?)\s*$/gm)) {
+    const name = m[2].replace(/\*\*/g, '').replace(/^﴿\s*|\s*﴾$/g, '').trim();
+    if (m[1] === '##') { bab = name; babAt = m.index; continue; }
+    // Judul pertama sebuah bab mulai dari baris nama babnya.
+    items.push({ bab, title: name, at: babAt ?? m.index });
+    babAt = null;
+  }
+  return items.length ? items : null;
+};
+
 // Ubah hasil pemetaan semua bagian menjadi daftar judul dengan batas sumber yang pasti.
 export const buildTopics = (content, raw) => {
   const index = buildIndex(content);
@@ -250,6 +267,7 @@ export const buildTopics = (content, raw) => {
     items.forEach((it, k) => {
       const title = clip(it.title, 80);
       if (!title) return;
+      if (Number.isInteger(it.at)) { found.push({ bab: clip(it.bab, 80), title, start: it.at }); from = it.at + 1; return; }
       let at = locate(index, it.anchor, from);
       // Anchor tidak ketemu: perkirakan dari urutannya di dalam bagian itu.
       if (at == null) at = Math.max(from, Math.round(part.start + ((k + 0.5) / Math.max(1, items.length)) * (part.end - part.start)));
@@ -353,6 +371,12 @@ export async function handleTalkhis(ctx, body, res, deps) {
       t = { v: 1, stage: 'map', map_step: 0, map_steps: chunks.length, raw: [], topics: [], created_at: new Date().toISOString() };
     }
     if (t.stage !== 'map') return done();
+    const ready = t.map_step === 0 ? headingItems(set.content) : null;
+    if (ready) {
+      t = { ...t, map_step: t.map_steps, raw: [], stage: 'outline', topics: buildTopics(set.content, [{ start: 0, end: set.content.length, items: ready }]) };
+      await saveTalkhis(ctx.code, set.id, t);
+      return done();
+    }
     // Posisi tiap bagian di teks asli (untuk perkiraan bila anchor tidak ketemu).
     let cursor = 0;
     const spans = chunks.map(c => {
@@ -483,9 +507,9 @@ export async function handleTalkhis(ctx, body, res, deps) {
     if (!(await consumeQuota(ctx.code, 'talkhis_guide', trial ? 2 : 40))) return res.status(429).json({ ok: false, error: 'Batas Baca Terarah hari ini tercapai.' });
     const models = await resolveModels();
     const input = readable.map(s => ({ id: s.start, text: source.slice(s.start, s.end) }));
-    const raw = await callAIJson({ system: GUIDED_READING_PROMPT,
+    const raw = await callAIJson({ system: readingPrompt(set.content),
       messages: [{ role: 'user', content: JSON.stringify(input) }], model: models.default, maxTokens: 12000, temperature: 0.2 });
-    const guide = buildReadingGuide(raw, segments);
+    const guide = buildReadingGuide(raw, segments, isTalkhisMd(set.content));
     if (!guide) return res.status(502).json({ ok: false, error: 'Penjelasan belum mencakup semua bagian sumber. Coba lagi.' });
     const fresh = await getOwnedSet(ctx.code, set.id, 'id,content,talkhis');
     t = cleanTalkhis(fresh?.talkhis);

@@ -44,6 +44,10 @@ const splitTables = (rows) => {
   });
   return out;
 };
+/* Materi yang sudah berbentuk talkhis (satu bab dari Bank Talkhis, atau talkhis yang ditempel): judulnya ditulis "## " / "### ". */
+export const isTalkhisMd = (s) => /^#{2,3} \S/.test(String(s || '').trim()) && /^#{3,4} \S/m.test(String(s));
+// Paragraf yang isinya hanya baris judul.
+export const isHeadingOnly = (s) => String(s || '').trim().split('\n').every(l => !l.trim() || /^#{1,6} \S/.test(l)) && !!String(s || '').trim();
 const toNum = (s) => Number(String(s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
 const LIST_CLASS = ['tk-list', 'tk-sub', 'tk-sub tk-sub2'];
 

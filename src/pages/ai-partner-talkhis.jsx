@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import AiRichText from '../components/AiRichText.jsx';
+import TeksTalkhis from '../components/TeksTalkhis.jsx';
 import { createPortal } from 'react-dom';
 import { updateStudyProgress } from '../study-progress.js';
-import { norm, esc, talkhisHtml, talkhisDocHtml, plainText } from '../talkhis-doc.js';
+import { norm, esc, isTalkhisMd, talkhisHtml, talkhisDocHtml, plainText } from '../talkhis-doc.js';
 import { modelPengguna } from '../talkhis-cetak.js';
 import { t } from '../i18n.js';
 /* Talqeeh — AI Partner: Talkhis otomatis.
@@ -444,6 +445,7 @@ const BUSY_LABEL = {
 const GuidedReading = ({ guide, source, askTutor, set, setSet, access }) => {
   const [openTutor, setOpenTutor] = useState(null);
   const Tutor = window.TutorTab;
+  const rapi = useMemo(() => isTalkhisMd(set.content), [set.content]);
   return (
   <section className="mx-auto max-w-[48rem] space-y-4 py-2 md:space-y-5 md:py-4" data-guided-reading>
     {guide.sections.map(s => <div key={s.start} className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
@@ -453,7 +455,8 @@ const GuidedReading = ({ guide, source, askTutor, set, setSet, access }) => {
         {s.status === 'mungkin terpotong' && <p className="text-sm text-gold-400">{t('Teks halaman ini mungkin terpotong.')}</p>}
       </div>}
       {s.text && <>
-        <p dir="rtl" lang="ar" className="arabic break-words px-4 py-4 text-xl leading-[1.9] text-ink md:px-7 md:py-5 md:text-2xl md:leading-[1.9]">{source.slice(s.start, s.end).trim()}</p>
+        {rapi ? <TeksTalkhis md={source.slice(s.start, s.end)} source={set.content} className="px-4 py-4 md:px-7 md:py-5"/>
+          : <p dir="rtl" lang="ar" className="arabic break-words px-4 py-4 text-xl leading-[1.9] text-ink md:px-7 md:py-5 md:text-2xl md:leading-[1.9]">{source.slice(s.start, s.end).trim()}</p>}
         <div lang="id" dir="ltr" className="border-t border-emerald-500/15 bg-emerald-500/[0.055] px-4 py-4 md:px-7 md:py-5">
           <p className="mb-2 text-xs font-semibold text-emerald-300">{t('Terjemahan')}</p>
           <AiRichText content={s.text} className="text-ink-muted [&>p:first-child]:mt-0 [&>p:last-child]:mb-0"/>
