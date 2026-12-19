@@ -86,6 +86,18 @@ test('sampul Adab Syariah tingkat 4 banat: nama maddah, kuliah, dan jumlah halam
   assert.ok(modelKitab({ slug: 'adab-syariah-4', tingkat: 4 }, MD, { asal }).css.includes('#0f4c3a'), 'talkhis ini dicetak berwarna');
 });
 
+test('sampul Balaghah dan Qawaid Fiqhiyah Syariah tingkat 4 banat: terisi dan berwarna', () => {
+  for (const [slug, maddah, halaman] of [['balaghah-syariah-4', 'الْبَلَاغَةُ', [41, 18]], ['qawaid-fiqhiyah-syariah-4', 'الْقَوَاعِدُ الْفِقْهِيَّةُ', [60, 22]]]) {
+    const d = dataSampul({ slug, tingkat: 4, fakultas: 'syariah' });
+    assert.equal(d.maddah, maddah);
+    assert.equal(d.tingkat, 'الْفِرْقَةُ الرَّابِعَةُ');
+    assert.equal(d.kuliah, 'الشريعة · بنات');
+    assert.match(d.kop, /\(بنات\)$/);
+    assert.deepEqual(halamanPdf(slug), halaman);
+    assert.ok(modelKitab({ slug, tingkat: 4 }, MD, { asal }).css.includes('#0f4c3a'), 'talkhis ini dicetak berwarna');
+  }
+});
+
 test('sampul Nahwu Sharaf Syariah tingkat 1: nama maddah, kuliah, dan jumlah halaman terisi', () => {
   const d = dataSampul({ slug: 'nahwu-sharaf-syariah', tingkat: 1, fakultas: 'syariah', tahun: '2025/2026' });
   assert.equal(d.maddah, 'النَّحْوُ وَالتَّصْرِيفُ');

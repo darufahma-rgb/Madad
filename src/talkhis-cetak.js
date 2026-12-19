@@ -116,6 +116,10 @@ const SAMPUL = {
     kitab: 'فَنِّ الْمَقَالِ فِي الْأَدَبِ الْمِصْرِيِّ الْحَدِيثِ', ket: ['أ.د. أحمد محمد علي حنطور', 'قسم الأدب والنقد'] },
   'adab-syariah-4': { maddah: 'الْأَدَبُ', ukuran: 84, kuliah: 'الشريعة · بنات', kop: 'الأدب (بنات)',
     ket: ['تأليف قسم الأدب والنقد', 'جامعة الأزهر · قطاع اللغة العربية'], warna: true },
+  'balaghah-syariah-4': { maddah: 'الْبَلَاغَةُ', ukuran: 84, kuliah: 'الشريعة · بنات', kop: 'البلاغة (بنات)',
+    kitab: 'عِلْمَيِ الْبَيَانِ وَالْبَدِيعِ', ket: ['إعداد كليات اللغة العربية: إيتاي البارود وجرجا وبنات القاهرة', 'مراجعة أ.د/ محمد عبد المنعم متولي وأ.د/ أحمد سعد ناجي'], warna: true },
+  'qawaid-fiqhiyah-syariah-4': { maddah: 'الْقَوَاعِدُ الْفِقْهِيَّةُ', ukuran: 64, kuliah: 'الشريعة · بنات', kop: 'القواعد الفقهية (بنات)',
+    kitab: 'مُحَاضَرَاتٍ فِي قَوَاعِدِ الْفِقْهِ الْكُلِّيَّةِ', ket: ['أ.د. نجاة السيد داود', 'قسم الفقه العام'], warna: true },
   'nahwu-sharaf-syariah': { maddah: 'النَّحْوُ وَالتَّصْرِيفُ', ukuran: 64, kuliah: 'قسم الشريعة الإسلامية', kop: 'النحو والتصريف',
     kitab: 'الْجَامِعِ فِي النَّحْوِ وَالتَّصْرِيفِ', ket: ['أ.د. سعد منصور عرفة', 'و أ.د. محمد عبد الله سعادة'] },
   // Ma'had (I'dadi/Tsanawi): kelasnya ditulis di sini, menggantikan "الفرقة" milik kuliah.
@@ -136,7 +140,7 @@ const HALAMAN_PDF = {
   'syubuhat-hadis': [92, 40], 'falsafah-ammah': [104, 47], 'bahasa-inggris-syariah': [134, 59],
   'mantiq-tsanawi-1': [37, 14], 'tauhid-tsanawi-1': [52, 21], 'nahwu-tsanawi-1': [103, 28],
   'qaah-bahts': [41, 19], 'fan-maqal': [31, 12], 'adab-syariah-4': [47, 19],
-  'nahwu-sharaf-syariah': [67, 27],
+  'nahwu-sharaf-syariah': [67, 27], 'balaghah-syariah-4': [41, 18], 'qawaid-fiqhiyah-syariah-4': [60, 22],
 };
 export const halamanPdf = (slug) => (Object.hasOwn(HALAMAN_PDF, slug) ? HALAMAN_PDF[slug] : null);
 const TINGKAT = ['', 'الْفِرْقَةُ الْأُولَى', 'الْفِرْقَةُ الثَّانِيَةُ', 'الْفِرْقَةُ الثَّالِثَةُ', 'الْفِرْقَةُ الرَّابِعَةُ', 'الْفِرْقَةُ الْخَامِسَةُ', 'الْفِرْقَةُ السَّادِسَةُ'];
