@@ -1,5 +1,5 @@
 /* Talqeeh — tampilan cetak talkhis model kitab: sampul gaya kitab Arab, kop & nomor halaman di tiap halaman isi, dan halaman
-   ajakan dengan QR ke talqeeh.id. Hitam putih. Murni teks (tanpa window/React) supaya bisa dites.
+   ajakan dengan QR ke talqeeh.id. Talkhis Bank Talkhis berwarna; talkhis buatan pengguna hitam putih. Murni teks (tanpa window/React) supaya bisa dites.
    Dipakai Bank Talkhis (modelKitab) dan talkhis buatan pengguna (modelPengguna: AI Partner, Kurasah, Kanvas) lewat talkhisDocHtml (src/talkhis-doc.js) & baganDocHtml (src/bagan-doc.js). */
 import { bacaKiri, esc, norm } from './talkhis-doc.js';
 import { t } from './i18n.js';
@@ -115,15 +115,15 @@ const SAMPUL = {
   'fan-maqal': { maddah: 'فَنُّ الْمَقَالِ', ukuran: 72, kuliah: 'كلية اللغة العربية · بنات', kop: 'فن المقال (بنات)',
     kitab: 'فَنِّ الْمَقَالِ فِي الْأَدَبِ الْمِصْرِيِّ الْحَدِيثِ', ket: ['أ.د. أحمد محمد علي حنطور', 'قسم الأدب والنقد'] },
   'adab-syariah-4': { maddah: 'الْأَدَبُ', ukuran: 84, kuliah: 'الشريعة · بنات', kop: 'الأدب (بنات)',
-    ket: ['تأليف قسم الأدب والنقد', 'جامعة الأزهر · قطاع اللغة العربية'], warna: true },
+    ket: ['تأليف قسم الأدب والنقد', 'جامعة الأزهر · قطاع اللغة العربية'] },
   'balaghah-syariah-4': { maddah: 'الْبَلَاغَةُ', ukuran: 84, kuliah: 'الشريعة · بنات', kop: 'البلاغة (بنات)',
-    kitab: 'عِلْمَيِ الْبَيَانِ وَالْبَدِيعِ', ket: ['إعداد كليات اللغة العربية: إيتاي البارود وجرجا وبنات القاهرة', 'مراجعة أ.د/ محمد عبد المنعم متولي وأ.د/ أحمد سعد ناجي'], warna: true },
+    kitab: 'عِلْمَيِ الْبَيَانِ وَالْبَدِيعِ', ket: ['إعداد كليات اللغة العربية: إيتاي البارود وجرجا وبنات القاهرة', 'مراجعة أ.د/ محمد عبد المنعم متولي وأ.د/ أحمد سعد ناجي'] },
   'qawaid-fiqhiyah-syariah-4': { maddah: 'الْقَوَاعِدُ الْفِقْهِيَّةُ', ukuran: 64, kuliah: 'الشريعة · بنات', kop: 'القواعد الفقهية (بنات)',
-    kitab: 'مُحَاضَرَاتٍ فِي قَوَاعِدِ الْفِقْهِ الْكُلِّيَّةِ', ket: ['أ.د. نجاة السيد داود', 'قسم الفقه العام'], warna: true },
+    kitab: 'مُحَاضَرَاتٍ فِي قَوَاعِدِ الْفِقْهِ الْكُلِّيَّةِ', ket: ['أ.د. نجاة السيد داود', 'قسم الفقه العام'] },
   'ilmu-lughah-1': { maddah: 'عِلْمُ اللُّغَةِ', ukuran: 76, kuliah: 'كلية اللغة العربية', kop: 'علم اللغة',
-    kitab: 'عِلْمِ اللُّغَةِ: أُصُولِهِ وَقَضَايَاهُ', ket: ['أ.د/ عبد المنعم عبد الله حسن', 'قسم أصول اللغة · كلية اللغة العربية بالمنصورة'], warna: true },
+    kitab: 'عِلْمِ اللُّغَةِ: أُصُولِهِ وَقَضَايَاهُ', ket: ['أ.د/ عبد المنعم عبد الله حسن', 'قسم أصول اللغة · كلية اللغة العربية بالمنصورة'] },
   'arudh-qafiyah-1': { maddah: 'الْعَرُوضُ وَالْقَافِيَةُ', ukuran: 66, kuliah: 'كلية اللغة العربية', kop: 'العروض والقافية',
-    kitab: 'تَقْرِيبِ الْعَرُوضِ وَالْقَافِيَةِ', ket: ['أ.د/ أحمد عيد عبد الفتاح حسن', 'مراجعة أ.د/ فتحي أحمد عبد العال'], warna: true },
+    kitab: 'تَقْرِيبِ الْعَرُوضِ وَالْقَافِيَةِ', ket: ['أ.د/ أحمد عيد عبد الفتاح حسن', 'مراجعة أ.د/ فتحي أحمد عبد العال'] },
   'nahwu-sharaf-syariah': { maddah: 'النَّحْوُ وَالتَّصْرِيفُ', ukuran: 64, kuliah: 'قسم الشريعة الإسلامية', kop: 'النحو والتصريف',
     kitab: 'الْجَامِعِ فِي النَّحْوِ وَالتَّصْرِيفِ', ket: ['أ.د. سعد منصور عرفة', 'و أ.د. محمد عبد الله سعادة'] },
   // Ma'had (I'dadi/Tsanawi): kelasnya ditulis di sini, menggantikan "الفرقة" milik kuliah.
@@ -137,15 +137,15 @@ const SAMPUL = {
 /* Jumlah halaman PDF [lengkap, bagan], termasuk sampul & halaman ajakan; dihitung dari hasil cetak A4. Bisa beda sedikit
    antarperamban, jadi ditampilkan dengan ±. Talkhis tanpa angka di sini tidak menampilkan jumlah halaman. */
 const HALAMAN_PDF = {
-  'lughah-arabiyah-nahwu-sharaf': [148, 57], 'mawaris-washaya': [128, 57], 'nuzhum-islamiyah': [123, 56], 'adab-jahili': [95, 49],
-  'tarikh-tasyri': [92, 44], 'tafsir-ayat-ahkam': [86, 57], 'fiqh-syafii': [69, 43], 'fiqh-ibadat': [60, 34],
-  'ulum-quran': [56, 28], 'fiqh-ibadat-banat': [56, 33], 'tarikh-sunnah': [42, 25],
-  'ulum-hadis': [93, 46], 'qadhaya-muamalat': [67, 32], 'tafsir-ayat-ahkam-1': [140, 61],
-  'syubuhat-hadis': [92, 40], 'falsafah-ammah': [104, 47], 'bahasa-inggris-syariah': [134, 59],
+  'lughah-arabiyah-nahwu-sharaf': [148, 56], 'mawaris-washaya': [126, 57], 'nuzhum-islamiyah': [122, 53], 'adab-jahili': [95, 47],
+  'tarikh-tasyri': [88, 43], 'tafsir-ayat-ahkam': [84, 57], 'fiqh-syafii': [69, 41], 'fiqh-ibadat': [60, 31],
+  'ulum-quran': [54, 28], 'fiqh-ibadat-banat': [55, 33], 'tarikh-sunnah': [42, 24],
+  'ulum-hadis': [89, 43], 'qadhaya-muamalat': [65, 30], 'tafsir-ayat-ahkam-1': [135, 59],
+  'syubuhat-hadis': [90, 39], 'falsafah-ammah': [101, 47], 'bahasa-inggris-syariah': [130, 54],
   'mantiq-tsanawi-1': [37, 14], 'tauhid-tsanawi-1': [52, 21], 'nahwu-tsanawi-1': [103, 28],
-  'qaah-bahts': [41, 19], 'fan-maqal': [31, 12], 'adab-syariah-4': [47, 19],
-  'nahwu-sharaf-syariah': [67, 27], 'balaghah-syariah-4': [41, 18], 'qawaid-fiqhiyah-syariah-4': [60, 22],
-  'ilmu-lughah-1': [45, 14], 'arudh-qafiyah-1': [61, 14],
+  'qaah-bahts': [40, 19], 'fan-maqal': [31, 12], 'adab-syariah-4': [46, 19],
+  'nahwu-sharaf-syariah': [66, 26], 'balaghah-syariah-4': [40, 18], 'qawaid-fiqhiyah-syariah-4': [59, 22],
+  'ilmu-lughah-1': [44, 14], 'arudh-qafiyah-1': [60, 14],
 };
 export const halamanPdf = (slug) => (Object.hasOwn(HALAMAN_PDF, slug) ? HALAMAN_PDF[slug] : null);
 const TINGKAT = ['', 'الْفِرْقَةُ الْأُولَى', 'الْفِرْقَةُ الثَّانِيَةُ', 'الْفِرْقَةُ الثَّالِثَةُ', 'الْفِرْقَةُ الرَّابِعَةُ', 'الْفِرْقَةُ الْخَامِسَةُ', 'الْفِرْقَةُ السَّادِسَةُ'];
@@ -229,7 +229,7 @@ ${barisToc > 55 ? '.toc .cols { font-size: 11.8px; line-height: 1.4; }' : ''}
 .tk-bab + * { break-after: avoid; } li > ul, li > ol { break-before: avoid; } p:has(+ .tk-tw) { break-after: avoid; }`}
 `;
 
-/* Model kitab berwarna (pilihan `warna`): hijau tua untuk judul, emas untuk aksen, krem tipis untuk inti & soal. Dipasang
+/* Model kitab berwarna (bawaan Bank Talkhis; `warna: false` = hitam putih): hijau tua untuk judul, emas untuk aksen, krem tipis untuk inti & soal. Dipasang
    setelah cetakCss, jadi model hitam putih tidak berubah. */
 const HIJAU = '#0f4c3a', EMAS = '#b8893a';
 const WARNA_CSS = `
@@ -237,21 +237,21 @@ const WARNA_CSS = `
 .ck-ket { background: #f3f7f5; color: #33514a; }
 .toc h2, .toc .tb { color: ${HIJAU}; } .toc .tb { border-bottom: 1px solid #e3d3ae; } .toc li::marker { color: ${EMAS}; font-weight: 700; }
 .tk-bab { background: ${HIJAU}; box-shadow: inset 0 -4px 0 ${EMAS}; padding-bottom: 11px; }
-.tk-title { color: ${HIJAU}; text-align: center; border-bottom: 2px solid ${EMAS}; padding-bottom: 5px; margin: 24px 0 12px; }
-.tk-sec + .tk-sec { border-top: 0; margin-top: 10px; padding-top: 0; }
-.tk-h4 { color: ${HIJAU}; background: #eaf3ee; border-right: 5px solid ${EMAS}; border-radius: 4px; padding: 3px 11px; margin-bottom: 6px; }
+.tk-title { color: ${HIJAU}; text-align: center; border-bottom: 2px solid ${EMAS}; padding-bottom: 3px; margin: 16px 0 8px; }
+.tk-sec + .tk-sec { border-top: 0; margin-top: 7px; padding-top: 0; }
+.tk-h4 { color: ${HIJAU}; background: #eaf3ee; border-inline-start: 5px solid ${EMAS}; border-radius: 4px; padding: 1px 11px; margin-bottom: 4px; }
 li::marker { color: ${EMAS}; font-weight: 700; }
 b { color: #8c5a12; } li > b:first-child { color: #12694f; } .tk-nass b { color: inherit; }
-.tk-nass { color: #0d3b2e; background: #f7faf8; border-right: 2px solid #9cc3b1; border-radius: 4px; padding: 4px 14px; }
-.tk-penting { background: #fdf6e4; border: 1.2px solid #dcc07f; border-radius: 7px; padding: 7px 13px; margin: 9px 0; break-inside: avoid; }
-.tk-sec-exam { margin-top: 18px; }
-.tk-sec-exam > .tk-h4 { color: #fff; background: #8c5a12; border-right-color: ${HIJAU}; }
-.tk-sec-exam > .tk-list > li { margin: 5px 0; break-inside: avoid; } .tk-sec-exam > .tk-list > li > b:first-child { color: #8c5a12; }
+.tk-nass { color: #0d3b2e; background: #f7faf8; border-inline-start: 2px solid #9cc3b1; border-radius: 4px; padding: 2px 14px; }
+.tk-penting { background: #fdf6e4; border: 1.2px solid #dcc07f; border-radius: 7px; padding: 5px 13px; margin: 7px 0; break-inside: avoid; }
+.tk-sec-exam, .tk-sec + .tk-sec-exam { margin-top: 12px; }
+.tk-sec-exam > .tk-h4 { color: #fff; background: #8c5a12; border-inline-start-color: ${HIJAU}; }
+.tk-sec-exam > .tk-list > li { margin: 2px 0; break-inside: avoid; } .tk-sec-exam > .tk-list > li > b:first-child { color: #8c5a12; }
 .tk-th, .tk-td { border: 1px solid #9cb9ac; } .tk-table thead .tk-th { background: ${HIJAU}; color: #fff; } .tk-table thead .tk-th b { color: #fff; }
 .tk-table tbody .tk-th { background: #f3f7f5; color: ${HIJAU}; }
 .bg-fasl { background: ${HIJAU}; color: #fff; border: 0; border-radius: 8px; box-shadow: inset 0 -4px 0 ${EMAS}; padding: 2mm 0 3mm; margin-bottom: 4mm; }
-.bg-h { color: ${HIJAU}; border-bottom: 2px solid #dcc07f; padding-bottom: .5mm; margin: 4.5mm 0 2.5mm; } .bg-boxes, .bg-tree { margin: 3.5mm 0; } .bg-sh { color: ${HIJAU}; }
-.bg-brace, .bg-arrow { color: ${EMAS}; } .bg-bx-list, .bg-side-b { border-color: ${EMAS}; }
+.bg-h { color: ${HIJAU}; border-bottom: 2px solid #dcc07f; padding-bottom: .5mm; margin: 4mm 0 2mm; } .bg-boxes, .bg-tree { margin: 3mm 0; } .bg-side { margin: 3mm 0; } .end { margin-top: 8mm; } .bg-sh { color: ${HIJAU}; }
+.bg-brace, .bg-arrow { color: ${EMAS}; } body .bg-bx-list, body .bg-side-b { border-color: ${EMAS}; }
 .bg-bx-in { border-color: #9cb9ac; background: #f7faf8; border-radius: 4px; } .bg-lab, .bg-bx-lab, .bg-bx-title, .bg-side-t { color: ${HIJAU}; }
 .bg-table th, .bg-table td { border-color: #9cb9ac; } .bg-table th { background: #eaf3ee; color: ${HIJAU}; }
 .bg-pts li::marker { color: ${EMAS}; }
@@ -272,10 +272,10 @@ const rakit = (d, md, { asal = '', bagan = false, a5 = false, pengguna = false, 
 
 /* Pilihan tambahan untuk talkhisDocHtml / baganDocHtml: { sampul, catatan, css, after }.
    asal = alamat situs (window.location.origin), untuk logo & huruf. */
-export const modelKitab = (item, md, { asal, bagan = false, warna } = {}) => {
+export const modelKitab = (item, md, { asal, bagan = false, warna = true } = {}) => {
   const d = dataSampul(item);
   return rakit(d, md, {
-    asal, bagan, warna: warna ?? !!d.warna, kop: `${bagan ? 'تلخيص مشجر:' : 'تلخيص'} ${d.kop}${d.tingkat ? ` · ${tanpaHarakat(d.tingkat)}` : ''}`,
+    asal, bagan, warna, kop: `${bagan ? 'تلخيص مشجر:' : 'تلخيص'} ${d.kop}${d.tingkat ? ` · ${tanpaHarakat(d.tingkat)}` : ''}`,
     kredit: t('Talkhis ini disusun oleh Talqeeh · talqeeh.id'),
     catatan: t('Talkhis ini disusun oleh Talqeeh (talqeeh.id). Nomor halaman (ص) merujuk ke kitab asli. Ini alat bantu belajar, bukan pengganti muqarrar dan bukan terbitan resmi kuliah.'),
     teks: { judul: t('Mau talkhis untuk maddah lain?'), lain: t('Talkhis ini disusun oleh Talqeeh. Kalau ada yang keliru, kabari kami supaya diperbaiki.') },

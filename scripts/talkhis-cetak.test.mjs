@@ -22,10 +22,10 @@ test('Bank Talkhis: sampul dari data kitab, kop, satu halaman ajakan, tanpa samp
   assert.ok(!b.includes('class="cover"'));
 });
 
-test('model kitab berwarna: hanya kalau diminta; inti pembahasan jadi kotak', () => {
+test('model kitab berwarna sejak awal, hitam putih hanya kalau diminta; inti pembahasan jadi kotak', () => {
   const item = { slug: 'mawaris-washaya', tingkat: 3 }, md = '## باب\n### بحث\n#### عنوان\n**مُهِمٌّ:** خلاصة\n\nفقرة', buat = (o) => talkhisDocHtml('x', md, { layout: 'ringkas', color: false, ...modelKitab(item, md, { asal: '', ...o }) });
-  const polos = buat({}), warna = buat({ warna: true });
-  assert.ok(!polos.includes('#0f4c3a'), 'model biasa tetap hitam putih');
+  const polos = buat({ warna: false }), warna = buat({});
+  assert.ok(!polos.includes('#0f4c3a'), 'tanpa warna = hitam putih');
   assert.ok(warna.includes('#0f4c3a') && !warna.slice(warna.indexOf('<section class="ck-hal ck-sampul">')).includes('#111'), 'sampul & ajakan ikut warna');
   assert.match(warna, /<p class="tk-penting"><b>مُهِمٌّ:<\/b> خلاصة<\/p>\s*<p>فقرة<\/p>/);
 });
@@ -36,7 +36,7 @@ test('talkhis baru di bank tanpa data sampul memakai kolom kitab, tingkat, dan f
 });
 
 test('jumlah halaman PDF: ada untuk talkhis yang sudah dihitung, kosong untuk yang belum', () => {
-  assert.deepEqual(halamanPdf('ulum-quran'), [56, 28]);
+  assert.deepEqual(halamanPdf('ulum-quran'), [54, 28]);
   assert.equal(halamanPdf('baru'), null);
   assert.equal(halamanPdf('constructor'), null);
 });
@@ -82,12 +82,12 @@ test('sampul Adab Syariah tingkat 4 banat: nama maddah, kuliah, dan jumlah halam
   assert.equal(d.tingkat, 'الْفِرْقَةُ الرَّابِعَةُ');
   assert.equal(d.kuliah, 'الشريعة · بنات');
   assert.match(d.kop, /\(بنات\)$/);
-  assert.deepEqual(halamanPdf('adab-syariah-4'), [47, 19]);
+  assert.deepEqual(halamanPdf('adab-syariah-4'), [46, 19]);
   assert.ok(modelKitab({ slug: 'adab-syariah-4', tingkat: 4 }, MD, { asal }).css.includes('#0f4c3a'), 'talkhis ini dicetak berwarna');
 });
 
 test('sampul Balaghah dan Qawaid Fiqhiyah Syariah tingkat 4 banat: terisi dan berwarna', () => {
-  for (const [slug, maddah, halaman] of [['balaghah-syariah-4', 'الْبَلَاغَةُ', [41, 18]], ['qawaid-fiqhiyah-syariah-4', 'الْقَوَاعِدُ الْفِقْهِيَّةُ', [60, 22]]]) {
+  for (const [slug, maddah, halaman] of [['balaghah-syariah-4', 'الْبَلَاغَةُ', [40, 18]], ['qawaid-fiqhiyah-syariah-4', 'الْقَوَاعِدُ الْفِقْهِيَّةُ', [59, 22]]]) {
     const d = dataSampul({ slug, tingkat: 4, fakultas: 'syariah' });
     assert.equal(d.maddah, maddah);
     assert.equal(d.tingkat, 'الْفِرْقَةُ الرَّابِعَةُ');
@@ -99,7 +99,7 @@ test('sampul Balaghah dan Qawaid Fiqhiyah Syariah tingkat 4 banat: terisi dan be
 });
 
 test('sampul Ilmu Lughah dan Arudh Lughah tingkat 1: terisi dan berwarna', () => {
-  for (const [slug, maddah, kop, halaman] of [['ilmu-lughah-1', 'عِلْمُ اللُّغَةِ', 'علم اللغة', [45, 14]], ['arudh-qafiyah-1', 'الْعَرُوضُ وَالْقَافِيَةُ', 'العروض والقافية', [61, 14]]]) {
+  for (const [slug, maddah, kop, halaman] of [['ilmu-lughah-1', 'عِلْمُ اللُّغَةِ', 'علم اللغة', [44, 14]], ['arudh-qafiyah-1', 'الْعَرُوضُ وَالْقَافِيَةُ', 'العروض والقافية', [60, 14]]]) {
     const d = dataSampul({ slug, tingkat: 1, fakultas: 'lughah', tahun: '2025/2026' });
     assert.equal(d.maddah, maddah);
     assert.equal(d.tingkat, 'الْفِرْقَةُ الْأُولَى');
@@ -115,7 +115,7 @@ test('sampul Nahwu Sharaf Syariah tingkat 1: nama maddah, kuliah, dan jumlah hal
   assert.equal(d.maddah, 'النَّحْوُ وَالتَّصْرِيفُ');
   assert.equal(d.tingkat, 'الْفِرْقَةُ الْأُولَى');
   assert.equal(d.kuliah, 'قسم الشريعة الإسلامية');
-  assert.deepEqual(halamanPdf('nahwu-sharaf-syariah'), [67, 27]);
+  assert.deepEqual(halamanPdf('nahwu-sharaf-syariah'), [66, 26]);
 });
 
 test('tanpa sampul: tampilan klasik hanya judul di atas, tidak ada halaman sampul atau ajakan', () => {
