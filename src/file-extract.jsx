@@ -1,6 +1,7 @@
 /* Talqeeh — ekstraksi teks PDF & kompres foto (dipakai Siap Imtihan & AI Partner) */
 import { hasSpacedLetters, looksSubstitutedArabic } from './arabic-scramble.js';
 import { looksSymbolGarbage } from './garbled-symbols.js';
+import { buangKopTalqeeh } from './kop-talqeeh.js';
 
 const PDFJS_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174';
 let pdfJsPromise = null;
@@ -286,7 +287,16 @@ const sortRtlLines = (items) => {
   });
 };
 
+// Kop & kaki halaman PDF talkhis Talqeeh dibuang. Halaman yang tinggal kop = isi Arabnya tidak terbaca → dibaca dari gambarnya.
 const pdfPageText = async (pdf, n) => {
+  const res = await pdfPageTextRaw(pdf, n);
+  if (!res.text) return res;
+  const k = buangKopTalqeeh(res.text);
+  if (k.ajakan) return { text: '', status: 'ok' };
+  if (!k.kop || res.status === 'garbled') return res;
+  return k.kosong ? { text: '', status: 'garbled' } : { ...res, text: k.text };
+};
+const pdfPageTextRaw = async (pdf, n) => {
   const page = await pdf.getPage(n);
   const textContent = await page.getTextContent();
   const plain = () => cleanPdfText(joinPdfItems(textContent.items));

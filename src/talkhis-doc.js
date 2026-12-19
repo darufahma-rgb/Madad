@@ -268,7 +268,10 @@ if (f) { ['400','700'].forEach(function(b){ ['"Noto Naskh Arabic"','Amiri','D'].
 Array.prototype.forEach.call(document.images, function(i){ if (i.decode) w.push(i.decode()); });
 var siap = Promise.all(w.map(function(p){ return p.catch(function(){}); })).then(function(){ return f && f.ready; });
 Promise.race([siap, new Promise(function(r){ setTimeout(r, 8000); })]).then(function(){ setTimeout(function(){ window.print(); }, 300); }); })();</script>`;
-export const FONT_KITAB = 'https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&family=Amiri:wght@400;700&display=swap';
+/* Noto Naskh model kitab TIDAK dari Google Fonts: di sana hurufnya "variable", dan Chrome menanamnya di PDF sebagai Type3.
+   Teks Type3 hilang di sebagian pembaca (iPad), jadi PDF yang diunggah ke AI Partner terbaca tanpa isi Arabnya.
+   Berkas statisnya di public/assets/fonts, dipasang lewat @font-face di cetakCss (src/talkhis-cetak.js). */
+export const FONT_KITAB = 'https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap';
 
 // Halaman HTML utuh yang siap dicetak. opts.sampul dkk. = model kitab (src/talkhis-cetak.js): sampul, kop, dan halaman ajakan.
 // autoPrint = buka kotak cetak setelah huruf termuat.

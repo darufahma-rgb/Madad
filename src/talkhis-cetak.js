@@ -200,6 +200,8 @@ const cssStr = (s) => `"${String(s).replace(/["\\\n<]/g, ' ')}"`;
 const cetakCss = ({ asal, logo, kop, kredit, bagan, a5, pengguna, banyakBab, barisToc }) => `
 @font-face { font-family: D; font-weight: 400; src: url("${asal}/assets/fonts/DMSans-Regular.ttf"); }
 @font-face { font-family: D; font-weight: 700; src: url("${asal}/assets/fonts/DMSans-Bold.ttf"); }
+@font-face { font-family: "Noto Naskh Arabic"; font-weight: 400; src: url("${asal}/assets/fonts/NotoNaskhArabic-Regular.ttf"); }
+@font-face { font-family: "Noto Naskh Arabic"; font-weight: 700; src: url("${asal}/assets/fonts/NotoNaskhArabic-Bold.ttf"); }
 @page { size: ${a5 ? 'A5' : 'A4'}; margin: ${a5 ? '21mm 10mm 14mm' : '23mm 17mm 18mm'};
   @top-left { content: "Talqeeh"; text-align: left; vertical-align: bottom; width: ${a5 ? 32 : 40}mm; height: 11mm; margin: 8mm 0 4mm; padding: 0 0 2.6mm 10.5mm; font: 700 15px D, system-ui, sans-serif; color: #111;
     background: url("${logo}") no-repeat left top / auto 9mm; border-bottom: 1.2px solid #111; }

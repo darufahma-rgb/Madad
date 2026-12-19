@@ -1,6 +1,7 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { readPagesParallel, OCR_CONCURRENCY, ocrEstimateText } from '../ocr-pool.js';
 import { savePdfContinuation } from '../pdf-continuation.js';
+import { buangKopTalqeeh } from '../kop-talqeeh.js';
 import { t, uiLang } from '../i18n.js';
 
 // Angka besar ("12.345") mengikuti bahasa tampilan.
@@ -429,7 +430,15 @@ const CreateWizard = ({ tier, onCancel, onCreated, continuation }) => {
       upgrade = upgrade || !!r.failed.upgrade;
     }
     pending = [...r.pending, ...pending];
-    return { texts, pending, reason, upgrade, truncated: r.truncated, fromCache, blank: r.blank };
+    // PDF talkhis Talqeeh: kop & kaki halaman bukan isi. Halaman yang cuma berisi kop dicatat terpisah.
+    const kopOnly = [];
+    for (const n of Object.keys(texts)) {
+      const k = buangKopTalqeeh(texts[n]);
+      if (!k.kop) continue;
+      if (k.text) texts[n] = k.text;
+      else { delete texts[n]; if (k.kosong) kopOnly.push(Number(n)); }
+    }
+    return { texts, pending, reason, upgrade, truncated: r.truncated, fromCache, blank: [...(r.blank || []), ...kopOnly], kopOnly };
   };
 
   // Halaman hasil baca lanjutan mengganti penanda di posisi asli.
@@ -550,6 +559,9 @@ const CreateWizard = ({ tier, onCancel, onCreated, continuation }) => {
       const needOcr = pages.filter(p => p.status === 'empty' || p.status === 'garbled').map(p => p.n);
       const r = needOcr.length ? await ocrPdfPages(i, pdf, needOcr) : { texts: {}, pending: [], truncated: [] };
       Object.assign(texts, r.texts);
+      if (r.kopOnly?.length > Object.keys(texts).length) {
+        fail(t('Isi Arab di PDF talkhis ini tidak terbaca. Unduh ulang PDF-nya dari Bank Talkhis, atau buka talkhisnya di sana, tekan "Salin bab ini", lalu tempel teksnya di sini.'));
+      }
       const marker = crypto.randomUUID();
       if (!Object.keys(texts).length && r.pending.length) fail(r.reason.charAt(0).toUpperCase() + r.reason.slice(1) + '.', r.upgrade);
       const text = pages.map(({ n }) => {
