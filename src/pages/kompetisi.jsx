@@ -5,7 +5,7 @@
    Tampilannya mengikuti poster lomba: langit pixel hijau, tanah emas, kartu krem, tokoh pixel (src/kompetisi-art.jsx).
    Warnanya tetap di tema gelap maupun terang; variabel tema diganti khusus di dalam .piala (lihat CSS di bawah). */
 import React, { useState, useEffect } from 'react';
-import { KOMPETISI, KEKELUARGAAN, phaseAt, nomorPeserta } from '../kompetisi-config.js';
+import { KOMPETISI, KEKELUARGAAN, phaseAt, babakAt, nomorPeserta } from '../kompetisi-config.js';
 import { Regu, Lambang, TokohTim, Kerumunan, PodiumJuara, Umbul, Langit } from '../kompetisi-art.jsx';
 import { HeirSpriteStyles } from '../components/heir-sprites.jsx';
 import { MisiPeserta, simpanAjak, bacaAjak } from '../kompetisi-misi.jsx';
@@ -51,9 +51,49 @@ const Countdown = () => {
   );
 };
 
-const { points, misi, bonus, teamWinners, minTeamAgents, minAgentTried } = KOMPETISI;
+const { points, misi, bonus, token, teamWinners, minTeamAgents, minAgentTried } = KOMPETISI;
 // Bagian tiap penerima hadiah juara umum, dibulatkan ke bawah ke ribuan untuk teks "sekitar".
 const teamShare = Math.floor(KOMPETISI.teamPrize / teamWinners / 1000) * 1000;
+const hadiahToken = `${token.jumlah.toLocaleString('id-ID')} token`;
+const slotBabak = Math.floor(bonus.slots / bonus.babak.length);
+
+// Target bertingkat: yang terdekat bisa dicapai semua orang.
+const TARGET = [
+  [token.teman, hadiahToken, 'Untuk semua peserta, tanpa rebutan. Masuk otomatis ke akunmu.'],
+  [bonus.target, rp(bonus.amount), `Untuk ${slotBabak} peserta tercepat. Dibuka ${bonus.babak.length} kali: ${bonus.babak.map(b => b.label).join(' dan ')}.`],
+  [minAgentTried, `Sampai ${rp(KOMPETISI.agentPrizes[0])}`, 'Mulai boleh bersaing jadi tiga peserta terbaik.'],
+];
+const TargetTeman = () => (
+  <ol className="grid md:grid-cols-3 gap-4" data-kompetisi-target>
+    {TARGET.map(([n, hadiah, d]) => (
+      <li key={n} className="rounded-2xl bg-[#f8efda] p-5 sm:p-6">
+        <p className="font-bold text-ink">{n} teman nyobain</p>
+        <p className="mt-0.5 font-display text-[28px] font-extrabold leading-tight tracking-tight text-emerald-400">{hadiah}</p>
+        <p className="mt-1.5 text-ink-muted leading-relaxed">{d}</p>
+      </li>
+    ))}
+  </ol>
+);
+// Kemajuan peserta sendiri ke tiap target.
+const TargetKu = ({ me, sisa }) => {
+  const b = babakAt(Date.now()), diBabak = me.bonusTeman?.[b] ?? me.nyobain;
+  const isi = [
+    [token.teman, hadiahToken, me.nyobain, 'Tercapai. Tokennya masuk otomatis ke akunmu.'],
+    ...(me.bonus || sisa?.[b] > 0 ? [[bonus.target, me.bonus ? rp(bonus.amount) : `${rp(bonus.amount)}, sisa ${sisa[b]} tempat`, me.bonus ? bonus.target : diBabak, 'Kamu masuk daftar penerima, menunggu pengecekan panitia.']] : []),
+    [minAgentTried, 'Boleh bersaing jadi tiga peserta terbaik', me.nyobain, 'Tercapai. Kejar poin terbanyak.'],
+  ];
+  return (
+    <ul className="mt-5 space-y-3.5" data-kompetisi-targetku>
+      {isi.map(([n, hadiah, punya, selesai]) => (
+        <li key={n}>
+          <div className="flex items-baseline justify-between gap-3"><b className="text-ink">{hadiah}</b><span className="shrink-0 tabular-nums text-ink-muted">{Math.min(punya, n)} dari {n} teman</span></div>
+          <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-[#0c2a1f]/15"><div className="h-full rounded-full bg-[#0c7a50]" style={{ width: `${Math.min(100, punya / n * 100)}%` }}/></div>
+          {punya >= n && <p className="mt-1 text-sm text-emerald-400">{selesai}</p>}
+        </li>
+      ))}
+    </ul>
+  );
+};
 
 const STEPS = [
   ['Daftar dan pilih kekeluargaan', 'Semua Masisir boleh ikut. Masuk pakai Google, isi formulir singkat, dan linkmu langsung jadi.'],
@@ -83,6 +123,8 @@ const RULES = [
   `Hadiah juara umum dibagi rata untuk ${teamWinners} peserta yang menyumbang poin terbanyak di kekeluargaan juara.`,
   `Poin pembelian hanya dari Paket Imtihan, ${points.bought} poin sekali per teman. Token dan talkhis satuan tidak memberi poin.`,
   `Poin peserta adalah semua poin dari temanmu, ditambah ${misi.ajak} poin per orang yang kamu ajak ikut lomba dan ${misi.share} poin per hari share ke ${misi.tempat} tempat. Screenshot harus diambil di hari yang sama dan memperlihatkan linkmu. Screenshot lama, editan, atau milik orang lain tidak diterima, dan poin dari kiriman curang dibatalkan.`,
+  `${hadiahToken} untuk tiap peserta yang ${token.teman} temannya nyobain, sekali per orang. Peserta di kekeluargaan juara yang juga mencapai itu dapat ${hadiahToken} lagi setelah pengumuman. Token dipakai untuk belajar di Talqeeh dan tidak bisa diuangkan.`,
+  `Bonus ${rp(bonus.amount)} dibagi dalam ${bonus.babak.length} babak, masing-masing ${slotBabak} peserta tercepat yang ${bonus.target} temannya nyobain di babak itu. Babak kedua mulai ${bonus.babak[1].label} dan hitungannya dari nol. Satu orang hanya bisa dapat sekali.`,
   'Jangan memaksa teman membeli. Membeli dengan akun sendiri atau akun ganda dicoret.',
   'Kalau poin kekeluargaan seri, yang lebih dulu mencapainya yang menang. Kalau poin peserta seri, yang temannya paling banyak nyobain yang menang, lalu yang lebih dulu mencapainya.',
   `Syarat juara: kekeluargaan juara punya minimal ${minTeamAgents} peserta yang berpoin, dan peserta terbaik mengajak minimal ${minAgentTried} teman sampai nyobain. Hadiah yang tidak ada pemenang memenuhi syaratnya tidak dibagikan.`,
@@ -95,11 +137,12 @@ const FAQ = [
   ['Siapa yang boleh ikut?', 'Semua Masisir. Kamu mewakili kekeluargaanmu sendiri, dan linkmu langsung jadi begitu selesai daftar.'],
   ['Gimana caranya kekeluargaanku menang?', 'Kekeluargaan dengan poin terbanyak yang menang. Poin semua pesertanya dijumlahkan, jadi ajak teman belajar lewat linkmu dan ajak orang sekekeluargaanmu ikut lomba juga.'],
   ['Apa bedanya poin peserta dan poin kekeluargaan?', 'Poin dari temanmu yang belajar masuk ke dua-duanya. Di kekeluargaan, poin semua peserta dijumlahkan untuk menentukan juara umum. Poin pesertamu cuma dari ajakanmu sendiri ditambah misi, dan menentukan tiga peserta terbaik.'],
-  ['Siapa yang menerima hadiah juara umum?', `${teamWinners} peserta yang menyumbang poin terbanyak di kekeluargaan juara, dibagi rata.`],
+  ['Siapa yang menerima hadiah juara umum?', `${teamWinners} peserta yang menyumbang poin terbanyak di kekeluargaan juara, dibagi rata. Peserta lain di tim itu yang ${token.teman} temannya nyobain dapat ${hadiahToken}.`],
+  ['Temanku cuma sedikit, tetap dapat hadiah?', `Tetap. Begitu ${token.teman} temanmu nyobain, kamu langsung dapat ${hadiahToken}. Kalau kekeluargaanmu juara, kamu dapat ${hadiahToken} lagi.`],
   ['Temanku harus bayar?', 'Tidak. Temanmu bisa daftar dan nyobain gratis, dan kamu tetap dapat poin. Jatah gratisnya terbatas, jadi sarankan dia langsung memakai materi yang memang sedang dipelajari.'],
   ['Kalau temanku membeli paket?', `Kamu dan kekeluargaanmu dapat ${points.bought} poin kalau dia membeli Paket Imtihan dan pembayarannya lunas selama lomba. Link lomba tidak memberi komisi uang, hadiahnya dari lomba ini.`],
   ['Kekeluargaanku kecil, bisa menang?', 'Bisa. Yang dihitung teman yang benar-benar belajar, bukan jumlah anggotanya. Tim kecil yang aktif bisa mengalahkan tim besar yang diam.'],
-  ['Aku baru ikut di tengah jalan, masih sempat?', 'Masih. Pendaftaran dibuka sampai hari terakhir, dan poinmu dihitung sejak linkmu jadi.'],
+  ['Aku baru ikut di tengah jalan, masih sempat?', 'Masih. Bonus peserta tercepat dibuka lagi dari nol mulai 1 Januari. Pendaftaran dibuka sampai hari terakhir, dan poinmu dihitung sejak linkmu jadi.'],
   ['Kekeluargaanku belum ada di pilihan', 'Hubungi admin Talqeeh supaya ditambahkan sebelum kamu mendaftar. Jangan memilih kekeluargaan lain, karena tidak bisa diganti setelah daftar.'],
   ['Kapan hadiah dibayar?', `Pemenang diumumkan ${KOMPETISI.resultLabel}. Semua hadiah ditransfer ke DANA atau rekening yang diisi saat daftar.`],
 ];
@@ -119,7 +162,7 @@ const KartuKu = ({ kode, nama, nomor }) => (
   </div>
 );
 
-const AgentPanel = ({ me, misiSiap, bonusLeft = 0, onChanged, pilihan, onPilih }) => {
+const AgentPanel = ({ me, misiSiap, bonusLeft, onChanged, pilihan, onPilih }) => {
   const { authStatus, session } = window.useAuth ? window.useAuth() : {};
   const signedIn = authStatus === 'member' || !!session;
   const [data, setData] = useState(null);
@@ -196,12 +239,11 @@ const AgentPanel = ({ me, misiSiap, bonusLeft = 0, onChanged, pilihan, onPilih }
             <div key={l} className="rounded-lg bg-white/[0.06] py-3"><div className="font-display text-2xl font-extrabold text-ink">{n}</div><div className="mt-1 text-[13px] text-ink-muted">{l}</div>{nilai > 0 && <div className={`text-[13px] font-semibold ${n ? 'text-emerald-400' : 'text-ink-muted'}`}>{n ? `+${n * nilai} poin` : `+${nilai} per teman`}</div>}</div>
           ))}
         </div>}
+        {me && <TargetKu me={me} sisa={bonusLeft}/>}
         {me && <div className="mt-4 space-y-1.5 text-sm text-ink-muted" data-kompetisi-saran>
           {me.poinTim > 0 && me.teamRank > 0 && <p>{me.kekeluargaan} sekarang di peringkat <b className="text-ink">#{me.teamRank}</b>.{me.urutTim ? ` Kamu penyumbang poin ke-${me.urutTim} di ${me.kekeluargaan}${me.urutTim <= teamWinners ? ', masuk penerima hadiah kalau timmu juara' : ''}.` : ''}</p>}
           {me.poin > 0 && me.rank > 1 && <p>{me.gap > 0 ? `Peserta di atasmu unggul ${me.gap} poin.` : "Poinmu sama dengan peserta di atasmu. Tambah teman yang nyobain untuk menyalip."}</p>}
           {me.daftar > me.nyobain && <p>{me.daftar - me.nyobain} temanmu sudah daftar tapi belum nyobain. Temani mereka mencoba, poinnya masuk ke kamu dan kekeluargaanmu.</p>}
-          {me.bonus ? <p className="text-emerald-300">Kamu masuk daftar penerima bonus {rp(bonus.amount)}, menunggu pengecekan panitia.</p>
-            : me.nyobain < bonus.target && bonusLeft > 0 && <p>{bonus.target - me.nyobain} teman lagi sampai nyobain untuk bonus {rp(bonus.amount)}. Sisa {bonusLeft} tempat.</p>}
         </div>}
         {!inTeam && <p className="text-xs text-amber-300 mt-3">Kamu terdaftar di Program Mitra, jadi linkmu belum masuk papan skor. Mau ikut lomba? Hubungi admin Talqeeh.</p>}
         </div>
@@ -222,7 +264,7 @@ const AgentPanel = ({ me, misiSiap, bonusLeft = 0, onChanged, pilihan, onPilih }
         <span className="text-sm text-ink">Kekeluargaan</span>
         <select value={form.kode} onChange={(e) => { set('kode')(e); onPilih && onPilih(e.target.value); }} required className={inputCls} data-kompetisi-kekeluargaan>
           <option value="" disabled>Pilih kekeluargaanmu</option>
-          {KEKELUARGAAN.map(k => <option key={k.kode} value={k.kode} >{k.nama}, {k.lengkap}</option>)}
+          {KEKELUARGAAN.map(k => <option key={k.kode} value={k.kode} >{k.nama}, {k.daerah}</option>)}
         </select>
       </label>
       <label className="block">
@@ -237,7 +279,7 @@ const AgentPanel = ({ me, misiSiap, bonusLeft = 0, onChanged, pilihan, onPilih }
         <span className="text-sm text-ink">DANA atau rekening untuk hadiah</span>
         <input value={form.payout} onChange={set('payout')} required placeholder="Contoh: DANA 0812xxxx a.n. Ahmad" className={inputCls}/>
       </label>
-      {team && <p className="text-sm text-ink-muted leading-relaxed" data-kompetisi-nomor>Linkmu langsung jadi setelah daftar, dan poinmu masuk ke {team.nama}. Kekeluargaan tidak bisa diganti lagi.</p>}
+      {team && <p className="text-sm text-ink-muted leading-relaxed" data-kompetisi-nomor>{team.nama} itu {team.lengkap}, untuk warga asal {team.daerah}. Linkmu langsung jadi setelah daftar, dan poinmu masuk ke {team.nama}. Kekeluargaan tidak bisa diganti lagi.</p>}
       {err && <p className="text-sm text-rose-300" role="alert">{err}</p>}
       <button disabled={busy} className="btn btn-primary !px-6 !py-3.5 !text-base disabled:opacity-60" data-kompetisi-submit>{busy ? 'Mendaftar…' : 'Ikut lomba'}</button>
       </div>
@@ -302,7 +344,7 @@ const kosong = (n, mulai) => Array.from({ length: Math.max(0, n) }, (_, i) => <B
 /* Saingan di dalam satu kekeluargaan: urutan penyumbang poinnya. Garis setelah penerima hadiah juara umum. */
 const Warga = ({ tim }) => (
   <div className="mt-1.5 mb-3 rounded-lg bg-[#f8efda] px-4 py-3.5 text-ink" data-kompetisi-warga={tim.kode}>
-    <p className="text-sm text-ink-muted leading-relaxed">{teamWinners} teratas berbagi {rp(KOMPETISI.teamPrize)} kalau {tim.nama} juara.</p>
+    <p className="text-sm text-ink-muted leading-relaxed">Kalau {tim.nama} juara, {teamWinners} teratas berbagi {rp(KOMPETISI.teamPrize)}. Yang lain dapat {hadiahToken} asal {token.teman} temannya nyobain.</p>
     <ol className="mt-2">
       {(tim.warga || []).map((w, i) => (
         <li key={i} className={`flex items-baseline gap-3 py-1.5 ${i === teamWinners ? 'mt-1.5 border-t-2 border-dashed border-[#0c7a50]/50 pt-3' : ''} ${w.me ? 'font-bold' : ''}`}>
@@ -420,7 +462,7 @@ const KompetisiPage = () => {
             <div>
               <p className="text-lg sm:text-2xl font-semibold text-ink">Total hadiah</p>
               <p className="font-display text-[clamp(40px,14.2vw,84px)] lg:text-[112px] font-extrabold leading-none tracking-[-.045em] text-ink whitespace-nowrap">{rp(ev.totalPrize)}</p>
-              <p className="mt-2 text-base sm:text-lg text-ink">Termasuk bonus {rp(bonus.amount)} untuk {bonus.slots} peserta tercepat</p>
+              <p className="mt-2 text-base sm:text-lg text-ink">Plus {hadiahToken} untuk semua peserta yang {token.teman} temannya nyobain</p>
             </div>
             <div className="order-last sm:order-none flex gap-3 pb-1.5"><Kalender label={ev.startLabel} ket="Mulai"/><Kalender label={ev.endLabel} ket="Selesai"/></div>
             <div className="w-full flex flex-col sm:flex-row gap-3">
@@ -436,22 +478,23 @@ const KompetisiPage = () => {
         <section className="pt-16" data-kompetisi-perolehan>
           <H2 note="Semua Masisir boleh ikut. Kekeluargaan saling bersaing, dan warga di dalamnya juga.">Cara dapat poin</H2>
           <div className="grid lg:grid-cols-2 gap-4 sm:gap-5 items-start">
-            <KartuPoin judul="Tim juara umum" hadiah={rp(ev.teamPrize)} isi={SCORING} ket="Dari teman yang diajak. Poin semua peserta satu kekeluargaan dijumlahkan." kaki={`${teamWinners} penyumbang poin terbanyak di tim juara berbagi hadiahnya, sekitar ${rp(teamShare)} per orang.`} data-kompetisi-poin/>
+            <KartuPoin judul="Tim juara umum" hadiah={rp(ev.teamPrize)} isi={SCORING} ket="Dari teman yang diajak. Poin semua peserta satu kekeluargaan dijumlahkan." kaki={`${teamWinners} penyumbang poin terbanyak di tim juara berbagi hadiahnya, sekitar ${rp(teamShare)} per orang. Peserta lain di tim itu dapat ${hadiahToken} asal ${token.teman} temannya nyobain.`} data-kompetisi-poin/>
             <KartuPoin judul="Peserta terbaik" hadiah={rp(ev.agentPrizes[0])} isi={MISI} ket="Semua poin dari temanmu juga masuk ke poinmu sendiri, ditambah dua misi ini." kaki={`Juara 2 ${rp(ev.agentPrizes[1])}, juara 3 ${rp(ev.agentPrizes[2])}.`} data-kompetisi-misi/>
           </div>
           <p className="mt-6 max-w-3xl text-[17px] text-ink leading-relaxed" data-kompetisi-contoh>Contoh: {CONTOH.nyobain} teman nyobain, {CONTOH.balik} balik belajar, dan {CONTOH.beli} beli Paket Imtihan. <b>{contohPoin} poin</b> masuk ke kekeluargaanmu, dan {contohPoin} poin juga ke poin pesertamu.</p>
         </section>
 
         <section className="pt-20" data-kompetisi-peserta>
-          <H2 note="Semua boleh ikut, dan poin satu kekeluargaan dijumlahkan. Ketuk timmu untuk mendaftar.">Siapa yang kamu wakili?</H2>
-          <div className="relative rounded-2xl overflow-hidden px-2 py-5 sm:px-5 sm:py-7 grid grid-cols-4 lg:grid-cols-8 gap-x-1 gap-y-5 sm:gap-y-7">
+          <H2 note="Semua boleh ikut, dan poin satu kekeluargaan dijumlahkan. Cari daerah asalmu, lalu ketuk timmu untuk mendaftar.">Siapa yang kamu wakili?</H2>
+          <div className="relative rounded-2xl overflow-hidden px-2 py-5 sm:px-5 sm:py-7 grid items-start grid-cols-4 lg:grid-cols-8 gap-x-1 gap-y-5 sm:gap-y-7">
             <Langit gelap/>
             {KEKELUARGAAN.map((k, i) => (
               <button key={k.kode} type="button" title={k.lengkap} onClick={() => { pilih(k.kode); goDaftar(); }}
                 aria-pressed={timku === k.kode} data-dauri-tim={k.kode} style={{ '--i': i * 0.6 }} className="dauri-naik relative rounded-xl py-1 text-center">
                 <Regu kode={k.kode}/>
                 <span className={`inline-block mt-2 px-1.5 sm:px-2.5 py-1 rounded-md text-[13px] sm:text-[15px] leading-tight font-bold ${timku === k.kode ? 'bg-[#fbd56f] text-[#0a2419]' : 'text-[#ffffff]'}`}>{k.nama}</span>
-                {jumlahPeserta(k.kode) > 0 && <span className="block mt-0.5 text-xs sm:text-[13px] text-[#d5e0d8]" data-dauri-peserta={jumlahPeserta(k.kode)}>{jumlahPeserta(k.kode)} peserta</span>}
+                <span className="block mt-0.5 px-0.5 text-[13px] sm:text-sm leading-tight text-[#d5e0d8] text-balance" data-dauri-daerah>{k.daerah}</span>
+                {jumlahPeserta(k.kode) > 0 && <span className="block mt-1 text-[13px] sm:text-sm font-semibold text-[#fbd56f]" data-dauri-peserta={jumlahPeserta(k.kode)}>{jumlahPeserta(k.kode)} peserta</span>}
               </button>
             ))}
           </div>
@@ -480,14 +523,15 @@ const KompetisiPage = () => {
         </section>
 
         <section id="hadiah" className="pt-20 scroll-mt-12" data-kompetisi-hadiah>
-          <H2 note={`Total ${rp(ev.totalPrize)}, semuanya untuk peserta.`}>Hadiah</H2>
+          <H2 note={`Total ${rp(ev.totalPrize)}, ditambah token untuk semua yang ${token.teman} temannya nyobain.`}>Hadiah</H2>
+          <div className="mb-4 sm:mb-5"><TargetTeman/></div>
           <div className="relative rounded-2xl overflow-hidden px-4 pt-7 pb-6 sm:px-8 sm:pt-9 sm:pb-9 grid grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-10 lg:items-end">
             <Langit gelap/>
             <div className="relative lg:self-center">
               <h3 className="text-xl font-bold text-[#ffffff]">Juara umum kekeluargaan</h3>
               <p className="font-display text-[clamp(44px,14vw,76px)] font-extrabold leading-tight text-[#fbd56f] whitespace-nowrap">{rp(ev.teamPrize)}</p>
               <p className="text-[17px] text-[#ffffff] leading-relaxed">Untuk kekeluargaan dengan poin terbanyak. Dibagi rata ke {teamWinners} peserta yang menyumbang poin terbanyak, sekitar <b className="text-[#ffffff]">{rp(teamShare)} per orang</b>.</p>
-              <p className="mt-5 text-[17px] text-[#ffffff] leading-relaxed max-w-md">Bonus <b>{rp(bonus.amount)}</b> untuk {bonus.slots} peserta tercepat yang mengajak {bonus.target} teman sampai nyobain. Juara juga bisa dapat.</p>
+              <p className="mt-5 text-[17px] text-[#ffffff] leading-relaxed max-w-md">Peserta lain di tim juara dapat <b>{hadiahToken}</b>, asal {token.teman} temannya nyobain.</p>
             </div>
             <div className="relative" data-kompetisi-podium>
               <h3 className="text-xl font-bold text-[#ffffff] text-center mb-5">Tiga peserta terbaik</h3>

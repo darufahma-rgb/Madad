@@ -7,6 +7,7 @@ import crypto from 'crypto';
 import { sbConfig, sbHeaders } from './member.js';
 import { callAIJson, aiErrorDetail } from './ai.js';
 import { resolveModels, TASK_DEFAULTS } from './models.js';
+import { tokensOn, grantTokens } from './tokens.js';
 import { KOMPETISI, KEKELUARGAAN, cairoDay, computeBoard, kekeluargaanOf, nomorPeserta, pesertaPiala, phaseAt } from '../../src/kompetisi-config.js';
 
 const CACHE_MS = 5 * 60 * 1000;
@@ -72,8 +73,28 @@ export async function readBoardData(ev = KOMPETISI) {
 export async function getBoard() {
   if (cache.value && Date.now() - cache.at < CACHE_MS) return cache.value;
   const data = await readBoardData();
-  cache = { at: Date.now(), value: { ...computeBoard(data), misiSiap: data.misiSiap, updatedAt: new Date().toISOString() } };
+  const board = computeBoard(data);
+  cache = { at: Date.now(), value: { ...board, misiSiap: data.misiSiap, updatedAt: new Date().toISOString() } };
+  // Hadiah token dibagikan tiap papan dihitung ulang. Gagal membagi tidak boleh menjatuhkan papan; dicoba lagi di hitungan berikutnya.
+  await bagiToken(data.agents, board).catch(err => console.warn('[kompetisi] bagi token:', err.message));
   return cache.value;
+}
+
+/* Siapa yang berhak token (murni, dites): [member_code, ref]. Peserta dengan lonjakan pendaftar menunggu pengecekan panitia. */
+export const penerimaToken = (agents, board, now = Date.now(), ev = KOMPETISI) => {
+  const kode = new Map(agents.map(a => [a.slug, a.member_code]));
+  const juara = now >= Date.parse(ev.token.juaraAt) ? board.teams.find(t => t.layak)?.kode : null;
+  return board.agents.filter(r => kode.get(r.slug) && !r.lonjakan && r.nyobain >= ev.token.teman)
+    .flatMap(r => [[kode.get(r.slug), 'piala:teman'], ...(juara && r.kode === juara ? [[kode.get(r.slug), 'piala:juara']] : [])]);
+};
+// Yang sudah tercatat di buku token dilewati; ref unik per akun di database juga mencegah pemberian ganda.
+export async function bagiToken(agents, board, now = Date.now(), ev = KOMPETISI) {
+  const berhak = penerimaToken(agents, board, now, ev);
+  if (!berhak.length || !(await tokensOn())) return 0;
+  const sudah = new Set((await getAll('ai_token_ledger?ref=in.(piala:teman,piala:juara)&select=member_code,ref&order=id.asc')).map(x => `${x.member_code} ${x.ref}`));
+  const baru = berhak.filter(([k, ref]) => !sudah.has(`${k} ${ref}`)).slice(0, 40);
+  for (let i = 0; i < baru.length; i += 10) await Promise.all(baru.slice(i, i + 10).map(([k, ref]) => grantTokens(k, ev.token.jumlah, 'free', ref)));
+  return baru.length;
 }
 
 export const publicBoard = (board, mySlug = null) => {
@@ -81,7 +102,7 @@ export const publicBoard = (board, mySlug = null) => {
   const clean = ({ slug, lonjakan, kode, ...r }) => r;
   // Jumlah pembelian hanya untuk pesertanya sendiri (me). Sumbangan poin tampil di `warga`, jadi rinciannya (nyobain, balik)
   // ikut dibuang: kalau keduanya publik, pembelian bisa dihitung.
-  const umum = ({ beli, balik, nyobain, daftar, poinTim, urutTim, ...r }) => r;
+  const umum = ({ beli, balik, nyobain, bonusTeman, daftar, poinTim, urutTim, ...r }) => r;
   // Saingan di dalam satu kekeluargaan: 10 penyumbang poin terbanyak, yang belum berpoin di belakang.
   const warga = (kode) => board.agents.filter(r => r.kode === kode).sort((a, b) => (a.urutTim || Infinity) - (b.urutTim || Infinity) || 0)
     .slice(0, 10).map(r => ({ agen: r.agen, poin: r.poinTim, me: r === mine }));

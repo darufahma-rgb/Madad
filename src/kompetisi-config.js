@@ -24,7 +24,16 @@ export const KOMPETISI = {
   totalPrize: 1000000,
   teamPrize: 350000,                  // dibagi rata untuk teamWinners penyumbang poin terbanyak di tim juara umum
   agentPrizes: [200000, 150000, 100000],
-  bonus: { amount: 10000, slots: 20, target: 10 },   // 20 peserta tercepat dengan 10 teman nyobain
+  // Bonus peserta tercepat. slots dibagi rata ke tiap babak; tiap babak menghitung teman dari nol dan satu orang menang sekali,
+  // supaya yang baru ikut di tengah lomba masih punya kesempatan.
+  bonus: { amount: 10000, slots: 20, target: 5, babak: [
+    { mulai: '2026-12-21T22:00:00Z', label: '22 Desember' },
+    { mulai: '2026-12-31T22:00:00Z', label: '1 Januari' },      // 1 Januari 2027, 00.00 Kairo
+  ] },
+  /* Hadiah token (di luar totalPrize), masuk otomatis sekali per peserta: setelah `teman` temannya nyobain, dan sekali lagi
+     untuk peserta di kekeluargaan juara yang juga mencapai itu, sejak juaraAt (sesudah pengecekan panitia).
+     5.000 token = biaya AI paling besar sekitar Rp4.700 pada tarif 175%. */
+  token: { teman: 3, jumlah: 5000, juaraAt: '2027-01-13T22:00:00Z' },
   points: { tried: 1, returned: 1, bought: 5 },      // poin kekeluargaan, per teman
   misi: { share: 2, tempat: 5, jedaHari: 3, ajak: 5 },   // poin peserta; grup yang sama paling cepat dipakai lagi setelah jedaHari
   boughtPlans: ['imtihan'],           // plan di payment_checkouts yang memberi poin
@@ -35,24 +44,24 @@ export const KOMPETISI = {
   maxSignupsPerDay: 40,
 };
 /* 16 kekeluargaan peserta. kode = awalan link peserta (huruf kecil/angka, tanpa strip).
-   Jangan ubah kode yang sudah dipakai peserta. */
+   Jangan ubah kode yang sudah dipakai peserta. daerah = cakupan daerah asal warganya. */
 export const KEKELUARGAAN = [
-  { kode: 'kpj', nama: 'KPJ', lengkap: 'Keluarga Pelajar Jakarta' },
-  { kode: 'ksw', nama: 'KSW', lengkap: 'Kelompok Studi Walisongo' },
-  { kode: 'kmm', nama: 'KMM', lengkap: 'Kesepakatan Mahasiswa Minangkabau' },
-  { kode: 'kpmjb', nama: 'KPMJB', lengkap: 'Keluarga Paguyuban Masyarakat Jawa Barat' },
-  { kode: 'gamajatim', nama: 'Gamajatim', lengkap: 'Keluarga Masyarakat Jawa Timur' },
-  { kode: 'kks', nama: 'KKS', lengkap: 'Kerukunan Keluarga Sulawesi' },
-  { kode: 'kma', nama: 'KMA', lengkap: 'Keluarga Mahasiswa Aceh' },
-  { kode: 'ikmal', nama: 'IKMAL', lengkap: 'Ikatan Keluarga Mahasiswa Lampung' },
-  { kode: 'hmmsu', nama: 'HMMSU', lengkap: 'Himpunan Masyarakat dan Mahasiswa Sumatera Utara' },
-  { kode: 'kemass', nama: 'Kemass', lengkap: 'Keluarga Masyarakat Sumatera Selatan' },
-  { kode: 'ksmr', nama: 'KSMR', lengkap: 'Kelompok Studi Mahasiswa Riau' },
-  { kode: 'kmb', nama: 'KMB', lengkap: 'Keluarga Mahasiswa Banten' },
-  { kode: 'kmkm', nama: 'KMKM', lengkap: 'Keluarga Mahasiswa Kalimantan Mesir' },
-  { kode: 'kmntb', nama: 'KMNTB', lengkap: 'Keluarga Mahasiswa Nusa Tenggara dan Bali' },
-  { kode: 'kmj', nama: 'KMJ', lengkap: 'Keluarga Mahasiswa Jambi' },
-  { kode: 'fosgama', nama: 'Fosgama', lengkap: 'Forum Studi Keluarga Madura' },
+  { kode: 'kpj', daerah: 'Jakarta', nama: 'KPJ', lengkap: 'Keluarga Pelajar Jakarta' },
+  { kode: 'ksw', daerah: 'Jawa Tengah dan Yogyakarta', nama: 'KSW', lengkap: 'Kelompok Studi Walisongo' },
+  { kode: 'kmm', daerah: 'Sumatera Barat', nama: 'KMM', lengkap: 'Kesepakatan Mahasiswa Minangkabau' },
+  { kode: 'kpmjb', daerah: 'Jawa Barat', nama: 'KPMJB', lengkap: 'Keluarga Paguyuban Masyarakat Jawa Barat' },
+  { kode: 'gamajatim', daerah: 'Jawa Timur', nama: 'Gamajatim', lengkap: 'Keluarga Masyarakat Jawa Timur' },
+  { kode: 'kks', daerah: 'Sulawesi', nama: 'KKS', lengkap: 'Kerukunan Keluarga Sulawesi' },
+  { kode: 'kma', daerah: 'Aceh', nama: 'KMA', lengkap: 'Keluarga Mahasiswa Aceh' },
+  { kode: 'ikmal', daerah: 'Lampung', nama: 'IKMAL', lengkap: 'Ikatan Keluarga Mahasiswa Lampung' },
+  { kode: 'hmmsu', daerah: 'Sumatera Utara', nama: 'HMMSU', lengkap: 'Himpunan Masyarakat dan Mahasiswa Sumatera Utara' },
+  { kode: 'kemass', daerah: 'Sumatera Selatan', nama: 'Kemass', lengkap: 'Keluarga Masyarakat Sumatera Selatan' },
+  { kode: 'ksmr', daerah: 'Riau', nama: 'KSMR', lengkap: 'Kelompok Studi Mahasiswa Riau' },
+  { kode: 'kmb', daerah: 'Banten', nama: 'KMB', lengkap: 'Keluarga Mahasiswa Banten' },
+  { kode: 'kmkm', daerah: 'Kalimantan', nama: 'KMKM', lengkap: 'Keluarga Mahasiswa Kalimantan Mesir' },
+  { kode: 'kmntb', daerah: 'Nusa Tenggara dan Bali', nama: 'KMNTB', lengkap: 'Keluarga Mahasiswa Nusa Tenggara dan Bali' },
+  { kode: 'kmj', daerah: 'Jambi', nama: 'KMJ', lengkap: 'Keluarga Mahasiswa Jambi' },
+  { kode: 'fosgama', daerah: 'Madura', nama: 'Fosgama', lengkap: 'Forum Studi Keluarga Madura' },
 ];
 
 // Nomor peserta dari kode link: "ksw-12" → 12. Kode lain → null (paling banyak 3 angka, supaya kode mitra "kmm-2026" tidak ikut).
@@ -88,6 +97,7 @@ const byAgent = (a, b) => b.poin - a.poin || b.nyobain - a.nyobain || a._at - b.
    Hasil per peserta: `poin` = poin peserta (poinTim + misi), `poinTim` = yang disumbangkan ke kekeluargaan, `urutTim` = peringkat sumbangannya di tim. */
 export const computeBoard = ({ agents, members, uses, buys, misi }, ev = KOMPETISI, list = KEKELUARGAAN) => {
   const s = Date.parse(ev.startsAt), e = Date.parse(ev.endsAt);
+  const babak = (ev.bonus.babak || [{ mulai: ev.startsAt }]).map(b => Date.parse(b.mulai));
   const inWindow = (t) => Number.isFinite(t) && t >= s && t <= e;
   const usedAt = new Map();
   for (const u of uses || []) {
@@ -140,6 +150,7 @@ export const computeBoard = ({ agents, members, uses, buys, misi }, ev = KOMPETI
   const ranked = [...rows.values()].map(r => {
     const share = [...(shareOf.get(kodeOf.get(r.slug))?.values() || [])], ajak = ajakOf.get(kodeOf.get(r.slug)) || [];
     const poinTim = r._tried.length * ev.points.tried + r._returned.length * ev.points.returned + r._bought.length * ev.points.bought;
+    const perBabakTried = babak.map((b, n) => r._tried.filter(t => t >= b && t < (babak[n + 1] ?? Infinity)).sort((x, y) => x - y));
     const timAt = Math.max(0, ...r._tried, ...r._returned, ...r._bought);
     return {
       ...r, nyobain: r._tried.length, balik: r._returned.length, beli: r._bought.length, share: share.length, ajak: ajak.length,
@@ -147,12 +158,18 @@ export const computeBoard = ({ agents, members, uses, buys, misi }, ev = KOMPETI
       poinTim,
       _at: Math.max(timAt, ...share, ...ajak),
       _timAt: timAt,
-      _bonusAt: [...r._tried].sort((a, b) => a - b)[ev.bonus.target - 1] || null,
+      bonusTeman: perBabakTried.map(t => t.length),
+      _bonusAt: perBabakTried.map(t => t[ev.bonus.target - 1] || null),
       lonjakan: Object.values(r._perDay).some(n => n > ev.maxSignupsPerDay),
     };
   }).sort(byAgent);
-  // Bonus: sekian peserta TERCEPAT yang mencapai target.
-  const bonus = new Set(ranked.filter(r => r._bonusAt).sort((a, b) => a._bonusAt - b._bonusAt).slice(0, ev.bonus.slots).map(r => r.slug));
+  // Bonus: di tiap babak, sekian peserta TERCEPAT yang mencapai target dengan teman yang nyobain di babak itu.
+  const bonus = new Set(), bonusLeft = [], perBabak = Math.floor(ev.bonus.slots / babak.length);
+  babak.forEach((_, n) => {
+    const menang = ranked.filter(r => r._bonusAt[n] && !bonus.has(r.slug)).sort((a, b) => a._bonusAt[n] - b._bonusAt[n]).slice(0, perBabak);
+    menang.forEach(r => bonus.add(r.slug));
+    bonusLeft.push(perBabak - menang.length);
+  });
 
   const teams = {};
   for (const r of [...ranked].sort((a, b) => b.poinTim - a.poinTim || a._timAt - b._timAt)) {
@@ -167,7 +184,7 @@ export const computeBoard = ({ agents, members, uses, buys, misi }, ev = KOMPETI
     agents: ranked.map(({ _perDay, _tried, _returned, _bought, _at, _timAt, _bonusAt, ...r }) => ({ ...r, bonus: bonus.has(r.slug), layak: r.nyobain >= ev.minAgentTried })),
     teams: Object.values(teams).sort((a, b) => byScore(a, b) || a.nama.localeCompare(b.nama))
       .map(({ _at, ...t }) => ({ ...t, layak: t.berpoin >= ev.minTeamAgents })),
-    bonusLeft: Math.max(0, ev.bonus.slots - bonus.size),
+    bonusLeft,   // sisa tempat bonus per babak
   };
 };
 
@@ -185,6 +202,9 @@ export const susunKlasemen = (teams, ev = KOMPETISI) => {
     : selisih ? `${a.nama} unggul ${selisih} poin dari ${b.nama}. Kejar!` : `${a.nama} dan ${b.nama} sama kuat, ${a.nilai} poin!`;
   return { baris, satuan: adaPoin ? 'poin' : 'peserta', kalimat };
 };
+// Babak bonus yang sedang berjalan (0 = pertama; sebelum lomba juga 0).
+export const babakAt = (now, ev = KOMPETISI) => Math.max(0, ev.bonus.babak.filter(b => now >= Date.parse(b.mulai)).length - 1);
+
 export const phaseAt = (now, ev = KOMPETISI) => {
   const s = Date.parse(ev.startsAt), e = Date.parse(ev.endsAt);
   if (now < s) return { phase: 'soon', target: s };

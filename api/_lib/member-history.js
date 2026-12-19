@@ -29,7 +29,7 @@ export const classifyLedger = (reason, delta = 0, ref = '') => {
   if (r.startsWith('reset') || r.startsWith('month')) return { group: 'refill', label: 'Isi ulang bulanan' };
   if (r === 'gift') return { group: 'gift', label: 'Hadiah Library' };
   if (r === 'workshop') return { group: 'workshop', label: 'Token latihan workshop' };
-  if (r === 'free') return { group: 'free', label: ref === 'community:join' ? 'Gratis · gabung komunitas' : 'Gratis · token pendaftaran' };
+  if (r === 'free') return { group: 'free', label: ref === 'community:join' ? 'Gratis · gabung komunitas' : String(ref || '').startsWith('piala:') ? 'Hadiah · Piala Talqeeh' : 'Gratis · token pendaftaran' };
   return { group: 'other', label: r || 'Lainnya' };
 };
 

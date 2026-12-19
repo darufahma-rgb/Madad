@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { computeBoard, susunKlasemen, kekeluargaanOf, nomorPeserta, pesertaPiala, publicName, phaseAt, KOMPETISI, KEKELUARGAAN } from '../src/kompetisi-config.js';
-import { publicBoard, kodePeserta, readBoardData, cekKiriman, nilaiBacaan, tandaiUlang, kirimMisi, pengajakOf, catatPengajak } from '../api/_lib/kompetisi.js';
+import { publicBoard, kodePeserta, readBoardData, cekKiriman, nilaiBacaan, tandaiUlang, kirimMisi, pengajakOf, catatPengajak, penerimaToken, bagiToken } from '../api/_lib/kompetisi.js';
 import { commissionAmount, affiliateDiscount, AFFILIATE_DEFAULTS } from '../api/_lib/affiliates.js';
 
 const EV = { ...KOMPETISI, startsAt: '2026-12-21T22:00:00Z', endsAt: '2027-01-10T21:59:59Z', maxSignupsPerDay: 3 };
@@ -148,7 +148,38 @@ test('bonus: hanya agen tercepat yang mencapai target, sesuai jumlah slot', () =
     uses: [pakai('A1', '2026-12-22T09:00:00Z'), pakai('A2', '2026-12-26T09:00:00Z'), pakai('A3', '2026-12-26T10:00:00Z'), pakai('B1', '2026-12-23T09:00:00Z'), pakai('B2', '2026-12-24T09:00:00Z')],
   }, ev, LIST);
   assert.deepEqual(board.agents.map(r => [r.agen, r.poinTim, r.bonus]), [['A', 3, false], ['B', 2, true]]);
-  assert.equal(board.bonusLeft, 0);
+  assert.deepEqual(board.bonusLeft, [0]);
+});
+
+test('bonus per babak: hitungan mulai dari nol, pemenang babak pertama tidak menang lagi', () => {
+  const ev = { ...EV, maxSignupsPerDay: 40, bonus: { amount: 1, slots: 2, target: 2, babak: [{ mulai: EV.startsAt }, { mulai: '2026-12-31T22:00:00Z' }] } };
+  const members = [], uses = [];
+  const coba = (slug, ...tgl) => tgl.forEach((t, i) => { const k = `${slug}${t}${i}`; members.push(akun(k, slug)); uses.push(pakai(k, `${t}T09:00:00Z`)); });
+  coba('kpj-1', '2026-12-23', '2026-12-23', '2027-01-01', '2027-01-01');   // menang babak 1, cepat lagi di babak 2
+  coba('kpj-2', '2026-12-24', '2026-12-24');                               // kalah cepat di babak 1
+  coba('kmm-1', '2026-12-30', '2027-01-02');                               // satu di tiap babak: belum cukup
+  coba('kmm-2', '2027-01-03', '2027-01-03');
+  const b = computeBoard({ agents: ['kpj-1', 'kpj-2', 'kmm-1', 'kmm-2'].map(slug => ({ slug, name: slug })), members, uses }, ev, LIST);
+  assert.deepEqual(b.agents.filter(r => r.bonus).map(r => r.slug).sort(), ['kmm-2', 'kpj-1']);
+  assert.deepEqual([b.bonusLeft, b.agents.find(r => r.slug === 'kmm-1').bonusTeman], [[0, 0], [1, 1]]);
+});
+
+test('hadiah token: 3 teman nyobain, sekali lagi untuk tim juara setelah pengumuman; lonjakan menunggu; yang sudah dapat dilewati', async () => {
+  const r = (slug, nyobain, lonjakan = false) => ({ slug, kode: slug.split('-')[0], nyobain, lonjakan });
+  const agents = ['kpj-1', 'kpj-2', 'kmm-1', 'kmm-2'].map(slug => ({ slug, member_code: slug.toUpperCase() }));
+  const board = { agents: [r('kpj-1', 3), r('kpj-2', 2), r('kmm-1', 9, true), r('kmm-2', 4)], teams: [{ kode: 'kmm', layak: false }, { kode: 'kpj', layak: true }] };
+  const selama = Date.parse('2026-12-25T00:00:00Z'), sesudah = Date.parse(KOMPETISI.token.juaraAt);
+  assert.deepEqual(penerimaToken(agents, board, selama), [['KPJ-1', 'piala:teman'], ['KMM-2', 'piala:teman']]);
+  assert.deepEqual(penerimaToken(agents, board, sesudah), [['KPJ-1', 'piala:teman'], ['KPJ-1', 'piala:juara'], ['KMM-2', 'piala:teman']]);
+  const asli = globalThis.fetch, env = { ...process.env }, beri = [];
+  process.env.SUPABASE_URL = 'https://uji.test'; process.env.SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY = 'uji';
+  globalThis.fetch = async (u, o = {}) => {
+    if (u.includes('/rpc/grant_ai_tokens')) { const x = JSON.parse(o.body); beri.push([x.p_code, x.p_amount, x.p_ref]); return { ok: true, status: 200, json: async () => [{ balance: 1, granted: 1 }] }; }
+    const rows = u.includes('ai_token_ledger') ? [{ member_code: 'KPJ-1', ref: 'piala:teman' }] : u.includes('app_settings') ? [{ key: 'aiTokensStart', value: '2026-12-01T00:00:00Z' }] : [];
+    return { ok: true, status: 200, json: async () => rows };
+  };
+  try { assert.equal(await bagiToken(agents, board, selama), 1); } finally { globalThis.fetch = asli; process.env = env; }
+  assert.deepEqual(beri, [['KMM-2', KOMPETISI.token.jumlah, 'piala:teman']]);
 });
 
 test('lonjakan: pendaftar di atas batas harian tidak diberi poin dan ditandai', () => {

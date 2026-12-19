@@ -544,6 +544,7 @@ const newsCopy = (n) => {
     return { icon: 'refresh', title: total && total !== '1' ? t('Jatah token bulan ke-{k} dari {total} sudah masuk', { k, total }) : t('Jatah token bulan ke-{k} sudah masuk', { k }), text: t('Paket lamamu sekarang memakai token. Saldomu diisi ulang (+{amount} token) dan akan diisi lagi tiap bulan selama masa paketmu berjalan. Token yang kamu beli sendiri tidak terhapus.', { amount }) };
   }
   if (n.reason === 'convert') return { icon: 'refresh', title: t('Paket lamamu jadi {amount} token', { amount }), text: t('Pembelianmu sebelumnya sudah dikonversi jadi token. Pakai untuk fitur AI apa saja, token tidak hangus.') };
+  if (String(n.id).startsWith('piala:')) return { icon: 'heart', title: t('+{amount} token hadiah Piala Talqeeh', { amount }), text: t('Token sudah masuk ke akunmu dan bisa langsung dipakai.') };
   if (n.reason === 'free') return { icon: 'heart', title: t('Selamat datang! {amount} token gratis', { amount }), text: t('Untuk mencoba AI Partner dari materimu sendiri, misalnya ringkasan dan tanya tutor.') };
   return { icon: 'sparkles', title: t('+{amount} token dari admin Talqeeh', { amount }), text: t('Token sudah masuk ke akunmu dan bisa langsung dipakai.') };
 };
