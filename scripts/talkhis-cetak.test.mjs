@@ -68,6 +68,15 @@ test('sampul Lughah tingkat 1: nama maddah, kuliah, dan jumlah halaman terisi', 
   }
 });
 
+test('sampul Adab Syariah tingkat 4 banat: nama maddah, kuliah, dan jumlah halaman terisi', () => {
+  const d = dataSampul({ slug: 'adab-syariah-4', tingkat: 4, fakultas: 'syariah', tahun: '2023/2024' });
+  assert.equal(d.maddah, 'الْأَدَبُ');
+  assert.equal(d.tingkat, 'الْفِرْقَةُ الرَّابِعَةُ');
+  assert.equal(d.kuliah, 'الشريعة · بنات');
+  assert.match(d.kop, /\(بنات\)$/);
+  assert.deepEqual(halamanPdf('adab-syariah-4'), [37, 19]);
+});
+
 test('tanpa sampul: tampilan klasik hanya judul di atas, tidak ada halaman sampul atau ajakan', () => {
   const h = talkhisDocHtml('أصول', MD, { cover: false }, false);
   assert.ok(!h.includes('class="cover"') && !h.includes('ck-hal'));
