@@ -79,13 +79,17 @@ export async function getBoard() {
 export const publicBoard = (board, mySlug = null) => {
   const i = mySlug ? board.agents.findIndex(r => r.slug === mySlug) : -1;
   const clean = ({ slug, lonjakan, kode, ...r }) => r;
-  // Jumlah pembelian hanya untuk pesertanya sendiri (me). balik & poinTim ikut dibuang: darinya pembelian bisa dihitung.
-  const umum = ({ beli, balik, poinTim, urutTim, ...r }) => r;
+  // Jumlah pembelian hanya untuk pesertanya sendiri (me). Sumbangan poin tampil di `warga`, jadi rinciannya (nyobain, balik)
+  // ikut dibuang: kalau keduanya publik, pembelian bisa dihitung.
+  const umum = ({ beli, balik, nyobain, daftar, poinTim, urutTim, ...r }) => r;
+  // Saingan di dalam satu kekeluargaan: 10 penyumbang poin terbanyak, yang belum berpoin di belakang.
+  const warga = (kode) => board.agents.filter(r => r.kode === kode).sort((a, b) => (a.urutTim || Infinity) - (b.urutTim || Infinity) || 0)
+    .slice(0, 10).map(r => ({ agen: r.agen, poin: r.poinTim, me: r === mine }));
   const mine = i >= 0 ? board.agents[i] : null;
   const ti = mine ? board.teams.findIndex(t => t.kode === mine.kode) : -1;
   return {
     agents: board.agents.slice(0, 50).map(r => ({ ...umum(clean(r)), me: r === mine })),
-    teams: board.teams.map((t, n) => ({ ...t, me: n === ti })),
+    teams: board.teams.map((t, n) => ({ ...t, me: n === ti, warga: warga(t.kode) })),
     bonusLeft: board.bonusLeft,
     misiSiap: !!board.misiSiap,
     updatedAt: board.updatedAt,
@@ -257,8 +261,13 @@ export async function pengajakOf(slug, memberCode) {
   return kode && kode !== memberCode ? kode : null;
 }
 // Pengajak pertama yang menang. Kolom belum ada → diabaikan (tautan ajakan baru tampil setelah migrasi dijalankan).
+// Tanpa link ajakan lomba, dipakai link belajar peserta yang dulu membawanya ke Talqeeh: yang diajak bisa ikut lomba dan mengajak lagi.
 export async function catatPengajak(slug, memberCode) {
-  const pengajak = await pengajakOf(slug, memberCode);
+  let pengajak = await pengajakOf(slug, memberCode);
+  if (!pengajak) {
+    const [akun] = await getAll(`members?code=eq.${encodeURIComponent(memberCode)}&select=affiliate_slug&order=code.asc`);
+    pengajak = await pengajakOf(akun?.affiliate_slug, memberCode);
+  }
   if (pengajak) await ubahBaris(`affiliates?member_code=eq.${encodeURIComponent(memberCode)}&invited_by=is.null`, { invited_by: pengajak });
 }
 

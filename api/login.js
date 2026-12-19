@@ -871,7 +871,7 @@ async function handleAffiliateApply(req, user, res) {
     return res.status(200).json({ ok: false, status: 'error' });
   }
   // Misi ajak peserta: gagal mencatat pengajak tidak boleh menggagalkan pendaftaran.
-  if (tim && body.ajak) await catatPengajak(body.ajak, member.code).catch(err => console.warn('[login:affiliate-apply] pengajak:', err.message));
+  if (tim) await catatPengajak(body.ajak, member.code).catch(err => console.warn('[login:affiliate-apply] pengajak:', err.message));
   return res.status(200).json({ ok: true, affiliate: (await r.json())?.[0] || null });
 }
 

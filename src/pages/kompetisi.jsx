@@ -58,13 +58,13 @@ const teamShare = Math.floor(KOMPETISI.teamPrize / teamWinners / 1000) * 1000;
 const STEPS = [
   ['Daftar dan pilih kekeluargaan', 'Semua Masisir boleh ikut. Masuk pakai Google, isi formulir singkat, dan linkmu langsung jadi.'],
   ['Ajak teman yang butuh', 'Kirim linkmu ke teman sekelas atau serumah yang lagi kesulitan dengan muqarrarnya. Nyobainnya gratis.'],
-  ['Ajak orang gabung ke timmu', 'Poin semua peserta dijumlahkan. Makin banyak yang ikut dari kekeluargaanmu, makin besar peluang juaranya.'],
+  ['Ajak orang gabung ke timmu', 'Yang kamu ajak ikut lomba juga dapat link sendiri dan bisa mengajak lagi. Makin banyak yang ikut, makin besar peluang timmu.'],
   ['Kerjakan misi harian', `Share ke ${misi.tempat} tempat tiap hari. Misi menambah poin pesertamu sendiri.`],
 ];
 
 const MISI = [
   [`+${misi.share}`, `Share ke ${misi.tempat} tempat`, 'Sekali sehari. Unggah screenshot hari itu, diperiksa otomatis dan poinnya langsung masuk.'],
-  [`+${misi.ajak}`, 'Ajak orang ikut lomba', 'Poin masuk setelah dia daftar lewat link ajakanmu dan 1 temannya nyobain.'],
+  [`+${misi.ajak}`, 'Ajak orang ikut lomba', 'Poin masuk setelah dia ikut lomba dari linkmu dan 1 temannya nyobain.'],
 ];
 const SCORING = [
   [`+${points.tried}`, 'Teman nyobain', 'Dia memakai AI Talqeeh sampai dapat hasil pertamanya.'],
@@ -275,13 +275,17 @@ const CSS = `
 .langit { background-color: #0a2e22; background-image: url(/assets/dauri/langit.png); background-size: 12px 570px; background-position: 0 100%; }
 .langit-gelap { background-color: #166347; background-image: url(/assets/dauri/langit-gelap.png); background-size: 12px 570px; }
 @media (min-width: 640px) { .langit, .langit-gelap { background-size: 16px 760px; } }
+.piala-umbul { position: relative; display: grid; row-gap: 2px; }
+@media (min-width: 1024px) { .piala-umbul { grid-template-columns: 1fr 1fr; --bendera: 8.6%; } }
+@keyframes piala-ayun { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+.piala-ayun { transform-origin: 50% 0; animation: piala-ayun 2.2s ease-in-out infinite alternate; }
 .piala-adegan svg { display: block; width: 100%; height: auto; }
 .piala-cap { position: absolute; background: #c98f2c; opacity: .2; -webkit-mask: url(/assets/talqeeh-logo.png) center / contain no-repeat; mask: url(/assets/talqeeh-logo.png) center / contain no-repeat; }
-@media (prefers-reduced-motion: reduce) { .dauri-naik { animation: none; } [data-dauri-tim] .dauri-tokoh { transition: none; } }`;
+@media (prefers-reduced-motion: reduce) { .dauri-naik, .piala-ayun { animation: none; } [data-dauri-tim] .dauri-tokoh { transition: none; } }`;
 
 /* Papan skor: tim yang sudah punya peserta; baris kosong mengisi sampai 5 supaya bentuk papannya tetap terlihat sebelum arena dibuka. */
-const Baris = ({ no, kode, nama, ket, nilai, juara, aku, tim }) => (
-  <li className={`flex items-center gap-3 sm:gap-4 rounded-lg px-3 sm:px-4 py-1.5 min-h-[60px] ${juara ? 'bg-[#0c2a1f] text-[#ffffff]' : 'bg-[#f8efda] text-ink'} ${aku ? 'ring-[3px] ring-[#0c7a50]' : ''} ${nama ? '' : 'opacity-60'}`} data-dauri-baris={nama ? kode || 'peserta' : 'kosong'}>
+const Baris = ({ as: Tag = 'li', no, kode, nama, ket, nilai, juara, aku, tim }) => (
+  <Tag className={`${Tag === 'summary' ? 'cursor-pointer list-none [&::-webkit-details-marker]:hidden' : ''} flex items-center gap-3 sm:gap-4 rounded-lg px-3 sm:px-4 py-1.5 min-h-[60px] ${juara ? 'bg-[#0c2a1f] text-[#ffffff]' : 'bg-[#f8efda] text-ink'} ${aku ? 'ring-[3px] ring-[#0c7a50]' : ''} ${nama ? '' : 'opacity-60'}`} data-dauri-baris={nama ? kode || 'peserta' : 'kosong'}>
     <span className={`w-6 text-lg font-extrabold text-center tabular-nums ${juara ? 'text-[#fbd56f]' : ''}`}>{no}</span>
     {tim && nama ? <Lambang kode={kode} size={46}/>
       : <span className="relative block shrink-0"><TokohTim kode={kode} size={44} dim={!nama}/><Lambang kode={kode} size={24} className="absolute -right-2 -bottom-0.5"/></span>}
@@ -290,15 +294,34 @@ const Baris = ({ no, kode, nama, ket, nilai, juara, aku, tim }) => (
       {ket && <span className={`block mt-0.5 text-[13px] ${juara ? 'text-[#d5e0d8]' : 'text-ink-muted'}`}>{ket}</span>}
     </span>
     <span className={`font-display text-2xl sm:text-3xl font-extrabold tabular-nums ${juara ? 'text-[#fbd56f]' : nama ? 'text-emerald-400' : ''}`}>{nilai}</span>
-  </li>
+    {Tag === 'summary' && <svg viewBox="0 0 12 8" aria-hidden className="w-3 shrink-0 transition-transform group-open:rotate-180"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2"/></svg>}
+  </Tag>
 );
 const kosong = (n, mulai) => Array.from({ length: Math.max(0, n) }, (_, i) => <Baris key={`kosong-${i}`} no={mulai + i + 1} nilai="0"/>);
+
+/* Saingan di dalam satu kekeluargaan: urutan penyumbang poinnya. Garis setelah penerima hadiah juara umum. */
+const Warga = ({ tim }) => (
+  <div className="mt-1.5 mb-3 rounded-lg bg-[#f8efda] px-4 py-3.5 text-ink" data-kompetisi-warga={tim.kode}>
+    <p className="text-sm text-ink-muted leading-relaxed">{teamWinners} teratas berbagi {rp(KOMPETISI.teamPrize)} kalau {tim.nama} juara.</p>
+    <ol className="mt-2">
+      {(tim.warga || []).map((w, i) => (
+        <li key={i} className={`flex items-baseline gap-3 py-1.5 ${i === teamWinners ? 'mt-1.5 border-t-2 border-dashed border-[#0c7a50]/50 pt-3' : ''} ${w.me ? 'font-bold' : ''}`}>
+          <b className="w-5 text-center tabular-nums">{i + 1}</b><span className="min-w-0 flex-1 truncate">{w.agen}{w.me ? ' (kamu)' : ''}</span><b className={`tabular-nums ${w.poin ? 'text-emerald-400' : 'text-ink-muted'}`}>{w.poin} poin</b>
+        </li>
+      ))}
+    </ol>
+    {tim.agen > 10 && <p className="mt-1 text-sm text-ink-muted">dan {tim.agen - 10} peserta lain</p>}
+  </div>
+);
 
 const Klasemen = ({ teams, mine }) => {
   const isi = teams.filter(r => r.agen > 0 || r.poin > 0);
   return <ol className="space-y-1.5">
-    {isi.map((r, i) => <Baris key={r.kode} tim no={i + 1} kode={r.kode} nama={r.nama} nilai={r.poin} juara={i === 0 && r.poin > 0} aku={r.kode === mine}
-      ket={`${r.agen} peserta${r.poin > 0 && !r.layak ? `, perlu ${minTeamAgents} peserta berpoin untuk juara` : ''}`}/>)}
+    {isi.map((r, i) => <li key={r.kode}><details className="group" open={r.me || undefined}>
+      <Baris as="summary" tim no={i + 1} kode={r.kode} nama={r.nama} nilai={r.poin} juara={i === 0 && r.poin > 0} aku={r.kode === mine}
+      ket={`${r.agen} peserta${r.poin > 0 && !r.layak ? `, perlu ${minTeamAgents} peserta berpoin untuk juara` : ''}`}/>
+      <Warga tim={r}/>
+    </details></li>)}
     {kosong(5 - isi.length, isi.length)}
   </ol>;
 };
@@ -306,7 +329,7 @@ const Klasemen = ({ teams, mine }) => {
 const TopSkor = ({ agents }) => (
   <ol className="space-y-1.5">
     {agents.slice(0, 20).map((r, i) => <Baris key={`${r.agen}-${i}`} no={i + 1} kode={KEKELUARGAAN.find(k => k.nama === r.kekeluargaan)?.kode} nama={`${r.agen}${r.me ? ' (kamu)' : ''}`}
-      nilai={r.poin} juara={i === 0} aku={r.me} ket={`${r.kekeluargaan}, ${r.nyobain} teman nyobain`}/>)}
+      nilai={r.poin} juara={i === 0} aku={r.me} ket={r.kekeluargaan}/>)}
     {kosong(5 - agents.length, agents.length)}
   </ol>
 );
@@ -411,9 +434,9 @@ const KompetisiPage = () => {
 
       <div className="container-x">
         <section className="pt-16" data-kompetisi-perolehan>
-          <H2 note="Semua Masisir boleh ikut. Ada dua lomba sekaligus: antar kekeluargaan dan antar peserta.">Cara dapat poin</H2>
+          <H2 note="Semua Masisir boleh ikut. Kekeluargaan saling bersaing, dan warga di dalamnya juga.">Cara dapat poin</H2>
           <div className="grid lg:grid-cols-2 gap-4 sm:gap-5 items-start">
-            <KartuPoin judul="Tim juara umum" hadiah={rp(ev.teamPrize)} isi={SCORING} ket="Dari teman yang diajak. Poin semua peserta satu kekeluargaan dijumlahkan." data-kompetisi-poin/>
+            <KartuPoin judul="Tim juara umum" hadiah={rp(ev.teamPrize)} isi={SCORING} ket="Dari teman yang diajak. Poin semua peserta satu kekeluargaan dijumlahkan." kaki={`${teamWinners} penyumbang poin terbanyak di tim juara berbagi hadiahnya, sekitar ${rp(teamShare)} per orang.`} data-kompetisi-poin/>
             <KartuPoin judul="Peserta terbaik" hadiah={rp(ev.agentPrizes[0])} isi={MISI} ket="Dari misimu sendiri, dihitung per orang." kaki={`Juara 2 ${rp(ev.agentPrizes[1])}, juara 3 ${rp(ev.agentPrizes[2])}.`} data-kompetisi-misi/>
           </div>
           <p className="mt-6 max-w-3xl text-[17px] text-ink leading-relaxed" data-kompetisi-contoh>Contoh: {CONTOH.nyobain} teman nyobain, {CONTOH.balik} balik belajar, dan {CONTOH.beli} beli Paket Imtihan. Kamu menyumbang <b>{contohPoin} poin</b> untuk kekeluargaanmu.</p>
@@ -444,8 +467,8 @@ const KompetisiPage = () => {
         <section id="klasemen" className="pt-20 scroll-mt-12" data-kompetisi-klasemen>
           <H2 note={berjalan ? `Poin kekeluargaan dari teman yang belajar, poin peserta dari misi. Diperbarui tiap 5 menit${updated ? `, terakhir ${updated} waktu Kairo` : ''}.` : `${empty} Poin kekeluargaan dari teman yang belajar, poin peserta dari misi.`}>Papan skor</H2>
           {(!board || board.ok) && <div className="grid lg:grid-cols-2 gap-x-8 gap-y-10 items-start">
-            <div data-kompetisi-tim><h3 className="text-xl font-bold text-ink mb-3">Kekeluargaan</h3><Klasemen teams={teams} mine={timku}/><ShareKlasemen board={board} signedIn={signedIn} api={api}/></div>
-            <div data-kompetisi-agenboard><h3 className="text-xl font-bold text-ink mb-3">Peserta teratas</h3><TopSkor agents={agents}/></div>
+            <div data-kompetisi-tim><h3 className="text-xl font-bold text-ink">Kekeluargaan</h3><p className="mt-0.5 mb-3 text-ink-muted">Ketuk satu tim untuk lihat saingan di dalamnya.</p><Klasemen teams={teams} mine={timku}/><ShareKlasemen board={board} signedIn={signedIn} api={api}/></div>
+            <div data-kompetisi-agenboard><h3 className="text-xl font-bold text-ink">Peserta teratas</h3><p className="mt-0.5 mb-3 text-ink-muted">Dari poin misi, semua kekeluargaan.</p><TopSkor agents={agents}/></div>
           </div>}
         </section>
 

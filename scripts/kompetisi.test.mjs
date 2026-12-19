@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { computeBoard, susunKlasemen, kekeluargaanOf, nomorPeserta, pesertaPiala, publicName, phaseAt, KOMPETISI, KEKELUARGAAN } from '../src/kompetisi-config.js';
-import { publicBoard, kodePeserta, readBoardData, cekKiriman, nilaiBacaan, tandaiUlang, kirimMisi, pengajakOf } from '../api/_lib/kompetisi.js';
+import { publicBoard, kodePeserta, readBoardData, cekKiriman, nilaiBacaan, tandaiUlang, kirimMisi, pengajakOf, catatPengajak } from '../api/_lib/kompetisi.js';
 import { commissionAmount, affiliateDiscount, AFFILIATE_DEFAULTS } from '../api/_lib/affiliates.js';
 
 const EV = { ...KOMPETISI, startsAt: '2026-12-21T22:00:00Z', endsAt: '2027-01-10T21:59:59Z', maxSignupsPerDay: 3 };
@@ -294,6 +294,34 @@ test('mengirim lagi setelah dibatalkan: foto lama dihapus; kalau keburu disetuju
 test('pengajak: hanya agen aktif lain', async () => {
   const cari = (slug, siapa) => denganTabel([mitra('kpj-1'), mitra('kpj-2', 'pending')], () => pengajakOf(slug, siapa));
   assert.deepEqual([await cari('kpj-1', 'BARU'), await cari('kpj-1', 'KPJ-1'), await cari('kpj-2', 'BARU'), await cari('ahmad', 'BARU'), await cari('', 'BARU')], ['KPJ-1', null, null, null, null]);
+});
+
+test('pengajak: link lomba didahulukan, kalau tidak ada dipakai link belajar yang membawanya', async () => {
+  const asli = globalThis.fetch, env = { ...process.env };
+  process.env.SUPABASE_URL = 'https://uji.test'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'uji';
+  const catat = async (slug, tanda) => {
+    let hasil = null;
+    globalThis.fetch = async (u, o = {}) => {
+      if (o.method === 'PATCH') { hasil = JSON.parse(o.body).invited_by; return { ok: true, status: 204 }; }
+      const s = /slug=eq\.([a-z0-9-]+)/.exec(u)?.[1];
+      return { ok: true, status: 200, json: async () => (u.includes('/members?') ? [{ affiliate_slug: tanda }] : [{ slug: s, member_code: s.toUpperCase() }]) };
+    };
+    await catatPengajak(slug, 'BARU');
+    return hasil;
+  };
+  try {
+    assert.deepEqual([await catat('kpj-1', 'kmm-2'), await catat('', 'kmm-2'), await catat('', 'ahmad'), await catat('', null)], ['KPJ-1', 'KMM-2', null, null]);
+  } finally { globalThis.fetch = asli; process.env = env; }
+});
+
+test('warga: saingan satu kekeluargaan urut sumbangan poin, tanpa rincian yang membocorkan pembelian', () => {
+  const agents = Array.from({ length: 12 }, (_, i) => ({ slug: `kpj-${i + 1}`, name: `P${i + 1}` }));
+  const members = [akun('A1', 'kpj-5'), akun('A2', 'kpj-5'), akun('B1', 'kpj-9')];
+  const pub = publicBoard(computeBoard({ agents, members, uses: members.map(m => pakai(m.code, '2026-12-22T09:00:00Z')) }, EV, LIST), 'kpj-9');
+  const { warga } = pub.teams[0];
+  assert.equal(warga.length, 10);
+  assert.deepEqual(warga.slice(0, 3).map(w => [w.agen, w.poin, w.me]), [['P5', 2, false], ['P9', 1, true], [warga[2].agen, 0, false]]);
+  assert.ok(pub.agents.every(r => !('nyobain' in r) && !('daftar' in r)));
 });
 
 test('papan skor tetap jalan sebelum migrasi misi, tetapi galat database lain tidak disembunyikan', async () => {

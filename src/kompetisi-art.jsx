@@ -1,5 +1,5 @@
 /* Gambar halaman Piala Talqeeh, segaya Majelis Waris: tiap kekeluargaan diwakili tokoh pixel (PixelSprite) berwarna logonya
-   dan panji pixel berisi logo aslinya. Logo diambil dari foto profil akun Instagram resmi tiap kekeluargaan (Desember 2026)
+   dan bendera dua warna berisi logo aslinya. Logo diambil dari foto profil akun Instagram resmi tiap kekeluargaan (Desember 2026)
    dan tersusun di public/assets/dauri/logo-tim.webp (4 x 4, urutannya sama dengan KEKELUARGAAN). */
 import React, { useState, useEffect } from 'react';
 import { PixelSprite } from './components/heir-sprites.jsx';
@@ -45,25 +45,29 @@ export const PasanganTim = ({ kode, size = 78, dim, bob }) => (
 );
 
 /* Logo asli kekeluargaan dalam bingkai bundar berundak. `size` boleh angka (px) atau persen. */
-export const Lambang = ({ kode, size = 40, className = '' }) => {
+export const Lambang = ({ kode, size = 40, className = '', style }) => {
   const i = KEKELUARGAAN.findIndex(k => k.kode === kode);
   return i < 0 ? null : <span aria-hidden data-dauri-logo={kode} className={`block shrink-0 aspect-square ${className}`}
-    style={{ width: size, backgroundImage: 'url(/assets/dauri/logo-tim.webp)', backgroundSize: '400% 400%', backgroundPosition: `${(i % 4) * 100 / 3}% ${Math.floor(i / 4) * 100 / 3}%` }}/>;
+    style={{ ...style, width: size, backgroundImage: 'url(/assets/dauri/logo-tim.webp)', backgroundSize: '400% 400%', backgroundPosition: `${(i % 4) * 100 / 3}% ${Math.floor(i / 4) * 100 / 3}%` }}/>;
 };
 
-/* Panji pixel berwarna tim dengan logonya; lebarnya mengikuti wadah. */
-export const Panji = ({ kode, className = '' }) => {
-  const c = (TIM[kode] || ['#6b7a72'])[0];
-  const kain = (x, y, w, warna) => <rect x={x} y={y} width={w} height="1.02" fill={warna}/>;
+/* Bendera tim: kain berekor dengan dua warna khasnya dan garis tebal seperti judul Piala. Bingkai pixel logonya dipotong
+   supaya logonya besar dan bersih. Lebarnya mengikuti wadah. `tiang` menambah kayu penggantung (bendera yang berdiri sendiri). */
+const GARIS = '#08150f';
+export const Panji = ({ kode, tiang, className = '', style }) => {
+  const [c, c2] = TIM[kode] || ['#6b7a72', '#a9b5ad'];
   return (
-    <span className={`relative block ${className}`} aria-hidden>
-      <svg viewBox="0 0 20 25" className="block w-full" shapeRendering="crispEdges">
-        <rect x="0" y="0" width="20" height="2" fill="#14110f"/><rect x="0.5" y="0.4" width="19" height="1.1" fill="#e9b949"/>
-        <rect x="1" y="2" width="18" height="18" fill="#14110f"/><rect x="2" y="2" width="16" height="18" fill={c}/>
-        <rect x="2" y="2" width="1" height="18" fill="#ffffff" opacity=".28"/><rect x="17" y="2" width="1" height="18" fill="#000000" opacity=".25"/><rect x="2" y="2" width="16" height="1" fill="#000000" opacity=".22"/>
-        {kain(2, 20, 16, '#14110f')}{kain(3, 20, 14, c)}{kain(4, 21, 12, '#14110f')}{kain(5, 21, 10, c)}{kain(6, 22, 8, '#14110f')}{kain(7, 22, 6, c)}{kain(8, 23, 4, '#14110f')}{kain(9, 23, 2, c)}{kain(9, 24, 2, '#14110f')}
+    <span className={className} style={{ position: 'relative', display: 'block', ...style }} aria-hidden>
+      <svg viewBox="0 0 40 49" style={{ display: 'block', width: '100%', overflow: 'visible' }}>
+        <path d="M3,2H37V47L20,39.5L3,47Z" fill={c} stroke={GARIS} strokeWidth="2.6" strokeLinejoin="round"/>
+        <path d="M3,38.5L20,31L37,38.5V47L20,39.5L3,47Z" fill={c2}/>
+        <path d="M20,2H37V47L20,39.5Z" fill="#000000" opacity=".14"/><rect x="3" y="2" width="34" height="3" fill="#000000" opacity=".2"/>
+        <circle cx="20" cy="20.5" r="15.4" fill="#fff6dc" stroke={GARIS} strokeWidth="1.3"/>
+        {tiang && <rect x="-2" y="-1.6" width="44" height="4.4" rx="2.2" fill="#e9b949" stroke={GARIS} strokeWidth="1.3"/>}
       </svg>
-      <Lambang kode={kode} size="74%" className="absolute left-[13%] top-[15%]"/>
+      <span style={{ position: 'absolute', left: '15%', top: '13.3%', width: '70%', aspectRatio: '1', borderRadius: '50%', overflow: 'hidden' }}>
+        <Lambang kode={kode} size="118%" style={{ margin: '-9%' }}/>
+      </span>
     </span>
   );
 };
@@ -74,7 +78,7 @@ export const Regu = ({ kode, besar }) => {
   const size = besar ? 72 : lebar ? 58 : 42;
   return (
     <span className="dauri-tokoh block" aria-hidden>
-      <Panji kode={kode} className={`mx-auto ${besar ? 'w-[116px]' : 'w-[62px] sm:w-[92px]'}`}/>
+      <Panji kode={kode} tiang className={`mx-auto ${besar ? 'w-[116px]' : 'w-[62px] sm:w-[92px]'}`}/>
       <span className="relative block" style={{ marginTop: -size * 0.42 }}><PasanganTim kode={kode} size={size}/></span>
     </span>
   );
@@ -107,10 +111,26 @@ export const PialaPixel = ({ size = 120 }) => (
   </svg>
 );
 
-/* Deretan panji 16 tim yang tergantung di tepi atas panggung: satu baris di laptop, dua baris di HP. */
-export const Umbul = () => (
-  <div aria-hidden data-dauri-umbul className="relative grid grid-cols-8 lg:grid-cols-[repeat(16,minmax(0,1fr))] gap-y-0.5 px-1 lg:px-6">
-    {KEKELUARGAAN.map(k => <span key={k.kode} className="block border-t-[3px] border-[#c9a86a]"><Panji kode={k.kode} className="mx-auto w-[30px] sm:w-[52px]"/></span>)}
+/* 16 bendera tim tergantung di dua tali emas yang melengkung: bersusun di HP, berdampingan di laptop. Letak dan miringnya
+   mengikuti lengkung tali. `lendut` = dalamnya lengkungan, dan --bendera = lebar bendera, keduanya persen dari lebar tali. */
+const Tali = ({ isi, lendut }) => (
+  <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-around', alignItems: 'flex-start' }}>
+    {isi.map((k, i) => {
+      const x = (i + 0.5) / isi.length;
+      return (
+        <span key={k.kode} style={{ display: 'block', width: 'var(--bendera, 10.6%)', marginTop: `${0.6 + 4 * lendut * x * (1 - x)}%`, rotate: `${(1 - 2 * x) * lendut * 1.4}deg`, transformOrigin: '50% 0' }}>
+          <Panji kode={k.kode} className="piala-ayun" style={{ animationDelay: `${-i * 0.45}s` }}/>
+        </span>
+      );
+    })}
+    <svg viewBox="0 0 100 2" style={{ position: 'absolute', left: 0, top: 0, width: '100%', overflow: 'visible' }}>
+      {[[GARIS, 1.5], ['#f0c55a', 0.75]].map(([warna, tebal]) => <path key={warna} d={`M-1,1Q50,${1 + 2 * lendut} 101,1`} fill="none" stroke={warna} strokeWidth={tebal}/>)}
+    </svg>
+  </div>
+);
+export const Umbul = ({ lendut = 4 }) => (
+  <div aria-hidden data-dauri-umbul className="piala-umbul">
+    <Tali isi={KEKELUARGAAN.slice(0, 8)} lendut={lendut}/><Tali isi={KEKELUARGAAN.slice(8)} lendut={lendut}/>
   </div>
 );
 
