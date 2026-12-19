@@ -28,24 +28,41 @@ const splitTime = (ms) => {
   return [Math.floor(t / 86400), Math.floor((t % 86400) / 3600), Math.floor((t % 3600) / 60), t % 60];
 };
 
-const Countdown = () => {
+/* Papan jadwal: hitung mundur di atas garis waktu lomba (22 Desember sampai 10 Januari). Garisnya terisi selama lomba berjalan. */
+const Jadwal = () => {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
   const { phase, target } = phaseAt(now);
-  if (phase === 'done') {
-    return <p className="text-xl font-bold text-ink" data-kompetisi-countdown="done">Arena sudah ditutup. Pemenang diumumkan {KOMPETISI.resultLabel}.</p>;
-  }
   const parts = splitTime(target - now);
+  const mulai = Date.parse(KOMPETISI.startsAt), jalan = Math.min(1, Math.max(0, (now - mulai) / (Date.parse(KOMPETISI.endsAt) - mulai))) * 100;
   return (
-    <div data-kompetisi-countdown={phase}>
-      <p className="font-semibold text-ink">{phase === 'soon' ? 'Arena dibuka dalam' : 'Sisa waktu'}</p>
-      <div className="mt-2 flex gap-5 sm:gap-7">
-        {['hari', 'jam', 'menit', 'detik'].map((label, i) => (
-          <div key={label}>
-            <div className="font-display text-4xl sm:text-5xl font-extrabold text-ink tabular-nums leading-none min-w-[1.25em]">{String(parts[i]).padStart(2, '0')}</div>
-            <div className="text-sm text-ink-muted mt-1">{label}</div>
-          </div>
-        ))}
+    <div className="relative overflow-hidden rounded-2xl px-4 py-5 sm:p-7 text-[#ffffff]" data-kompetisi-countdown={phase}>
+      <Langit gelap/>
+      <div className="relative">
+        {phase === 'done'
+          ? <p className="text-xl font-bold text-center text-balance">Arena sudah ditutup. Pemenang diumumkan {KOMPETISI.resultLabel}.</p>
+          : <>
+            <p className="text-center text-lg sm:text-xl font-bold">{phase === 'soon' ? 'Arena dibuka dalam' : 'Arena ditutup dalam'}</p>
+            <div className="mt-3.5 grid grid-cols-4 gap-2 sm:gap-3">
+              {['hari', 'jam', 'menit', 'detik'].map((label, i) => (
+                <div key={label} className="rounded-xl bg-[#f8efda] pt-3 pb-2.5 text-center text-[#0a2419]" style={{ boxShadow: '0 4px 0 #b98a3a' }}>
+                  <div className="font-display text-[40px] sm:text-[52px] font-extrabold tabular-nums tracking-tight leading-none">{String(parts[i]).padStart(2, '0')}</div>
+                  <div className="mt-1 text-sm font-semibold text-[#085c3d]">{label}</div>
+                </div>
+              ))}
+            </div>
+          </>}
+        <div className="mt-6 flex items-end justify-between gap-3">
+          {[['Mulai', KOMPETISI.startLabel], ['Selesai', KOMPETISI.endLabel]].map(([ket, tgl], i) => (
+            <p key={ket} className={i ? 'text-right' : ''}><span className="block text-sm text-[#d5e0d8]">{ket}</span><b className="block text-lg sm:text-xl font-extrabold leading-tight text-[#fbd56f]">{tgl}</b></p>
+          ))}
+        </div>
+        <div aria-hidden className="relative mt-3 h-3">
+          <span className="absolute inset-x-0 top-1 h-1 bg-[#ffffff]/25"/>
+          <span className="absolute left-0 top-1 h-1 bg-[#fbd56f]" style={{ width: `${jalan}%` }}/>
+          <span className="absolute left-0 top-0 h-3 w-3 bg-[#fbd56f]"/>
+          <span className={`absolute right-0 top-0 h-3 w-3 ${phase === 'done' ? 'bg-[#fbd56f]' : 'bg-[#9db8aa]'}`}/>
+        </div>
       </div>
     </div>
   );
@@ -397,13 +414,13 @@ const KartuPoin = ({ judul, hadiah, ket, isi, kaki, ...rest }) => (
 );
 
 // Lembar kalender seperti di poster. label = "22 Desember".
-const Kalender = ({ label, ket }) => {
+const Kalender = ({ label }) => {
   const [tgl, bulan] = label.split(' ');
   return (
     <div className="w-[104px] sm:w-[124px] shrink-0 overflow-hidden rounded-xl bg-[#f8efda] text-center" style={{ boxShadow: '0 5px 0 #b98a3a' }}>
       <div className="bg-[#0c2a1f] py-1.5 text-sm sm:text-lg font-bold leading-tight text-[#e9c46a]">{bulan}</div>
       <div className="pt-1 font-display text-5xl sm:text-6xl font-extrabold tracking-tight leading-none text-ink">{tgl}</div>
-      {ket ? <div className="pb-2.5 pt-1 text-sm sm:text-lg font-semibold leading-tight text-emerald-400">{ket}</div> : <div className="pb-3"/>}
+      <div className="pb-3"/>
     </div>
   );
 };
@@ -458,19 +475,18 @@ const KompetisiPage = () => {
       <section className="relative -mt-px overflow-hidden bg-[#e9c46a]" data-kompetisi-inti>
         <span aria-hidden className="piala-cap inset-y-0 right-0 w-[70%] sm:w-[46%]"/>
         <div className="container-x relative pt-6 sm:pt-5">
-          <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
-            <div>
+          <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:items-center gap-x-10 gap-y-9">
+            <div className="min-w-0">
               <p className="text-lg sm:text-2xl font-semibold text-ink">Total hadiah</p>
-              <p className="font-display text-[clamp(40px,14.2vw,84px)] lg:text-[112px] font-extrabold leading-none tracking-[-.045em] text-ink whitespace-nowrap">{rp(ev.totalPrize)}</p>
-              <p className="mt-2 text-base sm:text-lg text-ink">Plus {hadiahToken} untuk semua peserta yang {token.teman} temannya nyobain</p>
+              <p className="font-display text-[clamp(40px,14.2vw,84px)] lg:text-[clamp(72px,7.6vw,104px)] font-extrabold leading-none tracking-[-.045em] text-ink whitespace-nowrap">{rp(ev.totalPrize)}</p>
+              <p className="mt-2 text-base sm:text-lg leading-relaxed text-ink text-balance">Plus {hadiahToken} untuk semua peserta yang {token.teman} temannya nyobain</p>
+              <div className="mt-6 flex flex-col sm:flex-row sm:items-center gap-x-7 gap-y-2">
+                <button onClick={goDaftar} className="btn btn-primary !px-10 !py-5 !text-lg !font-bold" data-kompetisi-cta>{board?.me ? 'Buka linkmu' : 'Ikut lomba'}</button>
+                <button onClick={() => scrollTo('klasemen')} className="min-h-[48px] self-center px-2 text-base font-bold text-ink underline decoration-2 underline-offset-[6px] decoration-[#0a2419]/35 hover:decoration-[#0a2419]">Lihat papan skor</button>
+              </div>
             </div>
-            <div className="order-last sm:order-none flex gap-3 pb-1.5"><Kalender label={ev.startLabel} ket="Mulai"/><Kalender label={ev.endLabel} ket="Selesai"/></div>
-            <div className="w-full flex flex-col sm:flex-row gap-3">
-              <button onClick={goDaftar} className="btn btn-primary !px-8 !py-5 !text-lg !font-bold" data-kompetisi-cta>{board?.me ? 'Buka linkmu' : 'Ikut lomba'}</button>
-              <button onClick={() => scrollTo('klasemen')} className="btn btn-ghost !px-7 !py-4 !text-base">Lihat papan skor</button>
-            </div>
+            <Jadwal/>
           </div>
-          <div className="mt-8"><Countdown/></div>
         </div>
       </section>
 
