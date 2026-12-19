@@ -79,7 +79,7 @@ export const Regu = ({ kode, besar }) => {
   const size = besar ? 72 : lebar ? 58 : 42;
   return (
     <span className="dauri-tokoh block" aria-hidden>
-      <Panji kode={kode} tiang className={`mx-auto ${besar ? 'w-[116px]' : 'w-[62px] sm:w-[92px]'}`}/>
+      <Panji kode={kode} tiang className={`mx-auto ${besar ? 'w-[116px]' : 'w-[50px] sm:w-[92px]'}`}/>
       <span className="relative block" style={{ marginTop: -size * 0.42 }}><PasanganTim kode={kode} size={size}/></span>
     </span>
   );

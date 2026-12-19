@@ -76,23 +76,28 @@ const teamShare = Math.floor(KOMPETISI.teamPrize / teamWinners / 1000) * 1000;
 const hadiahToken = `${token.jumlah.toLocaleString('id-ID')} token`;
 const slotBabak = Math.floor(bonus.slots / bonus.babak.length);
 
+// Kotak angka di HP: poin, jumlah teman, dan nomor langkah.
+const KEPING = 'h-[54px] w-[54px] shrink-0 flex-col items-center justify-center rounded-xl bg-[#0c2a1f] font-extrabold leading-none text-[#fbd56f]';
+
 // Target bertingkat: yang terdekat bisa dicapai semua orang.
 const TARGET = [
   [token.teman, hadiahToken, 'Untuk semua peserta, tanpa rebutan. Masuk otomatis ke akunmu.'],
   [bonus.target, rp(bonus.amount), `Untuk ${slotBabak} peserta tercepat. Dibuka ${bonus.babak.length} kali: ${bonus.babak.map(b => b.label).join(' dan ')}.`],
   [minAgentTried, `Sampai ${rp(KOMPETISI.agentPrizes[0])}`, 'Mulai boleh bersaing jadi tiga peserta terbaik.'],
 ];
-const TargetTeman = () => (
-  <ol className="grid md:grid-cols-3 gap-2 md:gap-4" data-kompetisi-target>
+const TargetTeman = () => (<>
+  <p className="md:hidden rounded-t-2xl bg-[#f8efda] px-4 pt-4 text-[17px] font-extrabold leading-snug text-ink">Kalau temanmu nyobain, kamu dapat</p>
+  <ol className="grid md:grid-cols-3 md:gap-4 max-md:rounded-b-2xl max-md:bg-[#f8efda] max-md:px-4 max-md:pb-1.5 max-md:divide-y max-md:divide-[#0a2419]/10" data-kompetisi-target>
     {TARGET.map(([n, hadiah, d]) => (
-      <li key={n} className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-xl md:block md:rounded-2xl bg-[#f8efda] px-4 py-3 md:p-6">
-        <p className="font-bold text-ink">{n} teman nyobain</p>
-        <p className="md:mt-0.5 font-display text-lg md:text-[28px] font-extrabold leading-tight tracking-tight text-emerald-400">{hadiah}</p>
-        <p className="w-full mt-0.5 md:mt-1.5 text-sm md:text-base text-ink-muted leading-snug md:leading-relaxed">{d}</p>
+      <li key={n} className="relative max-md:min-h-[78px] max-md:py-3 max-md:pl-[66px] md:rounded-2xl md:bg-[#f8efda] md:p-6">
+        <span aria-hidden className={`${KEPING} absolute left-0 top-3 flex md:hidden`}><span className="text-xl">{n}</span><span className="mt-0.5 text-xs font-semibold">teman</span></span>
+        <p className="font-bold text-ink max-md:sr-only">{n} teman nyobain</p>
+        <p className="md:mt-0.5 font-display text-[21px] md:text-[28px] font-extrabold leading-tight tracking-tight text-emerald-400">{hadiah}</p>
+        <p className="mt-0.5 md:mt-1.5 text-sm md:text-base text-ink-muted leading-snug md:leading-relaxed">{d}</p>
       </li>
     ))}
   </ol>
-);
+</>);
 // Kemajuan peserta sendiri ke tiap target.
 const TargetKu = ({ me, sisa }) => {
   const b = babakAt(Date.now()), diBabak = me.bonusTeman?.[b] ?? me.nyobain;
@@ -199,8 +204,8 @@ const PapanAturan = ({ judul, isi, jenis }) => {
 };
 // Baris yang bisa dibuka, dipakai rincian aturan dan tanya jawab.
 const Lipat = ({ judul, children }) => (
-  <details className="group rounded-lg bg-[#f8efda]">
-    <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-3 rounded-lg px-4 py-3 sm:px-5 sm:py-4 text-[15px] sm:text-base leading-snug text-ink font-semibold">
+  <details className="group rounded-lg bg-[#f8efda] max-md:rounded-none max-md:border-b max-md:border-[#0a2419]/10 max-md:first:rounded-t-2xl max-md:last:rounded-b-2xl max-md:last:border-b-0">
+    <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-3 rounded-lg px-4 py-3.5 sm:px-5 sm:py-4 text-[15px] sm:text-base leading-snug text-ink font-semibold">
       {judul}<span aria-hidden className="text-2xl leading-none text-emerald-400 transition-transform group-open:rotate-45">+</span>
     </summary>
     <div className="px-4 pb-3.5 sm:px-5 sm:pb-4 text-[15px] sm:text-base text-ink-muted leading-relaxed">{children}</div>
@@ -278,10 +283,10 @@ const AgentPanel = ({ me, misiSiap, bonusLeft, onChanged, pilihan, onPilih }) =>
   if (!signedIn) return (
     <div className={`${box} flex flex-col sm:flex-row gap-4 sm:gap-6`}>
       {team && <KartuKu kode={team.kode}/>}
-      <div className="self-center">
+      <div className="self-center max-sm:w-full">
         <p className="text-xl font-bold text-ink">{team ? `Kamu mewakili ${team.nama}` : 'Masuk dulu pakai Google'}</p>
         <p className="text-ink-muted mt-1 mb-4 leading-relaxed">{team ? 'Masuk pakai Google, lalu lengkapi formulirnya.' : 'Setelah itu pilih kekeluargaanmu dan isi formulir singkat.'} Linkmu langsung jadi setelah daftar.</p>
-        <button onClick={login} className="btn btn-primary !px-6 !py-3.5 !text-base" data-kompetisi-login>Masuk dengan Google</button>
+        <button onClick={login} className="btn btn-primary max-sm:w-full !px-6 !py-4 sm:!py-3.5 !text-base" data-kompetisi-login>Masuk dengan Google</button>
       </div>
     </div>
   );
@@ -356,7 +361,7 @@ const AgentPanel = ({ me, misiSiap, bonusLeft, onChanged, pilihan, onPilih }) =>
       </label>
       {team && <p className="text-sm text-ink-muted leading-relaxed" data-kompetisi-nomor>{team.nama} itu {team.lengkap}, untuk warga asal {team.daerah}. Linkmu langsung jadi setelah daftar, dan poinmu masuk ke {team.nama}. Kekeluargaan tidak bisa diganti lagi.</p>}
       {err && <p className="text-sm text-rose-300" role="alert">{err}</p>}
-      <button disabled={busy} className="btn btn-primary !px-6 !py-3.5 !text-base disabled:opacity-60" data-kompetisi-submit>{busy ? 'Mendaftar…' : 'Ikut lomba'}</button>
+      <button disabled={busy} className="btn btn-primary max-sm:w-full !px-6 !py-4 sm:!py-3.5 !text-base disabled:opacity-60" data-kompetisi-submit>{busy ? 'Mendaftar…' : 'Ikut lomba'}</button>
       </div>
     </form>
   );
@@ -404,20 +409,21 @@ const CSS = `
 /* Kartu poin seperti di poster: siapa yang menang dan hadiahnya, lalu cara dapat poinnya. */
 const KartuPoin = ({ judul, hadiah, ket, isi, kaki, ...rest }) => (
   <section className="rounded-2xl bg-[#f8efda] p-4 sm:p-7" {...rest}>
-    <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-      <h3 className="text-lg sm:text-xl font-extrabold text-ink">{judul}</h3>
-      <p className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-emerald-400">{hadiah}</p>
+    <div className="relative flex flex-wrap items-baseline justify-between gap-x-4 max-sm:-mx-4 max-sm:-mt-4 max-sm:overflow-hidden max-sm:rounded-t-2xl max-sm:px-4 max-sm:py-4">
+      <span className="absolute inset-0 sm:hidden"><Langit gelap/></span>
+      <h3 className="relative text-lg sm:text-xl font-extrabold text-ink max-sm:text-[#ffffff]">{judul}</h3>
+      <p className="relative font-display text-[28px] sm:text-4xl font-extrabold tracking-tight leading-tight text-emerald-400 max-sm:!text-[#fbd56f]">{hadiah}</p>
     </div>
-    <p className="mt-0.5 sm:mt-1 text-sm sm:text-base text-ink-muted leading-snug sm:leading-relaxed">{ket}</p>
-    <ul className="mt-3 space-y-2.5 sm:mt-5 sm:space-y-4">
+    <p className="mt-3 sm:mt-1 text-sm sm:text-base text-ink-muted leading-snug sm:leading-relaxed">{ket}</p>
+    <ul className="mt-1 sm:mt-5 sm:space-y-4 max-sm:divide-y max-sm:divide-[#0a2419]/10">
       {isi.map(([n, title, d]) => (
-        <li key={title} className="flex gap-2 sm:gap-4">
-          <b className={`w-[62px] sm:w-[76px] shrink-0 text-base sm:text-lg font-extrabold ${n === '0' ? 'text-ink-muted' : 'text-emerald-400'}`}>{n} poin</b>
-          <span className="leading-snug sm:leading-relaxed"><b className="block text-ink">{title}</b><span className="text-sm sm:text-base text-ink-muted">{d}</span></span>
+        <li key={title} className="flex gap-3 sm:gap-4 max-sm:items-center max-sm:py-3">
+          <b className={`sm:w-[76px] shrink-0 sm:text-lg font-extrabold max-sm:flex max-sm:h-[54px] max-sm:w-[54px] max-sm:flex-col max-sm:items-center max-sm:justify-center max-sm:rounded-xl max-sm:leading-none ${n === '0' ? 'text-ink-muted max-sm:bg-[#0c2a1f]/10' : 'text-emerald-400 max-sm:bg-[#0c2a1f] max-sm:!text-[#fbd56f]'}`}><span className="max-sm:text-xl">{n}</span> <span className="max-sm:mt-0.5 max-sm:text-xs max-sm:font-semibold">poin</span></b>
+          <span className="min-w-0 leading-snug sm:leading-relaxed"><b className="block text-ink">{title}</b><span className="text-sm sm:text-base text-ink-muted">{d}</span></span>
         </li>
       ))}
     </ul>
-    {kaki && <p className="mt-3 sm:mt-5 text-sm sm:text-base text-ink leading-snug sm:leading-relaxed">{kaki}</p>}
+    {kaki && <p className="mt-1 sm:mt-5 max-sm:rounded-xl max-sm:bg-[#0c7a50]/10 max-sm:px-3.5 max-sm:py-3 text-sm sm:text-base text-ink leading-snug sm:leading-relaxed">{kaki}</p>}
   </section>
 );
 
@@ -429,6 +435,24 @@ const Kalender = ({ label }) => {
       <div className="bg-[#0c2a1f] py-0.5 sm:py-1.5 text-xs sm:text-lg font-bold leading-tight text-[#e9c46a]">{bulan}</div>
       <div className="pt-1 font-display text-[34px] sm:text-6xl font-extrabold tracking-tight leading-none text-ink">{tgl}</div>
       <div className="pb-1.5 sm:pb-3"/>
+    </div>
+  );
+};
+
+/* Bilah bawah di HP: muncul saat tombol "Ikut lomba" lain tidak terlihat. Hanya untuk yang belum masuk, karena yang sudah
+   masuk punya menu bawah aplikasi di tempat yang sama. */
+const BilahIkut = ({ onIkut }) => {
+  const [tampil, setTampil] = useState(false);
+  useEffect(() => {
+    const terlihat = new Set();
+    const io = new IntersectionObserver((es) => { es.forEach(e => (e.isIntersecting ? terlihat.add(e.target) : terlihat.delete(e.target))); setTampil(!terlihat.size); });
+    document.querySelectorAll('[data-tanpa-bilah], footer').forEach(el => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div data-kompetisi-bilah={tampil ? 'tampil' : 'sembunyi'} className={`piala-gelap sm:hidden fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 bg-[#0c2a1f] px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] transition-[transform,visibility] duration-200 motion-reduce:transition-none ${tampil ? '' : 'invisible translate-y-full'}`}>
+      <p className="min-w-0 leading-tight"><span className="block text-[13px] text-[#d5e0d8]">Total hadiah</span><b className="block text-lg font-extrabold text-[#fbd56f]">{rp(KOMPETISI.totalPrize)}</b></p>
+      <button type="button" onClick={onIkut} className="btn btn-primary shrink-0 !px-7 !py-3.5 !text-base !font-bold">Ikut lomba</button>
     </div>
   );
 };
@@ -495,7 +519,7 @@ const KompetisiPage = () => {
               <p className="font-display text-[clamp(40px,14.2vw,84px)] lg:text-[clamp(72px,7.6vw,104px)] font-extrabold leading-none tracking-[-.045em] text-ink whitespace-nowrap">{rp(ev.totalPrize)}</p>
               <p className="mt-2 text-base sm:text-lg leading-relaxed text-ink text-balance">Plus {hadiahToken} untuk semua peserta yang {token.teman} temannya nyobain</p>
               <div className="mt-6 flex flex-col sm:flex-row sm:items-center gap-x-7 gap-y-2">
-                <button onClick={goDaftar} className="btn btn-primary !px-10 !py-5 !text-lg !font-bold" data-kompetisi-cta>{board?.me ? 'Buka linkmu' : 'Ikut lomba'}</button>
+                <button onClick={goDaftar} className="btn btn-primary !px-10 !py-5 !text-lg !font-bold" data-kompetisi-cta data-tanpa-bilah>{board?.me ? 'Buka linkmu' : 'Ikut lomba'}</button>
                 <button onClick={() => scrollTo('klasemen')} className="min-h-[48px] self-center px-2 text-base font-bold text-ink underline decoration-2 underline-offset-[6px] decoration-[#0a2419]/35 hover:decoration-[#0a2419]">Lihat papan skor</button>
               </div>
             </div>
@@ -516,15 +540,17 @@ const KompetisiPage = () => {
 
         <section className="pt-11 sm:pt-20" data-kompetisi-peserta>
           <H2 note="Semua boleh ikut, dan poin satu kekeluargaan dijumlahkan. Cari daerah asalmu, lalu ketuk timmu untuk mendaftar.">Siapa yang kamu wakili?</H2>
-          <div className="relative rounded-2xl overflow-hidden px-2 py-3.5 sm:px-5 sm:py-7 grid items-start grid-cols-4 lg:grid-cols-8 gap-x-1 gap-y-2.5 sm:gap-y-7">
+          <div className="relative rounded-2xl overflow-hidden px-2 py-3.5 sm:px-5 sm:py-7 grid sm:items-start grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-x-1 gap-y-1 sm:gap-y-7">
             <Langit gelap/>
             {KEKELUARGAAN.map((k, i) => (
               <button key={k.kode} type="button" title={k.lengkap} onClick={() => { pilih(k.kode); goDaftar(); }}
-                aria-pressed={timku === k.kode} data-dauri-tim={k.kode} style={{ '--i': i * 0.6 }} className="dauri-naik relative rounded-xl py-1 text-center">
-                <Regu kode={k.kode}/>
-                <span className={`inline-block mt-1 sm:mt-2 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md text-[13px] sm:text-[15px] leading-tight font-bold ${timku === k.kode ? 'bg-[#fbd56f] text-[#0a2419]' : 'text-[#ffffff]'}`}>{k.nama}</span>
-                <span className="block sm:mt-0.5 px-0.5 text-xs sm:text-sm leading-tight text-[#d5e0d8] text-balance" data-dauri-daerah>{k.daerah}</span>
+                aria-pressed={timku === k.kode} data-dauri-tim={k.kode} style={{ '--i': i * 0.6 }} className={`dauri-naik relative rounded-xl sm:py-1 sm:text-center max-sm:flex max-sm:items-center max-sm:gap-2.5 max-sm:p-2 max-sm:text-left max-sm:active:bg-[#ffffff]/10 ${timku === k.kode ? 'max-sm:bg-[#ffffff]/10' : ''}`}>
+                <span className="block shrink-0"><Regu kode={k.kode}/></span>
+                <span className="block min-w-0">
+                <span className={`inline-block sm:mt-2 max-sm:-ml-1.5 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md text-[15px] leading-tight font-bold ${timku === k.kode ? 'bg-[#fbd56f] text-[#0a2419]' : 'text-[#ffffff]'}`}>{k.nama}</span>
+                <span className="block sm:mt-0.5 sm:px-0.5 text-[13px] sm:text-sm leading-tight text-[#d5e0d8] sm:text-balance" data-dauri-daerah>{k.daerah}</span>
                 {jumlahPeserta(k.kode) > 0 && <span className="block mt-0.5 sm:mt-1 text-xs sm:text-sm font-semibold text-[#fbd56f]" data-dauri-peserta={jumlahPeserta(k.kode)}>{jumlahPeserta(k.kode)} peserta</span>}
+                </span>
               </button>
             ))}
           </div>
@@ -532,7 +558,7 @@ const KompetisiPage = () => {
 
         <p className="mt-3 text-sm text-ink-muted">Logo milik kekeluargaan masing-masing.</p>
 
-        <section id="daftar" className="pt-10 sm:pt-16 scroll-mt-16">
+        <section id="daftar" data-tanpa-bilah className="pt-10 sm:pt-16 scroll-mt-16">
           <H2>{board?.me ? 'Markasmu' : 'Ikut lomba'}</H2>
           <AgentPanel me={board?.me} misiSiap={!!board?.misiSiap} bonusLeft={board?.bonusLeft} onChanged={loadBoard} pilihan={pilihan} onPilih={pilih}/>
         </section>
@@ -550,8 +576,8 @@ const KompetisiPage = () => {
 
         <section className="pt-11 sm:pt-20" data-kompetisi-cara>
           <H2>Cara ikut</H2>
-          <ol className="grid md:grid-cols-2 lg:grid-cols-4 gap-x-10 gap-y-3.5 sm:gap-y-7">
-            {STEPS.map(([title, d]) => <li key={title}><h3 className="text-[17px] sm:text-xl font-extrabold leading-snug text-ink">{title}</h3><p className="text-ink-muted mt-0.5 sm:mt-1.5 text-[15px] sm:text-base leading-snug sm:leading-relaxed">{d}</p></li>)}
+          <ol className="grid md:grid-cols-2 lg:grid-cols-4 gap-x-10 md:gap-y-7">
+            {STEPS.map(([title, d], i) => <li key={title} className="relative max-md:min-h-[54px] max-md:pb-5 max-md:pl-[68px] max-md:last:pb-0">{i < STEPS.length - 1 && <span aria-hidden className="absolute bottom-0 left-[25px] top-[54px] w-1 bg-[#0c2a1f] md:hidden"/>}<span aria-hidden className={`${KEPING} absolute left-0 top-0 flex text-2xl md:hidden`}>{i + 1}</span><h3 className="text-[17px] sm:text-xl font-extrabold leading-snug text-ink">{title}</h3><p className="text-ink-muted mt-0.5 sm:mt-1.5 text-[15px] sm:text-base leading-snug sm:leading-relaxed">{d}</p></li>)}
           </ol>
         </section>
 
@@ -593,19 +619,20 @@ const KompetisiPage = () => {
             <PapanAturan judul="Dicoret" isi={DICORET} jenis="tidak"/>
           </div>
           <h3 className="mt-6 sm:mt-9 mb-2.5 sm:mb-3 text-lg sm:text-xl font-extrabold text-ink">Rincian lengkap</h3>
-          <div className="grid md:grid-cols-2 gap-x-5 gap-y-1.5 items-start">
+          <div className="grid md:grid-cols-2 gap-x-5 md:gap-y-1.5 items-start">
             {ATURAN_DETAIL.map(([t, isi]) => <Lipat key={t} judul={t}><ul className="space-y-1.5 list-disc pl-5 marker:text-emerald-400">{isi.map(d => <li key={d}>{d}</li>)}</ul></Lipat>)}
           </div>
         </section>
 
         <section id="tanya" className="pt-11 sm:pt-20 scroll-mt-12">
           <H2>Tanya jawab</H2>
-          <div className="grid md:grid-cols-2 gap-x-5 gap-y-1.5 items-start">
+          <div className="grid md:grid-cols-2 gap-x-5 md:gap-y-1.5 items-start">
             {FAQ.map(([q, a]) => <Lipat key={q} judul={q}><p>{a}</p></Lipat>)}
           </div>
-          <button onClick={goDaftar} className="btn btn-primary w-full sm:w-auto !px-10 !py-5 !text-lg !font-bold mt-9">{board?.me ? 'Buka linkmu' : 'Ikut lomba'}</button>
+          <button onClick={goDaftar} data-tanpa-bilah className="btn btn-primary w-full sm:w-auto !px-10 !py-5 !text-lg !font-bold mt-9">{board?.me ? 'Buka linkmu' : 'Ikut lomba'}</button>
         </section>
       </div>
+      {!signedIn && <BilahIkut onIkut={goDaftar}/>}
     </div>
   );
 };

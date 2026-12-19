@@ -84,8 +84,8 @@ export const ShareKlasemen = ({ board, signedIn, api }) => {
   const share = async () => { try { await navigator.share({ files: [hasil.file], text: hasil.teks }); } catch {} };
   const salin = async () => { try { await navigator.clipboard.writeText(hasil.teks); setTersalin(true); setTimeout(() => setTersalin(false), 1500); } catch {} };
   return (
-    <div className="mt-8">
-      <button type="button" onClick={buat} disabled={busy} className="btn btn-primary !px-6 !py-3.5 !text-base disabled:opacity-60" data-klasemen-share>{busy ? 'Menyiapkan gambar…' : 'Share klasemen'}</button>
+    <div className="mt-4 sm:mt-8">
+      <button type="button" onClick={buat} disabled={busy} className="btn btn-primary max-sm:w-full !px-6 !py-4 sm:!py-3.5 !text-base disabled:opacity-60" data-klasemen-share>{busy ? 'Menyiapkan gambar…' : 'Share klasemen'}</button>
       {err && <p className="mt-2 text-sm text-rose-300" role="alert">{err}</p>}
       {hasil && (
         <dialog ref={dialog} onClose={() => setHasil(null)} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }} aria-label="Gambar klasemen"
