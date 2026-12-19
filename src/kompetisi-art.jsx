@@ -143,7 +143,7 @@ export const Kayu = ({ tinggi, children, className = '' }) => (
   </div>
 );
 
-const useLebar = () => {
+export const useLebar = () => {
   const [lebar, setLebar] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 640);
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 640px)'), on = () => setLebar(mq.matches);

@@ -113,15 +113,15 @@ export const MisiPeserta = ({ slug, tim, me, siap, api }) => {
   const ajakan = `Ayo ikut ${KOMPETISI.name} dan bela ${tim}! Lomba belajar antar kekeluargaan Masisir, total hadiah Rp${KOMPETISI.totalPrize.toLocaleString('id-ID')}. Semua boleh ikut, dan poin kita dijumlahkan. Daftar di sini: ${tautan}`;
   const salin = async () => { try { await navigator.clipboard.writeText(tautan); setTersalin(true); setTimeout(() => setTersalin(false), 1500); } catch {} };
   return (
-    <div className="mt-4 rounded-2xl bg-[#f8efda] p-5 sm:p-6" data-misi>
+    <div className="mt-3 sm:mt-4 rounded-2xl bg-[#f8efda] p-4 sm:p-6" data-misi>
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
         <h3 className="text-xl font-bold text-ink">Misimu</h3>
         {me && <p className="text-sm text-ink-muted"><b className="text-ink">{me.poin}</b> poin peserta</p>}
       </div>
-      <section className="mt-5" data-misi-share={h?.status || phase}>
+      <section className="mt-3 sm:mt-5" data-misi-share={h?.status || phase}>
         <div className="flex items-start justify-between gap-4">
           <div><h4 className="font-bold text-ink">Share linkmu ke {misi.tempat} tempat</h4>
-            <p className="mt-0.5 text-ink-muted leading-relaxed">Sekali sehari. Boleh grup, status, story, atau chat pribadi. Grup yang sama maksimal sekali dalam {misi.jedaHari} hari.</p></div>
+            <p className="mt-0.5 text-sm sm:text-base text-ink-muted leading-snug sm:leading-relaxed">Sekali sehari. Boleh grup, status, story, atau chat pribadi. Grup yang sama maksimal sekali dalam {misi.jedaHari} hari.</p></div>
           <Poin n={misi.share}/>
         </div>
         {phase === 'soon' ? <p className="mt-3 text-ink">Misi pertama dibuka {KOMPETISI.startLabel}.</p>
@@ -133,10 +133,10 @@ export const MisiPeserta = ({ slug, tim, me, siap, api }) => {
             <FormShare api={api} onDone={terkirim}/></>}
         {data?.ok && data.disetujui > 0 && <p className="mt-3 text-sm text-ink-muted">{data.disetujui} hari selesai, {data.disetujui * misi.share} poin. Papan skor diperbarui tiap 5 menit.</p>}
       </section>
-      {phase !== 'done' && <section className="mt-6" data-misi-ajak>
+      {phase !== 'done' && <section className="mt-4 sm:mt-6" data-misi-ajak>
         <div className="flex items-start justify-between gap-4">
           <div><h4 className="font-bold text-ink">Ajak teman gabung ke {tim}</h4>
-            <p className="mt-0.5 text-ink-muted leading-relaxed">Poin semua peserta {tim} dijumlahkan, jadi makin banyak yang ikut makin kuat. Kamu dapat poin setelah 1 temannya nyobain.{me?.ajak ? ` Sudah ${me.ajak} orang.` : ''}</p></div>
+            <p className="mt-0.5 text-sm sm:text-base text-ink-muted leading-snug sm:leading-relaxed">Poin semua peserta {tim} dijumlahkan, jadi makin banyak yang ikut makin kuat. Kamu dapat poin setelah 1 temannya nyobain.{me?.ajak ? ` Sudah ${me.ajak} orang.` : ''}</p></div>
           <Poin n={misi.ajak}/>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
