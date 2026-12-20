@@ -1,7 +1,7 @@
 /* Laporan biaya talkhis per judul (Admin → Pemakaian AI), dari ai_cost_log (kind 'talkhis').
    Dasar untuk menetapkan harga tetap per judul (fixed.talkhisTopic): berapa biaya AI sebenarnya, bukan perkiraan dari komentar kode.
    Satu baris log = satu panggilan AI. detail: 'map' (pemetaan), 'new' (tulis judul), 'complete' (lengkapi), 'continue' (lanjutan bila terpotong),
-   'check' (cek kelengkapan), 'exercise' / 'translate' (fitur tambahan, tidak termasuk harga per judul). Jumlah judul = jumlah 'new'
+   'check' (cek kelengkapan), 'exercise' / 'translate' / 'bagan' (fitur tambahan, tidak termasuk harga per judul). Jumlah judul = jumlah 'new'
    (menulis ulang sebuah judul dari awal ikut terhitung, jadi biaya per judul sedikit di bawah kenyataan bila ada yang ditulis ulang). */
 import { sbConfig, sbHeaders } from './member.js';
 import { fetchAnalyticsRows } from './analytics-rows.js';
@@ -33,7 +33,7 @@ export const summarizeTalkhisCost = (rows, { rate = 1, price = 0, minTopics = 3 
     const perTopicUsd = topics ? core / topics : 0;
     return {
       code: m.code, topics, calls: m.calls, estimated: m.estimated, completes: m.n.complete || 0, checks: m.n.check || 0,
-      mapUsd: m.usd.map || 0, coreUsd: core, extraUsd: (m.usd.exercise || 0) + (m.usd.translate || 0),
+      mapUsd: m.usd.map || 0, coreUsd: core, extraUsd: (m.usd.exercise || 0) + (m.usd.translate || 0) + (m.usd.bagan || 0),
       totalUsd: Object.values(m.usd).reduce((a, b) => a + b, 0), perTopicUsd, perTopicTokens: toTok(perTopicUsd),
     };
   }).filter(m => m.topics > 0).sort((a, b) => b.topics - a.topics);

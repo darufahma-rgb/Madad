@@ -4,6 +4,7 @@ import TeksTalkhis from '../components/TeksTalkhis.jsx';
 import { createPortal } from 'react-dom';
 import { updateStudyProgress } from '../study-progress.js';
 import { norm, esc, isTalkhisMd, talkhisHtml, talkhisDocHtml, plainText } from '../talkhis-doc.js';
+import { baganHtml, baganDocHtml } from '../bagan-doc.js';
 import { modelPengguna } from '../talkhis-cetak.js';
 import { t } from '../i18n.js';
 /* Talqeeh — AI Partner: Talkhis otomatis.
@@ -87,14 +88,29 @@ const answerMd = (x) => {
   return out.join('\n');
 };
 
+/* Versi bagan semua judul → satu dokumen: "# bab" lalu "## judul" (sintaks src/bagan-doc.js). */
+const baganMarkdown = (t) => groupByBab(t.topics.filter(x => !x.skip && x.text && baganFresh(x))).map(g =>
+  (g.bab ? `# ${g.bab}\n\n` : '') + g.items.map(({ x }) => `## ${x.title}\n\n${x.bagan.text}`).join('\n\n')).join('\n\n');
+const printBagan = (set, t, opts, w) => {
+  const md = baganMarkdown(t);
+  if (!md) { w.close(); return false; }
+  w.document.open();
+  w.document.write(baganDocHtml(set.title, '', md, modelPengguna(set.title, md, { asal: window.location.origin, bagan: true, warna: opts.color !== false })));
+  w.document.close();
+  return true;
+};
+
 const printTalkhis = (set, t, opts = {}, w = null) => {
   if (!t.topics.some(x => !x.skip && x.text)) { w?.close(); return false; }
   return printTalkhisDoc(set.title, allMarkdown(t, { exercises: !!opts.exercises }), opts, w);
 };
 
-/* Kotak pilihan sebelum unduh PDF (tab Talkhis & Kurasah). exercises: null = tanpa pilihan latihan. */
-const TalkhisPdfDialog = ({ onClose, onDownload, exercises = null, busy = '', layout = 'klasik' }) => {
-  const [p, setP] = useState(() => ({ layout, ...loadPdfPrefs() }));
+/* Kotak pilihan sebelum unduh PDF (tab Talkhis & Kurasah). exercises: null = tanpa pilihan latihan. bagan: null = tanpa versi bagan,
+   atau { ready, missing } = jumlah judul yang bagannya sudah / belum dibuat. */
+const TalkhisPdfDialog = ({ onClose, onDownload, exercises = null, bagan = null, busy = '', layout = 'klasik' }) => {
+  const [p, setP] = useState(() => ({ layout, ...loadPdfPrefs(), isi: 'full', baganAll: true }));
+  const bg = !!bagan && p.isi === 'bagan';
+  const bgEmpty = bg && !bagan.ready && !(bagan.missing && p.baganAll);
   const opt = (key, val, label) => (
     <button type="button" onClick={() => setP(x => ({ ...x, [key]: val }))}
       className={`text-xs px-3 py-2 rounded-lg border transition ${p[key] === val ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200' : 'border-white/10 text-ink-muted hover:text-ink'}`}>{label}</button>
@@ -108,13 +124,23 @@ const TalkhisPdfDialog = ({ onClose, onDownload, exercises = null, busy = '', la
           {!busy && <button onClick={onClose} className="w-8 h-8 rounded-lg hover:bg-white/6 flex items-center justify-center text-ink-muted"><Icon name="x" className="w-4 h-4"/></button>}
         </div>
         <div className="space-y-4">
-          <div data-pdf-layout><div className="text-[11px] text-ink-soft mb-1.5">{t('Tampilan')}</div><div className="flex gap-2 flex-wrap">{opt('layout', 'klasik', t('Klasik'))}{opt('layout', 'ringkas', t('Ringkas (gaya malzamah)'))}</div>
+          {bagan && <div data-pdf-isi><div className="text-[11px] text-ink-soft mb-1.5">{t('Isi')}</div><div className="flex gap-2 flex-wrap">{opt('isi', 'full', t('Talkhis lengkap'))}{opt('isi', 'bagan', t('Versi bagan'))}</div>
+            {bg && <p className="text-[11px] text-ink-soft mt-1.5">{t('Pohon pembagian, kotak, dan tabel. Jauh lebih tipis, enak buat muraja\'ah malam imtihan.')}</p>}</div>}
+          {bg && bagan.missing > 0 && (
+            <label className="flex items-start gap-2.5 text-sm text-ink cursor-pointer" data-pdf-bagan-missing>
+              <input type="checkbox" disabled={!!busy} checked={p.baganAll} onChange={e => setP(x => ({ ...x, baganAll: e.target.checked }))} className="accent-emerald-500 mt-1"/>
+              <span>{t('Buatkan dulu bagan {n} judul yang belum ada', { n: bagan.missing })}
+                <span className="block text-[11px] text-ink-soft">{t('Dibuat AI satu per satu, jadi perlu waktu. {k} judul sudah siap.', { k: bagan.ready })}</span>
+              </span>
+            </label>
+          )}
+          {!bg && <><div data-pdf-layout><div className="text-[11px] text-ink-soft mb-1.5">{t('Tampilan')}</div><div className="flex gap-2 flex-wrap">{opt('layout', 'klasik', t('Klasik'))}{opt('layout', 'ringkas', t('Ringkas (gaya malzamah)'))}</div>
             <p className="text-[11px] text-ink-soft mt-1.5">{p.layout === 'ringkas' ? t('Garis pemisah antarbagian dan tabel bergaris. Lebih hemat kertas.') : t('Nash dalam kotak dan tiap bagian punya warna sendiri.')}</p></div>
-          <div data-pdf-cover><div className="text-[11px] text-ink-soft mb-1.5">{t('Sampul')}</div><div className="flex gap-2 flex-wrap">{opt('cover', true, t('Sampul gaya kitab'))}{opt('cover', false, t('Tanpa sampul'))}</div></div>
+          <div data-pdf-cover><div className="text-[11px] text-ink-soft mb-1.5">{t('Sampul')}</div><div className="flex gap-2 flex-wrap">{opt('cover', true, t('Sampul gaya kitab'))}{opt('cover', false, t('Tanpa sampul'))}</div></div></>}
           <div><div className="text-[11px] text-ink-soft mb-1.5">{t('Warna')}</div><div className="flex gap-2 flex-wrap">{opt('color', true, t('Berwarna'))}{opt('color', false, t('Hitam-putih (fotokopi)'))}</div></div>
-          <div><div className="text-[11px] text-ink-soft mb-1.5">{t('Ukuran huruf')}</div><div className="flex gap-2 flex-wrap">{opt('size', 'normal', t('Normal'))}{opt('size', 'large', t('Besar'))}{opt('size', 'xlarge', t('Sangat besar'))}</div></div>
-          <div><div className="text-[11px] text-ink-soft mb-1.5">{t('Kertas')}</div><div className="flex gap-2 flex-wrap">{opt('paper', 'A4', 'A4')}{opt('paper', 'A5', t('A5 (buku saku)'))}</div></div>
-          {exercises && (
+          {!bg && <><div><div className="text-[11px] text-ink-soft mb-1.5">{t('Ukuran huruf')}</div><div className="flex gap-2 flex-wrap">{opt('size', 'normal', t('Normal'))}{opt('size', 'large', t('Besar'))}{opt('size', 'xlarge', t('Sangat besar'))}</div></div>
+          <div><div className="text-[11px] text-ink-soft mb-1.5">{t('Kertas')}</div><div className="flex gap-2 flex-wrap">{opt('paper', 'A4', 'A4')}{opt('paper', 'A5', t('A5 (buku saku)'))}</div></div></>}
+          {exercises && !bg && (
             <label className="flex items-start gap-2.5 text-sm text-ink cursor-pointer">
               <input type="checkbox" checked={!!p.exercises} onChange={e => setP(x => ({ ...x, exercises: e.target.checked }))} className="accent-emerald-500 mt-1"/>
               <span>{t('Sertakan latihan di akhir tiap judul')}
@@ -123,7 +149,7 @@ const TalkhisPdfDialog = ({ onClose, onDownload, exercises = null, busy = '', la
             </label>
           )}
         </div>
-        <button disabled={!!busy} onClick={() => { savePdfPrefs(p); onDownload(p); }} className="btn btn-primary w-full mt-5 py-3 text-sm disabled:opacity-60">
+        <button disabled={!!busy || bgEmpty} onClick={() => { const { isi, baganAll, ...keep } = p; savePdfPrefs(keep); onDownload({ ...p, isi: bg ? 'bagan' : 'full' }); }} className="btn btn-primary w-full mt-5 py-3 text-sm disabled:opacity-60">
           {busy ? <><span className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin"/> {busy}</> : <><Icon name="download" className="w-4 h-4"/> {t('Unduh PDF')}</>}
         </button>
         <p className="text-[11px] text-ink-soft mt-2 text-center">{t('Di jendela cetak, pilih "Simpan sebagai PDF". Aktifkan "Grafis latar" supaya warnanya ikut.')}</p>
@@ -312,6 +338,7 @@ const TalkhisBody = ({ md, sourceNorm }) => {
 const translationFresh = (x) => !!x.translation?.text && x.translation.key === `${x.writes || 0}.${x.continues || 0}.${String(x.text || '').length}`;
 /* Terjemah Indonesia dirender dengan AiRichText (kiri-ke-kanan, Arab di tengah kalimat terisolasi rapi), BUKAN dengan
    talkhisHtml yang khusus teks Arab: kotak nash-nya kanan-ke-kiri sehingga kalimat Indonesia terbalik tanda bacanya. */
+const baganFresh = (x) => !!x.bagan?.text && x.bagan.key === `${x.writes || 0}.${x.continues || 0}.${String(x.text || '').length}`;
 const TRANSLATE_FMT = 2;   // sama dengan TRANSLATE_FMT di api/_lib/ai-partner/talkhis.js
 const TranslationBox = ({ x, onRefresh, busy }) => {
   const toast = useToast();
@@ -334,6 +361,17 @@ const TranslationBox = ({ x, onRefresh, busy }) => {
       <AiRichText content={x.translation?.text || ''} size="md" className="tk-translation"/>
       {x.translation.partial && <p className="text-[11px] text-ink-soft mt-3">{t('Terjemahnya terpotong karena talkhis judul ini panjang.')}</p>}
       <p className="text-[11px] text-ink-soft mt-3">{t('Terjemah dibuat AI untuk membantu memahami. Untuk hafalan dan imtihan, tetap pegang teks Arabnya.')}</p>
+    </div>
+  );
+};
+
+const BaganBody = ({ x }) => {
+  const html = useMemo(() => baganHtml(x.bagan.text), [x.bagan.text]);
+  return (
+    <div data-topic-bagan>
+      <div dir="rtl" lang="ar" className="bg-body" dangerouslySetInnerHTML={{ __html: html }}/>
+      {x.bagan.partial && <p className="text-[11px] text-ink-soft mt-3">{t('Bagannya terpotong karena talkhis judul ini panjang.')}</p>}
+      <p className="text-[11px] text-ink-soft mt-3">{t('Bagan dibuat AI dari talkhis judul ini. Rinciannya tetap ada di talkhis lengkap.')}</p>
     </div>
   );
 };
@@ -440,6 +478,7 @@ const BUSY_LABEL = {
   write: ['AI mulai menulis talkhis judul ini…', 25],
   check: ['AI memeriksa kelengkapan talkhis ke teks muqarrar…', 20],
   exercise: ['AI menyusun latihan soal…', 25],
+  bagan: ['AI menyusun versi bagan…', 20],
 };
 
 const GuidedReading = ({ guide, source, askTutor, set, setSet, access }) => {
@@ -475,7 +514,7 @@ const GuidedReading = ({ guide, source, askTutor, set, setSet, access }) => {
   );
 };
 
-const TopicRow = ({ x, i, open, onToggle, live, busy, busyKind, running, canWrite, sourceNorm, onWrite, onCheck, onEdit, onCopy, onKurasah, onExercise, onTranslate, translating }) => {
+const TopicRow = ({ x, i, open, onToggle, live, busy, busyKind, running, canWrite, sourceNorm, onWrite, onCheck, onEdit, onCopy, onKurasah, onExercise, onTranslate, translating, onBagan }) => {
   const st = live ? 'writing' : stateOf(x);
   const meta = STATE_META[st] || { label: 'Sedang ditulis…', dot: 'bg-emerald-400 animate-pulse', text: 'text-emerald-300' };
   const [renaming, setRenaming] = useState(false);
@@ -486,6 +525,10 @@ const TopicRow = ({ x, i, open, onToggle, live, busy, busyKind, running, canWrit
     if (trFresh) { setShowTr(v => !v); return; }
     if (await onTranslate(x)) setShowTr(true);
   };
+  const [view, setView] = useState('full');   // 'full' | 'bagan'
+  const bgFresh = baganFresh(x);
+  const showBagan = view === 'bagan' && bgFresh && !live;
+  const makeBagan = async (refresh = false) => { if (await onBagan(x, refresh)) setView('bagan'); };
   const [title, setTitle] = useState(x.title);
   const writesLeft = MAX_WRITES - (x.writes || 0);
   const shown = live ? (x.partial && x.text ? `${x.text}\n${live}` : live) : x.text;
@@ -533,6 +576,8 @@ const TopicRow = ({ x, i, open, onToggle, live, busy, busyKind, running, canWrit
                 <Icon name="type" className="w-3.5 h-3.5"/> {translating ? t('Menerjemahkan…') : trFresh && showTr ? t('Tutup terjemah') : t('Terjemah')}
               </button>
             )}
+            {x.text && !live && !x.partial && !bgFresh && <button disabled={disabled} onClick={() => makeBagan()} className={btn} data-topic-bagan-make><Icon name="grid" className="w-3.5 h-3.5"/> {t('Buat bagan')}</button>}
+            {showBagan && (x.bagan_count || 0) < 3 && <button disabled={disabled} onClick={() => makeBagan(true)} className={btn}><Icon name="refresh" className="w-3.5 h-3.5"/> {t('Buat ulang bagan')}</button>}
             {x.text && !live && !x.partial && !x.exercises && <button disabled={disabled} onClick={() => onExercise(x)} className={btn}><Icon name="target" className="w-3.5 h-3.5"/> {t('Buat latihan')}</button>}
             <button disabled={disabled} onClick={() => setRenaming(r => !r)} className={btn}><Icon name="pen" className="w-3.5 h-3.5"/> {t('Ganti judul')}</button>
             {i > 0 && <button disabled={disabled} onClick={() => onEdit(x, 'merge-prev')} className={btn} title={t('Gabungkan judul ini ke judul di atasnya')}><Icon name="chevronUp" className="w-3.5 h-3.5"/> {t('Gabung ke atas')}</button>}
@@ -550,7 +595,15 @@ const TopicRow = ({ x, i, open, onToggle, live, busy, busyKind, running, canWrit
             <AiProgress compact kind="generic" label={t(BUSY_LABEL[busyKind][0])} eta={BUSY_LABEL[busyKind][1]} className="mb-3 max-w-md"/>
           )}
           {!live && translating && <AiProgress compact kind="terjemah" label={t('Menerjemahkan talkhis…')} className="mb-3 max-w-md"/>}
-          {shown
+          {bgFresh && !live && (
+            <div className="inline-flex rounded-xl border border-white/10 p-1 mb-3" data-topic-view>
+              {[['full', t('Talkhis lengkap')], ['bagan', t('Versi bagan')]].map(([k, l]) => (
+                <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)}
+                  className={`text-xs px-3 py-1.5 rounded-lg transition ${view === k ? 'bg-emerald-500/15 text-emerald-200' : 'text-ink-muted hover:text-ink'}`}>{l}</button>
+              ))}
+            </div>
+          )}
+          {showBagan ? <BaganBody x={x}/> : shown
             ? <TalkhisBody md={shown} sourceNorm={live ? null : sourceNorm}/>
             : !x.skip && <p className="text-xs text-ink-soft">{t('Belum ditulis. AI hanya memakai teks muqarrar bagian ini (± {n} halaman).', { n: pages(x) })}</p>}
           {!live && showTr && trFresh && <TranslationBox x={x} busy={translating} onRefresh={() => onTranslate(x, true)}/>}
@@ -955,6 +1008,22 @@ const TalkhisTab = ({ set, setSet, access, goTo, askTutor, reading = false }) =>
     return latest;
   };
 
+  /* Versi bagan per judul, berurutan (tiap langkah menyimpan seluruh talkhis, jadi tidak boleh bersamaan). Mengembalikan data terbaru. */
+  const makeBagans = async (list, { refresh = false, onStep } = {}) => {
+    let latest = null;
+    setBusy('bagan');
+    for (let k = 0; k < list.length; k++) {
+      onStep?.(k, list.length);
+      const d = await aiCall('talkhis', { op: 'bagan', set_id: set.id, topic_id: list[k].id, ...(refresh ? { refresh: true } : {}) });
+      if (!d.ok) { setBusy(''); fail(d); return latest; }
+      apply(d);
+      latest = d.talkhis;
+    }
+    setBusy('');
+    return latest;
+  };
+  const baganable = (tt) => (tt?.topics || []).filter(x => !x.skip && x.text && !x.partial);
+
   const missingExercises = (tt) => (tt?.topics || []).filter(x => !x.skip && x.text && !x.partial && !x.exercises);
   const download = async (prefs) => {
     // Jendela dibuka langsung saat diklik (kalau menunggu proses dulu, browser memblokirnya sebagai pop-up).
@@ -962,6 +1031,17 @@ const TalkhisTab = ({ set, setSet, access, goTo, askTutor, reading = false }) =>
     if (!w) { toast.push(t('Jendela unduhan diblokir browser. Izinkan pop-up untuk Talqeeh lalu coba lagi.')); return; }
     w.document.write(`<p style="font-family:system-ui;padding:24px;color:var(--t-4, #555)">${t('Menyiapkan PDF talkhisan…')}</p>`);
     let cur = tk;
+    if (prefs.isi === 'bagan') {
+      const list = prefs.baganAll ? baganable(tk).filter(x => !baganFresh(x)) : [];
+      if (list.length) {
+        const latest = await makeBagans(list, { onStep: (k, n) => setPdfBusy(t('Membuat bagan {k}/{n}…', { k: k + 1, n })) });
+        if (latest) cur = viewTalkhis(latest);
+        setPdfBusy('');
+      }
+      if (printBagan(set, cur, prefs, w) === false) toast.push(t('Belum ada bagan yang jadi. Coba lagi sebentar.'));
+      setPdfOpen(false);
+      return;
+    }
     const missing = prefs.exercises ? missingExercises(tk) : [];
     if (missing.length) {
       const latest = await makeExercises(missing, (k, n) => setPdfBusy(t('Membuat latihan {k}/{n}…', { k: k + 1, n })));
@@ -1238,7 +1318,7 @@ const TalkhisTab = ({ set, setSet, access, goTo, askTutor, reading = false }) =>
                   live={live && live.id === x.id ? live.text : null} busy={!!busy} busyKind={openId === x.id ? busy : ''} running={running}
                   canWrite={!isTrial || x.writes > 0 || trialLeft > 0} sourceNorm={srcNorms[x.id]}
                   onWrite={write} onCheck={check} onEdit={edit} onCopy={onCopy} onKurasah={onKurasah} onExercise={(x) => makeExercises([x])}
-                  onTranslate={translate} translating={translatingId === x.id}/>
+                  onTranslate={translate} translating={translatingId === x.id} onBagan={(x, refresh) => makeBagans([x], { refresh })}/>
               ))}
             </div>
           </div>
@@ -1246,7 +1326,8 @@ const TalkhisTab = ({ set, setSet, access, goTo, askTutor, reading = false }) =>
       </div>
       {pdfOpen && (
         <TalkhisPdfDialog busy={pdfBusy} layout={tk.style === 'mulakhkhas' ? 'ringkas' : 'klasik'} onClose={() => setPdfOpen(false)} onDownload={download}
-          exercises={{ missing: missingExercises(tk).length }}/>
+          exercises={{ missing: missingExercises(tk).length }}
+          bagan={{ ready: baganable(tk).filter(baganFresh).length, missing: baganable(tk).filter(x => !baganFresh(x)).length }}/>
       )}
       {window.SelfTestNudge && <window.SelfTestNudge goTo={goTo} kind="talkhis"/>}
       {window.BattleStudyBanner && <window.BattleStudyBanner set={set} />}

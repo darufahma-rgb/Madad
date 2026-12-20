@@ -1,5 +1,5 @@
 /* Talkhis gaya bagan (تلخيص مشجّر): pohon pembagian berkurung kurawal, kotak berpanah, kurung samping, ta'rif satu baris.
-   Dipakai Bank Talkhis sebagai "versi bagan" di samping talkhis lengkap (src/talkhis-doc.js): tampil di web (CSS .bg-body
+   Dipakai Bank Talkhis dan tab Talkhis AI Partner sebagai "versi bagan" di samping talkhis lengkap (src/talkhis-doc.js): tampil di web (CSS .bg-body
    di src/index.css) dan dicetak jadi PDF (baganDocHtml).
 
    Sintaks markdown-nya:
@@ -13,7 +13,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<':
 const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 
 // Daftar bersarang "- label | keterangan" → [{ label, detail, kids }]. Baris tanpa "-" menyambung keterangan item terakhir.
-function parseList(lines) {
+export function parseList(lines) {
   const root = { kids: [] };
   const stack = [{ indent: -1, node: root }];
   for (const raw of lines) {

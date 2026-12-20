@@ -19,6 +19,7 @@ import { splitChunks } from './chunks.js';
 import { isTalkhisMd } from '../../../src/talkhis-doc.js';
 import { buildReadingGuide, readingPrompt, READING_FORMAT, readingKey, readingSegments } from './guided-reading.js';
 import { planReservation } from './talkhis-fee.js';
+import { BAGAN_PROMPT, MAX_BAGANS, cleanBagan } from './talkhis-bagan.js';
 
 export const TALKHIS_MAP_CHUNK = 30000;    // karakter per langkah pemetaan
 export const TALKHIS_MAX_TOPICS = 40;
@@ -475,7 +476,7 @@ export async function handleTalkhis(ctx, body, res, deps) {
       // Talkhis yang sudah ada tidak berlaku lagi karena sumbernya berubah; jatah tulis tetap terhitung.
       prev.end = topic.end;
       delete prev.reading_guide;
-      prev.status = 'empty'; prev.text = ''; prev.coverage = null; prev.partial = false; prev.continues = 0; prev.translation = null;
+      prev.status = 'empty'; prev.text = ''; prev.coverage = null; prev.partial = false; prev.continues = 0; prev.translation = null; prev.bagan = null;
       prev.writes = Math.max(prev.writes, topic.writes);
       prev.checks = Math.max(prev.checks, topic.checks);
       t.topics.splice(i, 1);
@@ -600,6 +601,7 @@ export async function handleTalkhis(ctx, body, res, deps) {
       topic.coverage = null;
       topic.exercises = null; // isi berubah → latihan lama tidak berlaku
       topic.translation = null; topic.tr_count = 0;
+      topic.bagan = null; topic.bagan_count = 0;
     }
     // Baris terakhir yang terpotong dibuang supaya lanjutan mulai dari baris utuh.
     if (topic.partial) { const cut = text.lastIndexOf('\n'); if (cut > text.length * 0.5) text = text.slice(0, cut).trimEnd(); }
@@ -653,6 +655,27 @@ export async function handleTalkhis(ctx, body, res, deps) {
     if (!text) throw new Error('AI gagal menerjemahkan');
     topic.translation = { text: text.slice(0, 40000), key, fmt: TRANSLATE_FMT, partial: !!out.truncated, model: out.model || null, at: new Date().toISOString() };
     if (!redo) topic.tr_count = (topic.tr_count || 0) + 1;
+    await saveTalkhis(ctx.code, set.id, t);
+    return done({ topic_id: topic.id });
+  }
+
+  /* Versi bagan talkhis judul ini (pohon, kotak, tabel). Yang masih cocok dengan isinya dipakai lagi tanpa AI, kecuali diminta ulang. */
+  if (op === 'bagan') {
+    if (!topic.text || topic.partial) return res.status(400).json({ ok: false, error: 'Selesaikan talkhis judul ini dulu.' });
+    const key = translationKey(topic);
+    if (body.refresh !== true && topic.bagan?.key === key && topic.bagan.text) return done({ topic_id: topic.id });
+    if ((topic.bagan_count || 0) >= MAX_BAGANS) return res.status(429).json({ ok: false, error: 'Bagan judul ini sudah dibuat beberapa kali.' });
+    if (trial && !(await trialGateOpen())) return trialGateClosed(res);
+    if (!(await consumeQuota(ctx.code, 'talkhis_bagan', 120))) return res.status(429).json({ ok: false, error: 'Batas wajar pembuatan bagan hari ini tercapai. Lanjutkan besok, ya.' });
+    const out = await requestAI({
+      system: BAGAN_PROMPT,
+      messages: [{ role: 'user', content: `المبحث: ${topic.title}\n\nالتلخيص:\n${topic.text}` }],
+      maxTokens: 5000, model: models.default, temperature: 0.2,
+    });
+    const text = cleanBagan(out?.text, { truncated: !!out?.truncated });
+    if (!text) throw new Error('AI gagal membuat bagan yang valid');
+    topic.bagan = { text, key, partial: !!out.truncated, model: out.model || null, at: new Date().toISOString() };
+    topic.bagan_count = (topic.bagan_count || 0) + 1;
     await saveTalkhis(ctx.code, set.id, t);
     return done({ topic_id: topic.id });
   }

@@ -2058,7 +2058,7 @@ async function handleAiPartner(req, res) {
     /* Model token: pemakaian AI pelanggan dipotong dari saldonya setelah tiap panggilan (ai-cost.js). Saldo habis →
        pemakaian baru ditolak di sini. Langkah yang tidak memanggil AI (membuka, mengedit, menghapus) tetap bisa. */
     /* Talkhis (model token): langkah tulis & cek tidak memotong token per panggilan; yang dipotong adalah harga tetap per judul,
-       dibayar di muka (op 'reserve' atau saat satu judul pertama kali ditulis), lihat talkhis-fee.js. Pemetaan, latihan, dan terjemah
+       dibayar di muka (op 'reserve' atau saat satu judul pertama kali ditulis), lihat talkhis-fee.js. Pemetaan, latihan, terjemah, dan bagan
        tetap dipotong per panggilan seperti biasa. Biaya tiap panggilan tetap tercatat di ai_cost_log untuk dipantau. */
     const talkhisPrepaid = action === 'talkhis' && ['write', 'check', 'reserve'].includes(String(body.op || ''));
     const metered = ctx.tier === 'pro' && !talkhisPrepaid && (await tokenMode(ctx));
@@ -2066,7 +2066,7 @@ async function handleAiPartner(req, res) {
     if (ctx.tier !== 'pro' && /^battle-(story|quiz|halaqah)$/.test(action) && (await tokensOn())) {
       return upgradeRequired(res, 'battle_tokens', 'Fitur AI di Arena Imtihan memakai token. Isi token dulu di paket Talqeeh, lalu coba lagi.');
     }
-    const aiOps = { talkhis: ['map', 'write', 'exercise', 'translate', 'check'], ilmi: ['start', 'chunk', 'finalize', 'ask'], 'soal-pattern': ['match'] }[action];
+    const aiOps = { talkhis: ['map', 'write', 'exercise', 'translate', 'bagan', 'check'], ilmi: ['start', 'chunk', 'finalize', 'ask'], 'soal-pattern': ['match'] }[action];
     if (metered && COST_KIND[action] && (!aiOps || aiOps.includes(String(body.op || '')))) {
       ctx.tokens = access.tokens || await tokenState(ctx.code);
       if (!ctx.tokens) return quotaExceeded(res, COST_KIND[action], 'unavailable', ctx);
@@ -2078,7 +2078,7 @@ async function handleAiPartner(req, res) {
     // Bahasa jawaban pilihan pengguna. Tidak dipakai untuk menyalin teks (OCR, transkripsi) dan hasil yang dipakai bersama
     // banyak pengguna (pola soal per maddah, indeks Ilmi), supaya cache bersamanya tetap berbahasa Indonesia.
     const NO_LANG = ['ocr', 'ocr-quota', 'ocr-cache', 'transcribe', 'soal-pattern'];
-    const lang = ['ms', 'en'].includes(body.answerLang) && !NO_LANG.includes(action) && !(action === 'ilmi' && body.op !== 'ask') ? body.answerLang : null;
+    const lang = ['ms', 'en'].includes(body.answerLang) && !NO_LANG.includes(action) && !(action === 'ilmi' && body.op !== 'ask') && !(action === 'talkhis' && body.op === 'bagan') ? body.answerLang : null;
     const costCtx = { code: ctx.code, kind: COST_KIND[action] || 'other', detail: body.kind || body.mode || body.op || null, metered, lang };
     return await withAiContext(costCtx, async () => { switch (action) {
       case 'ocr':           return await handleOcr(ctx, body, res);

@@ -726,6 +726,8 @@ html.app-shell { --app-header-h: calc(57px + var(--safe-top)); }
 .bg-body .bg-brace { display: block; width: calc(100% - 18px); height: 16px; margin: 2px auto 4px; color: rgba(201,168,106,.75); }
 .bg-body .bg-row { display: flex; justify-content: space-around; align-items: flex-start; gap: 10px; }
 .bg-body .bg-col { flex: 1 1 0; min-width: 7.5em; }
+/* Cabang yang beranak selebar anak-anaknya, supaya anaknya tidak bergeser ke bawah cabang sebelah di layar sempit. */
+.bg-body .bg-col:has(.bg-row) { min-width: min-content; }
 .bg-body .bg-d2 .bg-lab, .bg-body .bg-d3 .bg-lab { font-size: 15px; }
 .bg-body .bg-boxes { display: flex; gap: 12px; align-items: center; margin: 14px 0; }
 .bg-body .bg-bx-title { flex: 0 0 9.5em; font-weight: 700; text-align: center; color: #e3c88d; }

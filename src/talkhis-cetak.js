@@ -287,11 +287,11 @@ export const modelKitab = (item, md, { asal, bagan = false, warna = true } = {})
     teks: { judul: t('Mau talkhis untuk maddah lain?'), lain: t('Talkhis ini disusun oleh Talqeeh. Kalau ada yang keliru, kabari kami supaya diperbaiki.') },
   });
 };
-export const modelPengguna = (title, md, { asal, paper } = {}) => {
+export const modelPengguna = (title, md, { asal, paper, bagan = false, warna = false } = {}) => {
   const judul = judulMateri(title);
-  const n = String(md).split('\n').reduce((a, l) => (/^##\s/.test(l) ? { ...a, kunci: norm(l).includes('مفتاح') } : /^###\s/.test(l) && !a.kunci ? { ...a, n: a.n + 1 } : a), { n: 0, kunci: false }).n;
+  const n = bagan ? (String(md).match(/^##\s/gm) || []).length : String(md).split('\n').reduce((a, l) => (/^##\s/.test(l) ? { ...a, kunci: norm(l).includes('مفتاح') } : /^###\s/.test(l) && !a.kunci ? { ...a, n: a.n + 1 } : a), { n: 0, kunci: false }).n;
   return rakit({ maddah: judul, ukuran: ukuranNama(judul), kuliah: '', plakat: 'مُلَخَّصٌ لِلْمُذَاكَرَةِ وَالْمُرَاجَعَةِ', bawah: n > 1 ? `<span style="font-size:24px">عَدَدُ الْمَبَاحِثِ: ${arab(n)}</span>` : '' }, md, {
-    asal, a5: paper === 'A5', pengguna: true, kop: `تلخيص \u2068${judul.length > 60 ? `${judul.slice(0, 59)}…` : judul}\u2069`,
+    asal, a5: paper === 'A5', pengguna: true, bagan, warna, kop: `${bagan ? 'تلخيص مشجر:' : 'تلخيص'} \u2068${judul.length > 60 ? `${judul.slice(0, 59)}…` : judul}\u2069`,
     kredit: t('Disusun dengan Talqeeh · talqeeh.id'),
     catatan: t('Talkhis ini disusun dengan Talqeeh (talqeeh.id). Cocokkan dengan muqarrar sebelum dihafal.'),
     teks: { judul: t('Mau bikin talkhis seperti ini?'), lain: t('Talkhis ini disusun dengan bantuan AI dari materi pembuatnya. Cocokkan dengan muqarrar sebelum dihafal.') },
