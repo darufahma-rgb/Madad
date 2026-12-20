@@ -132,6 +132,17 @@ test('sampul Dakhil fi Tafsir Ushuluddin tingkat 3: terisi, menyebut ujian tahun
   assert.ok(JSON.stringify(m).includes('امتحان يناير'), 'sampul menyebut ujian tahun lalu');
 });
 
+test('sampul tiga maddah Adab Lughah tingkat 3: terisi, menyebut penyusun kitab, dan berwarna', () => {
+  for (const [slug, kop, penyusun, halaman] of [['tarikh-adab-abbasi-3', 'تاريخ الأدب في العصر العباسي', 'الريدي', [113, 47]], ['adab-andalusi-3', 'الأدب الأندلسي ونصوصه', 'الدد', [129, 54]], ['nusus-abbasi-3', 'في النص الأدبي: العباسي والمملوكي', 'النوتي', [122, 47]]]) {
+    const item = { slug, tingkat: 3, fakultas: 'lughah', tahun: '2025/2026' }, d = dataSampul(item), m = modelKitab(item, MD, { asal });
+    assert.equal(d.kop, kop);
+    assert.equal(d.tingkat, 'الْفِرْقَةُ الثَّالِثَةُ');
+    assert.deepEqual(halamanPdf(slug), halaman);
+    assert.ok(m.css.includes('#0f4c3a'), 'talkhis ini dicetak berwarna');
+    assert.ok(JSON.stringify(m).includes(penyusun), 'penyusun kitab disebut di sampul');
+  }
+});
+
 test('sampul Nahwu Sharaf Syariah tingkat 1: nama maddah, kuliah, dan jumlah halaman terisi', () => {
   const d = dataSampul({ slug: 'nahwu-sharaf-syariah', tingkat: 1, fakultas: 'syariah', tahun: '2025/2026' });
   assert.equal(d.maddah, 'النَّحْوُ وَالتَّصْرِيفُ');
