@@ -64,7 +64,10 @@ body { direction: ltr; font-family: D, "Noto Naskh Arabic", "Amiri", sans-serif;
 p, li, th, td, .tk-nass > div, .bg-det, .bg-lab, .bg-bx-in > div, .bg-side-b > div { unicode-bidi: plaintext; }
 .tk-th, .tk-td, .bg-table th, .bg-table td { text-align: start; }
 p { text-align: start; }
+.tk-tw, .bg-tw, .bg-boxes { padding-right: 1px; }   /* garis tepi kanan tidak terpotong di batas kertas */
 `;
+// Tambahan untuk dokumen berbahasa Indonesia (talkhisan kuliah): angka biasa, daftar isi rata kiri walau diawali istilah Arab.
+const ID_CSS = 'ol, ol.tk-list, ol.tk-sub, .toc ol { list-style: decimal; } .toc li { unicode-bidi: normal; }';
 
 export const talkhisHtml = (md, sourceNorm, { ltr = false } = {}) => {
   const lines = String(md || '').replace(/\r/g, '').split('\n');
@@ -284,18 +287,18 @@ export const FONT_KITAB = 'https://fonts.googleapis.com/css2?family=Amiri:wght@4
 export const talkhisDocHtml = (title, md, opts = {}, autoPrint = true) => {
   const compact = opts.layout === 'ringkas';
   const kitab = !!opts.sampul;
-  const ltr = kitab && bacaKiri(md);
+  const ltr = opts.ltr ?? (kitab && bacaKiri(md));   // opts.ltr: arah ditentukan pemanggil (talkhisan kuliah berbahasa Indonesia)
   const toc = kitab ? tocHtml(md).replace(/\s*\((?:ص|p\.)[^)]*\)(?=<)/g, '') : tocHtml(md);   // daftar isi model kitab tanpa nomor halaman kitab asli
   const cover = kitab ? opts.sampul + opts.catatan : compact
     ? `<div class="cover"><h1>مُلَخَّصٌ شَامِلٌ: ${esc(title)}</h1><div class="brand">Disusun dengan Talqeeh — cocokkan dengan muqarrar sebelum dihafal</div></div>`
     : opts.cover === false ? `<h1 style="text-align:center;font-size:26px;line-height:1.5;margin:0 0 10px">تلخيص ${esc(title)}</h1>`   // pilihan "Tanpa sampul"
     : `<div class="cover"><h1>تَلْخِيصُ</h1><div class="orn"></div><div class="sub">${esc(title)}</div><div class="brand">Disusun dengan Talqeeh · talqeeh.id — cocokkan dengan muqarrar sebelum dihafal</div></div>`;
-  return `<!doctype html><html lang="${ltr ? 'en' : 'ar'}" dir="${ltr ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><title>تلخيص — ${esc(title)}</title>
+  return `<!doctype html><html lang="${ltr ? opts.bahasa || 'en' : 'ar'}" dir="${ltr ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><title>تلخيص — ${esc(title)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="${kitab ? FONT_KITAB : 'https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap'}" rel="stylesheet">
-<style>${compact ? compactCss(opts) : printCss(opts)}${opts.css || ''}${ltr ? LTR_CSS : ''}</style></head><body>
+<style>${compact ? compactCss(opts) : printCss(opts)}${opts.css || ''}${ltr ? LTR_CSS : ''}${ltr && opts.bahasa === 'id' ? ID_CSS : ''}</style></head><body>
 ${cover}
-${toc ? `<div class="toc"><h2>${ltr ? 'Contents' : 'فِهْرِسُ الْمَبَاحِثِ'}</h2><div class="${(toc.match(/<li>/g) || []).length > 7 ? 'cols' : ''}">${toc}</div></div>` : ''}
+${toc ? `<div class="toc"><h2>${ltr ? (opts.bahasa === 'id' ? 'Daftar isi' : 'Contents') : 'فِهْرِسُ الْمَبَاحِثِ'}</h2><div class="${(toc.match(/<li>/g) || []).length > 7 ? 'cols' : ''}">${toc}</div></div>` : ''}
 ${talkhisHtml(md, undefined, { ltr })}
 ${opts.after || ''}
 ${kitab ? '' : '<div class="foot">Talqeeh — talkhis dari muqarrarmu sendiri</div>'}

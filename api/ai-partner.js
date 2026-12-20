@@ -16,6 +16,7 @@ import { talkhisTitles } from './_lib/talkhis-bank.js';
 import { makeRunContinued, isContinueAfterCut, chatTimeLeft, withinBudget, LIBRARY_BUDGET_MS, libraryFits } from './_lib/ai-partner/continue.js';
 import { handleEvalAdmin } from './_lib/ai-partner/eval.js';
 import { handleTalkhis } from './_lib/ai-partner/talkhis.js';
+import { handleLiveBagan } from './_lib/ai-partner/talkhis-bagan.js';
 import { runLiveCaption, liveHear, liveTranslate } from './_lib/ai-partner/live-caption.js';
 import { parseAudio } from './_lib/audio.js';
 import { handleBattleStory, handleBattleHalaqah } from './_lib/ai-partner/battle-story.js';
@@ -849,6 +850,7 @@ const LIVE_TALKHIS_TOKENS = 8000;
 const LIVE_TALKHIS_TIME_MS = 50000;
 const LIVE_TALKHIS_MAX_CONTINUE_CHARS = 80000;
 async function handleLiveTalkhis(ctx, body, res) {
+  if (body.op === 'bagan') return await handleLiveBagan(ctx, body, res, { consumeQuota, resolveModels, requestAI });
   const transcript = isStr(body.transcript) ? body.transcript.trim() : '';
   if (transcript.length < 80) return res.status(400).json({ ok: false, error: 'Transkrip kuliah masih terlalu pendek untuk dibuat talkhisan.' });
   if (transcript.length > LIVE_TALKHIS_MAX_CHARS) return res.status(400).json({ ok: false, error: 'Transkrip terlalu panjang (lebih dari ±3 jam kuliah). Buat talkhisan per sesi.' });
@@ -2078,7 +2080,7 @@ async function handleAiPartner(req, res) {
     // Bahasa jawaban pilihan pengguna. Tidak dipakai untuk menyalin teks (OCR, transkripsi) dan hasil yang dipakai bersama
     // banyak pengguna (pola soal per maddah, indeks Ilmi), supaya cache bersamanya tetap berbahasa Indonesia.
     const NO_LANG = ['ocr', 'ocr-quota', 'ocr-cache', 'transcribe', 'soal-pattern'];
-    const lang = ['ms', 'en'].includes(body.answerLang) && !NO_LANG.includes(action) && !(action === 'ilmi' && body.op !== 'ask') && !(action === 'talkhis' && body.op === 'bagan') ? body.answerLang : null;
+    const lang = ['ms', 'en'].includes(body.answerLang) && !NO_LANG.includes(action) && !(action === 'ilmi' && body.op !== 'ask') && !(['talkhis', 'live-talkhis'].includes(action) && body.op === 'bagan') ? body.answerLang : null;
     const costCtx = { code: ctx.code, kind: COST_KIND[action] || 'other', detail: body.kind || body.mode || body.op || null, metered, lang };
     return await withAiContext(costCtx, async () => { switch (action) {
       case 'ocr':           return await handleOcr(ctx, body, res);

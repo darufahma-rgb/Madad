@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import AiRichText, { AiInline } from '../components/AiRichText.jsx';
 import TeksTalkhis from '../components/TeksTalkhis.jsx';
 import { isHeadingOnly, isTalkhisMd, plainText } from '../talkhis-doc.js';
+import { pisahBagan } from '../talkhis-kuliah.js';
 import ReferenceEvidence from '../components/ReferenceEvidence.jsx';
 import { sourceIndex, bestPassage, normalizeText } from '../components/sourceMatch.js';
 import {
@@ -527,6 +528,7 @@ const SummaryTab = ({ set, setSet, access, askTutor, goTo }) => {
   const summaryRef = useRef(null);
   const selected = useTextSelection(summaryRef);
   const [lang, setLang] = useState(set.summary_lang || 'id');
+  const [view, setView] = useState('full');
   const saveKurasah = useKurasahSave();
   const continuation = useSummaryContinuation(set, setSet);
   const [live, pushLive, resetLive] = useLiveText();
@@ -558,6 +560,8 @@ const SummaryTab = ({ set, setSet, access, askTutor, goTo }) => {
   }
 
   const isArabic = set.summary_lang === 'ar';
+  // Talkhisan kuliah dari Live Caption bisa membawa versi bagannya.
+  const { teks, bagan } = pisahBagan(set.summary);
   return (
     <div>
       <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
@@ -566,21 +570,24 @@ const SummaryTab = ({ set, setSet, access, askTutor, goTo }) => {
           : <Pill>{t(SUMMARY_LANG_OPTIONS.find(o => o.id === (set.summary_lang || 'id'))?.label)}</Pill>}
         <div className="flex items-center gap-2 ml-auto">
         <KanvasButton disabled={continuation.continuing} open={() => window.openKanvas({
-          key: `ringkasan:${set.id}`, title: `${t('Ringkasan')} · ${set.title}`, md: set.summary, kind: 'ai', rtl: isArabic, setId: set.id, tags: ['ringkasan'],
+          key: `ringkasan:${set.id}`, title: `${t('Ringkasan')} · ${set.title}`, md: teks, kind: 'ai', rtl: isArabic, setId: set.id, tags: ['ringkasan'],
           onAsk: askTutor ? (sel) => askTutor(explainSelectionText(sel, 'ringkasan')) : null,
           onCards: (cards) => setSet(s => ({ ...s, flashcards: cards })),
         })}/>
         <ToolbarActions actions={[
-          { icon: 'copy', label: t('Salin'), onClick: () => navigator.clipboard?.writeText(set.summary) },
-          { icon: 'bookmark', label: t('Simpan ke Kurasah'), onClick: () => saveKurasah(`${t('Ringkasan')} — ${set.title}`, set.summary, ['ringkasan'], set.id) },
+          { icon: 'copy', label: t('Salin'), onClick: () => navigator.clipboard?.writeText(teks) },
+          { icon: 'bookmark', label: t('Simpan ke Kurasah'), onClick: () => saveKurasah(`${t('Ringkasan')} — ${set.title}`, teks, ['ringkasan'], set.id) },
         ]}/>
         </div>
       </div>
-      <MissingTranslationNote md={set.summary} lang={set.summary_lang} busy={busy} onRetry={access.tier === 'pro' ? () => start('id+ar') : null}/>
+      <MissingTranslationNote md={teks} lang={set.summary_lang} busy={busy} onRetry={access.tier === 'pro' ? () => start('id+ar') : null}/>
       {askTutor && <p className="hidden md:block text-[11px] text-ink-soft mb-2">{t('Ada yang belum jelas? Blok kalimatnya untuk minta penjelasan tutor.')}</p>}
+      {bagan && <window.TalkhisViewSwitch view={view} onChange={setView}/>}
       <div ref={summaryRef}>
-        <SummaryView rtl={isArabic} source={set.content} onCite={cite.onCite} hint={askTutor ? t('Blok kalimat yang belum jelas → tutor menjelaskan.') : null}
-          markdown={continuation.continuing && continuation.live ? summaryPreview(set, continuation.live) : set.summary}/>
+        {bagan && view === 'bagan'
+          ? <window.BaganBody bagan={{ text: bagan }} ltr={!isArabic} catatan={t('Bagan dibuat AI dari talkhisan kuliah ini. Rinciannya tetap ada di talkhis lengkap.')}/>
+          : <SummaryView rtl={isArabic} source={set.content} onCite={cite.onCite} hint={askTutor ? t('Blok kalimat yang belum jelas → tutor menjelaskan.') : null}
+          markdown={continuation.continuing && continuation.live ? summaryPreview(set, continuation.live) : teks}/>}
       </div>
       {askTutor && selected && (
         <SelectionBar>

@@ -1,5 +1,5 @@
 /* Talkhis gaya bagan (تلخيص مشجّر): pohon pembagian berkurung kurawal, kotak berpanah, kurung samping, ta'rif satu baris.
-   Dipakai Bank Talkhis dan tab Talkhis AI Partner sebagai "versi bagan" di samping talkhis lengkap (src/talkhis-doc.js): tampil di web (CSS .bg-body
+   Dipakai Bank Talkhis, tab Talkhis AI Partner, dan Live Caption sebagai "versi bagan" di samping talkhis lengkap (src/talkhis-doc.js): tampil di web (CSS .bg-body
    di src/index.css) dan dicetak jadi PDF (baganDocHtml).
 
    Sintaks markdown-nya:
@@ -176,10 +176,10 @@ const BAGAN_LTR_CSS = `${LTR_CSS}
 `;
 
 // Halaman cetak utuh: sampul berbingkai, isi bagan, doa penutup, lalu opts.after (mis. halaman promo).
-export const baganDocHtml = (title, sub, md, opts = {}, autoPrint = true) => `<!doctype html><html lang="${bacaKiri(md) ? 'en' : 'ar'}" dir="${bacaKiri(md) ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><title>تلخيص مشجر — ${esc(title)}</title>
+export const baganDocHtml = (title, sub, md, opts = {}, autoPrint = true) => `<!doctype html><html lang="${opts.ltr ?? bacaKiri(md) ? opts.bahasa || 'en' : 'ar'}" dir="${opts.ltr ?? bacaKiri(md) ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><title>تلخيص مشجر — ${esc(title)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="${opts.sampul ? FONT_KITAB : 'https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap'}" rel="stylesheet">
-<style>${PRINT_CSS}${opts.css || ''}${bacaKiri(md) ? BAGAN_LTR_CSS : ''}</style></head><body>
+<style>${PRINT_CSS}${opts.css || ''}${opts.ltr ?? bacaKiri(md) ? BAGAN_LTR_CSS : ''}</style></head><body>
 ${opts.sampul ? opts.sampul + opts.catatan : `<section class="cover"><div class="bsm">بسم الله الرحمن الرحيم</div><div class="t">${esc(title)}</div>${sub ? `<div class="st">${esc(sub)}</div>` : ''}
 <div class="qsm">تلخيص مُشجَّر</div><div class="orn"></div><div class="by">${opts.byline || 'مُلخَّص من المقرر الدراسي<br>جامعة الأزهر الشريف'}</div>
 <div class="note">Disusun dengan Talqeeh · talqeeh.id — cocokkan dengan muqarrar sebelum dihafal</div></section>`}

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { t } from '../i18n.js';
+import { bagianBagan, baganKuliah, gabungBagan, untukCetak } from '../talkhis-kuliah.js';
 /* Talqeeh — Live Caption: dengar kuliah duktur, tampilkan transkrip Arab + terjemah Indonesia secara langsung.
    Mikrofon dibaca sebagai sampel mentah (bukan MediaRecorder) supaya tiap potongan bisa dipotong di jeda bicara
    dan dikirim sebagai MP3 (dulu WAV) ke action "live-caption" (transkrip + terjemah dalam satu panggilan). */
@@ -243,10 +244,14 @@ const LiveCaptionBody = ({ status }) => {
   maddahRef.current = maddahId;
 
   // Talkhisan kuliah (dibuat setelah rekaman berhenti; ikut tersimpan di draf).
-  const [talkhis, setTalkhis] = useState(draft?.talkhis || null); // { md, lang, partial, segCount }
+  const [talkhis, setTalkhis] = useState(draft?.talkhis || null); // { md, lang, partial, segCount, bagan: { text, partial } }
   const [talkhisLang, setTalkhisLang] = useState(draft?.talkhis?.lang || 'id');
   const [writing, setWriting] = useState(false);
   const [liveMd, setLiveMd] = useState('');
+  const [view, setView] = useState('full');          // 'full' | 'bagan'
+  const [baganBusy, setBaganBusy] = useState('');
+  const baganParts = useRef(new Map());              // potongan yang sudah jadi; kalau gagal di tengah, yang ini tidak dibuat (dan dibayar) ulang
+  const [pdfOpen, setPdfOpen] = useState(false);
   const liveBuf = useRef({ text: '', timer: null });
   const loadQuota = () => aiCall('live-quota').then(d => { if (d.ok) setQuota(d); });
 
@@ -475,7 +480,7 @@ const LiveCaptionBody = ({ status }) => {
   const makeTalkhis = async (lang) => {
     const transcript = lectureTranscript(done);
     if (transcript.length < 80) { toast.push(t('Transkrip masih terlalu pendek untuk dibuat talkhisan.')); return; }
-    setTalkhisLang(lang); setWriting(true); setLiveMd('');
+    setTalkhisLang(lang); setWriting(true); setLiveMd(''); setView('full');
     let acc = '', truncated = false, failed = '';
     for (let round = 0; round < TALKHIS_MAX_ROUNDS; round++) {
       const d = await aiStream('live-talkhis', {
@@ -496,6 +501,50 @@ const LiveCaptionBody = ({ status }) => {
     setWriting(false);
     if (acc.trim()) setTalkhis({ md: acc.trim(), lang, partial: truncated || !!failed, segCount: done.length });
     if (failed) toast.push(failed);
+  };
+  /* Versi bagan (sama dengan tab Talkhis & Bank Talkhis): dibuat dari talkhisan yang sudah jadi, per potongan. */
+  const makeBagan = async ({ redo = false, onStep = () => {} } = {}) => {
+    const { md, lang } = talkhis;
+    const parts = bagianBagan(md);
+    const key = (p) => `${lang}|${p}`;
+    if (redo) parts.forEach(p => baganParts.current.delete(key(p)));
+    const out = [];
+    for (let i = 0; i < parts.length; i++) {
+      const label = t('Membuat bagan {k}/{n}…', { k: i + 1, n: parts.length });
+      setBaganBusy(label); onStep(label);
+      let d = baganParts.current.get(key(parts[i]));
+      if (!d) {
+        d = await aiCall('live-talkhis', { op: 'bagan', lang, title: title.trim(), talkhis: parts[i] });
+        if (!d.ok) {
+          setBaganBusy('');
+          if (d.upgrade) openAiUpgrade('live'); else toast.push(d.error || t('Belum ada bagan yang jadi. Coba lagi sebentar.'));
+          return null;
+        }
+        baganParts.current.set(key(parts[i]), d);
+      }
+      out.push(d);
+    }
+    setBaganBusy('');
+    if (!out.length) return null;
+    const bagan = { text: out.map(d => d.data).join('\n\n'), partial: out.some(d => d.partial) };
+    setTalkhis(cur => (cur?.md === md ? { ...cur, bagan } : cur));
+    return bagan;
+  };
+  const openBagan = async (redo) => { if (await makeBagan({ redo })) setView('bagan'); };
+  const [pdfBusy, setPdfBusy] = useState('');
+  const downloadPdf = async (prefs) => {
+    // Jendela dibuka langsung saat diklik (kalau menunggu AI dulu, browser memblokirnya sebagai pop-up).
+    const w = window.open('', '_blank');
+    if (!w) { toast.push(t('Jendela unduhan diblokir browser. Izinkan pop-up untuk Talqeeh lalu coba lagi.')); return; }
+    w.document.write(`<p style="font-family:system-ui;padding:24px;color:#555">${t('Menyiapkan PDF talkhisan…')}</p>`);
+    const judul = title.trim() || maddahById(maddahId)?.name || 'Kuliah';
+    const arah = { ltr: talkhis.lang !== 'ar', bahasa: 'id' };
+    if (prefs.isi === 'bagan') {
+      const bagan = talkhis.bagan || await makeBagan({ onStep: setPdfBusy });
+      setPdfBusy('');
+      if (bagan) window.printBaganDoc(judul, baganKuliah(judul, bagan.text), { ...prefs, ...arah }, w); else w.close();
+    } else window.printTalkhisDoc(judul, untukCetak(talkhis.md), { ...prefs, ...arah, jumlah: false }, w);
+    setPdfOpen(false);
   };
   const copyTalkhis = async () => {
     try { await navigator.clipboard.writeText(talkhis.md); toast.push(t('Talkhisan disalin.')); } catch { toast.push(t('Gagal menyalin.')); }
@@ -540,7 +589,7 @@ const LiveCaptionBody = ({ status }) => {
       maddah_id: maddahId || null,
       source_type: 'audio', content,
       // Talkhisan kuliah (kalau sudah dibuat) jadi isi tab Ringkasan materi ini.
-      ...(talkhis?.md ? { summary: talkhis.md, summary_lang: talkhis.lang } : {}),
+      ...(talkhis?.md ? { summary: gabungBagan(talkhis.md, talkhis.bagan?.text), summary_lang: talkhis.lang } : {}),
     });
     setSaving(false);
     if (!d.ok) { if (d.upgrade) openAiUpgrade('materi'); else toast.push(d.error || t('Gagal menyimpan materi.')); return; }
@@ -553,7 +602,7 @@ const LiveCaptionBody = ({ status }) => {
     queue.current = []; audioById.current.clear(); credit.current = null; baseElapsed.current = 0;
     waiting.current = []; clearTimeout(waitTimer.current); waitTimer.current = null;
     setSegments([]); setElapsed(0); setTitle(''); setError(''); setConfirmReset(false);
-    setTalkhis(null); setLiveMd('');
+    setTalkhis(null); setLiveMd(''); setView('full'); baganParts.current.clear();
     writeDraft(null);
   };
 
@@ -750,7 +799,7 @@ const LiveCaptionBody = ({ status }) => {
           </div>
           <div className="flex flex-wrap items-center gap-2 mb-1">
             <window.LangPicker value={talkhisLang} onChange={setTalkhisLang} disabled={writing}/>
-            <button onClick={() => makeTalkhis(talkhisLang)} disabled={writing || pending > 0}
+            <button onClick={() => makeTalkhis(talkhisLang)} disabled={writing || !!baganBusy || pending > 0}
               className="btn btn-primary text-sm px-4 py-2.5 disabled:opacity-60">
               <Icon name="sparkles" className="w-4 h-4"/>
               {writing ? t('Menyusun…') : talkhis ? t('Buat ulang') : t('Buat talkhisan')}
@@ -768,6 +817,14 @@ const LiveCaptionBody = ({ status }) => {
           {!writing && talkhis && (
             <div className="mt-4">
               <div className="flex flex-wrap gap-2 mb-3">
+                {(!talkhis.bagan || view === 'bagan') && (
+                  <button onClick={() => openBagan(!!talkhis.bagan)} disabled={!!baganBusy} data-live-bagan className="h-9 px-3 rounded-xl border border-white/10 text-xs text-ink-muted hover:text-ink hover:bg-white/5 inline-flex items-center gap-1.5 disabled:opacity-60">
+                    {baganBusy ? <span className="w-3.5 h-3.5 border-2 border-white/20 border-t-emerald-400 rounded-full animate-spin"/> : <Icon name={talkhis.bagan ? 'refresh' : 'grid'} className="w-3.5 h-3.5"/>} {baganBusy || (talkhis.bagan ? t('Buat ulang bagan') : t('Buat bagan'))}
+                  </button>
+                )}
+                <button onClick={() => setPdfOpen(true)} disabled={!!baganBusy} data-live-pdf className="h-9 px-3 rounded-xl border border-white/10 text-xs text-ink-muted hover:text-ink hover:bg-white/5 inline-flex items-center gap-1.5 disabled:opacity-60">
+                  <Icon name="download" className="w-3.5 h-3.5"/> {t('Unduh PDF')}
+                </button>
                 <button onClick={copyTalkhis} className="h-9 px-3 rounded-xl border border-white/10 text-xs text-ink-muted hover:text-ink hover:bg-white/5 inline-flex items-center gap-1.5">
                   <Icon name="copy" className="w-3.5 h-3.5"/> {t('Salin')}
                 </button>
@@ -775,12 +832,16 @@ const LiveCaptionBody = ({ status }) => {
                   <Icon name="bookmark" className="w-3.5 h-3.5"/> {t('Simpan ke Kurasah')}
                 </button>
                 <button onClick={downloadTalkhis} className="h-9 px-3 rounded-xl border border-white/10 text-xs text-ink-muted hover:text-ink hover:bg-white/5 inline-flex items-center gap-1.5">
-                  <Icon name="download" className="w-3.5 h-3.5"/> {t('Unduh')}
+                  <Icon name="download" className="w-3.5 h-3.5"/> {t('Unduh .md')}
                 </button>
               </div>
               {talkhis.partial && <p className="text-xs text-gold-200 mb-3">{t('Talkhisan ini belum lengkap (kuliah sangat panjang atau koneksi terputus). Tekan "Buat ulang" untuk mencoba lagi.')}</p>}
               <window.MissingTranslationNote md={talkhis.md} lang={talkhis.lang} busy={writing} onRetry={() => makeTalkhis('id+ar')}/>
-              <window.SummaryView markdown={talkhis.md} rtl={talkhis.lang === 'ar'}/>
+              {talkhis.bagan && <window.TalkhisViewSwitch view={view} onChange={setView}/>}
+              {talkhis.bagan && view === 'bagan'
+                ? <window.BaganBody bagan={talkhis.bagan} ltr={talkhis.lang !== 'ar'} catatan={t('Bagan dibuat AI dari talkhisan kuliah ini. Rinciannya tetap ada di talkhis lengkap.')} terpotong={t('Bagannya terpotong karena talkhisan kuliah ini panjang.')}/>
+                : <window.SummaryView markdown={talkhis.md} rtl={talkhis.lang === 'ar'}/>}
+              {pdfOpen && <window.TalkhisPdfDialog busy={pdfBusy} bagan={{ satu: true, ready: talkhis.bagan ? 1 : 0, missing: talkhis.bagan ? 0 : 1 }} onClose={() => setPdfOpen(false)} onDownload={downloadPdf}/>}
               <p className="text-[11px] text-ink-soft mt-3">{t('Disusun AI dari transkrip kuliah — cocokkan istilah & dalil penting dengan muqarrar sebelum dihafal. "Simpan jadi materi" menyimpan talkhisan ini sebagai Ringkasan.')}</p>
             </div>
           )}
@@ -790,7 +851,7 @@ const LiveCaptionBody = ({ status }) => {
       {!mic.recording && done.length > 0 && (
         // HP: "Simpan jadi materi" selebar layar, Salin & Unduh berdampingan di bawahnya; layar lebar: satu baris.
         <div className="mt-6 grid grid-cols-2 sm:flex gap-2">
-          <button onClick={saveAsMaterial} disabled={saving || pending > 0} className="btn btn-gold col-span-2 justify-center text-sm px-4 py-3 disabled:opacity-60">
+          <button onClick={saveAsMaterial} disabled={saving || !!baganBusy || pending > 0} className="btn btn-gold col-span-2 justify-center text-sm px-4 py-3 disabled:opacity-60">
             <Icon name="upload" className="w-4 h-4"/> {saving ? t('Menyimpan…') : t('Simpan jadi materi')}
           </button>
           <button onClick={copyAll} className="h-11 px-3.5 rounded-xl border border-white/10 text-sm text-ink-muted hover:text-ink hover:bg-white/5 inline-flex items-center justify-center gap-1.5">
