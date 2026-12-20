@@ -8,6 +8,7 @@ const ALL_MADDAH = [
   { name: "Tafsir Maudhu'i",       arabic: "التفسير الموضوعي",     category: "qurani",   fakultas: ["ushuluddin","dirasat"] },
   { name: "'Ulum Al-Qur'an",       arabic: "علوم القرآن",           category: "qurani",   fakultas: ["ushuluddin","dirasat","dirasat-banin","quran"] },
   { name: "Manahij Al-Mufassirin", arabic: "مناهج المفسرين",        category: "qurani",   fakultas: ["ushuluddin","dirasat"] },
+  { name: "Dakhil fi Tafsir",      arabic: "الدخيل في التفسير",     category: "qurani",   fakultas: ["ushuluddin"] },
   { name: "Qira'at",               arabic: "القراءات",              category: "qurani",   fakultas: ["ushuluddin","dirasat","quran"] },
   { name: "Al-Qur'an (Tahfidz & Tilawah)", arabic: "القرآن الكريم", category: "qurani",  fakultas: ["ushuluddin","dirasat","dirasat-banin","quran"] },
   { name: "Tajwid",                arabic: "التجويد",               category: "qurani",   fakultas: ["ushuluddin","dirasat","dirasat-banin","quran"] },

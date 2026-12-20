@@ -17523,6 +17523,208 @@ Bantu aku menyusun jawaban singkat (maks. 150 kata, bahasa Indonesia santun) unt
   },
 
   {
+    id: "dakhil-tafsir",
+    name: "Dakhil fi Tafsir",
+    nameArabic: "الدخيل في التفسير",
+    descriptionArabic: "دراسة ما دخل كتب التفسير وليس منه: الإسرائيليات والأحاديث الموضوعة، وأماراتها، ونقدها، وواجب المفسر تجاهها",
+    description: "Riwayat yang menyusup ke kitab tafsir: Isra'iliyyat dan hadits maudhu', tanda-tandanya, serta cara ulama membantahnya",
+    category: "qurani",
+    kitabUtama: [
+      { nama: "Al-Isra'iliyyat wal Maudhu'at fi Kutub at-Tafsir", arabic: "الإسرائيليات والموضوعات في كتب التفسير", penulis: "Muhammad Abu Syahbah" },
+      { nama: "Al-Isra'iliyyat fi at-Tafsir wal Hadits", arabic: "الإسرائيليات في التفسير والحديث", penulis: "Muhammad Husain Adz-Dzahabi" },
+    ],
+    tingkat: ["3"],
+    fakultas: ["ushuluddin"],
+    jurusan: [],
+    prompts: {
+      pahami: [
+        {
+          title: "Peta Besar Dakhil fi Tafsir",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Beri aku peta besar maddah ini:
+1. Ta'rif الدَّخِيلُ secara lughah dan istilah, lalu lawannya: الْأَصِيلُ.
+2. Dua bagian besarnya: دَخِيلُ النَّقْلِ (Isra'iliyyat dan hadits maudhu') dan دَخِيلُ الرَّأْيِ, masing-masing dengan satu contoh.
+3. Hubungan الدَّخِيلُ dengan الْإِسْرَائِيلِيَّاتُ, dan kenapa keduanya tidak sama.
+4. Sebab-sebab dakhil masuk dan menyebar di kitab tafsir.
+
+Format: bagan pembagian, lalu tabel istilah | ta'rif Arab berharakat | arti. Kalau ta'rif di muqarrar-ku berbeda, ikuti muqarrar.
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+        {
+          title: "Pahami Isra'iliyyat dan Hukum Meriwayatkannya",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Jelaskan الْإِسْرَائِيلِيَّاتُ:
+1. Ta'rif dan asal penamaannya.
+2. Pembagiannya: yang sesuai syariat kita, yang bertentangan, dan yang didiamkan, dengan satu contoh untuk tiap bagian.
+3. Hukum meriwayatkannya: dalil yang melarang, dalil yang membolehkan, dan cara ulama mengompromikannya.
+4. Sikap para sahabat terhadap cerita ahli kitab.
+
+Kutip ayat dan hadits hanya yang kamu yakini redaksinya; yang tidak yakin tulis "cocokkan dengan muqarrar".
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+        {
+          title: "Bedah Satu Riwayat Batil",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Bedah riwayat ini: [SEBUTKAN, mis. قِصَّةُ الْغَرَانِيقِ]. Urutannya:
+1. Ringkasan riwayatnya. Sebut jelas sejak awal bahwa ini batil menurut para ulama yang membantahnya.
+2. Kritik sanad.
+3. Kritik matan: pertentangannya dengan Al-Qur'an, sunnah sahih, kemaksuman nabi, dan akal.
+4. Tafsir ayat yang benar.
+
+Format: tabel sisi kritik | penjelasan. Jangan menyebut nama perawi atau penulis kitab yang tidak kamu yakini.
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+      ],
+      hafal: [
+        {
+          title: "Kartu Hafalan Ta'rif dan Pembagian",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Bab yang kuhafal: [SEBUTKAN BAB]. Buatkan 10 kartu: sisi depan pertanyaan Arab pendek, sisi belakang jawabannya dalam Arab berharakat dan artinya. Utamakan ta'rif, pembagian, dan daftar sebab. Lalu uji aku satu per satu, tunggu jawabanku sebelum lanjut.
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+        {
+          title: "Hafal Daftar Sebab dan Tanda Hadits Maudhu'",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Ini daftar dari muqarrar-ku (أَسْبَابُ الْوَضْعِ، أَمَارَاتُ الْوَضْعِ، atau جُهُودُ الْعُلَمَاءِ):
+[TEMPEL DAFTAR]
+
+1. Ringkas tiap poin jadi 2–4 kata Arab berharakat tanpa mengubah jumlah dan urutannya.
+2. Buatkan jembatan keledai untuk urutannya.
+3. Uji aku dengan soal "أَكْمِلْ", satu per satu, tunggu jawabanku.
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+      ],
+      latihan: [
+        {
+          title: "Drill Soal Gaya Kertas Azhar",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Dari bab [SEBUTKAN BAB], buat drill dengan redaksi Arab seperti kertas ujian:
+1. 3 soal ta'rif dan hubungan istilah ("عَرِّفْ ... لُغَةً وَاصْطِلَاحًا، وَمَا الْعَلَاقَةُ بَيْنَ ...؟").
+2. 3 soal uraian ("اذْكُرْ ... مَعَ بَيَانِ ...").
+3. 4 soal "أَكْمِلِ الْعِبَارَاتِ الْآتِيَةَ".
+JANGAN beri jawaban; tunggu jawabanku, lalu koreksi satu per satu.
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+        {
+          title: "Latihan Membantah Riwayat (Aku Coba, AI Koreksi)",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Ini bantahanku terhadap riwayat [SEBUTKAN]. Koreksi seperti dosen:
+1. Apakah kritik sanad dan kritik matannya sudah lengkap dan tidak tercampur.
+2. Poin yang kurang atau keliru; kalau kamu tidak yakin, tulis "cocokkan dengan muqarrar".
+3. Versi perbaikan yang siap kutulis di lembar ujian.
+
+Bantahanku:
+[TEMPEL JAWABANKU]
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+      ],
+      ujian: [
+        {
+          title: "Mock Imtihan Tahriri Dakhil",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH], persiapan imtihan tahriri.
+
+Buatkan kertas ujian dua jam dari muqarrar [SEBUTKAN BAB-BAB], total 100 درجة:
+1. Soal pertama 40 درجة: (أ) ta'rif dan hubungan istilah, (ب) pembagian beserta sebab-sebabnya.
+2. Soal kedua 40 درجة: (أ) kewajiban mufassir, (ب) satu contoh riwayat batil beserta bantahannya.
+3. Soal ketiga 20 درجة: empat kalimat "أَكْمِلْ".
+JANGAN beri jawaban; tunggu jawabanku seluruhnya, lalu nilai seperti mushahhih.
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+        {
+          title: "Kisi-kisi dan Strategi Ujian Dakhil",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Muqarrar semester ini: [SEBUTKAN BAB-BAB]. Bantu aku menyusun:
+1. Untuk tiap bab: bentuk soal yang cocok dan satu contoh redaksinya dalam Arab.
+2. Ta'rif dan daftar yang wajib kuhafal persis.
+3. Kerangka jawaban soal "بَيِّنْ بُطْلَانَ ..." yang urut dan hemat waktu.
+4. Rencana H-7 sampai H-1.
+
+Jangan mengklaim soal tertentu "pasti keluar".
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+      ],
+      talaqqi: [
+        {
+          title: "Rapikan Catatan Kuliah Dakhil",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Rapikan catatanku mengikuti urutan penjelasan dosen. Untuk tiap riwayat: ringkasan → kritik sanad → kritik matan → tafsir yang benar. Beri tanda "batil" pada setiap riwayat batil supaya tidak terbaca sebagai fakta. Tandai (?) bagian yang meragukan, jangan menambal dengan tebakan. Tutup dengan 5 poin inti.
+
+Catatanku:
+[TEMPEL CATATAN]
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+      ],
+      eksplorasi: [
+        {
+          title: "Menyaring Kisah Nabi yang Beredar",
+          targetAI: "claude",
+          template: `Aku [TINGKATAN] di [FAKULTAS][JURUSAN] Al-Azhar, [GAYA_BELAJAR]. Belajar [MADDAH].
+
+Aku sering mendengar kisah ini di ceramah atau media sosial: [SEBUTKAN KISAH]. Bantu aku memeriksanya:
+1. Bagian mana yang ada di Al-Qur'an atau hadits sahih, dan mana yang hanya tambahan cerita.
+2. Termasuk bagian Isra'iliyyat yang mana, dan bolehkah diceritakan.
+3. Jawaban santun maks. 150 kata untuk orang yang bertanya.
+
+Kalau kamu tidak yakin dengan derajat riwayatnya, tulis "perlu dicek ke kitab takhrij".
+
+[METODE]
+
+[LEVEL_BAHASA]`,
+        },
+      ],
+    },
+  },
+
+  {
     id: "falsafah-ammah",
     name: "Falsafah 'Ammah",
     nameArabic: "الفلسفة العامة",
@@ -18026,6 +18228,7 @@ const USHULUDDIN_MADDAH_MAP = {
     "tafsir-tahlili", "tasawwuf", "tafsir-maudhui",
     "hadits-tahlili", "manahij-mufassirin",
     "tauhid", // kertas ujian Tk 3 qism "التفسير والحديث"
+    "dakhil-tafsir", // kertas ujian Tk 3 qism "التفسير", Januari 2026
   ],
   "aqidah_3": [
     "quran-tahfidz", "qadhaiya-fiqhiyyah", "manahij-muhadditsin", "firaq",
