@@ -253,7 +253,7 @@ const MaddahPublikPage = ({ onOpenPayment, onOpenJoin, onOpenLogin }) => {
                   </div>
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--t-2, #aaa)' }}>
-                  {t("Submit & dapat paket Library gratis selamanya →")}
+                  {t("Submit semua maddah di satu fashl, dapat Library gratis selamanya. Submit sebagian, dapat diskon →")}
                 </div>
               </div>
             </a>

@@ -328,7 +328,7 @@ function SubmitSoalPage() {
             {t('Submit Soal Imtihan')}
           </h1>
           <p style={{ fontSize: 14, color: 'var(--t-2, #aaa)', lineHeight: 1.6, margin: 0 }}>
-            {t('Bantu Masisir lain belajar dari soal-soal tahun sebelumnya. Belum member? Dapat paket Library gratis. Sudah member? Dapat voucher makan siang.')}
+            {t('Bantu Masisir lain belajar dari soal-soal tahun sebelumnya. Submit semua maddah di satu fashl: dapat Library gratis (belum member) atau voucher makan siang (member).')}
           </p>
         </div>
 
@@ -356,7 +356,7 @@ function SubmitSoalPage() {
                   {t('Reward Kontributor')}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--t-3, #888)' }}>
-                  {t('Submit soal → dapat voucher makan siang')}
+                  {t('Submit 1 termin penuh → dapat voucher makan siang')}
                 </div>
               </div>
             </div>

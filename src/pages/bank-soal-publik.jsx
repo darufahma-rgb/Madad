@@ -715,7 +715,7 @@ export default function BankSoalPublikPage() {
               {t('Punya soal imtihan tahun lalu?')}
             </div>
             <div style={{ fontSize: 13, color: 'var(--t-3, #888)' }}>
-              {t('Submit & dapat paket Library gratis (belum member) atau voucher makan siang (member)')}
+              {t('Submit semua maddah di satu fashl: dapat Library gratis (belum member) atau voucher makan siang (member). Submit sebagian: dapat diskon paket Library.')}
             </div>
           </div>
           <a href="#/submit-soal" style={{

@@ -427,7 +427,7 @@ export default function ChecklistSoalPage() {
               {t("Punya soal imtihan tahun lalu?")}
             </div>
             <div style={{ fontSize: 13, color: "var(--t-3, #888)" }}>
-              {t("Submit soal yang belum ada di checklist ini — belum member dapat paket Library gratis, member dapat voucher makan siang")}
+              {t("Submit soal yang belum ada di checklist ini. Lengkap semua maddah di satu fashl: dapat Library gratis (belum member) atau voucher makan siang (member). Sebagian: dapat diskon paket Library.")}
             </div>
           </div>
           <a href="#/submit-soal" style={{

@@ -131,7 +131,7 @@ addDict('ms', {
   "Kamu sudah lihat {n} paket soal gratis. Semua soal lengkap dengan prompt jawabannya ada di paket Library — sekali bayar, berlaku selamanya.": "Anda sudah melihat {n} pakej soalan percuma. Semua soalan lengkap dengan prompt jawapannya ada dalam pakej Library — sekali bayar, sah selama-lamanya.",
   "Sudah member? Masuk": "Sudah ahli? Log masuk",
   "Punya soal imtihan tahun lalu?": "Ada soalan imtihan tahun lepas?",
-  "Submit & dapat paket Library gratis (belum member) atau voucher makan siang (member)": "Hantar & dapatkan pakej Library percuma (bukan ahli) atau baucar makan tengah hari (ahli)",
+  "Submit semua maddah di satu fashl: dapat Library gratis (belum member) atau voucher makan siang (member). Submit sebagian: dapat diskon paket Library.": "Hantar semua subjek dalam satu fashl: dapat Library percuma (bukan ahli) atau baucar makan tengah hari (ahli). Hantar sebahagian: dapat diskaun pakej Library.",
   "📸 Submit Soal →": "📸 Hantar Soalan →",
 
   // Detail soal
@@ -271,9 +271,9 @@ addDict('ms', {
   "Cek maddah yang soalnya masih kosong — soal itu lebih dibutuhkan!": "Semak maddah yang soalannya masih kosong — soalan itu lebih diperlukan!",
   "KONTRIBUSI UNTUK MASISIR": "SUMBANGAN UNTUK PELAJAR",
   "Submit Soal Imtihan": "Hantar Soalan Imtihan",
-  "Bantu Masisir lain belajar dari soal-soal tahun sebelumnya. Belum member? Dapat paket Library gratis. Sudah member? Dapat voucher makan siang.": "Bantu pelajar lain belajar daripada soalan tahun-tahun lepas. Bukan ahli? Dapatkan pakej Library percuma. Sudah ahli? Dapatkan baucar makan tengah hari.",
+  "Bantu Masisir lain belajar dari soal-soal tahun sebelumnya. Submit semua maddah di satu fashl: dapat Library gratis (belum member) atau voucher makan siang (member).": "Bantu pelajar lain belajar daripada soalan tahun-tahun lepas. Hantar semua subjek dalam satu fashl: dapat Library percuma (bukan ahli) atau baucar makan tengah hari (ahli).",
   "Reward Kontributor": "Ganjaran Penyumbang",
-  "Submit soal → dapat voucher makan siang": "Hantar soalan → dapat baucar makan tengah hari",
+  "Submit 1 termin penuh → dapat voucher makan siang": "Hantar 1 penggal penuh → dapat baucar makan tengah hari",
   "1 termin penuh": "1 penggal penuh",
   "Semua maddah di 1 fashl": "Semua maddah dalam 1 fashl",
   "Voucher makan siang Rp 25.000": "Baucar makan tengah hari Rp 25.000",
@@ -394,7 +394,7 @@ addDict('ms', {
   "Soal tersedia": "Soalan tersedia",
   "Belum ada — bisa kamu submit!": "Belum ada — anda boleh hantar!",
   "Sebagian tersedia": "Sebahagian tersedia",
-  "Submit soal yang belum ada di checklist ini — belum member dapat paket Library gratis, member dapat voucher makan siang": "Hantar soalan yang belum ada dalam senarai semak ini — bukan ahli dapat pakej Library percuma, ahli dapat baucar makan tengah hari",
+  "Submit soal yang belum ada di checklist ini. Lengkap semua maddah di satu fashl: dapat Library gratis (belum member) atau voucher makan siang (member). Sebagian: dapat diskon paket Library.": "Hantar soalan yang belum ada dalam senarai semak ini. Lengkap semua subjek dalam satu fashl: dapat Library percuma (bukan ahli) atau baucar makan tengah hari (ahli). Sebahagian: dapat diskaun pakej Library.",
   "📸 Submit Sekarang →": "📸 Hantar Sekarang →",
 });
 
@@ -528,7 +528,7 @@ addDict('en', {
   "Kamu sudah lihat {n} paket soal gratis. Semua soal lengkap dengan prompt jawabannya ada di paket Library — sekali bayar, berlaku selamanya.": "You've seen {n} free question packs. Every question with its answer prompt is in the Library plan — pay once, valid forever.",
   "Sudah member? Masuk": "Already a member? Sign in",
   "Punya soal imtihan tahun lalu?": "Have last year's imtihan questions?",
-  "Submit & dapat paket Library gratis (belum member) atau voucher makan siang (member)": "Submit & get the Library plan free (non-members) or a lunch voucher (members)",
+  "Submit semua maddah di satu fashl: dapat Library gratis (belum member) atau voucher makan siang (member). Submit sebagian: dapat diskon paket Library.": "Submit every subject in one fashl: get Library free (non-members) or a lunch voucher (members). Submit some of them: get a discount on the Library plan.",
   "📸 Submit Soal →": "📸 Submit Questions →",
 
   // Detail soal
@@ -668,9 +668,9 @@ addDict('en', {
   "Cek maddah yang soalnya masih kosong — soal itu lebih dibutuhkan!": "Check which maddah still have no questions — those are needed most!",
   "KONTRIBUSI UNTUK MASISIR": "CONTRIBUTE FOR STUDENTS",
   "Submit Soal Imtihan": "Submit Imtihan Questions",
-  "Bantu Masisir lain belajar dari soal-soal tahun sebelumnya. Belum member? Dapat paket Library gratis. Sudah member? Dapat voucher makan siang.": "Help other students learn from past years' questions. Not a member? Get the Library plan free. Already a member? Get a lunch voucher.",
+  "Bantu Masisir lain belajar dari soal-soal tahun sebelumnya. Submit semua maddah di satu fashl: dapat Library gratis (belum member) atau voucher makan siang (member).": "Help other students learn from past years' questions. Submit every subject in one fashl: get Library free (non-members) or a lunch voucher (members).",
   "Reward Kontributor": "Contributor Rewards",
-  "Submit soal → dapat voucher makan siang": "Submit questions → get a lunch voucher",
+  "Submit 1 termin penuh → dapat voucher makan siang": "Submit 1 full term → get a lunch voucher",
   "1 termin penuh": "1 full term",
   "Semua maddah di 1 fashl": "Every maddah in 1 fashl",
   "Voucher makan siang Rp 25.000": "Lunch voucher Rp 25.000",
@@ -791,6 +791,6 @@ addDict('en', {
   "Soal tersedia": "Questions available",
   "Belum ada — bisa kamu submit!": "Missing — you can submit it!",
   "Sebagian tersedia": "Partly available",
-  "Submit soal yang belum ada di checklist ini — belum member dapat paket Library gratis, member dapat voucher makan siang": "Submit questions missing from this checklist — non-members get the Library plan free, members get a lunch voucher",
+  "Submit soal yang belum ada di checklist ini. Lengkap semua maddah di satu fashl: dapat Library gratis (belum member) atau voucher makan siang (member). Sebagian: dapat diskon paket Library.": "Submit questions missing from this checklist. Every subject in one fashl: get Library free (non-members) or a lunch voucher (members). Some of them: get a discount on the Library plan.",
   "📸 Submit Sekarang →": "📸 Submit Now →",
 });

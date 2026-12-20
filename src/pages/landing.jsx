@@ -1922,7 +1922,7 @@ const SubmitSoalBanner = () => (
               </span>
             </div>
             <div style={{ fontSize: 13, color: 'var(--t-2, #aaa)', lineHeight: 1.5 }}>
-              {t('Submit soal Al-Azhar tahun lalu → dapat')} <strong style={{ color: 'var(--a-green, #3ecf8e)' }}>{t('paket Library gratis')}</strong> {t('selamanya')}
+              {t('Submit semua maddah di satu fashl → dapat')} <strong style={{ color: 'var(--a-green, #3ecf8e)' }}>{t('paket Library gratis')}</strong> {t('selamanya')}
             </div>
           </div>
           <div style={{ color: 'var(--a-green, #3ecf8e)', fontSize: 18, flexShrink: 0 }}>→</div>

@@ -1237,7 +1237,7 @@ const LibraryPage = () => {
                   {t("Submit Soal Imtihan → Dapat Reward!")}
                 </div>
                 <div style={{ fontSize: 13, color: 'var(--t-2, #aaa)', lineHeight: 1.5 }}>
-                  {t("Punya soal ujian Al-Azhar tahun lalu? Submit & dapat")} <strong style={{ color: 'var(--a-green, #3ecf8e)' }}>{t("voucher makan siang")}</strong> {t("sampai Rp 50.000.")}
+                  {t("Submit semua maddah di satu fashl, dapat")} <strong style={{ color: 'var(--a-green, #3ecf8e)' }}>{t("voucher makan siang")}</strong> {t("Rp 25.000. Dua fashl, Rp 50.000.")}
                 </div>
               </div>
 
