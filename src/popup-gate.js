@@ -14,6 +14,7 @@ export const POPUP_PRIORITY = {
   tokenNudge: 85,      // token hampir/sudah habis → ambil paket (akun gratis) / isi ulang (pembeli)
   tokenNews: 80,       // token baru masuk (token gratis akun baru → langsung coba AI; isi ulang; bonus)
   coupon: 70,          // kupon follow Instagram → harga khusus
+  rating: 65,          // rating kepuasan dan aspirasi (components/rating-prompt.jsx), sekali per akun
   testimonial: 60,     // testimoni peserta workshop (+token), terbatas waktu
   tokenAnnounce: 50,   // pengumuman model token untuk member lama
   community: 30,       // gabung komunitas WA (+token)

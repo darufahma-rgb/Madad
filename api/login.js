@@ -2,6 +2,7 @@ import { listPublished, getPublishedRow, entryView, priceFor, TALKHIS_COUPON, co
 import { sbConfig, sbHeaders, getAuthUser, resolveMember, newMemberCode, consumeQuota, getAiAccess } from './_lib/member.js';
 import { normalizeWa } from './_lib/whatsapp.js';
 import { recordFeature } from './_lib/features.js';
+import { ratingStatus, submitRating } from './_lib/ratings.js';
 import { communityStatus, claimCommunity } from './_lib/community.js';
 import { normalizePin } from './_lib/pin.js';
 import { tokensOn, getTokenConfig, packIsImtihan } from './_lib/tokens.js';
@@ -1086,6 +1087,12 @@ export default async function handler(req, res) {
     if (action === 'event-testimoni') {
       if (!checkCheckoutLimit(`testi:${user.id}`)) return res.status(429).json({ ok: false, error: 'Terlalu sering. Tunggu sebentar.' });
       return res.status(200).json(await submitTestimonial(user.id, await parseBody(req)));
+    }
+    // Rating kepuasan 1-5 dan aspirasi (src/components/rating-prompt.jsx).
+    if (action === 'rating-status') return res.status(200).json(await ratingStatus(await resolveMember(user)));
+    if (action === 'rating-submit') {
+      if (!checkRedeemLimit(`rating:${user.id}`)) return res.status(429).json({ ok: false, error: 'Terlalu sering. Tunggu beberapa menit.' });
+      return res.status(200).json(await submitRating(await resolveMember(user), await parseBody(req)));
     }
     if (action === 'event-register') return await handleEventRegister(req, user, res);
     if (action === 'mawaris') {

@@ -15,6 +15,7 @@ import { buildTalkhisCost } from './_lib/talkhis-cost.js';
 import { buildFinance, buildBuyers, buildCohorts, buildChannels } from './_lib/admin-reports.js';
 import { buildFailureReport } from './_lib/ai-failures.js';
 import { buildIssues, addIssue, updateIssue } from './_lib/issues.js';
+import { adminRatings } from './_lib/ratings.js';
 import { parseAiPrice, extendAi, probeMayarQris, imtihanPrice } from './_lib/payments.js';
 import { newMemberCode } from './_lib/member.js';
 import { parseTokenConfig, clearTokenCache, tokensOn, grantTokens, getTokenConfig, rateFor } from './_lib/tokens.js';
@@ -376,6 +377,8 @@ export default async function handler(req, res) {
     } else if (action === 'report-failures') {
       const d = Number(JSON.parse(body || '{}').days);
       result = { status: 200, data: await buildFailureReport({ days: [7, 14, 30].includes(d) ? d : 14 }) };
+    } else if (action === 'rating-list') {
+      result = { status: 200, data: await adminRatings(JSON.parse(body || '{}')) };
     } else if (action === 'issue-list') {
       result = { status: 200, data: await buildIssues() };
     } else if (action === 'issue-add') {

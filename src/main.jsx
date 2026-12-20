@@ -87,6 +87,7 @@ import './pages/admin-challenge.jsx';
 import './pages/admin-email.jsx';
 import './pages/admin-ai-usage.jsx';
 import './pages/admin-reports.jsx';
+import './pages/admin-ratings.jsx';
 import './pages/admin-prompt-quality.jsx';
 import './pages/muqaranah.jsx';
 import './components/majelis-muqaranah.jsx';

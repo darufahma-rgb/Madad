@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { openTutorial } from './components/tutorial-modal.jsx';
+import { openRating } from './components/rating-prompt.jsx';
 /* Talqeeh — kerangka aplikasi member: sidebar kiri (desktop), drawer + tab bawah (HP) */
 
 const SIDEBAR_KEY = 'talqeeh_sidebar_collapsed';
@@ -62,6 +63,9 @@ const navGroups = (profile) => [
   // Program Mitra: ajak teman, dapat komisi. Dulu terlipat di "Lainnya", jadi jarang ditemukan.
   { label: t('Komisi'), items: [
     { to: '/mitra',          label: t('Jadi Mitra'),     icon: 'users' },
+  ]},
+  { label: t('Masukan'), items: [
+    { action: openRating, label: t('Beri rating & aspirasi'), icon: 'messageSquare' },
   ]},
   { label: t('menu|Lainnya'), collapsible: true, items: [
     { to: '/library',       label: 'Library',        icon: 'bookOpen' },

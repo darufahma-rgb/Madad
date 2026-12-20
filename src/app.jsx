@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import TutorialModal, { openTutorial } from './components/tutorial-modal.jsx';
 import WhatsappPrompt from './components/whatsapp-prompt.jsx';
+import RatingPrompt from './components/rating-prompt.jsx';
 import { trackFeature } from './feature-track.jsx';
 
 /* Talqih, App shell + routing */
@@ -371,6 +372,7 @@ const App = () => {
       {session && <TokenNudge/>}
       {session && window.EventTestimonialPopup && <window.EventTestimonialPopup/>}
       {session && <WhatsappPrompt/>}
+      {session && <RatingPrompt/>}
       {showQuickNote && <QuickNoteButton/>}
       {isMember && <SupportButton/>}
       {isMember && !useShell && <MobileTabBar/>}

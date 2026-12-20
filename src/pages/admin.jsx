@@ -226,6 +226,7 @@ const ADMIN_TABS = [
   { id: "ai-usage",   label: "Pemakaian AI",      icon: "brain" },
   { id: "finance",    label: "Keuangan & Pembeli", icon: "target" },
   { id: "issues",     label: "Kendala & Keluhan", icon: "alert" },
+  { id: "ratings",    label: "Kepuasan & Aspirasi", icon: "messageSquare" },
   { id: "members",    label: "Members",           icon: "users" },
   { id: "ai-subs",    label: "Langganan & Bayar", icon: "sparkles" },
   { id: "mitra",      label: "Mitra",             icon: "users" },
@@ -248,7 +249,7 @@ const ADMIN_TABS = [
 const ADMIN_GROUPS = [
   ['Ringkasan', ['dashboard', 'analytics', 'market']],
   ['Penjualan', ['finance', 'ai-subs', 'mitra']],
-  ['Pengguna', ['members', 'onboarding', 'issues']],
+  ['Pengguna', ['members', 'onboarding', 'ratings', 'issues']],
   ['AI', ['ai-usage', 'ai-eval', 'prompt-quality', 'reference-library']],
   ['Konten', ['bank-soal', 'bank-talkhis', 'maddah', 'muqaranah', 'guides']],
   ['Event & Marketing', ['email', 'seminar', 'workshop', 'challenge']],
@@ -499,6 +500,7 @@ const AdminPage = () => {
         {tab === "ai-usage"   && <AdminAiUsage/>}
         {tab === "finance"    && <AdminFinance/>}
         {tab === "issues"     && <AdminIssues/>}
+        {tab === "ratings"    && window.AdminRatings && <window.AdminRatings/>}
         {tab === "members"    && <AdminMembers/>}
         {tab === "maddah"     && <AdminMaddahAnalytics/>}
         {tab === "muqaranah"  && <AdminMuqaranahPanel/>}
