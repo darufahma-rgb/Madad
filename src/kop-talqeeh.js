@@ -4,7 +4,7 @@
    hanya kop dan kaki halaman. Halaman seperti itu dilaporkan `kosong`, bukan disimpan sebagai materi. */
 const KAKI = /(?:\[(?:hamisy|hlm)\]\s*)?(?:Talkhis ini disusun oleh|Disusun dengan|Talkhis prepared by|Prepared with|Made with) Talqeeh\s*[·•.|-]\s*talqeeh\.id[ \t]*[٠-٩\d]{0,4}/gi;
 const CATATAN = /(?:Talkhis ini disusun (?:oleh|dengan)|This talkhis was (?:prepared|made) (?:by|with)) Talqeeh \(talqeeh\.id\)\.[\s\S]{0,260}?(?:(?:resmi|rasmi) kuliah|faculty publication|sebelum dihafal)\.?/gi;
-const AJAKAN = /Mau talkhis untuk maddah lain\?|Mau bikin talkhis seperti ini\?/i;
+const AJAKAN = /Sudah dibaca\? Lanjut belajar di Talqeeh|Sudah dibaca\? Teruskan belajar di Talqeeh|Finished reading\? Keep studying on Talqeeh|Mau talkhis untuk maddah lain\?|Mau bikin talkhis seperti ini\?/i;
 const tanpaHarakat = (s) => s.replace(/[\u064B-\u0652\u0670]/g, '');
 const barisKop = (l) => /^\s*Talqeeh\s*$/i.test(l) || /^\s*(?:\[hlm\])?\s*[٠-٩\d]{0,4}\s*$/.test(l)
   || /^\s*(?:Talqeeh\s+)?تلخيص .*·\s*(?:الفرقة|الصف|السنة)/.test(tanpaHarakat(l));

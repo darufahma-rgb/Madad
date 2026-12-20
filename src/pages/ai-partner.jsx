@@ -571,6 +571,8 @@ const AiPartnerPage = () => {
   const listRef = React.useRef(null);
   useEffect(() => {
     if (status.loading || !creating?.content) return;
+    // Jatah 1 materi gratis sudah dipakai: bab ini tidak bisa disimpan, jadi langsung tampilkan pilihan paketnya.
+    if (status.tier === 'trial' && status.trial?.used) { setCreating(false); openAiUpgrade('materi'); return; }
     const id = setTimeout(() => listRef.current?.scrollIntoView({ block: 'start' }), 150);
     return () => clearTimeout(id);
   }, [status.loading]);

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { talkhisHtml, talkhisDocHtml, bacaKiri } from '../talkhis-doc.js';
 import { baganHtml, baganDocHtml } from '../bagan-doc.js';
-import { modelKitab, halamanPdf, babTalkhis } from '../talkhis-cetak.js';
+import { modelKitab, halamanPdf, babTalkhis, babDipelajari } from '../talkhis-cetak.js';
 import { titipBab } from '../titip-bab.js';
 import { FAKULTAS_LABEL, labelJurusan, labelTingkat } from '../talkhis-jenjang.js';
 import { t } from '../i18n.js';
@@ -89,6 +89,14 @@ const PelajariBab = ({ md, maddah, className = '' }) => {
     </div>
   );
 };
+// Di akhir tiap bab yang dibaca: langsung lanjut ke AI Partner dengan bab itu, tanpa memilih lagi dari daftar.
+const LanjutBab = ({ b, maddah }) => (
+  <div className="mt-6 mb-8 rounded-xl border border-emerald-400/25 bg-emerald-500/[0.07] px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3" dir="ltr" data-bank-talkhis-lanjut>
+    <div className="flex-1 min-w-0 text-sm text-ink-muted"><b className="text-ink">{t('Selesai baca bagian ini?')}</b> {t('Lanjut pahami, hafalkan, dan uji dirimu dari bagian yang sama.')}</div>
+    <button onClick={() => { titipBab({ maddah, judul: b.judul, teks: b.teks }); window.logFunnel?.('visit', 'bank_talkhis_lanjut_bab'); navigate('/ai-partner'); }}
+      aria-label={`${t('Lanjut di AI Partner')}: ${b.judul}`} className="btn btn-primary text-sm px-4 py-2.5 justify-center shrink-0">{t('Lanjut di AI Partner')}</button>
+  </div>
+);
 const PanduanAiPartner = ({ md, maddah, className = '' }) => {
   const langkah = [
     [t('Pilih satu bab'), md ? t('Pilih babnya di atas, lalu tekan Pelajari di AI Partner. Satu bab dulu supaya fokus.') : t('Di halaman talkhis yang sudah terbuka, pilih satu bab, lalu tekan Pelajari di AI Partner.')],
@@ -280,7 +288,13 @@ const BankTalkhisRead = ({ slug }) => {
   const [view, setView] = useState('full');
   useEffect(() => { setView('full'); }, [slug]);
   const bagan = view === 'bagan' && data?.hasBagan;
-  const html = useMemo(() => (data?.md ? talkhisHtml(data.md, undefined, { ltr: bacaKiri(data.md) }) : ''), [data?.md]);
+  // Talkhis yang terbuka ditampilkan per bab, supaya tiap bab berakhir dengan tombol lanjut belajar. Pratinjau tetap satu bagian.
+  const babs = useMemo(() => {
+    if (!data?.md) return [];
+    const ltr = bacaKiri(data.md);
+    if (!data.access) return [{ html: talkhisHtml(data.md, undefined, { ltr }) }];
+    return babTalkhis(data.md).map(b => ({ ...b, html: talkhisHtml(b.teks, undefined, { ltr }), lanjut: babDipelajari(b) }));
+  }, [data?.md, data?.access]);
   const baganBody = useMemo(() => (data?.bagan ? baganHtml(data.bagan) : ''), [data?.bagan]);
   // Pratinjau untuk yang belum membuka: contoh pembahasan dari tengah + awal versi bagan.
   const sampleHtml = useMemo(() => (data?.sample?.md ? talkhisHtml(data.sample.md, undefined, { ltr: bacaKiri(data.sample.md) }) : ''), [data?.sample?.md]);
@@ -367,7 +381,12 @@ const BankTalkhisRead = ({ slug }) => {
           )}
           {!bagan && (
             <div className="relative mt-5 rounded-2xl border border-white/10 bg-white/[0.02] p-4 md:p-6">
-              <div className="tk-body" dir={bacaKiri(data.md) ? 'ltr' : 'rtl'} dangerouslySetInnerHTML={{ __html: html }}/>
+              {babs.map((b, i) => (
+                <React.Fragment key={i}>
+                  <div className="tk-body" dir={bacaKiri(data.md) ? 'ltr' : 'rtl'} dangerouslySetInnerHTML={{ __html: b.html }}/>
+                  {b.lanjut && <LanjutBab b={b} maddah={data.item.maddah}/>}
+                </React.Fragment>
+              ))}
               {data.locked && !sampleHtml && <div className="absolute inset-x-0 bottom-0 h-32 rounded-b-2xl pointer-events-none" style={{ background: 'linear-gradient(transparent, var(--bg-0, #0c0c0c))' }}/>}
             </div>
           )}

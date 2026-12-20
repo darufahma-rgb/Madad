@@ -2,6 +2,7 @@
    ajakan dengan QR ke talqeeh.id. Talkhis Bank Talkhis berwarna; talkhis buatan pengguna hitam putih. Murni teks (tanpa window/React) supaya bisa dites.
    Dipakai Bank Talkhis (modelKitab) dan talkhis buatan pengguna (modelPengguna: AI Partner, Kurasah, Kanvas) lewat talkhisDocHtml (src/talkhis-doc.js) & baganDocHtml (src/bagan-doc.js). */
 import { bacaKiri, esc, norm } from './talkhis-doc.js';
+import { qrSvg } from './qr-tautan.js';
 import { t } from './i18n.js';
 
 /* Talkhis dipecah per bab (judul "## ") untuk disalin ke AI Partner. Bab yang melebihi `maks` huruf dipecah lagi di batas
@@ -16,6 +17,9 @@ export const babTalkhis = (md, maks = 24000) => String(md || '').split(/^(?=## )
   }
   return bagian.map((teks, i) => ({ judul: bagian.length > 1 ? `${judul} (${i + 1}/${bagian.length})` : judul, teks: teks.trim() }));
 });
+
+// Bab yang layak dipelajari sendiri: bukan kunci jawaban dan bukan potongan pendek.
+export const babDipelajari = ({ judul, teks }) => teks.length >= 600 && !norm(judul).includes('مفتاح');
 
 /* ── Ornamen: digambar dari geometri bintang delapan (khatam). Satuan 0,1 mm, kertas 2100 × 2970. ── */
 const G = '#111', K = '#fff';
@@ -200,13 +204,14 @@ ${baris(187, 'font-size:23px', esc(d.kuliah))}
 ${baris(224.5, 'font-size:18.5px;line-height:1.75', d.bawah ?? [d.kitab ? `<span style="font-size:22px">مُلَخَّصٌ مِنْ كِتَابِ</span><br><b style="font-size:27px">${esc(d.kitab)}</b>` : '<span style="font-size:22px">مُلَخَّصٌ مِنَ الْكِتَابِ الْمُقَرَّرِ</span>', ...(d.ket?.length ? [...d.ket.slice(0, -1), [d.ket[d.ket.length - 1], d.tahun].filter(Boolean).join(' · ')] : [d.tahun && `العام الجامعي ${d.tahun}`]).map(x => esc(x || ''))].filter(Boolean).join('<br>'))}
 <a class="ck-x" href="https://talqeeh.id" style="top:258.8mm;direction:ltr;font-family:D,system-ui,sans-serif;font-weight:700;font-size:24px;line-height:1.2">Talqeeh<span style="display:block;font-size:16px;margin-top:2px">${esc(d.kredit)}</span></a></section>`;
 
-const ajakanHtml = ({ logo, teks }) => `<section class="ck-hal ck-ajakan">${svg(bingkai())}<div class="ck-p">
+// `tautan` (Bank Talkhis) = halaman talkhis yang sama di situs, supaya pembaca PDF bisa lanjut belajar dari bab yang dibacanya.
+const ajakanHtml = ({ logo, teks, tautan }) => `<section class="ck-hal ck-ajakan">${svg(bingkai())}<div class="ck-p">
 <img src="${esc(logo)}" alt="Talqeeh" style="height:32mm;margin-top:6mm">
 <div><div style="font:700 25px 'Noto Naskh Arabic',serif;direction:rtl">بَارَكَ اللهُ فِي دِرَاسَتِكُمْ</div>
-<h2 style="font-size:28px;line-height:1.3;margin:10px auto 12px;max-width:120mm">${esc(teks.judul)}</h2>
+<h2 style="font-size:28px;line-height:1.3;margin:10px auto 12px;max-width:120mm;text-wrap:balance">${esc(teks.judul)}</h2>
 <p style="font-size:15.5px;line-height:1.65;margin:0 auto;max-width:118mm;text-align:center">${esc(teks.isi)}</p>
-<div style="width:52mm;margin:22px auto 6px">${QR_TALQEEH}</div>
-<a href="https://talqeeh.id" style="font-size:22px;font-weight:700">talqeeh.id</a></div>
+<div style="width:52mm;margin:22px auto 6px">${(tautan && qrSvg(`https://${tautan}`)) || QR_TALQEEH}</div>
+<a href="https://${esc(tautan || 'talqeeh.id')}" style="font-size:${tautan ? 17 : 22}px;font-weight:700">${esc(tautan || 'talqeeh.id')}</a></div>
 <div style="font-size:13px;line-height:1.6;margin-bottom:6mm;max-width:96mm;text-wrap:balance">${esc(teks.lain)}</div></div></section>`;
 
 const cssStr = (s) => `"${String(s).replace(/["\\\n<]/g, ' ')}"`;
@@ -271,14 +276,14 @@ b { color: #8c5a12; } li > b:first-child { color: #12694f; } .tk-nass b { color:
 .end { color: ${HIJAU}; }
 `;
 
-const rakit = (d, md, { asal = '', bagan = false, a5 = false, pengguna = false, kop, kredit, catatan, teks, warna = false }) => {
+const rakit = (d, md, { asal = '', bagan = false, a5 = false, pengguna = false, kop, kredit, catatan, teks, tautan, warna = false }) => {
   const cat = (s) => (warna ? s.replaceAll(G, HIJAU) : s);   // ornamen sampul, QR, kop, dan kaki halaman
   const logo = `${asal}/assets/talqeeh-hitam.png`;
   const bab = (md.match(/^##\s/gm) || []).length, pembahasan = (md.match(/^###\s/gm) || []).length;
   return {
     sampul: cat(sampulHtml({ ...d, kredit: pengguna ? t('Disusun dengan talqeeh.id') : t('Disusun oleh talqeeh.id') }, { logo, bagan })) + `<img class="ck-air" src="${esc(logo)}" alt="">`,
     catatan: `<p class="ck-ket">${esc(bacaKiri(md) ? catatan.replace('(ص)', '(p.)') : catatan)}</p>`,
-    after: cat(ajakanHtml({ logo, teks: { isi: t('Unggah diktat atau muqarrarmu di Talqeeh, pilih babnya, lalu susun talkhis, flashcard, dan latihan soal dari teks aslinya. Daftarnya gratis.'), ...teks } })),
+    after: cat(ajakanHtml({ logo, tautan, teks: { isi: t('Unggah diktat atau muqarrarmu di Talqeeh, pilih babnya, lalu susun talkhis, flashcard, dan latihan soal dari teks aslinya. Daftarnya gratis.'), ...teks } })),
     css: cat(cetakCss({ asal, logo, kop, kredit, bagan, a5, pengguna, banyakBab: bab > 15, barisToc: bab + pembahasan })) + (warna ? WARNA_CSS : ''),
   };
 };
@@ -291,7 +296,8 @@ export const modelKitab = (item, md, { asal, bagan = false, warna = true } = {})
     asal, bagan, warna, kop: `${bagan ? 'تلخيص مشجر:' : 'تلخيص'} ${d.kop}${d.tingkat ? ` · ${tanpaHarakat(d.tingkat)}` : ''}`,
     kredit: t('Talkhis ini disusun oleh Talqeeh · talqeeh.id'),
     catatan: t('Talkhis ini disusun oleh Talqeeh (talqeeh.id). Nomor halaman (ص) merujuk ke kitab asli. Ini alat bantu belajar, bukan pengganti muqarrar dan bukan terbitan resmi kuliah.'),
-    teks: { judul: t('Mau talkhis untuk maddah lain?'), lain: t('Talkhis ini disusun oleh Talqeeh. Kalau ada yang keliru, kabari kami supaya diperbaiki.') },
+    tautan: item.slug ? `talqeeh.id/bank-talkhis/${item.slug}` : '',
+    teks: { judul: t('Sudah dibaca? Lanjut belajar di Talqeeh'), isi: t('Buka talkhis ini di Talqeeh, pilih bab yang baru kamu baca, lalu tekan Pelajari di AI Partner. Babnya jadi ringkasan, flashcard, dan kuis, jadi kamu cepat tahu mana yang belum paham.'), lain: t('Talkhis ini disusun oleh Talqeeh. Kalau ada yang keliru, kabari kami supaya diperbaiki.') },
   });
 };
 export const modelPengguna = (title, md, { asal, paper, bagan = false, warna = false, jumlah = true } = {}) => {
