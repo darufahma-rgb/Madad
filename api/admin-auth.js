@@ -64,7 +64,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') { res.status(405).json({ ok: false, error: 'Method not allowed' }); return; }
 
   let body = '';
-  await new Promise(resolve => { req.on('data', c => body += c); req.on('end', resolve); });
+  await new Promise(resolve => { req.setEncoding('utf8'); req.on('data', c => body += c); req.on('end', resolve); });
 
   try {
     // Rate limiting — max 5 percobaan per IP per 15 menit

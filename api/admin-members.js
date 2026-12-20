@@ -63,7 +63,7 @@ const sbRequest = (supabaseUrl, serviceKey, method, path, body, prefer = 'return
       },
     }, res => {
       let d = '';
-      res.on('data', c => d += c);
+      res.setEncoding('utf8'); res.on('data', c => d += c);
       res.on('end', () => {
         try { resolve({ status: res.statusCode, data: JSON.parse(d || 'null') }); }
         catch { resolve({ status: res.statusCode, data: d }); }
@@ -288,7 +288,7 @@ export default async function handler(req, res) {
   }
 
   let body = '';
-  await new Promise(resolve => { req.on('data', c => body += c); req.on('end', resolve); });
+  await new Promise(resolve => { req.setEncoding('utf8'); req.on('data', c => body += c); req.on('end', resolve); });
 
   const supabaseUrl = process.env.SUPABASE_URL || '';
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || '';

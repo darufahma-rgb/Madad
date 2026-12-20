@@ -65,7 +65,7 @@ export default async function handler(req, res) {
   }
 
   let rawBody = '';
-  await new Promise(resolve => { req.on('data', c => rawBody += c); req.on('end', resolve); });
+  await new Promise(resolve => { req.setEncoding('utf8'); req.on('data', c => rawBody += c); req.on('end', resolve); });
 
   let body;
   try { body = JSON.parse(rawBody || '{}'); }

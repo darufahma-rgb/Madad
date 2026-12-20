@@ -47,7 +47,7 @@ export const readSeminarToken = (token) => {
 const readBody = (req) => new Promise((resolve) => {
   if (req.body && typeof req.body === 'object') return resolve(req.body);
   let d = '';
-  req.on('data', c => d += c);
+  req.setEncoding('utf8'); req.on('data', c => d += c);
   req.on('end', () => { try { resolve(JSON.parse(d || '{}')); } catch { resolve({}); } });
 });
 

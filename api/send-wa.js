@@ -19,7 +19,7 @@ export default async function handler(req, res) {
   }
 
   let body = '';
-  await new Promise(resolve => { req.on('data', c => body += c); req.on('end', resolve); });
+  await new Promise(resolve => { req.setEncoding('utf8'); req.on('data', c => body += c); req.on('end', resolve); });
 
   try {
     const { to, message } = JSON.parse(body);
@@ -54,7 +54,7 @@ export default async function handler(req, res) {
         },
       }, resFonnte => {
         let d = '';
-        resFonnte.on('data', c => d += c);
+        resFonnte.setEncoding('utf8'); resFonnte.on('data', c => d += c);
         resFonnte.on('end', () => {
           try { resolve({ status: resFonnte.statusCode, data: JSON.parse(d) }); }
           catch { resolve({ status: resFonnte.statusCode, data: d }); }
