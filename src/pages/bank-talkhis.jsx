@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { talkhisHtml, talkhisDocHtml, bacaKiri } from '../talkhis-doc.js';
 import { baganHtml, baganDocHtml } from '../bagan-doc.js';
 import { modelKitab, halamanPdf, babTalkhis, babDipelajari } from '../talkhis-cetak.js';
@@ -59,7 +59,7 @@ const AjakanPahami = ({ className = '' }) => (
 
 /* Pilih satu bab dari talkhis yang terbuka → form "Cek & simpan" AI Partner terbuka dengan teks bab itu.
    Teksnya langsung dari sumber (bukan unggah PDF): tidak ada halaman yang dibaca AI, dan bisa untuk semua akun. */
-const PelajariBab = ({ md, maddah, className = '' }) => {
+const PelajariBab = ({ md, maddah, className = '', asal = 'bank_talkhis_pelajari', salinan = true }) => {
   const bab = useMemo(() => babTalkhis(md), [md]);
   const [i, setI] = useState(0);
   const [hasil, setHasil] = useState('');
@@ -68,7 +68,7 @@ const PelajariBab = ({ md, maddah, className = '' }) => {
   const b = bab[i] || bab[0];
   const pelajari = () => {
     titipBab({ maddah, judul: b.judul, teks: b.teks });
-    window.logFunnel?.('visit', 'bank_talkhis_pelajari');
+    window.logFunnel?.('visit', asal);
     navigate('/ai-partner');
   };
   const salin = async () => {
@@ -84,11 +84,60 @@ const PelajariBab = ({ md, maddah, className = '' }) => {
         </select>
         <button onClick={pelajari} className="btn btn-primary text-sm px-4 py-2.5 justify-center shrink-0">{t('Pelajari di AI Partner')}</button>
       </div>
-      <button onClick={salin} className="mt-1 py-2 text-xs text-ink-muted hover:text-ink underline underline-offset-2">{t('Salin bab ini')}</button>
+      {salinan && <button onClick={salin} className="mt-1 py-2 text-xs text-ink-muted hover:text-ink underline underline-offset-2">{t('Salin bab ini')}</button>}
       <p role="status" className={`text-xs ${hasil === 'gagal' ? 'text-amber-300' : 'text-emerald-300'}`}>{hasil === 'ok' ? t('Teks bab tersalin.') : hasil === 'gagal' ? t('Browser menolak menyalin. Blok teks babnya di bawah, lalu salin manual.') : ''}</p>
     </div>
   );
 };
+/* Muncul tepat setelah PDF diunduh: talkhis yang sama bisa langsung dipelajari pakai AI. Sekali per talkhis tiap kunjungan,
+   supaya yang mengunduh ulang (atau mengunduh versi bagannya) tidak ditanya terus. */
+const sudahDitawari = (slug) => {
+  const kunci = `talqeeh_tawar_unduh:${slug}`;
+  try { if (sessionStorage.getItem(kunci)) return true; sessionStorage.setItem(kunci, '1'); } catch {}
+  return false;
+};
+const AjakanUnduh = ({ open, onClose, md, maddah, paket }) => {
+  const tutup = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const sebelumnya = document.activeElement;
+    tutup.current?.focus();
+    return () => sebelumnya?.focus?.();
+  }, [open]);
+  const fitur = [
+    [t('Ringkasan'), t('Dapat inti babnya dulu')],
+    [t('Flashcard'), t('Hafalan lewat kartu bolak-balik')],
+    [t('Kuis'), t('Tahu mana yang belum paham')],
+    [t('Peta Konsep'), t('Alur babnya kelihatan jelas'), 1],
+    [t('Tutor AI'), t('Tanya sampai benar-benar jelas'), 1],
+    [t('Latihan Tahriri'), t('Jawaban esaimu dinilai AI'), 1],
+  ];
+  return (
+    <Modal open={open} onClose={onClose} size="md">
+      <div role="dialog" aria-modal="true" aria-labelledby="ajakan-unduh-judul" className="p-5 sm:p-6" data-bank-talkhis-ajakan-unduh>
+        <div className="flex items-start gap-3">
+          <h2 id="ajakan-unduh-judul" className="flex-1 font-display text-xl font-semibold text-ink leading-tight">{t('Sudah diunduh. Sekarang pahami!')}</h2>
+          <button ref={tutup} onClick={onClose} aria-label={t('Tutup')} className="-mt-2 -mr-2 w-11 h-11 shrink-0 flex items-center justify-center rounded-full text-ink-muted hover:text-ink"><Icon name="x" className="w-5 h-5"/></button>
+        </div>
+        <p className="text-sm text-ink-muted mt-1">{t('Talkhis yang sama bisa langsung kamu pelajari pakai AI Talqeeh:')}</p>
+        <ul className="mt-4 grid grid-cols-2 gap-2">
+          {fitur.map(([nama, guna, berbayar]) => (
+            <li key={nama} className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
+              <div className="text-sm font-semibold text-ink">{nama}</div>
+              <div className="text-xs text-ink-muted mt-0.5 leading-snug">{guna}</div>
+              {berbayar && !paket ? <div className="text-[11px] font-semibold text-gold-300 mt-1">{t('Paket Imtihan')}</div> : null}
+            </li>
+          ))}
+        </ul>
+        <div className="text-sm font-semibold text-ink mt-5 mb-2">{t('Mulai dari bab mana?')}</div>
+        <PelajariBab md={md} maddah={maddah} asal="bank_talkhis_unduh_lanjut" salinan={false}/>
+        {!paket && <p className="text-xs text-ink-muted mt-2">{t('Ringkasan, flashcard, dan kuis bisa dicoba gratis untuk 1 materi.')} <button onClick={() => { window.logFunnel?.('visit', 'bank_talkhis_unduh_paket'); navigate('/gabung'); }} className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200">{t('Lihat Paket Imtihan')}</button></p>}
+        <button onClick={onClose} className="mt-3 w-full py-2.5 text-sm text-ink-muted hover:text-ink">{t('Nanti saja')}</button>
+      </div>
+    </Modal>
+  );
+};
+
 // Di akhir tiap bab yang dibaca: langsung lanjut ke AI Partner dengan bab itu, tanpa memilih lagi dari daftar.
 const LanjutBab = ({ b, maddah }) => (
   <div className="mt-6 mb-8 rounded-xl border border-emerald-400/25 bg-emerald-500/[0.07] px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3" dir="ltr" data-bank-talkhis-lanjut>
@@ -286,7 +335,9 @@ const BankTalkhisRead = ({ slug }) => {
   };
   // Tampilan: 'full' = talkhis lengkap, 'bagan' = versi bagan (kalau talkhis ini punya).
   const [view, setView] = useState('full');
-  useEffect(() => { setView('full'); }, [slug]);
+  const [ajakan, setAjakan] = useState(false);
+  const tutupAjakan = useCallback(() => setAjakan(false), []);
+  useEffect(() => { setView('full'); setAjakan(false); }, [slug]);
   const bagan = view === 'bagan' && data?.hasBagan;
   // Talkhis yang terbuka ditampilkan per bab, supaya tiap bab berakhir dengan tombol lanjut belajar. Pratinjau tetap satu bagian.
   const babs = useMemo(() => {
@@ -311,6 +362,7 @@ const BankTalkhisRead = ({ slug }) => {
       : talkhisDocHtml(`${x.maddah} — ${x.title}`, data.md, { layout: 'ringkas', color: false, ...model(data.md) }));
     w.document.close();
     window.logFunnel?.('click_pay', bagan ? 'bank_talkhis_pdf_bagan' : 'bank_talkhis_pdf');
+    if (data.md && !sudahDitawari(slug)) setAjakan(true);
   };
   const join = () => { window.logFunnel?.('view_join', 'bank_talkhis'); masukLalu(`/bank-talkhis/${slug}`); };
   return (
@@ -351,6 +403,7 @@ const BankTalkhisRead = ({ slug }) => {
               ))}
             </div>
           )}
+          {data.access && data.md && <AjakanUnduh open={ajakan} onClose={tutupAjakan} md={data.md} maddah={data.item.maddah} paket={data.paket}/>}
           {data.access && data.md && <PanduanAiPartner md={data.md} maddah={data.item.maddah} className="mt-5"/>}
           {!bagan && data.locked && topics.length > 1 && (
             <details className="mt-5 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
