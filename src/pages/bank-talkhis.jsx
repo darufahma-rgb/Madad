@@ -96,7 +96,7 @@ const sudahDitawari = (slug) => {
   try { if (sessionStorage.getItem(kunci)) return true; sessionStorage.setItem(kunci, '1'); } catch {}
   return false;
 };
-const AjakanUnduh = ({ open, onClose, md, maddah, paket }) => {
+const AjakanUnduh = ({ open, onClose, md, maddah, paket, jumlah }) => {
   const tutup = useRef(null);
   useEffect(() => {
     if (!open) return;
@@ -105,30 +105,29 @@ const AjakanUnduh = ({ open, onClose, md, maddah, paket }) => {
     return () => sebelumnya?.focus?.();
   }, [open]);
   const fitur = [
-    [t('Ringkasan'), t('Dapat inti babnya dulu')],
-    [t('Flashcard'), t('Hafalan lewat kartu bolak-balik')],
-    [t('Kuis'), t('Tahu mana yang belum paham')],
-    [t('Peta Konsep'), t('Alur babnya kelihatan jelas'), 1],
-    [t('Tutor AI'), t('Tanya sampai benar-benar jelas'), 1],
-    [t('Latihan Tahriri'), t('Jawaban esaimu dinilai AI'), 1],
+    [t('Pahami'), t('Satu bab diringkas AI, kamu dapat intinya dulu.')],
+    [t('Baca Muqarrar'), t('Pilih satu pembahasan, baca Arabnya lalu artinya.'), 1],
   ];
   return (
     <Modal open={open} onClose={onClose} size="md">
       <div role="dialog" aria-modal="true" aria-labelledby="ajakan-unduh-judul" className="p-5 sm:p-6" data-bank-talkhis-ajakan-unduh>
         <div className="flex items-start gap-3">
-          <h2 id="ajakan-unduh-judul" className="flex-1 font-display text-xl font-semibold text-ink leading-tight">{t('Sudah diunduh. Sekarang pahami!')}</h2>
+          <h2 id="ajakan-unduh-judul" className="flex-1 font-display text-xl font-semibold text-ink leading-tight">{t('Sudah diunduh. Yuk, cicil bacanya!')}</h2>
           <button ref={tutup} onClick={onClose} aria-label={t('Tutup')} className="-mt-2 -mr-2 w-11 h-11 shrink-0 flex items-center justify-center rounded-full text-ink-muted hover:text-ink"><Icon name="x" className="w-5 h-5"/></button>
         </div>
-        <p className="text-sm text-ink-muted mt-1">{t('Talkhis yang sama bisa langsung kamu pelajari pakai AI Talqeeh:')}</p>
-        <ul className="mt-4 grid grid-cols-2 gap-2">
+        <p className="text-sm text-ink-muted mt-1">{jumlah > 1 ? t('{n} pembahasan jadi ringan kalau dibuka satu per satu.', { n: jumlah }) : t('Talkhis tebal jadi ringan kalau dibuka satu per satu.')}</p>
+        <ul className="mt-4 space-y-2">
           {fitur.map(([nama, guna, berbayar]) => (
-            <li key={nama} className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
-              <div className="text-sm font-semibold text-ink">{nama}</div>
-              <div className="text-xs text-ink-muted mt-0.5 leading-snug">{guna}</div>
-              {berbayar && !paket ? <div className="text-[11px] font-semibold text-gold-300 mt-1">{t('Paket Imtihan')}</div> : null}
+            <li key={nama} className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-semibold text-ink">{nama}</span>
+                {!paket && <span className={`text-[11px] font-semibold shrink-0 ${berbayar ? 'text-gold-300' : 'text-emerald-300'}`}>{berbayar ? t('Paket Imtihan') : t('Bisa dicoba gratis')}</span>}
+              </div>
+              <div className="text-sm text-ink-muted mt-0.5 leading-snug">{guna}</div>
             </li>
           ))}
         </ul>
+        <p className="text-xs text-ink-muted mt-2">{t('Ada juga flashcard, kuis, peta konsep, tutor AI, dan latihan tahriri.')}</p>
         <div className="text-sm font-semibold text-ink mt-5 mb-2">{t('Mulai dari bab mana?')}</div>
         <PelajariBab md={md} maddah={maddah} asal="bank_talkhis_unduh_lanjut" salinan={false}/>
         {!paket && <p className="text-xs text-ink-muted mt-2">{t('Ringkasan, flashcard, dan kuis bisa dicoba gratis untuk 1 materi.')} <button onClick={() => { window.logFunnel?.('visit', 'bank_talkhis_unduh_paket'); navigate('/gabung'); }} className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200">{t('Lihat Paket Imtihan')}</button></p>}
@@ -403,7 +402,7 @@ const BankTalkhisRead = ({ slug }) => {
               ))}
             </div>
           )}
-          {data.access && data.md && <AjakanUnduh open={ajakan} onClose={tutupAjakan} md={data.md} maddah={data.item.maddah} paket={data.paket}/>}
+          {data.access && data.md && <AjakanUnduh open={ajakan} onClose={tutupAjakan} md={data.md} maddah={data.item.maddah} paket={data.paket} jumlah={topics.length}/>}
           {data.access && data.md && <PanduanAiPartner md={data.md} maddah={data.item.maddah} className="mt-5"/>}
           {!bagan && data.locked && topics.length > 1 && (
             <details className="mt-5 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
