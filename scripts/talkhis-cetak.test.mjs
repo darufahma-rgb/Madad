@@ -110,6 +110,17 @@ test('sampul Ilmu Lughah dan Arudh Lughah tingkat 1: terisi dan berwarna', () =>
   }
 });
 
+test('sampul Qawaid Kulliyah Dirasat banat: terisi, menyebut penyusun mulazzamah, dan berwarna', () => {
+  const item = { slug: 'qawaid-kulliyah-dirasat', fakultas: 'dirasat', tahun: '2026/2027' }, d = dataSampul(item);
+  assert.equal(d.maddah, 'قَوَاعِدُ الْفِقْهِ الْكُلِّيَّةُ');
+  assert.equal(d.tingkat, '');
+  assert.match(d.kop, /\(بنات\)$/);
+  assert.deepEqual(halamanPdf(item.slug), [85, 42]);
+  const m = modelKitab(item, MD, { asal });
+  assert.ok(m.css.includes('#0f4c3a'), 'talkhis ini dicetak berwarna');
+  assert.ok(JSON.stringify(m).includes('بسملة محمد'), 'penyusun mulazzamah disebut di sampul');
+});
+
 test('sampul Nahwu Sharaf Syariah tingkat 1: nama maddah, kuliah, dan jumlah halaman terisi', () => {
   const d = dataSampul({ slug: 'nahwu-sharaf-syariah', tingkat: 1, fakultas: 'syariah', tahun: '2025/2026' });
   assert.equal(d.maddah, 'النَّحْوُ وَالتَّصْرِيفُ');
