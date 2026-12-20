@@ -129,6 +129,8 @@ const SAMPUL = {
     bawah: '<span style="font-size:22px">مُلَخَّصٌ مِنْ مَلْزَمَةِ الْمُحَاضَرَاتِ</span><br><b style="font-size:25px">د/ شيماء الشقيري · د/ هالة</b><br>إعداد الملزمة: الطالبة بسملة محمد<br>العام الجامعي ٢٠٢٦–٢٠٢٧م' },
   'dakhil-tafsir-3': { maddah: 'الدَّخِيلُ فِي التَّفْسِيرِ', ukuran: 64, kuliah: 'كلية أصول الدين · قسم التفسير وما يناظره', kop: 'الدخيل في التفسير',
     ket: ['الفصل الدراسي الأول', 'مع امتحان يناير ٢٠٢٦م وإجابته'] },
+  'milal-nihal-3': { maddah: 'الْمِلَلُ وَالنِّحَلُ', anak: 'الْيَهُودِيَّةُ وَالنَّصْرَانِيَّةُ', ukuran: 58, kuliah: 'كلية أصول الدين · شعبة العقيدة والفلسفة', kop: 'الملل والنحل',
+    kitab: 'دُرُوسٍ فِي الدِّيَانَاتِ السَّمَاوِيَّةِ', ket: ['فضيلة الشيخ/ محمد أبو زهرة', 'و أ.د/ عوض الله جاد حجازي'] },
   'ilmu-lughah-1': { maddah: 'عِلْمُ اللُّغَةِ', ukuran: 76, kuliah: 'كلية اللغة العربية', kop: 'علم اللغة',
     kitab: 'عِلْمِ اللُّغَةِ: أُصُولِهِ وَقَضَايَاهُ', ket: ['أ.د/ عبد المنعم عبد الله حسن', 'قسم أصول اللغة · كلية اللغة العربية بالمنصورة'] },
   'arudh-qafiyah-1': { maddah: 'الْعَرُوضُ وَالْقَافِيَةُ', ukuran: 66, kuliah: 'كلية اللغة العربية', kop: 'العروض والقافية',
@@ -160,7 +162,7 @@ const HALAMAN_PDF = {
   'mantiq-tsanawi-1': [37, 14], 'tauhid-tsanawi-1': [52, 21], 'nahwu-tsanawi-1': [103, 28],
   'qaah-bahts': [40, 19], 'fan-maqal': [31, 12], 'adab-syariah-4': [46, 19],
   'nahwu-sharaf-syariah': [66, 26], 'balaghah-syariah-4': [40, 18], 'qawaid-fiqhiyah-syariah-4': [59, 22],
-  'ilmu-lughah-1': [44, 14], 'arudh-qafiyah-1': [60, 14], 'qawaid-kulliyah-dirasat': [85, 42], 'dakhil-tafsir-3': [97, 49],
+  'ilmu-lughah-1': [44, 14], 'arudh-qafiyah-1': [60, 14], 'qawaid-kulliyah-dirasat': [85, 42], 'dakhil-tafsir-3': [97, 49], 'milal-nihal-3': [134, 62],
   'tarikh-adab-abbasi-3': [113, 47], 'adab-andalusi-3': [129, 54], 'nusus-abbasi-3': [122, 47],
 };
 export const halamanPdf = (slug) => (Object.hasOwn(HALAMAN_PDF, slug) ? HALAMAN_PDF[slug] : null);
