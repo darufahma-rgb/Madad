@@ -155,7 +155,7 @@ const HALAMAN_PDF = {
   'lughah-arabiyah-nahwu-sharaf': [148, 56], 'mawaris-washaya': [126, 57], 'nuzhum-islamiyah': [122, 53], 'adab-jahili': [95, 47],
   'tarikh-tasyri': [88, 43], 'tafsir-ayat-ahkam': [84, 57], 'fiqh-syafii': [69, 41], 'fiqh-ibadat': [60, 31],
   'ulum-quran': [54, 28], 'fiqh-ibadat-banat': [55, 33], 'tarikh-sunnah': [42, 24],
-  'ulum-hadis': [89, 43], 'qadhaya-muamalat': [65, 30], 'tafsir-ayat-ahkam-1': [135, 59],
+  'ulum-hadis': [91, 46], 'qadhaya-muamalat': [65, 30], 'tafsir-ayat-ahkam-1': [135, 59],
   'syubuhat-hadis': [90, 39], 'falsafah-ammah': [101, 47], 'bahasa-inggris-syariah': [130, 54],
   'mantiq-tsanawi-1': [37, 14], 'tauhid-tsanawi-1': [52, 21], 'nahwu-tsanawi-1': [103, 28],
   'qaah-bahts': [40, 19], 'fan-maqal': [31, 12], 'adab-syariah-4': [46, 19],
