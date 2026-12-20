@@ -121,6 +121,17 @@ test('sampul Qawaid Kulliyah Dirasat banat: terisi, menyebut penyusun mulazzamah
   assert.ok(JSON.stringify(m).includes('بسملة محمد'), 'penyusun mulazzamah disebut di sampul');
 });
 
+test('sampul Dakhil fi Tafsir Ushuluddin tingkat 3: terisi, menyebut ujian tahun lalu, dan berwarna', () => {
+  const item = { slug: 'dakhil-tafsir-3', tingkat: 3, fakultas: 'ushuluddin' }, d = dataSampul(item);
+  assert.equal(d.maddah, 'الدَّخِيلُ فِي التَّفْسِيرِ');
+  assert.equal(d.tingkat, 'الْفِرْقَةُ الثَّالِثَةُ');
+  assert.equal(d.kop, 'الدخيل في التفسير');
+  assert.deepEqual(halamanPdf(item.slug), [97, 49]);
+  const m = modelKitab(item, MD, { asal });
+  assert.ok(m.css.includes('#0f4c3a'), 'talkhis ini dicetak berwarna');
+  assert.ok(JSON.stringify(m).includes('امتحان يناير'), 'sampul menyebut ujian tahun lalu');
+});
+
 test('sampul Nahwu Sharaf Syariah tingkat 1: nama maddah, kuliah, dan jumlah halaman terisi', () => {
   const d = dataSampul({ slug: 'nahwu-sharaf-syariah', tingkat: 1, fakultas: 'syariah', tahun: '2025/2026' });
   assert.equal(d.maddah, 'النَّحْوُ وَالتَّصْرِيفُ');
