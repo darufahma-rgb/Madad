@@ -378,7 +378,7 @@ export default function BankSoalPublikPage() {
       .then(({ supabaseUrl, supabaseAnonKey }) => {
         if (!supabaseUrl) { setLoading(false); return; }
         return fetch(
-          `${supabaseUrl}/rest/v1/bank_soal?status=eq.approved&select=id,maddah_nama,fakultas,tahun,fashl,soal,arti_soal&order=approved_at.desc&limit=200`,
+          `${supabaseUrl}/rest/v1/bank_soal?status=eq.approved&select=id,maddah_nama,fakultas,tingkat,tahun,fashl,soal,arti_soal&order=approved_at.desc&limit=200`,
           { headers: { apikey: supabaseAnonKey, Authorization: `Bearer ${supabaseAnonKey}` } }
         );
       })
@@ -402,13 +402,13 @@ export default function BankSoalPublikPage() {
     (!filter.maddah || s.maddah_nama === filter.maddah)
   );
 
-  /* Group by maddah + tahun + fashl */
+  /* Group by fakultas + tingkat + maddah + tahun + fashl — maddah yang sama di fakultas lain tetap paket terpisah */
   const groups = Object.values(
     filtered.reduce((acc, soal) => {
-      const key = `${soal.maddah_nama}|${soal.tahun}|${soal.fashl}`;
+      const key = `${soal.fakultas}|${soal.tingkat || ''}|${soal.maddah_nama}|${soal.tahun}|${soal.fashl}`;
       if (!acc[key]) acc[key] = {
         key, maddah_nama: soal.maddah_nama,
-        fakultas: soal.fakultas, tahun: soal.tahun,
+        fakultas: soal.fakultas, tingkat: soal.tingkat, tahun: soal.tahun,
         fashl: soal.fashl, count: 0, soalList: [],
       };
       acc[key].count++;
@@ -585,7 +585,7 @@ export default function BankSoalPublikPage() {
                         }}
                       >
                         <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--t-4, #555)', marginBottom: 10, textTransform: 'uppercase' }}>
-                          {fakultasLabel(group.fakultas)}
+                          {fakultasLabel(group.fakultas)}{group.tingkat ? ` · ${t('Tingkat {n}', { n: group.tingkat })}` : ''}
                         </div>
                         <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--t-1, #fff)', lineHeight: 1.35, marginBottom: 6, flex: 1 }}>
                           {group.maddah_nama}
@@ -640,7 +640,7 @@ export default function BankSoalPublikPage() {
                         }}>🔒</div>
 
                         <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--t-4, #444)', marginBottom: 10, textTransform: 'uppercase' }}>
-                          {fakultasLabel(group.fakultas)}
+                          {fakultasLabel(group.fakultas)}{group.tingkat ? ` · ${t('Tingkat {n}', { n: group.tingkat })}` : ''}
                         </div>
                         <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--t-3, #888)', lineHeight: 1.35, marginBottom: 6, flex: 1 }}>
                           {group.maddah_nama}
