@@ -1785,6 +1785,7 @@ const CHECKOUT_ERRORS = {
   rombongan_closed:  t("Event Paket Rombongan sudah berakhir atau ukuran rombongan ini tidak tersedia."),
   partner_closed:    t("Tautan harga khusus ini sudah berakhir. Muat ulang halaman untuk melihat harga saat ini."),
   network:           t("Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi."),
+  payment_provider_down: t("Sistem pembayaran Mayar sedang gangguan. Coba lagi 5–10 menit lagi, atau chat admin lewat WhatsApp."),
   error:             t("Gagal membuat tagihan. Coba lagi sebentar, atau hubungi admin."),
 };
 
