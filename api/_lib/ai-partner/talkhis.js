@@ -501,7 +501,7 @@ export async function handleTalkhis(ctx, body, res, deps) {
     const key = readingKey(source);
     if (topic.reading_guide?.key === key) return done({ topic_id: topic.id });
     if (topic.skip) return res.status(400).json({ ok: false, error: 'Aktifkan kembali judul ini dulu.' });
-    const segments = readingSegments(source, set.content.slice(0, topic.start));
+    const segments = readingSegments(source, set.content.slice(0, topic.start), { split: !isTalkhisMd(set.content) });
     const readable = segments.filter(s => s.status !== 'belum terbaca');
     if (!readable.length) return res.status(400).json({ ok: false, error: 'Teks sumber bagian ini belum terbaca.' });
     if (trial && !(await trialGateOpen())) return trialGateClosed(res);

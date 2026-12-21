@@ -196,6 +196,7 @@ addDict('ms', {
   "Aktifkan kembali judul di tab Talkhis untuk membacanya.": "Aktifkan semula tajuk di tab Talkhis untuk membacanya.",
   "Menyusun terjemahan sesuai urutan muqarrar…": "Menyusun terjemahan mengikut susunan muqarrar…",
   "Sederhanakan terjemahan": "Ringkaskan terjemahan",
+  "Pecah terjemahan per paragraf": "Pecahkan terjemahan mengikut perenggan",
   "Buat terjemahan": "Buat terjemahan",
 
   // ── Tab Talkhis: ringkasan & biaya
@@ -616,6 +617,7 @@ addDict('en', {
   "Aktifkan kembali judul di tab Talkhis untuk membacanya.": "Restore headings in the Talkhis tab to read them.",
   "Menyusun terjemahan sesuai urutan muqarrar…": "Building the translation in muqarrar order…",
   "Sederhanakan terjemahan": "Simplify translation",
+  "Pecah terjemahan per paragraf": "Split translation by paragraph",
   "Buat terjemahan": "Create translation",
 
   // ── Talkhis tab: summary & cost
