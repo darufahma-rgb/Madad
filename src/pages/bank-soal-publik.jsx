@@ -1,19 +1,80 @@
 import React, { useState, useEffect } from 'react';
-import { marked } from 'marked';
-import DOMPurify from 'dompurify';
 import { t } from '../i18n.js';
-marked.use({ gfm: true, breaks: true });
+import { parseSoalLines, countSoalBlocks } from '../soal-format.js';
 
-/* ── Helper: strip markdown dari teks Arab ── */
+/* ── Helper: strip markdown dari teks Arab (untuk prompt & cuplikan) ── */
 const cleanArab = (teks) => {
   if (!teks) return '';
   return teks
+    .replace(/\r/g, '')
     .replace(/\*\*(.*?)\*\*/g, '$1')
     .replace(/\*(.*?)\*/g, '$1')
     .replace(/\[([^\]]*)\]/g, '$1')
     .replace(/#{1,6}\s*/g, '')
-    .replace(/\n{2,}/g, ' ')
+    .replace(/\n{2,}/g, '\n')
     .trim();
+};
+
+/* ── Teks soal berformat: judul tebal, isi tipis, nilai jadi label kecil ── */
+const SoalTeks = ({ text, rtl }) => {
+  const lines = parseSoalLines(text);
+  const base = rtl
+    ? { fontSize: 17, lineHeight: 2, fontFamily: '"Scheherazade New","Noto Naskh Arabic","Traditional Arabic",serif' }
+    : { fontSize: 14, lineHeight: 1.7 };
+  const Marks = ({ marks }) => marks.map((m, i) => (
+    <span key={i} style={{
+      display: 'inline-block', marginInlineStart: 8, padding: '0 8px', borderRadius: 99,
+      fontSize: rtl ? 13 : 11, lineHeight: rtl ? '22px' : '20px', fontWeight: 600, verticalAlign: 'middle',
+      color: 'var(--a-green, #3ecf8e)', background: 'rgba(62,207,142,0.1)', fontFamily: 'inherit',
+    }}>{m}</span>
+  ));
+  return (
+    <div dir={rtl ? 'rtl' : 'ltr'} style={{ ...base, textAlign: rtl ? 'right' : 'left' }}>
+      {lines.map((l, i) => {
+        if (l.type === 'heading') return (
+          <div key={i} style={{ fontWeight: 700, color: 'var(--t-1, #fff)', fontSize: rtl ? 18 : 14.5, marginTop: i ? (rtl ? 12 : 14) : 0, marginBottom: 2 }}>
+            {l.text}<Marks marks={l.marks} />
+          </div>
+        );
+        if (l.type === 'item') return (
+          <div key={i} style={{ display: 'flex', gap: 8, fontWeight: 400, color: 'var(--t-2, #cfcac0)', paddingInlineStart: rtl ? 6 : 4, marginTop: rtl ? 0 : 3 }}>
+            <span style={{ fontWeight: 700, color: 'var(--a-green, #3ecf8e)', flexShrink: 0, minWidth: rtl ? 22 : 18 }}>{l.marker}</span>
+            <span>{l.text}<Marks marks={l.marks} /></span>
+          </div>
+        );
+        return (
+          <div key={i} style={{ fontWeight: 400, color: 'var(--t-2, #cfcac0)', marginTop: rtl ? 0 : 3 }}>
+            {l.text}<Marks marks={l.marks} />
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+/* ── Tombol salin prompt (state sendiri, jangan pakai hook di dalam map) ── */
+const SalinButton = ({ getText }) => {
+  const [copied, setCopied] = React.useState(false);
+  return (
+    <button
+      onClick={() => {
+        navigator.clipboard.writeText(getText());
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2500);
+      }}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 6,
+        padding: '6px 14px', borderRadius: 8,
+        fontSize: 12, fontWeight: 700, cursor: 'pointer',
+        transition: 'all 0.2s',
+        border: copied ? '1px solid rgba(62,207,142,0.5)' : '1px solid rgba(62,207,142,0.25)',
+        background: copied ? 'rgba(62,207,142,0.15)' : 'rgba(62,207,142,0.06)',
+        color: copied ? '#3ecf8e' : '#aaa',
+      }}
+    >
+      {copied ? t('✅ Tersalin') : t('📋 Salin Prompt Jawaban')}
+    </button>
+  );
 };
 
 const getFirstSoal = (raw) => {
@@ -48,11 +109,12 @@ const SoalModal = ({ group, onClose }) => {
       ? soal.soal.split('[SOAL_ARAB]').slice(1).filter(b => b.trim()).map(b => {
           const parts = b.split('[ARTI]');
           return {
+            raw: parts[0]?.trim() || '',
             arab: cleanArab(parts[0]?.trim()),
             arti: parts[1]?.replace(/^---\s*/m, '').trim() || '',
           };
         })
-      : [{ arab: cleanArab(soal.soal?.trim()), arti: '' }];
+      : [{ raw: soal.soal?.trim() || '', arab: cleanArab(soal.soal?.trim()), arti: '' }];
     return blocks.map((block, bi) => ({ si, bi, soal, block, blocksLength: blocks.length }));
   });
   const groupSoalKeys = allBlocks.map(({ soal, bi }) => `${soal.id}-${bi}`);
@@ -141,7 +203,7 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
                 border: '1px solid rgba(62,207,142,0.2)',
                 fontWeight: 700,
               }}>
-                {t('{n} soal', { n: group.count })}
+                {t('{n} soal', { n: allBlocks.length })}
               </span>
               {isMember && pahamCount > 0 && (
                 <span style={{
@@ -171,23 +233,11 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
 
         {/* Modal Body */}
         <div style={{ overflowY: 'auto', flex: 1, padding: '24px' }}>
-          {allBlocks.map(({ si, bi, soal, block, blocksLength }) => {
-              const nomor = blocksLength === 1 && allSoal.length === 1
-                ? 1
-                : si * blocksLength + bi + 1;
+          {allBlocks.map(({ si, bi, soal, block, blocksLength }, idx) => {
+              const nomor = idx + 1;
 
               const soalKey = `${soal.id}-${bi}`;
               const soalStatus = progress[soalKey];
-
-              const [copied, setCopied] = React.useState(false);
-
-              const artiHtml = block.arti
-                ? DOMPurify.sanitize(marked.parse(
-                    block.arti
-                      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                      .replace(/\n(\d+)\.\s/g, '\n\n$1. ')
-                  ))
-                : '';
 
               return (
                 <div key={soalKey} style={{
@@ -242,40 +292,19 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
                       {t('✨ Jawab di AI Partner')}
                     </button>
                     {/* Tombol salin prompt */}
-                    <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(buildPrompt(block.arab, block.arti, nomor));
-                        setCopied(true);
-                        setTimeout(() => setCopied(false), 2500);
-                      }}
-                      style={{
-                        display: 'flex', alignItems: 'center', gap: 6,
-                        padding: '6px 14px', borderRadius: 8,
-                        fontSize: 12, fontWeight: 700, cursor: 'pointer',
-                        transition: 'all 0.2s',
-                        border: copied ? '1px solid rgba(62,207,142,0.5)' : '1px solid rgba(62,207,142,0.25)',
-                        background: copied ? 'rgba(62,207,142,0.15)' : 'rgba(62,207,142,0.06)',
-                        color: copied ? '#3ecf8e' : '#aaa',
-                      }}
-                    >
-                      {copied ? t('✅ Tersalin') : t('📋 Salin Prompt Jawaban')}
-                    </button>
+                    <SalinButton getText={() => buildPrompt(block.arab, block.arti, nomor)} />
                     </div>
                   </div>
 
                   {/* Soal Arab */}
-                  {block.arab && (
+                  {block.raw && (
                     <div style={{
-                      direction: 'rtl', textAlign: 'right',
-                      fontSize: 17, lineHeight: 2.1,
-                      fontFamily: '"Scheherazade New","Noto Naskh Arabic","Traditional Arabic",serif',
-                      color: 'var(--t-1, #f0ece4)',
                       background: 'rgba(var(--fg, 255,255,255),0.03)',
                       border: '1px solid rgba(var(--fg, 255,255,255),0.08)',
                       borderRadius: 12, padding: '16px 20px',
                       marginBottom: 14,
                     }}>
-                      {block.arab}
+                      <SoalTeks text={block.raw} rtl />
                     </div>
                   )}
 
@@ -293,10 +322,7 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
                       }}>
                         {t('TERJEMAHAN')}
                       </div>
-                      <div
-                        className="arti-soal"
-                        dangerouslySetInnerHTML={{ __html: artiHtml }}
-                      />
+                      <SoalTeks text={block.arti} />
                     </div>
                   )}
 
@@ -411,7 +437,7 @@ export default function BankSoalPublikPage() {
         fakultas: soal.fakultas, tingkat: soal.tingkat, tahun: soal.tahun,
         fashl: soal.fashl, count: 0, soalList: [],
       };
-      acc[key].count++;
+      acc[key].count += countSoalBlocks(soal.soal);
       acc[key].soalList.push(soal);
       return acc;
     }, {})
@@ -430,8 +456,10 @@ export default function BankSoalPublikPage() {
     const map = {
       ushuluddin: 'Ushuluddin',
       syariah: 'Syariah',
-      lughah: 'Dirasat Islamiyah',
+      lughah: "Lughah 'Arabiyah",
       dirasat: 'Dirasat Islamiyah',
+      'dirasat-banin': 'Dirasat Islamiyah Banin',
+      dakwah: 'Dakwah',
       umum: t('Umum'),
     };
     return map[f?.toLowerCase()] || f || t('Umum');
