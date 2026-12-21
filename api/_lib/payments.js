@@ -118,6 +118,32 @@ export async function mayarRequest(path, { method = 'GET', body } = {}) {
   }
 }
 
+/* Gangguan sesaat di server Mayar: coba lagi otomatis sebelum menyerah, lalu beri tahu pembeli bahwa Mayar yang sedang gangguan.
+   Kasus nyata 21 Des 2026, 09.04–09.21 Kairo: 13x HTTP 500 "Cannot read properties of null (reading 'incr')" dari server Mayar;
+   17 Des 2026: HTTP 404/502. Timeout 15 detik (AbortError) tidak diulang supaya fungsi tidak melewati batas waktunya,
+   dan "Duplicate request" tidak diulang karena Mayar minta tunggu 1 menit. */
+export const MAYAR_RETRY_DELAYS_MS = [800, 2000];
+export function isTransientMayarError(err) {
+  if (err instanceof MayarError) return (err.status >= 500 || err.status === 404) && !/duplicate/i.test(err.message);
+  return err?.name === 'TypeError';   // fetch gagal tersambung
+}
+export function isMayarOutage(err) {
+  return isTransientMayarError(err) || err?.name === 'AbortError'
+    || (err instanceof MayarError && /duplicate/i.test(err.message));
+}
+// budgetMs: coba ulang hanya kalau masih jauh dari batas 30 detik fungsi /api/login (vercel.json).
+export async function withMayarRetry(fn, { delays = MAYAR_RETRY_DELAYS_MS, budgetMs = 10000, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  const start = Date.now();
+  for (let i = 0; ; i++) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (i >= delays.length || !isTransientMayarError(err) || Date.now() - start + delays[i] > budgetMs) throw err;
+      await sleep(delays[i]);
+    }
+  }
+}
+
 /* Tes admin: apakah tagihan metode QRIS mengembalikan kode QRIS (untuk menampilkan QR langsung di Talqeeh)?
    Membuat SATU tagihan uji Rp1.000 yang kedaluwarsa 15 menit, lalu mengembalikan jawaban Mayar apa adanya
    (create + detail). Tidak menyentuh tabel Talqeeh. */
@@ -302,13 +328,20 @@ export async function createCheckout({ user, member, plan, appOrigin, imtihanAmo
   };
   const redirectUrl = appOrigin ? `${appOrigin}/?checkout=${row.id}` : null;
 
+  const send = (body) => withMayarRetry(() => mayarRequest('/payments/create', { method: 'POST', body }));
   let data;
   try {
-    data = await mayarRequest('/payments/create', { method: 'POST', body: redirectUrl ? { ...request, redirectUrl } : request });
+    try {
+      data = await send(redirectUrl ? { ...request, redirectUrl } : request);
+    } catch (err) {
+      // Docs: redirectUrl bisa ditolak kalau tidak didukung — coba sekali lagi tanpanya.
+      if (!(redirectUrl && err instanceof MayarError && err.status === 400)) throw err;
+      data = await send(request);
+    }
   } catch (err) {
-    // Docs: redirectUrl bisa ditolak kalau tidak didukung — coba sekali lagi tanpanya.
-    if (!(redirectUrl && err instanceof MayarError && err.status === 400)) throw err;
-    data = await mayarRequest('/payments/create', { method: 'POST', body: request });
+    if (!isMayarOutage(err)) throw err;
+    console.error('[checkout:mayar-down]', err.message);
+    return { ok: false, status: 'payment_provider_down' };
   }
   if (!data?.id || !data?.link) throw new Error('Mayar tidak mengembalikan link pembayaran');
 
