@@ -131,6 +131,14 @@ const SAMPUL = {
     ket: ['الفصل الدراسي الأول', 'مع امتحان يناير ٢٠٢٦م وإجابته'] },
   'milal-nihal-3': { maddah: 'الْمِلَلُ وَالنِّحَلُ', anak: 'الْيَهُودِيَّةُ وَالنَّصْرَانِيَّةُ', ukuran: 58, kuliah: 'كلية أصول الدين · شعبة العقيدة والفلسفة', kop: 'الملل والنحل',
     kitab: 'دُرُوسٍ فِي الدِّيَانَاتِ السَّمَاوِيَّةِ', ket: ['فضيلة الشيخ/ محمد أبو زهرة', 'و أ.د/ عوض الله جاد حجازي'] },
+  'manhaj-dakwah-3': { maddah: 'مَنَاهِجُ الدَّعْوَةِ', anak: 'الْإِسْلَامِيَّةِ', ukuran: 60, kuliah: 'شعبة الشريعة الإسلامية', kop: 'مناهج الدعوة الإسلامية',
+    ket: ['أ.د/ عبد الباسط السيد مرسي', 'كلية أصول الدين والدعوة بالزقازيق'] },
+  'tafsir-ahkam-arabi-3': { maddah: 'تَفْسِيرُ آيَاتِ الْأَحْكَامِ', anak: 'الْحَجُّ · النُّورُ · الْأَحْزَابُ', ukuran: 58, kuliah: 'شعبة الشريعة الإسلامية', kop: 'تفسير آيات الأحكام',
+    kitab: 'أَحْكَامِ الْقُرْآنِ لِلْقَاضِي ابْنِ الْعَرَبِيِّ', ket: ['تعليق أ.د/ عرفات محمد عثمان', 'أستاذ التفسير وعلوم القرآن'] },
+  'adab-syariah-3': { maddah: 'الْأَدَبُ', anak: 'أَجْنَاسُهُ وَمَصَادِرُهُ', ukuran: 72, kuliah: 'شعبة الشريعة الإسلامية', kop: 'الأدب: أجناسه ومصادره',
+    kitab: 'مَبَاحِثَ فِي أَجْنَاسِ الْأَدَبِ الْعَرَبِيِّ وَمَصَادِرِهِ', ket: ['تأليف قسم الأدب والنقد بكلية اللغة العربية بالزقازيق', 'وكلية الدراسات الإسلامية والعربية للبنات ببني سويف'] },
+  'ahwal-mawaris-3': { maddah: 'الْأَحْوَالُ الشَّخْصِيَّةُ', anak: 'الْمَوَارِيثُ وَالْوَصَايَا', ukuran: 56, kuliah: 'شعبة الشريعة الإسلامية', kop: 'الأحوال الشخصية: المواريث والوصايا',
+    kitab: 'الْهِدَايَةِ فِي أَحْكَامِ الْمَوَارِيثِ وَالْوَصَايَا', ket: ['د/ محمود محمد الشاعر', 'قسم الفقه · كلية الشريعة والقانون بطنطا'] },
   'ilmu-lughah-1': { maddah: 'عِلْمُ اللُّغَةِ', ukuran: 76, kuliah: 'كلية اللغة العربية', kop: 'علم اللغة',
     kitab: 'عِلْمِ اللُّغَةِ: أُصُولِهِ وَقَضَايَاهُ', ket: ['أ.د/ عبد المنعم عبد الله حسن', 'قسم أصول اللغة · كلية اللغة العربية بالمنصورة'] },
   'arudh-qafiyah-1': { maddah: 'الْعَرُوضُ وَالْقَافِيَةُ', ukuran: 66, kuliah: 'كلية اللغة العربية', kop: 'العروض والقافية',
@@ -163,6 +171,7 @@ const HALAMAN_PDF = {
   'qaah-bahts': [40, 19], 'fan-maqal': [31, 12], 'adab-syariah-4': [46, 19],
   'nahwu-sharaf-syariah': [66, 26], 'balaghah-syariah-4': [40, 18], 'qawaid-fiqhiyah-syariah-4': [59, 22],
   'ilmu-lughah-1': [44, 14], 'arudh-qafiyah-1': [60, 14], 'qawaid-kulliyah-dirasat': [85, 42], 'dakhil-tafsir-3': [97, 49], 'milal-nihal-3': [134, 62],
+  'tafsir-ahkam-arabi-3': [179, 106], 'ahwal-mawaris-3': [137, 62], 'adab-syariah-3': [76, 42], 'manhaj-dakwah-3': [73, 38],
   'tarikh-adab-abbasi-3': [113, 47], 'adab-andalusi-3': [129, 54], 'nusus-abbasi-3': [122, 47],
 };
 export const halamanPdf = (slug) => (Object.hasOwn(HALAMAN_PDF, slug) ? HALAMAN_PDF[slug] : null);
@@ -243,7 +252,7 @@ const cetakCss = ({ asal, logo, kop, kredit, bagan, a5, pengguna, banyakBab, bar
 /* Safari iPhone/iPad selalu memberi margin sendiri: halaman penuh dikecilkan supaya tidak terpotong. */
 @supports (-webkit-touch-callout: none) { .ck-hal { zoom: ${a5 ? .56 : .8}; margin: 0 auto; } }
 ${bagan || pengguna ? '' : `.toc { break-after: page; border: 0; } .toc h2 { font-size: 22px; text-align: center; margin-bottom: 10px; } .toc .tb { margin-top: 8px; }
-${barisToc > 55 ? '.toc .cols { font-size: 11.8px; line-height: 1.4; }' : ''}
+${barisToc > 55 ? `.toc .cols { font-size: ${barisToc > 105 ? 10.4 : 11.8}px; line-height: ${barisToc > 105 ? 1.25 : 1.4}; }` : ''}
 .tk-bab { background: #111; color: #fff; border-radius: 8px; padding: 7px 10px; margin: ${banyakBab ? '26px' : '0'} 0 14px; ${banyakBab ? '' : 'break-before: page;'} }
 .toc + .tk-bab { break-before: auto; margin-top: 0; }
 .tk-bab + * { break-after: avoid; } li > ul, li > ol { break-before: avoid; } p:has(+ .tk-tw) { break-after: avoid; }`}
