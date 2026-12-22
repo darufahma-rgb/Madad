@@ -1442,7 +1442,10 @@ const RunningOfferPopup = ({ offer, profile, path }) => {
           <div className="text-[10px] text-ink-soft mt-1">{t("jam : menit : detik")}</div>
         </div>
         <ul className="mt-4 space-y-1.5 text-left text-sm text-ink">
-          {[t("Talkhis otomatis muqarrar + PDF siap cetak"), t("Live Caption: terjemah kuliah duktur secara langsung"), `${imtihanAi()}`, t("Library {n} maddah + bank soal, selamanya", { n: CATALOG.maddah })].map(item => (
+          {[t("Talkhis otomatis muqarrar + PDF siap cetak"), t("Live Caption: terjemah kuliah duktur secara langsung"),
+            // Tawaran yang membawa token sendiri (hadiah untuk yang belum jadi bayar) menampilkan token yang benar-benar ditagih.
+            offer.tokens ? (Number(offer.refill) > 0 ? t("{n} token AI + isi ulang {refill} bulan depan", { n: formatTokens(offer.tokens), refill: formatTokens(offer.refill) }) : t("{n} token AI (tidak hangus)", { n: formatTokens(offer.tokens) })) : `${imtihanAi()}`,
+            t("Library {n} maddah + bank soal, selamanya", { n: CATALOG.maddah })].map(item => (
             <li key={item} className="flex gap-2"><Icon name="check" className="w-4 h-4 text-emerald-300 flex-shrink-0 mt-0.5"/>{item}</li>
           ))}
         </ul>
@@ -1489,7 +1492,7 @@ const EventBanner = () => {
   if (offer && !/^\/(admin|seminar|gabung)/.test(path)) {
     return (
       <BarPromo label={offer.flash ? t("Akhir Tahun") : t("Hadiah")} harga={formatRupiah(offer.price)} coret={formatRupiah(IMTIHAN_PRICE_IDR)} cta={t("Ambil")} onTake={ambil("offer_banner")}>
-        <span className="hidden sm:inline">{offer.flash ? t("+ {n} token · cuma sekali", { n: Number(offer.tokens).toLocaleString("id-ID") }) : t("khusus untukmu")}</span>
+        <span className="hidden sm:inline">{offer.flash ? t("+ {n} token · cuma sekali", { n: Number(offer.tokens).toLocaleString("id-ID") }) : offer.comeback ? t("+ {n} token · khusus untukmu", { n: Number(offer.tokens).toLocaleString("id-ID") }) : t("khusus untukmu")}</span>
         <span>{t("hangus dalam")} <b className="whitespace-nowrap"><OfferClock endsAt={offer.endsAt}/></b></span>
       </BarPromo>
     );
