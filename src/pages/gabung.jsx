@@ -686,8 +686,9 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
 };
 
 // Promo kilat (Promo Akhir Tahun): tagihannya memakai token promo, jadi yang tampil juga token promo.
-  const flashPack    = tokens && !usePartner && offer?.flash && bestOffer === offer
-    ? { ...tokens.imtihanPack, name: t('Paket Imtihan · Promo Akhir Tahun'), tokens: offer.tokens, refill: offer.refill, months: offer.months } : null;
+  // Tawaran balik (hadiah untuk yang belum jadi bayar) juga memakai token promo.
+  const flashPack    = tokens && !usePartner && (offer?.flash || offer?.comeback) && bestOffer === offer
+    ? { ...tokens.imtihanPack, name: offer.comeback ? t('Paket Imtihan · Hadiah khusus') : t('Paket Imtihan · Promo Akhir Tahun'), tokens: offer.tokens, refill: offer.refill, months: offer.months } : null;
   const imtihanPack  = flashPack || tokens?.imtihanPack;
   const adminWa      = (settings.whatsapp || '').replace(/\D/g, '') || DEFAULT_ADMIN_WA;
   // Library + AI tanpa harga AI → hanya Library yang bisa dibayar sekarang.

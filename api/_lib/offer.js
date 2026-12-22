@@ -117,12 +117,61 @@ export async function getWelcomeOffer(member, { coupon, autoCoupon = false } = {
   const { offer } = await getOfferState(member);
   if (!offer) return null;
   if (offer.code && !autoCoupon && !couponMatches(coupon, offer.code)) return null;
-  return { price: offer.price, endsAt: offer.endsAt, ...(offer.flash ? { flash: true, tokens: offer.tokens, refill: offer.refill, months: offer.months } : {}) };
+  const grant = offer.flash || offer.comeback ? { tokens: offer.tokens, refill: offer.refill, months: offer.months } : {};
+  return { price: offer.price, endsAt: offer.endsAt, ...(offer.flash ? { flash: true } : {}), ...(offer.comeback ? { comeback: true } : {}), ...grant };
+}
+
+/* Tawaran balik (hadiah untuk yang belum jadi bayar): akun gratis yang menekan bayar Paket Imtihan antara
+   checkoutsFrom dan checkoutsUntil tapi tidak membayar, dan belum pernah membeli Paket Imtihan, mendapat harga khusus
+   selama `hours` jam sejak pertama kali membuka Talqeeh lagi. Sekali per akun; bisa dimulai sampai `until`.
+   Tokennya sama dengan Promo Akhir Tahun, jadi tawaran ini tidak kalah di baris mana pun. Waktu mulainya dicatat di
+   members.offer_comeback_at (migrations/offer_comeback.sql); kolom belum ada → tawaran ini mati, yang lain jalan biasa. */
+export const COMEBACK_OFFER = { price: 129000, hours: 24, checkoutsFrom: '2026-12-18T00:00:00Z', checkoutsUntil: '2026-12-23T00:00:00Z', until: '2026-12-31T22:00:00Z' };
+export const comebackEndsAt = (startedAt) => Date.parse(startedAt) + COMEBACK_OFFER.hours * 3600e3;
+// Murni, supaya mudah dites. started: offer_comeback_at; abandoned/bought dari payment_checkouts.
+export const comebackFromRow = ({ started, abandoned = false, bought = false }, now = Date.now()) => {
+  if (started) {
+    const end = comebackEndsAt(started);
+    return { offer: end > now ? { price: COMEBACK_OFFER.price, endsAt: new Date(end).toISOString(), comeback: true } : null, canStart: false };
+  }
+  return { offer: null, canStart: !!abandoned && !bought && now < Date.parse(COMEBACK_OFFER.until) };
+};
+
+const abandonedImtihan = async (member) => {
+  try {
+    const { url, key } = sbConfig();
+    const r = await fetch(`${url}/rest/v1/payment_checkouts?member_code=eq.${encodeURIComponent(member.code)}&plan=eq.imtihan&status=in.(pending,expired)&created_at=gte.${COMEBACK_OFFER.checkoutsFrom}&created_at=lt.${COMEBACK_OFFER.checkoutsUntil}&select=id&limit=1`, { headers: sbHeaders(key) });
+    return r.ok && ((await r.json()) || []).length > 0;
+  } catch { return false; }
+};
+
+/* Tawaran balik yang berlaku untuk akun ini ({ price, endsAt, comeback }) atau null. Memulai hitung mundurnya bila
+   akun berhak dan belum pernah memulai. Tidak pernah melempar error. */
+async function comebackOfferFor(member, now = Date.now()) {
+  try {
+    const { url, key } = sbConfig();
+    const c = encodeURIComponent(member.code);
+    const r = await fetch(`${url}/rest/v1/members?code=eq.${c}&select=offer_comeback_at&limit=1`, { headers: sbHeaders(key) });
+    if (!r.ok) return null; // kolom belum dibuat
+    const started = (await r.json())?.[0]?.offer_comeback_at || null;
+    if (!started && now >= Date.parse(COMEBACK_OFFER.until)) return null;
+    const [abandoned, bought] = started ? [false, false] : await Promise.all([abandonedImtihan(member), boughtImtihan(member)]);
+    const st = comebackFromRow({ started, abandoned, bought }, now);
+    if (st.offer || !st.canStart) return st.offer;
+    // Hanya kalau masih kosong, jadi dua permintaan bersamaan tidak memperpanjang waktunya.
+    const p = await fetch(`${url}/rest/v1/members?code=eq.${c}&offer_comeback_at=is.null&select=offer_comeback_at`, {
+      method: 'PATCH', headers: sbHeaders(key, { Prefer: 'return=representation' }), body: JSON.stringify({ offer_comeback_at: new Date(now).toISOString() }),
+    });
+    const saved = p.ok ? (await p.json())?.[0]?.offer_comeback_at : null;
+    return saved ? comebackFromRow({ started: saved }, now).offer : null;
+  } catch { return null; }
 }
 
 export async function getOfferState(member, now = Date.now()) {
   try {
     if (!isFreeMember(member)) return { offer: null, couponEligible: false, flashEligible: false };
+    const comeback = await comebackOfferFor(member, now);
+    if (comeback) return { offer: { ...comeback, ...(await loadPromoTerms()) }, couponEligible: false, flashEligible: false };
     const st = offerFromRow(await fetchOfferRow(member.code), now);
     if (flashCampaignOn(now)) st.couponEligible = false;   // klaim kupon baru dijeda selama Promo Akhir Tahun
     if (st.flashEligible && (await boughtImtihan(member))) st.flashEligible = false;

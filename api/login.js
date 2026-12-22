@@ -483,7 +483,8 @@ async function handleCheckout(req, user, res) {
   const best = Math.min(offer?.price || Infinity, affiliateAmount || Infinity);
   const usePartner = partner && partner.price <= best;
   // Promo kilat: harga khusus berikut token khususnya (100rb + isi ulang 20rb bulan depan) dikunci di tagihan.
-  const flashGrant = !usePartner && offer?.flash && offer.price === best ? { tokens: offer.tokens, months: offer.months, refill: offer.refill } : undefined;
+  // Tawaran balik (hadiah untuk yang belum jadi bayar) memakai token promo yang sama.
+  const flashGrant = !usePartner && (offer?.flash || offer?.comeback) && offer.price === best ? { tokens: offer.tokens, months: offer.months, refill: offer.refill } : undefined;
   const result = await createCheckout({
     tokenGrant: flashGrant,
     user, member, plan, appOrigin: appOrigin(req), seats, pack,
