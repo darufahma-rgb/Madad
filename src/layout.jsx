@@ -1884,7 +1884,8 @@ const PurchaseNote = ({ className = "" }) => (
 // lalu kirim bukti ke admin lewat WhatsApp; paketnya diaktifkan manual. Pesannya tetap berbahasa Indonesia karena admin yang membaca.
 // item/amount kosong = paket belum dipilih.
 const OVERSEAS_GOPAY = "081311506025";
-const OVERSEAS_GOPAY_INTL = "+62 813 1150 6025"; // format yang diminta Wise untuk penerima e-wallet
+const OVERSEAS_GOPAY_INTL = "+62 813 1150 6025";
+const OVERSEAS_GOPAY_NAME = "Daru Fahmaa Muliawan"; // nama akun GoPay penerima // format yang diminta Wise untuk penerima e-wallet
 // Tanda merek dari Simple Icons (CC0): Wise asli; GoPay belum ada, jadi memakai tanda Gojek (induk GoPay) dengan warna GoPay.
 const WiseLogo = () => (
   <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5" style={{ background: "#9FE870", color: "#163300" }} data-logo-wise>
@@ -1908,7 +1909,7 @@ const OverseasPayLink = ({ adminWa, item, amount, email, className = "" }) => {
     amount
       ? t("Isi jumlah yang diterima {harga}. Wise menghitung sendiri berapa yang kamu bayar dalam mata uangmu.", { harga: formatRupiah(amount) })
       : t("Isi jumlah yang diterima sesuai harga paket dalam Rupiah. Wise menghitung sendiri berapa yang kamu bayar dalam mata uangmu."),
-    t("Tambah penerima baru, pilih GoPay sebagai e-wallet tujuan, lalu isi nomor {nomor}.", { nomor: OVERSEAS_GOPAY_INTL }),
+    t("Tambah penerima baru, pilih GoPay sebagai e-wallet tujuan, lalu isi nomor {nomor} atas nama {nama}.", { nomor: OVERSEAS_GOPAY_INTL, nama: OVERSEAS_GOPAY_NAME }),
     t("Bayar transfernya di Wise, lalu simpan tangkapan layar bukti transfernya."),
     t("Tekan tombol di bawah untuk kirim bukti ke admin lewat WhatsApp. Paket diaktifkan setelah pembayaranmu diterima."),
   ];
@@ -1937,6 +1938,7 @@ const OverseasPayLink = ({ adminWa, item, amount, email, className = "" }) => {
           {copied ? t("Tersalin") : t("Salin")}
         </button>
       </p>
+      <p className="mt-0.5 text-xs text-ink-muted">{t("a.n. {nama}", { nama: OVERSEAS_GOPAY_NAME })}</p>
       <details className="mt-3 max-w-md mx-auto text-left rounded-xl bg-white/5 px-4 py-3" data-overseas-tutorial>
         <summary className="cursor-pointer text-sm font-semibold text-ink text-center">{t("Cara bayar lewat Wise")}</summary>
         <ol className="mt-3 space-y-2 list-decimal pl-5 text-xs text-ink leading-relaxed">
