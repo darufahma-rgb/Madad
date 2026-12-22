@@ -701,6 +701,7 @@ const ADDON_ERRORS = {
   payments_disabled: 'Pembayaran online belum dibuka. Hubungi admin lewat WhatsApp.',
   rate_limited: 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.',
   network: 'Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.',
+  payment_provider_down: 'Sistem pembayaran Mayar sedang gangguan. Coba lagi 5–10 menit lagi, atau chat admin lewat WhatsApp.',
 };
 const TalkhisQuotaCard = ({ quota }) => {
   const [busy, setBusy] = useState('');
