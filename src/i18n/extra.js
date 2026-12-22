@@ -3,7 +3,8 @@ import { addDict } from '../i18n.js';
 
 addDict('ms', {
   "Bayar tanpa rekening Indonesia": "Bayar tanpa akaun bank Indonesia",
-  "Tidak punya m-banking atau e-wallet Indonesia? Admin bantu lewat WhatsApp. Paket diaktifkan setelah pembayaranmu diterima.": "Tiada perbankan mudah alih atau e-dompet Indonesia? Admin bantu melalui WhatsApp. Pakej diaktifkan selepas bayaran anda diterima.",
+  "Kirim lewat Wise ke GoPay berikut sesuai harga paket, lalu kirim bukti transfernya ke admin. Paket diaktifkan setelah pembayaranmu diterima.": "Hantar melalui Wise ke GoPay berikut mengikut harga pakej, kemudian hantar bukti pemindahan kepada admin. Pakej diaktifkan selepas bayaran anda diterima.",
+  "Kirim bukti ke admin": "Hantar bukti kepada admin",
   "Login belum tersimpan": "Log masuk belum tersimpan",
   "Kamu sudah memilih akun Google, tapi browser ini tidak menyimpan login-nya. Biasanya ini terjadi kalau Talqeeh dibuka dari ikon layar utama iPhone/iPad, dari dalam aplikasi lain (WhatsApp, Instagram), atau di tab pribadi.": "Anda sudah memilih akaun Google, tetapi pelayar ini tidak menyimpan log masuknya. Biasanya ini berlaku jika Talqeeh dibuka daripada ikon skrin utama iPhone/iPad, dari dalam aplikasi lain (WhatsApp, Instagram), atau dalam tab peribadi.",
   "Buka talqeeh.id langsung di Safari atau Chrome, bukan di tab pribadi.": "Buka talqeeh.id terus dalam Safari atau Chrome, bukan dalam tab peribadi.",
@@ -139,7 +140,8 @@ addDict('ms', {
 
 addDict('en', {
   "Bayar tanpa rekening Indonesia": "Pay without an Indonesian bank account",
-  "Tidak punya m-banking atau e-wallet Indonesia? Admin bantu lewat WhatsApp. Paket diaktifkan setelah pembayaranmu diterima.": "No Indonesian mobile banking or e-wallet? Our admin will help on WhatsApp. Your plan is activated once your payment is received.",
+  "Kirim lewat Wise ke GoPay berikut sesuai harga paket, lalu kirim bukti transfernya ke admin. Paket diaktifkan setelah pembayaranmu diterima.": "Send the plan price via Wise to the GoPay number below, then send the transfer receipt to our admin. Your plan is activated once your payment is received.",
+  "Kirim bukti ke admin": "Send receipt to admin",
   "Login belum tersimpan": "Your sign-in wasn't saved",
   "Kamu sudah memilih akun Google, tapi browser ini tidak menyimpan login-nya. Biasanya ini terjadi kalau Talqeeh dibuka dari ikon layar utama iPhone/iPad, dari dalam aplikasi lain (WhatsApp, Instagram), atau di tab pribadi.": "You chose your Google account, but this browser didn't keep the sign-in. This usually happens when Talqeeh is opened from the iPhone/iPad home screen icon, from inside another app (WhatsApp, Instagram), or in a private tab.",
   "Buka talqeeh.id langsung di Safari atau Chrome, bukan di tab pribadi.": "Open talqeeh.id directly in Safari or Chrome, not in a private tab.",

@@ -1880,25 +1880,31 @@ const PurchaseNote = ({ className = "" }) => (
   </p>
 );
 
-// Mayar belum menerima kartu luar negeri: pembeli tanpa rekening Indonesia (bukan Masisir pada umumnya) dibantu admin lewat WhatsApp, paketnya diaktifkan manual.
-// Pesannya tetap berbahasa Indonesia karena admin yang membaca. item/amount kosong = paket belum dipilih.
+// Mayar belum menerima kartu luar negeri: pembeli tanpa rekening Indonesia (bukan Masisir pada umumnya) kirim lewat Wise ke GoPay Talqeeh,
+// lalu kirim bukti ke admin lewat WhatsApp; paketnya diaktifkan manual. Pesannya tetap berbahasa Indonesia karena admin yang membaca.
+// item/amount kosong = paket belum dipilih.
+const OVERSEAS_GOPAY = "081311506025";
 const OverseasPayLink = ({ adminWa, item, amount, email, className = "" }) => {
   const message = [
-    "Assalamu'alaikum admin Talqeeh, saya mau bayar paket Talqeeh tapi tidak punya rekening atau e-wallet Indonesia.",
+    "Assalamu'alaikum admin Talqeeh, saya tidak punya rekening Indonesia dan sudah kirim pembayaran lewat Wise ke GoPay 081311506025.",
     "",
     `Paket: ${item ? `${item}${amount ? ` (${formatRupiah(amount)})` : ""}` : ""}`,
     `Email Google di Talqeeh: ${email || ""}`,
     "Negara saya: ",
-    "Biasanya saya bayar online pakai: ",
+    "(bukti transfer Wise saya lampirkan)",
   ].join("\n");
   return (
     <div className={`text-center ${className}`} data-overseas-pay>
-      <a href={`https://wa.me/${adminWa}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost text-sm px-5 py-2.5">
-        {t("Bayar tanpa rekening Indonesia")}
-      </a>
-      <p className="text-xs text-ink-muted leading-relaxed mt-2 max-w-md mx-auto">
-        {t("Tidak punya m-banking atau e-wallet Indonesia? Admin bantu lewat WhatsApp. Paket diaktifkan setelah pembayaranmu diterima.")}
+      <p className="text-sm font-semibold text-ink">{t("Bayar tanpa rekening Indonesia")}</p>
+      <p className="text-xs text-ink-muted leading-relaxed mt-1.5 max-w-md mx-auto">
+        {t("Kirim lewat Wise ke GoPay berikut sesuai harga paket, lalu kirim bukti transfernya ke admin. Paket diaktifkan setelah pembayaranmu diterima.")}
       </p>
+      <p className="mt-2 text-sm text-ink">
+        {t("GoPay")}: <span className="font-semibold tracking-wide select-all" data-overseas-gopay>{OVERSEAS_GOPAY}</span>
+      </p>
+      <a href={`https://wa.me/${adminWa}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost text-sm px-5 py-2.5 mt-3">
+        {t("Kirim bukti ke admin")}
+      </a>
     </div>
   );
 };
