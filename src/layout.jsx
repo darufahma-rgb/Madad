@@ -1884,7 +1884,34 @@ const PurchaseNote = ({ className = "" }) => (
 // lalu kirim bukti ke admin lewat WhatsApp; paketnya diaktifkan manual. Pesannya tetap berbahasa Indonesia karena admin yang membaca.
 // item/amount kosong = paket belum dipilih.
 const OVERSEAS_GOPAY = "081311506025";
+const OVERSEAS_GOPAY_INTL = "+62 813 1150 6025"; // format yang diminta Wise untuk penerima e-wallet
+// Tanda merek dari Simple Icons (CC0): Wise asli; GoPay belum ada, jadi memakai tanda Gojek (induk GoPay) dengan warna GoPay.
+const WiseLogo = () => (
+  <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5" style={{ background: "#9FE870", color: "#163300" }} data-logo-wise>
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M6.488 7.469 0 15.05h11.585l1.301-3.576H7.922l3.033-3.507.01-.092L8.993 4.48h8.873l-6.878 18.925h4.706L24 .595H2.543l3.945 6.874Z" /></svg>
+    <span className="text-sm font-extrabold leading-none">Wise</span>
+  </span>
+);
+const GopayLogo = () => (
+  <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 bg-white" style={{ color: "#00AED6" }} data-logo-gopay>
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M12.072.713a15.38 15.38 0 0 0-.643.011C5.317.998.344 5.835.017 11.818c-.266 4.913 2.548 9.21 6.723 11.204 1.557.744 3.405-.19 3.706-1.861.203-1.126-.382-2.241-1.429-2.742-2.373-1.139-3.966-3.602-3.778-6.406.22-3.28 2.931-5.945 6.279-6.171 3.959-.267 7.257 2.797 7.257 6.619 0 2.623-1.553 4.888-3.809 5.965a2.511 2.511 0 0 0-1.395 2.706l.011.056c.295 1.644 2.111 2.578 3.643 1.852C21.233 21.139 24 17.117 24 12.461 23.996 5.995 18.664.749 12.072.711v.002Zm-.061 7.614c-2.331 0-4.225 1.856-4.225 4.139 0 2.282 1.894 4.137 4.225 4.137 2.33 0 4.225-1.855 4.225-4.137 0-2.283-1.895-4.139-4.225-4.139Z" /></svg>
+    <span className="text-sm font-extrabold leading-none">gopay</span>
+  </span>
+);
 const OverseasPayLink = ({ adminWa, item, amount, email, className = "" }) => {
+  const [copied, setCopied] = useState(false);
+  const copyNumber = () => {
+    try { navigator.clipboard?.writeText(OVERSEAS_GOPAY_INTL); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch {}
+  };
+  const steps = [
+    t("Buka aplikasi atau situs Wise, pilih Kirim, lalu pilih mata uang tujuan IDR (Rupiah Indonesia)."),
+    amount
+      ? t("Isi jumlah yang diterima {harga}. Wise menghitung sendiri berapa yang kamu bayar dalam mata uangmu.", { harga: formatRupiah(amount) })
+      : t("Isi jumlah yang diterima sesuai harga paket dalam Rupiah. Wise menghitung sendiri berapa yang kamu bayar dalam mata uangmu."),
+    t("Tambah penerima baru, pilih GoPay sebagai e-wallet tujuan, lalu isi nomor {nomor}.", { nomor: OVERSEAS_GOPAY_INTL }),
+    t("Bayar transfernya di Wise, lalu simpan tangkapan layar bukti transfernya."),
+    t("Tekan tombol di bawah untuk kirim bukti ke admin lewat WhatsApp. Paket diaktifkan setelah pembayaranmu diterima."),
+  ];
   const message = [
     "Assalamu'alaikum admin Talqeeh, saya tidak punya rekening Indonesia dan sudah kirim pembayaran lewat Wise ke GoPay 081311506025.",
     "",
@@ -1899,9 +1926,23 @@ const OverseasPayLink = ({ adminWa, item, amount, email, className = "" }) => {
       <p className="text-xs text-ink-muted leading-relaxed mt-1.5 max-w-md mx-auto">
         {t("Kirim lewat Wise ke GoPay berikut sesuai harga paket, lalu kirim bukti transfernya ke admin. Paket diaktifkan setelah pembayaranmu diterima.")}
       </p>
-      <p className="mt-2 text-sm text-ink">
+      <div className="mt-3 flex items-center justify-center gap-2" aria-label={t("Dari Wise ke GoPay")}>
+        <WiseLogo />
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" className="text-ink-muted" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        <GopayLogo />
+      </div>
+      <p className="mt-3 text-sm text-ink">
         {t("GoPay")}: <span className="font-semibold tracking-wide select-all" data-overseas-gopay>{OVERSEAS_GOPAY}</span>
+        <button type="button" onClick={copyNumber} className="ml-2 text-xs underline text-ink-muted hover:text-ink">
+          {copied ? t("Tersalin") : t("Salin")}
+        </button>
       </p>
+      <details className="mt-3 max-w-md mx-auto text-left rounded-xl bg-white/5 px-4 py-3" data-overseas-tutorial>
+        <summary className="cursor-pointer text-sm font-semibold text-ink text-center">{t("Cara bayar lewat Wise")}</summary>
+        <ol className="mt-3 space-y-2 list-decimal pl-5 text-xs text-ink leading-relaxed">
+          {steps.map((s, i) => <li key={i}>{s}</li>)}
+        </ol>
+      </details>
       <a href={`https://wa.me/${adminWa}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost text-sm px-5 py-2.5 mt-3">
         {t("Kirim bukti ke admin")}
       </a>
