@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { computeFinance, summarizeBuyers, summarizeLoyal, computeCohorts, computeChannels, classifyChannel, mondayOf } from '../api/_lib/admin-reports.js';
 import { classifyFailure, summarizeFailures } from '../api/_lib/ai-failures.js';
+import { summarizeDaily, cairoDay } from '../api/_lib/ai-usage.js';
 import { summarizeIssues } from '../api/_lib/issues.js';
 
 test('keuangan: pemasukan, biaya AI, laba kotor, dan per paket (rentang yang sama)', () => {
@@ -122,4 +123,19 @@ test('pelanggan setia: minimal 2 kali bayar, urut tersering, bonus & beli lagi s
   assert.deepEqual(out[0].bonus, { count: 1, tokens: 25000, last: '2026-12-10T00:00:00Z' });
   assert.equal(out[0].boughtSinceBonus, true);                        // beli lagi 20 Des, sesudah bonus 10 Des
   assert.equal(out[1].bonus.count, 0); assert.equal(out[1].balance, null);
+});
+
+test('pemakaian AI per hari: hari Kairo, tanpa admin/sistem, rata-rata & biaya per orang dalam rupiah', () => {
+  assert.equal(cairoDay('2026-12-22T21:30:00Z'), '2026-12-23');      // 00.30 Kairo sudah hari berikutnya
+  const rows = [
+    { at: '2026-12-22T08:00:00Z', member_code: 'A', _cost: 0.10 },
+    { at: '2026-12-22T09:00:00Z', member_code: 'A', _cost: 0.05 },
+    { at: '2026-12-22T10:00:00Z', member_code: 'B', _cost: 0.01 },
+    { at: '2026-12-22T11:00:00Z', member_code: 'ADMIN', _cost: 5 },
+    { at: '2026-12-22T22:00:00Z', member_code: 'B', _cost: 0.02 },
+  ];
+  const out = summarizeDaily(rows, 20000, { A: { name: 'Ahmad' } });
+  assert.deepEqual(out.map(d => [d.day, d.users, d.calls, d.costIdr]), [['2026-12-23', 1, 1, 400], ['2026-12-22', 2, 3, 3200]]);
+  assert.equal(out[1].avgIdr, 1600);
+  assert.deepEqual(out[1].people.map(p => [p.code, p.name, p.calls, p.costIdr]), [['A', 'Ahmad', 2, 3000], ['B', '', 1, 200]]);
 });

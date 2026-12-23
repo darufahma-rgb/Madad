@@ -29,6 +29,30 @@ const startOfTodayCairo = () => {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - 3 * 3600e3);
 };
 
+/* Laporan per hari (hari Kairo, UTC+3 seperti startOfTodayCairo): berapa orang memakai AI, total biaya, rata-rata per orang,
+   dan biaya tiap orang dalam rupiah. Admin dan sistem tidak dihitung. rows: baris ai_cost_log yang sudah punya _cost (USD). */
+export const cairoDay = (iso) => new Date(Date.parse(iso) + 3 * 3600e3).toISOString().slice(0, 10);
+export const summarizeDaily = (rows, usdRate, info = {}) => {
+  const days = new Map();
+  for (const x of rows) {
+    if (!x.member_code || x.member_code === 'ADMIN' || x.member_code === 'system') continue;
+    const k = cairoDay(x.at);
+    let d = days.get(k);
+    if (!d) days.set(k, d = { day: k, calls: 0, cost: 0, people: new Map() });
+    d.calls++; d.cost += x._cost || 0;
+    const p = d.people.get(x.member_code) || { code: x.member_code, calls: 0, cost: 0 };
+    p.calls++; p.cost += x._cost || 0;
+    d.people.set(x.member_code, p);
+  }
+  const idr = (usd) => Math.round(usd * usdRate);
+  return [...days.values()].sort((a, b) => (a.day < b.day ? 1 : -1)).map(d => {
+    const people = [...d.people.values()].sort((a, b) => b.cost - a.cost)
+      .map(p => ({ code: p.code, name: info[p.code]?.name || '', email: info[p.code]?.email || '', calls: p.calls, costIdr: idr(p.cost) }));
+    return { day: d.day, users: people.length, calls: d.calls, costIdr: idr(d.cost), avgIdr: people.length ? idr(d.cost / people.length) : 0,
+      medianIdr: people.length ? people[Math.floor(people.length / 2)].costIdr : 0, people };
+  });
+};
+
 // code: bila diisi, daftar aktivitas hanya berisi panggilan member itu (ringkasan tetap untuk semua orang).
 export async function buildAiUsage(range, code) {
   const r = Object.prototype.hasOwnProperty.call(RANGES, range) ? range : 'today';
@@ -153,6 +177,6 @@ export async function buildAiUsage(range, code) {
   return {
     range: r, since: since.toISOString(), generatedAt: nowIso,
     usdRate, total: round(total), calls: rows.length, users: top.filter(u => u.code !== 'ADMIN' && u.code !== 'system').length,
-    capped: false, top, byFeature, pages, feed,
+    capped: false, top, byFeature, pages, feed, daily: summarizeDaily(rows, usdRate, info),
   };
 }

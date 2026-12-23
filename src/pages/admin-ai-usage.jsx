@@ -156,6 +156,54 @@ const TalkhisCostPanel = () => {
   );
 };
 
+/* Per hari (hari Kairo): berapa orang memakai AI, biaya total & rata-rata per orang dalam rupiah. Ketuk hari → biaya tiap orang. */
+const dayLabel = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
+const DailyUsage = ({ daily, onPick }) => {
+  const [open, setOpen] = useState(null);
+  const [all, setAll] = useState(false);
+  if (!daily?.length) return null;
+  return (
+    <section className="card-glass-strong p-4 md:p-5" data-daily-usage>
+      <div className="flex items-center justify-between mb-1 gap-2 flex-wrap">
+        <h3 className="font-display text-lg font-semibold text-ink">Pemakai & biaya per hari</h3>
+        <span className="text-[11px] text-ink-soft">Ketuk hari untuk lihat biaya tiap orang</span>
+      </div>
+      <p className="text-[11px] text-ink-soft mb-3">Hari menurut waktu Kairo. Biaya = biaya AI asli dari OpenRouter × kurs token, dalam rupiah. Admin dan sistem tidak dihitung. Pilih rentang 7 atau 30 hari untuk lihat beberapa hari sekaligus.</p>
+      <div className="space-y-1.5">
+        {daily.map(d => {
+          const isOpen = open === d.day;
+          const people = isOpen ? (all ? d.people : d.people.slice(0, 20)) : [];
+          return (
+            <div key={d.day} className="rounded-xl bg-white/3">
+              <button onClick={() => { setOpen(o => o === d.day ? null : d.day); setAll(false); }} className="w-full text-left px-3 py-2.5 hover:bg-white/6 rounded-xl" data-day={d.day}>
+                <div className="flex items-center gap-3">
+                  <span className="text-sm text-ink flex-1 min-w-0">{dayLabel(d.day)}</span>
+                  <span className="text-xs text-ink-muted num whitespace-nowrap"><b className="text-ink">{d.users.toLocaleString('id-ID')}</b> orang · {d.calls.toLocaleString('id-ID')}×</span>
+                  <span className="text-sm font-semibold text-ink num w-28 text-right">{rp(d.costIdr)}</span>
+                </div>
+                <div className="text-[11px] text-ink-soft mt-0.5">rata-rata <b className="text-ink-muted">{rp(d.avgIdr)}</b>/orang · tengah-tengah {rp(d.medianIdr)} · paling besar {rp(d.people[0]?.costIdr || 0)}</div>
+              </button>
+              {isOpen && (
+                <div className="px-3 pb-3 divide-y divide-white/5">
+                  {people.map((p, i) => (
+                    <button key={p.code} onClick={() => onPick(p.code)} className="w-full text-left py-1.5 flex items-center gap-3 text-xs hover:text-ink">
+                      <span className="text-ink-soft w-5 num">{i + 1}</span>
+                      <span className="flex-1 min-w-0 truncate text-ink">{p.name || p.email || p.code}</span>
+                      <span className="text-ink-muted num whitespace-nowrap">{p.calls}×</span>
+                      <span className="text-ink num w-24 text-right">{rp(p.costIdr)}</span>
+                    </button>
+                  ))}
+                  {d.people.length > 20 && <button onClick={() => setAll(v => !v)} className="w-full text-center pt-2 text-[11px] text-emerald-300">{all ? 'Tampilkan 20 teratas' : `Tampilkan semua ${d.people.length} orang`}</button>}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+};
+
 const AdminAiUsage = () => {
   const [range, setRange] = useState('today');
   const [live, setLive] = useState(true);
@@ -241,6 +289,8 @@ const AdminAiUsage = () => {
           <p className="text-[11px] text-ink-soft -mt-2">
             Diperbarui {clock(data.generatedAt)}{live ? ', otomatis tiap 15 detik' : ''}. {data.capped ? 'Data dipotong di 50.000 panggilan terbaru.' : ''}
           </p>
+
+          <DailyUsage daily={data.daily} onPick={pick}/>
 
           <section className="card-glass-strong p-4 md:p-5" data-by-feature>
             <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
