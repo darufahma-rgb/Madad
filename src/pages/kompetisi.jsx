@@ -518,6 +518,7 @@ const KompetisiPage = () => {
               <p className="text-lg sm:text-2xl font-semibold text-ink">Total hadiah</p>
               <p className="font-display text-[clamp(40px,14.2vw,84px)] lg:text-[clamp(72px,7.6vw,104px)] font-extrabold leading-none tracking-[-.045em] text-ink whitespace-nowrap">{rp(ev.totalPrize)}</p>
               <p className="mt-2 text-base sm:text-lg leading-relaxed text-ink text-balance">Plus {hadiahToken} untuk semua peserta yang {token.teman} temannya nyobain</p>
+              <p className="mt-2 text-[15px] sm:text-base leading-snug text-ink text-balance" data-kompetisi-penyelenggara>Lomba ini diadakan oleh Talqeeh, bukan program resmi kekeluargaan.</p>
               <div className="mt-6 flex flex-col sm:flex-row sm:items-center gap-x-7 gap-y-2">
                 <button onClick={goDaftar} className="btn btn-primary !px-10 !py-5 !text-lg !font-bold" data-kompetisi-cta data-tanpa-bilah>{board?.me ? 'Buka linkmu' : 'Ikut lomba'}</button>
                 <button onClick={() => scrollTo('klasemen')} className="min-h-[48px] self-center px-2 text-base font-bold text-ink underline decoration-2 underline-offset-[6px] decoration-[#0a2419]/35 hover:decoration-[#0a2419]">Lihat papan skor</button>
@@ -556,7 +557,7 @@ const KompetisiPage = () => {
           </div>
         </section>
 
-        <p className="mt-3 text-sm text-ink-muted">Logo milik kekeluargaan masing-masing.</p>
+        <p className="mt-3 text-sm text-ink-muted">Logo milik kekeluargaan masing-masing, dipakai sebagai penanda asal daerah peserta. Kekeluargaan tidak ikut menyelenggarakan lomba ini.</p>
 
         <section id="daftar" data-tanpa-bilah className="pt-10 sm:pt-16 scroll-mt-16">
           <H2>{board?.me ? 'Markasmu' : 'Ikut lomba'}</H2>
