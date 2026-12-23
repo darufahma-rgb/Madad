@@ -215,9 +215,9 @@ test('Promo Akhir Tahun jadi tawaran utama sampai 31 Desember; klaim kupon baru 
   assert.equal(offerFromRow({ offer_started_at: '2026-12-31T21:50:00Z' }, Date.parse('2026-12-31T22:04:00Z')).offer.flash, true);
 });
 
-test('tawaran balik: Rp129rb 24 jam, cuma untuk yang belum jadi bayar & belum pernah beli, sekali per akun', () => {
+test('tawaran balik: Rp139rb 24 jam, cuma untuk yang belum jadi bayar & belum pernah beli, sekali per akun', () => {
   const NOW = Date.parse('2026-12-23T10:00:00Z');
-  assert.equal(COMEBACK_OFFER.price, 129000);
+  assert.equal(COMEBACK_OFFER.price, 139000);
   assert.ok(COMEBACK_OFFER.price < FLASH_OFFER.price);
   // belum dimulai: berhak hanya kalau ada tagihan Imtihan yang tidak dibayar dan belum pernah membeli
   assert.deepEqual(comebackFromRow({ started: null, abandoned: true, bought: false }, NOW), { offer: null, canStart: true });
@@ -227,6 +227,6 @@ test('tawaran balik: Rp129rb 24 jam, cuma untuk yang belum jadi bayar & belum pe
   assert.equal(comebackFromRow({ started: null, abandoned: true }, Date.parse(COMEBACK_OFFER.until)).canStart, false);
   // sudah dimulai: berlaku 24 jam, lalu habis dan tidak bisa diulang
   const live = comebackFromRow({ started: '2026-12-23T09:00:00Z' }, NOW);
-  assert.deepEqual(live, { offer: { price: 129000, endsAt: '2026-12-24T09:00:00.000Z', comeback: true }, canStart: false });
+  assert.deepEqual(live, { offer: { price: 139000, endsAt: '2026-12-24T09:00:00.000Z', comeback: true }, canStart: false });
   assert.deepEqual(comebackFromRow({ started: '2026-12-22T09:00:00Z', abandoned: true }, NOW), { offer: null, canStart: false });
 });

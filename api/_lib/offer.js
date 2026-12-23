@@ -126,7 +126,7 @@ export async function getWelcomeOffer(member, { coupon, autoCoupon = false } = {
    selama `hours` jam sejak pertama kali membuka Talqeeh lagi. Sekali per akun; bisa dimulai sampai `until`.
    Tokennya sama dengan Promo Akhir Tahun, jadi tawaran ini tidak kalah di baris mana pun. Waktu mulainya dicatat di
    members.offer_comeback_at (migrations/offer_comeback.sql); kolom belum ada → tawaran ini mati, yang lain jalan biasa. */
-export const COMEBACK_OFFER = { price: 129000, hours: 24, checkoutsFrom: '2026-12-18T00:00:00Z', checkoutsUntil: '2026-12-23T00:00:00Z', until: '2026-12-31T22:00:00Z' };
+export const COMEBACK_OFFER = { price: 139000, hours: 24, checkoutsFrom: '2026-12-18T00:00:00Z', checkoutsUntil: '2026-12-23T00:00:00Z', until: '2026-12-31T22:00:00Z' };
 export const comebackEndsAt = (startedAt) => Date.parse(startedAt) + COMEBACK_OFFER.hours * 3600e3;
 // Murni, supaya mudah dites. started: offer_comeback_at; abandoned/bought dari payment_checkouts.
 export const comebackFromRow = ({ started, abandoned = false, bought = false }, now = Date.now()) => {
