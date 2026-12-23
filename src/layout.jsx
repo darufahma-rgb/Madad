@@ -1855,10 +1855,13 @@ const useCheckout = ({ plans, enabled = true, onPaid } = {}) => {
   // opts: { seats } untuk Paket Rombongan.
   const start = async (plan, opts = {}) => {
     window.logFunnel?.('click_pay', plan);
+    // Nomor WhatsApp dulu (sekali per akun), sebelum layar checkout menutupi halaman. Ditutup → tidak jadi bayar.
+    if (!(await window.ensureWhatsapp?.() ?? true)) return;
     // Layar checkout langsung tampil (status "creating") sementara tagihan dibuat di server, supaya tidak terasa macet.
     setState({ status: "creating", checkout: null, plan, amount: opts.amount || null });
     setPayOpen(true);
     const r = await createCheckout(plan, opts);
+    if (!r.ok && r.status === 'cancelled') { setPayOpen(false); setState({ status: "idle", checkout: null }); return; }
     if (!r.ok) {
       setPayOpen(false);
       setState({ status: "error", checkout: null, code: r.status, error: CHECKOUT_ERRORS[r.status] || CHECKOUT_ERRORS.error });

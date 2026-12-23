@@ -710,6 +710,7 @@ const TalkhisQuotaCard = ({ quota }) => {
     setBusy(plan);
     setErr('');
     const r = await window.createCheckout(plan);
+    if (r.status === 'cancelled') { setBusy(''); return; }  // jendela nomor WhatsApp ditutup
     if (!r.ok || !r.checkout?.link) {
       setBusy('');
       setErr(t(ADDON_ERRORS[r.status] || 'Gagal membuat tagihan. Coba lagi sebentar, atau hubungi admin.'));

@@ -140,8 +140,76 @@ const checkAiSubscription = async () => {
 
 /* ── PEMBAYARAN (Mayar API) ── */
 
+/* Nomor WhatsApp sebelum bayar. Akun yang belum punya nomor diminta mengisinya sekali (Indonesia +62 / Mesir +20), supaya
+   admin bisa membantu kalau pembayarannya tersendat (Admin → Belum selesai bayar). Hasil "sudah ada" diingat per akun di
+   browser. Mengembalikan true bila boleh lanjut bayar, false bila pembeli menutup jendelanya. Gagal cek/jaringan → tetap lanjut. */
+const WA_OK_KEY = 'talqeeh_wa_ok';
+const tr = (s) => (window.t ? window.t(s) : s);
+const waPrompt = () => new Promise((resolve) => {
+  const wrap = document.createElement('div');
+  wrap.className = 'fixed inset-0 z-[300] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-3';
+  wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.dataset.waPrompt = '1';
+  wrap.innerHTML = `
+    <form class="w-full max-w-sm rounded-2xl border border-white/10 bg-[#15181c] p-5 shadow-2xl text-left">
+      <div class="font-display text-lg font-semibold text-ink">${tr('Nomor WhatsApp kamu')}</div>
+      <p class="text-sm text-ink-muted mt-1 leading-relaxed">${tr('Biar admin bisa langsung bantu kalau ada kendala waktu bayar. Nomornya tidak ditampilkan ke siapa pun.')}</p>
+      <div class="mt-4 flex gap-2" data-cc>
+        <button type="button" data-cc-v="62" class="flex-1 rounded-xl border px-3 py-2 text-sm">🇮🇩 +62</button>
+        <button type="button" data-cc-v="20" class="flex-1 rounded-xl border px-3 py-2 text-sm">🇪🇬 +20</button>
+      </div>
+      <input name="wa" inputmode="tel" autocomplete="tel" required placeholder="812 3456 7890" class="mt-2 w-full rounded-xl bg-white/5 border border-white/15 px-3 py-2.5 text-base text-ink placeholder:text-ink-soft"/>
+      <p data-err class="hidden text-xs text-rose-300 mt-1.5"></p>
+      <button type="submit" class="btn btn-primary w-full mt-4">${tr('Lanjut ke pembayaran')}</button>
+      <button type="button" data-cancel class="w-full mt-2 py-2 text-sm text-ink-muted">${tr('Batal')}</button>
+    </form>`;
+  document.body.appendChild(wrap);
+  let cc = '62';
+  const paint = () => wrap.querySelectorAll('[data-cc-v]').forEach(b => {
+    const on = b.dataset.ccV === cc;
+    b.className = `flex-1 rounded-xl border px-3 py-2 text-sm ${on ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200' : 'border-white/10 text-ink-muted'}`;
+  });
+  paint();
+  const input = wrap.querySelector('input'); const err = wrap.querySelector('[data-err]'); const form = wrap.querySelector('form');
+  wrap.querySelectorAll('[data-cc-v]').forEach(b => b.addEventListener('click', () => { cc = b.dataset.ccV; paint(); input.focus(); }));
+  const done = (v) => { wrap.remove(); document.removeEventListener('keydown', onKey); resolve(v); };
+  const onKey = (e) => { if (e.key === 'Escape') done(false); };
+  document.addEventListener('keydown', onKey);
+  wrap.querySelector('[data-cancel]').addEventListener('click', () => done(false));
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) done(false); });
+  setTimeout(() => input.focus(), 50);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    let d = input.value.replace(/[^\d+]/g, '');
+    // Sudah ditulis lengkap dengan kode negara (+62…, 62…, +20…, 20…) → pakai apa adanya; selain itu tempel kode negara terpilih.
+    // Nomor Mesir lokal (01x, 11 digit) dikenali walau tombol +62 yang terpilih.
+    const egLocal = /^01[0125]\d{8}$/.test(d);
+    const full = d.startsWith('+') ? d : egLocal ? `+20${d.slice(1)}` : (d.startsWith(cc) && d.length > 10) ? `+${d}` : `+${cc}${d.replace(/^0+/, '')}`;
+    const btn = form.querySelector('[type=submit]'); btn.disabled = true;
+    try {
+      const r = await authFetch('/api/login?action=whatsapp', { method: 'POST', body: JSON.stringify({ whatsapp: full }) }).then(x => x.json()).catch(() => null);
+      if (r?.ok) { try { localStorage.setItem(WA_OK_KEY, getMemberCode() || '1'); } catch {} done(true); return; }
+      if (r?.status === 'invalid') { err.textContent = tr('Nomornya belum benar. Contoh: 812 3456 7890 (Indonesia) atau 10 1234 5678 (Mesir).'); err.classList.remove('hidden'); btn.disabled = false; return; }
+      done(true); // server bermasalah: jangan halangi pembayaran
+    } catch { done(true); }
+  });
+});
+const ensureWhatsapp = async () => {
+  const code = getMemberCode();
+  if (!code) return true;
+  try { if (localStorage.getItem(WA_OK_KEY) === code) return true; } catch {}
+  try {
+    const r = await authFetch('/api/login?action=whatsapp', { method: 'POST', body: '{}' }).then(x => x.json());
+    if (!r?.ok || r.has) { if (r?.has) { try { localStorage.setItem(WA_OK_KEY, code); } catch {} } return true; }
+  } catch { return true; }
+  window.logFunnel?.('wa_prompt', 'checkout');
+  return waPrompt();
+};
+
 // Buat tagihan untuk paket 'library' | 'library_ai' | 'ai' | 'imtihan' | 'rombongan' (opts.seats). Harga ditentukan server.
+// Kalau akun belum punya nomor WhatsApp, diminta dulu; ditutup → { ok: false, status: 'cancelled' } (pemanggil diam saja).
 const createCheckout = async (plan, opts = {}) => {
+  const freeCoupon = plan === 'talkhis_bank' && opts.coupon;
+  if (!freeCoupon && !(await ensureWhatsapp())) return { ok: false, status: 'cancelled' };
   try {
     const ref = readAffiliateRef();
     // Kode kupon follow Instagram yang sudah dimasukkan (layout.jsx); server mencocokkannya dengan kode akun.
@@ -534,7 +602,7 @@ const sbPushAllUserData = async () => {
 
 Object.assign(window, {
   getMemberCode, isPaidMember,
-  checkAiSubscription, createCheckout, checkCheckout, tagPartnerReferral, getGroupCodes, redeemGroupCode,
+  checkAiSubscription, createCheckout, ensureWhatsapp, checkCheckout, tagPartnerReferral, getGroupCodes, redeemGroupCode,
   captureAffiliateRef, readAffiliateRef, tagAffiliateRef, getAffiliateInfo,
   sbLoadNotes, sbSaveNote, sbDeleteNote,
   sbLoadProgress, sbSaveProgress,

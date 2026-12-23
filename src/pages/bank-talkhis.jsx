@@ -312,6 +312,7 @@ const BankTalkhisRead = ({ slug }) => {
     setBuyErr('');
     window.logFunnel?.('click_pay', 'bank_talkhis_buy');
     const r = await window.createCheckout('talkhis_bank', { talkhis: slug });
+    if (r.status === 'cancelled') { setBuying(false); return; }  // jendela nomor WhatsApp ditutup
     if (!r.ok || !r.checkout?.link) {
       setBuying(false);
       setBuyErr(BUY_ERRORS[r.status] || t('Gagal membuat tagihan. Coba lagi sebentar, atau hubungi admin.'));
