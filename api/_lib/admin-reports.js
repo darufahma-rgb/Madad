@@ -94,6 +94,35 @@ export const summarizeBuyers = ({ buyers = [], members = {}, costs = [], feedbac
   }).sort((a, b) => b.flags.length - a.flags.length || b.daysSince - a.daysSince);
 };
 
+/* ── Pelanggan setia ──
+   Akun yang membayar minimal `min` kali (semua paket, tagihan lunas dengan nominal > 0; kupon gratis tidak dihitung), urut dari
+   yang paling sering lalu paling besar belanjanya. Bonus = token dari admin lewat tombol "Kasih bonus" (ref 'bonus-setia:*' di
+   buku token), supaya terlihat siapa yang sudah dan kapan terakhir diberi. */
+export const LOYAL_REF = 'bonus-setia';
+export const summarizeLoyal = ({ payments = [], members = {}, bonuses = [], min = 2 }) => {
+  const by = {};
+  for (const p of payments) {
+    if (!p.member_code || !(Number(p.amount) > 0)) continue;
+    const x = by[p.member_code] ||= { code: p.member_code, count: 0, total: 0, plans: {}, first: null, last: null };
+    x.count++; x.total += Number(p.amount);
+    x.plans[p.plan] = (x.plans[p.plan] || 0) + 1;
+    if (!x.first || p.paid_at < x.first) x.first = p.paid_at;
+    if (!x.last || p.paid_at > x.last) x.last = p.paid_at;
+  }
+  const bonusBy = {};
+  for (const b of bonuses) {
+    const x = bonusBy[b.member_code] ||= { count: 0, tokens: 0, last: null };
+    x.count++; x.tokens += Number(b.delta) || 0;
+    if (!x.last || b.created_at > x.last) x.last = b.created_at;
+  }
+  return Object.values(by).filter(x => x.count >= min).map(x => {
+    const m = members[x.code] || {};
+    const bonus = bonusBy[x.code] || { count: 0, tokens: 0, last: null };
+    return { ...x, name: m.name || '', email: m.email || '', wa: m.whatsapp || '', tier: m.tier || '', balance: Number.isFinite(Number(m.ai_tokens)) ? Number(m.ai_tokens) : null,
+      bonus, boughtSinceBonus: bonus.last ? x.last > bonus.last : true };
+  }).sort((a, b) => b.count - a.count || b.total - a.total);
+};
+
 /* ── Kohort pendaftar per minggu (Senin–Minggu, UTC) ──
    Per kelompok orang yang SAMA diikuti: aktif7 = ada pemakaian AI dalam 7 hari sejak daftar; kembali7 = ada pemakaian pada hari setelah
    hari daftar sampai hari ke-7; beli30 = ada pembayaran positif dalam 30 hari sejak daftar (matured30 false = belum final, angka bisa naik).
@@ -187,6 +216,20 @@ export async function buildBuyers() {
   ]);
   const members = Object.fromEntries(mem.map(m => [m.code, m]));
   return { buyers: summarizeBuyers({ buyers, members, costs: cost, feedback: fb }) };
+}
+
+export async function buildLoyal() {
+  const pay = await rows(`payment_checkouts?status=eq.paid&member_code=not.is.null&amount=gt.0&select=member_code,plan,amount,paid_at&order=paid_at.asc,id.asc${NOT_COUPON}`);
+  if (pay.missing) return { missing: true };
+  const counts = {};
+  for (const p of pay.rows) counts[p.member_code] = (counts[p.member_code] || 0) + 1;
+  const codes = Object.keys(counts).filter(c => counts[c] >= 2);
+  if (!codes.length) return { loyal: [] };
+  const [mem, bon] = await Promise.all([
+    chunked(codes, 50, async (l) => (await rows(`members?code=in.(${l})&select=code,name,email,whatsapp,tier,ai_tokens&order=code.asc`)).rows),
+    chunked(codes, 50, async (l) => { const r = await rows(`ai_token_ledger?member_code=in.(${l})&ref=like.${LOYAL_REF}:*&select=member_code,delta,created_at&order=id.asc`); return r.missing ? [] : r.rows; }),
+  ]);
+  return { loyal: summarizeLoyal({ payments: pay.rows, members: Object.fromEntries(mem.map(m => [m.code, m])), bonuses: bon }) };
 }
 
 export async function buildCohorts() {

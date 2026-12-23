@@ -12,7 +12,7 @@ import { buildAiUsage } from './_lib/ai-usage.js';
 import { recentCouponAttempts, grantCouponManually, couponLinkToken } from './_lib/offer.js';
 import { buildMemberHistory, buildTracking, recordPayments, MANUAL_PLANS } from './_lib/member-history.js';
 import { buildTalkhisCost } from './_lib/talkhis-cost.js';
-import { buildFinance, buildBuyers, buildCohorts, buildChannels } from './_lib/admin-reports.js';
+import { buildFinance, buildBuyers, buildCohorts, buildChannels, buildLoyal, LOYAL_REF } from './_lib/admin-reports.js';
 import { buildFailureReport } from './_lib/ai-failures.js';
 import { buildIssues, addIssue, updateIssue } from './_lib/issues.js';
 import { adminRatings } from './_lib/ratings.js';
@@ -370,6 +370,22 @@ export default async function handler(req, res) {
       result = { status: 200, data: await buildFinance({ days: [7, 30, 90].includes(Number(JSON.parse(body || '{}').days)) ? Number(JSON.parse(body || '{}').days) : 30 }) };
     } else if (action === 'report-buyers') {
       result = { status: 200, data: await buildBuyers() };
+    } else if (action === 'report-loyal') {
+      result = { status: 200, data: await buildLoyal() };
+    } else if (action === 'loyal-bonus') {
+      /* Bonus token untuk pelanggan setia. nonce dari browser membuat ref unik per klik, jadi klik ganda tidak memberi dua kali
+         (grantTokens idempoten per akun + ref). Alasan 'admin:hadiah:…' → muncul sebagai pemberitahuan token di akun penerima. */
+      const p = JSON.parse(body || '{}');
+      const c = String(p.code || '').trim();
+      const tokens = Number(p.tokens);
+      const nonce = String(p.nonce || '');
+      if (!/^[A-Za-z0-9-]{3,40}$/.test(c)) { res.status(400).json({ ok: false, error: 'Kode member tidak valid' }); return; }
+      if (!(Number.isInteger(tokens) && tokens >= 1000 && tokens <= 500000)) { res.status(400).json({ ok: false, error: 'Jumlah token antara 1.000 dan 500.000' }); return; }
+      if (!/^[A-Za-z0-9-]{6,40}$/.test(nonce)) { res.status(400).json({ ok: false, error: 'Permintaan tidak valid, muat ulang halaman' }); return; }
+      const note = String(p.note || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      const st = await grantTokens(c, tokens, `admin:hadiah:bonus setia${note ? ` · ${note}` : ''}`.slice(0, 60), `${LOYAL_REF}:${nonce}`);
+      if (!st || st.missing) { res.status(400).json({ ok: false, error: 'Token gagal ditambahkan' }); return; }
+      result = { status: 200, data: { code: c, tokens, balance: st.balance } };
     } else if (action === 'report-cohorts') {
       result = { status: 200, data: await buildCohorts() };
     } else if (action === 'report-channels') {

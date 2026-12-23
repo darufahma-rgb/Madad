@@ -62,6 +62,80 @@ const FLAG = {
 };
 const saySapa = (b) => `Assalamu'alaikum ${String(b.name || '').split(' ')[0]}, saya dari Talqeeh. Mau tanya jujur: sejak beli Paket Imtihan, fitur apa yang paling kepakai, dan ada yang bikin bingung atau kecewa? Kalau ada, bilang aja, nanti saya bantu.`;
 
+/* Pelanggan setia: yang membayar 2 kali atau lebih. Tombol "Kasih bonus" menambah token (masuk sebagai pemberitahuan di akun
+   penerima). "Belum dapat bonus sejak beli terakhir" = belanja terakhirnya lebih baru dari bonus terakhir. */
+const BONUS_PRESETS = [10000, 25000, 50000, 100000];
+const newNonce = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+const LoyalRow = ({ x, onDone }) => {
+  const [open, setOpen] = useState(false);
+  const [tokens, setTokens] = useState(x.count >= 4 ? 50000 : 25000);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [nonce, setNonce] = useState(newNonce);
+  const plans = Object.entries(x.plans).map(([p, k]) => `${PLAN[p] || p}${k > 1 ? ` ×${k}` : ''}`).join(', ');
+  const give = async () => {
+    if (!window.confirm(`Kasih ${n(tokens)} token bonus ke ${x.name || x.email || x.code}?`)) return;
+    setBusy(true); setMsg('');
+    try {
+      const d = await adminCall('loyal-bonus', { code: x.code, tokens, note, nonce });
+      setMsg(`Terkirim. Saldo sekarang ${n(d.balance)} token.`); setOpen(false); setNonce(newNonce()); onDone();
+    } catch (e) { setMsg(e.message); } finally { setBusy(false); }
+  };
+  return (
+    <div className="py-2.5 text-xs" data-loyal>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-ink text-sm truncate">{x.name || x.email || x.code} <span className="text-ink-soft text-[11px]">· {x.code}</span></div>
+          <div className="text-ink-muted mt-0.5"><b className="text-emerald-300">{n(x.count)}× beli</b> · total {rp(x.total)} · terakhir {dshort(x.last)} · {plans}</div>
+          <div className="text-ink-soft mt-0.5">
+            Saldo {x.balance == null ? '—' : `${n(x.balance)} token`} · {x.bonus.count ? `bonus ${n(x.bonus.count)}× (${n(x.bonus.tokens)} token), terakhir ${dshort(x.bonus.last)}` : 'belum pernah dapat bonus'}
+            {x.bonus.count > 0 && x.boughtSinceBonus && <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded-md border bg-amber-500/15 text-amber-200 border-amber-400/30">beli lagi sejak bonus</span>}
+          </div>
+        </div>
+        <button onClick={() => setOpen(o => !o)} className="btn btn-gold text-[11px] px-2.5 py-1 flex-shrink-0" data-loyal-open>{open ? 'Tutup' : 'Kasih bonus'}</button>
+      </div>
+      {open && (
+        <div className="mt-2 rounded-xl border border-white/10 bg-black/20 p-3 space-y-2">
+          <div className="flex flex-wrap gap-1.5">
+            {BONUS_PRESETS.map(v => <button key={v} onClick={() => setTokens(v)} className={`px-2.5 py-1 rounded-lg border text-[11px] ${tokens === v ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200' : 'border-white/10 text-ink-muted hover:text-ink'}`}>{n(v)} token</button>)}
+            <input type="number" min="1000" max="500000" step="1000" value={tokens} onChange={e => setTokens(Math.round(Number(e.target.value) || 0))} className="w-28 rounded-lg bg-white/5 border border-white/10 px-2 py-1 text-ink" aria-label="Jumlah token"/>
+          </div>
+          <input value={note} onChange={e => setNote(e.target.value)} maxLength={40} placeholder="Catatan (opsional), mis. beli ke-3" className="w-full rounded-lg bg-white/5 border border-white/10 px-2.5 py-1.5 text-ink"/>
+          <div className="flex items-center gap-2">
+            <button onClick={give} disabled={busy || !(tokens >= 1000 && tokens <= 500000)} className="btn btn-primary text-[11px] px-3 py-1.5" data-loyal-give>{busy ? 'Mengirim…' : `Kirim ${n(tokens)} token`}</button>
+            <span className="text-ink-soft">Penerima melihat pemberitahuan "token bonus pelanggan setia" saat membuka Talqeeh.</span>
+          </div>
+        </div>
+      )}
+      {msg && <div className="mt-1 text-emerald-300">{msg}</div>}
+    </div>
+  );
+};
+const LoyalCard = () => {
+  const loyal = useReport('report-loyal', {}, []);
+  const [onlyNew, setOnlyNew] = useState(false);
+  const list = (loyal.data?.loyal || []).filter(x => !onlyNew || !x.bonus.count || x.boughtSinceBonus);
+  return (
+    <Card id="setia" title="Pelanggan setia" hint="Akun yang membayar 2 kali atau lebih (semua paket, tagihan lunas; kupon gratis tidak dihitung), urut dari yang paling sering. Kasih bonus token sebagai terima kasih: token langsung masuk dan penerima dapat pemberitahuan di akunnya."
+      action={<button onClick={loyal.reload} className="btn btn-ghost text-[11px] px-2.5 py-1">Muat ulang</button>}>
+      <State r={loyal}>
+        {loyal.data?.loyal && (
+          <>
+            <div className="flex items-center justify-between gap-3 mb-2 flex-wrap">
+              <span className="text-xs text-ink-muted">{n(loyal.data.loyal.length)} pelanggan setia · {n(loyal.data.loyal.filter(x => !x.bonus.count).length)} belum pernah dapat bonus</span>
+              <label className="text-xs text-ink-muted inline-flex items-center gap-1.5"><input type="checkbox" checked={onlyNew} onChange={e => setOnlyNew(e.target.checked)} className="accent-emerald-500"/> hanya yang belum dapat bonus sejak beli terakhir</label>
+            </div>
+            {list.length ? (
+              <div className="divide-y divide-white/5 max-h-[32rem] overflow-y-auto">{list.map(x => <LoyalRow key={x.code} x={x} onDone={loyal.reload}/>)}</div>
+            ) : <p className="text-sm text-ink-muted">Belum ada.</p>}
+          </>
+        )}
+      </State>
+    </Card>
+  );
+};
+
 const AdminFinance = () => {
   const [days, setDays] = useState(30);
   const fin = useReport('report-finance', { days }, [days]);
@@ -161,6 +235,8 @@ const AdminFinance = () => {
           )}
         </State>
       </Card>
+
+      <LoyalCard/>
 
       <Card id="kohort" title="Kohort pendaftar per minggu" hint="Orang yang sama diikuti sejak mendaftar. Aktif 7 hari = memakai AI dalam 7 hari. Kembali = memakai AI lagi pada hari setelah hari daftar (sampai hari ke-7). Beli = ada pembayaran dalam 30 hari. Tanda * = kelompok belum 30 hari, angka masih bisa naik; — = kelompok belum 7 hari, belum berarti.">
         <State r={cohorts}>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { computeFinance, summarizeBuyers, computeCohorts, computeChannels, classifyChannel, mondayOf } from '../api/_lib/admin-reports.js';
+import { computeFinance, summarizeBuyers, summarizeLoyal, computeCohorts, computeChannels, classifyChannel, mondayOf } from '../api/_lib/admin-reports.js';
 import { classifyFailure, summarizeFailures } from '../api/_lib/ai-failures.js';
 import { summarizeIssues } from '../api/_lib/issues.js';
 
@@ -102,4 +102,24 @@ test('keluhan: ringkasan terbuka, per kategori 30 hari, dan nama anggota', () =>
   assert.deepEqual(s.byCategory, [{ category: 'talkhis', label: 'Talkhis', n: 2 }]);   // yang sebelum 30 hari tidak ikut
   assert.equal(s.list[0].name, 'Ani');
   assert.equal(s.list[1].contact, '0812');
+});
+
+test('pelanggan setia: minimal 2 kali bayar, urut tersering, bonus & beli lagi sejak bonus', () => {
+  const payments = [
+    { member_code: 'A', plan: 'imtihan', amount: 149000, paid_at: '2026-11-01T10:00:00Z' },
+    { member_code: 'A', plan: 'token', amount: 50000, paid_at: '2026-12-01T10:00:00Z' },
+    { member_code: 'A', plan: 'token', amount: 50000, paid_at: '2026-12-20T10:00:00Z' },
+    { member_code: 'B', plan: 'token', amount: 50000, paid_at: '2026-12-02T10:00:00Z' },
+    { member_code: 'B', plan: 'talkhis_bank', amount: 5000, paid_at: '2026-12-03T10:00:00Z' },
+    { member_code: 'C', plan: 'imtihan', amount: 199000, paid_at: '2026-12-05T10:00:00Z' },
+    { member_code: 'C', plan: 'imtihan', amount: 0, paid_at: '2026-12-06T10:00:00Z' },
+  ];
+  const out = summarizeLoyal({ payments, members: { A: { name: 'Ahmad', ai_tokens: 1200 } }, bonuses: [{ member_code: 'A', delta: 25000, created_at: '2026-12-10T00:00:00Z' }] });
+  assert.deepEqual(out.map(x => x.code), ['A', 'B']);                 // C cuma sekali bayar (yang Rp0 tidak dihitung)
+  assert.equal(out[0].count, 3); assert.equal(out[0].total, 249000);
+  assert.deepEqual(out[0].plans, { imtihan: 1, token: 2 });
+  assert.equal(out[0].name, 'Ahmad'); assert.equal(out[0].balance, 1200);
+  assert.deepEqual(out[0].bonus, { count: 1, tokens: 25000, last: '2026-12-10T00:00:00Z' });
+  assert.equal(out[0].boughtSinceBonus, true);                        // beli lagi 20 Des, sesudah bonus 10 Des
+  assert.equal(out[1].bonus.count, 0); assert.equal(out[1].balance, null);
 });
