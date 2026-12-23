@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { mitraWelcomeMessage, waLink } from '../mitra-messages.js';
+import { mitraWelcomeMessage, mitraFollowUpMessage, waLink } from '../mitra-messages.js';
 import { AdminMisi } from '../kompetisi-misi.jsx';
 import { pesertaPiala } from '../kompetisi-config.js';
 /* Talqeeh — Admin: Program Mitra. Atur komisi & potongan, setujui pendaftar, lihat penjualan per mitra, dan tandai
@@ -126,6 +126,12 @@ const AffiliateRow = ({ a, program, onChanged }) => {
     name: a.name, url: linkFor(a.slug), discount: a.discount ?? program?.discount ?? 0,
     base: program?.base || 199000, commission: a.amount ?? program?.amount ?? 0, payout: a.payout,
   });
+  // Pengingat untuk mitra yang sudah aktif: tautannya lagi, progres sejauh ini, dan caption grup.
+  const followUp = () => mitraFollowUpMessage({
+    name: a.name, url: linkFor(a.slug), discount: a.discount ?? program?.discount ?? 0,
+    base: program?.base || 199000, commission: a.amount ?? program?.amount ?? 0,
+    signups: a.signups || 0, sold: a.sold || 0, unpaid: a.unpaid || 0,
+  });
   const copyWelcome = async () => {
     try { await navigator.clipboard.writeText(welcome()); toast.push('Pesan untuk mitra disalin.'); }
     catch { window.prompt('Salin pesan ini:', welcome()); }
@@ -149,6 +155,13 @@ const AffiliateRow = ({ a, program, onChanged }) => {
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-emerald-400/30 text-emerald-200 hover:bg-emerald-500/10">
               <Icon name={copied ? 'check' : 'copy'} className="w-3.5 h-3.5"/>{copied ? 'Tersalin' : 'Salin tautan'}
             </button>
+          )}
+          {a.status === 'approved' && wa && (
+            <a href={waLink(followUp(), wa)} target="_blank" rel="noopener noreferrer" data-wa-followup={a.slug}
+              title={`Kirim pengingat tautan ke WhatsApp ${a.name}`}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-emerald-400/30 text-emerald-200 hover:bg-emerald-500/10">
+              <Icon name="messageSquare" className="w-3.5 h-3.5"/>Follow up
+            </a>
           )}
           <span><b className="text-ink">{a.signups}</b> akun</span>
           <span><b className="text-ink">{a.sold}</b> terjual</span>

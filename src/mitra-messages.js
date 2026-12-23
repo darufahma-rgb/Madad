@@ -40,6 +40,23 @@ export const mitraWelcomeMessage = ({ name, url, discount = 0, base = 199000, co
   ].join('\n\n');
 };
 
+// Pesan susulan dari admin ke mitra yang sudah aktif: mengingatkan tautannya, progres sejauh ini, dan satu caption siap kirim.
+export const mitraFollowUpMessage = ({ name, url, discount = 0, base = 199000, commission = 0, signups = 0, sold = 0, unpaid = 0 }) => {
+  const first = String(name || '').trim().split(/\s+/)[0]?.toLowerCase() || '';
+  const progress = signups > 0 || sold > 0
+    ? `alhamdulillah sejauh ini lewat link kamu udah ${signups} akun daftar${sold > 0 ? ` dan ${sold} beli paket imtihan` : ''}${unpaid > 0 ? `, komisi kamu ${rp(unpaid)} nanti aku transfer` : ''}. yuk dibagiin lagi biar makin banyak 🙏`
+    : 'link kamu belum dipakai siapa-siapa nih. yuk mulai dibagiin, apalagi sekarang lagi musim siap-siap imtihan 🙏';
+  return [
+    `assalamualaikum${first ? ` ${first}` : ''}, mau ngingetin link mitra talqeeh kamu ya`,
+    url,
+    `${discount > 0 ? `yang daftar lewat link ini ${offerLine({ discount, base })}` : 'yang daftar lewat link ini tercatat ke kamu'}${commission > 0 ? `, dan kamu dapet ${rp(commission)} tiap ada yang beli` : ''}.`,
+    progress,
+    'ini caption yang bisa langsung dikirim ke grup:',
+    '---',
+    mitraCaptions({ url, discount, base })[2].text,
+  ].join('\n\n');
+};
+
 // wa.me: tanpa nomor = pilih kontak sendiri; nomor Indonesia 08… diubah ke 628….
 export const waLink = (text, phone) => {
   let p = String(phone || '').replace(/\D/g, '');

@@ -1,7 +1,7 @@
 // Naskah WhatsApp Program Mitra (src/mitra-messages.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mitraCaptions, mitraWelcomeMessage, waLink } from '../src/mitra-messages.js';
+import { mitraCaptions, mitraWelcomeMessage, mitraFollowUpMessage, waLink } from '../src/mitra-messages.js';
 
 const url = 'https://talqeeh.id/ajak/mumtazbismillah';
 
@@ -21,6 +21,16 @@ test('pesan pembuka admin ke mitra', () => {
   assert.match(m, /kamu dapet 20rb tiap ada yang beli/);
   assert.match(m, /transfer ke DANA 0823/);
   assert.ok(m.split('\n').includes(url));
+});
+
+test('pesan follow up: tautan, progres, dan caption grup', () => {
+  const m = mitraFollowUpMessage({ name: 'Tiara Sabilah', url, discount: 54000, commission: 20000, signups: 3, sold: 2, unpaid: 40000 });
+  assert.match(m, /^assalamualaikum tiara,/);
+  assert.ok(m.split('\n').includes(url));
+  assert.match(m, /3 akun daftar dan 2 beli paket imtihan, komisi kamu 40rb/);
+  const kosong = mitraFollowUpMessage({ name: 'Alex', url, discount: 54000, commission: 0 });
+  assert.match(kosong, /belum dipakai/);
+  assert.doesNotMatch(kosong, /kamu dapet/);
 });
 
 test('wa.me: nomor 08 jadi 628, tanpa nomor = pilih kontak', () => {
