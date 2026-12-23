@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { computeFinance, summarizeBuyers, summarizeLoyal, computeCohorts, computeChannels, classifyChannel, mondayOf } from '../api/_lib/admin-reports.js';
+import { computeFinance, summarizeBuyers, summarizeLoyal, summarizeUnpaid, computeCohorts, computeChannels, classifyChannel, mondayOf } from '../api/_lib/admin-reports.js';
 import { classifyFailure, summarizeFailures } from '../api/_lib/ai-failures.js';
 import { summarizeDaily, cairoDay } from '../api/_lib/ai-usage.js';
 import { summarizeIssues } from '../api/_lib/issues.js';
@@ -123,6 +123,21 @@ test('pelanggan setia: minimal 2 kali bayar, urut tersering, bonus & beli lagi s
   assert.deepEqual(out[0].bonus, { count: 1, tokens: 25000, last: '2026-12-10T00:00:00Z' });
   assert.equal(out[0].boughtSinceBonus, true);                        // beli lagi 20 Des, sesudah bonus 10 Des
   assert.equal(out[1].bonus.count, 0); assert.equal(out[1].balance, null);
+});
+
+test('belum selesai bayar: satu baris per orang, yang akhirnya bayar hilang, WA dari members', () => {
+  const checkouts = [
+    { id: 1, member_code: 'A', email: 'a@x', plan: 'imtihan', amount: 199000, status: 'expired', created_at: '2026-12-20T10:00:00Z' },
+    { id: 2, member_code: 'A', email: 'a@x', plan: 'imtihan', amount: 149000, status: 'pending', created_at: '2026-12-21T10:00:00Z' },
+    { id: 3, member_code: 'B', email: 'b@x', plan: 'token', amount: 50000, status: 'pending', created_at: '2026-12-21T09:00:00Z' },
+    { id: 4, member_code: null, email: 'C@x', name: 'Cici', plan: 'imtihan', amount: 199000, status: 'pending', created_at: '2026-12-22T09:00:00Z' },
+    { id: 5, member_code: 'D', email: 'd@x', plan: 'imtihan', amount: 0, status: 'pending', created_at: '2026-12-22T09:00:00Z' },
+  ];
+  const paid = [{ member_code: 'B', email: 'b@x', paid_at: '2026-12-21T09:30:00Z' }, { member_code: 'A', paid_at: '2026-12-19T00:00:00Z' }];
+  const out = summarizeUnpaid({ checkouts, paid, members: { A: { name: 'Ahmad', whatsapp: '0812' } } });
+  assert.deepEqual(out.map(x => x.key), ['email:c@x', 'A']);           // B bayar sesudahnya; D Rp0 diabaikan; bayar A sebelum tagihan tidak dihitung
+  assert.equal(out[1].tries, 2); assert.equal(out[1].last.amount, 149000); assert.equal(out[1].wa, '0812'); assert.equal(out[1].name, 'Ahmad');
+  assert.equal(out[0].name, 'Cici'); assert.equal(out[0].wa, '');
 });
 
 test('pemakaian AI per hari: hari Kairo, tanpa admin/sistem, rata-rata & biaya per orang dalam rupiah', () => {

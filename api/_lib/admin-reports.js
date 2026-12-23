@@ -94,6 +94,47 @@ export const summarizeBuyers = ({ buyers = [], members = {}, costs = [], feedbac
   }).sort((a, b) => b.flags.length - a.flags.length || b.daysSince - a.daysSince);
 };
 
+/* ── Belum selesai bayar ──
+   Satu baris per orang (kode member, atau email bila belum punya akun) yang membuat tagihan (pending/kedaluwarsa) di rentang
+   dan TIDAK membayar apa pun sesudahnya. Bahan untuk disapa lewat WhatsApp: "ada kendala waktu bayar?". Nomor WA dari members. */
+export const summarizeUnpaid = ({ checkouts = [], paid = [], members = {} }) => {
+  const key = (x) => x.member_code || (x.email ? `email:${String(x.email).toLowerCase()}` : '');
+  const lastPaid = {};
+  for (const p of paid) {
+    for (const k of [p.member_code, p.email ? `email:${String(p.email).toLowerCase()}` : null]) {
+      if (k && (!lastPaid[k] || p.paid_at > lastPaid[k])) lastPaid[k] = p.paid_at;
+    }
+  }
+  const by = {};
+  for (const c of checkouts) {
+    const k = key(c);
+    if (!k || !(Number(c.amount) > 0)) continue;
+    const email = c.email ? `email:${String(c.email).toLowerCase()}` : null;
+    const paidAfter = [lastPaid[c.member_code], email && lastPaid[email]].some(t => t && t >= c.created_at);
+    if (paidAfter) continue;
+    const x = by[k] ||= { key: k, code: c.member_code || '', email: c.email || '', name: c.name || '', tries: 0, plans: [], last: null };
+    x.tries++;
+    if (!x.plans.includes(c.plan)) x.plans.push(c.plan);
+    if (!x.last || c.created_at > x.last.at) x.last = { id: c.id, at: c.created_at, plan: c.plan, amount: Number(c.amount), status: c.status };
+  }
+  return Object.values(by).map(x => {
+    const m = members[x.code] || {};
+    return { ...x, name: m.name || x.name, email: m.email || x.email, wa: m.whatsapp || '', tier: m.tier || '' };
+  }).sort((a, b) => (a.last.at < b.last.at ? 1 : -1));
+};
+
+export async function buildUnpaid({ days = 7 } = {}) {
+  const from = new Date(Date.now() - days * DAY).toISOString();
+  const [co, pd] = await Promise.all([
+    rows(`payment_checkouts?status=in.(pending,expired)&created_at=gte.${from}&amount=gt.0&select=id,plan,amount,status,email,name,member_code,created_at&order=created_at.desc,id.desc${NOT_COUPON}`),
+    rows(`payment_checkouts?status=eq.paid&paid_at=gte.${from}&select=member_code,email,paid_at&order=paid_at.asc,id.asc`),
+  ]);
+  if (co.missing) return { missing: true };
+  const codes = uniq(co.rows.map(c => c.member_code).filter(Boolean));
+  const mem = codes.length ? await chunked(codes, 50, async (l) => (await rows(`members?code=in.(${l})&select=code,name,email,whatsapp,tier&order=code.asc`)).rows) : [];
+  return { days, unpaid: summarizeUnpaid({ checkouts: co.rows, paid: pd.missing ? [] : pd.rows, members: Object.fromEntries(mem.map(m => [m.code, m])) }) };
+}
+
 /* ── Pelanggan setia ──
    Akun yang membayar minimal `min` kali (semua paket, tagihan lunas dengan nominal > 0; kupon gratis tidak dihitung), urut dari
    yang paling sering lalu paling besar belanjanya. Bonus = token dari admin lewat tombol "Kasih bonus" (ref 'bonus-setia:*' di

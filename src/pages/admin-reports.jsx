@@ -62,6 +62,67 @@ const FLAG = {
 };
 const saySapa = (b) => `Assalamu'alaikum ${String(b.name || '').split(' ')[0]}, saya dari Talqeeh. Mau tanya jujur: sejak beli Paket Imtihan, fitur apa yang paling kepakai, dan ada yang bikin bingung atau kecewa? Kalau ada, bilang aja, nanti saya bantu.`;
 
+/* Belum selesai bayar: yang membuat tagihan tapi tidak membayar apa pun sesudahnya. Tombol WA membuka chat dengan pesan
+   "ada kendala waktu bayar?" yang sudah terisi. Tanda "sudah disapa" disimpan di browser ini saja. */
+const UNPAID_SEEN_KEY = 'talqeeh_admin_unpaid_sapa';
+const readSeen = () => { try { return JSON.parse(localStorage.getItem(UNPAID_SEEN_KEY) || '{}'); } catch { return {}; } };
+const sayKendala = (x) => {
+  const first = String(x.name || '').trim().split(/\s+/)[0];
+  return `Assalamu'alaikum${first ? ` ${first}` : ''}, saya dari Talqeeh. Kami lihat kamu sempat mau ambil ${PLAN[x.last.plan] || 'paket Talqeeh'} (${rp(x.last.amount)}) tapi pembayarannya belum selesai. Ada kendala waktu bayar? Kalau ada yang bisa dibantu, bilang aja ya, nanti saya bantu langsung 🙏`;
+};
+const ago = (iso) => { const h = Math.max(0, (Date.now() - Date.parse(iso)) / 3600e3); return h < 1 ? 'baru saja' : h < 24 ? `${Math.floor(h)} jam lalu` : `${Math.floor(h / 24)} hari lalu`; };
+const UnpaidCard = () => {
+  const [days, setDays] = useState(7);
+  const r = useReport('report-unpaid', { days }, [days]);
+  const [seen, setSeen] = useState(readSeen);
+  const [filter, setFilter] = useState('belum');
+  const mark = (k, on) => setSeen(s => { const n = { ...s }; if (on) n[k] = Date.now(); else delete n[k]; try { localStorage.setItem(UNPAID_SEEN_KEY, JSON.stringify(n)); } catch {} return n; });
+  const all = r.data?.unpaid || [];
+  const sk = (x) => `${x.key}|${x.last.id}`;
+  const list = all.filter(x => filter === 'semua' || (filter === 'belum' ? !seen[sk(x)] && x.wa : filter === 'sudah' ? seen[sk(x)] : !x.wa));
+  return (
+    <Card id="belum-bayar" title="Belum selesai bayar" hint="Orang yang sudah membuat tagihan tapi belum membayar apa pun sesudahnya (yang akhirnya bayar otomatis hilang dari sini). Tekan Chat WA: pesan 'ada kendala waktu bayar?' sudah terisi, tinggal kirim. Tanda 'sudah disapa' disimpan di browser ini."
+      action={<Pills value={days} onChange={setDays} options={[[3, '3 hari'], [7, '7 hari'], [14, '14 hari'], [30, '30 hari']]}/>}>
+      <State r={r}>
+        {r.data?.unpaid && (
+          <>
+            <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1 mb-2">
+              {[['belum', `Belum disapa (${all.filter(x => !seen[sk(x)] && x.wa).length})`], ['sudah', `Sudah disapa (${all.filter(x => seen[sk(x)]).length})`], ['tanpa', `Tanpa WA (${all.filter(x => !x.wa).length})`], ['semua', `Semua (${all.length})`]].map(([id, label]) => (
+                <button key={id} onClick={() => setFilter(id)} className={`flex-shrink-0 px-2.5 py-1 rounded-lg border text-[11px] whitespace-nowrap ${filter === id ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200' : 'border-white/10 text-ink-muted hover:text-ink'}`}>{label}</button>
+              ))}
+            </div>
+            {!list.length && <p className="text-sm text-ink-muted py-2">Tidak ada.</p>}
+            <div className="divide-y divide-white/5 max-h-[32rem] overflow-y-auto">
+              {list.map(x => {
+                const wa = String(x.wa || '').replace(/\D/g, '').replace(/^0/, '62');
+                const done = !!seen[sk(x)];
+                return (
+                  <div key={x.key} className="py-2.5 text-xs" data-unpaid>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-ink text-sm truncate">{x.name || x.email || x.code}</div>
+                        <div className="text-ink-muted mt-0.5">{PLAN[x.last.plan] || x.last.plan} · <b className="text-ink">{rp(x.last.amount)}</b> · {ago(x.last.at)}{x.tries > 1 ? ` · ${x.tries}× coba` : ''}</div>
+                        <div className="text-ink-soft truncate mt-0.5">{x.email || x.code}{x.plans.length > 1 ? ` · juga: ${x.plans.filter(p => p !== x.last.plan).map(p => PLAN[p] || p).join(', ')}` : ''}</div>
+                      </div>
+                      <div className="flex flex-col items-end gap-1 flex-shrink-0">
+                        {wa
+                          ? <a href={`https://wa.me/${wa}?text=${encodeURIComponent(sayKendala(x))}`} target="_blank" rel="noopener noreferrer" onClick={() => mark(sk(x), true)} className="btn btn-primary text-[11px] px-3 py-1.5" data-unpaid-wa>Chat WA</a>
+                          : x.email ? <a href={`mailto:${x.email}?subject=${encodeURIComponent('Pembayaran Talqeeh kamu')}&body=${encodeURIComponent(sayKendala(x))}`} onClick={() => mark(sk(x), true)} className="btn btn-ghost text-[11px] px-3 py-1.5">Email</a>
+                          : <span className="text-ink-soft">tanpa kontak</span>}
+                        {done && <button onClick={() => mark(sk(x), false)} className="text-[10px] text-emerald-300">✓ sudah disapa</button>}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </State>
+    </Card>
+  );
+};
+
 /* Pelanggan setia: yang membayar 2 kali atau lebih. Tombol "Kasih bonus" menambah token (masuk sebagai pemberitahuan di akun
    penerima). "Belum dapat bonus sejak beli terakhir" = belanja terakhirnya lebih baru dari bonus terakhir. */
 const BONUS_PRESETS = [10000, 25000, 50000, 100000];
@@ -235,6 +296,8 @@ const AdminFinance = () => {
           )}
         </State>
       </Card>
+
+      <UnpaidCard/>
 
       <LoyalCard/>
 

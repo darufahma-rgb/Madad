@@ -12,7 +12,7 @@ import { buildAiUsage } from './_lib/ai-usage.js';
 import { recentCouponAttempts, grantCouponManually, couponLinkToken } from './_lib/offer.js';
 import { buildMemberHistory, buildTracking, recordPayments, MANUAL_PLANS } from './_lib/member-history.js';
 import { buildTalkhisCost } from './_lib/talkhis-cost.js';
-import { buildFinance, buildBuyers, buildCohorts, buildChannels, buildLoyal, LOYAL_REF } from './_lib/admin-reports.js';
+import { buildFinance, buildBuyers, buildCohorts, buildChannels, buildLoyal, LOYAL_REF, buildUnpaid } from './_lib/admin-reports.js';
 import { buildFailureReport } from './_lib/ai-failures.js';
 import { buildIssues, addIssue, updateIssue } from './_lib/issues.js';
 import { adminRatings } from './_lib/ratings.js';
@@ -370,6 +370,8 @@ export default async function handler(req, res) {
       result = { status: 200, data: await buildFinance({ days: [7, 30, 90].includes(Number(JSON.parse(body || '{}').days)) ? Number(JSON.parse(body || '{}').days) : 30 }) };
     } else if (action === 'report-buyers') {
       result = { status: 200, data: await buildBuyers() };
+    } else if (action === 'report-unpaid') {
+      result = { status: 200, data: await buildUnpaid({ days: [3, 7, 14, 30].includes(Number(days)) ? Number(days) : 7 }) };
     } else if (action === 'report-loyal') {
       result = { status: 200, data: await buildLoyal() };
     } else if (action === 'loyal-bonus') {
