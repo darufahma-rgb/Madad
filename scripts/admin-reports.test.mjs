@@ -134,7 +134,8 @@ test('pemakaian AI per hari: hari Kairo, tanpa admin/sistem, rata-rata & biaya p
     { at: '2026-12-22T11:00:00Z', member_code: 'ADMIN', _cost: 5 },
     { at: '2026-12-22T22:00:00Z', member_code: 'B', _cost: 0.02 },
   ];
-  const out = summarizeDaily(rows, 20000, { A: { name: 'Ahmad' } });
+  const out = summarizeDaily(rows, 20000, { A: { name: 'Ahmad', tier: 'library', imtihan: true }, B: { tier: 'free' } });
+  assert.deepEqual(out[1].people.map(p => p.type), ['berbayar', 'gratis']);
   assert.deepEqual(out.map(d => [d.day, d.users, d.calls, d.costIdr]), [['2026-12-23', 1, 1, 400], ['2026-12-22', 2, 3, 3200]]);
   assert.equal(out[1].avgIdr, 1600);
   assert.deepEqual(out[1].people.map(p => [p.code, p.name, p.calls, p.costIdr]), [['A', 'Ahmad', 2, 3000], ['B', '', 1, 200]]);

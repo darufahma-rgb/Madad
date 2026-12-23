@@ -158,42 +158,89 @@ const TalkhisCostPanel = () => {
 
 /* Per hari (hari Kairo): berapa orang memakai AI, biaya total & rata-rata per orang dalam rupiah. Ketuk hari → biaya tiap orang. */
 const dayLabel = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
+const TYPE_LABEL = { berbayar: ['Berbayar', 'bg-amber-500/15 text-amber-200 border-amber-400/30'], gratis: ['Gratis', 'bg-white/5 text-ink-muted border-white/10'], trial: ['Trial', 'bg-orange-500/15 text-orange-200 border-orange-400/30'] };
+const COST_STEPS = [['0', 'Semua biaya'], ['1000', '≥ Rp1.000'], ['5000', '≥ Rp5.000'], ['20000', '≥ Rp20.000']];
+const Chips = ({ value, options, onChange }) => (
+  <div className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1">
+    {options.map(([id, label]) => (
+      <button key={id} onClick={() => onChange(id)} className={`flex-shrink-0 px-2.5 py-1 rounded-lg border text-[11px] whitespace-nowrap ${value === id ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200' : 'border-white/10 text-ink-muted hover:text-ink'}`}>{label}</button>
+    ))}
+  </div>
+);
+// Angka hari dihitung ulang dari orang yang lolos filter, supaya ringkasan dan daftar selalu cocok.
+const sumDay = (people) => {
+  const costs = people.map(p => p.costIdr).sort((a, b) => b - a);
+  const total = costs.reduce((a, b) => a + b, 0);
+  return { users: people.length, calls: people.reduce((a, p) => a + p.calls, 0), costIdr: total,
+    avgIdr: people.length ? Math.round(total / people.length) : 0, medianIdr: costs.length ? costs[Math.floor(costs.length / 2)] : 0, maxIdr: costs[0] || 0 };
+};
 const DailyUsage = ({ daily, onPick }) => {
   const [open, setOpen] = useState(null);
   const [all, setAll] = useState(false);
+  const [q, setQ] = useState('');
+  const [type, setType] = useState('all');
+  const [minCost, setMinCost] = useState('0');
+  const [sort, setSort] = useState('cost');
   if (!daily?.length) return null;
+  const needle = q.trim().toLowerCase();
+  const keep = (p) => (type === 'all' || p.type === type) && p.costIdr >= Number(minCost)
+    && (!needle || `${p.name} ${p.email} ${p.code}`.toLowerCase().includes(needle));
+  const order = sort === 'calls' ? (a, b) => b.calls - a.calls || b.costIdr - a.costIdr : (a, b) => b.costIdr - a.costIdr;
+  const days = daily.map(d => { const people = d.people.filter(keep).sort(order); return { day: d.day, people, ...sumDay(people) }; });
+  const filtered = type !== 'all' || minCost !== '0' || needle;
+  const totals = sumDay(days.flatMap(d => d.people));
   return (
-    <section className="card-glass-strong p-4 md:p-5" data-daily-usage>
-      <div className="flex items-center justify-between mb-1 gap-2 flex-wrap">
-        <h3 className="font-display text-lg font-semibold text-ink">Pemakai & biaya per hari</h3>
-        <span className="text-[11px] text-ink-soft">Ketuk hari untuk lihat biaya tiap orang</span>
+    <section className="card-glass-strong p-3.5 md:p-5" data-daily-usage>
+      <h3 className="font-display text-lg font-semibold text-ink">Pemakai & biaya per hari</h3>
+      <p className="text-[11px] text-ink-soft mt-0.5 mb-3 leading-relaxed">Hari Kairo · biaya AI asli × kurs, dalam rupiah · admin & sistem tidak dihitung. Ketuk hari untuk lihat biaya tiap orang. Pilih 7/30 hari di atas untuk beberapa hari.</p>
+
+      <div className="space-y-2 mb-3" data-daily-filters>
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Cari nama, email, atau kode…" className="w-full rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-sm text-ink placeholder:text-ink-soft" aria-label="Cari pemakai"/>
+        <Chips value={type} onChange={setType} options={[['all', 'Semua'], ['berbayar', 'Berbayar'], ['gratis', 'Gratis'], ['trial', 'Trial']]}/>
+        <Chips value={minCost} onChange={setMinCost} options={COST_STEPS}/>
+        <Chips value={sort} onChange={setSort} options={[['cost', 'Urut: biaya'], ['calls', 'Urut: pemakaian']]}/>
+        {filtered && (
+          <div className="flex items-center justify-between gap-2 text-[11px] text-ink-muted">
+            <span>Hasil filter: <b className="text-ink">{totals.users}</b> baris orang-hari · {rp(totals.costIdr)}</span>
+            <button onClick={() => { setQ(''); setType('all'); setMinCost('0'); }} className="text-emerald-300 flex-shrink-0">Hapus filter</button>
+          </div>
+        )}
       </div>
-      <p className="text-[11px] text-ink-soft mb-3">Hari menurut waktu Kairo. Biaya = biaya AI asli dari OpenRouter × kurs token, dalam rupiah. Admin dan sistem tidak dihitung. Pilih rentang 7 atau 30 hari untuk lihat beberapa hari sekaligus.</p>
+
       <div className="space-y-1.5">
-        {daily.map(d => {
+        {days.map(d => {
           const isOpen = open === d.day;
           const people = isOpen ? (all ? d.people : d.people.slice(0, 20)) : [];
           return (
-            <div key={d.day} className="rounded-xl bg-white/3">
-              <button onClick={() => { setOpen(o => o === d.day ? null : d.day); setAll(false); }} className="w-full text-left px-3 py-2.5 hover:bg-white/6 rounded-xl" data-day={d.day}>
-                <div className="flex items-center gap-3">
-                  <span className="text-sm text-ink flex-1 min-w-0">{dayLabel(d.day)}</span>
-                  <span className="text-xs text-ink-muted num whitespace-nowrap"><b className="text-ink">{d.users.toLocaleString('id-ID')}</b> orang · {d.calls.toLocaleString('id-ID')}×</span>
-                  <span className="text-sm font-semibold text-ink num w-28 text-right">{rp(d.costIdr)}</span>
+            <div key={d.day} className={`rounded-xl bg-white/3 ${d.users ? '' : 'opacity-50'}`}>
+              <button onClick={() => { setOpen(o => o === d.day ? null : d.day); setAll(false); }} aria-expanded={isOpen} className="w-full text-left px-3 py-2.5 hover:bg-white/6 rounded-xl" data-day={d.day}>
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-sm font-medium text-ink">{dayLabel(d.day)}</span>
+                  <span className="text-base font-semibold text-ink num whitespace-nowrap">{rp(d.costIdr)}</span>
                 </div>
-                <div className="text-[11px] text-ink-soft mt-0.5">rata-rata <b className="text-ink-muted">{rp(d.avgIdr)}</b>/orang · tengah-tengah {rp(d.medianIdr)} · paling besar {rp(d.people[0]?.costIdr || 0)}</div>
+                <div className="flex items-baseline justify-between gap-2 mt-0.5 text-xs text-ink-muted num">
+                  <span><b className="text-ink">{d.users.toLocaleString('id-ID')}</b> orang · {d.calls.toLocaleString('id-ID')}×</span>
+                  <span className="whitespace-nowrap">rata-rata <b className="text-ink">{rp(d.avgIdr)}</b></span>
+                </div>
+                <div className="text-[11px] text-ink-soft mt-0.5 num">tengah-tengah {rp(d.medianIdr)} · paling besar {rp(d.maxIdr)}</div>
               </button>
               {isOpen && (
-                <div className="px-3 pb-3 divide-y divide-white/5">
+                <div className="px-2 pb-2.5 md:px-3 divide-y divide-white/5">
+                  {!people.length && <p className="py-2 text-xs text-ink-muted">Tidak ada yang cocok dengan filter.</p>}
                   {people.map((p, i) => (
-                    <button key={p.code} onClick={() => onPick(p.code)} className="w-full text-left py-1.5 flex items-center gap-3 text-xs hover:text-ink">
-                      <span className="text-ink-soft w-5 num">{i + 1}</span>
-                      <span className="flex-1 min-w-0 truncate text-ink">{p.name || p.email || p.code}</span>
-                      <span className="text-ink-muted num whitespace-nowrap">{p.calls}×</span>
-                      <span className="text-ink num w-24 text-right">{rp(p.costIdr)}</span>
+                    <button key={p.code} onClick={() => onPick(p.code)} className="w-full text-left py-2 flex items-center gap-2.5 hover:text-ink" data-day-person>
+                      <span className="text-[11px] text-ink-soft w-5 num text-right flex-shrink-0">{i + 1}</span>
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-sm text-ink truncate">{p.name || p.email || p.code}</span>
+                        <span className="flex items-center gap-1.5 mt-0.5 text-[11px] text-ink-muted">
+                          {TYPE_LABEL[p.type] && <span className={`px-1.5 py-px rounded-md border text-[10px] ${TYPE_LABEL[p.type][1]}`}>{TYPE_LABEL[p.type][0]}</span>}
+                          <span className="num">{p.calls}× pakai</span>
+                        </span>
+                      </span>
+                      <span className="text-sm font-semibold text-ink num whitespace-nowrap flex-shrink-0">{rp(p.costIdr)}</span>
                     </button>
                   ))}
-                  {d.people.length > 20 && <button onClick={() => setAll(v => !v)} className="w-full text-center pt-2 text-[11px] text-emerald-300">{all ? 'Tampilkan 20 teratas' : `Tampilkan semua ${d.people.length} orang`}</button>}
+                  {d.people.length > 20 && <button onClick={() => setAll(v => !v)} className="w-full text-center pt-2 text-xs text-emerald-300">{all ? 'Tampilkan 20 teratas' : `Tampilkan semua ${d.people.length} orang`}</button>}
                 </div>
               )}
             </div>

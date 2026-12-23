@@ -47,7 +47,12 @@ export const summarizeDaily = (rows, usdRate, info = {}) => {
   const idr = (usd) => Math.round(usd * usdRate);
   return [...days.values()].sort((a, b) => (a.day < b.day ? 1 : -1)).map(d => {
     const people = [...d.people.values()].sort((a, b) => b.cost - a.cost)
-      .map(p => ({ code: p.code, name: info[p.code]?.name || '', email: info[p.code]?.email || '', calls: p.calls, costIdr: idr(p.cost) }));
+      .map(p => {
+        const i = info[p.code] || {};
+        // berbayar = punya Paket Imtihan / AI Partner aktif / tier selain gratis; trial dipisah.
+        const type = i.trial ? 'trial' : (i.imtihan || i.ai || (i.tier && i.tier !== 'free')) ? 'berbayar' : 'gratis';
+        return { code: p.code, name: i.name || '', email: i.email || '', type, calls: p.calls, costIdr: idr(p.cost) };
+      });
     return { day: d.day, users: people.length, calls: d.calls, costIdr: idr(d.cost), avgIdr: people.length ? idr(d.cost / people.length) : 0,
       medianIdr: people.length ? people[Math.floor(people.length / 2)].costIdr : 0, people };
   });
