@@ -23,14 +23,23 @@ test('pesan pembuka admin ke mitra', () => {
   assert.ok(m.split('\n').includes(url));
 });
 
-test('pesan follow up: tautan, progres, dan caption grup', () => {
-  const m = mitraFollowUpMessage({ name: 'Tiara Sabilah', url, discount: 54000, commission: 20000, signups: 3, sold: 2, unpaid: 40000 });
-  assert.match(m, /^assalamualaikum tiara,/);
+test('pesan follow up mitra: singkat, tautan, nomor admin, situs', () => {
+  const m = mitraFollowUpMessage({ name: 'tiara sabilah', url, discount: 54000, base: 199000 });
+  assert.match(m, /^Assalamu'alaikum Tiara,/);
   assert.ok(m.split('\n').includes(url));
-  assert.match(m, /3 akun daftar dan 2 beli paket imtihan, komisi kamu 40rb/);
-  const kosong = mitraFollowUpMessage({ name: 'Alex', url, discount: 54000, commission: 0 });
-  assert.match(kosong, /belum dipakai/);
-  assert.doesNotMatch(kosong, /kamu dapet/);
+  assert.match(m, /Rp145\.000 \(normal Rp199\.000\)/);
+  assert.match(m, /talqeeh\.id\nAdmin: \+62 813 1150 6025/);
+  assert.doesNotMatch(m, /kompetisi|komisi/);
+});
+
+test('pesan follow up peserta Piala: ajak kumpulkan poin untuk kekeluargaan', () => {
+  const m = mitraFollowUpMessage({ name: 'Dwi Muhammad Basit', url, discount: 54000, piala: { nama: 'KPMJB', sampai: '1 Januari' } });
+  assert.match(m, /mewakili KPMJB/);
+  assert.match(m, /menambah poin untuk KPMJB/);
+  assert.match(m, /sampai 1 Januari/);
+  assert.match(m, /talqeeh\.id\/kompetisi\nAdmin: \+62 813 1150 6025/);
+  assert.ok(m.split('\n').includes(url));
+  assert.doesNotMatch(m, /Rp145/);
 });
 
 test('wa.me: nomor 08 jadi 628, tanpa nomor = pilih kontak', () => {

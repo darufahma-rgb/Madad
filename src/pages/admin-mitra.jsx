@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { mitraWelcomeMessage, mitraFollowUpMessage, waLink } from '../mitra-messages.js';
 import { AdminMisi } from '../kompetisi-misi.jsx';
-import { pesertaPiala } from '../kompetisi-config.js';
+import { pesertaPiala, kekeluargaanOf, KOMPETISI } from '../kompetisi-config.js';
 /* Talqeeh — Admin: Program Mitra. Atur komisi & potongan, setujui pendaftar, lihat penjualan per mitra, dan tandai
    komisi sudah ditransfer. Server: action affiliate-* & save-settings (affiliateProgram) di api/admin-members.js. */
 
@@ -126,12 +126,14 @@ const AffiliateRow = ({ a, program, onChanged }) => {
     name: a.name, url: linkFor(a.slug), discount: a.discount ?? program?.discount ?? 0,
     base: program?.base || 199000, commission: a.amount ?? program?.amount ?? 0, payout: a.payout,
   });
-  // Pengingat untuk mitra yang sudah aktif: tautannya lagi, progres sejauh ini, dan caption grup.
-  const followUp = () => mitraFollowUpMessage({
-    name: a.name, url: linkFor(a.slug), discount: a.discount ?? program?.discount ?? 0,
-    base: program?.base || 199000, commission: a.amount ?? program?.amount ?? 0,
-    signups: a.signups || 0, sold: a.sold || 0, unpaid: a.unpaid || 0,
-  });
+  // Pengingat singkat: tautan, nomor admin, dan situs; peserta Piala diajak mengumpulkan poin untuk kekeluargaannya.
+  const followUp = () => {
+    const tim = pesertaPiala(a.slug) ? kekeluargaanOf(a.slug) : null;
+    return mitraFollowUpMessage({
+      name: a.name, url: linkFor(a.slug), discount: a.discount ?? program?.discount ?? 0,
+      base: program?.base || 199000, piala: tim ? { nama: tim.nama, sampai: KOMPETISI.endLabel } : null,
+    });
+  };
   const copyWelcome = async () => {
     try { await navigator.clipboard.writeText(welcome()); toast.push('Pesan untuk mitra disalin.'); }
     catch { window.prompt('Salin pesan ini:', welcome()); }

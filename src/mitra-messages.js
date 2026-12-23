@@ -40,20 +40,32 @@ export const mitraWelcomeMessage = ({ name, url, discount = 0, base = 199000, co
   ].join('\n\n');
 };
 
-// Pesan susulan dari admin ke mitra yang sudah aktif: mengingatkan tautannya, progres sejauh ini, dan satu caption siap kirim.
-export const mitraFollowUpMessage = ({ name, url, discount = 0, base = 199000, commission = 0, signups = 0, sold = 0, unpaid = 0 }) => {
-  const first = String(name || '').trim().split(/\s+/)[0]?.toLowerCase() || '';
-  const progress = signups > 0 || sold > 0
-    ? `alhamdulillah sejauh ini lewat link kamu udah ${signups} akun daftar${sold > 0 ? ` dan ${sold} beli paket imtihan` : ''}${unpaid > 0 ? `, komisi kamu ${rp(unpaid)} nanti aku transfer` : ''}. yuk dibagiin lagi biar makin banyak 🙏`
-    : 'link kamu belum dipakai siapa-siapa nih. yuk mulai dibagiin, apalagi sekarang lagi musim siap-siap imtihan 🙏';
+// Pesan follow up dari admin: singkat dan rapi, hanya tautan, nomor admin, dan situs Talqeeh.
+// piala = { nama, sampai } untuk peserta Piala Talqeeh (lihat kompetisi-config.js); kosong = mitra biasa.
+export const ADMIN_WA_DISPLAY = '+62 813 1150 6025';
+const rupiah = (n) => `Rp${Math.round(Number(n) || 0).toLocaleString('id-ID')}`;
+const sapaan = (name) => {
+  const first = String(name || '').trim().split(/\s+/)[0] || '';
+  return first ? first[0].toUpperCase() + first.slice(1).toLowerCase() : '';
+};
+export const mitraFollowUpMessage = ({ name, url, discount = 0, base = 199000, piala = null }) => {
+  const nama = sapaan(name);
+  const pembuka = piala
+    ? `Terima kasih sudah ikut Piala Talqeeh mewakili ${piala.nama}. Berikut tautan pribadi Anda:`
+    : 'Berikut tautan mitra Talqeeh Anda:';
+  const ajakan = piala
+    ? `Setiap teman yang mencoba Talqeeh lewat tautan ini menambah poin untuk ${piala.nama}. Lomba berlangsung sampai ${piala.sampai}, silakan dibagikan ke teman dan grup angkatan.`
+    : discount > 0
+      ? `Teman yang mendaftar lewat tautan ini mendapat Paket Imtihan seharga ${rupiah(base - discount)} (normal ${rupiah(base)}). Silakan dibagikan ke teman dan grup angkatan.`
+      : 'Silakan dibagikan ke teman dan grup angkatan.';
+  const info = piala ? 'Klasemen dan info lomba: talqeeh.id/kompetisi' : 'Info lengkap: talqeeh.id';
   return [
-    `assalamualaikum${first ? ` ${first}` : ''}, mau ngingetin link mitra talqeeh kamu ya`,
+    `Assalamu'alaikum${nama ? ` ${nama}` : ''},`,
+    pembuka,
     url,
-    `${discount > 0 ? `yang daftar lewat link ini ${offerLine({ discount, base })}` : 'yang daftar lewat link ini tercatat ke kamu'}${commission > 0 ? `, dan kamu dapet ${rp(commission)} tiap ada yang beli` : ''}.`,
-    progress,
-    'ini caption yang bisa langsung dikirim ke grup:',
-    '---',
-    mitraCaptions({ url, discount, base })[2].text,
+    ajakan,
+    `${info}\nAdmin: ${ADMIN_WA_DISPLAY}`,
+    'Terima kasih.',
   ].join('\n\n');
 };
 
