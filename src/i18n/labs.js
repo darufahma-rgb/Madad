@@ -4,6 +4,20 @@
 import { addDict } from '../i18n.js';
 
 addDict('ms', {
+  // ───────── Seribu Menara (game) ─────────
+  "Main dari talkhis ini": "Main daripada talkhis ini",
+  "Game Seribu Menara": "Permainan Seribu Menara",
+  "Memuat game…": "Memuatkan permainan…",
+  "Game belum terbuka. Periksa koneksimu.": "Permainan belum dibuka. Periksa sambungan anda.",
+  "Kembali ke Talqeeh": "Kembali ke Talqeeh",
+  "Sepekan jadi Masisir di Kairo": "Seminggu jadi Masisir di Kaherah",
+  "Sekre kebobolan, padahal pintunya utuh. Siang kamu bantu warga dengan ilmu yang kamu pelajari, malam kamu cari siapa orang dalamnya, dan di akhir pekan syafawi menunggu.": "Sekretariat dipecah masuk, sedangkan pintunya elok. Siang anda membantu penduduk dengan ilmu yang anda pelajari, malam anda mencari siapa orang dalamnya, dan pada hujung minggu syafawi menanti.",
+  "Main sekarang": "Main sekarang",
+  "Main dari talkhis": "Main daripada talkhis",
+  "Unduhan pertama sekitar 7 MB. Progresmu tersimpan di perangkat ini.": "Muat turun pertama kira-kira 7 MB. Kemajuan anda disimpan pada peranti ini.",
+  "Game-nya berbahasa Indonesia, dengan soal berbahasa Arab.": "Permainan ini dalam bahasa Indonesia, dengan soalan bahasa Arab.",
+  "Pelajaran di dalam game": "Pelajaran dalam permainan",
+  "Mau latihan dulu? Pilih pelajarannya. Kalau mau soal dari talkhis, buka satu di Bank Talkhis, lalu tekan \"Main dari talkhis ini\".": "Mahu berlatih dahulu? Pilih pelajarannya. Kalau mahu soalan daripada talkhis, buka satu di Bank Talkhis, kemudian tekan \"Main daripada talkhis ini\".",
   // ───────── Bank Talkhis ─────────
   "Umum": "Umum",
   "Tingkat {n}": "Tahun {n}",
@@ -692,6 +706,20 @@ addDict('ms', {
 });
 
 addDict('en', {
+  // ───────── Seribu Menara (game) ─────────
+  "Main dari talkhis ini": "Play with this talkhis",
+  "Game Seribu Menara": "Seribu Menara game",
+  "Memuat game…": "Loading the game…",
+  "Game belum terbuka. Periksa koneksimu.": "The game has not opened yet. Check your connection.",
+  "Kembali ke Talqeeh": "Back to Talqeeh",
+  "Sepekan jadi Masisir di Kairo": "A week as an Azhari student in Cairo",
+  "Sekre kebobolan, padahal pintunya utuh. Siang kamu bantu warga dengan ilmu yang kamu pelajari, malam kamu cari siapa orang dalamnya, dan di akhir pekan syafawi menunggu.": "The student office was robbed, yet the door is intact. By day you help the neighbourhood with what you have studied, by night you look for the insider, and at the end of the week your oral exam awaits.",
+  "Main sekarang": "Play now",
+  "Main dari talkhis": "Play with a talkhis",
+  "Unduhan pertama sekitar 7 MB. Progresmu tersimpan di perangkat ini.": "The first download is about 7 MB. Your progress is saved on this device.",
+  "Game-nya berbahasa Indonesia, dengan soal berbahasa Arab.": "The game is in Indonesian, with questions in Arabic.",
+  "Pelajaran di dalam game": "Subjects in the game",
+  "Mau latihan dulu? Pilih pelajarannya. Kalau mau soal dari talkhis, buka satu di Bank Talkhis, lalu tekan \"Main dari talkhis ini\".": "Want to practise first? Pick a subject. For questions from a talkhis, open one in Bank Talkhis, then press \"Play with this talkhis\".",
   // ───────── Bank Talkhis ─────────
   "Umum": "General",
   "Tingkat {n}": "Year {n}",

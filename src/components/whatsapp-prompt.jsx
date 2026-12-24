@@ -9,7 +9,7 @@ import { t } from '../i18n.js';
 
 const KEY = 'talqeeh_community_prompt_v1';
 const WAIT_MS = 20000, SNOOZE_MS = 3 * 86400e3, MAX_ASKS = 3;
-const QUIET = ['/admin', '/event', '/seminar', '/materi-imtihan', '/mulai', '/gabung'];
+const QUIET = ['/admin', '/event', '/seminar', '/materi-imtihan', '/mulai', '/gabung', '/seribu-menara'];
 const fmt = (n) => Number(n || 0).toLocaleString('id-ID');
 
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };

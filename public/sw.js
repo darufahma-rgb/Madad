@@ -92,6 +92,8 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin === self.location.origin) {
     if (url.pathname.startsWith('/api/')) return;
+    // Game di iframe juga berstatus 'navigate'. Tanpa ini file 11 MB-nya tersimpan sebagai halaman offline Talqeeh.
+    if (url.pathname.startsWith('/permainan/')) return;
     if (request.mode === 'navigate') { event.respondWith(networkFirstPage(request)); return; }
     if (isHashedBuildAsset(url)) { event.respondWith(cacheFirst(request)); return; }
     if (isStaticFile(url)) { event.respondWith(staleWhileRevalidate(request, event)); return; }

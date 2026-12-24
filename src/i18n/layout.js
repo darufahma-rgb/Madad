@@ -7,6 +7,7 @@ addDict('ms', {
   'Panduan AI · Masisir': 'Panduan Belajar AI',
   'Beranda': 'Utama',
   'Utama': 'Utama',
+  "Game 3D: belajar sambil jadi Masisir di Kairo": "Permainan 3D: belajar sambil jadi Masisir di Kaherah",
   'Latihan': 'Latihan',
   'Progres': 'Kemajuan',
   'Komisi': 'Komisen',
@@ -399,6 +400,7 @@ addDict('en', {
   // Navigation & general
   'Panduan AI · Masisir': 'AI Study Guide',
   'Beranda': 'Home',
+  "Game 3D: belajar sambil jadi Masisir di Kairo": "3D game: study while living as a student in Cairo",
   'Utama': 'Main',
   'Latihan': 'Practice',
   'Progres': 'Progress',

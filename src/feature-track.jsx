@@ -3,7 +3,7 @@
 const ROUTES = [
   ['/dashboard', 'dashboard'], ['/library', 'library'], ['/maddah', 'maddah'], ['/mapel', 'maddah'], ['/ai-partner', 'ai_partner'],
   ['/bank-soal', 'bank_soal'], ['/bank-talkhis', 'bank_talkhis'], ['/checklist-soal', 'checklist_soal'], ['/submit-soal', 'submit_soal'], ['/mawaris', 'mawaris'],
-  ['/battle', 'arena'], ['/game', 'arena'], ['/siap-imtihan', 'siap_imtihan'], ['/kurasah', 'kurasah'], ['/statistik', 'statistik'],
+  ['/battle', 'arena'], ['/game', 'arena'], ['/seribu-menara', 'seribu_menara'], ['/siap-imtihan', 'siap_imtihan'], ['/kurasah', 'kurasah'], ['/statistik', 'statistik'],
   ['/profil-belajar', 'profil_belajar'], ['/ilmi-index', 'ilmi_index'], ['/prompt-library', 'prompt_library'], ['/tools', 'tools'],
   ['/paths', 'paths'], ['/mulai', 'mulai'], ['/materi-imtihan', 'materi_imtihan'], ['/event-imtihan', 'materi_imtihan'], ['/program-30-hari', 'program_30_hari'], ['/tutorial', 'tutorial'], ['/mahad-maddah', 'mahad_maddah'],
 ];

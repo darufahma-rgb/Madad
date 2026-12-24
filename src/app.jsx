@@ -250,7 +250,7 @@ const App = () => {
   }, [session, authStatus, profile, isFree, canUpgrade]);
 
   const isAdmin = path === "/admin" || path.startsWith("/admin/");
-  const isPublic = path === "/promo" || path === "/" || path.startsWith("/gabung") || path === "/rombongan" || path === "/mitra" || path.startsWith("/mitra?") || path.startsWith("/sample/") || path === "/ethics" || path === "/event" || path.startsWith("/event/") || path.startsWith("/event?") || path === "/privacy" || path === "/aturan-pembelian" || path === "/developer" || path.split("?")[0] === "/presentasi" || path === "/seminar" || path.startsWith("/seminar/") || path.startsWith("/seminar?") || path === "/maddah-publik" || path.startsWith("/framework") || path === "/tutorial" || path === "/submit-soal" || path === "/bank-soal" || path === "/bank-talkhis" || path.startsWith("/bank-talkhis/") || path === "/checklist-soal" || path === "/battle" || path.startsWith("/battle") || path === "/game" || path === "/mawaris" || path.split("?")[0] === "/arudh" || path.split("?")[0] === "/mantiq" || path === "/materi-imtihan" || path === "/event-imtihan" || path.startsWith("/event-imtihan/") || path === "/panitia" || path === "/program-30-hari" || path === "/sertifikat" || path === "/challenge" || path === "/kompetisi";
+  const isPublic = path === "/promo" || path.split("?")[0] === "/seribu-menara" || path === "/" || path.startsWith("/gabung") || path === "/rombongan" || path === "/mitra" || path.startsWith("/mitra?") || path.startsWith("/sample/") || path === "/ethics" || path === "/event" || path.startsWith("/event/") || path.startsWith("/event?") || path === "/privacy" || path === "/aturan-pembelian" || path === "/developer" || path.split("?")[0] === "/presentasi" || path === "/seminar" || path.startsWith("/seminar/") || path.startsWith("/seminar?") || path === "/maddah-publik" || path.startsWith("/framework") || path === "/tutorial" || path === "/submit-soal" || path === "/bank-soal" || path === "/bank-talkhis" || path.startsWith("/bank-talkhis/") || path === "/checklist-soal" || path === "/battle" || path.startsWith("/battle") || path === "/game" || path === "/mawaris" || path.split("?")[0] === "/arudh" || path.split("?")[0] === "/mantiq" || path === "/materi-imtihan" || path === "/event-imtihan" || path.startsWith("/event-imtihan/") || path === "/panitia" || path === "/program-30-hari" || path === "/sertifikat" || path === "/challenge" || path === "/kompetisi";
 
   // Admin gets its own layout (no public nav/footer)
   if (isAdmin) {
@@ -333,6 +333,8 @@ const App = () => {
   else if (path === "/mawaris") { page = <MawarisPage/>; routeLabel = "Majelis Waris"; }
       else if (path.split("?")[0] === "/arudh") { page = <LabArudhPage/>; routeLabel = "Lab Arudh"; }
       else if (path.split("?")[0] === "/mantiq") { page = <LabMantiqPage/>; routeLabel = "Lab Mantiq"; }
+  // Game 3D (public/permainan/seribu-menara.html) dalam iframe sepenuh layar.
+  else if (path.split("?")[0] === "/seribu-menara") { page = <SeribuMenaraPage/>; routeLabel = "Seribu Menara"; }
   else if (path === "/battle" || path.startsWith("/battle") || path === "/game") { page = <BattlePage/>; routeLabel = "Arena Imtihan"; }
 
   // QuickNote muncul di semua halaman member yang sudah onboarded, kecuali admin & public — dan Live Caption,

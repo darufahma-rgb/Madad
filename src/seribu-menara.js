@@ -1,0 +1,46 @@
+/* Talqeeh — sambungan ke game "Seribu Menara" (halamannya: src/pages/seribu-menara.jsx).
+   Game-nya satu file jadi di public/permainan/seribu-menara.html, dimuat di iframe satu asal. Keduanya bertukar pesan
+   lewat postMessage: dari game { source: 'haromi', type, … }, ke game { source: 'talqeeh', type, … }.
+   File ini tanpa React supaya bisa diuji langsung (scripts/seribu-menara.test.mjs). */
+
+export const GAME_URL = '/permainan/seribu-menara.html?embed=1';
+export const SAMPUL_URL = '/permainan/seribu-menara-sampul.jpg';
+export const RUTE = '/seribu-menara';
+export const RUTE_MAIN = '/seribu-menara?main=1';
+// Kunci localStorage milik game. Ikut dibersihkan saat akun lain masuk di browser yang sama (src/auth.jsx).
+export const DATA_GAME = ['haromi-pekan', 'haromi-talkhis'];
+export const sedangMain = (path) => /^\/seribu-menara\?(?:.*&)?main=1(?:&|$)/.test(String(path || ''));
+
+// Pelajaran yang jadi kasus di dalam game, dengan alamat latihannya di Talqeeh.
+export const PELAJARAN = [
+  ['Mantiq', '/mantiq'], ["Nisab Arba'", '/mantiq?mode=nisab'], ['Mawaris', '/mawaris'], ['Muqaranah', '/paths/muqaranah'],
+  ["'Arudh", '/arudh'], ['Nahwu', '/maddah/nahwu'], ['Sharaf', '/maddah/sharaf'], ['Ulumul Hadits', '/maddah/mustholah-hadits'],
+  ["Fiqih Syafi'i", '/maddah/fiqh-madzhabi'], ['Kaidah Fiqih', '/maddah/qawaid-fiqhiyyah'], ['Balaghah', '/maddah/balaghah'],
+];
+
+// Game boleh meminta pindah halaman, tapi hanya ke alamat di daftar ini.
+const JALUR = new Set([...PELAJARAN.map(([, to]) => to), '/syafawi', '/bank-talkhis']);
+export const jalurLatihan = (path) => (typeof path === 'string' && JALUR.has(path) ? path : null);
+
+// Pesan diterima hanya kalau asalnya sama dengan halaman ini DAN pengirimnya memang iframe game.
+// "null" (halaman tanpa asal, misalnya file atau iframe sandbox) ditolak dulu, karena dua "null" akan dianggap sama.
+export const pesanGame = (e, { origin, jendela }) => {
+  if (!origin || origin === 'null' || e?.origin !== origin) return null;
+  if (!jendela || e.source !== jendela) return null;
+  const d = e.data;
+  return d && typeof d === 'object' && d.source === 'haromi' && typeof d.type === 'string' ? d : null;
+};
+
+/* Talkhis yang dibawa dari Bank Talkhis (tombol "Main dari talkhis ini"). Cukup di memori: pindah halamannya lewat hash.
+   Judul ditaruh di depan maddah, karena game memotong nama di 60 huruf dan bagian 1 dan 2 harus tetap berbeda. */
+let titipan = null, langsung = false;
+export const titipTalkhis = ({ maddah, judul, md }) => {
+  const isi = String(md || '').trim();
+  const nama = [judul, maddah].map(s => String(s || '').trim()).filter(Boolean).join(' · ');
+  titipan = isi ? { nama: nama || 'Talkhis', md: isi } : null;
+  langsung = !!titipan;
+  return titipan;
+};
+export const ambilTalkhis = () => { const x = titipan; titipan = null; return x; };
+// Benar satu kali saja: menutup game sebelum selesai dimuat tidak boleh membukanya lagi.
+export const mauLangsungMain = () => { const x = langsung; langsung = false; return x; };

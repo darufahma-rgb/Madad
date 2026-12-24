@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
+import { DATA_GAME } from './seribu-menara.js';
 /* Talqih, auth system (Google via Supabase Auth), profile, progress */
 
 // NOTE: Storage keys tetap pakai prefix 'madad_' untuk backward compatibility
@@ -23,6 +24,7 @@ const USER_DATA_KEYS = [
   STORAGE_KEYS.PROFILE, STORAGE_KEYS.PROGRESS, STORAGE_KEYS.NOTES,
   STORAGE_KEYS.MUQARANAH_CUSTOM, STORAGE_KEYS.INTENTIONS, STORAGE_KEYS.PRESENCE,
   STORAGE_KEYS.MADDAH_ACTIVITY,
+  ...DATA_GAME, // progres dan talkhis di game Seribu Menara (talkhisnya bisa hasil beli)
 ];
 
 /* ---------- Code generation (kode aktivasi member) ---------- */

@@ -5,7 +5,7 @@ import { sbConfig, sbHeaders } from './member.js';
 
 export const FEATURES = {
   dashboard: 'Beranda', library: 'Library', maddah: 'Maddah', ai_partner: 'AI Partner (halaman)', bank_soal: 'Bank Soal',
-  checklist_soal: 'Checklist Soal', submit_soal: 'Kirim Soal', mawaris: 'Majelis Waris', arena: 'Arena Imtihan',
+  checklist_soal: 'Checklist Soal', submit_soal: 'Kirim Soal', mawaris: 'Majelis Waris', arena: 'Arena Imtihan', seribu_menara: 'Seribu Menara',
   siap_imtihan: 'Siap Imtihan', kurasah: 'Kurasah', statistik: 'Statistik Belajarku', profil_belajar: 'Profil Belajar',
   ilmi_index: 'Ilmi Index', prompt_library: 'Prompt Library', tools: 'Tool Guide', paths: 'Learning Path', mulai: 'Coba 1 Menit',
   materi_imtihan: 'Materi Menuju Imtihan', tutorial: 'Tutorial', mahad_maddah: "Maddah Ma'had",

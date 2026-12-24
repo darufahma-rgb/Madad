@@ -37,7 +37,7 @@ addDict('en', {
 const KEY = 'talqeeh_rating_v1', EVENT = 'talqeeh:open-rating';
 const WAIT_MS = 8000, SNOOZE_MS = 7 * 86400e3, MAX_ASKS = 3, MAX_TEXT = 1500;
 // Tidak memotong orang yang sedang belajar, latihan, membayar, atau ikut lomba.
-const QUIET = /^\/(admin|onboarding|welcome|gabung|rombongan|panitia|seminar|event|materi-imtihan|mulai|ai-partner\/|battle|game|syafawi|tahriri|siap-imtihan|presentasi|kompetisi)/;
+const QUIET = /^\/(admin|onboarding|welcome|gabung|rombongan|panitia|seminar|event|materi-imtihan|mulai|ai-partner\/|battle|game|seribu-menara|syafawi|tahriri|siap-imtihan|presentasi|kompetisi)/;
 const HINT = ['Pilih bintangnya', 'Sangat tidak puas', 'Kurang puas', 'Cukup puas', 'Puas', 'Sangat puas'];
 
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
