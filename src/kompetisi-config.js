@@ -43,6 +43,15 @@ export const KOMPETISI = {
   // Pengaman lonjakan: paling banyak sekian akun daftar per peserta per hari (Kairo) yang bisa memberi poin.
   maxSignupsPerDay: 40,
 };
+/* Semua cara dapat poin sebagai misi, dipakai halaman lomba dan posternya. tim = poinnya juga masuk ke kekeluargaan.
+   jumlah = nama kolom di baris peserta (computeBoard) yang menghitung berapa kali misinya selesai. */
+export const daftarMisi = (ev = KOMPETISI) => [
+  { id: 'nyobain', poin: ev.points.tried, per: 'teman', jumlah: 'nyobain', tim: true, judul: 'Ajak teman nyobain', cara: 'Kirim linkmu. Poin masuk setelah dia dapat hasil pertamanya dari AI Talqeeh, gratis.' },
+  { id: 'balik', poin: ev.points.returned, per: 'teman', jumlah: 'balik', tim: true, judul: 'Ajak dia balik belajar', cara: 'Dia memakai AI Talqeeh lagi di hari yang lain.' },
+  { id: 'beli', poin: ev.points.bought, per: 'teman', jumlah: 'beli', tim: true, judul: 'Temanmu beli Paket Imtihan', cara: 'Dihitung sekali per teman, setelah pembayarannya lunas.' },
+  { id: 'share', poin: ev.misi.share, per: 'hari', jumlah: 'share', tim: false, judul: `Share linkmu ke ${ev.misi.tempat} tempat`, cara: 'Boleh grup, status, story, atau chat. Unggah screenshot hari itu di halaman ini.' },
+  { id: 'ajak', poin: ev.misi.ajak, per: 'orang', jumlah: 'ajak', tim: false, judul: 'Ajak orang ikut lomba', cara: 'Poin masuk setelah dia daftar dari link ajakanmu dan 1 temannya nyobain.' },
+];
 /* 16 kekeluargaan peserta. kode = awalan link peserta (huruf kecil/angka, tanpa strip).
    Jangan ubah kode yang sudah dipakai peserta. daerah = cakupan daerah asal warganya. */
 export const KEKELUARGAAN = [

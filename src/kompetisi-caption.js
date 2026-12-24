@@ -1,6 +1,6 @@
 /* Poster Piala Talqeeh yang bisa diunduh di /kompetisi, beserta caption-nya (murni, dites di scripts/kompetisi.test.mjs).
    Gambarnya di public/assets/piala/; kalau satu gambar diganti, naikkan VERSI supaya browser tidak memakai yang lama. */
-import { KOMPETISI, KEKELUARGAAN } from './kompetisi-config.js';
+import { KOMPETISI, KEKELUARGAAN, daftarMisi } from './kompetisi-config.js';
 
 const VERSI = 1;
 const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
@@ -36,6 +36,12 @@ export const susunMateri = ({ slug = '', tim = null, ev = KOMPETISI } = {}) => {
       `Lomba antar kekeluargaan Masisir, ${jadwal}. Total hadiah ${rp(ev.totalPrize)}.`, '',
       'Semua boleh ikut. Daftar, dapat link sendiri, lalu ajak temanmu nyobain Talqeeh. Poin satu kekeluargaan dijumlahkan.', '',
       'Bela kekeluargaanmu di sini:', lomba,
+    ]),
+    poster('misi', 'Daftar misi', 'Untuk timmu, supaya semua tahu cara dapat poin.', [
+      `*Misi ${ev.name}* 🏆`, '',
+      ...daftarMisi(ev).map((m, i) => `${i + 1}. ${m.judul}: +${m.poin} poin per ${m.per}`), '',
+      `Kalau ${ev.token.teman} temanmu nyobain, kamu langsung dapat ${ev.token.jumlah.toLocaleString('id-ID')} token.`, '',
+      `Lombanya sampai ${ev.endLabel}. Daftar dan kerjakan misinya di sini:`, lomba,
     ]),
     poster('cara-ikut', 'Cara ikut', 'Kirim ke yang tanya aturan atau cara dapat poin.', [
       `*Cara ikut ${ev.name}* 🏆`, '',

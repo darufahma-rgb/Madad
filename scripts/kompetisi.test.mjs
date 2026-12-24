@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { computeBoard, susunKlasemen, susunPapan, kekeluargaanOf, nomorPeserta, pesertaPiala, publicName, phaseAt, KOMPETISI, KEKELUARGAAN } from '../src/kompetisi-config.js';
+import { computeBoard, susunKlasemen, susunPapan, kekeluargaanOf, nomorPeserta, pesertaPiala, publicName, phaseAt, daftarMisi, KOMPETISI, KEKELUARGAAN } from '../src/kompetisi-config.js';
 import { susunMateri, timBerposter } from '../src/kompetisi-caption.js';
 import { publicBoard, kodePeserta, readBoardData, cekKiriman, nilaiBacaan, tandaiUlang, kirimMisi, pengajakOf, catatPengajak, penerimaToken, bagiToken } from '../api/_lib/kompetisi.js';
 import { commissionAmount, affiliateDiscount, AFFILIATE_DEFAULTS } from '../api/_lib/affiliates.js';
@@ -393,16 +393,31 @@ test('papan skor: jarak ke tim di atas, urutan sebelum ada poin, dan tim yang be
   assert.equal(susunPapan(undefined).kosong.length, KEKELUARGAAN.length);
 });
 
+test('daftar misi: jumlah semua misi sama dengan poin di papan skor', () => {
+  const pakai = (code, at) => ({ member_code: code, at });
+  const { agents } = computeBoard({
+    agents: [{ slug: 'kpj-1', name: 'Ahmad', member_code: 'P1' }, { slug: 'kpj-2', name: 'Budi', member_code: 'P2', invited_by: 'P1' }],
+    members: [akun('A', 'kpj-1'), akun('B', 'kpj-1'), akun('C', 'kpj-2')],
+    uses: [pakai('A', '2026-12-22T09:00:00Z'), pakai('A', '2026-12-23T09:00:00Z'), pakai('B', '2026-12-22T09:00:00Z'), pakai('C', '2026-12-22T09:00:00Z')],
+    buys: [{ member_code: 'B', paid_at: '2026-12-23T10:00:00Z' }],
+    misi: [{ member_code: 'P1', day: '2026-12-22', submitted_at: '2026-12-22T10:00:00Z' }],
+  }, EV, LIST);
+  const r = agents.find(a => a.slug === 'kpj-1'), misi = daftarMisi(EV), nilai = (list) => list.reduce((n, m) => n + r[m.jumlah] * m.poin, 0);
+  assert.ok(misi.every(m => r[m.jumlah] > 0));
+  assert.equal(nilai(misi), r.poin);
+  assert.equal(nilai(misi.filter(m => m.tim)), r.poinTim);
+});
+
 test('poster dan caption: link peserta sendiri, gambar tersedia, dan tim bisa dilepas', () => {
   const ada = (m) => fs.existsSync(new URL(`../public${m.src.split('?')[0]}`, import.meta.url));
   for (const tim of KEKELUARGAAN) for (const m of susunMateri({ tim })) assert.ok(ada(m), m.src);
   const tim = KEKELUARGAAN.find(k => k.kode === 'ksw');
   const punya = susunMateri({ slug: 'ksw-1', tim });
-  assert.deepEqual(punya.map(m => m.id), ['tim', 'nomor-1', 'utama', 'cara-ikut', 'belajar']);
-  assert.ok(punya.slice(0, 4).every(m => m.caption.endsWith('https://talqeeh.id/kompetisi?ajak=ksw-1')));
-  assert.ok(punya[4].caption.endsWith('https://talqeeh.id/ajak/ksw-1'));
+  assert.deepEqual(punya.map(m => m.id), ['tim', 'nomor-1', 'utama', 'misi', 'cara-ikut', 'belajar']);
+  assert.ok(punya.slice(0, 5).every(m => m.caption.endsWith('https://talqeeh.id/kompetisi?ajak=ksw-1')));
+  assert.ok(punya[5].caption.endsWith('https://talqeeh.id/ajak/ksw-1'));
   const umum = susunMateri();
-  assert.deepEqual(umum.map(m => m.caption.split('\n').pop()), ['https://talqeeh.id/kompetisi', 'https://talqeeh.id/kompetisi', 'https://talqeeh.id/kompetisi', 'https://talqeeh.id']);
+  assert.deepEqual(umum.map(m => m.caption.split('\n').pop()), ['https://talqeeh.id/kompetisi', 'https://talqeeh.id/kompetisi', 'https://talqeeh.id/kompetisi', 'https://talqeeh.id/kompetisi', 'https://talqeeh.id']);
   // Link di caption lomba juga diakui pemeriksa misi share.
   const tempat = ['A', 'B', 'C', 'D', 'E'].map(nama => ({ jenis: 'grup', nama }));
   for (const kode of ['ksw-1', 'talqeeh.id/ajak/ksw-1', 'talqeeh.id/kompetisi?ajak=ksw-1']) assert.equal(nilaiBacaan({ kode: [kode], tempat }, 'ksw-1').places?.length, 5);

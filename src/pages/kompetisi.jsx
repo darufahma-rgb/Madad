@@ -5,7 +5,7 @@
    Tampilannya mengikuti poster lomba: langit pixel hijau, tanah emas, kartu krem, tokoh pixel (src/kompetisi-art.jsx).
    Warnanya tetap di tema gelap maupun terang; variabel tema diganti khusus di dalam .piala (lihat CSS di bawah). */
 import React, { useState, useEffect } from 'react';
-import { KOMPETISI, KEKELUARGAAN, phaseAt, babakAt, nomorPeserta } from '../kompetisi-config.js';
+import { KOMPETISI, KEKELUARGAAN, daftarMisi, phaseAt, babakAt, nomorPeserta } from '../kompetisi-config.js';
 import { Regu, useLebar, Kerumunan, PodiumJuara, Umbul, Langit } from '../kompetisi-art.jsx';
 import { HeirSpriteStyles } from '../components/heir-sprites.jsx';
 import { MisiPeserta, simpanAjak, bacaAjak } from '../kompetisi-misi.jsx';
@@ -124,17 +124,6 @@ const STEPS = [
   ['Ajak teman yang butuh', 'Kirim linkmu ke teman sekelas atau serumah yang lagi kesulitan dengan muqarrarnya. Nyobainnya gratis.'],
   ['Ajak orang gabung ke timmu', 'Yang kamu ajak ikut lomba juga dapat link sendiri dan bisa mengajak lagi. Makin banyak yang ikut, makin besar peluang timmu.'],
   ['Kerjakan misi harian', `Share ke ${misi.tempat} tempat tiap hari untuk tambahan poin pesertamu.`],
-];
-
-const MISI = [
-  [`+${misi.ajak}`, 'Ajak orang ikut lomba', 'Poin masuk setelah dia ikut lomba dari linkmu dan 1 temannya nyobain.'],
-  [`+${misi.share}`, `Share ke ${misi.tempat} tempat`, 'Sekali sehari. Unggah screenshot hari itu, diperiksa otomatis dan poinnya langsung masuk.'],
-];
-const SCORING = [
-  [`+${points.tried}`, 'Teman nyobain', 'Dia memakai AI Talqeeh sampai dapat hasil pertamanya.'],
-  [`+${points.returned}`, 'Teman balik belajar', 'Dia memakai AI lagi di hari yang lain.'],
-  [`+${points.bought}`, 'Teman beli Paket Imtihan', 'Dihitung sekali per teman, setelah pembayarannya lunas.'],
-  ['0', 'Cuma daftar', 'Akun yang belum dipakai belajar belum memberi poin.'],
 ];
 
 // Contoh hitungan di bawah daftar poin; ikut berubah kalau nilai poinnya diubah.
@@ -406,25 +395,31 @@ const CSS = `
 @media (max-width: 639px) { [data-dauri-tim] .dauri-tokoh > span:last-child { display: none; } }
 @media (prefers-reduced-motion: reduce) { .dauri-naik, .piala-ayun { animation: none; } [data-dauri-tim] .dauri-tokoh { transition: none; } }`;
 
-/* Kartu poin seperti di poster: siapa yang menang dan hadiahnya, lalu cara dapat poinnya. */
-const KartuPoin = ({ judul, hadiah, ket, isi, kaki, ...rest }) => (
-  <section className="rounded-2xl bg-[#f8efda] p-4 sm:p-7" {...rest}>
-    <div className="relative flex flex-wrap items-baseline justify-between gap-x-4 max-sm:-mx-4 max-sm:-mt-4 max-sm:overflow-hidden max-sm:rounded-t-2xl max-sm:px-4 max-sm:py-4">
-      <span className="absolute inset-0 sm:hidden"><Langit gelap/></span>
-      <h3 className="relative text-lg sm:text-xl font-extrabold text-ink max-sm:text-[#ffffff]">{judul}</h3>
-      <p className="relative font-display text-[28px] sm:text-4xl font-extrabold tracking-tight leading-tight text-emerald-400 max-sm:!text-[#fbd56f]">{hadiah}</p>
-    </div>
-    <p className="mt-3 sm:mt-1 text-sm sm:text-base text-ink-muted leading-snug sm:leading-relaxed">{ket}</p>
-    <ul className="mt-1 sm:mt-5 sm:space-y-4 max-sm:divide-y max-sm:divide-[#0a2419]/10">
-      {isi.map(([n, title, d]) => (
-        <li key={title} className="flex gap-3 sm:gap-4 max-sm:items-center max-sm:py-3">
-          <b className={`sm:w-[76px] shrink-0 sm:text-lg font-extrabold max-sm:flex max-sm:h-[54px] max-sm:w-[54px] max-sm:flex-col max-sm:items-center max-sm:justify-center max-sm:rounded-xl max-sm:leading-none ${n === '0' ? 'text-ink-muted max-sm:bg-[#0c2a1f]/10' : 'text-emerald-400 max-sm:bg-[#0c2a1f] max-sm:!text-[#fbd56f]'}`}><span className="max-sm:text-xl">{n}</span> <span className="max-sm:mt-0.5 max-sm:text-xs max-sm:font-semibold">poin</span></b>
-          <span className="min-w-0 leading-snug sm:leading-relaxed"><b className="block text-ink">{title}</b><span className="text-sm sm:text-base text-ink-muted">{d}</span></span>
-        </li>
-      ))}
-    </ul>
-    {kaki && <p className="mt-1 sm:mt-5 max-sm:rounded-xl max-sm:bg-[#0c7a50]/10 max-sm:px-3.5 max-sm:py-3 text-sm sm:text-base text-ink leading-snug sm:leading-relaxed">{kaki}</p>}
-  </section>
+/* Semua misi dalam satu daftar, terlihat tanpa login. Peserta juga melihat berapa kali misinya selesai dan poinnya. */
+const DaftarMisi = ({ me, onKerjakan }) => (
+  <div className="rounded-2xl bg-[#f8efda] px-4 pb-4 sm:px-7 sm:pb-7" data-kompetisi-misi>
+    <ol className="divide-y divide-[#0a2419]/10">
+      {daftarMisi().map(m => {
+        const n = me?.[m.jumlah] || 0;
+        return (
+          <li key={m.id} className="flex items-start gap-3.5 py-4 sm:items-center sm:gap-5 sm:py-5" data-misi-baris={m.id}>
+            <span className="flex h-[62px] w-[78px] sm:h-[74px] sm:w-[96px] shrink-0 flex-col items-center justify-center rounded-xl bg-[#0c2a1f] font-extrabold leading-none text-[#fbd56f]"><span className="text-2xl sm:text-3xl">+{m.poin}</span><span className="mt-1 text-xs font-semibold sm:text-sm">per {m.per}</span></span>
+            <div className="min-w-0 flex-1 sm:flex sm:items-center sm:justify-between sm:gap-6">
+              <div className="min-w-0">
+                <h3 className="text-[17px] sm:text-xl font-extrabold leading-snug text-ink">{m.judul}</h3>
+                <p className="mt-0.5 text-[15px] sm:text-base leading-snug text-ink-muted">{m.cara}</p>
+              </div>
+              <div className="mt-1.5 sm:mt-0 sm:w-44 shrink-0 sm:text-right text-sm sm:text-base leading-snug">
+                <p className="font-semibold text-emerald-400">{m.tim ? 'Poin kamu dan tim' : 'Poin kamu'}</p>
+                {me && <p className="text-ink" data-misi-selesai={n}>{n ? <><b>{n} {m.per}</b>, +{n * m.poin} poin</> : 'Belum ada'}</p>}
+              </div>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+    <button type="button" onClick={onKerjakan} data-tanpa-bilah className="btn btn-primary mt-1 max-sm:w-full !px-8 !py-4 !text-base !font-bold">{me ? 'Kerjakan misinya' : 'Ikut lomba untuk mulai'}</button>
+  </div>
 );
 
 // Lembar kalender seperti di poster. label = "22 Desember".
@@ -530,13 +525,10 @@ const KompetisiPage = () => {
       </section>
 
       <div className="container-x">
-        <section className="pt-10 sm:pt-16" data-kompetisi-perolehan>
-          <H2 note="Semua Masisir boleh ikut. Kekeluargaan saling bersaing, dan warga di dalamnya juga.">Cara dapat poin</H2>
-          <div className="grid lg:grid-cols-2 gap-4 sm:gap-5 items-start">
-            <KartuPoin judul="Tim juara umum" hadiah={rp(ev.teamPrize)} isi={SCORING} ket="Dari teman yang diajak. Poin semua peserta satu kekeluargaan dijumlahkan." kaki={`${teamWinners} penyumbang poin terbanyak di tim juara berbagi hadiahnya, sekitar ${rp(teamShare)} per orang. Peserta lain di tim itu dapat ${hadiahToken} asal ${token.teman} temannya nyobain.`} data-kompetisi-poin/>
-            <KartuPoin judul="Peserta terbaik" hadiah={rp(ev.agentPrizes[0])} isi={MISI} ket="Semua poin dari temanmu juga masuk ke poinmu sendiri, ditambah dua misi ini." kaki={`Juara 2 ${rp(ev.agentPrizes[1])}, juara 3 ${rp(ev.agentPrizes[2])}.`} data-kompetisi-misi/>
-          </div>
-          <p className="mt-3.5 sm:mt-6 max-w-3xl text-[15px] sm:text-[17px] text-ink leading-snug sm:leading-relaxed" data-kompetisi-contoh>Contoh: {CONTOH.nyobain} teman nyobain, {CONTOH.balik} balik belajar, dan {CONTOH.beli} beli Paket Imtihan. <b>{contohPoin} poin</b> masuk ke kekeluargaanmu, dan {contohPoin} poin juga ke poin pesertamu.</p>
+        <section id="misi" className="pt-10 sm:pt-16 scroll-mt-12" data-kompetisi-perolehan>
+          <H2 note={board?.me ? 'Pilih yang paling gampang buatmu dulu. Semua poin dihitung dari linkmu.' : 'Semua poin dihitung dari linkmu. Daftar dulu supaya linkmu jadi, lalu pilih misi yang paling gampang buatmu.'}>Misi untuk dapat poin</H2>
+          <DaftarMisi me={board?.me} onKerjakan={goDaftar}/>
+          <p className="mt-3.5 sm:mt-6 max-w-3xl text-[15px] sm:text-[17px] text-ink leading-snug sm:leading-relaxed" data-kompetisi-contoh>Contoh: {CONTOH.nyobain} teman nyobain, {CONTOH.balik} balik belajar, dan {CONTOH.beli} beli Paket Imtihan. <b>{contohPoin} poin</b> masuk ke kekeluargaanmu, dan {contohPoin} poin juga ke poin pesertamu. Teman yang cuma daftar belum memberi poin.</p>
         </section>
 
         <section className="pt-11 sm:pt-20" data-kompetisi-peserta>
