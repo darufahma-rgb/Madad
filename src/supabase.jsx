@@ -193,7 +193,7 @@ const waPrompt = () => new Promise((resolve) => {
     } catch { done(true); }
   });
 });
-const ensureWhatsapp = async () => {
+const checkWhatsapp = async () => {
   const code = getMemberCode();
   if (!code) return true;
   try { if (localStorage.getItem(WA_OK_KEY) === code) return true; } catch {}
@@ -204,10 +204,19 @@ const ensureWhatsapp = async () => {
   window.logFunnel?.('wa_prompt', 'checkout');
   return waPrompt();
 };
+// Panggilan yang sama selagi yang pertama belum selesai ikut hasil yang pertama: tombol bayar yang tertekan berkali-kali
+// tidak membuka jendela WhatsApp dobel dan tidak membuat tagihan kembar (ditolak Mayar, 25 Des 2026).
+const inFlight = new Map();
+const once = (key, run) => {
+  if (!inFlight.has(key)) inFlight.set(key, run().finally(() => inFlight.delete(key)));
+  return inFlight.get(key);
+};
+const ensureWhatsapp = () => once('whatsapp', checkWhatsapp);
 
 // Buat tagihan untuk paket 'library' | 'library_ai' | 'ai' | 'imtihan' | 'rombongan' (opts.seats). Harga ditentukan server.
 // Kalau akun belum punya nomor WhatsApp, diminta dulu; ditutup → { ok: false, status: 'cancelled' } (pemanggil diam saja).
-const createCheckout = async (plan, opts = {}) => {
+const createCheckout = (plan, opts = {}) => once(`checkout:${JSON.stringify([plan, opts])}`, () => requestCheckout(plan, opts));
+const requestCheckout = async (plan, opts) => {
   const freeCoupon = plan === 'talkhis_bank' && opts.coupon;
   if (!freeCoupon && !(await ensureWhatsapp())) return { ok: false, status: 'cancelled' };
   try {

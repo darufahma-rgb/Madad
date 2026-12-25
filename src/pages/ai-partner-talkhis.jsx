@@ -702,6 +702,7 @@ const ADDON_ERRORS = {
   rate_limited: 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.',
   network: 'Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.',
   payment_provider_down: 'Sistem pembayaran Mayar sedang gangguan. Coba lagi 5–10 menit lagi, atau chat admin lewat WhatsApp.',
+  payment_busy: 'Tagihanmu baru saja dibuat. Tunggu 1 menit, lalu tekan bayar lagi.',
 };
 const TalkhisQuotaCard = ({ quota }) => {
   const [busy, setBusy] = useState('');

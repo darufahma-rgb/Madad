@@ -128,9 +128,12 @@ export function isTransientMayarError(err) {
   return err?.name === 'TypeError';   // fetch gagal tersambung
 }
 export function isMayarOutage(err) {
-  return isTransientMayarError(err) || err?.name === 'AbortError'
-    || (err instanceof MayarError && /duplicate/i.test(err.message));
+  return isTransientMayarError(err) || err?.name === 'AbortError';
 }
+/* Mayar menolak tagihan kembar dalam 1 menit (HTTP 429). Kasus nyata 25 Des 2026: tombol bayar tertekan 4x hampir bersamaan,
+   satu tagihan jadi dan tiga ditolak. Ini bukan gangguan Mayar: pembeli diberi tagihan yang sudah jadi (createCheckout). */
+export const isDuplicateMayarError = (err) => err instanceof MayarError && /duplicate/i.test(err.message);
+const DUPLICATE_WAIT_TRIES = 8, DUPLICATE_WAIT_MS = 1000;
 // budgetMs: coba ulang hanya kalau masih jauh dari batas 30 detik fungsi /api/login (vercel.json).
 export async function withMayarRetry(fn, { delays = MAYAR_RETRY_DELAYS_MS, budgetMs = 10000, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   const start = Date.now();
@@ -271,12 +274,13 @@ export async function createCheckout({ user, member, plan, appOrigin, imtihanAmo
   const parts = await splitAmount(plan, prices, imtihanAmount, rombongan, pack, talkhis);
   const amount = parts.library_amount + parts.ai_amount;
 
-  // Pembeli yang menekan "Bayar" berkali-kali dapat link yang sama.
+  // Pembeli yang menekan "Bayar" berkali-kali dapat link yang sama. Baris tanpa link (tagihannya gagal dibuat) dilewati.
   const since = new Date(Date.now() - REUSE_WINDOW_MS).toISOString();
-  const pending = await selectCheckouts(
-    `auth_user_id=eq.${encodeURIComponent(user.id)}&plan=eq.${plan}&amount=eq.${amount}&status=eq.pending&created_at=gte.${since}${plan === 'talkhis_bank' ? `&talkhis_id=eq.${encodeURIComponent(talkhis.id)}` : ''}${partnerSlug ? `&partner_slug=eq.${encodeURIComponent(partnerSlug)}` : ''}${affiliate ? `&affiliate_slug=eq.${encodeURIComponent(affiliate.slug)}` : ''}&order=created_at.desc&limit=1`
-  );
-  if (pending[0]?.link) return { ok: true, checkout: pending[0], reused: true };
+  const findPending = async () => (await selectCheckouts(
+    `auth_user_id=eq.${encodeURIComponent(user.id)}&plan=eq.${plan}&amount=eq.${amount}&status=eq.pending&link=not.is.null&created_at=gte.${since}${plan === 'talkhis_bank' ? `&talkhis_id=eq.${encodeURIComponent(talkhis.id)}` : ''}${partnerSlug ? `&partner_slug=eq.${encodeURIComponent(partnerSlug)}` : ''}${affiliate ? `&affiliate_slug=eq.${encodeURIComponent(affiliate.slug)}` : ''}&order=created_at.desc&limit=1`
+  )).find(c => c.link) || null;
+  const pending = await findPending();
+  if (pending) return { ok: true, checkout: pending, reused: true };
   const affiliateFields = affiliate
     // Komisi rupiah tetap per penjualan, tidak pernah melebihi harga yang ditagih.
     ? { affiliate_slug: affiliate.slug, affiliate_commission: Math.max(0, Math.min(amount, Number(affiliate.amount) || 0)) }
@@ -339,6 +343,20 @@ export async function createCheckout({ user, member, plan, appOrigin, imtihanAmo
       data = await send(request);
     }
   } catch (err) {
+    if (isDuplicateMayarError(err)) {
+      // Ketukan kembar: tunggu link dari permintaan yang berhasil (Mayar menjawab dalam beberapa detik), lalu pakai tagihan itu.
+      for (let i = 0; i < DUPLICATE_WAIT_TRIES; i++) {
+        const twin = await findPending().catch(() => null);
+        if (twin) {
+          // Baris kembar ini tidak pernah punya tagihan Mayar; dihapus supaya tidak muncul sebagai "Belum selesai bayar".
+          await fetch(`${url}/rest/v1/payment_checkouts?id=eq.${encodeURIComponent(row.id)}&status=eq.pending&link=is.null`, { method: 'DELETE', headers: h({ Prefer: 'return=minimal' }) }).catch(() => {});
+          return { ok: true, checkout: twin, reused: true };
+        }
+        await new Promise((r) => setTimeout(r, DUPLICATE_WAIT_MS));
+      }
+      console.warn('[checkout:duplicate]', err.message);
+      return { ok: false, status: 'payment_busy' };
+    }
     if (!isMayarOutage(err)) throw err;
     console.error('[checkout:mayar-down]', err.message);
     return { ok: false, status: 'payment_provider_down' };

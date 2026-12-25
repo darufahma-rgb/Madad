@@ -24,6 +24,7 @@ const BUY_ERRORS = {
   coupon_full: t('Kuota kupon ini sudah habis. Kamu tetap bisa membuka talkhis ini dengan membelinya.'),
   network: t('Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.'),
   payment_provider_down: t('Sistem pembayaran Mayar sedang gangguan. Coba lagi 5–10 menit lagi, atau chat admin lewat WhatsApp.'),
+  payment_busy: t('Tagihanmu baru saja dibuat. Tunggu 1 menit, lalu tekan bayar lagi.'),
 };
 // Jurusan & tingkat sebagai label yang menonjol; fashl & tahun lebih redup.
 const MetaChips = ({ x }) => (

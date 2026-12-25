@@ -1793,6 +1793,7 @@ const CHECKOUT_ERRORS = {
   partner_closed:    t("Tautan harga khusus ini sudah berakhir. Muat ulang halaman untuk melihat harga saat ini."),
   network:           t("Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi."),
   payment_provider_down: t("Sistem pembayaran Mayar sedang gangguan. Coba lagi 5–10 menit lagi, atau chat admin lewat WhatsApp."),
+  payment_busy:      t("Tagihanmu baru saja dibuat. Tunggu 1 menit, lalu tekan bayar lagi."),
   error:             t("Gagal membuat tagihan. Coba lagi sebentar, atau hubungi admin."),
 };
 
@@ -1857,12 +1858,20 @@ const useCheckout = ({ plans, enabled = true, onPaid } = {}) => {
   // Buat tagihan, tampilkan layar checkout Talqeeh, lalu pindah ke halaman bayar Mayar (Mayar mengarahkan
   // kembali ke /?checkout=… setelah bayar). Halaman Mayar tidak bisa dipakai di dalam iframe situs lain.
   // opts: { seats } untuk Paket Rombongan.
+  const starting = useRef(false);
   const start = async (plan, opts = {}) => {
+    if (starting.current) return;   // ketukan berikutnya selagi tagihan disiapkan diabaikan
+    starting.current = true;
+    try { await prepare(plan, opts); } finally { starting.current = false; }
+  };
+  const prepare = async (plan, opts) => {
     window.logFunnel?.('click_pay', plan);
-    // Nomor WhatsApp dulu (sekali per akun), sebelum layar checkout menutupi halaman. Ditutup → tidak jadi bayar.
-    if (!(await window.ensureWhatsapp?.() ?? true)) return;
-    // Layar checkout langsung tampil (status "creating") sementara tagihan dibuat di server, supaya tidak terasa macet.
+    // Tombol langsung terkunci dan bertuliskan "Menyiapkan…", juga selama nomor WhatsApp dicek ke server.
+    const before = state;
     setState({ status: "creating", checkout: null, plan, amount: opts.amount || null });
+    // Nomor WhatsApp dulu (sekali per akun), sebelum layar checkout menutupi halaman. Ditutup → tidak jadi bayar.
+    if (!(await window.ensureWhatsapp?.() ?? true)) { setState(before.status === "error" ? { status: "idle", checkout: null } : before); return; }
+    // Layar checkout tampil sementara tagihan dibuat di server, supaya tidak terasa macet.
     setPayOpen(true);
     const r = await createCheckout(plan, opts);
     if (!r.ok && r.status === 'cancelled') { setPayOpen(false); setState({ status: "idle", checkout: null }); return; }
