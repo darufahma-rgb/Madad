@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { verifyToken } from './admin-auth.js';
 import { sbConfig, sbHeaders, normalizeCode, requireAiTier, requireMember, consumeQuota, isActiveMember } from './_lib/member.js';
+import { dbText, dbJson, dbReason } from './_lib/db-text.js';
 import { withAiDeadline, AI_PARTNER_DEADLINE_MS, callAI, callAIJson, requestAI, streamAI, friendlyAiError, aiErrorDetail, requestSpeech, parseJsonReply, salvageJson } from './_lib/ai.js';
 import { resolveModels, isValidModelId, clearModelCache, TASK_THINKING, TASK_DEFAULTS } from './_lib/models.js';
 import {
@@ -178,10 +179,10 @@ const updateSet = async (code, setId, patch) => {
     {
       method: 'PATCH',
       headers: sbHeaders(key, { Prefer: 'return=minimal' }),
-      body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() }),
+      body: dbJson({ ...patch, updated_at: new Date().toISOString() }),
     }
   );
-  if (!r.ok) throw new Error(`Gagal menyimpan (${r.status})`);
+  if (!r.ok) throw new Error(`Gagal menyimpan (${await dbReason(r)})`);
 };
 
 // null = kolom belum ada (migrasi v2 belum dijalankan) atau jatah belum dipakai.
@@ -885,7 +886,7 @@ async function handleLiveCaption(ctx, body, res) {
 }
 
 async function handleCreate(ctx, body, res) {
-  const content = typeof body.content === 'string' ? body.content.trim() : '';
+  const content = typeof body.content === 'string' ? dbText(body.content).trim() : '';
   if (content.length < MIN_CONTENT) {
     return res.status(400).json({ ok: false, error: `Materi terlalu pendek (min ${MIN_CONTENT} karakter)` });
   }
@@ -909,7 +910,7 @@ async function handleCreate(ctx, body, res) {
   const r = await fetch(`${url}/rest/v1/study_sets`, {
     method: 'POST',
     headers: sbHeaders(key, { Prefer: 'return=minimal' }),
-    body: JSON.stringify({
+    body: dbJson({
       id,
       member_code: ctx.code,
       title:       (isStr(body.title) ? body.title.trim() : 'Materi tanpa judul').slice(0, 120),
@@ -925,7 +926,7 @@ async function handleCreate(ctx, body, res) {
   });
   if (!r.ok) {
     if (ctx.tier === 'trial') await releaseTrial(ctx.code, id);
-    throw new Error(`Gagal menyimpan materi (${r.status})`);
+    throw new Error(`Gagal menyimpan materi (${await dbReason(r)})`);
   }
   return res.status(200).json({ ok: true, id, truncated: content.length > limit, limit });
 }
@@ -944,7 +945,7 @@ async function handleCreateBatch(ctx, body, res) {
   }
   const items = raw.map(it => ({
     title: (isStr(it?.title) ? it.title.trim() : 'Bab tanpa judul').slice(0, 120),
-    content: typeof it?.content === 'string' ? it.content.trim() : '',
+    content: typeof it?.content === 'string' ? dbText(it.content).trim() : '',
   }));
   const short = items.findIndex(it => it.content.length < MIN_CONTENT);
   if (short >= 0) return res.status(400).json({ ok: false, error: `Bab "${items[short].title}" terlalu pendek (min ${MIN_CONTENT} karakter)` });
@@ -965,9 +966,9 @@ async function handleCreateBatch(ctx, body, res) {
   const r = await fetch(`${url}/rest/v1/study_sets`, {
     method: 'POST',
     headers: sbHeaders(key, { Prefer: 'return=minimal' }),
-    body: JSON.stringify(rows),
+    body: dbJson(rows),
   });
-  if (!r.ok) throw new Error(`Gagal menyimpan materi (${r.status})`);
+  if (!r.ok) throw new Error(`Gagal menyimpan materi (${await dbReason(r)})`);
   return res.status(200).json({
     ok: true, ids: rows.map(x => x.id),
     truncated: items.map((it, k) => (it.content.length > MAX_CONTENT ? k : -1)).filter(k => k >= 0),
