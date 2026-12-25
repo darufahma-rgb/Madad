@@ -1,4 +1,4 @@
-/* Talqeeh — sambungan ke game "Seribu Menara" (halamannya: src/pages/seribu-menara.jsx).
+/* Talqeeh — sambungan ke game "Talqeeh World" (halamannya: src/pages/seribu-menara.jsx).
    Game-nya satu file jadi di public/permainan/seribu-menara.html, dimuat di iframe satu asal. Keduanya bertukar pesan
    lewat postMessage: dari game { source: 'haromi', type, … }, ke game { source: 'talqeeh', type, … }.
    File ini tanpa React supaya bisa diuji langsung (scripts/seribu-menara.test.mjs). */

@@ -366,7 +366,7 @@ const BankTalkhisRead = ({ slug }) => {
     window.logFunnel?.('click_pay', bagan ? 'bank_talkhis_pdf_bagan' : 'bank_talkhis_pdf');
     if (data.md && !sudahDitawari(slug)) setAjakan(true);
   };
-  // Isi talkhis yang terbuka jadi kasus dan soal di game Seribu Menara (src/seribu-menara.js).
+  // Isi talkhis yang terbuka jadi kasus dan soal di game Talqeeh World (src/seribu-menara.js).
   const mainGame = () => { titipTalkhis({ maddah: data.item.maddah, judul: data.item.title, md: data.md }); window.logFunnel?.('visit', 'bank_talkhis_main_game'); navigate('/seribu-menara'); };
   const join = () => { window.logFunnel?.('view_join', 'bank_talkhis'); masukLalu(`/bank-talkhis/${slug}`); };
   return (

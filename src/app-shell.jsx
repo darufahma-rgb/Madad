@@ -45,7 +45,7 @@ const navGroups = (profile) => [
     { to: '/mode-imtihan',    label: t('Mode Imtihan'),   icon: 'calendar' },
     { to: '/ilmi-index',      label: 'Ilmi Index',     icon: 'list' },
     { to: '/battle',          label: 'Arena Imtihan', icon: 'gamepad' },
-    { to: '/seribu-menara',   label: 'Seribu Menara', icon: 'mosque' },
+    { to: '/seribu-menara',   label: 'Talqeeh World', icon: 'mosque' },
     { to: '/syafawi',         label: t('Latihan Syafawi'), icon: 'mic' },
     { to: '/tahriri',         label: t('Simulasi Tahriri'), icon: 'pen' },
     // Peta bab yang paling sering keluar di imtihan tahun-tahun lalu (dari Bank Soal).

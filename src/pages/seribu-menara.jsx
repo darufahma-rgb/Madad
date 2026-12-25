@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { t, uiLang } from '../i18n.js';
 import { GAME_URL, SAMPUL_URL, RUTE, RUTE_MAIN, PELAJARAN, sedangMain, jalurLatihan, pesanGame, ambilTalkhis, mauLangsungMain, amanGame, caraPenuh, sudahLega } from '../seribu-menara.js';
-/* Talqeeh — Seribu Menara (#/seribu-menara): game 3D belajar sambil jadi Masisir di Kairo.
+/* Talqeeh — Talqeeh World (#/seribu-menara, dulu bernama Seribu Menara): game 3D belajar sambil jadi Masisir di Kairo.
    Halaman ini pembukanya; #/seribu-menara?main=1 membuka game-nya sepenuh layar di dalam <dialog>, jadi tidak tertutup
    pop-up lain. Tombol kembali (HP/browser) atau Esc menjeda dulu, dan keluar kalau ditekan sekali lagi.
    Di HP layarnya otomatis penuh dan mendatar. Browser yang tidak bisa mengunci arah layar (iPhone) isinya diputar lewat CSS.
@@ -117,12 +117,12 @@ const LayarGame = ({ frame, panggung, aman, siap, persen, ketik, geser, onGeser,
     return () => clearTimeout(id);
   }, [siap, coba, termuat, persen]);
   return (
-    <dialog ref={dlg} className="sm-layar" aria-label="Seribu Menara" data-seribu-menara={siap ? 'siap' : 'memuat'}
+    <dialog ref={dlg} className="sm-layar" aria-label="Talqeeh World" data-seribu-menara={siap ? 'siap' : 'memuat'}
       data-ios={caraLayar() === 'geser' ? '' : undefined} data-geser={geser ? '' : undefined}
       onCancel={(e) => { if (e.target === dlg.current) { e.preventDefault(); onKembali(); } }}
       onClose={(e) => { if (e.target === dlg.current) onKeluar(); }}>
       <div ref={panggung} className="sm-panggung"><i ref={aman} className="sm-aman" aria-hidden="true"/><div className="sm-putar" data-ketik={ketik ? '' : undefined}>
-      <iframe key={coba} ref={frame} src={GAME_URL} onLoad={() => setTermuat(true)} title={t('Game Seribu Menara')} allow="autoplay; fullscreen; gamepad"/>
+      <iframe key={coba} ref={frame} src={GAME_URL} onLoad={() => setTermuat(true)} title={t('Game Talqeeh World')} allow="autoplay; fullscreen; gamepad"/>
       {!siap && (
         <div className="sm-muat" data-tipis={persen && !lama ? '' : undefined}>
           <img src={SAMPUL_URL} alt=""/>
@@ -245,7 +245,7 @@ const SeribuMenaraPage = () => {
       <style>{GAYA}</style>
       <div className="container-x pt-6 lg:pt-12">
         <div className="lg:grid lg:grid-cols-[1.35fr_1fr] lg:gap-10 lg:items-center">
-        <img src={SAMPUL_URL} alt="Seribu Menara" width="1280" height="720" className="w-full h-auto rounded-2xl"/>
+        <img src={SAMPUL_URL} alt="Talqeeh World" width="1280" height="720" className="w-full h-auto rounded-2xl"/>
         <div>
         <h1 className="mt-6 lg:mt-0 font-display text-[1.75rem] md:text-4xl font-semibold text-ink leading-tight">{t('Sepekan jadi Masisir di Kairo')}</h1>
         <p className="mt-3 text-[15px] md:text-base text-ink-muted max-w-2xl leading-relaxed">
@@ -255,7 +255,7 @@ const SeribuMenaraPage = () => {
           <button type="button" onClick={bukaGame} className="btn btn-gold px-6 py-3" data-sm-main>{t('Main sekarang')}</button>
           <a href="#/bank-talkhis" className="btn btn-ghost px-5 py-3">{t('Main dari talkhis')}</a>
         </div>
-        <p className="mt-3 text-[13px] text-ink-muted leading-relaxed">{t('Unduhan pertama sekitar 9 MB. Progresmu tersimpan di perangkat ini.')}</p>
+        <p className="mt-3 text-[13px] text-ink-muted leading-relaxed">{t('Unduhan pertama sekitar 11 MB. Progresmu tersimpan di perangkat ini.')}</p>
         {uiLang() !== 'id' && <p className="mt-1 text-[13px] text-ink-muted leading-relaxed">{t('Game-nya berbahasa Indonesia, dengan soal berbahasa Arab.')}</p>}
 
         </div>
