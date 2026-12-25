@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { DATA_GAME, GAME_URL, SAMPUL_URL, RUTE, RUTE_MAIN, sedangMain, jalurLatihan, pesanGame, titipTalkhis, ambilTalkhis, mauLangsungMain, amanGame, caraPenuh, sudahLega } from '../src/seribu-menara.js';
+import { DATA_GAME, GAME_URL, SAMPUL_URL, RUTE, RUTE_MAIN, sedangMain, jalurLatihan, JURUS, pesanGame, titipTalkhis, ambilTalkhis, mauLangsungMain, amanGame, caraPenuh, sudahLega } from '../src/seribu-menara.js';
 
 const asal = 'https://talqeeh.id', jendela = {}, data = { source: 'haromi', type: 'ready' };
 
@@ -16,8 +16,9 @@ test('pesan hanya diterima dari iframe game di asal yang sama', () => {
 
 test('game hanya boleh membuka halaman latihan yang terdaftar', () => {
   assert.equal(jalurLatihan('/mantiq?mode=nisab'), '/mantiq?mode=nisab');
-  assert.equal(jalurLatihan('/bank-talkhis'), '/bank-talkhis');
-  for (const p of ['/admin', 'https://lain.id', '//lain.id', 'javascript:alert(1)', '', null, ['/mantiq']]) assert.equal(jalurLatihan(p), null);
+  for (const p of JURUS) assert.equal(jalurLatihan(p), p);
+  for (const p of ['/ai-partner', '/ai-partner/live', '/bank-soal', '/bank-talkhis', '/tahriri', '/syafawi', '/mantiq', '/arudh', '/mawaris', '/paths/muqaranah']) assert.ok(jalurLatihan(p), p);
+  for (const p of ['/admin', '/ai-partner/prompt', '/ai-partner?x=1', 'https://lain.id', '//lain.id', 'javascript:alert(1)', '', null, ['/mantiq']]) assert.equal(jalurLatihan(p), null);
 });
 
 test('alamat saat main dibedakan dari halaman pembukanya', () => {

@@ -18,8 +18,10 @@ export const PELAJARAN = [
   ["Fiqih Syafi'i", '/maddah/fiqh-madzhabi'], ['Kaidah Fiqih', '/maddah/qawaid-fiqhiyyah'], ['Balaghah', '/maddah/balaghah'],
 ];
 
+// Fitur yang jadi jurus di dalam game (Raksasa Imtihan) dan bisa dicoba dari layar rekapnya.
+export const JURUS = ['/ai-partner', '/ai-partner/live', '/bank-soal', '/bank-talkhis', '/tahriri', '/syafawi'];
 // Game boleh meminta pindah halaman, tapi hanya ke alamat di daftar ini.
-const JALUR = new Set([...PELAJARAN.map(([, to]) => to), '/syafawi', '/bank-talkhis']);
+const JALUR = new Set([...PELAJARAN.map(([, to]) => to), ...JURUS]);
 export const jalurLatihan = (path) => (typeof path === 'string' && JALUR.has(path) ? path : null);
 
 // Pesan diterima hanya kalau asalnya sama dengan halaman ini DAN pengirimnya memang iframe game.
