@@ -17,6 +17,7 @@ export const POPUP_PRIORITY = {
   coupon: 70,          // kupon follow Instagram → harga khusus
   rating: 65,          // rating kepuasan dan aspirasi (components/rating-prompt.jsx), sekali per akun
   testimonial: 60,     // testimoni peserta workshop (+token), terbatas waktu
+  buyerInvite: 55,     // pembeli diajak membagikan link-nya (components/buyer-invite.jsx), sekali per akun
   tokenAnnounce: 50,   // pengumuman model token untuk member lama
   community: 30,       // gabung komunitas WA (+token)
 };

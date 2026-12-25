@@ -43,7 +43,8 @@ import { handleMantiqCase } from './_lib/ai-partner/mantiq-case.js';
 import { handleMuqaranahAi } from './_lib/ai-partner/muqaranah-ai.js';
 import { handlePromptFeedback, handlePromptQualityAdmin } from './_lib/prompt-quality.js';
 import { getMonthlyLimits, cachedMonthlyLimits, getQuotaOverride, getLiveDailyLimit, cachedLiveDailyLimit, DEFAULT_LIVE_DAILY } from './_lib/ai-partner/limits.js';
-import { splitChunks, spreadSample, stickyExcerpt } from './_lib/ai-partner/chunks.js';
+import { addHarakat } from './_lib/ai-partner/flashcard-harakat.js';
+import { splitChunks, spreadSample, stickyExcerpt, normalizeText } from './_lib/ai-partner/chunks.js';
 import {
   isStr, cleanFlashcards, cleanQuiz, cleanTrueFalse, shuffleQuizOptions, cleanGlossary, cleanMindmap, cleanEssays,
   cleanGrade, cleanIrab, cleanProgressPatch, cleanSyafawiReport, cleanTahririReport, tahririTaqdir,
@@ -1214,8 +1215,8 @@ async function handleGenerate(ctx, body, res) {
   if (kind === 'flashcards') {
     // Kartu lama (termasuk progres hafalannya) dipertahankan; kartu AI yang sama tidak diduplikasi.
     const old = Array.isArray(set.flashcards) ? set.flashcards : [];
-    const known = new Set(old.map(c => c.q));
-    data = [...old, ...data.filter(c => !known.has(c.q))].slice(0, MAX_CARDS);
+    const known = new Set(old.map(c => normalizeText(c.q)));
+    data = [...old, ...await addHarakat(data.filter(c => !known.has(normalizeText(c.q))), model)].slice(0, MAX_CARDS);
   }
 
   const patch = { [field]: data, progress };

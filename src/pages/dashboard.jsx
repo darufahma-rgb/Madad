@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
 import { DeenmeCard } from '../components/DeenmeCard.jsx';
 import { UnpaidCard } from '../components/unpaid-notice.jsx';
+import { BuyerInviteCard } from '../components/buyer-invite.jsx';
 import { t } from '../i18n.js';
 /* Talqih, Personal Dashboard — Prompt 4: Maddah-First */
 
@@ -827,6 +828,7 @@ const DashboardHomePage = () => {
           <UnpaidCard className="max-w-5xl mb-5"/>
           <NextStepCard sets={dashList}/>
           {canUpgrade && <div className="max-w-5xl mb-5"><FreeTierBanner/></div>}
+          <BuyerInviteCard className="max-w-5xl mb-5"/>
           <PersonalizeCard/>
           {!isNewbie && <TodaySessionCard sets={dashList}/>}
           {!isNewbie && <DailyAdviceCard/>}

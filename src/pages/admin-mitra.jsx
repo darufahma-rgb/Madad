@@ -96,7 +96,7 @@ const AffiliateRow = ({ a, program, onChanged }) => {
   };
   const update = (row, done) => run(Object.keys(row)[0], () => mitraAdminCall('affiliate-update', { code: a.member_code, row }), done);
   const payout = () => {
-    if (!window.confirm(`Tandai komisi ${formatRupiah(a.unpaid)} untuk ${a.name} sudah ditransfer ke ${a.payout}?`)) return;
+    if (!window.confirm(`Tandai komisi ${formatRupiah(a.unpaid)} untuk ${a.name} sudah ditransfer ke ${a.payout || 'rekening yang belum diisi mitranya'}?`)) return;
     run('payout', () => mitraAdminCall('affiliate-payout', { code: a.member_code }), 'Komisi ditandai sudah dibayar.');
   };
   const saveEdit = () => {
@@ -174,7 +174,7 @@ const AffiliateRow = ({ a, program, onChanged }) => {
         <div className="space-y-3 border-t border-white/10 pt-3">
           <div className="grid sm:grid-cols-2 gap-x-6 gap-y-1 text-xs text-ink-muted">
             <div>WhatsApp: {wa ? <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline underline-offset-2">{a.whatsapp}</a> : '—'}</div>
-            <div>Rekening: <span className="text-ink">{a.payout}</span></div>
+            <div>Rekening: <span className="text-ink">{a.payout || 'Belum diisi'}</span></div>
             <div className="sm:col-span-2">Cara mengajak: <span className="text-ink">{a.channel || '—'}</span></div>
             <div>Omzet: <span className="text-ink">{formatRupiah(a.gross)}</span></div>
             <div>Komisi total: <span className="text-ink">{formatRupiah(a.earned)}</span> · sudah dibayar {formatRupiah(a.paid)}</div>

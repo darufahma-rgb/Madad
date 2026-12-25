@@ -27,6 +27,10 @@ export const mitraCaptions = ({ url, discount = 0, base = 199000 }) => [
   },
 ];
 
+// Pesan dari pembeli ke temannya (components/buyer-invite.jsx).
+export const buyerCaption = ({ url, discount = 0, base = 199000 }) =>
+  `aku pakai talqeeh buat persiapan imtihan. diktat kita diunggah, nanti dibikinin ringkasan, talkhis, flashcard, sama latihan soal\n\nlewat link aku, ${offerLine({ discount, base })}:\n${url}`;
+
 // Pesan pembuka dari admin ke mitra yang baru disetujui, berisi tautan, hitungan komisi, dan satu caption contoh.
 export const mitraWelcomeMessage = ({ name, url, discount = 0, base = 199000, commission = 0, payout }) => {
   const first = String(name || '').trim().split(/\s+/)[0]?.toLowerCase() || '';

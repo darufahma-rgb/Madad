@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { mitraCaptions, waLink } from '../mitra-messages.js';
 import { t } from '../i18n.js';
 import { KOMPETISI, pesertaPiala } from '../kompetisi-config.js';
+import { BuyerInviteCard, PayoutForm } from '../components/buyer-invite.jsx';
 
 // Yang dihitung komisinya: Paket Imtihan, dan di model token juga paket token utama yang dibeli teman baru.
 const soldWhat = () => 'Paket Imtihan';
@@ -170,7 +171,7 @@ const CaptionCard = ({ captions }) => {
   );
 };
 
-const MitraDashboard = ({ affiliate, stats, program }) => {
+const MitraDashboard = ({ affiliate, stats, program, onChanged }) => {
   const toast = useToast();
   const url = shareUrlFor(affiliate.slug);
   const copy = () => navigator.clipboard?.writeText(url).then(() => toast.push(t('Tautan disalin.'))).catch(() => toast.push(t('Gagal menyalin. Salin manual ya.')));
@@ -234,7 +235,7 @@ const MitraDashboard = ({ affiliate, stats, program }) => {
 
       <div className="card-glass p-5 text-sm text-ink-muted leading-relaxed space-y-1.5">
         <div className="text-ink font-medium">{t("Pembayaran komisi")}</div>
-        <p>{t("Komisi dikirim admin ke {payout}. Mau ganti rekening? Hubungi admin lewat WhatsApp.", { payout: affiliate.payout })}</p>
+        {!affiliate.payout ? <PayoutForm onSaved={onChanged}/> : <p>{t("Komisi dikirim admin ke {payout}. Mau ganti rekening? Hubungi admin lewat WhatsApp.", { payout: affiliate.payout })}</p>}
         <p>{t("Yang dihitung: akun baru yang membuka tautanmu sebelum login, lalu membeli {what}. Tautan berlaku 30 hari di perangkat temanmu.", { what: soldWhat() })}</p>
       </div>
     </div>
@@ -303,7 +304,10 @@ const MitraPage = () => {
   } else {
     const a = state.affiliate;
     const p = state.program;
-    if (!a) {
+    if (!a && state.instant) {
+      // Pembeli: link langsung aktif, tanpa formulir dan tanpa menunggu admin.
+      body = <div className="max-w-xl mx-auto mt-8"><BuyerInviteCard fixed onActive={load} fallback={p.open ? <ApplyForm suggestedName={state.suggestedName} onDone={load}/> : null}/></div>;
+    } else if (!a) {
       body = p.open
         ? <><HowItWorks program={p}/><div className="mt-8"><ApplyForm suggestedName={state.suggestedName} onDone={load}/></div></>
         : <div className="card-glass p-6 max-w-xl mx-auto text-center text-sm text-ink-muted">{t("Pendaftaran mitra sedang ditutup. Pantau terus ya.")}</div>;
@@ -338,7 +342,7 @@ const MitraPage = () => {
         </div>
       );
     } else {
-      body = <MitraDashboard affiliate={a} stats={state.stats} program={p}/>;
+      body = <MitraDashboard affiliate={a} stats={state.stats} program={p} onChanged={load}/>;
     }
   }
 

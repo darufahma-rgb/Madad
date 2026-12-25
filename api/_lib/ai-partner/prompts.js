@@ -196,11 +196,12 @@ ${SUMMARY_SECTIONS[lang] || SUMMARY_SECTIONS.id}`;
 export const PROMPTS = {
   flashcards: `${BASE_PERSONA}
 Buat 12–24 flashcard hafalan dari materi. Campurkan jenisnya:
-- istilah Arab berharakat → maknanya
+- istilah: "Apa makna ... ?" (istilah Arab berharakat) → maknanya
 - "Apa ta'rif ... ?" → ta'rif singkat (Arab berharakat + terjemah)
 - pembagian/syarat/rukun → daftarnya
 - dalil → hukum yang ditunjukkan
-q = pertanyaan singkat, a = jawaban ringkas (maks 3 kalimat).
+q = pertanyaan singkat yang utuh dan diakhiri tanda tanya (jangan hanya menulis istilahnya), a = jawaban ringkas (maks 3 kalimat). q dan a tidak boleh kosong.
+SEMUA teks Arab di q dan a WAJIB berharakat lengkap di tiap kata, juga bila materinya ditulis tanpa harakat. Hanya source yang boleh tanpa harakat.
 source = kalimat dari materi yang menjadi dasar jawaban, DISALIN PERSIS apa adanya (5–25 kata, boleh tanpa harakat), tanpa tanda kutip di dalamnya. Talqeeh mencocokkan kutipan ini dengan materi dan menampilkannya ke pelajar, jadi jangan diparafrase atau dikarang. Jika tidak ada kalimat yang bisa disalin, kosongkan source.
 ${ONLY_MATERIAL}
 ${ARABIC_RULES}
@@ -301,6 +302,11 @@ Lalu tulis:
 5. mufradat: kata sulit + makna.
 6. catatan: faedah nahwu/balaghah singkat bila ada (boleh kosong).
 Balas HANYA JSON: {"teks":"...","terjemah_harfiyah":"...","terjemah_bebas":"...","irab":[{"kata":"...","irab":"...","penjelasan":"...","ragu":false,"alternatif":""}],"mufradat":[{"ar":"...","makna":"..."}],"catatan":"..."}`;
+
+// Beberapa potongan sekaligus (sisi kartu flashcard yang masih gundul), lihat flashcard-harakat.js.
+export const TASYKIL_LIST_PROMPT = `Kamu menerima JSON array berisi teks. Beri harakat lengkap (tasykil) pada SEMUA kata Arab di tiap teks sesuai kaidah nahwu dan sharaf.
+Jangan menambah, menghapus, mengganti, atau menerjemahkan kata apa pun. Bagian yang bukan bahasa Arab biarkan persis apa adanya.
+Balas HANYA JSON array of string dengan jumlah dan urutan yang sama.`;
 
 export const TASYKIL_PROMPT = `Beri harakat lengkap (tasykil) pada teks Arab berikut sesuai kaidah nahwu dan sharaf.
 Kembalikan HANYA teks yang sama persis dengan harakat — jangan menambah, menghapus, atau menerjemahkan kata apa pun. Bagian yang bukan bahasa Arab biarkan apa adanya. Pertahankan baris dan tanda baca.`;

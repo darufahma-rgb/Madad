@@ -4,6 +4,7 @@ import { normalizeWa } from './_lib/whatsapp.js';
 import { recordFeature } from './_lib/features.js';
 import { ratingStatus, submitRating } from './_lib/ratings.js';
 import { unpaidNotice } from './_lib/unpaid-notice.js';
+import { buyerInvite, setPayout } from './_lib/buyer-invite.js';
 import { communityStatus, claimCommunity } from './_lib/community.js';
 import { normalizePin } from './_lib/pin.js';
 import { tokensOn, getTokenConfig, packIsImtihan } from './_lib/tokens.js';
@@ -814,6 +815,8 @@ async function handleAffiliateMe(user, res) {
     program: { open: program.open, amount: program.amount, discount: program.discount, base },
     affiliate: affiliate ? { ...affiliate, amount: commissionAmount(affiliate, program), commission: commissionLabel(affiliate, program), discount: affiliateDiscount(affiliate, program) } : null,
     stats,
+    // Pembeli tidak perlu mengisi formulir: link-nya langsung aktif (api/_lib/buyer-invite.js).
+    instant: !affiliate && program.open && isPaidMember(member),
     suggestedName: member.name || user.name || '',
   });
 }
@@ -1084,6 +1087,19 @@ export default async function handler(req, res) {
     if (action === 'offer-coupon') return await handleOfferCoupon(req, user, res);
     // Pesan di akun untuk yang belum selesai bayar (src/components/unpaid-notice.jsx).
     if (action === 'unpaid-notice') return res.status(200).json(await unpaidNotice(user, await resolveMember(user)));
+    // Link ajakan untuk pembeli (src/components/buyer-invite.jsx): tanpa isi → keadaannya; { start: true } → aktifkan.
+    if (action === 'buyer-invite') {
+      const { start } = await parseBody(req);
+      if (start === true && !checkRedeemLimit(`ajak:${user.id}`)) return res.status(429).json({ ok: false, status: 'rate_limited' });
+      const member = await resolveMember(user);
+      return res.status(200).json(await buyerInvite(member, { paid: isPaidMember(member), start: start === true }));
+    }
+    if (action === 'affiliate-payout-set') {
+      if (!checkRedeemLimit(`payout:${user.id}`)) return res.status(429).json({ ok: false, error: 'Terlalu sering. Tunggu beberapa menit.' });
+      const member = await resolveMember(user);
+      if (!member?.code || member.status !== 'active') return res.status(200).json({ ok: false, error: 'Akun belum aktif.' });
+      return res.status(200).json(await setPayout(member, (await parseBody(req)).payout));
+    }
     if (action === 'checkout-status') return await handleCheckoutStatus(req, user, res);
     if (action === 'event-me') return await handleEventMe(user, res);
     if (action === 'event-certificate') return res.status(200).json(await myCertificate(user.id));

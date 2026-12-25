@@ -3,6 +3,7 @@ import TutorialModal, { openTutorial } from './components/tutorial-modal.jsx';
 import WhatsappPrompt from './components/whatsapp-prompt.jsx';
 import RatingPrompt from './components/rating-prompt.jsx';
 import UnpaidNotice from './components/unpaid-notice.jsx';
+import BuyerInvite from './components/buyer-invite.jsx';
 import { trackFeature } from './feature-track.jsx';
 import { pesertaPiala } from './kompetisi-config.js';
 
@@ -374,6 +375,7 @@ const App = () => {
       <CheckoutWatcher paused={aiPaymentOpen}/>
       {session && <UpgradeWall/>}
       {session && <UnpaidNotice/>}
+      {session && <BuyerInvite/>}
       {session && <WelcomeOfferPopup/>}
       <TokenAnnouncement/>
       {session && <TokenNews/>}

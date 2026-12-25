@@ -1434,6 +1434,10 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
 const isDue = (card) => !card.due || Date.parse(card.due) <= Date.now();
 const nextDue = (box) => new Date(Date.now() + BOX_INTERVAL_DAYS[box] * 86400000).toISOString();
 
+const hasCardText = (c) => /[\p{L}\p{N}]/u.test(String(c?.q || '')) && /[\p{L}\p{N}]/u.test(String(c?.a || ''));
+// Sisi depan yang hanya berisi istilah (mis. kartu dari Mufradat) diberi pertanyaan, supaya jelas apa yang harus dijawab.
+const isBareTerm = (q) => isMostlyArabic(q) && !/[?؟]/.test(q) && q.trim().split(/\s+/).length <= 5;
+
 const CardFace = ({ text, big }) => (
   isMostlyArabic(text)
     ? <ArabicText size={big ? 28 : 22} className="text-center">{text}</ArabicText>
@@ -1443,11 +1447,17 @@ const CardFace = ({ text, big }) => (
 const FlashcardTab = ({ set, setSet, access, askTutor }) => {
   const { busy, generate, upgrade } = useGenerate(set, setSet, 'flashcards', 'flashcards');
   const cards = set.flashcards || [];
-  const dueQueue = () => cards.map((c, i) => i).filter(i => isDue(cards[i]));
+  // Kartu lama yang pertanyaannya atau jawabannya tidak berisi huruf dilewati, supaya tidak tampil kosong.
+  const usable = cards.filter(hasCardText);
+  const allCards = () => cards.map((c, i) => i).filter(i => hasCardText(cards[i]));
+  const dueQueue = () => allCards().filter(i => isDue(cards[i]));
   const [queue, setQueue]     = useState(dueQueue);
   const [flipped, setFlipped] = useState(false);
   const saveTimer = useRef(null);
   const pendingStates = useRef(null);
+  // Semua hook harus di atas return pertama: dulu dua ini di bawahnya, jadi halaman macet tepat setelah kartu selesai dibuat.
+  const swipe = useRef({ x: 0, y: 0, dx: 0, active: false, moved: false });
+  const [dragX, setDragX] = useState(0);
 
   const flush = () => {
     if (!pendingStates.current) return;
@@ -1459,7 +1469,7 @@ const FlashcardTab = ({ set, setSet, access, askTutor }) => {
   useEffect(() => { setQueue(dueQueue()); setFlipped(false); }, [set.id, cards.length, cards[0]?.q]);
 
   if (upgrade) return <UpgradeCard message={upgrade}/>;
-  if (cards.length === 0 || busy) {
+  if (usable.length === 0 || busy) {
     if (!busy && !canGenerate(access, 'flashcards', set)) return <UpgradeCard/>;
     return (
       <GeneratePanel icon="layers" kind="flashcards" title={t('Flashcard hafalan')} busy={busy} onGenerate={() => generate()}
@@ -1483,8 +1493,6 @@ const FlashcardTab = ({ set, setSet, access, askTutor }) => {
   };
 
   // Geser kartu di HP: kanan = hafal, kiri = belum hafal (hanya setelah jawaban terlihat).
-  const swipe = useRef({ x: 0, y: 0, dx: 0, active: false, moved: false });
-  const [dragX, setDragX] = useState(0);
   const onTouchStart = (e) => { const tc = e.touches[0]; swipe.current = { x: tc.clientX, y: tc.clientY, dx: 0, active: flipped, moved: false }; };
   const onTouchMove = (e) => {
     const sw = swipe.current;
@@ -1503,7 +1511,7 @@ const FlashcardTab = ({ set, setSet, access, askTutor }) => {
   };
   const onCardClick = () => { if (swipe.current.moved) { swipe.current.moved = false; return; } setFlipped(f => !f); };
 
-  const mastered = cards.filter(c => (c.box || 1) >= 4).length;
+  const mastered = usable.filter(c => (c.box || 1) >= 4).length;
   const current = queue?.length ? cards[queue[0]] : null;
   const aiNeverMade = !set.progress?.flashcards && canGenerate(access, 'flashcards', set);
 
@@ -1518,9 +1526,9 @@ const FlashcardTab = ({ set, setSet, access, askTutor }) => {
       )}
       <div className="flex items-center gap-3 mb-4">
         <div className="flex-1 h-2 rounded-full bg-white/8 overflow-hidden">
-          <div className="h-full bg-gradient-to-r from-emerald-500 to-gold-400" style={{ width: `${Math.round((mastered / cards.length) * 100)}%` }}/>
+          <div className="h-full bg-gradient-to-r from-emerald-500 to-gold-400" style={{ width: `${Math.round((mastered / usable.length) * 100)}%` }}/>
         </div>
-        <span className="text-xs text-ink-muted flex-shrink-0">{t('{n}/{total} hafal', { n: mastered, total: cards.length })}</span>
+        <span className="text-xs text-ink-muted flex-shrink-0">{t('{n}/{total} hafal', { n: mastered, total: usable.length })}</span>
       </div>
 
       {current ? (
@@ -1540,6 +1548,7 @@ const FlashcardTab = ({ set, setSet, access, askTutor }) => {
             </div>
             <div className="w-full mt-4"><CardFace text={flipped ? current.a : current.q} big={!flipped}/></div>
             <div className="absolute bottom-3 right-3"><SpeakButton text={flipped ? current.a : current.q}/></div>
+            {!flipped && isBareTerm(current.q) && <div className="text-sm text-ink-muted mt-3">{t('Apa makna atau penjelasannya?')}</div>}
             {!flipped && <div className="text-xs text-ink-soft mt-6">{t('Ketuk untuk lihat jawaban')}</div>}
           </div>
           {flipped && (
@@ -1571,7 +1580,7 @@ const FlashcardTab = ({ set, setSet, access, askTutor }) => {
           <p className="text-ink text-sm mb-2">{t('Semua kartu yang jatuh tempo sudah kamu latih.')}</p>
           <p className="text-ink-muted text-xs mb-5">{t('Kartu yang sudah hafal muncul lagi sesuai jadwal (1, 3, 7, 14 hari).')}</p>
           <div className="flex gap-2 justify-center flex-wrap">
-            <button onClick={() => setQueue(cards.map((c, i) => i))} className="btn btn-ghost text-sm px-4 py-2">{t('Latih semua lagi')}</button>
+            <button onClick={() => setQueue(allCards())} className="btn btn-ghost text-sm px-4 py-2">{t('Latih semua lagi')}</button>
             {access.tier === 'pro' && (
               <button onClick={() => generate()} disabled={busy} className="btn btn-ghost text-sm px-4 py-2">{t('Tambah kartu dari AI')}</button>
             )}

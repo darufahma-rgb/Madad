@@ -11,9 +11,11 @@ const cleanSource = (v) => {
   return s.length >= 8 ? { source: s } : {};
 };
 
+// Kartu tanpa huruf/angka ("...", tanda baca, karakter tak terlihat) tampil kosong di layar, jadi dibuang.
+const readable = (v) => isStr(v) && /[\p{L}\p{N}]/u.test(v);
 export const cleanFlashcards = (raw) =>
-  (Array.isArray(raw) ? raw : [])
-    .filter(c => isStr(c?.q) && isStr(c?.a))
+  (Array.isArray(raw) ? raw : Array.isArray(raw?.flashcards) ? raw.flashcards : [])
+    .filter(c => readable(c?.q) && readable(c?.a))
     .slice(0, 30)
     .map(c => ({ q: str(c.q, 500), a: str(c.a, 1000), ...cleanSource(c.source), box: 1, due: null }));
 
