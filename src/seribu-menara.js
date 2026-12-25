@@ -45,6 +45,13 @@ export const ambilTalkhis = () => { const x = titipan; titipan = null; return x;
 // Benar satu kali saja: menutup game sebelum selesai dimuat tidak boleh membukanya lagi.
 export const mauLangsungMain = () => { const x = langsung; langsung = false; return x; };
 
+/* Cara membuat game memenuhi layar. 'api': tombol browser biasa. 'geser': iPhone, karena Safari tidak mengizinkan halaman
+   masuk layar penuh; bilah alamatnya baru mengecil kalau halamannya digeser ke atas. '' : sudah penuh (dibuka dari ikon di
+   Layar Utama) atau browsernya memang tidak bisa. */
+export const caraPenuh = ({ api, ios, ikon }) => (ikon ? '' : api ? 'api' : ios ? 'geser' : '');
+/* iPhone mendatar: bilah Safari sudah hilang kalau tinggi halaman hampir sama dengan sisi pendek layarnya. */
+export const sudahLega = ({ lebar, tinggi, layar }) => lebar > tinggi && tinggi >= Math.min(...layar) - 24;
+
 /* Jarak aman layar menurut game. Kalau isinya diputar 90 derajat searah jarum jam, sisi kiri game ada di atas HP. */
 export const amanGame = ({ atas = 0, kanan = 0, bawah = 0, kiri = 0 }, diputar) => (diputar
   ? { l: atas, r: bawah, t: kanan, b: kiri }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { DATA_GAME, GAME_URL, SAMPUL_URL, RUTE, RUTE_MAIN, sedangMain, jalurLatihan, pesanGame, titipTalkhis, ambilTalkhis, mauLangsungMain, amanGame } from '../src/seribu-menara.js';
+import { DATA_GAME, GAME_URL, SAMPUL_URL, RUTE, RUTE_MAIN, sedangMain, jalurLatihan, pesanGame, titipTalkhis, ambilTalkhis, mauLangsungMain, amanGame, caraPenuh, sudahLega } from '../src/seribu-menara.js';
 
 const asal = 'https://talqeeh.id', jendela = {}, data = { source: 'haromi', type: 'ready' };
 
@@ -55,6 +55,17 @@ test('jarak aman ikut berputar bersama layar game', () => {
   const hp = { atas: 59, kanan: 1, bawah: 34, kiri: 2 };
   assert.deepEqual(amanGame(hp, false), { l: 2, r: 1, t: 59, b: 34 });
   assert.deepEqual(amanGame(hp, true), { l: 59, r: 34, t: 1, b: 2 });
+});
+
+test('layar penuh: iPhone pakai geser, yang lain pakai tombol browser', () => {
+  assert.equal(caraPenuh({ api: true, ios: false, ikon: false }), 'api');
+  assert.equal(caraPenuh({ api: true, ios: true, ikon: false }), 'api');    // iPad
+  assert.equal(caraPenuh({ api: false, ios: true, ikon: false }), 'geser');
+  assert.equal(caraPenuh({ api: false, ios: true, ikon: true }), '');       // sudah dibuka dari Layar Utama
+  assert.equal(caraPenuh({ api: false, ios: false, ikon: false }), '');
+  assert.equal(sudahLega({ lebar: 844, tinggi: 285, layar: [390, 844] }), false);
+  assert.equal(sudahLega({ lebar: 844, tinggi: 375, layar: [390, 844] }), true);
+  assert.equal(sudahLega({ lebar: 390, tinggi: 750, layar: [390, 844] }), false);
 });
 
 test('pesan antara halaman ini dan game sama-sama dikenal', () => {
