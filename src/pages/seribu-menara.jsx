@@ -1,14 +1,17 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { t, uiLang } from '../i18n.js';
-import { GAME_URL, SAMPUL_URL, RUTE, RUTE_MAIN, PELAJARAN, sedangMain, jalurLatihan, pesanGame, ambilTalkhis, mauLangsungMain } from '../seribu-menara.js';
+import { GAME_URL, SAMPUL_URL, RUTE, RUTE_MAIN, PELAJARAN, sedangMain, jalurLatihan, pesanGame, ambilTalkhis, mauLangsungMain, amanGame } from '../seribu-menara.js';
 /* Talqeeh — Seribu Menara (#/seribu-menara): game 3D belajar sambil jadi Masisir di Kairo.
    Halaman ini pembukanya; #/seribu-menara?main=1 membuka game-nya sepenuh layar di dalam <dialog>, jadi tidak tertutup
    pop-up lain. Tombol kembali (HP/browser) atau Esc menjeda dulu, dan keluar kalau ditekan sekali lagi.
+   Di HP layarnya otomatis penuh dan mendatar. Browser yang tidak bisa mengunci arah layar (iPhone) isinya diputar lewat CSS.
    Progres dan talkhis di game tersimpan di perangkat (localStorage), belum ikut akun. */
 
 const JEDA_KEMBALI = 2500;   // dua kali "kembali" dalam waktu ini = benar-benar keluar
 const LAMA_MS = 40000;       // belum selesai diunduh sampai sini: koneksi pelan, tampilkan tombol coba lagi
 const GAGAL_MS = 4000;       // iframe sudah selesai dimuat tapi game tidak melapor: yang termuat halaman galat
+
+const TEGAK = '(orientation: portrait) and (pointer: coarse)';  // HP dipegang tegak dan arah layarnya tidak bisa dikunci
 
 const GAYA = `
 .sm-layar[open] { display: block; width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #0a2419; color: #fff6df; }
@@ -17,13 +20,35 @@ const GAYA = `
 /* Bilah gulir halaman di belakang disembunyikan, bukan dikunci, supaya tidak menutupi tepi kanan game. */
 html:has(.sm-layar[open]) { scrollbar-width: none; }
 .sm-layar iframe { display: block; width: 100%; height: 100%; border: 0; }
+.sm-panggung { position: relative; width: 100%; height: 100%; overflow: hidden; background: #0a2419; container-type: size; }
+.sm-putar { position: absolute; inset: 0; }
+/* Selagi mengetik, isinya ditegakkan lagi supaya searah dengan papan ketik. */
+@media ${TEGAK} { .sm-putar:not([data-ketik]) { inset: 0 auto auto 100%; width: 100cqh; height: 100cqw; transform-origin: 0 0; transform: rotate(90deg); } }
+.sm-aman { position: absolute; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
 .sm-muat { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 24px 20px calc(32px + env(safe-area-inset-bottom)); background: #0a2419; }
 .sm-muat > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 26% 50%; opacity: .35; }
+/* Game sudah menggambar layar loading-nya sendiri: tinggal tombol kembali di pojok. */
+.sm-muat[data-tipis] { align-items: flex-start; justify-content: flex-end; padding: 12px; background: none; pointer-events: none; }
+.sm-muat[data-tipis] :is(img, p, .sm-bilah) { display: none; }
+.sm-muat[data-tipis] > div { width: auto; }
+.sm-muat[data-tipis] button { pointer-events: auto; }
+.sm-muat[data-tipis] .mt-5 { margin-top: 0; }
 .sm-bilah { height: 6px; border-radius: 99px; background: rgba(255,246,223,.2); overflow: hidden; }
 .sm-bilah > i { display: block; width: 40%; height: 100%; border-radius: 99px; background: #ffd34d; animation: sm-jalan 1.4s ease-in-out infinite; }
 @keyframes sm-jalan { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 @media (prefers-reduced-motion: reduce) { .sm-bilah > i { width: 100%; animation: none; opacity: .6; } }
 `;
+
+const hpSentuh = () => window.matchMedia('(pointer: coarse)').matches;
+/* Layar penuh, lalu kunci mendatar. Browser boleh menolak keduanya; game tetap bisa dimainkan. */
+const layarPenuh = async (el) => {
+  if (!el?.requestFullscreen || document.fullscreenElement) return;
+  try {
+    await el.requestFullscreen({ navigationUI: 'hide' });
+    if (hpSentuh()) await window.screen.orientation?.lock?.('landscape');
+  } catch { /* ditolak browser */ }
+};
+const tutupPenuh = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
 
 const bukaGame = () => {
   window.navigate(RUTE_MAIN);
@@ -31,7 +56,7 @@ const bukaGame = () => {
   window.history.replaceState({ sm: 1 }, '');
 };
 
-const LayarGame = ({ frame, siap, onKembali, onKeluar }) => {
+const LayarGame = ({ frame, panggung, aman, siap, persen, ketik, onUlang, onKembali, onKeluar }) => {
   const dlg = useRef(null), batal = useRef(null);
   const [coba, setCoba] = useState(0);
   const [lama, setLama] = useState(false);
@@ -40,32 +65,35 @@ const LayarGame = ({ frame, siap, onKembali, onKeluar }) => {
     const d = dlg.current;
     if (!d.open) d.showModal();
     batal.current?.focus();  // bukan ke iframe: selama memuat, Esc harus tetap menutup dialog ini
-    return () => { if (d.open) d.close(); };  // ditutup sebelum dilepas, supaya fokus kembali ke tombol Main
+    if (hpSentuh()) layarPenuh(panggung.current);  // ketukan di tombol Main masih berlaku sebagai izinnya
+    return () => { tutupPenuh(); if (d.open) d.close(); };  // ditutup sebelum dilepas, supaya fokus kembali ke tombol Main
   }, []);
   useEffect(() => {
     if (siap) { frame.current?.focus(); return; }
     setLama(false);
-    const id = setTimeout(() => setLama(true), termuat ? GAGAL_MS : LAMA_MS);
+    const id = setTimeout(() => setLama(true), termuat && !persen ? GAGAL_MS : LAMA_MS);  // dihitung ulang tiap game melapor maju
     return () => clearTimeout(id);
-  }, [siap, coba, termuat]);
+  }, [siap, coba, termuat, persen]);
   return (
     <dialog ref={dlg} className="sm-layar" aria-label="Seribu Menara" data-seribu-menara={siap ? 'siap' : 'memuat'}
       onCancel={(e) => { if (e.target === dlg.current) { e.preventDefault(); onKembali(); } }}
       onClose={(e) => { if (e.target === dlg.current) onKeluar(); }}>
+      <div ref={panggung} className="sm-panggung"><i ref={aman} className="sm-aman" aria-hidden="true"/><div className="sm-putar" data-ketik={ketik ? '' : undefined}>
       <iframe key={coba} ref={frame} src={GAME_URL} onLoad={() => setTermuat(true)} title={t('Game Seribu Menara')} allow="autoplay; fullscreen; gamepad"/>
       {!siap && (
-        <div className="sm-muat">
+        <div className="sm-muat" data-tipis={persen && !lama ? '' : undefined}>
           <img src={SAMPUL_URL} alt=""/>
           <div className="relative w-full max-w-sm">
             <p className="text-lg font-semibold" role="status">{lama ? t('Game belum terbuka. Periksa koneksimu.') : t('Memuat game…')}</p>
             {!lama && <div className="sm-bilah mt-3" aria-hidden="true"><i/></div>}
             <div className="mt-5 flex gap-2">
-              {lama && <button type="button" onClick={() => { setTermuat(false); setCoba(n => n + 1); }} className="btn btn-gold text-sm px-4 py-2.5">{t('Coba lagi')}</button>}
+              {lama && <button type="button" onClick={() => { onUlang(); setTermuat(false); setCoba(n => n + 1); }} className="btn btn-gold text-sm px-4 py-2.5">{t('Coba lagi')}</button>}
               <button ref={batal} type="button" onClick={onKeluar} className="text-sm font-semibold rounded-xl px-4 py-2.5" style={{ background: 'rgba(255,246,223,.16)', color: '#fff6df' }} data-sm-batal>{t('Kembali ke Talqeeh')}</button>
             </div>
           </div>
         </div>
       )}
+      </div></div>
     </dialog>
   );
 };
@@ -75,6 +103,9 @@ const SeribuMenaraPage = () => {
   const main = sedangMain(path);
   const [buka, setBuka] = useState(main);
   const [siap, setSiap] = useState(false);
+  const [persen, setPersen] = useState(0);
+  const [ketik, setKetik] = useState(false);
+  const panggung = useRef(null), aman = useRef(null);
   const frame = useRef(null), siapRef = useRef(false), keluar = useRef(false), terakhir = useRef(0);
 
   const kirim = useCallback((pesan) => frame.current?.contentWindow?.postMessage({ source: 'talqeeh', ...pesan }, window.location.origin), []);
@@ -104,25 +135,52 @@ const SeribuMenaraPage = () => {
     if (!keluar.current && jedaDulu()) { bukaGame(); return; }
     keluar.current = false; siapRef.current = false; terakhir.current = 0;
     setSiap(false);
+    setPersen(0);
+    setKetik(false);
     setBuka(false);
   }, [main]);
 
+  // Jarak aman (poni, garis bawah iPhone) dikirim ke game, karena di dalam iframe yang diputar arahnya ikut berubah.
+  const kirimAman = useCallback(() => {
+    if (!aman.current) return;
+    const s = getComputedStyle(aman.current);
+    const [atas, kanan, bawah, kiri] = [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(parseFloat);
+    kirim({ type: 'aman', ...amanGame({ atas, kanan, bawah, kiri }, window.matchMedia(TEGAK).matches && !ketik) });
+  }, [ketik]);
   useEffect(() => {
     if (!buka) return;
+    const onPenuh = () => {
+      const penuh = !!document.fullscreenElement;
+      kirim({ type: 'layar', penuh });
+      if (!penuh && hpSentuh()) kirim({ type: 'jeda' });  // tombol kembali di Android keluar dari layar penuh dulu
+      kirimAman();
+    };
+    kirimAman();
+    window.addEventListener('resize', kirimAman);
+    document.addEventListener('fullscreenchange', onPenuh);
+    return () => { window.removeEventListener('resize', kirimAman); document.removeEventListener('fullscreenchange', onPenuh); };
+  }, [buka, siap, kirimAman]);
+
+  useEffect(() => {
+    if (!buka) return;
+    let tundaKetik;
     const onMessage = (e) => {
       const d = pesanGame(e, { origin: window.location.origin, jendela: frame.current?.contentWindow });
       if (!d) return;
-      if (d.type === 'ready') {
+      if (d.type === 'muat') setPersen(Number(d.persen) || 0);
+      else if (d.type === 'ready') {
         siapRef.current = true;
         setSiap(true);
         window.logFunnel?.('visit', 'seribu_menara_main');
         const talkhis = ambilTalkhis();
         if (talkhis) kirim({ type: 'talkhis', ...talkhis });
       } else if (d.type === 'keluar') tutup();
+      else if (d.type === 'layar') { if (d.ganti && document.fullscreenElement) tutupPenuh(); else layarPenuh(panggung.current); }
+      else if (d.type === 'ketik') { clearTimeout(tundaKetik); if (d.nyala) setKetik(true); else tundaKetik = setTimeout(() => setKetik(false), 350); }  // ditunda supaya ketukan berikutnya tidak meleset
       else if (d.type === 'buka') { const to = jalurLatihan(d.path); if (to) window.navigate(to); }
     };
     window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
+    return () => { clearTimeout(tundaKetik); window.removeEventListener('message', onMessage); };
   }, [buka]);
 
   return (
@@ -154,7 +212,7 @@ const SeribuMenaraPage = () => {
           ))}
         </ul>
       </div>
-      {buka && <LayarGame frame={frame} siap={siap} onKeluar={tutup} onKembali={() => { if (!jedaDulu()) tutup(); }}/>}
+      {buka && <LayarGame frame={frame} panggung={panggung} aman={aman} siap={siap} persen={persen} ketik={ketik} onUlang={() => setPersen(0)} onKeluar={tutup} onKembali={() => { if (!jedaDulu()) tutup(); }}/>}
     </div>
   );
 };

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { DATA_GAME, GAME_URL, SAMPUL_URL, RUTE, RUTE_MAIN, sedangMain, jalurLatihan, pesanGame, titipTalkhis, ambilTalkhis, mauLangsungMain } from '../src/seribu-menara.js';
+import { DATA_GAME, GAME_URL, SAMPUL_URL, RUTE, RUTE_MAIN, sedangMain, jalurLatihan, pesanGame, titipTalkhis, ambilTalkhis, mauLangsungMain, amanGame } from '../src/seribu-menara.js';
 
 const asal = 'https://talqeeh.id', jendela = {}, data = { source: 'haromi', type: 'ready' };
 
@@ -49,4 +49,17 @@ test('file game dan sampulnya ada, dan service worker tidak menyimpan game sebag
   const sw = readFileSync(publik('/sw.js'), 'utf8');
   const lewat = sw.indexOf("startsWith('/permainan/')");
   assert.ok(lewat > 0 && lewat < sw.indexOf("request.mode === 'navigate'"));
+});
+
+test('jarak aman ikut berputar bersama layar game', () => {
+  const hp = { atas: 59, kanan: 1, bawah: 34, kiri: 2 };
+  assert.deepEqual(amanGame(hp, false), { l: 2, r: 1, t: 59, b: 34 });
+  assert.deepEqual(amanGame(hp, true), { l: 59, r: 34, t: 1, b: 2 });
+});
+
+test('pesan antara halaman ini dan game sama-sama dikenal', () => {
+  const game = readFileSync(new URL(`../public${GAME_URL.split('?')[0]}`, import.meta.url), 'utf8');
+  const hal = readFileSync(new URL('../src/pages/seribu-menara.jsx', import.meta.url), 'utf8');
+  for (const k of ['aman', 'layar', 'jeda', 'kembali', 'talkhis']) { assert.ok(hal.includes(`type: '${k}'`), k); assert.ok(game.includes(`==="${k}"`) || game.includes(`!=="${k}"`), k); }
+  for (const k of ['muat', 'ready', 'keluar', 'buka', 'layar', 'ketik']) assert.ok(hal.includes(`d.type === '${k}'`), k);
 });

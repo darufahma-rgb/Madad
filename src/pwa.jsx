@@ -138,7 +138,7 @@ const PwaGuideModal = ({ open, onClose }) => {
 /* ── Banner ajakan install (HP saja, bisa ditutup 14 hari) ── */
 
 const readDismissed = () => { try { return Number(localStorage.getItem(BANNER_KEY) || 0); } catch { return 0; } };
-const HIDE_BANNER_ON = ['/admin', '/onboarding', '/gabung', '/profil-belajar'];
+const HIDE_BANNER_ON = ['/admin', '/onboarding', '/gabung', '/profil-belajar', '/seribu-menara'];
 
 const PwaInstallBanner = () => {
   const { installed, canPrompt, install, ios, mobile } = usePwaInstall();

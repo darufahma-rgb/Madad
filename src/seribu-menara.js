@@ -44,3 +44,8 @@ export const titipTalkhis = ({ maddah, judul, md }) => {
 export const ambilTalkhis = () => { const x = titipan; titipan = null; return x; };
 // Benar satu kali saja: menutup game sebelum selesai dimuat tidak boleh membukanya lagi.
 export const mauLangsungMain = () => { const x = langsung; langsung = false; return x; };
+
+/* Jarak aman layar menurut game. Kalau isinya diputar 90 derajat searah jarum jam, sisi kiri game ada di atas HP. */
+export const amanGame = ({ atas = 0, kanan = 0, bawah = 0, kiri = 0 }, diputar) => (diputar
+  ? { l: atas, r: bawah, t: kanan, b: kiri }
+  : { l: kiri, r: kanan, t: atas, b: bawah });
