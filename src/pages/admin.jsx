@@ -929,7 +929,7 @@ const FunnelSection = ({ funnel }) => {
             {funnel.starter && (
               <div className="pt-3 border-t border-white/8">
                 <div className="text-[11px] uppercase tracking-wider text-ink-soft mb-2">Coba dalam 1 menit (/mulai)</div>
-                {[['view', 'Membuka'], ['quiz_done', 'Selesai mengerjakan 4 soal'], ['ai_click', 'Menekan "Uji aku dengan AI"'], ['ai_created', 'Materi contoh dibuat di AI Partner'], ['no_token', 'Mentok: token gratis habis dibagikan'], ['upload_click', 'Memilih unggah materi sendiri']].map(([k, label]) => (
+                {[['view', 'Membuka'], ['quiz_done', 'Selesai mengerjakan 4 soal'], ['ai_click', 'Menekan "Uji aku dengan AI"'], ['ai_created', 'Materi contoh dibuat di AI Partner'], ['no_token', 'Mentok: token gratis habis dibagikan'], ['upload_click', 'Memilih unggah materi sendiri'], ['offer_view', 'Melihat tawaran Paket Imtihan (dari tautan ajakan)'], ['offer_click', 'Menekan "Ambil Paket Imtihan"']].map(([k, label]) => (
                   <div key={k} className="flex justify-between text-xs py-0.5"><span className="text-ink-muted">{label}</span><span className="text-ink">{funnel.starter[k] || 0}</span></div>
                 ))}
               </div>

@@ -196,24 +196,29 @@ function handleKuponPage(req, res) {
 
 /* Pratinjau tautan mitra (talqeeh.id/ajak/<kode>): judul & gambar menyebut harga khusus dan nama mitranya, lalu
    pengunjung diteruskan ke /#/gabung?ref=<kode> (alur penandaan mitra yang sudah ada). Hash tidak dibaca WhatsApp,
-   jadi tautan lama /#/gabung?ref=… hanya menampilkan pratinjau umum Talqeeh. */
+   jadi tautan lama /#/gabung?ref=… hanya menampilkan pratinjau umum Talqeeh.
+   Peserta Piala mengajak "gratis buat nyobain", jadi tautannya ke halaman coba (/mulai) tanpa menyebut harga;
+   Paket Imtihan dengan harga khususnya ditawarkan di sana setelah latihannya selesai. */
 async function handleMitraPage(req, res) {
   const slug = cleanSlug(req.query?.s);
   const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
   const [program, base] = await Promise.all([readAffiliateProgram().catch(() => null), imtihanPrice().catch(() => 199000)]);
   const affiliate = program?.open && slug ? await getApprovedAffiliate(slug).catch(() => null) : null;
-  const target = affiliate ? `/#/gabung?ref=${encodeURIComponent(affiliate.slug)}` : '/';
+  const coba = !!affiliate && pesertaPiala(affiliate.slug);
+  const target = affiliate ? `/#/${coba ? 'mulai' : 'gabung'}?ref=${encodeURIComponent(affiliate.slug)}` : '/';
   const discount = affiliate ? affiliateDiscount(affiliate, program) : 0;
   const price = affiliatePrice(base, discount);
   const from = affiliate?.name ? ` dari ${String(affiliate.name).trim().slice(0, 40)}` : '';
-  const title = discount > 0
+  const title = coba ? `Coba Talqeeh gratis, 1 menit. Undangan${from}` : discount > 0
     ? `🎁 Undangan${from}: Paket Imtihan Talqeeh jadi ${rp(price)}`
     : `Undangan belajar${from} di Talqeeh`;
-  const desc = discount > 0
+  const desc = coba
+    ? 'Baca matan contoh, lihat ringkasannya, lalu jawab 4 soal. Langsung mulai, tanpa daftar dulu.'
+    : discount > 0
     ? `Hemat ${rp(discount)} (normal ${rp(base)}) khusus lewat link ini. Klik, masuk dengan Google, harga khusus langsung aktif. AI Partner untuk ringkasan, talkhis, flashcard, kuis, i'rab, dan latihan syafawi dari diktatmu sendiri.`
     : `AI Partner untuk ringkasan, talkhis, flashcard, kuis, i'rab, dan latihan syafawi dari diktatmu sendiri. Klik untuk bergabung.`;
   // Gambar berangka hanya bila angkanya cocok (199rb → 145rb); selain itu logo, supaya pratinjau tidak menyebut harga keliru.
-  const img = base === 199000 && discount === 54000 ? 'https://talqeeh.id/assets/og-mitra-145.jpg' : 'https://talqeeh.id/assets/talqeeh-logo.png';
+  const img = coba ? 'https://talqeeh.id/assets/og-coba.jpg' : base === 199000 && discount === 54000 ? 'https://talqeeh.id/assets/og-mitra-145.jpg' : 'https://talqeeh.id/assets/talqeeh-logo.png';
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300');
   res.status(200).send(`<!doctype html><html lang="id"><head><meta charset="utf-8">

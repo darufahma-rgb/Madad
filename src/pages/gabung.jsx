@@ -1461,4 +1461,6 @@ const RombonganPage = () => {
 };
 
 window.GabungPage = GabungPage;
+window.useAffiliateRef = useAffiliateRef; // dipakai juga halaman coba (/mulai)
+window.markAffiliateInviteSeen = (slug) => { markInviteSeen(slug, 'out'); markInviteSeen(slug, 'in'); };
 window.RombonganPage = RombonganPage;

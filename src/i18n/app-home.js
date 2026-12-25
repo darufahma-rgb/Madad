@@ -246,6 +246,10 @@ addDict('ms', {
   "Unggah materiku": "Muat naik bahan saya",
   "Lihat paket token": "Lihat pakej token",
   "Belum berhasil. Cek koneksimu lalu coba lagi.": "Belum berjaya. Semak sambungan anda dan cuba lagi.",
+  "Sekarang pakai untuk muqarrarmu sendiri": "Sekarang guna untuk muqarrar anda sendiri",
+  "Yang barusan baru satu contoh. Dengan Paket Imtihan, diktatmu sendiri jadi ringkasan, kuis, dan latihan tahriri sampai imtihan selesai.": "Tadi baru satu contoh. Dengan Paket Imtihan, diktat anda sendiri menjadi ringkasan, kuiz, dan latihan tahriri sehingga imtihan selesai.",
+  "Harga khusus undangan dari {name}": "Harga khas jemputan daripada {name}",
+  "Atau coba dulu AI-nya, gratis": "Atau cuba AI-nya dahulu, percuma",
 
   // Welcome
   "Selamat datang,": "Selamat datang,",
@@ -667,6 +671,10 @@ addDict('en', {
   "Unggah materiku": "Upload my material",
   "Lihat paket token": "See token packs",
   "Belum berhasil. Cek koneksimu lalu coba lagi.": "That didn't work. Check your connection and try again.",
+  "Sekarang pakai untuk muqarrarmu sendiri": "Now use it for your own muqarrar",
+  "Yang barusan baru satu contoh. Dengan Paket Imtihan, diktatmu sendiri jadi ringkasan, kuis, dan latihan tahriri sampai imtihan selesai.": "That was just one sample. With Paket Imtihan, your own course notes become summaries, quizzes, and written-exam practice until exams are over.",
+  "Harga khusus undangan dari {name}": "Special invite price from {name}",
+  "Atau coba dulu AI-nya, gratis": "Or try the AI first, free",
 
   // Welcome
   "Selamat datang,": "Welcome,",

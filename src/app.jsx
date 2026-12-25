@@ -3,6 +3,7 @@ import TutorialModal, { openTutorial } from './components/tutorial-modal.jsx';
 import WhatsappPrompt from './components/whatsapp-prompt.jsx';
 import RatingPrompt from './components/rating-prompt.jsx';
 import { trackFeature } from './feature-track.jsx';
+import { pesertaPiala } from './kompetisi-config.js';
 
 /* Talqih, App shell + routing */
 
@@ -176,8 +177,11 @@ const App = () => {
     ];
     const isMemberRoute = memberOnly.some(r => path === r || path.startsWith(r + "?") || path.startsWith(r + "/"));
 
+    // Teman yang diajak peserta Piala mencoba /mulai tanpa akun; login baru diminta saat memakai AI atau mengambil paket.
+    const guestTrial = path.split("?")[0] === "/mulai" && pesertaPiala(window.readAffiliateRef?.());
+
     // 1) Belum punya akun tapi buka route terproteksi → login dulu, atau ke halaman Gabung kalau sudah login Google
-    if (isMemberRoute && !session) {
+    if (isMemberRoute && !session && !guestTrial) {
       if (authStatus === "needs_activation") { navigate(gabungPath()); return; }
       navigate("/");
       setTimeout(() => setLoginOpen(true), 100);
@@ -329,7 +333,7 @@ const App = () => {
   else if (path.split("?")[0] === "/mode-imtihan") { page = <ModeImtihanPage/>; routeLabel = "Mode Imtihan"; }
   else if (path === "/pola-soal") { page = <PolaSoalPage/>; routeLabel = "Pola Soal Imtihan"; }
   else if (path === "/event-imtihan" || path.startsWith("/event-imtihan/")) { page = <EventImtihanRoute/>; routeLabel = "Materi per Sesi"; }
-  else if (path === "/mulai") { page = <StarterPage/>; routeLabel = "Coba 1 Menit"; }
+  else if (path.split("?")[0] === "/mulai") { page = <StarterPage/>; routeLabel = "Coba 1 Menit"; }
   else if (path === "/mawaris") { page = <MawarisPage/>; routeLabel = "Majelis Waris"; }
       else if (path.split("?")[0] === "/arudh") { page = <LabArudhPage/>; routeLabel = "Lab Arudh"; }
       else if (path.split("?")[0] === "/mantiq") { page = <LabMantiqPage/>; routeLabel = "Lab Mantiq"; }

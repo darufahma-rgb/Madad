@@ -446,7 +446,7 @@ export async function buildAdminAnalytics(days) {
     // Arena Imtihan sebagai corong: pemain, yang membagikan ke WA, dan yang membuka paket dari layar lulus.
     arena: Object.fromEntries(['play', 'share', 'cta', 'ai_partner'].map(d => [d, new Set(fev.rows.filter(r => r.event === 'arena' && r.detail === d).map(r => r.visitor)).size])),
     // "Coba dalam 1 menit" (/mulai): berapa orang yang membuka, menyelesaikan latihan, lalu memilih AI atau unggah materi sendiri.
-    starter: Object.fromEntries(['view', 'quiz_done', 'ai_click', 'ai_created', 'no_token', 'upload_click'].map(d => [d, new Set(fev.rows.filter(r => r.event === 'starter' && r.detail === d).map(r => r.visitor)).size])),
+    starter: Object.fromEntries(['view', 'quiz_done', 'ai_click', 'ai_created', 'no_token', 'upload_click', 'offer_view', 'offer_click'].map(d => [d, new Set(fev.rows.filter(r => r.event === 'starter' && r.detail === d).map(r => r.visitor)).size])),
     paywallBy: Object.fromEntries(Object.entries(paywallBy).map(([k, v]) => [k, v.size])),
     imtihan: imtihanFunnel(fev.rows, chkRows),
   };

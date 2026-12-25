@@ -1,19 +1,59 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { pickStarter, starterPlainText, readStarter, writeStarter } from '../starter-content.js';
 import { t } from '../i18n.js';
+import { pesertaPiala } from '../kompetisi-config.js';
+import { claimPopup } from '../popup-gate.js';
 /* Talqeeh — "Coba dalam 1 menit" (/mulai). Pengalaman pertama untuk akun baru yang belum punya materi sendiri.
    Gratis dan tanpa token: matan contoh, ringkasan siap pakai, dan empat soal latihan semuanya sudah disiapkan.
    Token baru terpakai saat pengguna memilih "Uji aku dengan AI", yang membuat materi contoh di AI Partner dan membuka
    kuisnya. Token gratis akun baru diberikan di langkah itu, dan materi contoh TIDAK dibuat kalau akun belum mendapat
-   token, supaya jatah coba materi pertamanya tidak terpakai oleh materi contoh. */
+   token, supaya jatah coba materi pertamanya tidak terpakai oleh materi contoh.
+   Teman yang datang dari tautan peserta Piala membukanya tanpa akun (penjaga rute di app.jsx). Begitu keempat soal
+   dijawab, siapa pun yang datang dari tautan ajakan langsung ditawari Paket Imtihan dengan harga khususnya. */
+
+// Jawaban disimpan per tab supaya tidak hilang saat pengunjung login Google lalu kembali ke sini.
+const ANSWERS_KEY = 'talqeeh_starter_answers';
+const readAnswers = (title) => { try { const r = JSON.parse(sessionStorage.getItem(ANSWERS_KEY) || 'null'); return r?.title === title ? r.answers || {} : {}; } catch { return {}; } };
+
+// Penawaran setelah latihan. Harga dihitung sama dengan halaman Gabung; tagihannya tetap dihitung server.
+const StarterOffer = ({ affiliate, onTake }) => {
+  const ref = useRef(null);
+  const promo = window.imtihanPromoActive?.();
+  const normal = promo ? window.IMTIHAN_PROMO.price : window.IMTIHAN_PRICE_IDR;
+  const price = Math.max(0, normal - (affiliate.discount || 0));
+  useEffect(() => {
+    window.logFunnel?.('starter', 'offer_view');
+    const id = setTimeout(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 900);
+    return () => clearTimeout(id);
+  }, []);
+  return (
+    <div ref={ref} className="mt-4 rounded-2xl p-5 md:p-7 border border-gold-500/45 bg-gold-500/[0.08]" data-starter-offer>
+      <h2 className="text-xl md:text-2xl font-display font-semibold text-ink leading-snug">{t('Sekarang pakai untuk muqarrarmu sendiri')}</h2>
+      <p className="text-sm text-ink-muted mt-2 leading-relaxed">{t('Yang barusan baru satu contoh. Dengan Paket Imtihan, diktatmu sendiri jadi ringkasan, kuis, dan latihan tahriri sampai imtihan selesai.')}</p>
+      <div className="mt-4 flex items-baseline flex-wrap gap-x-3 gap-y-1">
+        <span className="font-display text-3xl font-bold text-ink">{window.formatRupiah(price)}</span>
+        {price < normal && <span className="text-ink-soft line-through">{window.formatRupiah(normal)}</span>}
+        {price < normal && <span className="text-sm font-semibold text-emerald-300">{t('Hemat')} {window.formatRupiah(normal - price)}</span>}
+      </div>
+      <div className="text-xs text-ink-muted mt-1">
+        {t('Library selamanya + token AI dengan isi ulang bulanan')}
+        {price < normal && <> · {t('Harga khusus undangan dari {name}', { name: affiliate.name })}</>}
+      </div>
+      <button onClick={onTake} className="btn btn-primary w-full sm:w-auto mt-4 px-6 py-3.5 text-base" data-starter-offer-cta>
+        {t('Ambil Paket Imtihan · {price}', { price: window.formatRupiah(price) })}
+      </button>
+    </div>
+  );
+};
 
 
 const StarterPage = () => {
-  const { profile } = useAuth();
+  const { profile, session, authStatus, canUpgrade } = useAuth();
+  const affiliate = window.useAffiliateRef?.(session?.code);
   const tokenCfg = window.useTokens?.();
   const GUESS_TOKENS = tokenCfg?.guide?.generate || 1200; // perkiraan satu kali membuat kuis
   const sample = pickStarter(profile);
-  const [answers, setAnswers] = useState({});
+  const [answers, setAnswers] = useState(() => readAnswers(sample.title));
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null); // 'no_token' | 'error'
   const quizRef = useRef(null);
@@ -21,15 +61,38 @@ const StarterPage = () => {
   const answered = Object.keys(answers).length;
   const score = sample.quiz.reduce((n, q, i) => n + (answers[i] === q.answer ? 1 : 0), 0);
   const done = answered === total;
+  const offer = done && affiliate && (!session || canUpgrade);
 
   useEffect(() => { writeStarter({ seen: true }); window.logFunnel?.('starter', 'view'); }, []);
+  // Diajak "gratis buat nyobain": pop-up promo otomatis tidak menutupi latihannya.
+  useEffect(() => { if (pesertaPiala(window.readAffiliateRef?.())) claimPopup('mitra'); }, []);
+  useEffect(() => { try { sessionStorage.setItem(ANSWERS_KEY, JSON.stringify({ title: sample.title, answers })); } catch {} }, [answers]);
+  // Sudah masuk Google tapi akunnya baru dibuatkan: tetap di halaman ini setelah akunnya jadi.
+  useEffect(() => { if (!session && authStatus === 'needs_activation') returnHere('/mulai'); }, [authStatus]);
+  // Kembali dari login lewat tombol "Uji aku dengan AI" → langsung diteruskan, tidak perlu menekan lagi.
+  useEffect(() => {
+    if (!session?.code || !window.location.hash.includes('ai=1')) return;
+    window.history.replaceState(null, '', '#/mulai');
+    startAi();
+  }, [session?.code]);
   useEffect(() => { if (done) { writeStarter({ quiz: true, score }); window.logFunnel?.('starter', 'quiz_done'); } }, [done]);
 
   const pick = (qi, oi) => { if (answers[qi] == null) setAnswers(a => ({ ...a, [qi]: oi })); };
 
+  const returnHere = (path) => { try { sessionStorage.setItem('talqeeh_return_to', JSON.stringify({ path, at: Date.now() })); } catch {} };
+  const loginFor = (path) => { returnHere(path); window.dispatchEvent(new CustomEvent('talqeeh:open-login')); };
+  const takeOffer = () => {
+    window.logFunnel?.('starter', 'offer_click');
+    window.logFunnel?.('click_pay', 'starter_offer');
+    window.markAffiliateInviteSeen?.(affiliate.slug); // harganya baru saja dilihat di sini, tidak perlu pop-up undangan lagi
+    try { sessionStorage.removeItem('talqeeh_return_to'); } catch {}
+    window.dispatchEvent(new CustomEvent('talqeeh:open-join', { detail: { plan: 'imtihan' } }));
+  };
+
   const startAi = async () => {
-    setBusy(true); setProblem(null);
     window.logFunnel?.('starter', 'ai_click');
+    if (!session) { loginFor('/mulai?ai=1'); return; }
+    setBusy(true); setProblem(null);
     try {
       // Memastikan akun mendapat token gratis (sekali). Kalau belum bertoken, jangan membuat materi contoh.
       const st = await window.loadAiStatus({ force: true, welcome: true });
@@ -124,17 +187,19 @@ const StarterPage = () => {
             )}
           </div>
 
+          {offer && <StarterOffer affiliate={affiliate} onTake={takeOffer}/>}
+
           {/* 4. Lanjut */}
-          <div className={`mt-4 rounded-2xl p-5 md:p-7 border ${done ? 'border-emerald-500/40 bg-emerald-500/[0.07]' : 'border-white/10 bg-white/[0.03]'}`} data-next>
-            <div className="text-lg md:text-xl font-display font-semibold text-ink">{t("Soal di atas sudah kamu kerjakan. Selanjutnya?")}</div>
+          <div className={`mt-4 rounded-2xl p-5 md:p-7 border ${done && !offer ? 'border-emerald-500/40 bg-emerald-500/[0.07]' : 'border-white/10 bg-white/[0.03]'}`} data-next>
+            <div className="text-lg md:text-xl font-display font-semibold text-ink">{offer ? t("Atau coba dulu AI-nya, gratis") : t("Soal di atas sudah kamu kerjakan. Selanjutnya?")}</div>
             <p className="text-sm text-ink-muted mt-2 leading-relaxed">
               {t("AI Partner bisa membuat soal baru dari matan ini, dan dari")} <b className="text-ink">{t("muqarrarmu sendiri")}</b> {t("nanti: kuis, flashcard, i'rab, sampai tutor yang memberi petunjuk, bukan jawaban jadi.")}
             </p>
             <div className="mt-4 flex flex-wrap gap-2.5 items-center">
-              <button onClick={startAi} disabled={busy} className="btn btn-primary px-6 py-3 text-sm disabled:opacity-60" data-ai>
+              <button onClick={startAi} disabled={busy} className={`btn ${offer ? 'btn-ghost' : 'btn-primary'} px-6 py-3 text-sm disabled:opacity-60`} data-ai>
                 {busy ? t('Menyiapkan…') : t('Uji aku dengan AI')} <Icon name="arrowRight" className="w-4 h-4"/>
               </button>
-              <button onClick={() => { window.logFunnel?.('starter', 'upload_click'); navigate('/ai-partner'); }} className="btn btn-ghost px-5 py-3 text-sm" data-upload>{t("Unggah materiku sendiri")}</button>
+              <button onClick={() => { window.logFunnel?.('starter', 'upload_click'); session ? navigate('/ai-partner') : loginFor('/ai-partner'); }} className="btn btn-ghost px-5 py-3 text-sm" data-upload>{t("Unggah materiku sendiri")}</button>
               <span className="text-xs text-ink-soft">{t("AI memakai token (sekitar {n} token). Akun baru mendapat token gratis.", { n: GUESS_TOKENS })}</span>
             </div>
             {problem === 'no_token' && (
