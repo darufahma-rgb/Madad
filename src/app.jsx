@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import TutorialModal, { openTutorial } from './components/tutorial-modal.jsx';
 import WhatsappPrompt from './components/whatsapp-prompt.jsx';
 import RatingPrompt from './components/rating-prompt.jsx';
+import UnpaidNotice from './components/unpaid-notice.jsx';
 import { trackFeature } from './feature-track.jsx';
 import { pesertaPiala } from './kompetisi-config.js';
 
@@ -372,6 +373,7 @@ const App = () => {
       <AiSubscriptionModal open={aiPaymentOpen} onClose={() => setAiPaymentOpen(false)} onNeedMembership={() => openJoin("library_ai")}/>
       <CheckoutWatcher paused={aiPaymentOpen}/>
       {session && <UpgradeWall/>}
+      {session && <UnpaidNotice/>}
       {session && <WelcomeOfferPopup/>}
       <TokenAnnouncement/>
       {session && <TokenNews/>}

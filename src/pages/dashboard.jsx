@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
 import { DeenmeCard } from '../components/DeenmeCard.jsx';
+import { UnpaidCard } from '../components/unpaid-notice.jsx';
 import { t } from '../i18n.js';
 /* Talqih, Personal Dashboard — Prompt 4: Maddah-First */
 
@@ -823,6 +824,7 @@ const DashboardHomePage = () => {
             <p className="text-base md:text-lg text-ink-muted">{t("Mau belajar pakai apa hari ini?")}</p>
           </Reveal>
 
+          <UnpaidCard className="max-w-5xl mb-5"/>
           <NextStepCard sets={dashList}/>
           {canUpgrade && <div className="max-w-5xl mb-5"><FreeTierBanner/></div>}
           <PersonalizeCard/>

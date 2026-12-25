@@ -3,6 +3,7 @@ import { sbConfig, sbHeaders, getAuthUser, resolveMember, newMemberCode, consume
 import { normalizeWa } from './_lib/whatsapp.js';
 import { recordFeature } from './_lib/features.js';
 import { ratingStatus, submitRating } from './_lib/ratings.js';
+import { unpaidNotice } from './_lib/unpaid-notice.js';
 import { communityStatus, claimCommunity } from './_lib/community.js';
 import { normalizePin } from './_lib/pin.js';
 import { tokensOn, getTokenConfig, packIsImtihan } from './_lib/tokens.js';
@@ -1081,6 +1082,8 @@ export default async function handler(req, res) {
       return res.status(200).json(await startFlashOffer(member));
     }
     if (action === 'offer-coupon') return await handleOfferCoupon(req, user, res);
+    // Pesan di akun untuk yang belum selesai bayar (src/components/unpaid-notice.jsx).
+    if (action === 'unpaid-notice') return res.status(200).json(await unpaidNotice(user, await resolveMember(user)));
     if (action === 'checkout-status') return await handleCheckoutStatus(req, user, res);
     if (action === 'event-me') return await handleEventMe(user, res);
     if (action === 'event-certificate') return res.status(200).json(await myCertificate(user.id));
