@@ -3,6 +3,7 @@ import { sbConfig, sbHeaders, getAuthUser, resolveMember, newMemberCode, consume
 import { normalizeWa } from './_lib/whatsapp.js';
 import { recordFeature } from './_lib/features.js';
 import { ratingStatus, submitRating } from './_lib/ratings.js';
+import { gameDetails } from './_lib/game-funnel.js';
 import { unpaidNotice } from './_lib/unpaid-notice.js';
 import { buyerInvite, setPayout } from './_lib/buyer-invite.js';
 import { communityStatus, claimCommunity } from './_lib/community.js';
@@ -891,11 +892,13 @@ async function handleTrack(req, res) {
   const event = String(body.event || '');
   const visitor = String(body.visitor || '');
   const detail = String(body.detail || '');
-  if (!FUNNEL_EVENTS.includes(event) || !/^[a-z0-9]{12,40}$/.test(visitor) || !/^[a-z_]{0,30}$/.test(detail)) {
+  const game = gameDetails(body);  // beberapa langkah Talqeeh World dalam satu kiriman
+  if (!FUNNEL_EVENTS.includes(event) || !/^[a-z0-9]{12,40}$/.test(visitor) || !(game ? game.length : /^[a-z_]{0,30}$/.test(detail))) {
     return res.status(400).json({ ok: false });
   }
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
-  if (!checkTrackLimit(ip)) return res.status(429).json({ ok: false });
+  // Jatah game dipisah supaya satu WiFi yang ramai main tidak menghabiskan jatah pencatatan dan info halaman Gabung.
+  if (!checkTrackLimit(game ? `game:${ip}` : ip)) return res.status(429).json({ ok: false });
   // Pengunjung yang sudah login dikaitkan ke kode membernya (untuk melihat siapa yang macet di tahap mana).
   const { url, key } = sbConfig();
   let memberCode = null;
@@ -912,7 +915,7 @@ async function handleTrack(req, res) {
   const r = await fetch(`${url}/rest/v1/funnel_events?on_conflict=day,event,detail,visitor`, {
     method: 'POST',
     headers: sbHeaders(key, { Prefer: 'resolution=ignore-duplicates,return=minimal' }),
-    body: JSON.stringify({ event, detail, visitor, member_code: memberCode }),
+    body: JSON.stringify((game || [detail]).map(d => ({ event, detail: d, visitor, member_code: memberCode }))),
   });
   // Tabel belum dibuat → diam saja; pencatatan tidak boleh mengganggu pengguna.
   return res.status(200).json({ ok: r.ok });

@@ -746,7 +746,7 @@ const KpiCard = ({ label, value, sub, delta }) => (
 
 const Section = ({ title, children, right }) => (
   <div className="mb-10">
-    <div className="flex items-center justify-between gap-3 mb-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
       <div className="text-xs uppercase tracking-[0.2em] text-gold-400" data-admin-sub>{title}</div>
       {right}
     </div>
@@ -982,6 +982,81 @@ const FunnelSection = ({ funnel }) => {
   );
 };
 
+/* Talqeeh World: di langkah mana pemain berhenti (api/_lib/game-funnel.js). Tiap jalur menghitung orang yang sama dari
+   langkah ke langkah, jadi selisih antarlangkah boleh dibaca sebagai orang yang berhenti. */
+const JalurGame = ({ jalur, bocor, sempit, kata = 'berhenti di sini' }) => (
+  <ol className="space-y-1">
+    {jalur.map((l, i) => {
+      const awal = jalur[0].n, sesudah = jalur[i + 1], hilang = sesudah ? l.n - sesudah.n - (l.lewat || 0) : 0;
+      const parah = !!bocor && sesudah?.id === bocor.id;
+      return (
+        <li key={l.id}>
+          <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 ${sempit ? '' : 'sm:grid-cols-[minmax(0,13rem)_1fr_auto]'}`}>
+            <span className="text-xs text-ink">{l.label}</span>
+            <div className={`h-4 rounded bg-white/4 overflow-hidden col-span-2 row-start-2 ${sempit ? '' : 'sm:col-span-1 sm:row-start-auto'}`} aria-hidden="true">
+              <div className="h-full rounded" style={{ width: `${awal && l.n ? Math.max(1, (l.n / awal) * 100) : 0}%`, background: 'var(--a-green, #3ecf8e)' }}/>
+            </div>
+            <span className="text-xs text-right sm:min-w-[5.5rem] text-ink-muted"><span className="text-ink font-semibold">{l.n.toLocaleString('id-ID')}</span>{awal > 0 && i > 0 && ` · ${Math.round((l.n / awal) * 100)}%`}</span>
+          </div>
+          {sesudah && (hilang > 0 || l.lewat > 0) && (
+            <p className={`text-[11px] py-1 ${parah ? 'text-amber-300 font-medium' : 'text-ink-muted'}`}>
+              ↳ {[hilang > 0 && `${hilang.toLocaleString('id-ID')} ${kata} (${Math.round((hilang / l.n) * 100)}%)`, l.lewat > 0 && `${l.lewat.toLocaleString('id-ID')} melewati latihan`].filter(Boolean).join(' · ')}{parah && ', paling besar'}
+            </p>
+          )}
+        </li>
+      );
+    })}
+  </ol>
+);
+const ALAT_GAME = [['semua', 'Semua'], ['hp', 'Android'], ['iphone', 'iPhone'], ['laptop', 'Laptop']];
+const GameSection = ({ game }) => {
+  const [alat, setAlat] = useState('semua');
+  if (!game) return <Section title="Talqeeh World: di mana pemain berhenti"><p className="text-sm text-ink-muted">Catatan game belum bisa dihitung.</p></Section>;
+  const g = game[alat], b = g.bocor.jalur, bl = g.bocor.latihan;
+  const dari = (n, d) => (d ? `${n} dari ${d} (${Math.round((n / d) * 100)}%)` : '—');
+  const siap = g.jalur.find(l => l.id === 'siap').n;
+  const angka = [['Main 5 menit atau lebih', dari(g.lima, siap)], ['Main 15 menit atau lebih', dari(g.limaBelas, siap)], ['Main lagi di hari lain', dari(g.balik.n, g.balik.dari)], ['Pernah kabur dari misi', g.kabur], ['Menamatkan ceritanya', g.tamat]];
+  return (
+    <Section title="Talqeeh World: di mana pemain berhenti" right={
+      <div className="inline-flex rounded-xl border border-white/10 bg-white/4 p-1 gap-1" role="group" aria-label="Alat pemain">
+        {ALAT_GAME.map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={alat === id} onClick={() => setAlat(id)}
+            className={`text-xs px-3 py-1.5 rounded-lg ${alat === id ? 'bg-emerald-500/20 text-emerald-200' : 'text-ink-muted hover:text-ink'}`}>{label}</button>
+        ))}
+      </div>
+    }>
+      {!g.pemain ? (
+        <Panel><p className="text-sm text-ink-muted">Belum ada yang tercatat di periode ini. Angkanya terisi dari siapa pun yang menekan "Main sekarang" sejak pencatatan ini naik.</p></Panel>
+      ) : (
+        <div className="grid lg:grid-cols-3 gap-4" data-admin-game={alat}>
+          <Panel title="Dari tombol Main" className="lg:col-span-2"><JalurGame jalur={g.jalur} bocor={b}/></Panel>
+          <Panel title="Bacaan">
+            {b ? (
+              <p className="text-xs text-ink leading-relaxed">Paling banyak berhenti sesudah <b>{b.dari.toLowerCase()}</b> dan sebelum <b>{b.ke.toLowerCase()}</b>: {dari(b.hilang, b.dariN)}.{bl && <> Di latihan pembuka, paling banyak berhenti sesudah <b>{bl.dari.toLowerCase()}</b>: {dari(bl.hilang, bl.dariN)}.</>}</p>
+            ) : (
+              <p className="text-xs text-ink-muted leading-relaxed">{g.pemain < game.cukup ? `Baru ${g.pemain} orang. Di bawah ${game.cukup} orang, satu dua pemain sudah menggeser persentasenya jauh, jadi jangan disimpulkan dulu. Lebih cepat ketahuan kalau kamu duduk di sebelah teman yang baru pertama main.` : 'Belum ada langkah yang ditinggal cukup banyak orang.'}</p>
+            )}
+            <dl className="mt-4 pt-3 border-t border-white/8">
+              {angka.map(([k, v]) => <div key={k} className="flex justify-between gap-3 text-xs py-0.5"><dt className="text-ink-muted">{k}</dt><dd className="text-ink text-right">{v}</dd></div>)}
+            </dl>
+          </Panel>
+          <Panel title="Latihan pembuka (pemain baru)" className="lg:col-span-2">
+            {g.latihan[0].n ? <JalurGame jalur={g.latihan} bocor={bl}/> : <p className="text-xs text-ink-muted">Belum ada pemain baru.</p>}
+          </Panel>
+          <Panel title="Sesudah mulai main">
+            {g.utama[0].n ? <JalurGame jalur={g.utama} sempit kata="belum lanjut"/> : <p className="text-xs text-ink-muted">Belum ada yang masuk misi utama.</p>}
+            <dl className="mt-4 pt-3 border-t border-white/8">
+              <div className="text-[11px] text-ink-muted mb-1">Orang yang menyelesaikan minimal satu:</div>
+              {[...g.kegiatan].sort((a, z) => z.n - a.n).map(k => <div key={k.id} className="flex justify-between gap-3 text-xs py-0.5"><dt className="text-ink-muted">{k.label}</dt><dd className="text-ink">{k.n.toLocaleString('id-ID')}</dd></div>)}
+            </dl>
+          </Panel>
+          <p className="lg:col-span-3 text-[11px] text-ink-muted leading-relaxed">Dihitung per browser dengan ID acak, bukan per akun: orang yang sama di HP dan laptop terhitung dua. Kalau sebuah angka tiba-tiba berubah, cek dulu apa yang dinaikkan hari itu.</p>
+        </div>
+      )}
+    </Section>
+  );
+};
+
 /* Peta Pasar ("Crossing the Chasm"): pilih satu angkatan untuk dikuasai dulu (api/_lib/market-map.js). */
 const AdminMarketMap = () => {
   const [data, setData] = useState(null);
@@ -1112,6 +1187,7 @@ const AdminAnalytics = () => {
         </div> : <p className="text-sm text-ink-muted">Data belum lengkap; ukuran kembali dan pembelian ulang belum tersedia.</p>}
       </Section>
       <FunnelSection funnel={data.funnel}/>
+      <GameSection game={data.funnel?.game}/>
 
       {/* Pemasukan */}
       <Section title="Pemasukan & penjualan">

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { t, uiLang } from '../i18n.js';
-import { GAME_URL, SAMPUL_URL, RUTE, RUTE_MAIN, PELAJARAN, sedangMain, jalurLatihan, pesanGame, ambilTalkhis, mauLangsungMain, amanGame, caraPenuh, sudahLega } from '../seribu-menara.js';
+import { GAME_URL, SAMPUL_URL, RUTE, RUTE_MAIN, PELAJARAN, sedangMain, jalurLatihan, pesanGame, ambilTalkhis, mauLangsungMain, amanGame, caraPenuh, sudahLega, tahapGame, alatGame } from '../seribu-menara.js';
 /* Talqeeh — Talqeeh World (#/seribu-menara, dulu bernama Seribu Menara): game 3D belajar sambil jadi Masisir di Kairo.
    Halaman ini pembukanya; #/seribu-menara?main=1 membuka game-nya sepenuh layar di dalam <dialog>, jadi tidak tertutup
    pop-up lain. Tombol kembali (HP/browser) atau Esc menjeda dulu, dan keluar kalau ditekan sekali lagi.
@@ -14,10 +14,11 @@ const GAGAL_MS = 4000;       // iframe sudah selesai dimuat tapi game tidak mela
 
 const TEGAK = '(orientation: portrait) and (pointer: coarse)';  // HP dipegang tegak dan arah layarnya tidak bisa dikunci
 
+const pakaiIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
 const layarHp = () => ({ lebar: window.innerWidth, tinggi: window.innerHeight, layar: [window.screen.width, window.screen.height] });
 const caraLayar = () => caraPenuh({
   api: !!document.fullscreenEnabled,
-  ios: /iphone|ipad|ipod/i.test(navigator.userAgent),
+  ios: pakaiIos(),
   ikon: window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches,
 });
 
@@ -210,8 +211,22 @@ const SeribuMenaraPage = () => {
     return () => { window.removeEventListener('resize', kirimAman); document.removeEventListener('fullscreenchange', onPenuh); };
   }, [buka, siap, kirimAman]);
 
+  // Lama main dihitung hanya selama game terlihat. Dipakai untuk tahu pemain bertahan berapa lama.
+  useEffect(() => {
+    if (!siap) return;
+    let menit = 0;
+    const jam = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      menit += .5;
+      if (menit === 5) window.logFunnelNanti?.('game_lima_menit');
+      if (menit === 15) { window.logFunnelNanti?.('game_lima_belas_menit'); clearInterval(jam); }
+    }, 30000);
+    return () => clearInterval(jam);
+  }, [siap]);
+
   useEffect(() => {
     if (!buka) return;
+    window.logFunnelNanti?.(['game_klik', alatGame({ ios: pakaiIos(), sentuh: hpSentuh() })]);
     let tundaKetik;
     const onMessage = (e) => {
       const d = pesanGame(e, { origin: window.location.origin, jendela: frame.current?.contentWindow });
@@ -221,6 +236,7 @@ const SeribuMenaraPage = () => {
         siapRef.current = true;
         setSiap(true);
         window.logFunnel?.('visit', 'seribu_menara_main');
+        window.logFunnelNanti?.('game_siap');
         const talkhis = ambilTalkhis();
         if (talkhis) kirim({ type: 'talkhis', ...talkhis });
       } else if (d.type === 'keluar') tutup();
@@ -235,6 +251,7 @@ const SeribuMenaraPage = () => {
       }
       else if (d.type === 'ketik') { clearTimeout(tundaKetik); if (d.nyala) setKetik(true); else tundaKetik = setTimeout(() => setKetik(false), 350); }  // ditunda supaya ketukan berikutnya tidak meleset
       else if (d.type === 'buka') { const to = jalurLatihan(d.path); if (to) window.navigate(to); }
+      else window.logFunnelNanti?.(tahapGame(d));
     };
     window.addEventListener('message', onMessage);
     return () => { clearTimeout(tundaKetik); window.removeEventListener('message', onMessage); };

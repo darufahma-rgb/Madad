@@ -3,6 +3,7 @@ import { businessHealth } from './business-health.js';
 import { fetchAnalyticsRows } from './analytics-rows.js';
 import { tokensOn } from './tokens.js';
 import { computeActivation } from './activation.js';
+import { gameFunnel } from './game-funnel.js';
 // Agregasi analitik admin: dihitung di server supaya browser admin tidak menerima baris mentah.
 import { sbConfig, sbHeaders } from './member.js';
 import { readSettings } from './settings.js';
@@ -406,8 +407,10 @@ export async function buildAdminAnalytics(days) {
      (ID pengunjung acak); daftar, profil, coba AI dari members & user_profiles (pendaftar periode ini); mulai bayar &
      bayar dari payment_checkouts. Tiap tahap bisa berasal dari sumber berbeda, jadi ini corong per periode, bukan
      kohort yang dilacak orang per orang. */
-  const [fev, chk, prof, paidHistory] = await Promise.all([
-    fetchAll(`funnel_events?select=event,detail,visitor,member_code&day=gte.${from}&day=lte.${to}`),
+  // Langkah Talqeeh World diambil terpisah: barisnya banyak, dan kalau gagal analitik yang lain tetap harus tampil.
+  const [fev, gev, chk, prof, paidHistory] = await Promise.all([
+    fetchAll(`funnel_events?select=event,detail,visitor,member_code&detail=not.like.game_*&day=gte.${from}&day=lte.${to}&order=id.asc`),
+    fetchAll(`funnel_events?select=day,event,detail,visitor&event=eq.visit&detail=like.game_*&day=gte.${from}&day=lte.${to}&order=id.asc`).catch(() => null),
     fetchAll(`payment_checkouts?select=created_at,email,member_code,status&created_at=gte.${from}T00:00:00Z${NOT_COUPON}`),
     fetchAll('user_profiles?select=member_code,profile'),
     fetchAll(`payment_checkouts?select=id,member_code,amount,paid_at&status=eq.paid&order=paid_at.asc,id.asc${NOT_COUPON}`),
@@ -449,6 +452,7 @@ export async function buildAdminAnalytics(days) {
     starter: Object.fromEntries(['view', 'quiz_done', 'ai_click', 'ai_created', 'no_token', 'upload_click', 'offer_view', 'offer_click'].map(d => [d, new Set(fev.rows.filter(r => r.event === 'starter' && r.detail === d).map(r => r.visitor)).size])),
     paywallBy: Object.fromEntries(Object.entries(paywallBy).map(([k, v]) => [k, v.size])),
     imtihan: imtihanFunnel(fev.rows, chkRows),
+    game: gev && !gev.missing ? gameFunnel(gev.rows, to) : null,
   };
 
   return { range: { days: span, from, to }, revenue, members: membersOut, ai: aiOut, library: libraryOut, quality: qualityOut, costTable: AI_COST_USD, funnel, health };

@@ -2,6 +2,8 @@
    ID pengunjung acak disimpan di browser (bukan data pribadi). Tiap event dikirim paling banyak sekali per hari
    per pengunjung, dan kegagalan apa pun diabaikan: pencatatan tidak boleh mengganggu pengguna. */
 
+import './fetch-later.js';
+
 const VISITOR_KEY = 'talqeeh_vid';
 const SENT_KEY = 'talqeeh_funnel_sent';
 
@@ -16,24 +18,53 @@ const visitorId = () => {
   } catch { return null; }
 };
 
+const rapikan = (detail) => String(detail || '').toLowerCase().replace(/[^a-z_]/g, '').slice(0, 30);
+
+// true hanya untuk yang pertama hari ini.
+const sekaliSehari = (k) => {
+  const today = new Date().toISOString().slice(0, 10);
+  let sent = {};
+  try { sent = JSON.parse(localStorage.getItem(SENT_KEY) || '{}'); } catch {}
+  if (sent.day !== today) sent = { day: today, keys: [] };
+  if (sent.keys.includes(k)) return false;
+  sent.keys.push(k);
+  localStorage.setItem(SENT_KEY, JSON.stringify(sent));
+  return true;
+};
+
 // event: visit | view_gabung | view_join | view_ai_partner | paywall | click_pay. detail: huruf kecil & garis bawah.
 const logFunnel = (event, detail = '') => {
   try {
     const vid = visitorId();
     if (!vid) return;
-    const d = String(detail || '').toLowerCase().replace(/[^a-z_]/g, '').slice(0, 30);
-    const today = new Date().toISOString().slice(0, 10);
-    let sent = {};
-    try { sent = JSON.parse(localStorage.getItem(SENT_KEY) || '{}'); } catch {}
-    if (sent.day !== today) sent = { day: today, keys: [] };
-    const k = `${event}:${d}`;
-    if (sent.keys.includes(k)) return;
-    sent.keys.push(k);
-    localStorage.setItem(SENT_KEY, JSON.stringify(sent));
+    const d = rapikan(detail);
+    if (!sekaliSehari(`${event}:${d}`)) return;
     const send = window.authFetch || ((url, opts) => fetch(url, { ...opts, headers: { 'Content-Type': 'application/json' } }));
     Promise.resolve(send('/api/login?action=track', { method: 'POST', keepalive: true, body: JSON.stringify({ event, detail: d, visitor: vid }) }))
       .catch(() => {});
   } catch {}
 };
 
-Object.assign(window, { logFunnel });
+/* Langkah di dalam game (tahapGame di src/seribu-menara.js) datang beruntun. Dikumpulkan dulu lalu dikirim sekaligus, paling
+   cepat 20 detik setelah langkah terakhir atau saat halamannya ditinggal: batas server dihitung per IP, dan satu asrama
+   sering memakai satu WiFi. Tanpa akun: yang dicatat hanya ID pengunjung acak. */
+const JEDA_KIRIM = 20000;
+let antre = [], nanti = null, batal = null;
+const logFunnelNanti = (details) => {
+  try {
+    const vid = visitorId();
+    if (!vid) return;
+    const baru = [].concat(details || []).map(rapikan).filter(d => d && sekaliSehari(`visit:${d}`));
+    if (!baru.length) return;
+    if (nanti?.activated) antre = []; else batal?.abort();
+    antre.push(...baru);
+    nanti = null;
+    batal = new AbortController();
+    nanti = fetchLater('/api/login?action=track', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: batal.signal, activateAfter: JEDA_KIRIM,
+      body: JSON.stringify({ event: 'visit', details: antre, visitor: vid }),
+    });
+  } catch {}
+};
+
+Object.assign(window, { logFunnel, logFunnelNanti });

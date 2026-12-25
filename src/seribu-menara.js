@@ -33,6 +33,22 @@ export const pesanGame = (e, { origin, jendela }) => {
   return d && typeof d === 'object' && d.source === 'haromi' && typeof d.type === 'string' ? d : null;
 };
 
+/* Pesan game yang jadi catatan "pemain berhenti di mana" (window.logFunnelNanti, dihitung di api/_lib/game-funnel.js).
+   Hanya nama langkah dari daftar tetap. Latihan yang diulang dari menu tidak dihitung, karena itu bukan pemain baru. */
+const LANGKAH = ['lari', 'ngobrol', 'pukul', 'soal'], KEGIATAN = ['kasus', 'jalanan', 'talaqqi', 'raksasa', 'narik'];
+export const tahapGame = (d) => {
+  if (d.type === 'latihan') {
+    if (d.ulang) return [];
+    if (d.langkah === 'lewati') return LANGKAH.includes(d.di) ? [`game_lewat_${d.di}`] : [];
+    return LANGKAH.includes(d.langkah) || d.langkah === 'selesai' ? [`game_latihan_${d.langkah}`] : [];
+  }
+  if (d.type === 'start') return ['game_mulai', d.mode === 'bebas' ? 'game_mulai_bebas' : 'game_mulai_utama'];
+  if (d.type === 'beres') return KEGIATAN.includes(d.apa) ? ['game_beres', `game_beres_${d.apa}`] : [];
+  if (d.type === 'hari') return d.hari >= 2 ? ['game_hari_kedua'] : [];
+  return { rapor: ['game_rapor'], akhir: ['game_tamat'], kabur: ['game_kabur'] }[d.type] || [];
+};
+export const alatGame = ({ ios, sentuh }) => `game_alat_${ios ? 'iphone' : sentuh ? 'hp' : 'laptop'}`;
+
 /* Talkhis yang dibawa dari Bank Talkhis (tombol "Main dari talkhis ini"). Cukup di memori: pindah halamannya lewat hash.
    Judul ditaruh di depan maddah, karena game memotong nama di 60 huruf dan bagian 1 dan 2 harus tetap berbeda. */
 let titipan = null, langsung = false;
