@@ -133,7 +133,9 @@ const BuyerInvite = () => {
   const [closed, setClosed] = useState(null);
   const box = useRef(null);
   const wants = !!invite && siap && invite.commission > 0 && closed !== code && CALM.test(path) && (opened === code || (invite.state === 'new' && read(SEEN_KEY) !== code));
-  const open = usePopupTurn('buyerInvite', wants);
+  // Selama Harga Spesial H-3, harga temannya bukan Rp145.000 lagi dan pop-up harga itu yang didahulukan; ajakan yang dibuka sendiri tetap jalan.
+  const h3On = !!window.useAppSettings?.()?.flashPromo?.h3;
+  const open = usePopupTurn('buyerInvite', wants && (!h3On || opened === code));
   const close = () => { write(SEEN_KEY, code); setClosed(code); };
 
   useEffect(() => {

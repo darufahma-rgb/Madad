@@ -155,6 +155,8 @@ addDict('ms', {
   'Ambil Promo': 'Rebut Promosi',
   '{n} token AI': '{n} token AI',
   '(paket biasa {n}) + Library selamanya.': '(pakej biasa {n}) + Library selama-lamanya.',
+  'Untuk semua akun, juga yang sudah pernah membeli. Satu kali per akun.': 'Untuk semua akaun, termasuk yang pernah membeli. Sekali bagi setiap akaun.',
+  'Masuk dengan Google, lalu langsung ke pembayaran.': 'Log masuk dengan Google, kemudian terus ke pembayaran.',
   'Setelah aktif di akunmu, cuma berlaku {m} menit dan hanya sekali.': 'Selepas aktif dalam akaun anda, ia sah {m} minit sahaja dan hanya sekali.',
   'Untuk akun gratis yang belum pernah membeli Paket Imtihan. Masuk dengan Google, harganya aktif otomatis di halaman bayar.':
     'Untuk akaun percuma yang belum pernah membeli Paket Imtihan. Log masuk dengan Google, harga ini aktif secara automatik di halaman bayaran.',
@@ -550,6 +552,8 @@ addDict('en', {
   'Ambil Promo': 'Get the Deal',
   '{n} token AI': '{n} AI tokens',
   '(paket biasa {n}) + Library selamanya.': '(regular plan {n}) + lifetime Library.',
+  'Untuk semua akun, juga yang sudah pernah membeli. Satu kali per akun.': 'For every account, including past buyers. Once per account.',
+  'Masuk dengan Google, lalu langsung ke pembayaran.': 'Sign in with Google, then go straight to payment.',
   'Setelah aktif di akunmu, cuma berlaku {m} menit dan hanya sekali.': 'Once it starts on your account, it lasts only {m} minutes and only once.',
   'Untuk akun gratis yang belum pernah membeli Paket Imtihan. Masuk dengan Google, harganya aktif otomatis di halaman bayar.':
     'For free accounts that have never bought Paket Imtihan. Sign in with Google and the price applies automatically at checkout.',

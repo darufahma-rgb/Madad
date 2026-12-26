@@ -755,7 +755,7 @@ const imtihanBundle = (settings, offer = null) => {
       savingPct: saving ? Math.round((saving / separate) * 100) : null,
       perDay: Math.ceil((total - LIBRARY_PRICE_IDR) / IMTIHAN_AI_DAYS / 100) * 100,
       // Potongan mitra tidak berbatas waktu (endsAt kosong): tanpa tenggat & tanpa jam hitung mundur.
-      promo: { normal: IMTIHAN_PRICE_IDR, name: offer.name || t('Hadiah khusus'), endLabel: offer.endsAt ? offerEndLabel(offer.endsAt) : null, personal: !offer.partner, affiliate: !!offer.affiliate, endsAt: offer.endsAt || null },
+      promo: { normal: IMTIHAN_PRICE_IDR, name: offer.name || t('Hadiah khusus'), endLabel: offer.endsAt ? offerEndLabel(offer.endsAt) : null, personal: !offer.partner && !offer.h3, affiliate: !!offer.affiliate, endsAt: offer.endsAt || null },
     };
   }
   const promo = imtihanPromoActive();
@@ -790,6 +790,8 @@ const OFFER_COUPON_PRICE = 149000; // = WELCOME_OFFER.price di api/_lib/offer.js
 const TALQEEH_INSTAGRAM = "https://instagram.com/talqeeh";
 /* Promo Akhir Tahun untuk semua pengunjung: { name, price, normal, tokens, minutes, endsAt } dari /api/config, atau null
    di luar kampanye. Hitung mundur 15 menit per akun tetap dimulai server. */
+// Tautan langsung bayar: masuk (kalau perlu), lalu tagihan Paket Imtihan harga khusus akun ini langsung dibuat (pages/gabung.jsx).
+const DIRECT_PAY_PATH = "/gabung?plan=imtihan&bayar=1";
 const flashPromoOf = (settings, now = Date.now()) => {
   const p = settings?.flashPromo;
   return p?.price && now < Date.parse(p.endsAt) ? { ...p, endLabel: cairoDateLabel(Date.parse(p.endsAt) - 1000) } : null;
@@ -825,7 +827,7 @@ const FlashPromoCard = ({ promo, onTake, cta = t("Ambil promo"), className = "" 
       <span className="inline-flex rounded-full px-2.5 py-1 bg-rose-500 text-white text-[11px] font-bold uppercase tracking-wider">⚡ {promo.name}</span>
       <div className="mt-2 font-display text-2xl font-semibold text-ink leading-tight">Paket Imtihan {formatRupiah(promo.price)} <span className="text-base font-normal line-through text-ink-soft whitespace-nowrap">{formatRupiah(promo.normal)}</span></div>
       <p className="mt-1.5 text-sm text-ink-muted">
-        <b className="text-emerald-300">{t("{n} token AI", { n: formatTokens(promo.tokens) })}</b> {t("(paket biasa {n}) + Library selamanya.", { n: formatTokens(promo.normalTokens) })} {t("Setelah aktif di akunmu, cuma berlaku {m} menit dan hanya sekali.", { m: promo.minutes })}
+        <b className="text-emerald-300">{t("{n} token AI", { n: formatTokens(promo.tokens) })}</b> {t("(paket biasa {n}) + Library selamanya.", { n: formatTokens(promo.normalTokens) })} {promo.h3 ? t("Untuk semua akun, juga yang sudah pernah membeli. Satu kali per akun.") : t("Setelah aktif di akunmu, cuma berlaku {m} menit dan hanya sekali.", { m: promo.minutes })}
       </p>
       <CampaignCountdown endsAt={promo.endsAt}/>
     </div>
@@ -837,8 +839,8 @@ const PromoPage = () => {
   if (flash) return (
     <section className="mx-auto w-full max-w-2xl px-5 py-12 sm:py-20">
       <img src="/assets/talqeeh-logo.png" alt="Talqeeh" className="brand-logo mx-auto mb-6 h-16 w-16 object-contain"/>
-      <FlashPromoCard promo={flash} onTake={() => navigate("/gabung?plan=imtihan")}/>
-      <p className="mt-5 text-center text-xs text-ink-muted">{t("Untuk akun gratis yang belum pernah membeli Paket Imtihan. Masuk dengan Google, harganya aktif otomatis di halaman bayar.")}</p>
+      <FlashPromoCard promo={flash} onTake={() => navigate(flash.h3 ? DIRECT_PAY_PATH : "/gabung?plan=imtihan")}/>
+      <p className="mt-5 text-center text-xs text-ink-muted">{flash.h3 ? t("Masuk dengan Google, lalu langsung ke pembayaran.") : t("Untuk akun gratis yang belum pernah membeli Paket Imtihan. Masuk dengan Google, harganya aktif otomatis di halaman bayar.")}</p>
     </section>
   );
   return <CouponPromoPage/>;
@@ -884,6 +886,12 @@ const loadWelcomeOffer = (code) => {
     .catch(() => {}).finally(notifyOffer);
   return offerStore.promise;
 };
+// Sesudah membeli, harga khusus sekali pakai tidak ditawarkan lagi tanpa menunggu halaman dimuat ulang.
+window.addEventListener("talqeeh:checkout-paid", () => {
+  if (!offerStore.offer?.h3) return;
+  offerStore.promise = null;
+  loadWelcomeOffer(offerStore.code);
+});
 const COUPON_ERRORS = {
   not_profile: t("Itu belum terlihat seperti halaman profil Instagram. Buka profil @talqeeh lalu screenshot satu layar penuh."),
   wrong_account: t("Profil di screenshot bukan @talqeeh. Buka instagram.com/talqeeh lalu screenshot profilnya."),
@@ -1286,6 +1294,7 @@ const WelcomeOfferPopup = () => {
   const eligible = useOfferCoupon();
   const pending = useCouponCode();
   const flashInfo = useFlashEligible();
+  if (offer?.h3) return null;   // pop-up sendiri: components/h3-offer.jsx
   if (offer?.flash || (!offer && flashInfo)) return <FlashOfferPopup offer={offer} info={flashInfo} profile={profile} path={path}/>;
   if (!offer && (eligible || pending)) return <CouponPopup/>;
   return <RunningOfferPopup offer={offer} profile={profile} path={path}/>;
@@ -1494,6 +1503,15 @@ const EventBanner = () => {
   const pendingCoupon = useCouponCode();
   const [hidden, setHidden] = useState(() => { try { return sessionStorage.getItem("talqeeh_event_hide") === IMTIHAN_PROMO.endsAt; } catch { return false; } });
   const ambil = (sumber, plan = "imtihan") => () => { window.logFunnel?.("view_join", sumber); navigate(`/gabung?plan=${plan}`); };
+  const langsungBayar = (sumber) => () => { window.logFunnel?.("click_pay", sumber); navigate(DIRECT_PAY_PATH); };
+  if (offer?.h3 && !/^\/(admin|seminar|gabung)/.test(path)) {
+    return (
+      <BarPromo label={offer.name} harga={formatRupiah(offer.price)} coret={formatRupiah(offer.normal)} cta={t("Ambil")} onTake={langsungBayar("h3_banner")} data-h3-banner>
+        <span className="hidden sm:inline whitespace-nowrap">+{formatTokens(offer.tokens)} token</span>
+        <span className="whitespace-nowrap">{t("tinggal")} <CampaignCountdown compact endsAt={offer.endsAt}/></span>
+      </BarPromo>
+    );
+  }
   if (offer && !/^\/(admin|seminar|gabung)/.test(path)) {
     return (
       <BarPromo label={offer.flash ? t("Akhir Tahun") : t("Hadiah")} harga={formatRupiah(offer.price)} coret={formatRupiah(IMTIHAN_PRICE_IDR)} cta={t("Ambil")} onTake={ambil("offer_banner")}>
@@ -1519,7 +1537,7 @@ const EventBanner = () => {
   // Promo Akhir Tahun: pengunjung & akun gratis yang belum memakainya. Pengunjung dari tautan mitra memakai harga mitranya.
   if (flashPromo && !left && (session ? flashEligible : !window.readAffiliateRef?.()) && !/^\/(admin|seminar|gabung|promo)/.test(path)) {
     return (
-      <BarPromo label={flashPromo.name} harga={formatRupiah(flashPromo.price)} coret={formatRupiah(flashPromo.normal)} cta={t("Ambil")} onTake={ambil("flash_banner")} data-flash-banner>
+      <BarPromo label={flashPromo.name} harga={formatRupiah(flashPromo.price)} coret={formatRupiah(flashPromo.normal)} cta={t("Ambil")} onTake={flashPromo.h3 ? langsungBayar("h3_banner") : ambil("flash_banner")} data-flash-banner>
         <span className="hidden sm:inline whitespace-nowrap">+{formatTokens(flashPromo.tokens)} token</span>
         <span className="whitespace-nowrap">{t("tinggal")} <CampaignCountdown compact endsAt={flashPromo.endsAt}/></span>
       </BarPromo>
@@ -2457,7 +2475,7 @@ const SupportButton = () => {
 };
 
 Object.assign(window, {
-  captureCouponLink, claimCouponLink,
+  captureCouponLink, claimCouponLink, loadWelcomeOffer, CampaignCountdown, DIRECT_PAY_PATH,
   useRoute, navigate, NavLink, Brand, GlobalSearch,
   Navbar, Footer, LoginModal, AiSubscriptionModal, PageHeader, FreeUpgradeWall,
   FreeMaddahGate, isMaddahLocked, canOpenMaddahFree, FREE_SAMPLE_MADDAH,

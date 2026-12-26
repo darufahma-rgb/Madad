@@ -620,6 +620,8 @@ const GabungPage = () => {
     ? { price: (imtihanPromoActive() ? IMTIHAN_PROMO.price : IMTIHAN_PRICE_IDR) - affiliate.discount, name: t('Ajakan {name}', { name: affiliate.name }), partner: true, affiliate: true, endsAt: null }
     : null;
   const bestOffer    = [offer, affiliateOffer].filter(Boolean).sort((a, b) => a.price - b.price)[0] || null;
+  // Harga akun ini lebih murah dari harga mitranya: undangan mitra tidak ditampilkan supaya angkanya tidak berbeda dari yang ditagih.
+  const mitraKalah   = !!offer && !!affiliateOffer && offer.price < affiliateOffer.price;
   const usePartner   = !paidMember && !!partner?.priceLive && (!bestOffer || partner.price <= bestOffer.price);
   /* Pembeli lama bisa membeli Paket Imtihan lagi selama ada harga mitra atau kupon untuk akunnya (tokennya ditambahkan ke saldo).
      Tanpa itu ia membeli paket token biasa. Aturan yang sama dipakai server (handleCheckout, samePack). */
@@ -829,6 +831,35 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
     const opts = payPlan === 'rombongan' ? { seats: rombonganSize.seats } : payPlan === 'imtihan' && !paidMember && partner?.priceLive ? { partner: partner.slug } : {};
     checkout.start(payPlan, { ...opts, amount: payTotal, ...(payPlan === 'imtihan' && tokens ? { isi: imtihanPack } : {}) });
   };
+  /* Tautan langsung bayar (?plan=imtihan&bayar=1): masuk dulu kalau belum, lalu tagihan harga khusus akun ini dibuat sendiri, sekali.
+     Tidak ada harga khusus (masanya habis / sudah dipakai) → halaman biasa, supaya tidak ada tagihan harga normal yang dibuat diam-diam. */
+  const [direct, setDirect] = useState(() => new URLSearchParams(window.location.hash.split('?')[1] || '').get('bayar') === '1');
+  const [offerReady, setOfferReady] = useState(null);
+  const directTried = useRef({});
+  useEffect(() => {
+    if (!direct || !session?.code) return;
+    window.loadWelcomeOffer(session.code).then(() => setOfferReady(session.code));
+  }, [direct, session?.code]);
+  useEffect(() => {
+    if (!direct || authStatus === 'loading') return;
+    if (signedOut) {
+      if (!directTried.current.login) { directTried.current.login = true; requireLogin('imtihan_bayar'); setPlan('imtihan'); }
+      return;
+    }
+    if (noAccount) {
+      if (authInfo?.likelyLegacyMember) { setDirect(false); return; }
+      if (!flashTried.current.account) { flashTried.current.account = true; startFreeAccount().catch(() => {}); }
+      return;
+    }
+    if (!session?.code || offerReady !== session.code || !tokens || !payOnline) return;
+    setDirect(false);
+    window.history.replaceState(null, '', '#/gabung?plan=imtihan');   // muat ulang / kembali dari Mayar tidak membuat tagihan lagi
+    if (!offer || !buysImtihan) return;
+    const lama = waiting ? checkout.checkout : null;
+    if (lama?.link && lama.plan === 'imtihan' && Number(lama.amount) <= imtihan.total) { checkout.reopen(); return; }
+    if (waiting) checkout.cancel();
+    openPayment();
+  }, [direct, authStatus, noAccount, signedOut, session?.code, offerReady, !!tokens, payOnline]);
   // Rombongan boleh dibeli member Library juga (bagian pembeli menambah masa AI Partner).
   const chooseRombongan = (n) => {
     setSeats(n);
@@ -900,7 +931,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
           </div>
         </Section>
       )}
-      {(!paidMember || (repeatPromo && affiliateOffer)) && !waiting && !usePartner && affiliate && (
+      {(!paidMember || (repeatPromo && affiliateOffer)) && !waiting && !usePartner && affiliate && !mitraKalah && (
         <AffiliateInviteModal affiliate={affiliate} signedOut={signedOut} isi={mitraPack ? (paidMember ? imtihanAi(mitraPack) : t('Library selamanya + {ai}', { ai: imtihanAi(mitraPack) })) : paidMember ? t('Token AI, isi ulang bulanan') : null} normal={affiliateOffer ? affiliateOffer.price + affiliate.discount : IMTIHAN_PRICE_IDR}
           onLogin={() => { window.logFunnel?.('click_pay', 'ref_invite_login'); requireLogin('imtihan'); }}
           onPay={() => { window.logFunnel?.('click_pay', 'ref_invite'); choosePaid('imtihan'); }}/>
@@ -969,7 +1000,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
             <Icon name="users" className="w-5 h-5 flex-shrink-0" style={{ stroke: GOLD }}/>
             <span>
               {t('Kamu diajak oleh')} <span className="text-ink">{affiliate.name}</span>
-              {affiliate.discount > 0 ? <>, {t('jadi Paket Imtihan-mu lebih hemat')} <b className="text-gold-200">{formatRupiah(affiliate.discount)}</b>.</> : '.'}
+              {affiliate.discount > 0 && !mitraKalah ? <>, {t('jadi Paket Imtihan-mu lebih hemat')} <b className="text-gold-200">{formatRupiah(affiliate.discount)}</b>.</> : '.'}
               {signedOut && affiliate.discount > 0 ? ` ${t('Potongannya berlaku setelah kamu masuk dengan Google.')}` : ''}
             </span>
           </div>

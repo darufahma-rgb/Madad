@@ -10,8 +10,13 @@ const { default: handler } = await import('../api/login.js');
 
 const json = (v, status = 200) => new Response(JSON.stringify(v), { status });
 let n = 0;
+/* Jam tes dikunci: 30 Des 2026, Promo Akhir Tahun masih berjalan dan Harga Spesial H-3 sudah selesai. Hasilnya tidak ikut berubah
+   dengan tanggal komputer. Tes H-3 memakai H3. */
+const SEKARANG = Date.parse('2026-12-30T10:00:00Z'), H3 = Date.parse('2026-12-27T10:00:00Z');
+const jam = (t, now = SEKARANG) => { t.mock.timers.reset(); t.mock.timers.enable({ apis: ['Date'], now }); };
 
-const buy = async (t, body, member = {}, { affiliate = null, action = 'checkout', paid = [], settings = [] } = {}) => {
+const buy = async (t, body, member = {}, { affiliate = null, action = 'checkout', paid = [], settings = [], now = SEKARANG, noMember = false } = {}) => {
+  jam(t, now);
   const id = `user-${++n}`;
   const row = { code: `MSR-TEST-${n}`, name: 'Tes', email: 'tes@contoh.test', status: 'active', tier: 'free', member_type: null, auth_user_id: id, ...member };
   const sent = { checkout: null, mayar: null, memberPatches: [] };
@@ -21,7 +26,7 @@ const buy = async (t, body, member = {}, { affiliate = null, action = 'checkout'
     if (u.includes('/payments/create')) { sent.mayar = JSON.parse(init.body); return json({ statusCode: 200, data: { id: 'inv', link: 'https://bayar.test/inv', transactionId: 'trx' } }); }
     if (u.includes('/app_settings')) return json([{ key: 'aiTokensStart', value: '2026-11-01T00:00:00Z' }, ...settings]);
     if (u.includes('/affiliates?')) return json(affiliate ? [affiliate] : []);
-    if (u.includes('/members?')) { if (method === 'PATCH') { const patch = JSON.parse(init.body); sent.memberPatches.push(patch); Object.assign(row, patch); } return json([row]); }
+    if (u.includes('/members?')) { if (method === 'PATCH') { const patch = JSON.parse(init.body); sent.memberPatches.push(patch); Object.assign(row, patch); } if (method === 'POST') { noMember = false; Object.assign(row, JSON.parse(init.body)); } return json(noMember ? [] : [row]); }
     if (u.includes('/payment_checkouts')) {
       if (method === 'POST') { sent.checkout = { id: '00000000-0000-4000-8000-000000000001', status: 'pending', ...JSON.parse(init.body) }; return json([sent.checkout]); }
       if (method === 'PATCH') { Object.assign(sent.checkout, JSON.parse(init.body)); return json([sent.checkout]); }
@@ -36,7 +41,7 @@ const buy = async (t, body, member = {}, { affiliate = null, action = 'checkout'
   return { ...out.body, sent };
 };
 
-const ago = (hours) => new Date(Date.now() - hours * 3600e3).toISOString();
+const ago = (hours) => new Date(SEKARANG - hours * 3600e3).toISOString();
 const coupon = { offer_coupon_at: ago(1), offer_coupon_code: 'TQ-7K3M9P' };
 
 test('kupon aktif + paket besar dari toko token → ditagih Rp149.000 sebagai Paket Imtihan', async t => {
@@ -56,7 +61,7 @@ test('halaman Paket Imtihan dengan kode kupon → Rp149.000; tanpa kode tetap ha
 });
 
 test('promo kilat yang berjalan juga berlaku dari toko token, berikut token promonya', async t => {
-  const r = await buy(t, { plan: 'token', pack: 't199' }, { offer_started_at: new Date(Date.now() - 10 * 60e3).toISOString() });
+  const r = await buy(t, { plan: 'token', pack: 't199' }, { offer_started_at: new Date(SEKARANG - 10 * 60e3).toISOString() });
   assert.equal(r.checkout.amount, 149000);
   assert.equal(r.sent.checkout.tokens, 100000);
 });
@@ -98,13 +103,13 @@ test('judul tagihan Mayar memakai nama paket token dan isi tokennya', async t =>
 });
 
 test('promo kilat: judul memakai token promonya', async t => {
-  const r = await buy(t, { plan: 'token', pack: 't199' }, { offer_started_at: new Date(Date.now() - 10 * 60e3).toISOString() });
+  const r = await buy(t, { plan: 'token', pack: 't199' }, { offer_started_at: new Date(SEKARANG - 10 * 60e3).toISOString() });
   assert.match(r.sent.mayar.name, /^Talqeeh Paket Imtihan \(Library \+ 100\.000 token AI/);
 });
 
 /* ── Tautan mitra Rp145.000 dan Promo Akhir Tahun ── */
 const mitra = { affiliate: { slug: 'ahmad-kmm', name: 'Ahmad', member_code: 'MSR-LAIN', status: 'approved' } };
-const flashNow = { offer_started_at: new Date(Date.now() - 10 * 60e3).toISOString() };
+const flashNow = { offer_started_at: new Date(SEKARANG - 10 * 60e3).toISOString() };
 
 test('akun undangan mitra ditagih Rp145.000, komisi Rp20.000, walau promo kilatnya sedang berjalan', async t => {
   for (const m of [{}, flashNow]) {
@@ -182,6 +187,7 @@ test('pembeli lama yang punya link mitra dan kupon membayar yang termurah; Libra
 
 test('admin boleh memberi kupon lagi; tautan yang dibuka pengguna tetap sekali per akun', async t => {
   const { grantCouponManually, claimCouponByLink, couponLinkToken, couponLinkUsed } = await import('../api/_lib/offer.js');
+  jam(t);
   const row = { code: 'MSR-LAMA', status: 'active', tier: 'library', offer_coupon_at: null, offer_coupon_code: null };
   t.mock.method(globalThis, 'fetch', async (url, init = {}) => {
     if (String(url).includes('payment_checkouts')) return json([]);
@@ -201,4 +207,40 @@ test('admin boleh memberi kupon lagi; tautan yang dibuka pengguna tetap sekali p
   assert.ok(Date.now() - Date.parse(row.offer_coupon_at) < 5000);
   row.status = 'disabled';
   assert.equal((await grantCouponManually(row.code, { renew: true })).ok, false);
+});
+
+/* ── Harga Spesial H-3: Rp135.000 + 80.000 token untuk semua akun, 27–29 Des 2026 ── */
+test('Harga Spesial H-3 ditagih Rp135.000 dengan 80.000 token ke akun gratis, trial, dan pembeli lama', async t => {
+  for (const m of [{}, { tier: 'library', member_type: 'trial' }, lama, { ...coupon }, flashNow]) {
+    for (const body of [{ plan: 'imtihan' }, { plan: 'token', pack: 't199' }]) {
+      const r = await buy(t, body, m, { now: H3 });
+      assert.deepEqual([r.checkout.plan, r.checkout.amount, r.sent.mayar.amount], ['imtihan', 135000, 135000]);
+      assert.deepEqual([r.sent.checkout.tokens, r.sent.checkout.token_months, r.sent.checkout.token_refill], [80000, 2, 35000]);
+      assert.deepEqual([r.checkout.tokens, r.checkout.months, r.checkout.refill], [80000, 2, 35000]);   // layar checkout
+    }
+    const { offer, flash } = await buy(t, {}, m, { now: H3, action: 'offer' });
+    assert.deepEqual([offer.h3, offer.name, offer.price, offer.tokens, offer.endsAt, flash], [true, 'Spesial H-3', 135000, 80000, '2026-12-29T21:59:00.000Z', null]);
+  }
+});
+
+test('Harga Spesial H-3 lebih murah dari harga mitra; komisi mitranya tetap tercatat', async t => {
+  const r = await buy(t, { plan: 'imtihan', ref: 'ahmad-kmm' }, lama, { ...mitra, now: H3 });
+  assert.deepEqual([r.checkout.amount, r.sent.checkout.tokens, r.sent.checkout.affiliate_commission], [135000, 80000, 20000]);
+});
+
+test('Harga Spesial H-3 sekali per akun dan berhenti tepat waktu; paket lain tidak berubah', async t => {
+  const paid = [{ id: 'x' }];
+  assert.equal((await buy(t, {}, lama, { now: H3, action: 'offer', paid })).offer, null);
+  assert.equal((await buy(t, { plan: 'imtihan' }, lama, { now: H3, paid })).checkout.amount, 199000);
+  const habis = Date.parse('2026-12-29T21:59:00Z');
+  assert.equal((await buy(t, { plan: 'imtihan' }, lama, { now: habis - 1000 })).checkout.amount, 135000);
+  assert.equal((await buy(t, { plan: 'imtihan' }, lama, { now: habis })).checkout.amount, 199000);
+  assert.equal((await buy(t, { plan: 'library' }, {}, { now: H3 })).checkout.amount, 63000);
+  assert.equal((await buy(t, { plan: 'token', pack: 'r60' }, lama, { now: H3 })).checkout.amount, 60000);
+});
+
+test('tautan kupon yang dibuka selama Harga Spesial H-3 tidak menghabiskan kuponnya', async t => {
+  const { couponLinkToken } = await import('../api/_lib/offer.js');
+  const r = await buy(t, { link: couponLinkToken('MSR-LAMA') }, { ...lama, code: 'MSR-LAMA' }, { now: H3, action: 'offer-coupon' });
+  assert.deepEqual([r.ok, r.offer.price, r.sent.memberPatches.some(p => 'offer_coupon_at' in p)], [true, 135000, false]);
 });

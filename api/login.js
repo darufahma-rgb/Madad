@@ -20,7 +20,7 @@ import {
   readAffiliateProgram, resolveMemberAffiliate, getApprovedAffiliate, getAffiliateByMember, affiliatePrice, affiliateDiscount, commissionAmount, commissionLabel,
   readMemberAffiliateSlug, validateApplication, isSlugTaken, cleanSlug, affiliateStats, AFFILIATE_FIELDS,
 } from './_lib/affiliates.js';
-import { WELCOME_OFFER, FLASH_OFFER, loadPromoTerms, withTerms, startFlashOffer, getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink, grantCouponManually, logCouponAttempt, COUPON_PROMPT, normalizeCoupon } from './_lib/offer.js';
+import { WELCOME_OFFER, FLASH_OFFER, loadPromoTerms, withTerms, startFlashOffer, h3On, getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink, grantCouponManually, logCouponAttempt, COUPON_PROMPT, normalizeCoupon } from './_lib/offer.js';
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
 import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
@@ -443,7 +443,7 @@ async function handleCheckout(req, user, res) {
   }
   /* Akun Google baru dari tautan mitra yang langsung membayar Paket Imtihan belum punya baris member, padahal potongan
      & komisi mitra dicatat lewat akun. Buatkan akun gratisnya dulu supaya tautan mitranya bisa ditandai. */
-  if (!member && plan === 'imtihan' && ref) {
+  if (!member && plan === 'imtihan' && (ref || h3On())) {   // Harga Spesial H-3 juga dicatat per akun
     const out = await ensureFreeMember(req, user).catch(() => ({}));
     if (out.member) member = await resolveMember(user);
   }

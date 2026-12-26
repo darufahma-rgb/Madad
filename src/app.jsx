@@ -3,6 +3,7 @@ import TutorialModal, { openTutorial } from './components/tutorial-modal.jsx';
 import WhatsappPrompt from './components/whatsapp-prompt.jsx';
 import RatingPrompt from './components/rating-prompt.jsx';
 import UnpaidNotice from './components/unpaid-notice.jsx';
+import H3Offer from './components/h3-offer.jsx';
 import BuyerInvite from './components/buyer-invite.jsx';
 import { trackFeature } from './feature-track.jsx';
 import { pesertaPiala } from './kompetisi-config.js';
@@ -87,13 +88,16 @@ const postLoginPath = () => {
 
 // Paket token disimpan sebagai "token:<id paket>" supaya pilihan tidak hilang saat login Google (halaman bisa dimuat ulang).
 const isTokenPlan = (plan) => typeof plan === "string" && plan.startsWith("token:");
-const gabungPath = (plan) => (isTokenPlan(plan) ? `/gabung?plan=token&pack=${encodeURIComponent(plan.slice(6))}` : `/gabung${plan ? `?plan=${plan}` : ""}`);
+// "imtihan_bayar": datang dari tautan langsung bayar; sesudah login kembali ke pembuatan tagihannya.
+const isDirectPay = (plan) => plan === "imtihan_bayar";
+const gabungPath = (plan) => (isDirectPay(plan) ? window.DIRECT_PAY_PATH : isTokenPlan(plan) ? `/gabung?plan=token&pack=${encodeURIComponent(plan.slice(6))}` : `/gabung${plan ? `?plan=${plan}` : ""}`);
 
 const App = () => {
   const path = useRoute();
   const { session, profile, authStatus, authInfo, isFree, canUpgrade, startFreeAccount } = useAuth();
   const [loginOpen, setLoginOpen] = useState(false);
   const autoFreeStarted = useRef(false);
+  const resumePath = useRef(null);   // tujuan bayar yang dilanjutkan sesudah login; mengalahkan pengalihan "/" → dashboard di bawah
   // Corong konversi: satu "kunjungan" per pengunjung per hari (src/funnel.jsx).
   useEffect(() => { window.logFunnel?.('visit'); }, []);
   // Pemakaian fitur non-AI per anggota (src/feature-track.jsx): sekali per fitur per hari.
@@ -145,9 +149,9 @@ const App = () => {
     if (authStatus !== "member") return;
     const plan = readJoinPlan();
     // Juga Paket Imtihan yang dipilih sebelum login (mis. dari popup undangan mitra): kembali ke pembayarannya.
-    if ((isTokenPlan(plan) || plan === "imtihan") && !path.startsWith("/gabung")) navigate(gabungPath(plan));
+    if ((isTokenPlan(plan) || isDirectPay(plan) || plan === "imtihan") && !path.startsWith("/gabung")) { resumePath.current = gabungPath(plan); navigate(resumePath.current); }
     // Paket Imtihan dibawa lewat alamat (?plan=imtihan); simpanannya dihapus supaya tidak dialihkan lagi di kunjungan berikutnya.
-    if (plan === "imtihan") saveJoinPlan(null);
+    if (plan === "imtihan" || isDirectPay(plan)) saveJoinPlan(null);
   }, [authStatus]);
 
   // Sudah login Google tapi belum punya akun (juga jalur balik dari redirect OAuth):
@@ -156,8 +160,9 @@ const App = () => {
   useEffect(() => {
     if (authStatus === "needs_activation") {
       setLoginOpen(false);
-      const plan = readJoinPlan();
-      const wantsPaid = plan === "library" || plan === "library_ai" || plan === "imtihan" || plan === "rombongan" || isTokenPlan(plan);
+      // Tautan langsung bayar dibuka saat sudah login Google: halaman Gabung yang membuatkan akunnya lalu tagihannya.
+      const plan = readJoinPlan() || (/^\/gabung\?.*\bbayar=1/.test(path) ? "imtihan_bayar" : null);
+      const wantsPaid = plan === "library" || plan === "library_ai" || plan === "imtihan" || plan === "rombongan" || isDirectPay(plan) || isTokenPlan(plan);
       if (wantsPaid || authInfo?.likelyLegacyMember) {
         if (!path.startsWith("/gabung")) navigate(gabungPath(plan));
         return;
@@ -197,7 +202,8 @@ const App = () => {
     // 2) Sudah login & sedang di landing murni → dorong ke "rumah"-nya
     //    (jangan ganggu /maddah-publik, /framework, /ethics, /sample — itu memang publik)
     if (session && (path === "/" || path === "")) {
-      navigate(postLoginPath());
+      navigate(resumePath.current || postLoginPath());
+      resumePath.current = null;
       return;
     }
 
@@ -214,7 +220,7 @@ const App = () => {
     const saved = plan || readJoinPlan();
     saveJoinPlan(null);
     // Paket token yang dipilih sebelum login → langsung lanjut ke pembayarannya (akun apa pun).
-    if (isTokenPlan(saved)) { setTimeout(() => navigate(gabungPath(saved)), 50); return; }
+    if (isTokenPlan(saved) || isDirectPay(saved)) { setTimeout(() => navigate(gabungPath(saved)), 50); return; }
     // Akun gratis yang tadinya memilih paket berbayar → lanjut ke halaman Gabung untuk upgrade.
     if (isFreeTier() && (saved === "library" || saved === "library_ai" || saved === "imtihan")) {
       setTimeout(() => navigate(gabungPath(saved)), 50);
@@ -378,6 +384,7 @@ const App = () => {
       <AiSubscriptionModal open={aiPaymentOpen} onClose={() => setAiPaymentOpen(false)} onNeedMembership={() => openJoin("library_ai")}/>
       <CheckoutWatcher paused={aiPaymentOpen}/>
       {session && <UpgradeWall/>}
+      {session && <H3Offer/>}
       {session && <UnpaidNotice/>}
       {session && <BuyerInvite/>}
       {session && <WelcomeOfferPopup/>}

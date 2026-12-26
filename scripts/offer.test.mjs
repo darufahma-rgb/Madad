@@ -2,6 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FLASH_OFFER, flashCampaignOn, publicFlashPromo, offerEndsAt, offerFromRow, couponVerdict, claimInstagramCoupon, getWelcomeOffer, newCouponCode, couponMatches, WELCOME_OFFER, COMEBACK_OFFER, comebackFromRow } from '../api/_lib/offer.js';
 import { DEFAULT_TOKENS, packIsImtihan } from '../api/_lib/tokens.js';
+import { mock, beforeEach, afterEach } from 'node:test';
+import { H3_OFFER, h3Name } from '../api/_lib/offer.js';
+
+// Jam tes dikunci di luar masa Harga Spesial H-3, supaya hasilnya tidak ikut berubah dengan tanggal komputer.
+beforeEach(() => mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-30T10:00:00Z') }));
+afterEach(() => mock.timers.reset());
 
 const hoursOf = (iso) => (offerEndsAt(iso) - Date.parse(iso)) / 3600e3;
 const NOW = Date.parse('2026-11-12T10:00:00Z');
@@ -231,4 +237,14 @@ test('tawaran balik: Rp139rb 24 jam, cuma untuk yang belum jadi bayar & belum pe
   const live = comebackFromRow({ started: '2026-12-23T09:00:00Z' }, NOW);
   assert.deepEqual(live, { offer: { price: 139000, endsAt: '2026-12-24T09:00:00.000Z', comeback: true }, canStart: false });
   assert.deepEqual(comebackFromRow({ started: '2026-12-22T09:00:00Z', abandoned: true }, NOW), { offer: null, canStart: false });
+});
+
+test('Harga Spesial H-3: info publik, nama ikut sisa hari, token di antara paket normal dan promo Rp149rb', () => {
+  const at = (s) => Date.parse(s);
+  const info = publicFlashPromo({ imtihan: 75000, imtihanRefill: 35000, imtihanMonths: 2 }, at('2026-12-27T10:00:00Z'));
+  assert.deepEqual([info.h3, info.price, info.tokens, info.refill, info.endsAt], [true, 135000, 80000, 35000, H3_OFFER.until]);
+  assert.ok(info.tokens < FLASH_OFFER.tokens);
+  assert.equal(publicFlashPromo({ imtihan: 90000 }, at('2026-12-27T10:00:00Z')).tokens, 90000);   // tidak pernah di bawah paket normal
+  assert.deepEqual(['2026-12-26T19:00:00Z', '2026-12-27T10:00:00Z', '2026-12-28T10:00:00Z', '2026-12-29T10:00:00Z'].map(s => h3Name(at(s))), ['Spesial H-3', 'Spesial H-3', 'Spesial H-2', 'Spesial H-1']);
+  assert.equal(publicFlashPromo({}, at(H3_OFFER.until)).price, FLASH_OFFER.price);   // sesudahnya Promo Akhir Tahun kembali
 });

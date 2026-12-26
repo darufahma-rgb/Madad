@@ -44,8 +44,25 @@ export const promoTerms = (g = {}) => {
 };
 // Dipakai juga oleh Paket Imtihan lewat tautan mitra: tokennya sama dengan promo (api/login.js), tanpa batas masa kampanye.
 export const loadPromoTerms = async () => promoTerms(await getTokenConfig().then(c => c?.grants).catch(() => null) || {});
+/* Harga Spesial H-3: tiga hari untuk SEMUA akun aktif, termasuk yang sudah pernah membeli (tokennya ditambahkan ke saldo). Satu kali
+   per akun: habis begitu akun itu membeli Paket Imtihan sejak `since`. Selama berjalan, harga ini menggantikan tawaran lain yang
+   lebih mahal (Promo Akhir Tahun, tawaran balik, kupon); semuanya kembali sendiri setelah `until`. Tokennya sengaja di bawah promo
+   Rp149.000 (100rb), supaya yang sudah membeli di harga itu tidak dirugikan, tapi tidak pernah di bawah paket normal. */
+export const H3_OFFER = { price: 135000, normal: 199000, tokens: 80000, since: '2026-12-26T17:00:00Z', until: '2026-12-29T21:59:00Z' };
+export const h3On = (now = Date.now()) => now >= Date.parse(H3_OFFER.since) && now < Date.parse(H3_OFFER.until);
+export const h3Name = (now = Date.now()) => `Spesial H-${Math.min(3, Math.max(1, Math.ceil((Date.parse(H3_OFFER.until) - now) / 86400e3)))}`;
+const h3Terms = (terms) => ({ ...terms, tokens: Math.max(H3_OFFER.tokens, terms.normalTokens || 0), refill: terms.normalRefill, months: terms.normalMonths });
+async function h3OfferFor(member, now = Date.now()) {
+  if (!h3On(now) || !isActiveMember(member) || (await boughtSince(member, H3_OFFER.since, false))) return null;
+  return { h3: true, name: h3Name(now), price: H3_OFFER.price, normal: H3_OFFER.normal, endsAt: new Date(H3_OFFER.until).toISOString(), ...h3Terms(await loadPromoTerms()) };
+}
+
 // Info promo untuk semua pengunjung (/api/config): null di luar masa kampanye.
 export const publicFlashPromo = (grants, now = Date.now()) => {
+  if (h3On(now)) {
+    const { tokens, refill, months, normalTokens } = h3Terms(promoTerms(grants || {}));
+    return { h3: true, name: h3Name(now), price: H3_OFFER.price, normal: H3_OFFER.normal, endsAt: H3_OFFER.until, tokens, refill, months, normalTokens };
+  }
   if (!flashCampaignOn(now)) return null;
   const { tokens, refill, months, normalTokens } = promoTerms(grants || {});
   return { name: FLASH_OFFER.name, price: FLASH_OFFER.price, normal: FLASH_OFFER.normal, minutes: FLASH_OFFER.minutes, endsAt: FLASH_OFFER.until, tokens, refill, months, normalTokens };
@@ -88,13 +105,14 @@ const boughtImtihan = async (member) => {
 /* Pembeli lama (atau trial) hanya mengenal kupon dari admin, bukan promo untuk akun baru. Kuponnya langsung aktif di akunnya, tanpa
    kode yang harus dimasukkan, dan habis begitu dipakai membeli Paket Imtihan. Itu juga yang mencegah akun gratis yang baru
    membeli dengan kupon melihat kupon yang sama lagi. Gagal membaca → dianggap sudah terpakai. */
-const couponSpent = async (member, since) => {
+const boughtSince = async (member, since, onError) => {
   try {
     const { url, key } = sbConfig();
     const r = await fetch(`${url}/rest/v1/payment_checkouts?member_code=eq.${encodeURIComponent(member.code)}&status=eq.paid&plan=eq.imtihan&paid_at=gte.${encodeURIComponent(since)}&select=id&limit=1`, { headers: sbHeaders(key) });
-    return !r.ok || ((await r.json()) || []).length > 0;
-  } catch { return true; }
+    return r.ok ? ((await r.json()) || []).length > 0 : onError;
+  } catch { return onError; }
 };
+const couponSpent = (member, since) => boughtSince(member, since, true);
 async function buyerCoupon(member, row, now = Date.now()) {
   if (!row || !running(row.offer_coupon_at, now) || (await couponSpent(member, row.offer_coupon_at))) return null;
   return withTerms({ price: WELCOME_OFFER.price, endsAt: new Date(offerEndsAt(row.offer_coupon_at)).toISOString() });
@@ -189,6 +207,8 @@ async function comebackOfferFor(member, now = Date.now()) {
 
 export async function getOfferState(member, now = Date.now()) {
   try {
+    const h3 = await h3OfferFor(member, now);
+    if (h3) return { offer: h3, couponEligible: false, flashEligible: false };
     if (!isFreeMember(member)) {
       const offer = isActiveMember(member) ? await buyerCoupon(member, await fetchOfferRow(member.code), now) : null;
       return { offer, couponEligible: false, flashEligible: false };
@@ -276,6 +296,9 @@ export const couponLinkValid = (code, token) => {
 export async function claimCouponByLink(member, token) {
   if (!isActiveMember(member)) return { ok: false, status: 'not_eligible' };
   if (!couponLinkValid(member.code, token)) return { ok: false, status: 'wrong_link' };
+  // Harga Spesial H-3 sedang berlaku (lebih murah dari kupon): kuponnya tidak dihabiskan, tautannya bisa dibuka lagi nanti.
+  const h3 = await h3OfferFor(member);
+  if (h3) return { ok: true, offer: h3 };
   const row = await fetchOfferRow(member.code);
   if (!row) return { ok: false, status: 'unavailable' };
   const free = isFreeMember(member);
