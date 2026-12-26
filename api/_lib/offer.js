@@ -50,7 +50,8 @@ export const publicFlashPromo = (grants, now = Date.now()) => {
   const { tokens, refill, months, normalTokens } = promoTerms(grants || {});
   return { name: FLASH_OFFER.name, price: FLASH_OFFER.price, normal: FLASH_OFFER.normal, minutes: FLASH_OFFER.minutes, endsAt: FLASH_OFFER.until, tokens, refill, months, normalTokens };
 };
-const withTerms = async (offer) => (offer?.flash ? { ...offer, ...(await loadPromoTerms()) } : offer);
+// Semua harga khusus (promo kilat, tawaran balik, kupon) memberi token yang sama banyak.
+export const withTerms = async (offer) => (offer ? { ...offer, ...(await loadPromoTerms()) } : offer);
 
 export const offerEndsAt = (startedAt) => Date.parse(startedAt) + WELCOME_OFFER.hours * 3600e3;
 
@@ -96,7 +97,7 @@ const couponSpent = async (member, since) => {
 };
 async function buyerCoupon(member, row, now = Date.now()) {
   if (!row || !running(row.offer_coupon_at, now) || (await couponSpent(member, row.offer_coupon_at))) return null;
-  return { price: WELCOME_OFFER.price, endsAt: new Date(offerEndsAt(row.offer_coupon_at)).toISOString() };
+  return withTerms({ price: WELCOME_OFFER.price, endsAt: new Date(offerEndsAt(row.offer_coupon_at)).toISOString() });
 }
 
 /* Keadaan penawaran dari satu baris members: { offer: { price, endsAt, code? } | null, couponEligible }.
@@ -134,8 +135,10 @@ export async function getWelcomeOffer(member, { coupon, autoCoupon = false } = {
   const { offer } = await getOfferState(member);
   if (!offer) return null;
   if (offer.code && !autoCoupon && !couponMatches(coupon, offer.code)) return null;
-  const grant = offer.flash || offer.comeback ? { tokens: offer.tokens, refill: offer.refill, months: offer.months } : {};
-  return { price: offer.price, endsAt: offer.endsAt, ...(offer.flash ? { flash: true } : {}), ...(offer.comeback ? { comeback: true } : {}), ...grant };
+  return {
+    price: offer.price, endsAt: offer.endsAt, tokens: offer.tokens, refill: offer.refill, months: offer.months,
+    ...(offer.flash ? { flash: true } : {}), ...(offer.comeback ? { comeback: true } : {}),
+  };
 }
 
 /* Tawaran balik (hadiah untuk yang belum jadi bayar): akun gratis yang menekan bayar Paket Imtihan antara
@@ -191,7 +194,7 @@ export async function getOfferState(member, now = Date.now()) {
       return { offer, couponEligible: false, flashEligible: false };
     }
     const comeback = await comebackOfferFor(member, now);
-    if (comeback) return { offer: { ...comeback, ...(await loadPromoTerms()) }, couponEligible: false, flashEligible: false };
+    if (comeback) return { offer: await withTerms(comeback), couponEligible: false, flashEligible: false };
     const st = offerFromRow(await fetchOfferRow(member.code), now);
     if (flashCampaignOn(now)) st.couponEligible = false;   // klaim kupon baru dijeda selama Promo Akhir Tahun
     if (st.flashEligible && (await boughtImtihan(member))) st.flashEligible = false;
@@ -231,7 +234,7 @@ export async function claimInstagramCoupon(member, { image, mime }, deps) {
   const row = await fetchOfferRow(member.code);
   if (!row) return { ok: false, status: 'unavailable' };
   const state = offerFromRow(row);
-  if (state.offer) return { ok: true, offer: state.offer };
+  if (state.offer) return { ok: true, offer: await withTerms(state.offer) };
   if (!state.couponEligible) return { ok: false, status: 'coupon_used' };
   if (flashCampaignOn(deps.now)) return { ok: false, status: 'paused' };
   const hash = crypto.createHash('sha256').update(base64).digest('hex');
@@ -257,7 +260,7 @@ export async function claimInstagramCoupon(member, { image, mime }, deps) {
   if (!r.ok) return { ok: false, status: 'error' };
   const saved = (await r.json())?.[0];
   if (!saved) return { ok: false, status: 'coupon_used' };
-  return { ok: true, offer: { price: WELCOME_OFFER.price, endsAt: new Date(offerEndsAt(saved.offer_coupon_at)).toISOString(), code: saved.offer_coupon_code } };
+  return { ok: true, offer: await withTerms({ price: WELCOME_OFFER.price, endsAt: new Date(offerEndsAt(saved.offer_coupon_at)).toISOString(), code: saved.offer_coupon_code }) };
 }
 
 /* Tautan kupon dari admin untuk yang sudah follow tapi screenshot-nya tidak terbaca. Tautan terikat ke satu akun
@@ -277,11 +280,11 @@ export async function claimCouponByLink(member, token) {
   if (!row) return { ok: false, status: 'unavailable' };
   const free = isFreeMember(member);
   const state = free ? offerFromRow(row) : { offer: await buyerCoupon(member, row), couponEligible: !row.offer_coupon_at };
-  if (state.offer) return { ok: true, offer: state.offer };
+  if (state.offer) return { ok: true, offer: await withTerms(state.offer) };
   if (!state.couponEligible) return { ok: false, status: 'coupon_used' };
   const out = await grantCouponManually(member.code);
   if (!out.ok) return { ok: false, status: 'error' };
-  return { ok: true, offer: { price: out.price, endsAt: out.endsAt, ...(free ? { code: out.code } : {}) } };
+  return { ok: true, offer: await withTerms({ price: out.price, endsAt: out.endsAt, ...(free ? { code: out.code } : {}) }) };
 }
 // Tautan kupon hanya membuka kupon pertama sebuah akun; sesudah itu admin memberinya langsung (grantCouponManually, renew).
 export const couponLinkUsed = async (code) => !!(await fetchOfferRow(code).catch(() => null))?.offer_coupon_at;

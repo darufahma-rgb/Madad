@@ -2835,7 +2835,7 @@ const MemberActions = ({ member, updateMember, onDelete, onReload, members }) =>
             <button onClick={async () => {
               close();
               const lama = member.tier !== "free";
-              if (!confirm(`Beri kupon Paket Imtihan Rp149.000 ke ${member.name || member.code}? Berlaku 24 jam sejak sekarang.${lama ? " Akun ini sudah punya Library, jadi tokennya ditambahkan ke saldonya." : ""}`)) return;
+              if (!confirm(`Beri kupon Paket Imtihan Rp149.000 (100.000 token) ke ${member.name || member.code}? Berlaku 24 jam sejak sekarang.${lama ? " Akun ini sudah punya Library, jadi tokennya ditambahkan ke saldonya." : ""}`)) return;
               try {
                 const d = await adminMembersAPI("coupon-grant", member.code); onReload && onReload();
                 if (d.free) window.prompt("Kupon diberikan. Kirim kode ini ke pengguna lewat WA (berlaku 24 jam):", d.code);

@@ -107,7 +107,9 @@ test('klaim kupon: screenshot valid → harga 149rb 24 jam', async t => {
   const r = await claimInstagramCoupon(free, img, ok);
   const patch = calls.find(c => c.init.method === 'PATCH');
   const sent = JSON.parse(patch.init.body);
-  assert.deepEqual(r, { ok: true, offer: { price: WELCOME_OFFER.price, endsAt: '2026-11-13T10:00:00.000Z', code: sent.offer_coupon_code } });
+  const { price, endsAt, code, tokens, refill, months } = r.offer;
+  assert.deepEqual([r.ok, price, endsAt, code], [true, WELCOME_OFFER.price, '2026-11-13T10:00:00.000Z', sent.offer_coupon_code]);
+  assert.deepEqual([tokens, refill, months], [100000, 35000, 2]);   // sama dengan promo
   assert.match(sent.offer_coupon_code, /^TQ-/);
   assert.match(patch.url, /offer_coupon_at=is\.null/);
   assert.ok(sent.offer_coupon_hash);

@@ -285,6 +285,8 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
   // Pembeli lama yang punya kupon atau datang lewat link mitra juga ke sana, supaya harga khususnya terpakai.
   const bigId = hasLibrary && !offer && !window.readAffiliateRef?.() ? null : [...packs].sort((a, b) => b.price - a.price)[0]?.id;
   const imtihan = imtihanBundle(settings, offer);
+  // Harga khusus membawa token khususnya (sama dengan yang ditagih), bukan isi paket normal.
+  const packOf = (p) => (p.id === bigId && offer?.tokens && imtihan.total < p.price ? { ...p, tokens: offer.tokens, refill: offer.refill, months: offer.months } : p);
   const buy = (p) => {
     if (p.id === bigId) {
       onClose();
@@ -337,7 +339,7 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
             )}
             <div className="text-xs text-ink-soft mb-2">{addons.length ? t('Paket token (lebih hemat per token)') : t('Beli token')}</div>
             <div className="grid grid-cols-2 gap-3 mb-5">
-              {packs.map(p => (
+              {packs.map(packOf).map(p => (
                 <button key={p.id} onClick={() => buy(p)} disabled={checkout.status === 'creating'} data-pack={p.id}
                   className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] hover:bg-emerald-500/[0.12] px-4 py-3 text-left transition-colors disabled:opacity-60">
                   <div className="text-[11px] text-emerald-300 mb-0.5">{p.name}</div>

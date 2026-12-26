@@ -45,12 +45,14 @@ test('kupon aktif + paket besar dari toko token → ditagih Rp149.000 sebagai Pa
   assert.equal(r.checkout.plan, 'imtihan');
   assert.equal(r.checkout.amount, 149000);
   assert.equal(r.sent.mayar.amount, 149000);
-  assert.deepEqual([r.sent.checkout.tokens, r.sent.checkout.token_months, r.sent.checkout.token_refill], [75000, 2, 35000]);
+  assert.deepEqual([r.sent.checkout.tokens, r.sent.checkout.token_months, r.sent.checkout.token_refill], [100000, 2, 35000]);
+  assert.deepEqual([r.checkout.tokens, r.checkout.months, r.checkout.refill], [100000, 2, 35000]);   // layar checkout
 });
 
 test('halaman Paket Imtihan dengan kode kupon → Rp149.000; tanpa kode tetap harga normal', async t => {
-  assert.equal((await buy(t, { plan: 'imtihan', coupon: 'TQ-7K3M9P' }, coupon)).checkout.amount, 149000);
-  assert.equal((await buy(t, { plan: 'imtihan' }, coupon)).checkout.amount, 199000);
+  const pakai = await buy(t, { plan: 'imtihan', coupon: 'TQ-7K3M9P' }, coupon), tanpa = await buy(t, { plan: 'imtihan' }, coupon);
+  assert.deepEqual([pakai.checkout.amount, pakai.sent.checkout.tokens], [149000, 100000]);
+  assert.deepEqual([tanpa.checkout.amount, tanpa.sent.checkout.tokens], [199000, 75000]);
 });
 
 test('promo kilat yang berjalan juga berlaku dari toko token, berikut token promonya', async t => {
@@ -80,7 +82,7 @@ test('paket kecil dan pembelian member Library tidak berubah', async t => {
    Kasus nyata (14 Des 2026): Paket Imtihan model token masuk Mayar sebagai "Paket Imtihan (Library + AI Partner 60 hari)". */
 test('judul tagihan Mayar memakai nama paket token dan isi tokennya', async t => {
   const imtihan = await buy(t, { plan: 'token', pack: 't199' }, coupon);
-  assert.equal(imtihan.sent.mayar.name, 'Talqeeh Paket Imtihan (Library + 75.000 token AI + isi ulang 35.000 bulan depan)');
+  assert.equal(imtihan.sent.mayar.name, 'Talqeeh Paket Imtihan (Library + 100.000 token AI + isi ulang 35.000 bulan depan)');
   assert.ok(!/hari/.test(imtihan.sent.mayar.name));
   assert.equal(imtihan.sent.mayar.description, `${imtihan.sent.mayar.name} untuk tes@contoh.test`);
   const page = await buy(t, { plan: 'imtihan' });
@@ -162,8 +164,9 @@ test('kupon admin untuk pembeli lama aktif tanpa kode, lalu habis setelah dipaka
   const aktif = { ...lama, ...coupon };
   const r = await buy(t, { plan: 'imtihan' }, aktif);
   assert.deepEqual([r.checkout.plan, r.checkout.amount], ['imtihan', 149000]);
+  assert.deepEqual([r.sent.checkout.tokens, r.sent.checkout.token_months, r.sent.checkout.token_refill], [100000, 2, 35000]);
   const tampil = await buy(t, {}, aktif, { action: 'offer' });
-  assert.equal(tampil.offer.price, 149000);
+  assert.deepEqual([tampil.offer.price, tampil.offer.tokens, tampil.offer.refill], [149000, 100000, 35000]);
   assert.equal(tampil.offer.code, undefined);
   assert.equal(tampil.flash, null);   // promo untuk yang belum pernah membeli tidak ikut terbuka
   const paid = [{ id: 'x' }];
@@ -188,7 +191,7 @@ test('admin boleh memberi kupon lagi; tautan yang dibuka pengguna tetap sekali p
   const token = couponLinkToken(row.code);
   assert.equal(await couponLinkUsed(row.code), false);
   const lewatLink = await claimCouponByLink(row, token);
-  assert.deepEqual([lewatLink.ok, lewatLink.offer.price, lewatLink.offer.code], [true, 149000, undefined]);
+  assert.deepEqual([lewatLink.ok, lewatLink.offer.price, lewatLink.offer.tokens, lewatLink.offer.code], [true, 149000, 100000, undefined]);
   row.offer_coupon_at = ago(30);
   assert.equal(await couponLinkUsed(row.code), true);
   assert.equal((await claimCouponByLink(row, token)).status, 'coupon_used');

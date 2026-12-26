@@ -20,7 +20,7 @@ import {
   readAffiliateProgram, resolveMemberAffiliate, getApprovedAffiliate, getAffiliateByMember, affiliatePrice, affiliateDiscount, commissionAmount, commissionLabel,
   readMemberAffiliateSlug, validateApplication, isSlugTaken, cleanSlug, affiliateStats, AFFILIATE_FIELDS,
 } from './_lib/affiliates.js';
-import { WELCOME_OFFER, FLASH_OFFER, loadPromoTerms, startFlashOffer, getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink, grantCouponManually, logCouponAttempt, COUPON_PROMPT, normalizeCoupon } from './_lib/offer.js';
+import { WELCOME_OFFER, FLASH_OFFER, loadPromoTerms, withTerms, startFlashOffer, getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink, grantCouponManually, logCouponAttempt, COUPON_PROMPT, normalizeCoupon } from './_lib/offer.js';
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
 import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
@@ -499,12 +499,11 @@ async function handleCheckout(req, user, res) {
     const normal = await createCheckout({ user, member, plan: 'token', appOrigin: appOrigin(req), pack: samePack });
     return res.status(200).json(normal.ok ? { ok: true, checkout: publicCheckout(normal.checkout) } : normal);
   }
-  // Promo kilat: harga khusus berikut token khususnya (100rb + isi ulang 20rb bulan depan) dikunci di tagihan.
-  // Tawaran balik (hadiah untuk yang belum jadi bayar) memakai token promo yang sama.
-  const flashGrant = !usePartner && (offer?.flash || offer?.comeback) && offer.price === best ? { tokens: offer.tokens, months: offer.months, refill: offer.refill } : undefined;
+  // Penawaran pribadi (promo kilat, tawaran balik, kupon): harga khusus berikut token promonya dikunci di tagihan.
+  const offerGrant = !usePartner && offer && offer.price === best ? { tokens: offer.tokens, months: offer.months, refill: offer.refill } : undefined;
   // Harga mitra yang dipakai: tokennya sama banyak dengan promo, untuk pembeli baru maupun yang membeli lagi.
-  const mitraGrant = !flashGrant && !usePartner && affiliateAmount === best && best < basePrice ? await mitraTokens() : undefined;
-  const tokenGrant = flashGrant || mitraGrant;
+  const mitraGrant = !offerGrant && !usePartner && affiliateAmount === best && best < basePrice ? await mitraTokens() : undefined;
+  const tokenGrant = offerGrant || mitraGrant;
   const result = await createCheckout({
     tokenGrant,
     user, member, plan, appOrigin: appOrigin(req), seats, pack,
@@ -614,7 +613,7 @@ async function handleOfferCoupon(req, user, res) {
     const grant = await grantCouponManually(member.code);
     if (grant.ok) {
       const { code, price, endsAt } = grant;
-      return res.status(200).json({ ok: true, offer: { code, price, endsAt } });
+      return res.status(200).json({ ok: true, offer: await withTerms({ code, price, endsAt }) });
     }
     const latest = await getOfferState(member);
     return res.status(200).json(latest.offer

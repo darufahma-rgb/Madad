@@ -695,7 +695,9 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
     ? { ...tokens.imtihanPack, name: offer.comeback ? t('Paket Imtihan · Hadiah khusus') : t('Paket Imtihan · Promo Akhir Tahun'), tokens: offer.tokens, refill: offer.refill, months: offer.months } : null;
   // Lewat tautan mitra: tokennya sama banyak dengan promo (angkanya dari server, api/login.js mitraTokens).
   const mitraPack    = tokens && !usePartner && affiliateOffer && bestOffer === affiliateOffer && affiliate.pack ? { ...tokens.imtihanPack, ...affiliate.pack } : null;
-  const imtihanPack  = flashPack || mitraPack || tokens?.imtihanPack;
+  // Kupon (dari admin atau follow Instagram): token yang sama banyak juga, tanpa tampilan Promo Akhir Tahun.
+  const kuponPack    = tokens && !usePartner && !flashPack && offer?.tokens && bestOffer === offer ? { ...tokens.imtihanPack, tokens: offer.tokens, refill: offer.refill, months: offer.months } : null;
+  const imtihanPack  = flashPack || kuponPack || mitraPack || tokens?.imtihanPack;
   const adminWa      = (settings.whatsapp || '').replace(/\D/g, '') || DEFAULT_ADMIN_WA;
   // Library + AI tanpa harga AI → hanya Library yang bisa dibayar sekarang.
   // Paket Imtihan berharga tetap (tidak bergantung harga AI bulanan).

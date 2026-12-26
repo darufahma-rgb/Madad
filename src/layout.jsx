@@ -1497,7 +1497,7 @@ const EventBanner = () => {
   if (offer && !/^\/(admin|seminar|gabung)/.test(path)) {
     return (
       <BarPromo label={offer.flash ? t("Akhir Tahun") : t("Hadiah")} harga={formatRupiah(offer.price)} coret={formatRupiah(IMTIHAN_PRICE_IDR)} cta={t("Ambil")} onTake={ambil("offer_banner")}>
-        <span className="hidden sm:inline">{offer.flash ? t("+ {n} token · cuma sekali", { n: Number(offer.tokens).toLocaleString("id-ID") }) : offer.comeback ? t("+ {n} token · khusus untukmu", { n: Number(offer.tokens).toLocaleString("id-ID") }) : t("khusus untukmu")}</span>
+        <span className="hidden sm:inline">{offer.flash ? t("+ {n} token · cuma sekali", { n: Number(offer.tokens).toLocaleString("id-ID") }) : offer.tokens ? t("+ {n} token · khusus untukmu", { n: Number(offer.tokens).toLocaleString("id-ID") }) : t("khusus untukmu")}</span>
         <span>{t("hangus dalam")} <b className="whitespace-nowrap"><OfferClock endsAt={offer.endsAt}/></b></span>
       </BarPromo>
     );
