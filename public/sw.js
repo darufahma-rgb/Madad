@@ -36,16 +36,24 @@ const trimCache = async (name, limit) => {
   if (keys.length > limit) await Promise.all(keys.slice(0, keys.length - limit).map(k => cache.delete(k)));
 };
 
+/* Cache hanya pelengkap: penyimpanan browser bisa penuh atau rusak, dan itu tidak boleh menggagalkan jawaban yang sudah
+   diterima dari jaringan (dulu gambar dan font ikut hilang). */
+const readCache = (key) => caches.match(key).catch(() => undefined);
+const saveCache = async (name, key, res, limit) => {
+  try {
+    const cache = await caches.open(name);
+    await cache.put(key, res);
+    if (limit) await trimCache(name, limit);
+  } catch { /* tetap jalan tanpa cache */ }
+};
+
 const networkFirstPage = async (request) => {
   try {
     const res = await fetch(request);
-    if (res.ok) {
-      const cache = await caches.open(SHELL_CACHE);
-      cache.put('/', res.clone());
-    }
+    if (res.ok) saveCache(SHELL_CACHE, '/', res.clone());
     return res;
   } catch {
-    const cached = await caches.match('/');
+    const cached = await readCache('/');
     return cached || new Response(
       '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Talqeeh — Offline</title>' +
       '<body style="background:#0c0c0c;color:#ededed;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center;padding:24px">' +
@@ -60,29 +68,22 @@ const networkFirstPage = async (request) => {
 const isHtml = (res) => /text\/html/i.test(res.headers.get('content-type') || '');
 
 const cacheFirst = async (request) => {
-  const cached = await caches.match(request);
+  const cached = await readCache(request);
   if (cached && !isHtml(cached)) return cached;
   const res = await fetch(request);
-  if (res.ok && !isHtml(res)) {
-    const cache = await caches.open(ASSET_CACHE);
-    cache.put(request, res.clone());
-    trimCache(ASSET_CACHE, ASSET_LIMIT);
-  }
+  if (res.ok && !isHtml(res)) saveCache(ASSET_CACHE, request, res.clone(), ASSET_LIMIT);
   return res;
 };
 
 const staleWhileRevalidate = async (request, event) => {
-  const cached = await caches.match(request);
-  const refresh = fetch(request).then(async res => {
-    if (res.ok || res.type === 'opaque') {
-      const cache = await caches.open(ASSET_CACHE);
-      await cache.put(request, res.clone());
-      trimCache(ASSET_CACHE, ASSET_LIMIT);
-    }
+  const cached = await readCache(request);
+  let saved;
+  const refresh = fetch(request).then(res => {
+    if (res.ok || res.type === 'opaque') saved = saveCache(ASSET_CACHE, request, res.clone(), ASSET_LIMIT);
     return res;
   });
-  if (cached) { event.waitUntil(refresh.catch(() => {})); return cached; }
-  return refresh;
+  event.waitUntil(refresh.then(() => saved).catch(() => {}));
+  return cached || refresh;
 };
 
 self.addEventListener('fetch', (event) => {
