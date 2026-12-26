@@ -164,6 +164,18 @@ const toRects = (rows, colors) => {
   return out;
 };
 
+/* Baris piksel dan warnanya, dipakai juga untuk membuat boneka 3D (src/monopoli-3d.js). */
+export const petaTokoh = (look) => {
+  const veil = look.veil ? { v: look.veil, V: tone(look.veil, -0.28) } : {};
+  const colors = {
+    o: '#14110f', s: '#e3ad7c', S: '#c58d5f', e: '#1b1512', m: '#8a4b3a',
+    h: '#b3261e', H: '#7f1712', t: '#14110f', w: '#f4f1ea', W: '#cfcabd', k: '#2b1d14',
+    d: BEARDS[look.beard] || BEARDS.dark, b: '#e9c46a', f: '#3a2a1e',
+    r: look.c, R: tone(look.c, -0.32), l: tone(look.c, 0.4), ...veil,
+  };
+  return { rows: rowsFor(look), colors };
+};
+
 /* size: tinggi dalam px untuk karakter dewasa. */
 export function HeirSprite({ id, size = 64, dim = false, bob = false }) {
   return <PixelSprite look={LOOKS[id] || LOOKS.fullBrother} size={size} dim={dim} bob={bob}/>;
@@ -172,13 +184,7 @@ export function HeirSprite({ id, size = 64, dim = false, bob = false }) {
 /* Karakter pixel dari rupa bebas ({ c, hat, face, beard, long, woman, veil, cane, scale }), dipakai juga oleh
    Majelis para ulama di halaman Muqaranah. */
 export function PixelSprite({ look, size = 64, dim = false, bob = false }) {
-  const veil = look.veil ? { v: look.veil, V: tone(look.veil, -0.28) } : {};
-  const colors = {
-    o: '#14110f', s: '#e3ad7c', S: '#c58d5f', e: '#1b1512', m: '#8a4b3a',
-    h: '#b3261e', H: '#7f1712', t: '#14110f', w: '#f4f1ea', W: '#cfcabd', k: '#2b1d14',
-    d: BEARDS[look.beard] || BEARDS.dark, b: '#e9c46a', f: '#3a2a1e',
-    r: look.c, R: tone(look.c, -0.32), l: tone(look.c, 0.4), ...veil,
-  };
+  const { rows, colors } = petaTokoh(look);
   const scale = look.scale || 1;
   const h = size * scale, w = (h * 18) / 22;
   return (
@@ -186,7 +192,7 @@ export function PixelSprite({ look, size = 64, dim = false, bob = false }) {
       className={bob && !dim ? 'heir-bob' : undefined}
       style={{ imageRendering: 'pixelated', filter: dim ? 'grayscale(1) brightness(0.75)' : 'drop-shadow(0 2px 0 rgba(0,0,0,0.35))', opacity: dim ? 0.6 : 1, transition: 'opacity .3s, filter .3s' }}>
       <ellipse cx="8" cy="22.2" rx="6" ry="0.8" fill="rgba(0,0,0,0.35)"/>
-      {toRects(rowsFor(look), colors)}
+      {toRects(rows, colors)}
       {look.cane && (<>
         <rect x="15" y="9" width="2" height="1" fill="#14110f"/>
         <rect x="16" y="10" width="1" height="12" fill="#7a5230"/>

@@ -30,7 +30,8 @@ const USER_DATA_KEYS = [
   KUNCI_TALKHIS,                                                                            // game Talqeeh World; bisa hasil beli
   "talqeeh_prompt_chats", "talqeeh_trial_prompt_thread",                                   // Tanya AI
   "talqeeh_live_caption_draft", "talqeeh_tahriri_sim", "talqeeh_imtihan_mode",
-  "talqeeh_battle_progress", "talqeeh_battle_ai_stories", "talqeeh_chest_claimed_date",    // Arena Imtihan
+  "talqeeh_battle_progress", "talqeeh_battle_ai_stories", "talqeeh_chest_claimed_date",    // Arena Imtihan (mode duel)
+  "talqeeh_monopoli_materi", "talqeeh_monopoli_ingat", "talqeeh_monopoli_main", "talqeeh_monopoli_atur",   // Arena Imtihan (monopoli)
   "talqeeh_program30_v1", "talqeeh_methods_used",
   "talqeeh_seminar_sheet", "talqeeh_seminar_tasks",
   "talqeeh_pending_checkout",

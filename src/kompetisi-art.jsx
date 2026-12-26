@@ -2,7 +2,7 @@
    dan bendera dua warna berisi logo aslinya. Logo diambil dari foto profil akun Instagram resmi tiap kekeluargaan (Desember 2026)
    dan tersusun di public/assets/dauri/logo-tim.webp (4 x 4, urutannya sama dengan KEKELUARGAAN). */
 import React, { useState, useEffect } from 'react';
-import { PixelSprite } from './components/heir-sprites.jsx';
+import { PixelSprite, petaTokoh } from './components/heir-sprites.jsx';
 import { KEKELUARGAAN } from './kompetisi-config.js';
 
 /* Langit hijau pixel seperti di poster: strip 4 x 190 titik yang diulang ke samping. Induknya harus relative + overflow-hidden.
@@ -38,6 +38,7 @@ const rupa = (kode, putri) => {
   return putri ? { c, woman: true, veil } : { c, hat, face: beard ? 'short' : 'none', beard };
 };
 
+export const petaTim = (kode, putri) => petaTokoh(rupa(kode, putri));
 export const TokohTim = ({ kode, putri, size = 44, dim, bob }) => <span className="block shrink-0" aria-hidden><PixelSprite look={rupa(kode, putri)} size={size} dim={dim} bob={bob}/></span>;
 export const PasanganTim = ({ kode, size = 78, dim, bob }) => (
   <span className="flex justify-center items-end" aria-hidden>

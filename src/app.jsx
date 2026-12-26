@@ -352,7 +352,8 @@ const App = () => {
       else if (path.split("?")[0] === "/mantiq") { page = <LabMantiqPage/>; routeLabel = "Lab Mantiq"; }
   // Game 3D (public/permainan/seribu-menara.html) dalam iframe sepenuh layar.
   else if (path.split("?")[0] === "/seribu-menara") { page = <SeribuMenaraPage/>; routeLabel = "Talqeeh World"; }
-  else if (path === "/battle" || path.startsWith("/battle") || path === "/game") { page = <BattlePage/>; routeLabel = "Arena Imtihan"; }
+  else if (path.split("?")[0] === "/battle/duel") { page = <BattlePage/>; routeLabel = "Arena Imtihan"; }
+  else if (path === "/battle" || path.startsWith("/battle") || path === "/game") { page = <MonopoliPage/>; routeLabel = "Arena Imtihan"; }
 
   // QuickNote muncul di semua halaman member yang sudah onboarded, kecuali admin & public — dan Live Caption,
   // karena tombol melayangnya menutupi tombol rekam (halaman itu punya "Tandai" sendiri).
