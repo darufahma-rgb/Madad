@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8"><title>Cetak aset Talqeeh Boardgame</title>
+<style>body { margin: 0; padding: 12px; background: #8fd8ea; font: 14px system-ui; } img { display: block; max-width: 100%; margin: 8px 0 20px; } .dunia { width: 1px; height: 1px; opacity: 0; position: fixed; }</style>
+<p id="kabar">Mencetak…</p><div id="hasil"></div>
+<script type="module">
+  /* ?lembar=ikon,kartu  mencetak lembar tertentu; ?peta=malam  mencetak sampul map tertentu; ?lihat=malam  hanya melihat (tidak disimpan). */
+  import { Vector3 } from 'three';
+  import '@fontsource/lilita-one/latin.css';
+  import { Dunia, boneka } from '/src/monopoli-3d.js';
+  import { siapkanDunia, tokoh3d } from '/src/monopoli-art.jsx';
+  import { LEMBAR } from '/src/monopoli-lembar.js';
+  import { PETA } from '/src/monopoli-peta.js';
+  import * as M from '/src/monopoli.js';
+  import { IKON, KARTU } from './model.js';
+
+  const q = new URLSearchParams(location.search), kanvas = (w, h, kelas) => { const c = document.createElement('canvas'); c.width = w; c.height = h; if (kelas) { c.className = kelas; document.body.append(c); } return c; };
+  const daftar = (k, semua) => (q.has(k) ? q.get(k).split(',') : [...q].length ? [] : semua);
+  const hasil = document.getElementById('hasil');
+  const simpan = async (nama, c, mutu) => {
+    const berkas = await new Promise(ok => c.toBlob(ok, 'image/webp', mutu)), r = q.has('lihat') ? null : await fetch(`/__simpan?n=${nama}`, { method: 'POST', body: berkas });
+    const img = new Image(); img.src = URL.createObjectURL(berkas); hasil.append(`${nama}: ${Math.round(berkas.size / 1024)} kB, ${!r ? 'hanya dilihat' : r.ok ? 'tersimpan' : 'gagal disimpan'}`, img);
+  };
+  // Dipotong sampai tepi gambarnya, lalu dibesarkan sampai memenuhi selnya.
+  const batas = (c) => { const { data, width: w, height: h } = c.getContext('2d').getImageData(0, 0, c.width, c.height); let a = w, b = h, x1 = 0, y1 = 0; for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (data[(x + y * w) * 4 + 3] > 20) { a = Math.min(a, x); x1 = Math.max(x1, x); b = Math.min(b, y); y1 = Math.max(y1, y); } return [a, b, x1 - a + 2, y1 - b + 2]; };
+
+  const lembar = daftar('lembar', Object.keys(LEMBAR));
+  if (lembar.length) {
+    const d = new Dunia(kanvas(1, 1, 'dunia'), { tokoh: [], warna: [] });
+    for (const nama of lembar) {
+      const { kolom, sel, isi } = LEMBAR[nama], c = kanvas(kolom * sel, Math.ceil(isi.length / kolom) * sel), g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+      isi.forEach((x, i) => {
+        const isinya = (nama === 'ikon' ? IKON : KARTU)[x], [buat, arah] = Array.isArray(isinya) ? isinya : [isinya], orang = nama.startsWith('putr');
+        const gambar = orang ? d.cetak(boneka(tokoh3d(x, nama === 'putri')), sel * 3, 0.999) : d.cetak(buat(), sel * 3, 1, arah && new Vector3(...arah).normalize());
+        const [a, b, w, h] = orang ? [0, 0, sel * 3, sel * 3] : batas(gambar), s = sel * 0.95 / Math.max(w, h), kx = i % kolom * sel, ky = Math.floor(i / kolom) * sel;
+        g.drawImage(gambar, a, b, w, h, kx + (sel - w * s) / 2, ky + (orang ? (sel - h * s) / 2 : sel * 0.975 - h * s - (sel * 0.95 - h * s) * 0.35), w * s, h * s);
+      });
+      await simpan(nama, c, 0.86);
+    }
+    d.tutup();
+  }
+
+  const pemain = [['kpj', false], ['kmb', true], ['gamajatim', false]].map(([kode, putri], i) => ({ nama: `P${i}`, jenis: 'aku', rupa: { kode, putri } }));
+  for (const peta of daftar(q.has('lihat') ? 'lihat' : 'peta', Object.keys(PETA))) {
+    const d = await siapkanDunia(kanvas(1, 1, 'dunia'), pemain, false, peta), s = M.mulai({ materi: 'x', pemain, peta });
+    s.milik = { 1: { p: 0, lantai: 2 }, 4: { p: 1, lantai: 1 }, 22: { p: 2, lantai: 2 }, 21: { p: 2, lantai: 1 }, 19: { p: 1, lantai: 3 }, 9: { p: 0, lantai: 3 }, 14: { p: 1, lantai: 2 } };
+    const foto = (w, h, opsi, arah, tw = w, th = h) => {
+      d.arah = new Vector3(...arah).normalize(); d.naik = new Vector3().crossVectors(d.arah, d.kanan).normalize(); d.waktu = 3.2; d.uWaktu.value = 6.4;
+      d.atur({ s, posisi: opsi.posisi || [0, 2, 23], ...opsi }); d.pion.forEach(p => { p.g.position.set(p.ke[0], 0, p.ke[1]); p.dari = null; }); d.apungan.forEach(x => d.lepas(x.b)); d.apungan = [];
+      const c = kanvas(tw, th), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(d.potret(w * 2, h * 2), 0, 0, tw, th); return c;
+    };
+    if (q.has('lihat')) { await simpan(`${peta}-papan`, foto(1100, 760, { seluruh: true, sisa: {} }, [1, 1.32, 1]), 0.92); await simpan(`${peta}-main`, foto(420, 640, { fokus: [0, 4], tuju: { 2: '+2', 4: '+4', 6: '+6' }, pilih: 4, posisi: [0, 0, 0], sisa: { atas: 60, bawah: 60 } }, [1, 1.32, 1], 630, 960), 0.92); }
+    await simpan(`sampul-${peta}`, foto(780, 980, { fokus: [0, 2, 22], sisa: { atas: 560, bawah: 120 }, tuju: {}, pilih: -1 }, [1, 0.92, 1]), 0.84);
+    await simpan(`sampul-${peta}-lebar`, foto(1600, 900, { seluruh: true, sisa: { kiri: 1150, atas: 0, bawah: 0 } }, [1, 0.88, 1]), 0.84);
+    await simpan(`peta-${peta}`, foto(560, 380, { seluruh: true, sisa: { atas: -160, bawah: -160, kiri: -160 } }, [1, 1.0, 1]), 0.82);
+    d.tutup();
+  }
+  document.getElementById('kabar').textContent = 'Selesai';
+</script>

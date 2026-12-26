@@ -44,7 +44,7 @@ const navGroups = (profile) => [
     // Jadwal imtihan → rencana belajar harian sampai hari H (pages/mode-imtihan.jsx).
     { to: '/mode-imtihan',    label: t('Mode Imtihan'),   icon: 'calendar' },
     { to: '/ilmi-index',      label: 'Ilmi Index',     icon: 'list' },
-    { to: '/battle',          label: 'Arena Imtihan', icon: 'gamepad' },
+    { to: '/battle',          label: 'Talqeeh Boardgame', icon: 'gamepad' },
     { to: '/seribu-menara',   label: 'Talqeeh World', icon: 'mosque' },
     { to: '/syafawi',         label: t('Latihan Syafawi'), icon: 'mic' },
     { to: '/tahriri',         label: t('Simulasi Tahriri'), icon: 'pen' },

@@ -1,4 +1,4 @@
-/* Papan miring Monopoli Imtihan: ukuran, letak petak, dan gambarnya. Semua dihitung per piksel di kanvas kecil (satu piksel
+/* Papan miring Talqeeh Boardgame: ukuran, letak petak, dan gambarnya. Semua dihitung per piksel di kanvas kecil (satu piksel
    kanvas = SKALA piksel layar), jadi garis miringnya berundak seperti pixel art, sama dengan tokohnya.
 
    Koordinat papan: u dan v, dari 0 sampai S. Di layar u berjalan ke kanan bawah dan v ke kiri bawah, jadi petak Mulai
@@ -113,7 +113,10 @@ const piramida = (g, x, y, t) => {
 };
 const kurma = (g, x, y) => { bayang(g, x, y, 10); lukis(g, GAMBAR.kurma, x, y); };
 
-export const lukisPapan = (kanvas, { milik = {}, warna = {}, tuju = {}, pilih = -1 } = {}) => {
+// Gambar pixel terdekat untuk tempat di map lain, yang gambarnya cuma ada versi 3D.
+const MIRIP = { sphinx: 'piramida', gunung: 'piramida', oasis: 'taman', payung: 'taman', tenda: 'pasar', unta: 'pasar', kuil: 'benteng', qaitbay: 'benteng', balon: 'tower', mercusuar: 'tower', obelisk: 'menara', nubia: 'flat', bendungan: 'nil', jembatan: 'nil', abbas: 'kubah', perpusalex: 'perpus' };
+export const gambarPixel = (nama) => GAMBAR[nama] || GAMBAR[MIRIP[nama]];
+export const lukisPapan = (kanvas, { milik = {}, warna = {}, tuju = {}, pilih = -1, petak = PETAK } = {}) => {
   const g = kanvas.getContext('2d');
   if (!g) return;
   kanvas.width = LEBAR; kanvas.height = TINGGI;
@@ -142,10 +145,10 @@ export const lukisPapan = (kanvas, { milik = {}, warna = {}, tuju = {}, pilih = 
   for (const a of [-4, 40, 82, 126, 172]) { taruh([a, -45], (x, y) => kurma(g, x, y)); taruh([-45, a], (x, y) => kurma(g, x, y)); taruh([a, S + 48], (x, y) => kurma(g, x, y)); taruh([S + 48, a], (x, y) => kurma(g, x, y)); }
   for (const a of [[40, S + 16], [130, -16], [-16, 70], [S + 26, 60], [S + 16, 150]]) taruh(a, (x, y) => lukis(g, GAMBAR.taksi, x, y));
 
-  PETAK.forEach((p, i) => {
+  petak.forEach((p, i) => {
     const m = milik[i], k = KOTAK[i], depan = k.sisi === 0 || k.sisi === 3;
     if (m) for (let n = 0; n < m.lantai; n++) taruh(diPetak(i, PITA / 2 + 1, (n - (m.lantai - 1) / 2) * 7), (x, y) => lukis(g, GAMBAR.rumah, x, y + 3, { R: warna[m.p], r: `rgb(${campur(warna[m.p], '#000000', 0.32)})` }));
-    else taruh(k.pojok ? diPetak(i, D / 2 + (depan ? 0 : 2)) : diPetak(i, depan ? 14 : 10), (x, y) => { bayang(g, x, y, 10); lukis(g, GAMBAR[p.gambar], x, y); });
+    else taruh(k.pojok ? diPetak(i, D / 2 + (depan ? 0 : 2)) : diPetak(i, depan ? 14 : 10), (x, y) => { bayang(g, x, y, 10); lukis(g, gambarPixel(p.gambar), x, y); });
   });
   benda.sort((a, b) => a[0] - b[0]).forEach(b => b[1]());
 };

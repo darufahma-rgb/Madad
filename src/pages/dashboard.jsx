@@ -640,8 +640,8 @@ const TodaySessionCard = ({ sets }) => {
       action: () => window.openSetTab(dueSet.id, 'hafalkan', 'cards') });
   }
   tasks.push(latest
-    ? { method: 'retrieval-practice', title: t('Uji diri: 1 level Arena Imtihan'), sub: t('dari «{title}»', { title: latest.title }), action: () => window.launchBattleFromSet({ id: latest.id }) }
-    : { method: 'retrieval-practice', title: t('Uji diri: 1 level Arena Imtihan'), sub: t('Balaghah, Nahwu, atau Ushul Fiqh — gratis'), action: () => navigate('/battle') });
+    ? { method: 'retrieval-practice', title: t('Uji diri: 1 permainan Talqeeh Boardgame'), sub: t('dari «{title}»', { title: latest.title }), action: () => window.launchBattleFromSet({ id: latest.id }) }
+    : { method: 'retrieval-practice', title: t('Uji diri: 1 permainan Talqeeh Boardgame'), sub: t('Balaghah, Nahwu, atau Ushul Fiqh — gratis'), action: () => navigate('/battle') });
   tasks.push(recent.length >= 2
     ? { method: 'interleaving', title: t('Arena campuran'), sub: recent.slice(0, 3).map(s => s.title).join(' · '), action: () => window.launchMixedArena(recent.slice(0, 3)) }
     : { method: 'interleaving', title: t('Selang-seling: coba dunia Arena yang lain'), sub: t('Pindah maddah membuat ingatan lebih tahan lama'), action: () => navigate('/battle') });
@@ -1254,7 +1254,7 @@ const LibraryPage = () => {
 
             {/* ── Grid 3 kolom — fitur lainnya ── */}
             <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2 md:gap-3">
-              <QuickAction icon="gamepad"  title="Arena Imtihan" desc={t("Muthola'ah lalu jawab ujian para masyayikh")}        to="/battle"          color="gold"/>
+              <QuickAction icon="gamepad"  title="Talqeeh Boardgame" desc={t("Jawab soal imtihan sambil keliling Mesir")}        to="/battle"          color="gold"/>
               <QuickAction icon="layers"   title={t("Semua Maddah")}  desc={t("{n} maddah S1 · {prompts} prompt template", { n: totalS1, prompts: promptDisplay })} to="/maddah"          color="violet"/>
               <QuickAction icon="target"   title="Siap Imtihan"  desc={t("6 mode persiapan ujian gaya Azhari")}                        to="/siap-imtihan"    color="gold"/>
               <QuickAction icon="scale"    title="Muqaranah"     desc={t("Banding qoul ulama 4 madzhab")}                              to="/paths/muqaranah" color="violet"/>

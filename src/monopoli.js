@@ -1,4 +1,4 @@
-/* Monopoli Imtihan (halaman /battle, src/pages/monopoli.jsx): aturan permainan tanpa React dan tanpa DOM supaya bisa diuji
+/* Talqeeh Boardgame (halaman /battle, src/pages/monopoli.jsx): aturan permainan tanpa React dan tanpa DOM supaya bisa diuji
    langsung (scripts/monopoli.test.mjs).
 
    TANPA DADU, disengaja: banyak ulama (termasuk mu'tamad Syafi'iyyah) melarang permainan dadu, sedangkan pemainnya mahasiswa
@@ -49,23 +49,23 @@ export const KAWASAN = {
 
 // Urutannya tetap (tidak diundi): tiap kali ada yang singgah di Kejutan, kartu berikutnya yang terbuka.
 export const KEJUTAN = [
-  { teks: 'Beasiswa cair. Alhamdulillah!', uang: 80 },
-  { teks: 'Waktunya bayar iuran kekeluargaan.', uang: -40 },
-  { teks: 'Dipinjami catatan kakak tingkat.', bantuan: 1 },
-  { teks: 'Macet, terpaksa naik taksi ke kampus.', uang: -30 },
-  { teks: 'Menang lomba cerdas cermat antar kekeluargaan.', uang: 70 },
-  { teks: 'Perpanjang izin tinggal.', uang: -50 },
-  { teks: 'Titipan rendang dari rumah, sebagian dijual ke teman.', uang: 60 },
-  { teks: 'Laptop masuk servis menjelang imtihan.', uang: -40 },
+  { gambar: 'beasiswa', teks: 'Beasiswa cair. Alhamdulillah!', uang: 80 },
+  { gambar: 'iuran', teks: 'Waktunya bayar iuran kekeluargaan.', uang: -40 },
+  { gambar: 'catatan', teks: 'Dipinjami catatan kakak tingkat.', bantuan: 1 },
+  { gambar: 'macet', teks: 'Macet, terpaksa naik taksi ke kampus.', uang: -30 },
+  { gambar: 'menang', teks: 'Menang lomba cerdas cermat antar kekeluargaan.', uang: 70 },
+  { gambar: 'izin', teks: 'Perpanjang izin tinggal.', uang: -50 },
+  { gambar: 'rendang', teks: 'Titipan rendang dari rumah, sebagian dijual ke teman.', uang: 60 },
+  { gambar: 'laptop', teks: 'Laptop masuk servis menjelang imtihan.', uang: -40 },
 ];
 export const HADIAH_KARTU = 30;
 
 /* Tiga kartu soal per giliran. Jaraknya bergilir dengan pola tetap, jadi bisa dipikirkan, bukan ditebak. */
-const JARAK = [[1, 3, 5], [2, 4, 6], [1, 4, 6], [2, 3, 5]];
+export const JARAK = [[1, 3, 5], [2, 4, 6], [1, 4, 6], [2, 3, 5]];
 export const kartuSoal = (s) => JARAK[(s.ronde + s.giliran) % JARAK.length].map((langkah, i) => ({ tingkat: i + 1, langkah }));
 
-export const mulai = ({ materi, pemain, rondeMaks = RONDE.sedang }) => ({
-  v: 1, materi, ronde: 1, rondeMaks, giliran: 0, fase: 'pilih', milik: {}, kejutan: 0, kartu: 0, jalan: null, tiba: null,
+export const mulai = ({ materi, pemain, rondeMaks = RONDE.sedang, peta = 'kairo' }) => ({
+  v: 1, materi, peta, ronde: 1, rondeMaks, giliran: 0, fase: 'pilih', milik: {}, kejutan: 0, kartu: 0, jalan: null, tiba: null,
   pemain: pemain.map(p => ({ nama: p.nama, rupa: p.rupa, jenis: p.jenis, uang: MODAL, pos: 0, antre: false, bantuan: 1, keluar: false, benar: 0, jawab: 0 })),
 });
 

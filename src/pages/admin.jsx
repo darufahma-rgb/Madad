@@ -921,7 +921,7 @@ const FunnelSection = ({ funnel }) => {
             <div className="flex justify-between text-xs"><span className="text-ink-muted">Klik tombol bayar</span><span className="text-ink">{funnel.clickPay}</span></div>
             {funnel.arena && (
               <div className="pt-3 border-t border-white/8">
-                <div className="text-[11px] uppercase tracking-wider text-ink-soft mb-2">Arena Imtihan (corong promosi)</div>
+                <div className="text-[11px] uppercase tracking-wider text-ink-soft mb-2">Talqeeh Boardgame (corong promosi)</div>
                 {[['play', 'Main ujian'], ['ai_partner', 'Masuk dari AI Partner'], ['share', 'Bagikan ke WA'], ['cta', 'Buka Paket Imtihan dari layar lulus']].map(([k, label]) => (
                   <div key={k} className="flex justify-between text-xs py-0.5"><span className="text-ink-muted">{label}</span><span className="text-ink">{funnel.arena[k] || 0}</span></div>
                 ))}
@@ -3941,7 +3941,7 @@ const TokenSettingsCard = ({ tokens, setTokens, eventPrice }) => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[['chat', 'Tutor & syafawi'], ['prompt', 'Tanya AI'], ['analyze', "Terjemah & i'rab"], ['generate', 'Ringkasan, kuis, dll.'],
             ['grade', 'Nilai tahriri'], ['ocr', 'Baca foto/scan'], ['live', 'Live Caption'], ['transcribe', 'Transkrip rekaman'],
-            ['talkhis', 'Talkhis'], ['ilmi', 'Ilmi Index'], ['game', 'Arena Imtihan']].map(([k, label]) => (
+            ['talkhis', 'Talkhis'], ['ilmi', 'Ilmi Index'], ['game', 'Talqeeh Boardgame']].map(([k, label]) => (
             <div key={k}>
               <label className="text-[11px] text-ink-soft block mb-1">{label}</label>
               <input inputMode="numeric" value={tokens.rates?.[k] ?? ""} onChange={e => setIn('rates', k, e.target.value)} className={tokenInputClass}/>

@@ -77,7 +77,7 @@ const FrameworkDetailPage = () => {
             <div className="flex-1 min-w-[200px]">
               <div className="text-sm text-ink font-medium">{t("Praktikkan di Talqeeh: {feature}", { feature: window.METHOD_FEATURE[fw.id].feature })}</div>
               <div className="text-xs text-ink-muted leading-relaxed">
-                {fw.id === "retrieval-practice" || fw.id === "interleaving" ? t("Langsung dari materi kuliahmu di AI Partner, atau dari soal Arena Imtihan bawaan.") : t("Langsung dari materi kuliahmu di AI Partner.")}
+                {fw.id === "retrieval-practice" || fw.id === "interleaving" ? t("Langsung dari materi kuliahmu di AI Partner, atau dari soal Talqeeh Boardgame bawaan.") : t("Langsung dari materi kuliahmu di AI Partner.")}
                 {usage.week.includes(fw.id) && <span className="text-emerald-300"> {t("Kamu sudah memakainya minggu ini.")}</span>}
               </div>
             </div>

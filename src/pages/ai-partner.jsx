@@ -244,7 +244,7 @@ const NewSetArenaCard = ({ title, count = 1, onArena, onDismiss }) => (
       </div>
       <div className="flex-1 min-w-[220px]">
         <div className="text-[11px] uppercase tracking-wider text-gold-400 mb-1">{count > 1 ? t('{n} materi siap', { n: count }) : t('Materi siap')}</div>
-        <div className="font-display text-xl text-ink leading-snug">{t('Langsung uji kemampuanmu di Arena Imtihan?')}</div>
+        <div className="font-display text-xl text-ink leading-snug">{t('Langsung uji kemampuanmu di Talqeeh Boardgame?')}</div>
         <p className="text-sm text-ink-muted mt-1 leading-relaxed">
           {count > 1
             ? t('AI menyusun soal imtihan berbahasa Arab dari bab pertama — 4 tingkat ujian, makin sulit sampai ujian akhir, lengkap dengan pembahasan tiap jawaban yang salah.')
@@ -252,7 +252,7 @@ const NewSetArenaCard = ({ title, count = 1, onArena, onDismiss }) => (
         </p>
         <div className="flex gap-2 flex-wrap mt-3">
           <button onClick={onArena} className="btn btn-gold text-sm px-5 py-2.5 flex items-center gap-2">
-            <Icon name="gamepad" className="w-4 h-4"/> {t('Uji di Arena Imtihan')}
+            <Icon name="gamepad" className="w-4 h-4"/> {t('Uji di Talqeeh Boardgame')}
           </button>
           <button onClick={onDismiss} className="btn btn-ghost text-sm px-4 py-2.5">{count > 1 ? t('Nanti saja') : t('Baca ringkasan dulu')}</button>
         </div>
@@ -620,7 +620,7 @@ const SUB_TABS = {
              { id: 'essay', label: 'Latihan Tahriri', icon: 'pen', C: 'EssayTab', pro: true },
              // Pola Soal × materi: topik yang sering keluar di imtihan dicocokkan dengan materi ini (pages/pola-soal.jsx).
              { id: 'pola', label: 'Pola Soal', icon: 'chart', C: 'PolaMateriTab', pro: true },
-             { id: 'battle', label: 'Arena Imtihan', icon: 'gamepad', C: 'BattleTab' }],
+             { id: 'battle', label: 'Talqeeh Boardgame', icon: 'gamepad', C: 'BattleTab' }],
   tanya:    [{ id: 'tutor', label: 'Tutor & Syafawi', icon: 'messageSquare', C: 'TutorTab', pro: true }],
 };
 
@@ -731,7 +731,7 @@ const AiPartnerDetail = ({ setId, status }) => {
               className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-white/15 bg-white/5 text-ink hover:bg-white/10 transition"
             >
               <Icon name="gamepad" className="w-3.5 h-3.5"/>
-              <span>{t('Uji di Arena Imtihan')}</span>
+              <span>{t('Uji di Talqeeh Boardgame')}</span>
             </button>
             <button onClick={() => setConfirmDelete(true)}
               className="inline-flex items-center gap-1.5 text-xs text-ink-soft hover:text-rose-400 px-2.5 py-1.5 rounded-lg hover:bg-rose-500/10 transition">

@@ -49,15 +49,15 @@ const aiCopy = () => {
 };
 
 // Teks pengumuman event. {nama} diganti sendiri saat mengirim (atau hapus kalau kirim massal lewat BCC).
-// Promosi Arena Imtihan: selalu bisa dipakai (tidak bergantung event harga).
+// Promosi Talqeeh Boardgame: selalu bisa dipakai (tidak bergantung event harga).
 const arenaTemplates = () => {
   const arena = `${SITE}/#/battle`, ai = aiCopy();
   return [
     {
-      id: 'wa_arena_group', title: 'WhatsApp — grup kekeluargaan / angkatan (Arena Imtihan)',
+      id: 'wa_arena_group', title: 'WhatsApp — grup kekeluargaan / angkatan (Talqeeh Boardgame)',
       body: `Assalamu'alaikum teman-teman 👋
 
-Lagi siap-siap imtihan? Coba *Arena Imtihan* di Talqeeh: latihan soal ala imtihan Al-Azhar dalam bentuk game 🎮
+Lagi siap-siap imtihan? Coba *Talqeeh Boardgame* di Talqeeh: latihan soal ala imtihan Al-Azhar dalam bentuk game 🎮
 
 📜 Soal berbahasa Arab + terjemah Indonesia
 🎯 4 tingkat ujian, makin naik makin sulit, sampai ujian akhir
@@ -69,21 +69,21 @@ Gratis, tanpa daftar 👉 ${arena}
 Punya PDF muqarrar sendiri? Member bisa mengunggahnya, lalu AI menyusun 20+ soal imtihan dari isinya.`,
     },
     {
-      id: 'wa_arena_personal', title: 'WhatsApp — pribadi (Arena Imtihan)',
+      id: 'wa_arena_personal', title: 'WhatsApp — pribadi (Talqeeh Boardgame)',
       body: `Assalamu'alaikum {nama} 👋
 
-Aku mau share latihan imtihan yang seru: *Arena Imtihan* Talqeeh. Soalnya bahasa Arab kayak lembar ujian Azhar, ada terjemahnya, dan tiap salah langsung dikasih pembahasan.
+Aku mau share latihan imtihan yang seru: *Talqeeh Boardgame* Talqeeh. Soalnya bahasa Arab kayak lembar ujian Azhar, ada terjemahnya, dan tiap salah langsung dikasih pembahasan.
 
 Bisa langsung main tanpa daftar: ${arena}
 
 Semoga lancar imtihannya!`,
     },
     {
-      id: 'email_arena', title: 'Email — akun gratis (Arena Imtihan)',
+      id: 'email_arena', title: 'Email — akun gratis (Talqeeh Boardgame)',
       subject: 'Latihan soal imtihan Al-Azhar dalam bentuk game, gratis di Talqeeh',
       body: `Assalamu'alaikum {nama},
 
-Menjelang imtihan, coba latihan dengan cara yang lebih ringan: Arena Imtihan di Talqeeh.
+Menjelang imtihan, coba latihan dengan cara yang lebih ringan: Talqeeh Boardgame di Talqeeh.
 
 • Soal berbahasa Arab seperti lembar ujian Al-Azhar, dengan terjemah Indonesia di bawahnya
 • 4 tingkat ujian yang makin sulit, sampai ujian akhir

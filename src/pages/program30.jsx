@@ -38,7 +38,7 @@ const WEEKS = [
   { title: t('Pekan 3 · Uji'), goal: t('Berlatih seperti ujian: waktu terbatas, kitab tertutup.'), days: [
     { d: 15, t: t('Soal tahriri bab 1 sampai 3'), m: 45, tool: ['AI Partner', '/ai-partner'], task: t('Kerjakan dua soal tahriri dari bab berbeda dengan batas waktu 20 menit tiap soal. Minta AI menilai keduanya.'), prompt: 'tahriri' },
     { d: 16, t: t('Perbaiki jawaban tahriri'), m: 30, task: t('Tulis ulang bagian jawaban yang dinilai kurang. Bandingkan dengan jawaban lengkap dari AI, lalu cek ke kitab untuk bagian yang meragukan.'), tip: t('Kalau penjelasan AI berbeda dengan muqarrar, muqarrar yang dipegang.') },
-    { d: 17, t: t('Arena Imtihan'), m: 25, tool: ['Arena Imtihan', '/battle'], task: t('Mainkan satu putaran Arena Imtihan dari materi sendiri. Catat soal yang membuatmu salah.') },
+    { d: 17, t: t('Talqeeh Boardgame'), m: 25, tool: ['Talqeeh Boardgame', '/battle'], task: t('Mainkan satu putaran Talqeeh Boardgame dari materi sendiri. Catat soal yang membuatmu salah.') },
     { d: 18, t: t('Bab keempat: baca dan pahami'), m: 60, task: t('Baca sendiri lalu tanyakan bagian yang ditandai. Satu bab baru per beberapa hari sudah cukup.'), prompt: 'pahami' },
     { d: 19, t: t('Bab keempat: talkhis dan uji'), m: 50, task: t('Tulis talkhis sendiri, bandingkan, lalu kuis tanpa catatan.'), prompt: 'rangkum' },
     { d: 20, t: t('Simulasi syafawi'), m: 30, tool: ['AI Partner', '/ai-partner'], task: t('Minta AI berperan sebagai penguji syafawi untuk satu bab. Jawab lisan atau tulis singkat, delapan pertanyaan.'), prompt: 'syafawi' },

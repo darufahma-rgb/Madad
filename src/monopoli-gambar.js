@@ -1,4 +1,4 @@
-/* Gambar pixel Monopoli Imtihan: panjang baris dalam satu gambar sama, huruf = warna, titik = kosong. */
+/* Gambar pixel Talqeeh Boardgame: panjang baris dalam satu gambar sama, huruf = warna, titik = kosong. */
 export const WARNA = {
   o: '#14110f', y: '#e9b949', c: '#f4f1ea', C: '#cfcabd', g: '#1a9e68', G: '#0f6b45', r: '#c8382a', b: '#3f8fd6', a: '#9fd0f0',
   s: '#e3c07a', S: '#b98a3a', n: '#8a5a30', R: '#1a9e68', N: '#5a3819', w: '#ffffff',

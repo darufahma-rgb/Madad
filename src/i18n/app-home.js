@@ -81,7 +81,7 @@ addDict('ms', {
   "Mulai kuis": "Mula kuiz",
 
   // Sesi hari ini
-  "Uji diri: 1 level Arena Imtihan": "Uji diri: 1 tahap Arena Imtihan",
+  "Uji diri: 1 permainan Talqeeh Boardgame": "Uji diri: 1 permainan Talqeeh Boardgame",
   "Balaghah, Nahwu, atau Ushul Fiqh — gratis": "Balaghah, Nahwu atau Usul Fiqh — percuma",
   "Arena campuran": "Arena campuran",
   "Selang-seling: coba dunia Arena yang lain": "Selang-seli: cuba dunia Arena yang lain",
@@ -506,7 +506,7 @@ addDict('en', {
   "Mulai kuis": "Start quiz",
 
   // Today's session
-  "Uji diri: 1 level Arena Imtihan": "Self-test: 1 Arena Imtihan level",
+  "Uji diri: 1 permainan Talqeeh Boardgame": "Self-test: 1 Talqeeh Boardgame game",
   "Balaghah, Nahwu, atau Ushul Fiqh — gratis": "Balaghah, Nahwu or Usul Fiqh — free",
   "Arena campuran": "Mixed Arena",
   "Selang-seling: coba dunia Arena yang lain": "Interleave: try another Arena world",

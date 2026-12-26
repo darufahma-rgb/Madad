@@ -870,7 +870,7 @@ const LIVE_POINTS = [
   { icon: 'mic', title: t('Fokus mendengarkan, bukan menulis'), text: t("Nggak perlu panik ketinggalan kalimat. Penjelasan duktur tercatat lengkap, baik fushah maupun 'ammiyah Mesir.") },
   { icon: 'bookmark', title: t('Tahu bagian yang penting'), text: t('Saat duktur menekankan sesuatu, misalnya "ini keluar di imtihan", bagian itu ditandai otomatis. Kamu juga bisa menandai sendiri.') },
   { icon: 'type', title: t('Istilah sulit dijelaskan'), text: t('Istilah yang jarang didengar muncul dengan artinya di bawah tiap kalimat, lalu dirangkum di akhir kuliah.') },
-  { icon: 'layers', title: t('Jadi talkhisan siap baca'), text: t('Selesai kuliah, catatanmu jadi talkhisan yang rapi, lalu bisa dibuat flashcard, kuis, sampai Arena Imtihan.') },
+  { icon: 'layers', title: t('Jadi talkhisan siap baca'), text: t('Selesai kuliah, catatanmu jadi talkhisan yang rapi, lalu bisa dibuat flashcard, kuis, sampai Talqeeh Boardgame.') },
 ];
 
 const LiveCaptionDemo = () => {
@@ -1139,7 +1139,7 @@ const FeatureList = ({ items, color }) => (
    api/_lib/ai-partner/limits.js (bulanan; Live Caption = DEFAULT_MONTHLY_LIMITS.live per 30 hari, juga untuk Paket Imtihan, bisa diubah admin) dan
    api/_lib/ai-partner/battle-story.js (Arena Imtihan). */
 const LIBRARY_AI_EXTRAS = [
-  t("Arena Imtihan: ubah muqarrarmu sendiri jadi game ujian, plus 6 cerita AI & 15 tanya AI Halaqah per hari"),
+  t("Talqeeh Boardgame: ubah muqarrarmu sendiri jadi game ujian, plus 6 cerita AI & 15 tanya AI Halaqah per hari"),
   t("Coba AI Partner untuk 1 materi: ringkasan, flashcard, kuis, mufradat, 10× i'rab, 15 pesan tutor, 3 halaman scan/foto per hari"),
 ];
 // Di HP rinciannya dilipat (judul tetap terlihat) supaya kartu paket tidak terlalu panjang; layar lebar selalu terbuka.
@@ -1390,7 +1390,7 @@ const PricingAndCTA = ({ onOpenJoin, onOpenLogin }) => {
           <div className="flex-1 min-w-[240px]">
             <div className="text-ink font-medium">{t('Belum yakin? Coba gratis dulu.')}</div>
             <div className="text-sm text-ink-muted leading-relaxed">
-              {t("Masuk dengan Google → dapat akses Nahwu + 1 maddah pilihan, 2 soal bank soal, dan coba AI Partner untuk 1 materi pendek (termasuk 2× i'rab, 3 pesan tutor, 1 Tanya AI, dan 3 foto dibaca AI). Arena Imtihan bisa langsung dimainkan. Tanpa bayar.")}
+              {t("Masuk dengan Google → dapat akses Nahwu + 1 maddah pilihan, 2 soal bank soal, dan coba AI Partner untuk 1 materi pendek (termasuk 2× i'rab, 3 pesan tutor, 1 Tanya AI, dan 3 foto dibaca AI). Talqeeh Boardgame bisa langsung dimainkan. Tanpa bayar.")}
             </div>
           </div>
           <button onClick={() => onOpenJoin("free")} className="btn btn-ghost text-sm px-5 py-2.5">{t('Mulai gratis')}</button>

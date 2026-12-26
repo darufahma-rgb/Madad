@@ -1,4 +1,4 @@
-/* Bangunan dan benda kota Monopoli Imtihan, disusun dari balok kecil (monopoli-voxel.js). Bentuk kasarnya dibuat dulu,
+/* Bangunan dan benda kota Talqeeh Boardgame, disusun dari balok kecil (monopoli-voxel.js). Bentuk kasarnya dibuat dulu,
    lalu .halus() memecah tiap balok jadi 2 x 2 x 2 dan rinciannya (bata, jendela menjorok, kubah bulat) ditambahkan.
    Tiap fungsi mengembalikan Voxel; ukurannya di layar ditentukan `skala` waktu ditaruh (monopoli-3d.js). */
 import { Voxel, acak } from './monopoli-voxel.js';
@@ -8,7 +8,7 @@ const DAUN = '#2fae54', DAUN2 = '#54c964', DAUN3 = '#86de76', TERAKOTA = '#e58a4
 const BATA_KREM = ['#ffe2b0', '#fbe0ad', '#fff0d2', '#f7d9a2'];
 
 // Deret lengkung di sisi depan (z) atau samping (x) sebuah balok.
-const lengkung = (v, { z, x, dari, sampai, y, tinggi, jarak = 4, lebar = 2, warna = GELAP }) => {
+export const lengkung = (v, { z, x, dari, sampai, y, tinggi, jarak = 4, lebar = 2, warna = GELAP }) => {
   for (let i = dari; i + lebar <= sampai; i += jarak) for (let j = 0; j < tinggi; j++) for (let k = 0; k < lebar; k++) {
     const potong = lebar > 5 ? (j === tinggi - 1 ? 2 : j === tinggi - 2 ? 1 : 0) : j === tinggi - 1 && lebar > 2 ? 1 : 0;
     if (k < potong || k >= lebar - potong) continue;
@@ -16,17 +16,17 @@ const lengkung = (v, { z, x, dari, sampai, y, tinggi, jarak = 4, lebar = 2, warn
   }
 };
 // Gerigi berundak di sepanjang tepi atap.
-const gerigi = (v, x, z, w, d, y, c) => {
+export const gerigi = (v, x, z, w, d, y, c) => {
   const satu = (i, k) => { const n = i % 6; if (n < 4) v.kotak(k[0], y, k[1], 1, n === 0 || n === 3 ? 1 : 3, 1, c); };
   for (let i = 0; i < w; i++) { satu(i, [x + i, z]); satu(i, [x + i, z + d - 1]); } for (let i = 0; i < d; i++) { satu(i, [x, z + i]); satu(i, [x + w - 1, z + i]); }
 };
-const sabit = (v, x, y, z) => v.kotak(x, y, z, 1, 4, 1, EMAS).set(x - 1, y + 4, z, EMAS).set(x - 1, y + 5, z, EMAS).set(x, y + 6, z, EMAS).set(x + 1, y + 6, z, EMAS).set(x + 1, y + 4, z, EMAS);
+export const sabit = (v, x, y, z) => v.kotak(x, y, z, 1, 4, 1, EMAS).set(x - 1, y + 4, z, EMAS).set(x - 1, y + 5, z, EMAS).set(x, y + 6, z, EMAS).set(x + 1, y + 6, z, EMAS).set(x + 1, y + 4, z, EMAS);
 
 // Bintang segi delapan (persegi dan wajik ditumpuk) dan bulan sabit. `taruh(a, b)` memasang satu balok di bidangnya.
 const bintang8 = (r, taruh, inti) => { const n = Math.ceil(r), s = r * 0.72; for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) if (Math.max(Math.abs(a), Math.abs(b)) <= s || Math.abs(a) + Math.abs(b) <= r) taruh(a, b, inti && Math.hypot(a, b) < r * 0.34); };
 const bulan = (r, taruh) => { for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (Math.hypot(a, b) <= r + 0.2 && Math.hypot(a - r * 0.5, b - r * 0.15) > r * 0.78) taruh(a, b); };
 
-const menara = (v, cx, cz, y, kembar) => {
+export const menara = (v, cx, cz, y, kembar) => {
   v.kotak(cx - 4, y, cz - 4, 9, 24, 9, KREM); for (const j of [6, 12, 18]) v.kotak(cx - 4, y + j, cz - 4, 9, 1, 9, TERAKOTA);
   for (const j of [2, 8, 14]) { v.kotak(cx - 1, y + j, cz + 4, 3, 3, 1, GELAP).set(cx, y + j + 3, cz + 4, GELAP); v.kotak(cx + 4, y + j, cz - 1, 1, 3, 3, GELAP).set(cx + 4, y + j + 3, cz, GELAP); }
   const balkon = (j, r) => v.tabung(cx, j, cz, r - 1, 1, KREM2).tabung(cx, j + 1, cz, r, 1, KREM2).tabung(cx, j + 2, cz, r, 2, k => (k ? PUTIH : TERAKOTA)).tabung(cx, j + 2, cz, r - 1, 2, null);
@@ -37,7 +37,7 @@ const menara = (v, cx, cz, y, kembar) => {
   else { v.tabung(cx, y + 45, cz, 2.2, 8, KREM).tabung(cx, y + 53, cz, 3, 1, KREM2).kubah(cx, y + 54, cz, 3, '#fff6e0', 1.5); sabit(v, cx, y + 58, cz); }
 };
 // Kubah berusuk seperti kubah masjid Mamluk.
-const kubahUkir = (v, cx, y, cz, r, tinggi, terang, gelap) => {
+export const kubahUkir = (v, cx, y, cz, r, tinggi, terang, gelap) => {
   for (let j = 0; j <= r * tinggi; j++) {
     const a = Math.sqrt(Math.max(0, r * r - (j / tinggi) ** 2)), n = Math.ceil(a); if (a < 0.4) continue;
     for (let k = -n; k <= n; k++) for (let i = -n; i <= n; i++) if (Math.hypot(i, k) <= a + 0.15) { const s = Math.atan2(k, i) * 12 / Math.PI; v.set(cx + i, y + j, cz + k, Math.abs(((s + j * 0.42) % 3 + 3) % 3 - 1.5) < 0.42 || Math.abs(((s - j * 0.42) % 3 + 3) % 3 - 1.5) < 0.42 ? gelap : terang); }

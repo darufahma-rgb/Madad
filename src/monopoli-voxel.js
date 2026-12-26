@@ -1,4 +1,4 @@
-/* Balok-balok kecil (voxel) untuk papan 3D Monopoli Imtihan. Tanpa three.js supaya bisa diuji langsung
+/* Balok-balok kecil (voxel) untuk papan 3D Talqeeh Boardgame. Tanpa three.js supaya bisa diuji langsung
    (scripts/monopoli.test.mjs). Hasilnya daftar segi empat: { pos, nor, warna } yang dirakit di monopoli-3d.js. */
 
 export const acak = (a, b = 0, c = 0) => { const x = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return x - Math.floor(x); };

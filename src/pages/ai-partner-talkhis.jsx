@@ -1278,7 +1278,7 @@ const TalkhisTab = ({ set, setSet, access, goTo, askTutor, reading = false }) =>
             className="btn btn-ghost text-xs px-4 py-2.5 flex items-center gap-1.5"
           >
             <Icon name="gamepad" className="w-4 h-4"/>
-            <span>{t('Uji di Arena Imtihan')}</span>
+            <span>{t('Uji di Talqeeh Boardgame')}</span>
           </button>
           {noteId && (
             <button onClick={() => navigate('/kurasah?id=' + noteId)} className="btn btn-ghost text-xs px-4 py-2.5 border-emerald-600/35 text-emerald-200">

@@ -132,7 +132,7 @@ export const practiceMethod = async (id, sets = null) => {
 // Fitur Talqeeh yang menjalankan tiap metode (dipakai di halaman Framework).
 export const METHOD_FEATURE = {
   'spaced-repetition':         { feature: 'Flashcard berjadwal', cta: 'Ulang kartu yang jatuh tempo', icon: 'layers' },
-  'retrieval-practice':        { feature: 'Arena Imtihan & kuis', cta: 'Uji diri di Arena Imtihan', icon: 'gamepad' },
+  'retrieval-practice':        { feature: 'Talqeeh Boardgame & kuis', cta: 'Uji diri di Talqeeh Boardgame', icon: 'gamepad' },
   'interleaving':              { feature: 'Arena campuran', cta: 'Main Arena campuran', icon: 'refresh' },
   'elaborative-interrogation': { feature: 'Tutor "mengapa"', cta: 'Jawab pertanyaan "mengapa" dari tutor', icon: 'messageSquare' },
   'feynman-technique':         { feature: 'Tutor & simulasi syafawi', cta: 'Jelaskan ulang ke tutor', icon: 'mic' },

@@ -91,7 +91,7 @@ const GlobalSearch = () => {
       { title: "Bank Soal Imtihan", sub: t("Soal imtihan tahun-tahun sebelumnya"), to: "/bank-soal", keys: "bank soal soal imtihan ujian tahriri kertas ujian tahun lalu question bank exam past papers soalan peperiksaan" },
       { title: "Bank Talkhis", sub: t("Talkhis muqarrar siap hafal, baca atau unduh PDF"), to: "/bank-talkhis", keys: "bank talkhis talkhisan ringkasan muqarrar diktat malzamah mulakhas pdf summary ringkasan" },
       { title: "Siap Imtihan", sub: t("Mode persiapan tahriri dan syafawi"), to: "/siap-imtihan", keys: "siap imtihan ujian persiapan syafawi tahriri exam prep persediaan peperiksaan" },
-      { title: "Arena Imtihan", sub: t("Latihan ujian berbentuk game"), to: "/battle", keys: "arena imtihan game kuis battle quiz" },
+      { title: "Talqeeh Boardgame", sub: t("Latihan ujian berbentuk game"), to: "/battle", keys: "talqeeh boardgame arena imtihan monopoli papan game kuis battle quiz" },
       { title: "Talqeeh World", sub: t("Game 3D: belajar sambil jadi Masisir di Kairo"), to: "/seribu-menara", keys: "talqeeh world seribu menara game main permainan 3d masisir kairo petualangan play adventure cairo haromi" },
       { title: "Majelis Waris", sub: t("Belajar mawaris lewat karakter"), to: "/mawaris", keys: "majelis waris mawaris faraidh warisan inheritance pusaka" },
       { title: "Lab Arudh", sub: t("Mesin taqthi' bait: kitabah, rumus, bahr, zihaf"), to: "/arudh", keys: "arudh aruud arudl taqthi taqti bahr wazan syair zihaf illah qafiyah prosody poetry" },
@@ -224,7 +224,7 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
   // 5 nav utama member — Maddah-first
   const memberLinks = [
     { to: "/dashboard",        label: t("Beranda") },
-    { to: "/battle",           label: "🎮 Arena Imtihan" },
+    { to: "/battle",           label: "🎮 Talqeeh Boardgame" },
     { to: "/library",          label: "Library" },
     { to: "/ai-partner",       label: "AI Partner" },
     { to: "/maddah",           label: "Maddah" },
@@ -237,7 +237,7 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
   const eventLive = Date.now() < Date.parse('2026-12-07T12:00:00Z');
   const memberLinksExtra = [
     ...(eventLive ? [{ to: "/event", label: t("Workshop Menuju Imtihan") }] : []),
-    { to: "/battle",           label: "🎮 Arena Imtihan" },
+    { to: "/battle",           label: "🎮 Talqeeh Boardgame" },
     { to: "/seribu-menara",    label: "Talqeeh World (Game 3D)" },
     { to: "/bank-soal",        label: "Bank Soal Imtihan" },
     { to: "/bank-talkhis",     label: "Bank Talkhis" },
@@ -256,7 +256,7 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
     ...(eventLive ? [{ to: "/event", label: "Workshop", highlight: true }] : []),
     { to: "/tutorial",       label: t("Cara Pakai") },
     { to: "/#paket",         label: t("Harga & Paket") },
-    { to: "/battle",         label: "Arena Imtihan" },
+    { to: "/battle",         label: "Talqeeh Boardgame" },
     { to: "/seribu-menara",  label: "Talqeeh World" },
     { to: "/bank-talkhis",   label: "Bank Talkhis" },
     { to: "/mawaris",        label: "Majelis Waris" },
@@ -271,7 +271,7 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
      Tautan lain tetap ada di menu HP (publicLinks) dan di footer. */
   const publicTopLinks = [
     { to: "/tutorial",      label: t("Cara Pakai") },
-    { to: "/battle",        label: "Arena Imtihan" },
+    { to: "/battle",        label: "Talqeeh Boardgame" },
     // lgOnly: tablet (768–1023px) tidak muat semua tautan, apalagi dalam bahasa Melayu/Inggris.
     { to: "/bank-talkhis",  label: "Bank Talkhis", lgOnly: true },
     { to: "/#paket",        label: t("Harga") },
@@ -501,7 +501,7 @@ const Footer = () => {
             ["/bank-talkhis", "Bank Talkhis"],
             ["/submit-soal", t("Submit Soal")],
             ["/checklist-soal", t("Status Soal")],
-            ["/battle", "Arena Imtihan"],
+            ["/battle", "Talqeeh Boardgame"],
             ["/seribu-menara", "Talqeeh World"],
             ["/mawaris", "Majelis Waris"],
             ["/arudh", "Lab Arudh"],

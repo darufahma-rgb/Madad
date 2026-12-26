@@ -1,15 +1,15 @@
-/* Papan pixel 2D Monopoli Imtihan: cadangan untuk perangkat yang tidak bisa menampilkan papan 3D (monopoli-3d.js). */
+/* Papan pixel 2D Talqeeh Boardgame: cadangan untuk perangkat yang tidak bisa menampilkan papan 3D (monopoli-3d.js). */
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { t } from './i18n.js';
 import { TokohTim, warnaTim } from './kompetisi-art.jsx';
-import { PETAK } from './monopoli.js';
+import { petakPeta } from './monopoli-peta.js';
 import { SKALA, W, D, S, LEBAR, TINGGI, LATAR, SUDUT, titik, kotak, diPetak, lukisPapan, kamera } from './monopoli-papan.js';
 
 const GayaDatar = () => <style>{`
 .mp-datar-judul { --garis: #08150f; font-weight: 800; font-style: italic; text-transform: uppercase; line-height: .92; -webkit-text-stroke: .16em var(--garis); paint-order: stroke fill; }
 .mp-dunia { position: absolute; left: 0; top: 0; transform-origin: 0 0; transition: transform .55s cubic-bezier(.3,.7,.3,1); }
 .mp-dunia[data-tahan] { transition: none; }
-.mp-lantai { position: absolute; left: 0; top: 0; transform-origin: 0 0; font-size: 62px; color: #fbd56f; pointer-events: none; white-space: nowrap; }
+.mp-lantai { position: absolute; left: 0; top: 0; transform-origin: 0 0; font-size: 48px; color: #fbd56f; pointer-events: none; white-space: nowrap; }
 .mp-label { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: flex; flex-direction: column; align-items: center; padding: 5px 3px; color: #0c2a1f; line-height: 1; text-align: center; cursor: pointer; }
 .mp-label span { font-weight: 700; text-transform: uppercase; font-size: 11.8px; letter-spacing: -.03em; max-width: 100%; }
 .mp-label b { font-size: 17px; font-weight: 800; }
@@ -45,7 +45,7 @@ const kePx = (p) => titik(...p).map(n => n * SKALA);
 const SELA = { 1: [[0, 0]], 2: [[-7, -2], [7, 2]], 3: [[-9, -2], [0, 5], [9, -2]], 4: [[-9, -3], [9, -3], [-5, 5], [7, 6]] };
 
 const PapanDatar = ({ s, posisi, tuju = {}, pilih = -1, fokus: fokusPetak, sisa, seluruh, onPetak }) => {
-  const fokus = fokusPetak.map(i => diPetak(i));
+  const PETAK = petakPeta(s.peta), fokus = fokusPetak.map(i => diPetak(i));
   const ref = useRef(null);
   const [u, setU] = useState({ w: 0, h: 0 });
   const [geser, setGeser] = useState([0, 0]);
@@ -57,7 +57,7 @@ const PapanDatar = ({ s, posisi, tuju = {}, pilih = -1, fokus: fokusPetak, sisa,
     return () => ro.disconnect();
   }, []);
   const warna = useMemo(() => s.pemain.map(p => warnaTim(p.rupa.kode)), [s.materi]);
-  const kanvas = useKanvas({ milik: s.milik, warna, tuju, pilih }, JSON.stringify([s.milik, tuju, pilih]));
+  const kanvas = useKanvas({ milik: s.milik, warna, tuju, pilih, petak: PETAK }, JSON.stringify([s.milik, tuju, pilih]));
   const kunciFokus = JSON.stringify([fokus, seluruh]);
   useEffect(() => setGeser([0, 0]), [kunciFokus]);
   const k = u.w ? kamera(seluruh ? SUDUT : fokus, { ...u, ...sisa }, seluruh ? { min: 0.1, maks: 0.8, lega: 60 } : { min: 0.42, maks: u.w > 700 ? 1.15 : 0.92, lega: 210 }) : { x: 0, y: 0, z: 0.6 };
@@ -76,7 +76,7 @@ const PapanDatar = ({ s, posisi, tuju = {}, pilih = -1, fokus: fokusPetak, sisa,
       <GayaDatar/>
       <div className="mp-dunia" data-tahan={geser[0] || geser[1] ? 1 : undefined} style={{ width: LEBAR * SKALA, height: TINGGI * SKALA, transform: `translate(${k.x + geser[0]}px, ${k.y + geser[1]}px) scale(${k.z})` }}>
         <canvas ref={kanvas} aria-hidden="true" style={{ width: LEBAR * SKALA, height: TINGGI * SKALA, imageRendering: 'pixelated', display: 'block', maxWidth: 'none' }}/>
-        <span className="mp-lantai mp-datar-judul" aria-hidden="true" style={{ transform: `matrix(1,.5,-1,.5,${kePx([D + 24, S - D - 17]).join(',')})` }}>Imtihan</span>
+        <span className="mp-lantai mp-datar-judul" aria-hidden="true" style={{ transform: `matrix(1,.5,-1,.5,${kePx([D + 24, S - D - 17]).join(',')})` }}>Boardgame</span>
         {PETAK.map((p, i) => {
           const q = kotak(i), datar = q.sisi % 2 === 0, m = s.milik[i], depan = q.sisi === 0 || q.sisi === 3;
           const [x, y] = kePx(datar ? [q.u, q.v] : [q.u, q.v + q.h]);

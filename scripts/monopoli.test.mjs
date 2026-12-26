@@ -1,4 +1,4 @@
-// Monopoli Imtihan (src/monopoli.js): aturan main, soal yang diulang, dan simpanan.
+// Talqeeh Boardgame (src/monopoli.js): aturan main, soal yang diulang, dan simpanan.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,6 +8,9 @@ import * as P from '../src/monopoli-papan.js';
 import { GAMBAR, WARNA } from '../src/monopoli-gambar.js';
 import * as V from '../src/monopoli-voxel.js';
 import * as B from '../src/monopoli-bangunan.js';
+import * as L from '../src/monopoli-bangunan-lain.js';
+import * as PT from '../src/monopoli-peta.js';
+import { LEMBAR, potong } from '../src/monopoli-lembar.js';
 
 const orang = (n, jenis = 'bot') => Array.from({ length: n }, (_, i) => ({ nama: `P${i}`, rupa: { kode: 'kpj' }, jenis: i ? jenis : 'aku' }));
 const baru = (n = 2, x = {}) => ({ ...M.mulai({ materi: 'm', pemain: orang(n), rondeMaks: 12 }), ...x });
@@ -200,4 +203,39 @@ test('lawan dipilih yang warnanya beda jelas, tanpa tokoh kembar', () => {
   const calon = [['a', '#4a9be0', '#ecd94a'], ['b', '#3f7fe0', '#f0a52c'], ['c', '#e3d62c', '#b0282a'], ['d', '#d8302a', '#2f9a4e'], ['e', '#1f8a4c', '#e9c46a']].map(([kode, ...warna]) => ({ kode, warna }));
   const p = M.pilihBeda(calon, ['#f07f1e', '#1a1a1a'], 3); assert.equal(new Set(p).size, 3); assert.ok(!(p.includes('a') && p.includes('b')), 'dua biru sekaligus');
   assert.equal(M.pilihBeda(calon, ['#f07f1e', '#1a1a1a'], 9).length, 5);
+});
+
+test('semua map: petaknya sama harga dan kawasannya, tiap tempat punya nama, gambar 3D, gambar lembar, dan gambar pixel', () => {
+  assert.deepEqual(Object.keys(PT.PETA), ['kairo', 'malam', 'gurun', 'iskandariyah']);
+  for (const [id, peta] of Object.entries(PT.PETA)) {
+    if (peta.lahan) assert.equal(peta.lahan.length, M.PETAK.filter(p => p.kawasan).length, id);
+    const petak = PT.petakPeta(id); assert.equal(petak.length, 24);
+    petak.forEach((p, i) => {
+      const a = M.PETAK[i]; assert.deepEqual([p.jenis, p.harga, p.kawasan], [a.jenis, a.harga, a.kawasan], `${id} ${i}`);
+      assert.ok(LEMBAR.ikon.isi.includes(p.gambar), `${id}: ${p.gambar} belum dicetak`); assert.ok(P.gambarPixel(p.gambar), `${id}: ${p.gambar} tanpa gambar pixel`);
+      if (p.kawasan) assert.ok(['flat', 'kampus'].includes(p.gambar) || B.IKON[p.gambar] || L.IKON[p.gambar], `${id}: ${p.gambar} tanpa model`);
+    });
+    assert.equal(new Set(petak.filter(p => p.kawasan).map(p => p.nama)).size, 15, `${id}: nama tempat kembar`);
+    for (const k of Object.keys(M.KAWASAN)) assert.ok(PT.namaKawasan(id, k));
+    for (const b of [`sampul-${id}`, `sampul-${id}-lebar`, `peta-${id}`]) assert.ok(fs.existsSync(new URL(`../public/assets/monopoli/${b}.webp`, import.meta.url)), b);
+  }
+  assert.equal(PT.petaAda(undefined), 'kairo'); assert.equal(PT.petaAda('toString'), 'kairo');
+});
+
+test('map ikut tersimpan, simpanan lama tanpa map tetap bisa dilanjutkan di Kairo', () => {
+  const s = M.mulai({ materi: 'x', peta: 'gurun', pemain: [{ nama: 'A', jenis: 'aku' }, { nama: 'B', jenis: 'bot' }] });
+  assert.equal(M.bacaSimpanan(JSON.stringify(M.lanjut(M.jawab(s, M.kartuSoal(s)[0], true)))).peta, 'gurun');
+  const { peta, ...lama } = s; assert.equal(PT.petaAda(M.bacaSimpanan(JSON.stringify(lama)).peta), 'kairo');
+});
+
+test('tiap Kejutan punya gambar kartu, dan potongan lembar tidak meleset', () => {
+  for (const k of M.KEJUTAN) assert.ok(LEMBAR.kartu.isi.includes(k.gambar), k.teks);
+  assert.equal(potong('kartu', 'ilmu').backgroundPosition, '100% 100%'); assert.equal(potong('ikon', 'mulai').backgroundPosition, '0% 0%');
+  for (const l of Object.values(LEMBAR)) assert.equal(new Set(l.isi).size, l.isi.length);
+});
+
+test('bangunan map lain bisa dibuat dan cukup ringan untuk HP', () => {
+  const semua = { kuil: L.kuil(), obelisk: L.obelisk(), gunung: L.gunung(40, 26), balon: L.balon('#ff0000', '#ffffff'), tenda: L.tenda('#ff0000'), nubia: L.nubia('#ff0000', '#00ff00'), mercusuar: L.mercusuar(), qaitbay: L.qaitbay(), abbas: L.abbas(), perpusalex: L.perpusalex(), jembatan: L.jembatan(), fanus: L.fanus(1), cemara: L.cemara(), perahu: L.perahuIkan('#ff0000'), payung: L.payung('#ff0000') };
+  for (const [n, f] of Object.entries(L.IKON)) semua[n] ||= f();
+  for (const [n, v] of Object.entries(semua)) { const j = V.jala(v); assert.ok(j.length > 20 && j.length < 14000, `${n}: ${j.length} permukaan`); assert.ok(v.warna.length < 256 && j.every(f => /^#[0-9a-f]{6}$/i.test(f.warna)), n); }
 });

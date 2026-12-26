@@ -1750,7 +1750,7 @@ const QuizTab = ({ set, setSet, access, askTutor }) => {
               className="btn btn-gold text-sm px-5 py-2 flex items-center gap-1.5"
             >
               <Icon name="gamepad" className="w-4 h-4"/>
-              <span>{t('Uji di Arena Imtihan')}</span>
+              <span>{t('Uji di Talqeeh Boardgame')}</span>
             </button>
             {access.tier === 'pro' && <button onClick={() => generate()} disabled={busy} className="btn btn-ghost text-sm px-5 py-2">{t('Buat soal baru')}</button>}
           </div>
@@ -2689,12 +2689,12 @@ export const BattleStudyBanner = ({ set }) => {
         <div className="min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <span className="text-[9px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 uppercase tracking-wider">
-              ARENA IMTIHAN
+              TALQEEH BOARDGAME
             </span>
             <span className="text-xs text-emerald-300/80 font-mono">{t('4 Level Imtihan')}</span>
           </div>
           <h4 className="text-sm sm:text-base font-semibold text-white leading-tight">
-            {t('Sudah selesai membaca? Buktikan penguasaanmu di Arena Imtihan!')}
+            {t('Sudah selesai membaca? Buktikan penguasaanmu di Talqeeh Boardgame!')}
           </h4>
           <p className="text-xs text-white/60 mt-0.5">
             {t("Soal imtihan berbahasa Arab dari materi ini, 4 tingkat ujian sampai ujian akhir di hadapan Al-'Allamah.")}
@@ -2706,7 +2706,7 @@ export const BattleStudyBanner = ({ set }) => {
         className="w-full sm:w-auto shrink-0 btn btn-gold text-xs sm:text-sm px-5 py-2.5 flex items-center justify-center gap-2"
       >
         <Icon name="gamepad" className="w-4 h-4"/>
-        <span>{t('Uji di Arena Imtihan')}</span>
+        <span>{t('Uji di Talqeeh Boardgame')}</span>
         <Icon name="arrowRight" className="w-4 h-4" />
       </button>
     </div>
@@ -2736,7 +2736,7 @@ export const BattleTab = ({ set }) => {
           <div className="flex-1 text-center md:text-left">
             <div className="flex items-center justify-center md:justify-start gap-2 mb-2 flex-wrap">
               <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40">
-                🎮 ARENA IMTIHAN
+                🎮 TALQEEH BOARDGAME
               </span>
               <span className="px-2.5 py-0.5 rounded-full text-xs font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                 {t('4 Tingkat Imtihan')}
@@ -2746,7 +2746,7 @@ export const BattleTab = ({ set }) => {
               {t('Uji Pemahaman Materi: "{title}"', { title: set.title })}
             </h2>
             <p className="text-sm text-white/70 max-w-xl leading-relaxed mb-4">
-              {t("Muqarrar yang telah kamu pelajari kini siap diuji secara interaktif! Jawab ujian para penguji di Arena Imtihan, kumpulkan poin EXP, raih Taqdir Mumtaz, dan lulus di hadapan Al-'Allamah Al-Kabir untuk memperoleh Syahadah Arena Imtihan!")}
+              {t("Materi yang sudah kamu pelajari bisa dimainkan sekarang. Jawab soalnya, keliling papan, dan buka rumah belajar. Kalau benar minimal 65%, kamu dapat syahadah.")}
             </p>
 
             <div className="flex items-center justify-center md:justify-start gap-3 flex-wrap">
@@ -2755,7 +2755,7 @@ export const BattleTab = ({ set }) => {
                 className="btn btn-primary text-sm px-6 py-3 flex items-center gap-2"
               >
                 <Icon name="gamepad" className="w-4 h-4"/>
-                <span>{t('Masuk ke Arena Imtihan')}</span>
+                <span>{t('Masuk ke Talqeeh Boardgame')}</span>
                 <Icon name="arrowRight" className="w-4 h-4" />
               </button>
             </div>
