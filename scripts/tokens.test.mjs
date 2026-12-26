@@ -246,6 +246,47 @@ test('migrasi belum dijalankan → model token mati', async () => {
   assert.equal(await tokensOn(), false);
 });
 
+test('setting gagal dibaca tidak dianggap model token mati', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const { default: config } = await import('../api/config.js');
+  const buka = async () => {
+    const h = {}; let isi;
+    const res = { setHeader: (k, v) => { h[k] = v; }, status: () => res, json: b => { isi = b; } };
+    await config({ method: 'GET' }, res);
+    return { cache: h['Cache-Control'], tokens: isi.settings.tokens };
+  };
+  const mulai = new Date(Date.now() - DAY).toISOString();
+  let gagal = Infinity, panggilan = 0;
+  globalThis.fetch = async (u) => {
+    if (!String(u).includes('aiTokensStart')) return Response.json([]);
+    panggilan++;
+    if (gagal > 0) { gagal--; return new Response('sibuk', { status: 503 }); }
+    return Response.json([{ key: 'aiTokensStart', value: mulai }]);
+  };
+
+  // Belum pernah terbaca dan database gagal: error, bukan "mati"; jawaban /api/config tidak disimpan CDN.
+  clearTokenCache();
+  await assert.rejects(tokensOn(), /tidak bisa dibaca/);
+  assert.deepEqual(await buka(), { cache: 'no-store', tokens: null });
+  // Database pulih: langsung terbaca, tanpa menunggu semenit.
+  gagal = 0;
+  assert.equal(await tokensOn(), true);
+  assert.match((await buka()).cache, /s-maxage=60/);
+  // Sekali gagal: percobaan kedua berhasil.
+  clearTokenCache(); gagal = 1; panggilan = 0;
+  assert.equal(await tokensOn(), true);
+  assert.equal(panggilan, 2);
+  // Pernah terbaca, lalu database gagal setelah simpanannya kedaluwarsa: memakai setting terakhir.
+  gagal = Infinity; panggilan = 0;
+  const nanti = Date.now() + 61000;
+  t.mock.method(Date, 'now', () => nanti);
+  assert.equal(await tokensOn(), true);
+  assert.equal(panggilan, 2);
+  assert.ok((await buka()).tokens);
+  t.mock.restoreAll();
+  clearTokenCache();
+});
+
 test('alur saldo: paket masuk sekali, dipotong sesuai biaya, gangguan tidak menggagalkan AI', async () => {
   const state = {
     settings: { aiTokensStart: new Date(Date.now() - DAY).toISOString() }, balance: 0, granted: 0, refs: new Set(), down: false,

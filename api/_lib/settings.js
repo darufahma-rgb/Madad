@@ -13,15 +13,19 @@ export const ADMIN_SETTING_KEYS = [
 // aiPriceLabel tidak diambil dari sini lagi — /api/config membentuknya dari aiPriceMonthly.
 export const PUBLIC_SETTING_KEYS = ['whatsapp', 'aiPriceMonthly'];
 
-export const readSettings = async (keys) => {
+/* strict: gagal membaca = error, bukan {} (yang tidak bisa dibedakan dari "belum diatur"), dan dibatasi 2,5 detik. */
+export const readSettings = async (keys, { strict = false } = {}) => {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return {};
   const r = await fetch(
     `${url}/rest/v1/app_settings?select=key,value&key=in.(${keys.join(',')})`,
-    { headers: { apikey: key, Authorization: `Bearer ${key}` } }
+    { headers: { apikey: key, Authorization: `Bearer ${key}` }, ...(strict ? { signal: AbortSignal.timeout(2500) } : {}) }
   );
-  if (!r.ok) return {};
+  if (!r.ok) {
+    if (strict) throw new Error(`app_settings ${r.status}`);
+    return {};
+  }
   const rows = await r.json();
   return Object.fromEntries((Array.isArray(rows) ? rows : []).map(row => [row.key, row.value]));
 };

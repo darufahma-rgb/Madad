@@ -47,12 +47,13 @@ export default async function handler(req, res) {
     return;
   }
 
+  let tokensUnknown = false;
   const [loaded, users, events, tokens] = await Promise.all([
     readSettings(PUBLIC_SETTING_KEYS).catch(err => { console.warn('[config] settings unavailable:', err.message); return {}; }),
     userCount(),
     getLiveEvents().catch(() => ({ imtihan: null, rombongan: null })),
     // Model token: null selama migrations/ai_tokens.sql belum dijalankan (langganan & kuota lama masih berlaku).
-    tokensOn().then(async on => (on ? await getTokenConfig() : null)).catch(() => null),
+    tokensOn().then(async on => (on ? await getTokenConfig() : null)).catch(() => { tokensUnknown = true; return null; }),
   ]);
   let settings = loaded || {};
 
@@ -78,7 +79,8 @@ export default async function handler(req, res) {
 
   /* Isinya sama untuk semua pengunjung: biarkan CDN Vercel menyimpannya 60 detik (lalu disajikan basi sambil diperbarui).
      Tiap halaman yang dibuka tidak lagi memanggil fungsi server, jadi hemat kuota fungsi, CPU, dan memori. */
-  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+  // Setting token gagal dibaca: jangan disimpan CDN, supaya promo dan harga tidak ikut hilang bagi pengunjung berikutnya.
+  res.setHeader('Cache-Control', tokensUnknown ? 'no-store' : 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
   res.status(200).json({
     supabaseUrl:     process.env.SUPABASE_URL      || '',
     supabaseAnonKey: process.env.SUPABASE_ANON_KEY || '',

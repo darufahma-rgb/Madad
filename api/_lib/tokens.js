@@ -157,15 +157,31 @@ let cache = { at: 0, cfg: null, start: null };
 const CACHE_MS = 60 * 1000;
 const load = async () => {
   if (cache.cfg && Date.now() - cache.at < CACHE_MS) return cache;
-  let s = {};
-  try { s = await readSettings(['aiTokens', 'aiTokensStart']); } catch {}
+  /* Gagal membaca BUKAN berarti model token belum dipasang. Dulu keduanya disamakan, jadi gangguan sesaat membuat promo hilang
+     dan paket lama dijual selama semenit. Sekarang: coba dua kali, lalu pakai setting terakhir yang berhasil dibaca. */
+  let s = null, galat;
+  for (let i = 0; i < 2 && !s; i++) {
+    try { s = await readSettings(['aiTokens', 'aiTokensStart'], { strict: true }); } catch (err) { galat = err; }
+  }
+  if (!s) {
+    console.warn('[tokens] setting gagal dibaca:', galat?.message);
+    if (!cache.cfg) return { cfg: parseTokenConfig(''), start: null, unknown: true };   // tidak disimpan: permintaan berikutnya mencoba lagi
+    cache = { ...cache, at: Date.now() - CACHE_MS + 5000 };   // coba lagi 5 detik lagi
+    return cache;
+  }
   const t = Date.parse(s.aiTokensStart || '');
   cache = { at: Date.now(), cfg: parseTokenConfig(s.aiTokens), start: Number.isFinite(t) ? t : null };
   return cache;
 };
 export const getTokenConfig = async () => (await load()).cfg;
 // Model token berlaku sejak migrasi dijalankan. null = belum → langganan & kuota lama.
-export const tokensStart = async () => (await load()).start;
+// Tidak bisa dipastikan (database gagal dibaca dan belum ada setting tersimpan) → error, supaya pembayaran diulang dan tidak
+// diproses dengan aturan langganan lama.
+export const tokensStart = async () => {
+  const { start, unknown } = await load();
+  if (unknown) throw new Error('Setting token sedang tidak bisa dibaca. Coba lagi sebentar.');
+  return start;
+};
 export const tokensOn = async () => (await tokensStart()) != null;
 export const clearTokenCache = () => { cache = { at: 0, cfg: null, start: null }; };
 
@@ -363,7 +379,7 @@ export const freeGrantDue = (have, cfg = DEFAULT_TOKENS) => !have.has('free:welc
 /* welcome: true → sekalian beri token gratis (dipanggil saat pengguna membuka AI Partner, bukan di setiap halaman, supaya
    jatah pemberian harian tidak habis untuk akun yang tidak memakai AI). Mengembalikan true kalau token gratis baru diberikan. */
 export const ensureGrants = async (code, { force = false, welcome = false } = {}) => {
-  const start = await tokensStart();
+  const start = await tokensStart().catch(() => null);   // gagal dibaca → belum diberi sekarang, diperiksa lagi saat saldo dibaca
   if (start == null || !code) return false;
   if (!force && !welcome && Date.now() - (ensured.get(code) || 0) < ENSURE_GAP_MS) return false;
   try {
