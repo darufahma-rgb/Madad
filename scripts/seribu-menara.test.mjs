@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { DATA_GAME, GAME_URL, SAMPUL_URL, RUTE, RUTE_MAIN, sedangMain, jalurLatihan, JURUS, pesanGame, titipTalkhis, ambilTalkhis, mauLangsungMain, amanGame, caraPenuh, sudahLega } from '../src/seribu-menara.js';
 
 const asal = 'https://talqeeh.id', jendela = {}, data = { source: 'haromi', type: 'ready' };
@@ -50,6 +51,21 @@ test('file game dan sampulnya ada, dan service worker tidak menyimpan game sebag
   const sw = readFileSync(publik('/sw.js'), 'utf8');
   const lewat = sw.indexOf("startsWith('/permainan/')");
   assert.ok(lewat > 0 && lewat < sw.indexOf("request.mode === 'navigate'"));
+});
+
+test('isi game yang dipisah lengkap, namanya cocok dengan isinya, dan boleh disimpan browser selamanya', () => {
+  const map = new URL('../public/permainan/', import.meta.url);
+  const aset = Object.values(JSON.parse(readFileSync(new URL('seribu-menara.html', map), 'utf8').match(/window\.ASET=(\{[^}]*\})/)[1]));
+  assert.ok(aset.length >= 25);
+  for (const f of aset) {
+    const isi = readFileSync(new URL(f, map));
+    assert.ok(isi[0] === 31 && isi[1] === 139, `${f} bukan gzip`);
+    // Nama yang tidak ikut isinya membuat pemain lama terus memakai file lama.
+    assert.equal(f.match(/-([0-9a-f]{10})\.bin$/)[1], createHash('sha256').update(isi).digest('hex').slice(0, 10), f);
+  }
+  assert.deepEqual(readdirSync(new URL('aset/', map)).map((f) => `aset/${f}`).sort(), [...aset].sort());
+  const { headers } = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  assert.match(headers.find((h) => h.source === '/permainan/aset/(.*)').headers[0].value, /max-age=31536000, immutable/);
 });
 
 test('jarak aman ikut berputar bersama layar game', () => {
