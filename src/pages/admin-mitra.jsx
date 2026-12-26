@@ -196,7 +196,7 @@ const AffiliateRow = ({ a, program, onChanged }) => {
           </div>
           <div className="grid sm:grid-cols-3 gap-3">
             <MiniInput label="Komisi khusus per penjualan (Rp)" value={edit.commission_amount} mono onChange={v => setEdit(e => ({ ...e, commission_amount: v.replace(/\D/g, '') }))} hint="Kosong = bawaan program."/>
-            <MiniInput label="Potongan khusus pembeli (Rp)" value={edit.buyer_discount} mono onChange={v => setEdit(e => ({ ...e, buyer_discount: v.replace(/\D/g, '') }))} hint="Mis. 54000 (199rb → 145rb). Kosong = bawaan program."/>
+            <MiniInput label="Potongan khusus pembeli (Rp)" value={edit.buyer_discount} mono onChange={v => setEdit(e => ({ ...e, buyer_discount: v.replace(/\D/g, '') }))} hint="Isi hanya kalau lebih besar dari bawaan program. Yang lebih kecil diabaikan."/>
             <MiniInput label="Kode tautan" value={edit.slug} mono onChange={v => setEdit(e => ({ ...e, slug: v.toLowerCase().replace(/[^a-z0-9-]/g, '') }))}/>
             <MiniInput label="Catatan untuk mitra" value={edit.admin_note} onChange={v => setEdit(e => ({ ...e, admin_note: v }))} hint="Tampil di dasbor mitra saat ditolak/nonaktif."/>
           </div>

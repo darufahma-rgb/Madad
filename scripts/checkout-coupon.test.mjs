@@ -11,7 +11,7 @@ const { default: handler } = await import('../api/login.js');
 const json = (v, status = 200) => new Response(JSON.stringify(v), { status });
 let n = 0;
 
-const buy = async (t, body, member = {}, { affiliate = null, action = 'checkout', paid = [] } = {}) => {
+const buy = async (t, body, member = {}, { affiliate = null, action = 'checkout', paid = [], settings = [] } = {}) => {
   const id = `user-${++n}`;
   const row = { code: `MSR-TEST-${n}`, name: 'Tes', email: 'tes@contoh.test', status: 'active', tier: 'free', member_type: null, auth_user_id: id, ...member };
   const sent = { checkout: null, mayar: null, memberPatches: [] };
@@ -19,7 +19,7 @@ const buy = async (t, body, member = {}, { affiliate = null, action = 'checkout'
     const u = String(url), method = init.method || 'GET';
     if (u.includes('/auth/v1/user')) return json({ id, email: row.email });
     if (u.includes('/payments/create')) { sent.mayar = JSON.parse(init.body); return json({ statusCode: 200, data: { id: 'inv', link: 'https://bayar.test/inv', transactionId: 'trx' } }); }
-    if (u.includes('/app_settings')) return json([{ key: 'aiTokensStart', value: '2026-11-01T00:00:00Z' }]);
+    if (u.includes('/app_settings')) return json([{ key: 'aiTokensStart', value: '2026-11-01T00:00:00Z' }, ...settings]);
     if (u.includes('/affiliates?')) return json(affiliate ? [affiliate] : []);
     if (u.includes('/members?')) { if (method === 'PATCH') { const patch = JSON.parse(init.body); sent.memberPatches.push(patch); Object.assign(row, patch); } return json([row]); }
     if (u.includes('/payment_checkouts')) {
@@ -115,13 +115,18 @@ test('Promo Akhir Tahun tidak ditawarkan ke akun mitra yang harganya lebih murah
   const tagged = { affiliate_slug: 'ahmad-kmm' };
   assert.equal((await buy(t, {}, { ...tagged, ...flashNow }, { ...mitra, action: 'offer' })).offer, null);
   assert.equal((await buy(t, {}, tagged, { ...mitra, action: 'offer-flash-start' })).status, 'mitra');
-  const kecil = { affiliate: { ...mitra.affiliate, buyer_discount: 10000 } };
+  const kecil = { ...mitra, settings: [{ key: 'affiliateProgram', value: JSON.stringify({ open: true, amount: 20000, discount: 10000 }) }] };
   assert.equal((await buy(t, {}, { ...tagged, ...flashNow }, { ...kecil, action: 'offer' })).offer.price, 149000);
   assert.equal((await buy(t, {}, flashNow, { action: 'offer' })).offer.tokens, 100000);
 });
 
 /* ── Yang sudah pernah membeli mengambil harga mitra / kupon admin lagi (26 Des 2026) ── */
 const lama = { tier: 'library' };
+
+test('potongan khusus mitra yang lebih kecil dari program tetap menjadi Rp145.000', async t => {
+  const r = await buy(t, { plan: 'imtihan', ref: 'ahmad-kmm' }, lama, { affiliate: { ...mitra.affiliate, buyer_discount: 30000 } });
+  assert.deepEqual([r.checkout.amount, r.sent.checkout.affiliate_commission], [145000, 20000]);
+});
 
 test('pembeli lama lewat link mitra: Rp145.000, komisi tercatat, akunnya tidak ditandai ke mitra itu', async t => {
   for (const body of [{ plan: 'imtihan', ref: 'ahmad-kmm' }, { plan: 'token', pack: 't199', ref: 'ahmad-kmm' }]) {

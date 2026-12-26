@@ -77,6 +77,7 @@ test('mitra khusus: komisi & potongan sendiri, kosong = ikut program', () => {
   assert.equal(affiliateDiscount(khusus, program), 40000);
   assert.equal(commissionAmount(biasa, program), 20000);
   assert.equal(affiliateDiscount(biasa, program), 30000);
-  // Potongan 0 yang diatur sengaja tetap 0, bukan bawaan program.
-  assert.equal(affiliateDiscount({ ...biasa, buyer_discount: 0 }, program), 0);
+  // Harga lewat tautan mitra sama untuk semua: potongan khusus yang lebih kecil dari bawaan program diabaikan.
+  assert.equal(affiliateDiscount({ ...biasa, buyer_discount: 0 }, program), 30000);
+  assert.equal(affiliatePrice(199000, affiliateDiscount({ ...biasa, buyer_discount: 30000 }, AFFILIATE_DEFAULTS)), 145000);
 });
