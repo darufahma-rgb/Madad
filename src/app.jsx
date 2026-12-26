@@ -89,8 +89,9 @@ const postLoginPath = () => {
 // Paket token disimpan sebagai "token:<id paket>" supaya pilihan tidak hilang saat login Google (halaman bisa dimuat ulang).
 const isTokenPlan = (plan) => typeof plan === "string" && plan.startsWith("token:");
 // "imtihan_bayar": datang dari tautan langsung bayar; sesudah login kembali ke pembuatan tagihannya.
-const isDirectPay = (plan) => plan === "imtihan_bayar";
-const gabungPath = (plan) => (isDirectPay(plan) ? window.DIRECT_PAY_PATH : isTokenPlan(plan) ? `/gabung?plan=token&pack=${encodeURIComponent(plan.slice(6))}` : `/gabung${plan ? `?plan=${plan}` : ""}`);
+// "imtihan_bayar100": sama, dengan pilihan 100rb token.
+const isDirectPay = (plan) => plan === "imtihan_bayar" || plan === "imtihan_bayar100";
+const gabungPath = (plan) => (isDirectPay(plan) ? (plan === "imtihan_bayar100" ? window.DIRECT_PAY_PLUS_PATH : window.DIRECT_PAY_PATH) : isTokenPlan(plan) ? `/gabung?plan=token&pack=${encodeURIComponent(plan.slice(6))}` : `/gabung${plan ? `?plan=${plan}` : ""}`);
 
 const App = () => {
   const path = useRoute();

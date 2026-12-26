@@ -2,6 +2,7 @@
 import { addDict } from '../i18n.js';
 
 addDict('ms', {
+  "Pilih jumlah token": "Pilih jumlah token",
   "Token langsung ditambahkan ke saldomu setelah pembayaran masuk.": "Token terus ditambah ke baki anda selepas bayaran diterima.",
   // Bar tenggat & rekap
   "Harga khusus akunmu": "Harga khas untuk akaun anda",
@@ -412,6 +413,7 @@ addDict('ms', {
 });
 
 addDict('en', {
+  "Pilih jumlah token": "Choose your token amount",
   "Token langsung ditambahkan ke saldomu setelah pembayaran masuk.": "Tokens are added to your balance as soon as the payment comes in.",
   // Bar tenggat & rekap
   "Harga khusus akunmu": "Special price for your account",

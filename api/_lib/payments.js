@@ -275,9 +275,10 @@ export async function createCheckout({ user, member, plan, appOrigin, imtihanAmo
   const amount = parts.library_amount + parts.ai_amount;
 
   // Pembeli yang menekan "Bayar" berkali-kali dapat link yang sama. Baris tanpa link (tagihannya gagal dibuat) dilewati.
+  // Tagihan lama seharga sama tapi token janjinya berbeda tidak dipakai ulang.
   const since = new Date(Date.now() - REUSE_WINDOW_MS).toISOString();
   const findPending = async () => (await selectCheckouts(
-    `auth_user_id=eq.${encodeURIComponent(user.id)}&plan=eq.${plan}&amount=eq.${amount}&status=eq.pending&link=not.is.null&created_at=gte.${since}${plan === 'talkhis_bank' ? `&talkhis_id=eq.${encodeURIComponent(talkhis.id)}` : ''}${partnerSlug ? `&partner_slug=eq.${encodeURIComponent(partnerSlug)}` : ''}${affiliate ? `&affiliate_slug=eq.${encodeURIComponent(affiliate.slug)}` : ''}&order=created_at.desc&limit=1`
+    `auth_user_id=eq.${encodeURIComponent(user.id)}&plan=eq.${plan}&amount=eq.${amount}&status=eq.pending&link=not.is.null&created_at=gte.${since}${plan === 'talkhis_bank' ? `&talkhis_id=eq.${encodeURIComponent(talkhis.id)}` : ''}${partnerSlug ? `&partner_slug=eq.${encodeURIComponent(partnerSlug)}` : ''}${affiliate ? `&affiliate_slug=eq.${encodeURIComponent(affiliate.slug)}` : ''}${plan === 'imtihan' && tokenGrant?.tokens ? `&tokens=eq.${tokenGrant.tokens}` : ''}&order=created_at.desc&limit=1`
   )).find(c => c.link) || null;
   const pending = await findPending();
   if (pending) return { ok: true, checkout: pending, reused: true };

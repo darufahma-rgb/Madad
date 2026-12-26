@@ -228,6 +228,27 @@ test('Harga Spesial H-3 lebih murah dari harga mitra; komisi mitranya tetap terc
   assert.deepEqual([r.checkout.amount, r.sent.checkout.tokens, r.sent.checkout.affiliate_commission], [135000, 80000, 20000]);
 });
 
+test('selama H-3 isi 100.000 token tetap bisa dipilih semua akun: Rp149.000, atau harga mitra/tawaran balik yang lebih murah', async t => {
+  const plus = { plan: 'imtihan', tokenPlus: true };
+  for (const m of [{}, { tier: 'library', member_type: 'trial' }, lama, { ...coupon }, flashNow]) {
+    const r = await buy(t, plus, m, { now: H3 });
+    assert.deepEqual([r.checkout.amount, r.sent.mayar.amount, r.sent.checkout.tokens, r.sent.checkout.token_months, r.sent.checkout.token_refill, r.checkout.tokens], [149000, 149000, 100000, 2, 35000, 100000]);
+    assert.deepEqual((await buy(t, {}, m, { now: H3, action: 'offer' })).offer.plus, { price: 149000, tokens: 100000, refill: 35000, months: 2 });
+  }
+  const m = await buy(t, { ...plus, ref: 'ahmad-kmm' }, lama, { ...mitra, now: H3 });
+  assert.deepEqual([m.checkout.amount, m.sent.checkout.tokens, m.sent.checkout.affiliate_commission], [145000, 100000, 20000]);
+  const balik = await buy(t, plus, { offer_comeback_at: new Date(H3 - 3600e3).toISOString() }, { now: H3 });
+  assert.deepEqual([balik.checkout.amount, balik.sent.checkout.tokens], [139000, 100000]);
+  // Membuka penawaran selama H-3 tidak memulai hitung mundur tawaran balik.
+  assert.equal((await buy(t, plus, { offer_comeback_at: null }, { now: H3 })).sent.memberPatches.some(p => 'offer_comeback_at' in p), false);
+});
+
+test('pilihan 100.000 token hanya berlaku selama H-3 dan sekali per akun', async t => {
+  const plus = { plan: 'imtihan', tokenPlus: true };
+  assert.equal((await buy(t, plus, lama)).checkout.amount, 199000);
+  assert.equal((await buy(t, plus, lama, { now: H3, paid: [{ id: 'x' }] })).checkout.amount, 199000);
+});
+
 test('Harga Spesial H-3 sekali per akun dan berhenti tepat waktu; paket lain tidak berubah', async t => {
   const paid = [{ id: 'x' }];
   assert.equal((await buy(t, {}, lama, { now: H3, action: 'offer', paid })).offer, null);

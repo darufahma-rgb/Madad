@@ -243,6 +243,7 @@ test('Harga Spesial H-3: info publik, nama ikut sisa hari, token di antara paket
   const at = (s) => Date.parse(s);
   const info = publicFlashPromo({ imtihan: 75000, imtihanRefill: 35000, imtihanMonths: 2 }, at('2026-12-27T10:00:00Z'));
   assert.deepEqual([info.h3, info.price, info.tokens, info.refill, info.endsAt], [true, 135000, 80000, 35000, H3_OFFER.until]);
+  assert.deepEqual(info.plus, { price: 149000, tokens: 100000, refill: 35000, months: 2 });
   assert.ok(info.tokens < FLASH_OFFER.tokens);
   assert.equal(publicFlashPromo({ imtihan: 90000 }, at('2026-12-27T10:00:00Z')).tokens, 90000);   // tidak pernah di bawah paket normal
   assert.deepEqual(['2026-12-26T19:00:00Z', '2026-12-27T10:00:00Z', '2026-12-28T10:00:00Z', '2026-12-29T10:00:00Z'].map(s => h3Name(at(s))), ['Spesial H-3', 'Spesial H-3', 'Spesial H-2', 'Spesial H-1']);

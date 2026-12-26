@@ -52,16 +52,24 @@ export const H3_OFFER = { price: 135000, normal: 199000, tokens: 80000, since: '
 export const h3On = (now = Date.now()) => now >= Date.parse(H3_OFFER.since) && now < Date.parse(H3_OFFER.until);
 export const h3Name = (now = Date.now()) => `Spesial H-${Math.min(3, Math.max(1, Math.ceil((Date.parse(H3_OFFER.until) - now) / 86400e3)))}`;
 const h3Terms = (terms) => ({ ...terms, tokens: Math.max(H3_OFFER.tokens, terms.normalTokens || 0), refill: terms.normalRefill, months: terms.normalMonths });
+/* Pilihan kedua selama H-3: isi Promo Akhir Tahun (100rb token, Rp149.000) tetap bisa dibeli semua akun. Tawaran balik yang hitung
+   mundurnya masih berjalan tetap dihormati harganya; harga mitra yang lebih murah dibandingkan saat tagihan dibuat (api/login.js). */
+const plusTerms = (terms, price = FLASH_OFFER.price) => ({ price, tokens: terms.tokens, refill: terms.refill, months: terms.months });
 async function h3OfferFor(member, now = Date.now()) {
   if (!h3On(now) || !isActiveMember(member) || (await boughtSince(member, H3_OFFER.since, false))) return null;
-  return { h3: true, name: h3Name(now), price: H3_OFFER.price, normal: H3_OFFER.normal, endsAt: new Date(H3_OFFER.until).toISOString(), ...h3Terms(await loadPromoTerms()) };
+  const [terms, comeback] = await Promise.all([loadPromoTerms(), isFreeMember(member) ? comebackOfferFor(member, now, { start: false }) : null]);
+  return {
+    h3: true, name: h3Name(now), price: H3_OFFER.price, normal: H3_OFFER.normal, endsAt: new Date(H3_OFFER.until).toISOString(), ...h3Terms(terms),
+    plus: plusTerms(terms, comeback?.price),
+  };
 }
 
 // Info promo untuk semua pengunjung (/api/config): null di luar masa kampanye.
 export const publicFlashPromo = (grants, now = Date.now()) => {
   if (h3On(now)) {
-    const { tokens, refill, months, normalTokens } = h3Terms(promoTerms(grants || {}));
-    return { h3: true, name: h3Name(now), price: H3_OFFER.price, normal: H3_OFFER.normal, endsAt: H3_OFFER.until, tokens, refill, months, normalTokens };
+    const terms = promoTerms(grants || {});
+    const { tokens, refill, months, normalTokens } = h3Terms(terms);
+    return { h3: true, name: h3Name(now), price: H3_OFFER.price, normal: H3_OFFER.normal, endsAt: H3_OFFER.until, tokens, refill, months, normalTokens, plus: plusTerms(terms) };
   }
   if (!flashCampaignOn(now)) return null;
   const { tokens, refill, months, normalTokens } = promoTerms(grants || {});
@@ -148,10 +156,12 @@ export async function startFlashOffer(member, now = Date.now()) {
 
 /* Harga khusus yang berlaku untuk tagihan ini ({ price, endsAt }) atau null. Penawaran dari kupon hanya berlaku kalau
    kode kupon akun ini ikut dikirim, kecuali autoCoupon: pembelian dari halaman yang tidak punya kolom kupon (toko token).
-   Kuponnya tetap milik akun ini, jadi aman dipakai tanpa kode. Tidak pernah melempar error. */
-export async function getWelcomeOffer(member, { coupon, autoCoupon = false } = {}) {
+   Kuponnya tetap milik akun ini, jadi aman dipakai tanpa kode. Tidak pernah melempar error.
+   plus: pembeli memilih isi 100rb token selama Harga Spesial H-3; di luar masa itu diabaikan. */
+export async function getWelcomeOffer(member, { coupon, autoCoupon = false, plus = false } = {}) {
   const { offer } = await getOfferState(member);
   if (!offer) return null;
+  if (plus && offer.plus) return { ...offer.plus, endsAt: offer.endsAt, plus: true };
   if (offer.code && !autoCoupon && !couponMatches(coupon, offer.code)) return null;
   return {
     price: offer.price, endsAt: offer.endsAt, tokens: offer.tokens, refill: offer.refill, months: offer.months,
@@ -184,15 +194,15 @@ const abandonedImtihan = async (member) => {
 };
 
 /* Tawaran balik yang berlaku untuk akun ini ({ price, endsAt, comeback }) atau null. Memulai hitung mundurnya bila
-   akun berhak dan belum pernah memulai. Tidak pernah melempar error. */
-async function comebackOfferFor(member, now = Date.now()) {
+   akun berhak dan belum pernah memulai (start: false → hanya membaca yang sudah berjalan). Tidak pernah melempar error. */
+async function comebackOfferFor(member, now = Date.now(), { start = true } = {}) {
   try {
     const { url, key } = sbConfig();
     const c = encodeURIComponent(member.code);
     const r = await fetch(`${url}/rest/v1/members?code=eq.${c}&select=offer_comeback_at&limit=1`, { headers: sbHeaders(key) });
     if (!r.ok) return null; // kolom belum dibuat
     const started = (await r.json())?.[0]?.offer_comeback_at || null;
-    if (!started && now >= Date.parse(COMEBACK_OFFER.until)) return null;
+    if (!started && (!start || now >= Date.parse(COMEBACK_OFFER.until))) return null;
     const [abandoned, bought] = started ? [false, false] : await Promise.all([abandonedImtihan(member), boughtImtihan(member)]);
     const st = comebackFromRow({ started, abandoned, bought }, now);
     if (st.offer || !st.canStart) return st.offer;

@@ -12,6 +12,7 @@ addDict('ms', {
   'Harga ini berakhir dalam': 'Harga ini tamat dalam',
   'sampai {waktu} · satu kali per akun': 'hingga {waktu} · sekali bagi setiap akaun',
   'Bayar {harga} sekarang': 'Bayar {harga} sekarang',
+  'Ambil {n} token · {harga}': 'Ambil {n} token · {harga}',
 });
 addDict('en', {
   'Paket Imtihan jadi {harga}': 'Paket Imtihan is now {harga}',
@@ -21,12 +22,31 @@ addDict('en', {
   'Harga ini berakhir dalam': 'This price ends in',
   'sampai {waktu} · satu kali per akun': 'until {waktu} · once per account',
   'Bayar {harga} sekarang': 'Pay {harga} now',
+  'Ambil {n} token · {harga}': 'Get {n} tokens · {harga}',
 });
 
 // Tidak memotong orang yang sedang membayar, belajar, latihan, atau ikut lomba.
 const QUIET = /^\/(admin|onboarding|welcome|gabung|rombongan|panitia|seminar|event|materi-imtihan|mulai|ai-partner\/|battle|game|seribu-menara|syafawi|tahriri|siap-imtihan|presentasi|kompetisi)/;
 const rupiah = (n) => window.formatRupiah(n).replace(/\s/g, '\u00a0');
 const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+
+/* Pilihan 100rb token. Akun undangan mitra membayar harga mitranya kalau lebih murah, sama dengan yang ditagih server;
+   tombolnya baru tampil setelah harganya pasti. */
+const PlusButton = ({ h3, onTake }) => {
+  const [harga, setHarga] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    Promise.resolve(window.tagAffiliateRef?.()).catch(() => null).then(a => {
+      if (alive) setHarga(Math.min(h3.plus.price, a?.discount > 0 ? h3.normal - a.discount : Infinity));
+    });
+    return () => { alive = false; };
+  }, []);
+  return (
+    <button type="button" onClick={onTake} disabled={!harga} className={`btn btn-ghost w-full justify-center text-base py-3 mt-2.5 ${harga ? '' : 'opacity-0'}`} data-h3-plus>
+      {t('Ambil {n} token · {harga}', { n: Number(h3.plus.tokens).toLocaleString('id-ID'), harga: rupiah(harga || h3.plus.price) })}
+    </button>
+  );
+};
 
 const H3Offer = () => {
   const { session, profile, canUpgrade } = window.useAuth();
@@ -58,7 +78,7 @@ const H3Offer = () => {
 
   if (!open) return null;
   const n = Number(h3.tokens).toLocaleString('id-ID');
-  const bayar = () => { window.logFunnel?.('click_pay', 'h3_popup'); close(); window.navigate(window.DIRECT_PAY_PATH); };
+  const bayar = (sumber, tujuan) => () => { window.logFunnel?.('click_pay', sumber); close(); window.navigate(tujuan); };
   return (
     <div className="fixed inset-0 z-[150] flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="h3-title" data-h3-popup>
       <div className="absolute inset-0 bg-black/70" onClick={close}/>
@@ -77,7 +97,8 @@ const H3Offer = () => {
           <div className="text-2xl text-gold-100 mt-0.5" role="timer"><CampaignCountdown compact endsAt={h3.endsAt}/></div>
           <div className="text-[13px] text-ink-muted mt-1">{t('sampai {waktu} · satu kali per akun', { waktu: window.offerEndLabel(h3.endsAt) })}</div>
         </div>
-        <button type="button" onClick={bayar} className="btn btn-gold w-full justify-center text-base py-3.5 mt-5" data-h3-pay>{t('Bayar {harga} sekarang', { harga: rupiah(h3.price) })}</button>
+        <button type="button" onClick={bayar('h3_popup', window.DIRECT_PAY_PATH)} className="btn btn-gold w-full justify-center text-base py-3.5 mt-5" data-h3-pay>{t('Bayar {harga} sekarang', { harga: rupiah(h3.price) })}</button>
+        {h3.plus && <PlusButton h3={h3} onTake={bayar('h3_popup_plus', window.DIRECT_PAY_PLUS_PATH)}/>}
         <PurchaseNote className="text-center mt-3"/>
         <button type="button" onClick={close} className="block mx-auto mt-1 px-4 py-2 text-sm text-ink-muted hover:text-ink">{t('Nanti saja')}</button>
       </div>

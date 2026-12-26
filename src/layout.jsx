@@ -792,6 +792,8 @@ const TALQEEH_INSTAGRAM = "https://instagram.com/talqeeh";
    di luar kampanye. Hitung mundur 15 menit per akun tetap dimulai server. */
 // Tautan langsung bayar: masuk (kalau perlu), lalu tagihan Paket Imtihan harga khusus akun ini langsung dibuat (pages/gabung.jsx).
 const DIRECT_PAY_PATH = "/gabung?plan=imtihan&bayar=1";
+// Sama, dengan pilihan 100rb token selama Harga Spesial H-3 (offer.plus di api/_lib/offer.js).
+const DIRECT_PAY_PLUS_PATH = `${DIRECT_PAY_PATH}&isi=100`;
 const flashPromoOf = (settings, now = Date.now()) => {
   const p = settings?.flashPromo;
   return p?.price && now < Date.parse(p.endsAt) ? { ...p, endLabel: cairoDateLabel(Date.parse(p.endsAt) - 1000) } : null;
@@ -820,7 +822,7 @@ const CampaignCountdown = ({ endsAt, compact = false }) => {
   );
 };
 /* Kartu promo untuk landing, /promo, dan halaman Gabung. */
-const FlashPromoCard = ({ promo, onTake, cta = t("Ambil promo"), className = "" }) => (
+const FlashPromoCard = ({ promo, onTake, onPlus, cta = t("Ambil promo"), className = "" }) => (
   <div className={`rounded-3xl border border-rose-400/40 p-5 md:p-6 text-left flex flex-col sm:flex-row sm:items-center gap-4 ${className}`} data-flash-card
     style={{ background: "linear-gradient(135deg, rgba(244,63,94,0.16), rgba(201,168,106,0.12))" }}>
     <div className="flex-1 min-w-0">
@@ -830,6 +832,11 @@ const FlashPromoCard = ({ promo, onTake, cta = t("Ambil promo"), className = "" 
         <b className="text-emerald-300">{t("{n} token AI", { n: formatTokens(promo.tokens) })}</b> {t("(paket biasa {n}) + Library selamanya.", { n: formatTokens(promo.normalTokens) })} {promo.h3 ? t("Untuk semua akun, juga yang sudah pernah membeli. Satu kali per akun.") : t("Setelah aktif di akunmu, cuma berlaku {m} menit dan hanya sekali.", { m: promo.minutes })}
       </p>
       <CampaignCountdown endsAt={promo.endsAt}/>
+      {promo.plus && onPlus && (
+        <button type="button" onClick={onPlus} className="mt-3 py-1.5 text-left text-sm text-ink underline underline-offset-4 hover:text-gold-200" data-flash-card-plus>
+          {t("Mau {n} token? Ambil yang {harga}", { n: formatTokens(promo.plus.tokens), harga: formatRupiah(promo.plus.price) })}
+        </button>
+      )}
     </div>
     <button type="button" onClick={onTake} className="btn btn-gold text-sm px-5 py-3 justify-center flex-shrink-0" data-flash-card-take>{cta}</button>
   </div>
@@ -839,7 +846,7 @@ const PromoPage = () => {
   if (flash) return (
     <section className="mx-auto w-full max-w-2xl px-5 py-12 sm:py-20">
       <img src="/assets/talqeeh-logo.png" alt="Talqeeh" className="brand-logo mx-auto mb-6 h-16 w-16 object-contain"/>
-      <FlashPromoCard promo={flash} onTake={() => navigate(flash.h3 ? DIRECT_PAY_PATH : "/gabung?plan=imtihan")}/>
+      <FlashPromoCard promo={flash} onTake={() => navigate(flash.h3 ? DIRECT_PAY_PATH : "/gabung?plan=imtihan")} onPlus={() => navigate(DIRECT_PAY_PLUS_PATH)}/>
       <p className="mt-5 text-center text-xs text-ink-muted">{flash.h3 ? t("Masuk dengan Google, lalu langsung ke pembayaran.") : t("Untuk akun gratis yang belum pernah membeli Paket Imtihan. Masuk dengan Google, harganya aktif otomatis di halaman bayar.")}</p>
     </section>
   );
@@ -939,7 +946,7 @@ const applyOfferCoupon = (entered) => {
   if (normalizeCoupon(entered) !== normalizeCoupon(offer.code)) return { ok: false, message: t("Kode kupon tidak cocok. Periksa lagi hurufnya.") };
   try { localStorage.setItem(appliedCouponKey(), offer.code); localStorage.setItem(`talqeeh_offer_seen_${offer.endsAt}`, "1"); } catch {}
   // Tagihan lama di harga normal tidak dilanjutkan lagi, supaya pembeli langsung melihat harga kuponnya.
-  if (checkoutOutpriced(readPendingCheckout(), offer.price)) savePendingCheckout(null);
+  if (checkoutOutpriced(readPendingCheckout(), offer.price, offer.tokens)) savePendingCheckout(null);
   notifyOffer();
   window.logFunnel?.("coupon_applied", "instagram");
   return { ok: true };
@@ -1798,7 +1805,8 @@ const savePendingCheckout = (v) => {
 };
 
 // Tagihan Paket Imtihan (atau paket token seharganya) yang dibuat sebelum harga khusus berlaku.
-const checkoutOutpriced = (c, price) => !!c && (c.plan === "imtihan" || c.plan === "token") && price > 0 && Number(c.amount) > price;
+// Tagihan yang tokennya lebih banyak dari penawaran (tokens) memang pilihan pembeli, bukan harga lama.
+const checkoutOutpriced = (c, price, tokens = 0) => !!c && (c.plan === "imtihan" || c.plan === "token") && price > 0 && Number(c.amount) > price && !(tokens > 0 && Number(c.tokens) > tokens);
 
 const CHECKOUT_ERRORS = {
   payments_disabled: t("Pembayaran online belum dibuka. Hubungi admin lewat WhatsApp untuk bergabung."),
@@ -2475,7 +2483,7 @@ const SupportButton = () => {
 };
 
 Object.assign(window, {
-  captureCouponLink, claimCouponLink, loadWelcomeOffer, CampaignCountdown, DIRECT_PAY_PATH,
+  captureCouponLink, claimCouponLink, loadWelcomeOffer, CampaignCountdown, DIRECT_PAY_PATH, DIRECT_PAY_PLUS_PATH,
   useRoute, navigate, NavLink, Brand, GlobalSearch,
   Navbar, Footer, LoginModal, AiSubscriptionModal, PageHeader, FreeUpgradeWall,
   FreeMaddahGate, isMaddahLocked, canOpenMaddahFree, FREE_SAMPLE_MADDAH,

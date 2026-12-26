@@ -476,7 +476,7 @@ async function handleCheckout(req, user, res) {
   // Komisi & potongan mitra hanya untuk Paket Imtihan (komisi rupiah tetap; paket token tidak diberi komisi).
   const affiliateEligible = isImtihan;
   const [offer, referral, program, basePrice, linkFromUrl] = await Promise.all([
-    isImtihan ? getWelcomeOffer(member, { coupon, autoCoupon: fromTokenShop }) : null,
+    isImtihan ? getWelcomeOffer(member, { coupon, autoCoupon: fromTokenShop, plus: body.tokenPlus === true }) : null,
     isImtihan && member && !hasLibrary ? readMemberReferral(member.code).catch(() => null) : null,
     affiliateEligible && member ? readAffiliateProgram() : null,
     isImtihan ? imtihanPrice() : null,
@@ -494,7 +494,7 @@ async function handleCheckout(req, user, res) {
   if (isImtihan && partnerSlug && !hasLibrary && !partner) return res.status(200).json({ ok: false, status: 'partner_closed' });
   const affiliateAmount = affiliate && isImtihan ? affiliatePrice(basePrice, affiliateDiscount(affiliate, program)) : null;
   const best = Math.min(offer?.price || Infinity, affiliateAmount || Infinity);
-  const usePartner = partner && partner.price <= best;
+  const usePartner = partner && !offer?.plus && partner.price <= best;   // yang memilih 100rb token tidak dialihkan ke harga kelas (isi biasa)
   if (samePack && !(best < basePrice)) {
     const normal = await createCheckout({ user, member, plan: 'token', appOrigin: appOrigin(req), pack: samePack });
     return res.status(200).json(normal.ok ? { ok: true, checkout: publicCheckout(normal.checkout) } : normal);

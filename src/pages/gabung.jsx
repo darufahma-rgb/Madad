@@ -577,6 +577,26 @@ const FaqItem = ({ q, a }) => {
   );
 };
 
+/* Selama Harga Spesial H-3: pilih isi Paket Imtihan, harga hemat atau token lebih banyak. pilihan: [{ id, tokens, price }]. */
+const PilihToken = ({ pilihan, nilai, onPilih, className = '' }) => (
+  <fieldset className={`min-w-0 ${className}`} data-pilih-token>
+    <legend className="text-sm font-semibold text-ink mb-2">{t('Pilih jumlah token')}</legend>
+    <div className="grid grid-cols-2 gap-2.5">
+      {pilihan.map(p => {
+        const aktif = p.id === nilai;
+        return (
+          <label key={p.id} data-pilih={p.id} className={`relative cursor-pointer rounded-2xl border px-4 py-3.5 focus-within:ring-2 focus-within:ring-gold-300 ${aktif ? 'border-gold-400 bg-gold-500/15' : 'border-white/15 bg-white/[0.03] hover:border-white/30'}`}>
+            <input type="radio" name="isi-paket" className="sr-only" checked={aktif} onChange={() => onPilih(p.id)}/>
+            <span className="block text-base font-semibold text-ink pr-6">{t('{n} token', { n: formatTokens(p.tokens) })}</span>
+            <span className="block text-sm text-gold-200 tabular-nums mt-0.5">{formatRupiah(p.price)}</span>
+            {aktif && <Icon name="check" className="w-4 h-4 absolute top-3.5 right-3.5" style={{ stroke: GOLD }}/>}
+          </label>
+        );
+      })}
+    </div>
+  </fieldset>
+);
+
 const GabungPage = () => {
   const { authStatus, authInfo, session, profile, isFree, isTrial, canUpgrade, redeemPin, refreshMemberSession, startFreeAccount } = useAuth();
   const google   = useGoogleSignIn();
@@ -610,7 +630,11 @@ const GabungPage = () => {
   const payOnline    = !!settings.payOnline;
   const aiPrice      = settings.aiPriceMonthly || null;
   const bundle       = aiBundle(settings);
-  const offer        = useWelcomeOffer();
+  const offerAkun    = useWelcomeOffer();
+  // Harga Spesial H-3 punya dua isi: hemat (80rb token) atau 100rb token (?isi=100). Pilihan 100rb menggantikan harga & token penawarannya.
+  const [isi, setIsi] = useState(() => new URLSearchParams(window.location.hash.split('?')[1] || '').get('isi') === '100' ? 'plus' : 'hemat');
+  const isiPlus      = isi === 'plus' && !!offerAkun?.plus;
+  const offer        = isiPlus ? { ...offerAkun, ...offerAkun.plus } : offerAkun;
   const partner      = usePartnerLink(session?.code);
   const [trialBusy, setTrialBusy]   = useState(false);
   const [trialError, setTrialError] = useState('');
@@ -621,8 +645,8 @@ const GabungPage = () => {
     : null;
   const bestOffer    = [offer, affiliateOffer].filter(Boolean).sort((a, b) => a.price - b.price)[0] || null;
   // Harga akun ini lebih murah dari harga mitranya: undangan mitra tidak ditampilkan supaya angkanya tidak berbeda dari yang ditagih.
-  const mitraKalah   = !!offer && !!affiliateOffer && offer.price < affiliateOffer.price;
-  const usePartner   = !paidMember && !!partner?.priceLive && (!bestOffer || partner.price <= bestOffer.price);
+  const mitraKalah   = !!offerAkun && !!affiliateOffer && offerAkun.price < affiliateOffer.price;
+  const usePartner   = !paidMember && !isiPlus && !!partner?.priceLive && (!bestOffer || partner.price <= bestOffer.price);
   /* Pembeli lama bisa membeli Paket Imtihan lagi selama ada harga mitra atau kupon untuk akunnya (tokennya ditambahkan ke saldo).
      Tanpa itu ia membeli paket token biasa. Aturan yang sama dipakai server (handleCheckout, samePack). */
   const repeatPromo  = paidMember && !!tokens && !!bestOffer && bestOffer.price < (imtihanPromoActive() ? IMTIHAN_PROMO.price : IMTIHAN_PRICE_IDR);
@@ -700,6 +724,11 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
   // Kupon (dari admin atau follow Instagram): token yang sama banyak juga, tanpa tampilan Promo Akhir Tahun.
   const kuponPack    = tokens && !usePartner && !flashPack && offer?.tokens && bestOffer === offer ? { ...tokens.imtihanPack, tokens: offer.tokens, refill: offer.refill, months: offer.months } : null;
   const imtihanPack  = flashPack || kuponPack || mitraPack || tokens?.imtihanPack;
+  // Harga 100rb token = yang termurah antara penawaran akun ini dan harga mitranya, sama dengan yang ditagih server.
+  const pilihToken   = tokens && !usePartner && offerAkun?.plus ? [
+    { id: 'hemat', tokens: offerAkun.tokens, price: offerAkun.price },
+    { id: 'plus', tokens: offerAkun.plus.tokens, price: Math.min(offerAkun.plus.price, affiliateOffer?.price || Infinity) },
+  ] : null;
   const adminWa      = (settings.whatsapp || '').replace(/\D/g, '') || DEFAULT_ADMIN_WA;
   // Library + AI tanpa harga AI → hanya Library yang bisa dibayar sekarang.
   // Paket Imtihan berharga tetap (tidak bergantung harga AI bulanan).
@@ -829,7 +858,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
   const openPayment = () => {
     setStep(null);
     const opts = payPlan === 'rombongan' ? { seats: rombonganSize.seats } : payPlan === 'imtihan' && !paidMember && partner?.priceLive ? { partner: partner.slug } : {};
-    checkout.start(payPlan, { ...opts, amount: payTotal, ...(payPlan === 'imtihan' && tokens ? { isi: imtihanPack } : {}) });
+    checkout.start(payPlan, { ...opts, ...(payPlan === 'imtihan' && isiPlus ? { tokenPlus: true } : {}), amount: payTotal, ...(payPlan === 'imtihan' && tokens ? { isi: imtihanPack } : {}) });
   };
   /* Tautan langsung bayar (?plan=imtihan&bayar=1): masuk dulu kalau belum, lalu tagihan harga khusus akun ini dibuat sendiri, sekali.
      Tidak ada harga khusus (masanya habis / sudah dipakai) → halaman biasa, supaya tidak ada tagihan harga normal yang dibuat diam-diam. */
@@ -843,7 +872,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
   useEffect(() => {
     if (!direct || authStatus === 'loading') return;
     if (signedOut) {
-      if (!directTried.current.login) { directTried.current.login = true; requireLogin('imtihan_bayar'); setPlan('imtihan'); }
+      if (!directTried.current.login) { directTried.current.login = true; requireLogin(isi === 'plus' ? 'imtihan_bayar100' : 'imtihan_bayar'); setPlan('imtihan'); }
       return;
     }
     if (noAccount) {
@@ -853,10 +882,10 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
     }
     if (!session?.code || offerReady !== session.code || !tokens || !payOnline) return;
     setDirect(false);
-    window.history.replaceState(null, '', '#/gabung?plan=imtihan');   // muat ulang / kembali dari Mayar tidak membuat tagihan lagi
+    window.history.replaceState(null, '', `#/gabung?plan=imtihan${isi === 'plus' ? '&isi=100' : ''}`);   // muat ulang / kembali dari Mayar tidak membuat tagihan lagi
     if (!offer || !buysImtihan) return;
     const lama = waiting ? checkout.checkout : null;
-    if (lama?.link && lama.plan === 'imtihan' && Number(lama.amount) <= imtihan.total) { checkout.reopen(); return; }
+    if (lama?.link && lama.plan === 'imtihan' && Number(lama.amount) <= imtihan.total && !(isiPlus && Number(lama.tokens) < offer.tokens)) { checkout.reopen(); return; }
     if (waiting) checkout.cancel();
     openPayment();
   }, [direct, authStatus, noAccount, signedOut, session?.code, offerReady, !!tokens, payOnline]);
@@ -939,7 +968,8 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
       {flashPromo && !waiting && !step && !offer && !usePartner && !affiliate && (signedOut || noAccount || flashInfo) && (
         <Section className="pt-6">
           <FlashPromoCard promo={flashPromo} className="max-w-3xl mx-auto" cta={signedOut ? t('Masuk & ambil promo') : t('Ambil promo')}
-            onTake={() => { window.logFunnel?.('click_pay', 'flash_card'); choosePaid('imtihan'); }}/>
+            onTake={() => { window.logFunnel?.('click_pay', 'flash_card'); choosePaid('imtihan'); }}
+            onPlus={() => { window.logFunnel?.('click_pay', 'flash_card_plus'); setIsi('plus'); if (signedOut) requireLogin('imtihan_bayar100'); else choosePaid('imtihan'); }}/>
         </Section>
       )}
       {buysImtihan && !waiting && imtihan.promo?.endsAt && (
@@ -1034,6 +1064,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
         {tokens && !paidMember && <HowToJoin step={signedOut ? 1 : 3} adminWa={adminWa}/>}
         {tokens && <WhyAiPartner tokens={tokens}/>}
         {!paidMember && window.SocialProof && <window.SocialProof compact className="max-w-3xl mx-auto mb-4"/>}
+        {pilihToken && buysImtihan && !step && !waiting && <PilihToken pilihan={pilihToken} nilai={isi} onPilih={setIsi} className="max-w-3xl mx-auto mb-6"/>}
         {!paidMember && tokens && imtihanPack && !step && <OfferStack pack={imtihanPack} addons={tokens.addons} price={imtihan.total} onTake={() => choosePaid('imtihan')}/>}
         <div className="grid md:grid-cols-3 gap-5 md:gap-4 max-w-6xl mx-auto items-stretch md:pt-4">
           <PlanCard color={SKY} icon="leaf" title={tokens?.freeName || t('Gratis')} tagline={t('Coba dulu, rasakan bedanya')}
@@ -1153,6 +1184,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
                 {instagramPromo ? <DirectImtihanPromo/> : <ImtihanCouponPanel/>}
               </div>
             )}
+            {pilihToken && payPlan === 'imtihan' && <PilihToken pilihan={pilihToken} nilai={isi} onPilih={setIsi} className="mb-5"/>}
             <div className="card-glass p-4 mb-5 text-sm space-y-2">
               {payPlan === 'rombongan' ? (
                 <>
@@ -1219,7 +1251,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
         {waiting && (
           <div className="card-glass-strong p-6 md:p-8 max-w-2xl mx-auto">
             <CheckoutWaiting checkout={checkout} email={email} adminWa={adminWa}
-              betterPrice={(!paidMember || (repeatPromo && checkout.checkout?.plan === 'imtihan')) && checkoutOutpriced(checkout.checkout, imtihan.total) ? imtihan.total : null}
+              betterPrice={(!paidMember || (repeatPromo && checkout.checkout?.plan === 'imtihan')) && checkoutOutpriced(checkout.checkout, imtihan.total, imtihanPack?.tokens) ? imtihan.total : null}
               onBetterPrice={() => { checkout.cancel(); setPlan('imtihan'); setStep('pay'); }}/>
           </div>
         )}

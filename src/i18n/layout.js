@@ -156,6 +156,7 @@ addDict('ms', {
   '{n} token AI': '{n} token AI',
   '(paket biasa {n}) + Library selamanya.': '(pakej biasa {n}) + Library selama-lamanya.',
   'Untuk semua akun, juga yang sudah pernah membeli. Satu kali per akun.': 'Untuk semua akaun, termasuk yang pernah membeli. Sekali bagi setiap akaun.',
+  'Mau {n} token? Ambil yang {harga}': 'Mahu {n} token? Ambil yang {harga}',
   'Masuk dengan Google, lalu langsung ke pembayaran.': 'Log masuk dengan Google, kemudian terus ke pembayaran.',
   'Setelah aktif di akunmu, cuma berlaku {m} menit dan hanya sekali.': 'Selepas aktif dalam akaun anda, ia sah {m} minit sahaja dan hanya sekali.',
   'Untuk akun gratis yang belum pernah membeli Paket Imtihan. Masuk dengan Google, harganya aktif otomatis di halaman bayar.':
@@ -553,6 +554,7 @@ addDict('en', {
   '{n} token AI': '{n} AI tokens',
   '(paket biasa {n}) + Library selamanya.': '(regular plan {n}) + lifetime Library.',
   'Untuk semua akun, juga yang sudah pernah membeli. Satu kali per akun.': 'For every account, including past buyers. Once per account.',
+  'Mau {n} token? Ambil yang {harga}': 'Want {n} tokens? Take the {harga} option',
   'Masuk dengan Google, lalu langsung ke pembayaran.': 'Sign in with Google, then go straight to payment.',
   'Setelah aktif di akunmu, cuma berlaku {m} menit dan hanya sekali.': 'Once it starts on your account, it lasts only {m} minutes and only once.',
   'Untuk akun gratis yang belum pernah membeli Paket Imtihan. Masuk dengan Google, harganya aktif otomatis di halaman bayar.':
