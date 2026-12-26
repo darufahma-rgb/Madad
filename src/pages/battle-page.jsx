@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { t } from '../i18n.js';
+import { namaPelajar, gambarSyahadah } from '../syahadah.js';
 import { createPortal } from 'react-dom';
 import {
   PlayerSprite,
@@ -2644,6 +2645,7 @@ function AttackCutsceneOverlay({ cutscene, activeSet, activeStage, battleStyle, 
 export default function BattlePage() {
   const auth = typeof window.useAuth === 'function' ? window.useAuth() : {};
   const { session, profile, isFree } = auth;
+  const namaPemain = namaPelajar(session, profile);
   useYieldToSiteModals();
   // Game terbuka untuk umum; upload/paste muqarrar sendiri dan cerita AI khusus member paket Library ke atas.
   const isLibraryMember = !!session && !isFree;
@@ -3333,122 +3335,9 @@ export default function BattlePage() {
   // Download Ornate Azhari Syahadah PNG
   const downloadSyahadahCanvas = () => {
     const canvas = document.createElement('canvas');
-    canvas.width = 1200;
-    canvas.height = 800;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    // Background Parchment Gradient
-    const bgGrad = ctx.createLinearGradient(0, 0, 1200, 800);
-    bgGrad.addColorStop(0, '#0a120d');
-    bgGrad.addColorStop(0.5, '#121e17');
-    bgGrad.addColorStop(1, '#080d0a');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, 1200, 800);
-
-    // Ornate Gold Double Border
-    ctx.strokeStyle = '#d97706';
-    ctx.lineWidth = 10;
-    ctx.strokeRect(30, 30, 1140, 740);
-
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 2.5;
-    ctx.strokeRect(46, 46, 1108, 708);
-
-    // Corner rosettes
-    const drawCorner = (x, y) => {
-      ctx.fillStyle = '#fbbf24';
-      ctx.beginPath();
-      ctx.arc(x, y, 10, 0, Math.PI * 2);
-      ctx.fill();
-    };
-    drawCorner(46, 46);
-    drawCorner(1154, 46);
-    drawCorner(46, 754);
-    drawCorner(1154, 754);
-
-    // Basmalah
-    ctx.fillStyle = '#fef08a';
-    ctx.font = 'bold 30px "Amiri", "Noto Naskh Arabic", serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', 600, 105);
-
-    // Header Title
-    ctx.fillStyle = '#34d399';
-    ctx.font = 'bold 34px "DM Sans", sans-serif';
-    ctx.fillText('شَهَادَةُ إِتْمَامِ سَاحَةِ الِامْتِحَانِ', 600, 160);
-    ctx.font = 'bold 16px "DM Sans", sans-serif';
-    ctx.fillStyle = '#9ca3af';
-    ctx.fillText(t('TALQEEH • ARENA IMTIHAN — SERTIFIKAT LATIHAN'), 600, 192);
-
-    // Gold Divider Line
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(350, 218);
-    ctx.lineTo(850, 218);
-    ctx.stroke();
-
-    // Body text
-    ctx.fillStyle = '#e5e7eb';
-    ctx.font = '20px "DM Sans", sans-serif';
-    ctx.fillText(t('Berdasarkan hasil Arena Imtihan, Talqeeh mencatat bahwa:'), 600, 275);
-
-    // Student Name
-    const studentName = profile?.name || 'Thalib Al-Azhar';
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = 'bold 38px "DM Sans", sans-serif';
-    ctx.fillText(studentName, 600, 335);
-
-    // Subject
-    ctx.fillStyle = '#e5e7eb';
-    ctx.font = '22px "DM Sans", sans-serif';
-    ctx.fillText(t('Telah berhasil menuntaskan dan menguasai materi muqarrar:'), 600, 395);
-
-    ctx.fillStyle = '#6ee7b7';
-    ctx.font = 'bold 28px "DM Sans", sans-serif';
-    ctx.fillText(`${activeSet.title} (${activeSet.maddah})`, 600, 440);
-
-    // Predikat / Taqdir Box
+    const studentName = namaPemain || 'Thalib Al-Azhar';
     const taqdir = calculateTaqdir();
-    ctx.fillStyle = '#064e3b';
-    ctx.fillRect(340, 480, 520, 75);
-    ctx.strokeStyle = '#10b981';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(340, 480, 520, 75);
-
-    ctx.fillStyle = '#fef08a';
-    ctx.font = 'bold 24px "DM Sans", sans-serif';
-    ctx.fillText(`${t('PREDIKAT:')} ${taqdir.title.toUpperCase()} ${taqdir.stars}`, 600, 528);
-
-    // Digital Stamp / Seal (Red/Gold Circle)
-    ctx.strokeStyle = '#ef4444';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(980, 620, 65, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.fillStyle = '#ef4444';
-    ctx.font = 'bold 15px "DM Sans", sans-serif';
-    ctx.fillText('مَرْكَز تَلْقِيح', 980, 605);
-    ctx.font = 'bold 13px "DM Sans", sans-serif';
-    ctx.fillText('تَدْرِيب', 980, 625);
-    ctx.fillText('TALQEEH 2026', 980, 645);
-
-    // Date & Footer
-    const today = new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
-    ctx.fillStyle = '#9ca3af';
-    ctx.font = '16px "DM Sans", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(`${t('Kairo, Mesir')} • ${today}`, 70, 725);
-    ctx.textAlign = 'right';
-    ctx.fillText(`${t('Kode Sertifikat:')} TLQ-${Date.now().toString().slice(-6)}`, 1130, 725);
-
-    // Penegasan: ini sertifikat latihan dari game, bukan dokumen resmi Universitas Al-Azhar.
-    ctx.textAlign = 'center';
-    ctx.font = '14px "DM Sans", sans-serif';
-    ctx.fillStyle = '#6b7280';
-    ctx.fillText(t('Sertifikat latihan dari game Arena Imtihan Talqeeh — bukan ijazah atau sertifikat resmi Universitas Al-Azhar.'), 600, 700);
+    if (!gambarSyahadah(canvas, { nama: studentName, materi: `${activeSet.title} (${activeSet.maddah})`, predikat: `${taqdir.title.toUpperCase()} ${taqdir.stars}`, t })) return;
 
     // Trigger Download
     const link = document.createElement('a');
@@ -4625,7 +4514,7 @@ export default function BattlePage() {
                       <EmojiIcon text={rank.badge} className="w-5 h-5" />
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-[11px] sm:text-xs font-bold text-white truncate max-w-[7.5rem] sm:max-w-[12rem]">{profile?.name || 'Thalib Azhar'}</span>
+                      <span className="block text-[11px] sm:text-xs font-bold text-white truncate max-w-[7.5rem] sm:max-w-[12rem]">{namaPemain || 'Thalib Azhar'}</span>
                       <span className="flex items-center gap-1.5">
                         <span className="text-[9px] font-mono font-black text-amber-300">{rank.rankCode}</span>
                         <span className="w-12 sm:w-20 h-1.5 bg-black/80 border border-amber-400/30">
@@ -4817,7 +4706,7 @@ export default function BattlePage() {
                             </div>
                             <div className="min-w-0">
                               <div className="text-[10px] font-mono font-bold text-amber-300/90 uppercase tracking-wider">Majlis Thalib Al-Azhar</div>
-                              <h3 className="text-base sm:text-lg font-bold text-white truncate">{profile?.name || 'Thalib Azhar'}</h3>
+                              <h3 className="text-base sm:text-lg font-bold text-white truncate">{namaPemain || 'Thalib Azhar'}</h3>
                               <div className="text-xs font-serif text-amber-200/80">{rank.title}</div>
                               <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[11px] text-white/60 mt-1 font-mono">
                                 <span><PixelIcon name="fire" className="w-[1.15em] h-[1.15em]" /> {t('Rekor Hujjah:')} <strong className="text-amber-300">x{streakRec}</strong></span>
@@ -5957,7 +5846,7 @@ export default function BattlePage() {
                     {/* Nameplate */}
                     <div className="mt-2 text-center bg-black/75 backdrop-blur-md px-3 py-1 rounded-xl border border-white/10 shadow-lg">
                       <span className="font-bold text-xs sm:text-sm text-white block">
-                        Thalib Al-Azhar
+                        {namaPemain ? namaPemain.slice(0, 16).trim() : 'Thalib Al-Azhar'}
                       </span>
                       <span className="text-[10px] font-mono text-amber-300/90 block">
                         {t('Jubah Kakula & Tarboosh')}
@@ -6645,7 +6534,7 @@ export default function BattlePage() {
                     {battleStyle === 'minecraft' ? (
                       <MinecraftHudPlate
                         type="player"
-                        name={profile?.name ? profile.name.slice(0, 16) : 'Thalib Azhar'}
+                        name={namaPemain ? namaPemain.slice(0, 16).trim() : 'Thalib Azhar'}
                         level={getThalibRank(userProgress?.totalExp || 0).rankCode}
                         hp={playerHp}
                         maxHp={playerMaxHp}
@@ -6659,7 +6548,7 @@ export default function BattlePage() {
                       <div className="w-48 sm:w-64 bg-[#0a120e]/95 border-2 border-r-4 border-b-4 border-[#25392d] rounded-xl p-2.5 sm:p-3 shadow-xl backdrop-blur-sm">
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-[11px] sm:text-xs font-bold text-amber-300 truncate">
-                            {profile?.name ? profile.name.slice(0, 16) : 'Thalib Azhar'}
+                            {namaPemain ? namaPemain.slice(0, 16).trim() : 'Thalib Azhar'}
                           </span>
                           <span className="text-[9px] sm:text-[10px] text-amber-300 font-extrabold px-2 py-0.5 rounded bg-amber-500/15 border border-amber-400/40 font-mono">
                             {getThalibRank(userProgress?.totalExp || 0).rankCode}
@@ -7333,7 +7222,7 @@ export default function BattlePage() {
                           {t('Diberikan kepada thalib yang mulia:')}
                         </div>
                         <div className="text-base sm:text-lg font-bold text-amber-300 font-serif">
-                          {profile?.name || 'Thalib Al-Azhar'}
+                          {namaPemain || 'Thalib Al-Azhar'}
                         </div>
                         <div className="text-xs text-emerald-300 font-medium">
                           {activeSet.title} • {activeSet.maddah}
@@ -7714,7 +7603,7 @@ export default function BattlePage() {
                 </p>
 
                 <div className="text-xl sm:text-3xl font-extrabold text-amber-300 font-serif tracking-wide">
-                  {profile?.name || 'Thalib Al-Azhar'}
+                  {namaPemain || 'Thalib Al-Azhar'}
                 </div>
 
                 <p className="text-xs sm:text-sm text-white/80 font-serif">
