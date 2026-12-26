@@ -6,6 +6,7 @@ import UnpaidNotice from './components/unpaid-notice.jsx';
 import BuyerInvite from './components/buyer-invite.jsx';
 import { trackFeature } from './feature-track.jsx';
 import { pesertaPiala } from './kompetisi-config.js';
+import { simpanAjakan, kirimAjakan, panggilAjak } from './game-ajak.js';
 
 /* Talqih, App shell + routing */
 
@@ -101,6 +102,9 @@ const App = () => {
   useEffect(() => { if (session?.code) window.tagPartnerReferral?.(); }, [session?.code]);
   // Tautan ajakan mitra (?ref=<kode>): disimpan di browser, lalu akun ditandai ke mitranya setelah login.
   useEffect(() => { window.captureAffiliateRef?.(); }, [path]);
+  // Ajakan teman dari game Talqeeh World (?teman=<kode>): disimpan di browser, lalu dicatat sekali akunnya jadi.
+  useEffect(() => { try { simpanAjakan(window.localStorage, window.location.href); } catch {} }, [path]);
+  useEffect(() => { if (session?.code) kirimAjakan(window.localStorage, panggilAjak).catch(() => {}); }, [session?.code]);
   // Tautan kupon dari admin: diklaim sekali akun gratisnya sudah login, lalu pengguna dibawa ke halaman bayar.
   useEffect(() => { window.captureCouponLink?.(); }, [path]);
   useEffect(() => {

@@ -92,7 +92,11 @@ async function deleteMembers(url, key, codes) {
   const cleaned = [];
   for (let attempt = 0; attempt < MEMBER_DATA_TABLES.size + 1; attempt++) {
     const r = await sbRequest(url, key, 'DELETE', `members?code=in.${inList}&select=code`, null);
-    if (r.status < 400) return { status: 200, data: Array.isArray(r.data) ? r.data : [], cleaned };
+    if (r.status < 400) {
+      // Progres dan ajakan game tidak punya foreign key ke members, jadi dihapus sendiri. Tabelnya belum ada = tidak ada yang perlu dihapus.
+      for (const tabel of ['game_saves', 'game_ajak_teman', 'game_ajak']) await sbRequest(url, key, 'DELETE', `${tabel}?member_code=in.${inList}`, null, 'return=minimal').catch(() => {});
+      return { status: 200, data: Array.isArray(r.data) ? r.data : [], cleaned };
+    }
     const table = r.data?.code === '23503' ? (pgErrorText(r.data).match(/(?:from|on) table "([a-z_]+)"/g) || [])
       .map(m => m.match(/"([a-z_]+)"/)[1]).find(t => t !== 'members') : null;
     if (!table) return { status: r.status, error: pgErrorText(r.data) };

@@ -2,7 +2,7 @@ import React from 'react';
 import { t } from '../i18n.js';
 /* Talqeeh — Kebijakan Privasi (publik; juga dipakai sebagai privacy policy link di Google OAuth) */
 
-const PRIVACY_UPDATED = "24 September 2026";
+const PRIVACY_UPDATED = "26 Desember 2026";
 const ADMIN_WA = "https://wa.me/6281311506025";
 
 const PRIVACY_SECTIONS = [
@@ -24,6 +24,7 @@ const PRIVACY_SECTIONS = [
     title: t("Data belajar"),
     body: [
       t("Profil belajar dari onboarding (fakultas, tingkat, gaya belajar), catatan Kurasah, progress, niat dan presensi harian, aktivitas maddah, muqaranah buatanmu, dan tanda \"paham/belum\" di Bank Soal. Data ini disinkronkan supaya kamu bisa melanjutkan belajar di perangkat lain."),
+      t("Kalau kamu masuk, progres game Talqeeh World juga disimpan di akunmu: nama karakter, level, uang dan barang di game, hasil belajar, serta judul talkhis dan contoh yang kamu tulis di talaqqi. Isi talkhis yang kamu pasang di game tetap di perangkatmu. Kalau kamu masuk lewat tautan ajakan teman, kami mencatat akun mana yang mengajakmu."),
     ],
   },
   {

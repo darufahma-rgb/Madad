@@ -4,6 +4,8 @@ import { normalizeWa } from './_lib/whatsapp.js';
 import { recordFeature } from './_lib/features.js';
 import { ratingStatus, submitRating } from './_lib/ratings.js';
 import { gameDetails } from './_lib/game-funnel.js';
+import { gameSave } from './_lib/game-save.js';
+import { gameAjak } from './_lib/game-ajak.js';
 import { unpaidNotice } from './_lib/unpaid-notice.js';
 import { buyerInvite, setPayout } from './_lib/buyer-invite.js';
 import { communityStatus, claimCommunity } from './_lib/community.js';
@@ -1121,6 +1123,16 @@ export default async function handler(req, res) {
     if (action === 'rating-submit') {
       if (!checkRedeemLimit(`rating:${user.id}`)) return res.status(429).json({ ok: false, error: 'Terlalu sering. Tunggu beberapa menit.' });
       return res.status(200).json(await submitRating(await resolveMember(user), await parseBody(req)));
+    }
+    // Progres game Talqeeh World ikut akun (src/progres-akun.jsx). Akun gratis juga boleh.
+    if (action === 'game-save') {
+      if (!checkCheckoutLimit(`game:${user.id}`, 90)) return res.status(429).json({ ok: false, status: 'rate_limited' });
+      return res.status(200).json(await gameSave(await resolveMember(user), await parseBody(req)));
+    }
+    // Tautan ajakan teman di game itu, dan pencatatan teman yang masuk lewat tautannya (src/game-ajak.js).
+    if (action === 'game-ajak') {
+      if (!checkCheckoutLimit(`game-ajak:${user.id}`, 40)) return res.status(429).json({ ok: false, status: 'rate_limited' });
+      return res.status(200).json(await gameAjak(await resolveMember(user), await parseBody(req)));
     }
     if (action === 'event-register') return await handleEventRegister(req, user, res);
     if (action === 'mawaris') {

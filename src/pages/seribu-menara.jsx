@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { t, uiLang } from '../i18n.js';
+import { useProgresAkun } from '../progres-akun.jsx';
+import { bacaAjakan, kabarAjak, panggilAjak } from '../game-ajak.js';
 import { GAME_URL, SAMPUL_URL, RUTE, RUTE_MAIN, PELAJARAN, sedangMain, jalurLatihan, pesanGame, ambilTalkhis, mauLangsungMain, amanGame, caraPenuh, sudahLega, tahapGame, alatGame } from '../seribu-menara.js';
 /* Talqeeh — Talqeeh World (#/seribu-menara, dulu bernama Seribu Menara): game 3D belajar sambil jadi Masisir di Kairo.
    Halaman ini pembukanya; #/seribu-menara?main=1 membuka game-nya sepenuh layar di dalam <dialog>, jadi tidak tertutup
    pop-up lain. Tombol kembali (HP/browser) atau Esc menjeda dulu, dan keluar kalau ditekan sekali lagi.
    Di HP layarnya otomatis penuh dan mendatar. Browser yang tidak bisa mengunci arah layar (iPhone) isinya diputar lewat CSS.
    Safari iPhone juga tidak bisa layar penuh, jadi tombolnya membuka petunjuk geser ke atas supaya bilah alamatnya mengecil.
-   Progres dan talkhis di game tersimpan di perangkat (localStorage), belum ikut akun. */
+   Progres game ikut akun kalau pemainnya masuk (src/progres-akun.jsx). Talkhis yang dipasang di game tetap di perangkat. */
 
 const JEDA_KEMBALI = 2500;   // dua kali "kembali" dalam waktu ini = benar-benar keluar
 const LAMA_MS = 40000;       // belum selesai diunduh sampai sini: koneksi pelan, tampilkan tombol coba lagi
@@ -91,14 +93,63 @@ const PetunjukGeser = ({ onSelesai }) => {
       <div className="max-w-sm">
         <p className="text-xl font-semibold" role="status">{t('Geser layar ke atas')}</p>
         <p className="mt-1 text-sm leading-snug">{t('Bilah Safari akan mengecil dan layar game jadi lebih lega.')}</p>
-        <p className="mt-2 text-[13px] leading-snug" style={{ color: '#d5e0d8' }}>{t('Mau selalu penuh? Tekan Bagikan, pilih Tambah ke Layar Utama, lalu buka Talqeeh dari ikonnya. Progres game di Safari tidak ikut pindah.')}</p>
+        <p className="mt-2 text-[13px] leading-snug" style={{ color: '#d5e0d8' }}>{t('Mau selalu penuh? Tekan Bagikan, pilih Tambah ke Layar Utama, lalu buka Talqeeh dari ikonnya. Supaya progresmu ikut, masuk dengan akun yang sama di kedua tempat.')}</p>
         <button type="button" onClick={onSelesai} className="mt-3 text-sm font-semibold rounded-xl px-5 py-3" style={{ background: '#fbd56f', color: '#0a2419' }} data-sm-nanti>{t('Nanti saja')}</button>
       </div>
     </div>
   );
 };
 
-const LayarGame = ({ frame, panggung, aman, siap, persen, ketik, geser, onGeser, onUlang, onKembali, onKeluar }) => {
+/* Keterangan di bawah tombol Main: progresnya tersimpan di mana. */
+const masuk = () => {
+  try { sessionStorage.setItem('talqeeh_return_to', JSON.stringify({ path: RUTE, at: Date.now() })); } catch {}
+  window.dispatchEvent(new CustomEvent('talqeeh:open-login'));
+};
+const KetProgres = ({ status }) => (
+  <p className="mt-3 text-[13px] text-ink-muted leading-relaxed" data-sm-progres={status}>
+    <span role="status">{{
+      memuat: t('Mengambil progres dari akunmu…'),
+      tersimpan: t('Progresmu tersimpan di akun, jadi bisa kamu lanjutkan dari HP atau laptop lain.'),
+      tertunda: t('Progresmu tersimpan di perangkat ini dulu, lalu dikirim ke akun begitu koneksinya kembali.'),
+      lokal: t('Progresmu tersimpan di perangkat ini.'),
+      tamu: t('Progresmu tersimpan di perangkat ini saja.'),
+    }[status]}</span>
+    {status === 'tamu' && <>{' '}<button type="button" onClick={masuk} className="font-semibold text-ink underline underline-offset-4 py-2" data-sm-masuk>{t('Masuk supaya ikut akun')}</button></>}
+  </p>
+);
+
+/* Ajak teman: tautannya diambil saat tombolnya ditekan, lalu langsung disalin. */
+const AjakTeman = ({ kode }) => {
+  const [isi, setIsi] = useState(null);      // jawaban server untuk tautanku
+  const [kabar, setKabar] = useState('');
+  const jeda = useRef(0);
+  useEffect(() => { setIsi(null); setKabar(''); return () => clearTimeout(jeda.current); }, [kode]);
+  const diajak = !kode && !!bacaAjakan(window.localStorage);
+  const salin = async () => {
+    const r = isi?.status === 'ok' ? isi : kabarAjak(await panggilAjak({ op: 'saya' }), window.location.origin);
+    setIsi(r);
+    let teks = t('Tautannya belum bisa diambil. Coba lagi sebentar.');
+    if (r.status === 'ok') { try { await navigator.clipboard.writeText(r.link); teks = t('Tautan disalin'); } catch { teks = ''; } }  // ditolak browser: tautannya tetap tampil untuk disalin sendiri
+    clearTimeout(jeda.current);
+    setKabar(teks);
+    jeda.current = setTimeout(() => setKabar(''), 3000);
+  };
+  return (
+    <section className="mt-10 lg:mt-14 max-w-2xl" aria-labelledby="sm-ajak" data-sm-ajak>
+      <h2 id="sm-ajak" className="text-lg font-semibold text-ink">{t('Ajak 3 teman, dapat 1 baju langka')}</h2>
+      <p className="mt-1 text-sm text-ink-muted leading-relaxed">{t('Kirim tautanmu. Tiap 3 teman baru yang masuk Talqeeh lewat situ, kamu pilih satu baju di Lemari game.')}</p>
+      {diajak && <p className="mt-3 text-[15px] font-semibold text-ink leading-relaxed" data-sm-diajak>{t('Temanmu mengajakmu main. Masuk dulu supaya ajakannya terhitung, gratis.')}</p>}
+      {isi?.status === 'ok' && <p className="mt-3 text-sm font-semibold text-ink break-all select-all" data-sm-tautan>{isi.link}</p>}
+      {isi?.jumlah > 0 && <p className="mt-1 text-sm text-ink-muted">{t('{n} teman sudah masuk lewat tautanmu.', { n: isi.jumlah })}</p>}
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button type="button" onClick={kode ? salin : masuk} className="btn btn-ghost px-5 py-3" data-sm-salin>{kode ? t('Salin tautanku') : t('Masuk untuk ambil tautan')}</button>
+        <span role="status" className="text-sm text-ink">{kabar}</span>
+      </div>
+    </section>
+  );
+};
+
+const LayarGame = ({ frame, panggung, aman, pasang, siap, persen, ketik, geser, onGeser, onUlang, onKembali, onKeluar }) => {
   const dlg = useRef(null), batal = useRef(null);
   const [coba, setCoba] = useState(0);
   const [lama, setLama] = useState(false);
@@ -111,6 +162,7 @@ const LayarGame = ({ frame, panggung, aman, siap, persen, ketik, geser, onGeser,
     if (hpSentuh()) layarPenuh(panggung.current);  // ketukan di tombol Main masih berlaku sebagai izinnya
     return () => { tutupPenuh(); if (d.open) d.close(); if (window.scrollY !== gulir) window.scrollTo(0, gulir); };  // ditutup sebelum dilepas, supaya fokus kembali ke tombol Main
   }, []);
+  useEffect(() => { if (!pasang) setTermuat(false); }, [pasang]);
   useEffect(() => {
     if (siap) { frame.current?.focus(); return; }
     setLama(false);
@@ -123,7 +175,7 @@ const LayarGame = ({ frame, panggung, aman, siap, persen, ketik, geser, onGeser,
       onCancel={(e) => { if (e.target === dlg.current) { e.preventDefault(); onKembali(); } }}
       onClose={(e) => { if (e.target === dlg.current) onKeluar(); }}>
       <div ref={panggung} className="sm-panggung"><i ref={aman} className="sm-aman" aria-hidden="true"/><div className="sm-putar" data-ketik={ketik ? '' : undefined}>
-      <iframe key={coba} ref={frame} src={GAME_URL} onLoad={() => setTermuat(true)} title={t('Game Talqeeh World')} allow="autoplay; fullscreen; gamepad"/>
+      {pasang && <iframe key={coba} ref={frame} src={GAME_URL} onLoad={() => setTermuat(true)} title={t('Game Talqeeh World')} allow="autoplay; fullscreen; gamepad; clipboard-write"/>}
       {!siap && (
         <div className="sm-muat" data-tipis={persen && !lama ? '' : undefined}>
           <img src={SAMPUL_URL} alt=""/>
@@ -153,12 +205,22 @@ const SeribuMenaraPage = () => {
   const sudahGeser = useRef(false);  // petunjuknya muncul sendiri sekali saja; setelah itu lewat tombol
   const panggung = useRef(null), aman = useRef(null);
   const frame = useRef(null), siapRef = useRef(false), keluar = useRef(false), terakhir = useRef(0);
+  const kode = window.useAuth().session?.code || null;
+  const kodeRef = useRef(kode);
+  kodeRef.current = kode;
+  const progres = useProgresAkun({ kode, buka, onUlang: () => { siapRef.current = false; setSiap(false); setPersen(0); setKetik(false); } });
 
   const kirim = useCallback((pesan) => frame.current?.contentWindow?.postMessage({ source: 'talqeeh', ...pesan }, window.location.origin), []);
   const tutup = useCallback(() => {
     if (keluar.current) return;
     keluar.current = true;
     window.history.back();
+  }, []);
+  // Lemari di dalam game meminta tautan ajakan dan jumlah temannya.
+  const jawabAjak = useCallback(async (d) => {
+    if (d.masuk) { tutup(); masuk(); return; }
+    if (!d.minta) return;
+    kirim({ type: 'ajak', ...(kodeRef.current ? kabarAjak(await panggilAjak({ op: 'saya' }), window.location.origin) : { status: 'tamu' }) });
   }, []);
   // Minta game menjeda dulu. false = game belum siap, atau ini tekanan kedua: keluar saja.
   const jedaDulu = useCallback(() => {
@@ -231,6 +293,7 @@ const SeribuMenaraPage = () => {
     const onMessage = (e) => {
       const d = pesanGame(e, { origin: window.location.origin, jendela: frame.current?.contentWindow });
       if (!d) return;
+      progres.pesan(d);
       if (d.type === 'muat') setPersen(Number(d.persen) || 0);
       else if (d.type === 'ready') {
         siapRef.current = true;
@@ -240,6 +303,7 @@ const SeribuMenaraPage = () => {
         const talkhis = ambilTalkhis();
         if (talkhis) kirim({ type: 'talkhis', ...talkhis });
       } else if (d.type === 'keluar') tutup();
+      else if (d.type === 'ajak') jawabAjak(d);
       else if (d.type === 'layar') {
         if (d.ganti && document.fullscreenElement) tutupPenuh();
         else if (caraLayar() !== 'geser') layarPenuh(panggung.current);
@@ -272,11 +336,14 @@ const SeribuMenaraPage = () => {
           <button type="button" onClick={bukaGame} className="btn btn-gold px-6 py-3" data-sm-main>{t('Main sekarang')}</button>
           <a href="#/bank-talkhis" className="btn btn-ghost px-5 py-3">{t('Main dari talkhis')}</a>
         </div>
-        <p className="mt-3 text-[13px] text-ink-muted leading-relaxed">{t('Unduhan pertama sekitar 11 MB. Progresmu tersimpan di perangkat ini.')}</p>
+        <KetProgres status={progres.status}/>
+        <p className="mt-1 text-[13px] text-ink-muted leading-relaxed">{t('Unduhan pertama sekitar 10 MB.')}</p>
         {uiLang() !== 'id' && <p className="mt-1 text-[13px] text-ink-muted leading-relaxed">{t('Game-nya berbahasa Indonesia, dengan soal berbahasa Arab.')}</p>}
 
         </div>
         </div>
+
+        <AjakTeman kode={kode}/>
 
         <h2 className="mt-10 lg:mt-14 text-lg font-semibold text-ink">{t('Pelajaran di dalam game')}</h2>
         <p className="mt-1 text-sm text-ink-muted leading-relaxed max-w-2xl">{t('Mau latihan dulu? Pilih pelajarannya. Kalau mau soal dari talkhis, buka satu di Bank Talkhis, lalu tekan "Main dari talkhis ini".')}</p>
@@ -286,7 +353,7 @@ const SeribuMenaraPage = () => {
           ))}
         </ul>
       </div>
-      {buka && <LayarGame frame={frame} panggung={panggung} aman={aman} siap={siap} persen={persen} ketik={ketik} geser={geser} onGeser={() => { setGeser(false); kirimAman(); frame.current?.focus(); }} onUlang={() => setPersen(0)} onKeluar={tutup} onKembali={() => { if (!jedaDulu()) tutup(); }}/>}
+      {buka && <LayarGame frame={frame} panggung={panggung} aman={aman} pasang={progres.pasang} siap={siap} persen={persen} ketik={ketik} geser={geser} onGeser={() => { setGeser(false); kirimAman(); frame.current?.focus(); }} onUlang={() => setPersen(0)} onKeluar={tutup} onKembali={() => { if (!jedaDulu()) tutup(); }}/>}
     </div>
   );
 };

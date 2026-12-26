@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { DATA_GAME, GAME_URL, SAMPUL_URL, RUTE, RUTE_MAIN, sedangMain, jalurLatihan, JURUS, pesanGame, titipTalkhis, ambilTalkhis, mauLangsungMain, amanGame, caraPenuh, sudahLega } from '../src/seribu-menara.js';
+import { KUNCI, KUNCI_AWAN } from '../src/game-progres.js';
 
 const asal = 'https://talqeeh.id', jendela = {}, data = { source: 'haromi', type: 'ready' };
 
@@ -44,7 +45,8 @@ test('file game dan sampulnya ada, dan service worker tidak menyimpan game sebag
   assert.ok(existsSync(publik(GAME_URL)) && existsSync(publik(SAMPUL_URL)));
   // Kunci penyimpanan harus sama dengan yang dipakai game, kalau tidak data pemain lama tertinggal saat ganti akun.
   const game = readFileSync(publik(GAME_URL), 'utf8');
-  for (const k of DATA_GAME) assert.ok(game.includes(k), k);
+  for (const k of DATA_GAME.filter(k => k !== KUNCI_AWAN)) assert.ok(game.includes(k), k);
+  assert.ok(DATA_GAME.includes(KUNCI) && DATA_GAME.includes(KUNCI_AWAN));
   const auth = readFileSync(new URL('../src/auth.jsx', import.meta.url), 'utf8');
   assert.match(auth, /import \{ DATA_GAME \} from '\.\/seribu-menara\.js'/);
   assert.match(auth, /USER_DATA_KEYS = \[[^\]]*\.\.\.DATA_GAME/);
