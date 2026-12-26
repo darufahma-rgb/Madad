@@ -5,6 +5,7 @@ import { usePopupTurn } from '../popup-gate.js';
 import { t, addDict } from '../i18n.js';
 
 addDict('ms', {
+  'Pernah membeli? Tetap boleh ambil, tokennya ditambahkan ke saldomu.': 'Pernah membeli? Masih boleh ambil, tokennya ditambah ke baki anda.',
   'Paket Imtihan jadi {harga}': 'Paket Imtihan jadi {harga}',
   'Kamu yang sudah pernah membeli juga boleh ambil. {n} token langsung ditambahkan ke saldomu.': 'Anda yang pernah membeli juga boleh ambil. {n} token terus ditambah ke baki anda.',
   'Library semua maddah selamanya, plus {n} token AI untuk talkhis, kuis, dan latihan.': 'Library semua maddah selama-lamanya, serta {n} token AI untuk talkhis, kuiz dan latihan.',
@@ -15,6 +16,7 @@ addDict('ms', {
   'Ambil {n} token · {harga}': 'Ambil {n} token · {harga}',
 });
 addDict('en', {
+  'Pernah membeli? Tetap boleh ambil, tokennya ditambahkan ke saldomu.': 'Bought before? You can still take it; the tokens are added to your balance.',
   'Paket Imtihan jadi {harga}': 'Paket Imtihan is now {harga}',
   'Kamu yang sudah pernah membeli juga boleh ambil. {n} token langsung ditambahkan ke saldomu.': 'Past buyers can take it too. {n} tokens are added straight to your balance.',
   'Library semua maddah selamanya, plus {n} token AI untuk talkhis, kuis, dan latihan.': 'The full Library forever, plus {n} AI tokens for talkhis, quizzes, and practice.',
@@ -27,6 +29,10 @@ addDict('en', {
 
 // Tidak memotong orang yang sedang membayar, belajar, latihan, atau ikut lomba.
 const QUIET = /^\/(admin|onboarding|welcome|gabung|rombongan|panitia|seminar|event|materi-imtihan|mulai|ai-partner\/|battle|game|seribu-menara|syafawi|tahriri|siap-imtihan|presentasi|kompetisi)/;
+// Poster per hari (docs/poster-grup), nama harinya dari server (h3Name). Angkanya tercetak di gambar, jadi hanya dipakai selama
+// harga dan tokennya masih sama; selain itu, atau gambarnya gagal dimuat, tampil judul teks.
+const POSTER = { 'Spesial H-3': '/assets/promo-h3.webp', 'Spesial H-2': '/assets/promo-h2.webp', 'Spesial H-1': '/assets/promo-h1.webp' };
+export const posterH3 = (h3) => (h3?.price === 135000 && Number(h3.tokens) === 80000 && Number(h3.plus?.tokens) === 100000 && POSTER[h3.name]) || null;
 const rupiah = (n) => window.formatRupiah(n).replace(/\s/g, '\u00a0');
 const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
 
@@ -54,6 +60,7 @@ const H3Offer = () => {
   const ai = window.useAiStatus();
   const path = String(window.useRoute() || '');
   const [closed, setClosed] = useState(false);
+  const [gagal, setGagal] = useState(false);
   const box = useRef(null);
   const h3 = offer?.h3 ? offer : null;
   // Kunci yang sama dipakai tawaran setelah onboarding, jadi yang baru melihat harga ini di sana tidak ditawari dua kali.
@@ -78,26 +85,37 @@ const H3Offer = () => {
 
   if (!open) return null;
   const n = Number(h3.tokens).toLocaleString('id-ID');
+  const poster = gagal ? null : posterH3(h3);
   const bayar = (sumber, tujuan) => () => { window.logFunnel?.('click_pay', sumber); close(); window.navigate(tujuan); };
   return (
     <div className="fixed inset-0 z-[150] flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="h3-title" data-h3-popup>
       <div className="absolute inset-0 bg-black/70" onClick={close}/>
       <div ref={box} tabIndex={-1} className="relative w-full sm:max-w-md max-h-[92dvh] overflow-y-auto rounded-t-[24px] sm:rounded-[24px] border border-gold-500/30 p-6 outline-none" style={{ background: 'var(--bg-1, #0f1311)', paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}>
-        <button type="button" onClick={close} aria-label={t('Tutup')} className="absolute top-4 right-4 w-10 h-10 rounded-xl text-ink-muted hover:text-ink hover:bg-white/5 grid place-items-center"><Icon name="x" className="w-5 h-5"/></button>
-        <p className="text-sm font-semibold text-gold-200 pr-10">{h3.name}</p>
-        <h2 id="h3-title" className="font-display text-[28px] font-semibold text-ink leading-tight text-balance mt-1 pr-8">{t('Paket Imtihan jadi {harga}', { harga: rupiah(h3.price) })} <s className="text-lg font-normal text-ink-muted whitespace-nowrap">{rupiah(h3.normal)}</s></h2>
-        <p className="text-ink leading-relaxed mt-3">
-          {canUpgrade
-            ? t('Library semua maddah selamanya, plus {n} token AI untuk talkhis, kuis, dan latihan.', { n })
-            : t('Kamu yang sudah pernah membeli juga boleh ambil. {n} token langsung ditambahkan ke saldomu.', { n })}
-          {Number(h3.refill) > 0 && <> {t('Bulan depan diisi ulang jadi {n} token.', { n: Number(h3.refill).toLocaleString('id-ID') })}</>}
-        </p>
-        <div className="mt-5 rounded-2xl bg-gold-500/10 px-4 py-3.5">
-          <div className="text-[13px] text-ink-muted">{t('Harga ini berakhir dalam')}</div>
-          <div className="text-2xl text-gold-100 mt-0.5" role="timer"><CampaignCountdown compact endsAt={h3.endsAt}/></div>
-          <div className="text-[13px] text-ink-muted mt-1">{t('sampai {waktu} · satu kali per akun', { waktu: window.offerEndLabel(h3.endsAt) })}</div>
-        </div>
-        <button type="button" onClick={bayar('h3_popup', window.DIRECT_PAY_PATH)} className="btn btn-gold w-full justify-center text-base py-3.5 mt-5" data-h3-pay>{t('Bayar {harga} sekarang', { harga: rupiah(h3.price) })}</button>
+        <button type="button" onClick={close} aria-label={t('Tutup')} className={`absolute z-10 w-10 h-10 rounded-xl grid place-items-center ${poster ? 'top-0.5 right-1 text-white hover:bg-white/15' : 'top-4 right-4 text-ink-muted hover:text-ink hover:bg-white/5'}`}><Icon name="x" className="w-5 h-5"/></button>
+        {poster ? <>
+          <h2 id="h3-title" className="sr-only">{h3.name}. {t('Paket Imtihan jadi {harga}', { harga: rupiah(h3.price) })}</h2>
+          <img src={poster} alt="" width="1080" height="1150" onError={() => setGagal(true)} className="block h-auto max-w-none -mt-6 -mx-6 w-[calc(100%+3rem)] pt-8 object-cover object-top" style={{ background: '#1a0f2e', maxHeight: 'calc(92dvh - 200px)' }} data-h3-poster/>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 mt-4">
+            <span className="text-sm text-ink-muted">{t('Harga ini berakhir dalam')}</span>
+            <span className="text-lg text-gold-100" role="timer"><CampaignCountdown compact endsAt={h3.endsAt}/></span>
+          </div>
+          {!canUpgrade && <p className="text-sm text-ink leading-relaxed mt-1.5">{t('Pernah membeli? Tetap boleh ambil, tokennya ditambahkan ke saldomu.')}</p>}
+        </> : <>
+          <p className="text-sm font-semibold text-gold-200 pr-10">{h3.name}</p>
+          <h2 id="h3-title" className="font-display text-[28px] font-semibold text-ink leading-tight text-balance mt-1 pr-8">{t('Paket Imtihan jadi {harga}', { harga: rupiah(h3.price) })} <s className="text-lg font-normal text-ink-muted whitespace-nowrap">{rupiah(h3.normal)}</s></h2>
+          <p className="text-ink leading-relaxed mt-3">
+            {canUpgrade
+              ? t('Library semua maddah selamanya, plus {n} token AI untuk talkhis, kuis, dan latihan.', { n })
+              : t('Kamu yang sudah pernah membeli juga boleh ambil. {n} token langsung ditambahkan ke saldomu.', { n })}
+            {Number(h3.refill) > 0 && <> {t('Bulan depan diisi ulang jadi {n} token.', { n: Number(h3.refill).toLocaleString('id-ID') })}</>}
+          </p>
+          <div className="mt-5 rounded-2xl bg-gold-500/10 px-4 py-3.5">
+            <div className="text-[13px] text-ink-muted">{t('Harga ini berakhir dalam')}</div>
+            <div className="text-2xl text-gold-100 mt-0.5" role="timer"><CampaignCountdown compact endsAt={h3.endsAt}/></div>
+            <div className="text-[13px] text-ink-muted mt-1">{t('sampai {waktu} · satu kali per akun', { waktu: window.offerEndLabel(h3.endsAt) })}</div>
+          </div>
+        </>}
+        <button type="button" onClick={bayar('h3_popup', window.DIRECT_PAY_PATH)} className={`btn btn-gold w-full justify-center text-base py-3.5 ${poster ? 'mt-3' : 'mt-5'}`} data-h3-pay>{t('Bayar {harga} sekarang', { harga: rupiah(h3.price) })}</button>
         {h3.plus && <PlusButton h3={h3} onTake={bayar('h3_popup_plus', window.DIRECT_PAY_PLUS_PATH)}/>}
         <PurchaseNote className="text-center mt-3"/>
         <button type="button" onClick={close} className="block mx-auto mt-1 px-4 py-2 text-sm text-ink-muted hover:text-ink">{t('Nanti saja')}</button>
