@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
-import { DATA_GAME } from './seribu-menara.js';
+import { KUNCI_TALKHIS } from './seribu-menara.js';
+import { tandaiPemilik } from './game-progres.js';
+import { pemilikData, gantiPemilik } from './data-akun.js';
 /* Talqih, auth system (Google via Supabase Auth), profile, progress */
 
 // NOTE: Storage keys tetap pakai prefix 'madad_' untuk backward compatibility
@@ -19,13 +21,22 @@ const STORAGE_KEYS = {
   MADDAH_ACTIVITY:  "talqee_maddah_activity",
 };
 
-// Data belajar per-user di localStorage; dibersihkan kalau member lain login di browser yang sama.
+// Data milik satu akun di localStorage; disisihkan kalau akun lain masuk di browser yang sama (src/data-akun.js).
+// Fitur baru yang menyimpan isian atau hasil belajar di browser didaftarkan di sini, kecuali kuncinya sudah memuat kode member.
 const USER_DATA_KEYS = [
   STORAGE_KEYS.PROFILE, STORAGE_KEYS.PROGRESS, STORAGE_KEYS.NOTES,
   STORAGE_KEYS.MUQARANAH_CUSTOM, STORAGE_KEYS.INTENTIONS, STORAGE_KEYS.PRESENCE,
   STORAGE_KEYS.MADDAH_ACTIVITY,
-  ...DATA_GAME, // progres dan talkhis di game Talqeeh World (talkhisnya bisa hasil beli)
+  KUNCI_TALKHIS,                                                                            // game Talqeeh World; bisa hasil beli
+  "talqeeh_prompt_chats", "talqeeh_trial_prompt_thread",                                   // Tanya AI
+  "talqeeh_live_caption_draft", "talqeeh_tahriri_sim", "talqeeh_imtihan_mode",
+  "talqeeh_battle_progress", "talqeeh_battle_ai_stories", "talqeeh_chest_claimed_date",    // Arena Imtihan
+  "talqeeh_program30_v1", "talqeeh_methods_used",
+  "talqeeh_seminar_sheet", "talqeeh_seminar_tasks",
+  "talqeeh_pending_checkout",
 ];
+const USER_DATA_PREFIXES = ["talqeeh_prompt_slots_", "madad_framework_check_"];
+const isUserDataKey = (k) => USER_DATA_KEYS.includes(k) || USER_DATA_PREFIXES.some(p => k.startsWith(p));
 
 /* ---------- Code generation (kode aktivasi member) ---------- */
 const generateCode = (existingCodes = []) => {
@@ -61,10 +72,9 @@ const readSessionRaw = () => {
 
 const applyMember = async (member) => {
   const prev = readSessionRaw();
-  const previousCode = prev?.code || localStorage.getItem(STORAGE_KEYS.LEGACY_CODE);
-  if (previousCode && previousCode !== member.code) {
-    USER_DATA_KEYS.forEach(k => localStorage.removeItem(k));
-  }
+  const previousCode = prev?.code || pemilikData(localStorage) || localStorage.getItem(STORAGE_KEYS.LEGACY_CODE);
+  if (previousCode && previousCode !== member.code) tandaiPemilik(localStorage, previousCode);
+  gantiPemilik(localStorage, previousCode, member.code, isUserDataKey);
   const firstSignIn = !prev || prev.code !== member.code;
 
   localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({

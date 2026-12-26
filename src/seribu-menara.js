@@ -7,8 +7,9 @@ export const GAME_URL = '/permainan/seribu-menara.html?embed=1';
 export const SAMPUL_URL = '/permainan/seribu-menara-sampul.jpg';
 export const RUTE = '/seribu-menara';
 export const RUTE_MAIN = '/seribu-menara?main=1';
-// Kunci localStorage milik game, dan catatan sinkronnya. Ikut dibersihkan saat akun lain masuk di browser yang sama (src/auth.jsx).
-export const DATA_GAME = ['haromi-pekan', 'haromi-talkhis', 'haromi-awan'];
+// Talkhis yang dipasang pemain di game (localStorage). Disisihkan saat akun lain masuk di browser yang sama (src/auth.jsx);
+// progresnya punya pemisah akun sendiri (src/game-progres.js).
+export const KUNCI_TALKHIS = 'haromi-talkhis';
 export const sedangMain = (path) => /^\/seribu-menara\?(?:.*&)?main=1(?:&|$)/.test(String(path || ''));
 
 // Pelajaran yang jadi kasus di dalam game, dengan alamat latihannya di Talqeeh.

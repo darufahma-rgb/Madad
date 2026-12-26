@@ -77,6 +77,14 @@ export const tentukan = (lokal, awan, meta, seri) => {
 
 const GAGAL_TETAP = new Set(['unavailable', 'no_member', 'akun_lain', 'tidak_sah']);
 
+/* Akun lain masuk di browser ini (src/auth.jsx): simpanan yang belum bertanda dicatat milik akun sebelumnya, supaya siapkan()
+   di bawah memisahkannya. Simpanannya sendiri dibiarkan, karena game-nya bisa sedang terbuka dan masih menulis di tab lain. */
+export const tandaiPemilik = (gudang, kode) => {
+  if (gudang.getItem(KUNCI) === null || gudang.getItem(KUNCI_AWAN) !== null) return;
+  try { gudang.setItem(KUNCI_AWAN, JSON.stringify({ kode, rev: 0, jejak: null, kirim: null })); }
+  catch { gudang.removeItem(KUNCI); }   // penyimpanan penuh: lebih baik hilang daripada masuk ke akun lain
+};
+
 /* Penghubung satu akun dengan simpanan di perangkat ini.
    gudang: localStorage. panggil(body): Promise berisi jawaban server, atau null kalau jaringannya gagal.
    boleh(): true kalau game tidak terpasang, jadi simpanannya aman ditulis.

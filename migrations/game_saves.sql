@@ -28,5 +28,7 @@ alter table public.game_ajak_teman enable row level security;
 revoke all on public.game_saves from anon, authenticated;
 revoke all on public.game_ajak from anon, authenticated;
 revoke all on public.game_ajak_teman from anon, authenticated;
+-- Sejak 30 Oktober 2026 Supabase bisa tidak memberi izin otomatis untuk tabel baru, jadi izin server ditulis di sini.
+grant select, insert, update, delete on public.game_saves, public.game_ajak, public.game_ajak_teman to service_role;
 
 notify pgrst, 'reload schema';
