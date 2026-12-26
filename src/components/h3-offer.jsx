@@ -31,7 +31,8 @@ addDict('en', {
 const QUIET = /^\/(admin|onboarding|welcome|gabung|rombongan|panitia|seminar|event|materi-imtihan|mulai|ai-partner\/|battle|game|seribu-menara|syafawi|tahriri|siap-imtihan|presentasi|kompetisi)/;
 // Poster per hari (docs/poster-grup), nama harinya dari server (h3Name). Angkanya tercetak di gambar, jadi hanya dipakai selama
 // harga dan tokennya masih sama; selain itu, atau gambarnya gagal dimuat, tampil judul teks.
-const POSTER = { 'Spesial H-3': '/assets/promo-h3.webp', 'Spesial H-2': '/assets/promo-h2.webp', 'Spesial H-1': '/assets/promo-h1.webp' };
+const POSTER = { 'Spesial H-3': '/assets/promo-h3.webp', 'Spesial H-2': '/assets/promo-h2-siang.webp', 'Spesial H-1': '/assets/promo-h1-malam.webp' };
+const LANGIT = { 'Spesial H-2': '#0b3566', 'Spesial H-1': '#070b1f' };   // warna di atas gambar, menyambung ke langit posternya
 export const posterH3 = (h3) => (h3?.price === 135000 && Number(h3.tokens) === 80000 && Number(h3.plus?.tokens) === 100000 && POSTER[h3.name]) || null;
 // Penanda "sudah dilihat" per hari promo: nama harinya ikut di kunci, jadi besok pop-upnya muncul lagi dengan poster baru.
 export const h3SeenKey = (h3) => `talqeeh_offer_seen_${h3.endsAt}_${h3.name}`;
@@ -96,7 +97,7 @@ const H3Offer = () => {
         <button type="button" onClick={close} aria-label={t('Tutup')} className={`absolute z-10 w-10 h-10 rounded-xl grid place-items-center ${poster ? 'top-0.5 right-1 text-white hover:bg-white/15' : 'top-4 right-4 text-ink-muted hover:text-ink hover:bg-white/5'}`}><Icon name="x" className="w-5 h-5"/></button>
         {poster ? <>
           <h2 id="h3-title" className="sr-only">{h3.name}. {t('Paket Imtihan jadi {harga}', { harga: rupiah(h3.price) })}</h2>
-          <img src={poster} alt="" width="1080" height="1150" onError={() => setGagal(true)} className="block h-auto max-w-none -mt-6 -mx-6 w-[calc(100%+3rem)] pt-8 object-cover object-top" style={{ background: '#1a0f2e', maxHeight: 'calc(92dvh - 200px)' }} data-h3-poster/>
+          <img src={poster} alt="" width="1080" height="1150" onError={() => setGagal(true)} className="block h-auto max-w-none -mt-6 -mx-6 w-[calc(100%+3rem)] pt-8 object-cover object-top" style={{ background: LANGIT[h3.name] || '#1a0f2e', maxHeight: 'calc(92dvh - 200px)' }} data-h3-poster/>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 mt-4">
             <span className="text-sm text-ink-muted">{t('Harga ini berakhir dalam')}</span>
             <span className="text-lg text-gold-100" role="timer"><CampaignCountdown compact endsAt={h3.endsAt}/></span>
