@@ -1612,10 +1612,11 @@ const tokenExamples = (n, guide = {}) => {
   return { chat: Math.floor(n / per("chat", 100) / 10) * 10, liveHours: Math.floor(n / per("livePerMinute", 70) / 60), talkhis: Math.floor(n / per("talkhis", 15000)) };
 };
 // Bagian AI Paket Imtihan dalam teks: "AI Partner 60 hari" (paket lama) atau "60.000 token AI" (model token).
-const imtihanAi = () => {
+// pack: isi khusus pembelian ini (promo/mitra); kosong = Paket Imtihan biasa.
+const imtihanAi = (pack) => {
   const tk = getAppSettings()?.tokens;
   if (!tk) return t("AI Partner {days} hari", { days: IMTIHAN_AI_DAYS });
-  const p = { tokens: tk.imtihan, months: tk.imtihanMonths || 1, refill: tk.imtihanRefill || 0 };
+  const p = pack?.tokens ? pack : { tokens: tk.imtihan, months: tk.imtihanMonths || 1, refill: tk.imtihanRefill || 0 };
   return packMonthly(p)
     ? t("{n} token AI + isi ulang {refill} bulan depan", { n: formatTokens(p.tokens), refill: formatTokens(p.refill) })
     : t("{n} token AI (tidak hangus)", { n: formatTokens(p.tokens) });
@@ -1869,7 +1870,7 @@ const useCheckout = ({ plans, enabled = true, onPaid } = {}) => {
     window.logFunnel?.('click_pay', plan);
     // Tombol langsung terkunci dan bertuliskan "Menyiapkan…", juga selama nomor WhatsApp dicek ke server.
     const before = state;
-    setState({ status: "creating", checkout: null, plan, amount: opts.amount || null });
+    setState({ status: "creating", checkout: null, plan, amount: opts.amount || null, isi: opts.isi || null });
     // Nomor WhatsApp dulu (sekali per akun), sebelum layar checkout menutupi halaman. Ditutup → tidak jadi bayar.
     if (!(await window.ensureWhatsapp?.() ?? true)) { setState(before.status === "error" ? { status: "idle", checkout: null } : before); return; }
     // Layar checkout tampil sementara tagihan dibuat di server, supaya tidak terasa macet.
@@ -2049,7 +2050,7 @@ const CheckoutWatcher = ({ paused }) => {
       toast.push(c.plan === "token" ? t("Pembayaran diterima — token AI-mu sudah masuk!")
         : c.plan === "ai" ? t("Pembayaran diterima — AI Partner aktif 30 hari!")
         : c.plan === "library_ai" ? t("Pembayaran diterima — Library & AI Partner aktif!")
-        : c.plan === "imtihan" ? t("Pembayaran diterima — Library & {ai} aktif!", { ai: imtihanAi() })
+        : c.plan === "imtihan" ? t("Pembayaran diterima — Library & {ai} aktif!", { ai: imtihanAi(c) })
         : t("Pembayaran diterima — Library-mu sudah aktif!"));
     },
   });
@@ -2083,7 +2084,7 @@ const REDIRECT_DELAY_MS = 1600;
 const checkoutLines = (c, hasLibrary = false) => {
   const amount = c?.amount || 0;
   // Beli Paket Imtihan lagi: Library-nya sudah ada, jadi yang dibayar tokennya.
-  if (hasLibrary && c?.plan === "imtihan" && getAppSettings()?.tokens) return [["Token AI", imtihanAi(), amount]];
+  if (hasLibrary && c?.plan === "imtihan" && getAppSettings()?.tokens) return [["Token AI", imtihanAi(c), amount]];
   if (c?.plan === "library") return [["Library", t("akses selamanya"), amount]];
   if (c?.plan === "ai") return [["AI Study Partner", t("30 hari penuh"), amount]];
   // Tambahan token (add-on) lebih murah dari paket termurah dan tidak membawa Library.
@@ -2093,7 +2094,7 @@ const checkoutLines = (c, hasLibrary = false) => {
   }
   const days = c?.plan === "imtihan" || c?.plan === "rombongan" ? IMTIHAN_AI_DAYS : 30;
   const tk = getAppSettings()?.tokens;
-  if (tk && days !== 30) return [["Library", t("akses selamanya"), LIBRARY_PRICE_IDR], ["Token AI", imtihanAi(), Math.max(0, amount - LIBRARY_PRICE_IDR)]];
+  if (tk && days !== 30) return [["Library", t("akses selamanya"), LIBRARY_PRICE_IDR], ["Token AI", imtihanAi(c), Math.max(0, amount - LIBRARY_PRICE_IDR)]];
   return [["Library", t("akses selamanya"), LIBRARY_PRICE_IDR], ["AI Study Partner", t("{days} hari penuh", { days }), Math.max(0, amount - LIBRARY_PRICE_IDR)]];
 };
 
@@ -2106,7 +2107,7 @@ const CheckoutPayModal = (props) => {
 
 const CheckoutRedirect = ({ checkout, email, preparing = false }) => {
   // Saat tagihan masih dibuat, ringkasan memakai paket & harga yang sedang dibayar (dikirim lewat start()).
-  const c = preparing ? { plan: checkout.plan, amount: checkout.amount } : checkout.checkout;
+  const c = preparing ? { plan: checkout.plan, amount: checkout.amount, ...(checkout.isi || {}) } : checkout.checkout;
   const { session, canUpgrade } = useAuth();
   const lines = c?.amount ? checkoutLines(c, !!session && !canUpgrade) : [];
   const [leaving, setLeaving] = useState(false);

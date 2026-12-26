@@ -107,7 +107,7 @@ const flashNow = { offer_started_at: new Date(Date.now() - 10 * 60e3).toISOStrin
 test('akun undangan mitra ditagih Rp145.000, komisi Rp20.000, walau promo kilatnya sedang berjalan', async t => {
   for (const m of [{}, flashNow]) {
     const r = await buy(t, { plan: 'imtihan' }, { affiliate_slug: 'ahmad-kmm', ...m }, mitra);
-    assert.deepEqual([r.checkout.amount, r.sent.checkout.affiliate_commission, r.sent.checkout.tokens], [145000, 20000, 75000]);
+    assert.deepEqual([r.checkout.amount, r.sent.checkout.affiliate_commission, r.sent.checkout.tokens], [145000, 20000, 100000]);
   }
 });
 
@@ -123,6 +123,13 @@ test('Promo Akhir Tahun tidak ditawarkan ke akun mitra yang harganya lebih murah
 /* ── Yang sudah pernah membeli mengambil harga mitra / kupon admin lagi (26 Des 2026) ── */
 const lama = { tier: 'library' };
 
+test('info tautan mitra menyebut 100.000 token, sama dengan yang ditagih; tanpa mitra tetap 75.000', async t => {
+  const info = await buy(t, { slug: 'ahmad-kmm' }, {}, { ...mitra, action: 'affiliate-info' });
+  assert.deepEqual(info.affiliate, { slug: 'ahmad-kmm', name: 'Ahmad', discount: 54000, pack: { tokens: 100000, refill: 35000, months: 2 } });
+  const biasa = await buy(t, { plan: 'imtihan' });
+  assert.deepEqual([biasa.checkout.amount, biasa.sent.checkout.tokens, 'tokens' in biasa.checkout], [199000, 75000, false]);
+});
+
 test('potongan khusus mitra yang lebih kecil dari program tetap menjadi Rp145.000', async t => {
   const r = await buy(t, { plan: 'imtihan', ref: 'ahmad-kmm' }, lama, { affiliate: { ...mitra.affiliate, buyer_discount: 30000 } });
   assert.deepEqual([r.checkout.amount, r.sent.checkout.affiliate_commission], [145000, 20000]);
@@ -133,7 +140,8 @@ test('pembeli lama lewat link mitra: Rp145.000, komisi tercatat, akunnya tidak d
     const r = await buy(t, body, lama, mitra);
     assert.deepEqual([r.checkout.plan, r.checkout.amount, r.sent.mayar.amount], ['imtihan', 145000, 145000]);
     assert.deepEqual([r.sent.checkout.affiliate_slug, r.sent.checkout.affiliate_commission], ['ahmad-kmm', 20000]);
-    assert.deepEqual([r.sent.checkout.tokens, r.sent.checkout.token_months, r.sent.checkout.token_refill], [75000, 2, 35000]);
+    assert.deepEqual([r.sent.checkout.tokens, r.sent.checkout.token_months, r.sent.checkout.token_refill], [100000, 2, 35000]);
+    assert.deepEqual([r.checkout.tokens, r.checkout.months, r.checkout.refill], [100000, 2, 35000]);   // layar checkout
     assert.ok(!r.sent.memberPatches.some(p => 'affiliate_slug' in p));
   }
 });

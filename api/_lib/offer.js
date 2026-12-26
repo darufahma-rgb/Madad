@@ -42,7 +42,8 @@ export const promoTerms = (g = {}) => {
     normalTokens: nTok, normalRefill: nRef, normalMonths: nMon,
   };
 };
-const loadPromoTerms = async () => promoTerms(await getTokenConfig().then(c => c?.grants).catch(() => null) || {});
+// Dipakai juga oleh Paket Imtihan lewat tautan mitra: tokennya sama dengan promo (api/login.js), tanpa batas masa kampanye.
+export const loadPromoTerms = async () => promoTerms(await getTokenConfig().then(c => c?.grants).catch(() => null) || {});
 // Info promo untuk semua pengunjung (/api/config): null di luar masa kampanye.
 export const publicFlashPromo = (grants, now = Date.now()) => {
   if (!flashCampaignOn(now)) return null;

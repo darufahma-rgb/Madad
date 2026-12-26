@@ -20,7 +20,7 @@ import {
   readAffiliateProgram, resolveMemberAffiliate, getApprovedAffiliate, getAffiliateByMember, affiliatePrice, affiliateDiscount, commissionAmount, commissionLabel,
   readMemberAffiliateSlug, validateApplication, isSlugTaken, cleanSlug, affiliateStats, AFFILIATE_FIELDS,
 } from './_lib/affiliates.js';
-import { WELCOME_OFFER, FLASH_OFFER, startFlashOffer, getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink, grantCouponManually, logCouponAttempt, COUPON_PROMPT, normalizeCoupon } from './_lib/offer.js';
+import { WELCOME_OFFER, FLASH_OFFER, loadPromoTerms, startFlashOffer, getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink, grantCouponManually, logCouponAttempt, COUPON_PROMPT, normalizeCoupon } from './_lib/offer.js';
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
 import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
@@ -416,7 +416,8 @@ const checkCheckoutLimit = (key, max = 12) => {
   return true;
 };
 
-const publicCheckout = (c) => ({ id: c.id, plan: c.plan, amount: c.amount, link: c.link, status: c.status });
+// grant: token khusus tagihan ini (promo/mitra), supaya layar checkout menyebut jumlah yang benar-benar didapat.
+const publicCheckout = (c, grant) => ({ id: c.id, plan: c.plan, amount: c.amount, link: c.link, status: c.status, ...(grant || {}) });
 
 // Buat tagihan Mayar untuk paket yang dipilih (harga ditentukan server, bukan browser).
 async function handleCheckout(req, user, res) {
@@ -501,8 +502,11 @@ async function handleCheckout(req, user, res) {
   // Promo kilat: harga khusus berikut token khususnya (100rb + isi ulang 20rb bulan depan) dikunci di tagihan.
   // Tawaran balik (hadiah untuk yang belum jadi bayar) memakai token promo yang sama.
   const flashGrant = !usePartner && (offer?.flash || offer?.comeback) && offer.price === best ? { tokens: offer.tokens, months: offer.months, refill: offer.refill } : undefined;
+  // Harga mitra yang dipakai: tokennya sama banyak dengan promo, untuk pembeli baru maupun yang membeli lagi.
+  const mitraGrant = !flashGrant && !usePartner && affiliateAmount === best && best < basePrice ? await mitraTokens() : undefined;
+  const tokenGrant = flashGrant || mitraGrant;
   const result = await createCheckout({
-    tokenGrant: flashGrant,
+    tokenGrant,
     user, member, plan, appOrigin: appOrigin(req), seats, pack,
     imtihanAmount: usePartner ? partner.price : (Number.isFinite(best) ? best : undefined),
     partnerSlug: usePartner ? partner.slug : undefined,
@@ -510,7 +514,7 @@ async function handleCheckout(req, user, res) {
     affiliate: affiliate && !usePartner ? { slug: affiliate.slug, amount: commissionAmount(affiliate, program) } : undefined,
   });
   if (!result.ok) return res.status(200).json(result);
-  return res.status(200).json({ ok: true, checkout: publicCheckout(result.checkout) });
+  return res.status(200).json({ ok: true, checkout: publicCheckout(result.checkout, tokenModel ? tokenGrant : null) });
 }
 
 /* Beli satu talkhis di Bank Talkhis. Harga dari baris talkhis_bank, bukan dari browser; member berbayar membayar harga
@@ -780,7 +784,13 @@ async function handleClassTrial(req, user, res) {
 
 /* ── Program Mitra (api/_lib/affiliates.js, migrations/mitra.sql) ── */
 
-const publicAffiliate = (a, program) => (a ? { slug: a.slug, name: a.name, discount: affiliateDiscount(a, program) } : null);
+// Token Paket Imtihan lewat tautan mitra: sama dengan token Promo Akhir Tahun (100rb, isi ulang tidak kurang dari paket biasa).
+const mitraTokens = async () => { const { tokens, refill, months } = await loadPromoTerms(); return { tokens, refill, months }; };
+const publicAffiliate = async (a, program) => {
+  if (!a) return null;
+  const discount = affiliateDiscount(a, program);
+  return { slug: a.slug, name: a.name, discount, ...(discount > 0 ? { pack: await mitraTokens() } : {}) };
+};
 
 // Info tautan ajakan untuk halaman Gabung. Tanpa login: pengunjung belum tentu punya akun.
 async function handleAffiliateInfo(req, res) {
@@ -790,7 +800,7 @@ async function handleAffiliateInfo(req, res) {
   const program = await readAffiliateProgram();
   const affiliate = program.open && slug ? await getApprovedAffiliate(slug).catch(() => null) : null;
   return res.status(200).json({
-    ok: true, affiliate: publicAffiliate(affiliate, program),
+    ok: true, affiliate: await publicAffiliate(affiliate, program),
     program: { open: program.open, amount: program.amount, discount: program.discount },
   });
 }
@@ -804,7 +814,7 @@ async function handleAffiliateTag(req, user, res) {
   if (!program.open) return res.status(200).json({ ok: true, affiliate: null });
   const member = await resolveMember(user);
   const affiliate = await resolveMemberAffiliate(member, slug).catch(() => null);
-  return res.status(200).json({ ok: true, affiliate: publicAffiliate(affiliate, program) });
+  return res.status(200).json({ ok: true, affiliate: await publicAffiliate(affiliate, program) });
 }
 
 // Dasbor mitra: status pendaftaran, tautan, dan ringkasan komisi milik akun ini.

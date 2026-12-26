@@ -693,7 +693,9 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
   // Tawaran balik (hadiah untuk yang belum jadi bayar) juga memakai token promo.
   const flashPack    = tokens && !usePartner && (offer?.flash || offer?.comeback) && bestOffer === offer
     ? { ...tokens.imtihanPack, name: offer.comeback ? t('Paket Imtihan · Hadiah khusus') : t('Paket Imtihan · Promo Akhir Tahun'), tokens: offer.tokens, refill: offer.refill, months: offer.months } : null;
-  const imtihanPack  = flashPack || tokens?.imtihanPack;
+  // Lewat tautan mitra: tokennya sama banyak dengan promo (angkanya dari server, api/login.js mitraTokens).
+  const mitraPack    = tokens && !usePartner && affiliateOffer && bestOffer === affiliateOffer && affiliate.pack ? { ...tokens.imtihanPack, ...affiliate.pack } : null;
+  const imtihanPack  = flashPack || mitraPack || tokens?.imtihanPack;
   const adminWa      = (settings.whatsapp || '').replace(/\D/g, '') || DEFAULT_ADMIN_WA;
   // Library + AI tanpa harga AI → hanya Library yang bisa dibayar sekarang.
   // Paket Imtihan berharga tetap (tidak bergantung harga AI bulanan).
@@ -823,7 +825,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
   const openPayment = () => {
     setStep(null);
     const opts = payPlan === 'rombongan' ? { seats: rombonganSize.seats } : payPlan === 'imtihan' && !paidMember && partner?.priceLive ? { partner: partner.slug } : {};
-    checkout.start(payPlan, { ...opts, amount: payTotal });
+    checkout.start(payPlan, { ...opts, amount: payTotal, ...(payPlan === 'imtihan' && tokens ? { isi: imtihanPack } : {}) });
   };
   // Rombongan boleh dibeli member Library juga (bagian pembeli menambah masa AI Partner).
   const chooseRombongan = (n) => {
@@ -897,7 +899,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
         </Section>
       )}
       {(!paidMember || (repeatPromo && affiliateOffer)) && !waiting && !usePartner && affiliate && (
-        <AffiliateInviteModal affiliate={affiliate} signedOut={signedOut} isi={paidMember ? t('Token AI, isi ulang bulanan') : null} normal={affiliateOffer ? affiliateOffer.price + affiliate.discount : IMTIHAN_PRICE_IDR}
+        <AffiliateInviteModal affiliate={affiliate} signedOut={signedOut} isi={mitraPack ? (paidMember ? imtihanAi(mitraPack) : t('Library selamanya + {ai}', { ai: imtihanAi(mitraPack) })) : paidMember ? t('Token AI, isi ulang bulanan') : null} normal={affiliateOffer ? affiliateOffer.price + affiliate.discount : IMTIHAN_PRICE_IDR}
           onLogin={() => { window.logFunnel?.('click_pay', 'ref_invite_login'); requireLogin('imtihan'); }}
           onPay={() => { window.logFunnel?.('click_pay', 'ref_invite'); choosePaid('imtihan'); }}/>
       )}
@@ -927,9 +929,9 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
           </h1>
           <p className="text-ink-muted max-w-2xl mx-auto">
             {isTrial
-              ? t('Aksesmu sekarang masih trial (sementara). Ambil Paket Imtihan supaya Library jadi milikmu selamanya, plus {ai} tanpa kuota bulanan.', { ai: imtihanAi() })
+              ? t('Aksesmu sekarang masih trial (sementara). Ambil Paket Imtihan supaya Library jadi milikmu selamanya, plus {ai} tanpa kuota bulanan.', { ai: imtihanAi(imtihanPack) })
               : isFree
-              ? t('Kamu sedang memakai akun gratis. Paket Imtihan membuka semua maddah, bank soal, dan persiapan imtihan selamanya, plus {ai} — sekali bayar.', { ai: imtihanAi() })
+              ? t('Kamu sedang memakai akun gratis. Paket Imtihan membuka semua maddah, bank soal, dan persiapan imtihan selamanya, plus {ai} — sekali bayar.', { ai: imtihanAi(imtihanPack) })
               : t('{maddah} maddah, {prompts} prompt siap pakai, bank soal imtihan, dan AI Partner yang paham teks Arab. Mulai gratis, upgrade kapan saja.', { maddah: CATALOG.maddah, prompts: CATALOG.prompts })}
           </p>
 
@@ -1056,7 +1058,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
               <PlanCard className="order-first md:order-none" color={EMERALD} icon="sparkles" recommended badge={imtihan.promo ? (imtihan.promo.personal ? `🎁 ${t('Khusus untukmu')}` : imtihan.promo.affiliate ? `🤝 ${imtihan.promo.name}` : t('Promo {name}', { name: imtihan.promo.name })) : t('Untuk persiapan imtihan')} title="Paket Imtihan" tagline={t('Library + AI, persiapan imtihan')}
                 strike={imtihan.promo ? formatRupiah(imtihan.promo.normal) : undefined} saving={imtihan.promo ? (imtihan.promo.personal ? <>{t('Hangus dalam')} <OfferClock endsAt={imtihan.promo.endsAt}/></> : imtihan.promo.endLabel ? t('Sampai {date}', { date: imtihan.promo.endLabel }) : t('Hemat {amount}', { amount: formatRupiah(imtihan.promo.normal - imtihan.total) })) : undefined}
                 price={formatRupiah(imtihan.total)} priceNote={t('sekali bayar')}
-                sub={t('Library selamanya + {ai}', { ai: imtihanAi() })}
+                sub={t('Library selamanya + {ai}', { ai: imtihanAi(imtihanPack) })}
                 extra={<div className="mb-5 -mt-2"><ImtihanBreakdown bundle={imtihan}/></div>}
                 items={AI_ITEMS()} selected={plan === 'imtihan'} ctaClass="btn btn-primary"
                 cta={t('Ambil Paket Imtihan · {price}', { price: formatRupiah(imtihan.total) })} onClick={() => choosePaid('imtihan')}
@@ -1284,7 +1286,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
               </tr>
             </thead>
             <tbody>
-              {compareRows(tokens).map(([label, ...vals]) => (
+              {compareRows(tokens && buysImtihan ? { ...tokens, big: { ...tokens.big, tokens: imtihanPack.tokens } } : tokens).map(([label, ...vals]) => (
                 <tr key={label} className="border-b border-white/5 last:border-0">
                   <td className="px-3 md:px-5 py-3 text-ink text-[11px] md:text-[13px] leading-snug">{label}</td>
                   {vals.map((v, i) => (
@@ -1298,7 +1300,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
                 <td className="px-3 md:px-5 py-4 text-ink-muted text-xs">{t('Harga')}</td>
                 <td className="px-1.5 md:px-3 py-4 text-center text-ink font-semibold text-xs md:text-sm">Rp 0</td>
                 <td className="px-1.5 md:px-3 py-4 text-center text-ink font-semibold text-xs md:text-sm" style={{ background: 'rgba(201,168,106,0.05)' }}>{LIBRARY_PRICE}<div className="text-[10px] text-ink-soft font-normal">{t('sekali bayar')}</div></td>
-                <td className="px-1.5 md:px-3 py-4 text-center text-ink font-semibold text-xs md:text-sm">{formatRupiah(imtihan.total)}<div className="text-[10px] text-ink-soft font-normal">{t('Library selamanya + {ai}', { ai: imtihanAi() })}</div></td>
+                <td className="px-1.5 md:px-3 py-4 text-center text-ink font-semibold text-xs md:text-sm">{formatRupiah(imtihan.total)}<div className="text-[10px] text-ink-soft font-normal">{t('Library selamanya + {ai}', { ai: imtihanAi(imtihanPack) })}</div></td>
               </tr>
             </tbody>
           </table>
