@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react';
 export const POPUP_PRIORITY = {
   mitra: 100,          // undangan harga khusus dari tautan mitra (pengunjung datang karena tautan itu)
   unpaid: 95,          // tagihan yang belum selesai dibayar (components/unpaid-notice.jsx), sekali per tagihan
-  h3: 97,              // Harga Spesial H-3 untuk semua akun (components/h3-offer.jsx), sekali per akun
+  h3: 97,              // Harga Spesial H-3 untuk semua akun (components/h3-offer.jsx), sekali tiap hari promo
   offer: 90,           // harga khusus yang sedang berjalan (hitung mundur): paling dekat ke bayar
   flash: 92,           // promo kilat 15 menit untuk akun gratis yang belum pernah mendapatkannya (api/_lib/offer.js FLASH_OFFER)
   tokenNudge: 85,      // token hampir/sudah habis → ambil paket (akun gratis) / isi ulang (pembeli)

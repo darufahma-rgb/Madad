@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../i18n.js';
+import { h3SeenKey } from '../components/h3-offer.jsx';
 /* Talqih — Onboarding (faculty · level · major conditional · S2 maddah) */
 
 const S2SetupStep = ({ profile, onSave }) => {
@@ -679,7 +680,7 @@ const UpgradeOfferModal = ({ onClose }) => {
   const flash = useFlashEligible();
   const imtihan = imtihanBundle(settings, offer);
   // Harga khusus sudah tampil di sini, jadi popup hadiah tidak perlu muncul lagi setelahnya.
-  useEffect(() => { if (offer) { try { localStorage.setItem(`talqeeh_offer_seen_${offer.endsAt}`, "1"); } catch {} } }, [offer?.endsAt]);
+  useEffect(() => { if (offer) { try { localStorage.setItem(offer.h3 ? h3SeenKey(offer) : `talqeeh_offer_seen_${offer.endsAt}`, "1"); } catch {} } }, [offer?.endsAt, offer?.name]);
   const go = (plan) => { clearUpgradeOffer(); onClose(); navigate(`/gabung?plan=${plan}`); };
   const later = () => { clearUpgradeOffer(); onClose(); };
   const plans = [

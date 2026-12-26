@@ -1,5 +1,5 @@
 /* Talqeeh — pop-up Harga Spesial H-3 untuk semua akun, termasuk yang sudah pernah membeli (api/_lib/offer.js H3_OFFER).
-   Muncul sekali per akun di tiap perangkat; sesudah itu tinggal bar hitung mundur di atas. Tombolnya langsung membuat tagihan. */
+   Muncul sekali tiap hari promo (H-3, H-2, H-1) di tiap perangkat; sesudah itu tinggal bar hitung mundur di atas. Tombolnya langsung membuat tagihan. */
 import React, { useState, useEffect, useRef } from 'react';
 import { usePopupTurn } from '../popup-gate.js';
 import { t, addDict } from '../i18n.js';
@@ -33,6 +33,8 @@ const QUIET = /^\/(admin|onboarding|welcome|gabung|rombongan|panitia|seminar|eve
 // harga dan tokennya masih sama; selain itu, atau gambarnya gagal dimuat, tampil judul teks.
 const POSTER = { 'Spesial H-3': '/assets/promo-h3.webp', 'Spesial H-2': '/assets/promo-h2.webp', 'Spesial H-1': '/assets/promo-h1.webp' };
 export const posterH3 = (h3) => (h3?.price === 135000 && Number(h3.tokens) === 80000 && Number(h3.plus?.tokens) === 100000 && POSTER[h3.name]) || null;
+// Penanda "sudah dilihat" per hari promo: nama harinya ikut di kunci, jadi besok pop-upnya muncul lagi dengan poster baru.
+export const h3SeenKey = (h3) => `talqeeh_offer_seen_${h3.endsAt}_${h3.name}`;
 const rupiah = (n) => window.formatRupiah(n).replace(/\s/g, '\u00a0');
 const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
 
@@ -59,18 +61,18 @@ const H3Offer = () => {
   const offer = window.useWelcomeOffer();
   const ai = window.useAiStatus();
   const path = String(window.useRoute() || '');
-  const [closed, setClosed] = useState(false);
+  const [closed, setClosed] = useState('');
   const [gagal, setGagal] = useState(false);
   const box = useRef(null);
   const h3 = offer?.h3 ? offer : null;
-  // Kunci yang sama dipakai tawaran setelah onboarding, jadi yang baru melihat harga ini di sana tidak ditawari dua kali.
-  const key = h3 ? `talqeeh_offer_seen_${h3.endsAt}` : '';
+  // Kunci yang sama dipakai tawaran setelah onboarding, jadi yang baru melihat harga ini di sana tidak ditawari dua kali di hari yang sama.
+  const key = h3 ? h3SeenKey(h3) : '';
   // Akun tanpa batas AI tidak butuh token.
-  const wants = !!h3 && !!session?.code && !!profile?.onboarded && !ai.unlimited && !closed && read(key) !== '1'
+  const wants = !!h3 && !!session?.code && !!profile?.onboarded && !ai.unlimited && closed !== key && read(key) !== '1'
     && !window.readUpgradeOffer?.() && !QUIET.test(path);
   // Status AI bisa lambat di HP: giliran diminta dulu supaya tidak didahului pop-up lain, tampilnya menunggu statusnya.
   const open = usePopupTurn('h3', wants) && !ai.loading;
-  const close = () => { try { localStorage.setItem(key, '1'); } catch {} setClosed(true); };
+  const close = () => { try { localStorage.setItem(key, '1'); } catch {} setClosed(key); };
 
   useEffect(() => {
     if (!open) return undefined;
