@@ -1180,10 +1180,10 @@ const InstagramCouponCard = ({ compact = false, autoApply = false, onClaimed }) 
   );
 };
 const useWelcomeOffer = () => {
-  const { session, isFree } = useAuth();
+  const { session } = useAuth();   // pembeli lama juga: bisa punya kupon dari admin
   const [, rerender] = useState(0);
   useEffect(() => {
-    if (!session?.code || !isFree) return;
+    if (!session?.code) return;
     const f = () => rerender(x => x + 1);
     offerStore.listeners.add(f);
     loadWelcomeOffer(session.code);
@@ -1191,8 +1191,8 @@ const useWelcomeOffer = () => {
     const end = offerStore.offer ? Date.parse(offerStore.offer.endsAt) - Date.now() : 0;
     const t = end > 0 && end < 3 * 86400e3 ? setTimeout(f, end + 500) : null;
     return () => { offerStore.listeners.delete(f); if (t) clearTimeout(t); };
-  }, [session?.code, isFree, offerStore.offer?.endsAt]);
-  const o = session?.code && isFree && offerStore.code === session.code ? offerStore.offer : null;
+  }, [session?.code, offerStore.offer?.endsAt]);
+  const o = session?.code && offerStore.code === session.code ? offerStore.offer : null;
   // Penawaran dari kupon baru berlaku setelah kodenya dimasukkan (couponApplied).
   return o && Date.parse(o.endsAt) > Date.now() && couponApplied(o) ? o : null;
 };
@@ -1415,6 +1415,7 @@ const FlashOfferPopup = ({ offer, info, profile, path }) => {
   );
 };
 const RunningOfferPopup = ({ offer, profile, path }) => {
+  const { canUpgrade } = useAuth();
   const key = offer ? `talqeeh_offer_seen_${offer.endsAt}` : null;
   const [seen, setSeen] = useState(false);
   useEffect(() => { if (key) { try { setSeen(localStorage.getItem(key) === "1"); } catch {} } }, [key]);
@@ -1449,7 +1450,7 @@ const RunningOfferPopup = ({ offer, profile, path }) => {
           {[t("Talkhis otomatis muqarrar + PDF siap cetak"), t("Live Caption: terjemah kuliah duktur secara langsung"),
             // Tawaran yang membawa token sendiri (hadiah untuk yang belum jadi bayar) menampilkan token yang benar-benar ditagih.
             offer.tokens ? (Number(offer.refill) > 0 ? t("{n} token AI + isi ulang {refill} bulan depan", { n: formatTokens(offer.tokens), refill: formatTokens(offer.refill) }) : t("{n} token AI (tidak hangus)", { n: formatTokens(offer.tokens) })) : `${imtihanAi()}`,
-            t("Library {n} maddah + bank soal, selamanya", { n: CATALOG.maddah })].map(item => (
+            canUpgrade ? t("Library {n} maddah + bank soal, selamanya", { n: CATALOG.maddah }) : t("Langsung ditambahkan ke token yang kamu punya")].map(item => (
             <li key={item} className="flex gap-2"><Icon name="check" className="w-4 h-4 text-emerald-300 flex-shrink-0 mt-0.5"/>{item}</li>
           ))}
         </ul>
@@ -2079,8 +2080,10 @@ const CheckoutWatcher = ({ paused }) => {
    setelah bayar Mayar mengarahkan kembali ke /?checkout=… dan status dicek otomatis. */
 const REDIRECT_DELAY_MS = 1600;
 
-const checkoutLines = (c) => {
+const checkoutLines = (c, hasLibrary = false) => {
   const amount = c?.amount || 0;
+  // Beli Paket Imtihan lagi: Library-nya sudah ada, jadi yang dibayar tokennya.
+  if (hasLibrary && c?.plan === "imtihan" && getAppSettings()?.tokens) return [["Token AI", imtihanAi(), amount]];
   if (c?.plan === "library") return [["Library", t("akses selamanya"), amount]];
   if (c?.plan === "ai") return [["AI Study Partner", t("30 hari penuh"), amount]];
   // Tambahan token (add-on) lebih murah dari paket termurah dan tidak membawa Library.
@@ -2104,7 +2107,8 @@ const CheckoutPayModal = (props) => {
 const CheckoutRedirect = ({ checkout, email, preparing = false }) => {
   // Saat tagihan masih dibuat, ringkasan memakai paket & harga yang sedang dibayar (dikirim lewat start()).
   const c = preparing ? { plan: checkout.plan, amount: checkout.amount } : checkout.checkout;
-  const lines = c?.amount ? checkoutLines(c) : [];
+  const { session, canUpgrade } = useAuth();
+  const lines = c?.amount ? checkoutLines(c, !!session && !canUpgrade) : [];
   const [leaving, setLeaving] = useState(false);
   const go = () => { if (!c?.link) return; setLeaving(true); window.location.href = c.link; };
 

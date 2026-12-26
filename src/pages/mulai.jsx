@@ -16,7 +16,7 @@ const ANSWERS_KEY = 'talqeeh_starter_answers';
 const readAnswers = (title) => { try { const r = JSON.parse(sessionStorage.getItem(ANSWERS_KEY) || 'null'); return r?.title === title ? r.answers || {} : {}; } catch { return {}; } };
 
 // Penawaran setelah latihan. Harga dihitung sama dengan halaman Gabung; tagihannya tetap dihitung server.
-const StarterOffer = ({ affiliate, onTake }) => {
+const StarterOffer = ({ affiliate, hasLibrary, onTake }) => {
   const ref = useRef(null);
   const promo = window.imtihanPromoActive?.();
   const normal = promo ? window.IMTIHAN_PROMO.price : window.IMTIHAN_PRICE_IDR;
@@ -36,7 +36,7 @@ const StarterOffer = ({ affiliate, onTake }) => {
         {price < normal && <span className="text-sm font-semibold text-emerald-300">{t('Hemat')} {window.formatRupiah(normal - price)}</span>}
       </div>
       <div className="text-xs text-ink-muted mt-1">
-        {t('Library selamanya + token AI dengan isi ulang bulanan')}
+        {hasLibrary ? t('Token AI, isi ulang bulanan') : t('Library selamanya + token AI dengan isi ulang bulanan')}
         {price < normal && <> · {t('Harga khusus undangan dari {name}', { name: affiliate.name })}</>}
       </div>
       <button onClick={onTake} className="btn btn-primary w-full sm:w-auto mt-4 px-6 py-3.5 text-base" data-starter-offer-cta>
@@ -61,7 +61,8 @@ const StarterPage = () => {
   const answered = Object.keys(answers).length;
   const score = sample.quiz.reduce((n, q, i) => n + (answers[i] === q.answer ? 1 : 0), 0);
   const done = answered === total;
-  const offer = done && affiliate && (!session || canUpgrade);
+  const hasLibrary = !!session && !canUpgrade;
+  const offer = done && affiliate && (!hasLibrary || affiliate.discount > 0);
 
   useEffect(() => { writeStarter({ seen: true }); window.logFunnel?.('starter', 'view'); }, []);
   // Diajak "gratis buat nyobain": pop-up promo otomatis tidak menutupi latihannya.
@@ -86,6 +87,7 @@ const StarterPage = () => {
     window.logFunnel?.('click_pay', 'starter_offer');
     window.markAffiliateInviteSeen?.(affiliate.slug); // harganya baru saja dilihat di sini, tidak perlu pop-up undangan lagi
     try { sessionStorage.removeItem('talqeeh_return_to'); } catch {}
+    if (hasLibrary) { navigate('/gabung?plan=imtihan'); return; }
     window.dispatchEvent(new CustomEvent('talqeeh:open-join', { detail: { plan: 'imtihan' } }));
   };
 
@@ -187,7 +189,7 @@ const StarterPage = () => {
             )}
           </div>
 
-          {offer && <StarterOffer affiliate={affiliate} onTake={takeOffer}/>}
+          {offer && <StarterOffer affiliate={affiliate} hasLibrary={hasLibrary} onTake={takeOffer}/>}
 
           {/* 4. Lanjut */}
           <div className={`mt-4 rounded-2xl p-5 md:p-7 border ${done && !offer ? 'border-emerald-500/40 bg-emerald-500/[0.07]' : 'border-white/10 bg-white/[0.03]'}`} data-next>

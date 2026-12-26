@@ -282,7 +282,8 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
   const hasLibrary = !!session && !canUpgrade;
   /* Belum punya Library: paket terbesar adalah Paket Imtihan. Dibeli lewat halaman Gabung, tempat harga kupon, promo,
      mitra, dan kekeluargaan berlaku; di sini hanya ditampilkan harganya. */
-  const bigId = hasLibrary ? null : [...packs].sort((a, b) => b.price - a.price)[0]?.id;
+  // Pembeli lama yang punya kupon atau datang lewat link mitra juga ke sana, supaya harga khususnya terpakai.
+  const bigId = hasLibrary && !offer && !window.readAffiliateRef?.() ? null : [...packs].sort((a, b) => b.price - a.price)[0]?.id;
   const imtihan = imtihanBundle(settings, offer);
   const buy = (p) => {
     if (p.id === bigId) {

@@ -9,7 +9,7 @@ addDict('ms', {
   'Ajak temanmu, kamu dapat {komisi}': 'Ajak kawan anda, anda dapat {komisi}',
   'Lewat link-mu, temanmu dapat Paket Imtihan {harga} (normal {normal}). Kamu dapat {komisi} tiap ada yang membeli.': 'Melalui pautan anda, kawan anda dapat Paket Imtihan {harga} (biasa {normal}). Anda dapat {komisi} setiap kali ada yang membeli.',
   'Kamu dapat {komisi} tiap ada teman yang membeli Paket Imtihan lewat link-mu.': 'Anda dapat {komisi} setiap kali kawan membeli Paket Imtihan melalui pautan anda.',
-  'Berlaku untuk teman yang belum pernah membeli. Namamu tampil di link ini.': 'Untuk kawan yang belum pernah membeli. Nama anda dipaparkan pada pautan ini.',
+  'Berlaku juga untuk teman yang sudah pernah membeli. Namamu tampil di link ini.': 'Kawan yang pernah membeli juga boleh menggunakannya. Nama anda dipaparkan pada pautan ini.',
   'Ambil link saya': 'Dapatkan pautan saya',
   'Menyiapkan link…': 'Menyediakan pautan…',
   'Link-mu sudah aktif': 'Pautan anda sudah aktif',
@@ -23,7 +23,7 @@ addDict('en', {
   'Ajak temanmu, kamu dapat {komisi}': 'Invite a friend and get {komisi}',
   'Lewat link-mu, temanmu dapat Paket Imtihan {harga} (normal {normal}). Kamu dapat {komisi} tiap ada yang membeli.': 'With your link, friends get Paket Imtihan for {harga} (normally {normal}). You get {komisi} for each purchase.',
   'Kamu dapat {komisi} tiap ada teman yang membeli Paket Imtihan lewat link-mu.': 'You get {komisi} each time a friend buys Paket Imtihan with your link.',
-  'Berlaku untuk teman yang belum pernah membeli. Namamu tampil di link ini.': 'For friends who have never bought before. Your name is shown on this link.',
+  'Berlaku juga untuk teman yang sudah pernah membeli. Namamu tampil di link ini.': 'Friends who have bought before can use it too. Your name is shown on this link.',
   'Ambil link saya': 'Get my link',
   'Menyiapkan link…': 'Preparing your link…',
   'Link-mu sudah aktif': 'Your link is active',
@@ -114,7 +114,7 @@ const Body = ({ invite, code, showMitra = true, onGo, onActive }) => {
           {showMitra && <button type="button" onClick={() => { onGo?.(); window.navigate('/mitra'); }} className="mt-2 py-2 text-sm text-emerald-300 hover:text-emerald-200 underline underline-offset-2">{t('Lihat komisi dan isi rekening')}</button>}
         </div>
       )}
-      <p className="text-[13px] text-ink-muted leading-relaxed mt-3">{t('Berlaku untuk teman yang belum pernah membeli. Namamu tampil di link ini.')}</p>
+      <p className="text-[13px] text-ink-muted leading-relaxed mt-3">{t('Berlaku juga untuk teman yang sudah pernah membeli. Namamu tampil di link ini.')}</p>
     </>
   );
 };

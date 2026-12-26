@@ -69,7 +69,8 @@ const fetchOfferRow = async (code) => {
   return (await r.json())?.[0] || null;
 };
 
-const isFreeMember = (member) => !!member?.code && member.status === 'active' && member.tier === 'free';
+const isActiveMember = (member) => !!member?.code && member.status === 'active';
+const isFreeMember = (member) => isActiveMember(member) && member.tier === 'free';
 
 /* Promo kilat tidak ditawarkan ke akun yang pernah membeli Paket Imtihan (atau rombongan), walau akunnya kini gratis.
    Gagal membaca → dianggap pernah membeli (aman). */
@@ -81,6 +82,21 @@ const boughtImtihan = async (member) => {
     return ((await r.json()) || []).length > 0;
   } catch { return true; }
 };
+
+/* Pembeli lama (atau trial) hanya mengenal kupon dari admin, bukan promo untuk akun baru. Kuponnya langsung aktif di akunnya, tanpa
+   kode yang harus dimasukkan, dan habis begitu dipakai membeli Paket Imtihan. Itu juga yang mencegah akun gratis yang baru
+   membeli dengan kupon melihat kupon yang sama lagi. Gagal membaca → dianggap sudah terpakai. */
+const couponSpent = async (member, since) => {
+  try {
+    const { url, key } = sbConfig();
+    const r = await fetch(`${url}/rest/v1/payment_checkouts?member_code=eq.${encodeURIComponent(member.code)}&status=eq.paid&plan=eq.imtihan&paid_at=gte.${encodeURIComponent(since)}&select=id&limit=1`, { headers: sbHeaders(key) });
+    return !r.ok || ((await r.json()) || []).length > 0;
+  } catch { return true; }
+};
+async function buyerCoupon(member, row, now = Date.now()) {
+  if (!row || !running(row.offer_coupon_at, now) || (await couponSpent(member, row.offer_coupon_at))) return null;
+  return { price: WELCOME_OFFER.price, endsAt: new Date(offerEndsAt(row.offer_coupon_at)).toISOString() };
+}
 
 /* Keadaan penawaran dari satu baris members: { offer: { price, endsAt, code? } | null, couponEligible }.
    code ada kalau penawarannya dari kupon: harga baru berlaku setelah kode itu dimasukkan. */
@@ -169,7 +185,10 @@ async function comebackOfferFor(member, now = Date.now()) {
 
 export async function getOfferState(member, now = Date.now()) {
   try {
-    if (!isFreeMember(member)) return { offer: null, couponEligible: false, flashEligible: false };
+    if (!isFreeMember(member)) {
+      const offer = isActiveMember(member) ? await buyerCoupon(member, await fetchOfferRow(member.code), now) : null;
+      return { offer, couponEligible: false, flashEligible: false };
+    }
     const comeback = await comebackOfferFor(member, now);
     if (comeback) return { offer: { ...comeback, ...(await loadPromoTerms()) }, couponEligible: false, flashEligible: false };
     const st = offerFromRow(await fetchOfferRow(member.code), now);
@@ -251,17 +270,20 @@ export const couponLinkValid = (code, token) => {
   return want.length === got.length && crypto.timingSafeEqual(want, got);
 };
 export async function claimCouponByLink(member, token) {
-  if (!isFreeMember(member)) return { ok: false, status: 'not_eligible' };
+  if (!isActiveMember(member)) return { ok: false, status: 'not_eligible' };
   if (!couponLinkValid(member.code, token)) return { ok: false, status: 'wrong_link' };
   const row = await fetchOfferRow(member.code);
   if (!row) return { ok: false, status: 'unavailable' };
-  const state = offerFromRow(row);
+  const free = isFreeMember(member);
+  const state = free ? offerFromRow(row) : { offer: await buyerCoupon(member, row), couponEligible: !row.offer_coupon_at };
   if (state.offer) return { ok: true, offer: state.offer };
   if (!state.couponEligible) return { ok: false, status: 'coupon_used' };
   const out = await grantCouponManually(member.code);
   if (!out.ok) return { ok: false, status: 'error' };
-  return { ok: true, offer: { price: out.price, endsAt: out.endsAt, code: out.code } };
+  return { ok: true, offer: { price: out.price, endsAt: out.endsAt, ...(free ? { code: out.code } : {}) } };
 }
+// Tautan kupon hanya membuka kupon pertama sebuah akun; sesudah itu admin memberinya langsung (grantCouponManually, renew).
+export const couponLinkUsed = async (code) => !!(await fetchOfferRow(code).catch(() => null))?.offer_coupon_at;
 
 /* Catat hasil tiap percobaan (tabel coupon_attempts, migrations/coupon_attempts.sql). Tidak pernah melempar error. */
 export async function logCouponAttempt(memberCode, status, { detail, seen } = {}) {
@@ -291,21 +313,22 @@ export async function recentCouponAttempts(limit = 100) {
   return { rows: rows.map(x => ({ ...x, name: names[x.member_code]?.name || '', email: names[x.member_code]?.email || '', wa: names[x.member_code]?.whatsapp || '' })), missing: false };
 }
 
-/* Admin: beri kupon langsung kepada akun gratis yang screenshot-nya terus ditolak (setelah admin melihat sendiri
-   buktinya). Memakai kolom yang sama dengan klaim biasa, jadi alur bayar tidak berubah. */
-export async function grantCouponManually(code) {
+/* Beri kupon langsung ke satu akun, gratis maupun yang sudah pernah membeli. Memakai kolom yang sama dengan klaim biasa, jadi alur
+   bayar tidak berubah. renew (hanya dari panel admin): boleh diberikan lagi ke akun yang sudah pernah dapat, 24 jamnya mulai dari
+   awal. Jalur yang dibuka pengguna sendiri (tautan, promo) tidak memakai renew, jadi tetap sekali per akun. */
+export async function grantCouponManually(code, { renew = false } = {}) {
   const { url, key } = sbConfig();
   const c = encodeURIComponent(String(code || '').toUpperCase());
   const found = (await (await fetch(`${url}/rest/v1/members?code=eq.${c}&select=code,tier,status,offer_coupon_at&limit=1`, { headers: sbHeaders(key) })).json())?.[0];
   if (!found) return { ok: false, error: 'Anggota tidak ditemukan' };
-  if (found.tier !== 'free') return { ok: false, error: 'Kupon hanya untuk akun gratis' };
-  if (found.offer_coupon_at) return { ok: false, error: 'Akun ini sudah pernah mendapat kupon' };
+  if (found.status !== 'active') return { ok: false, error: 'Akun ini tidak aktif' };
+  if (found.offer_coupon_at && !renew) return { ok: false, error: 'Akun ini sudah pernah mendapat kupon' };
   const now = new Date().toISOString();
-  const r = await fetch(`${url}/rest/v1/members?code=eq.${c}&offer_coupon_at=is.null&select=offer_coupon_at,offer_coupon_code`, {
+  const r = await fetch(`${url}/rest/v1/members?code=eq.${c}${renew ? '' : '&offer_coupon_at=is.null'}&select=offer_coupon_at,offer_coupon_code`, {
     method: 'PATCH', headers: sbHeaders(key, { Prefer: 'return=representation' }),
     body: JSON.stringify({ offer_coupon_at: now, offer_coupon_code: newCouponCode() }),
   });
   const saved = r.ok ? (await r.json())?.[0] : null;
   if (!saved) return { ok: false, error: 'Gagal memberi kupon' };
-  return { ok: true, code: saved.offer_coupon_code, price: WELCOME_OFFER.price, endsAt: new Date(offerEndsAt(saved.offer_coupon_at)).toISOString() };
+  return { ok: true, code: saved.offer_coupon_code, free: found.tier === 'free', price: WELCOME_OFFER.price, endsAt: new Date(offerEndsAt(saved.offer_coupon_at)).toISOString() };
 }

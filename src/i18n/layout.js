@@ -3,6 +3,7 @@
 import { addDict } from '../i18n.js';
 
 addDict('ms', {
+  'Langsung ditambahkan ke token yang kamu punya': 'Terus ditambah kepada token yang anda ada',
   // Navigasi & umum
   'Panduan AI · Masisir': 'Panduan Belajar AI',
   'Beranda': 'Utama',
@@ -397,6 +398,7 @@ addDict('ms', {
 });
 
 addDict('en', {
+  'Langsung ditambahkan ke token yang kamu punya': 'Added straight to the tokens you already have',
   // Navigation & general
   'Panduan AI · Masisir': 'AI Study Guide',
   'Beranda': 'Home',

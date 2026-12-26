@@ -103,12 +103,16 @@ export async function readMemberAffiliateSlug(code) {
 }
 
 /* Mitra yang berlaku untuk akun ini, sekaligus menandai akun ke `slug` kalau belum bertanda.
-   Akun yang sudah membeli, atau mitra yang mengajak dirinya sendiri, tidak ditandai. */
+   Akun yang sudah pernah membeli boleh memakai harga mitra lagi: yang berlaku tautan yang sedang dipakainya, tanpa menandai akunnya
+   (tanda akun = siapa yang pertama mengajaknya, dasar jumlah ajakan dan poin Piala). Mitra tidak bisa memakai tautannya sendiri. */
 export async function resolveMemberAffiliate(member, slug) {
   if (!member) return null;
+  if (!canBeReferred(member)) {
+    const used = member.status === 'active' && slug ? await getApprovedAffiliate(slug) : null;
+    return used && used.member_code !== member.code ? used : null;
+  }
   const tagged = await readMemberAffiliateSlug(member.code);
   if (tagged) return getApprovedAffiliate(tagged);
-  if (!canBeReferred(member)) return null;
   const affiliate = slug ? await getApprovedAffiliate(slug) : null;
   if (!affiliate || affiliate.member_code === member.code) return null;
   const { url, h } = sb();

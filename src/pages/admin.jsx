@@ -2831,25 +2831,26 @@ const MemberActions = ({ member, updateMember, onDelete, onReload, members }) =>
             <button onClick={() => { setShowGrant(true); close(); }} className={`${item} text-emerald-300`}>
               <Icon name="crown" className="w-3.5 h-3.5"/> Beri akses…
             </button>
-            {member.tier === "free" && (
-              <button onClick={async () => {
-                close();
-                if (!confirm(`Beri kupon Instagram ke ${member.name || member.code}? Pastikan kamu sudah melihat buktinya. Kupon berlaku 24 jam sejak sekarang.`)) return;
-                try { const d = await adminMembersAPI("coupon-grant", member.code); onReload && onReload(); window.prompt("Kupon diberikan. Kirim kode ini ke pengguna lewat WA (berlaku 24 jam):", d.code); }
-                catch (e) { toast.push(e.message); }
-              }} className={`${item} text-gold-300`} data-grant-coupon>
-                <Icon name="crown" className="w-3.5 h-3.5"/> Beri kupon Instagram…
-              </button>
-            )}
-            {member.tier === "free" && (
-              <button onClick={async () => {
-                close();
-                try { const d = await adminMembersAPI("coupon-link", member.code); try { await navigator.clipboard.writeText(d.link); toast.push("Tautan kupon disalin"); } catch { window.prompt("Kirim tautan ini ke pengguna (kupon 24 jam mulai saat tautan dibuka):", d.link); } }
-                catch (e) { toast.push(e.message); }
-              }} className={`${item} text-gold-300`} data-coupon-link>
-                <Icon name="copy" className="w-3.5 h-3.5"/> Salin tautan kupon
-              </button>
-            )}
+            {/* Kupon Paket Imtihan: akun gratis maupun yang sudah pernah membeli, dan boleh diberikan lagi. */}
+            <button onClick={async () => {
+              close();
+              const lama = member.tier !== "free";
+              if (!confirm(`Beri kupon Paket Imtihan Rp149.000 ke ${member.name || member.code}? Berlaku 24 jam sejak sekarang.${lama ? " Akun ini sudah punya Library, jadi tokennya ditambahkan ke saldonya." : ""}`)) return;
+              try {
+                const d = await adminMembersAPI("coupon-grant", member.code); onReload && onReload();
+                if (d.free) window.prompt("Kupon diberikan. Kirim kode ini ke pengguna lewat WA (berlaku 24 jam):", d.code);
+                else window.prompt("Kupon sudah aktif di akunnya, tanpa kode. Kirim link ini lewat WA (berlaku 24 jam):", "https://talqeeh.id/#/gabung?plan=imtihan");
+              } catch (e) { toast.push(e.message); }
+            }} className={`${item} text-gold-300`} data-grant-coupon>
+              <Icon name="crown" className="w-3.5 h-3.5"/> Beri kupon Paket Imtihan…
+            </button>
+            <button onClick={async () => {
+              close();
+              try { const d = await adminMembersAPI("coupon-link", member.code); try { await navigator.clipboard.writeText(d.link); toast.push("Tautan kupon disalin"); } catch { window.prompt("Kirim tautan ini ke pengguna (kupon 24 jam mulai saat tautan dibuka):", d.link); } }
+              catch (e) { toast.push(e.message); }
+            }} className={`${item} text-gold-300`} data-coupon-link>
+              <Icon name="copy" className="w-3.5 h-3.5"/> Salin tautan kupon
+            </button>
             <button onClick={() => { setShowHistory(true); close(); }} className={`${item} text-ink`} data-open-history>
               <Icon name="list" className="w-3.5 h-3.5 text-ink-soft"/> Riwayat bayar & token
             </button>

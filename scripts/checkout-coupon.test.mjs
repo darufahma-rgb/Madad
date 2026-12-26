@@ -11,21 +11,21 @@ const { default: handler } = await import('../api/login.js');
 const json = (v, status = 200) => new Response(JSON.stringify(v), { status });
 let n = 0;
 
-const buy = async (t, body, member = {}, { affiliate = null, action = 'checkout' } = {}) => {
+const buy = async (t, body, member = {}, { affiliate = null, action = 'checkout', paid = [] } = {}) => {
   const id = `user-${++n}`;
   const row = { code: `MSR-TEST-${n}`, name: 'Tes', email: 'tes@contoh.test', status: 'active', tier: 'free', member_type: null, auth_user_id: id, ...member };
-  const sent = { checkout: null, mayar: null };
+  const sent = { checkout: null, mayar: null, memberPatches: [] };
   t.mock.method(globalThis, 'fetch', async (url, init = {}) => {
     const u = String(url), method = init.method || 'GET';
     if (u.includes('/auth/v1/user')) return json({ id, email: row.email });
     if (u.includes('/payments/create')) { sent.mayar = JSON.parse(init.body); return json({ statusCode: 200, data: { id: 'inv', link: 'https://bayar.test/inv', transactionId: 'trx' } }); }
     if (u.includes('/app_settings')) return json([{ key: 'aiTokensStart', value: '2026-11-01T00:00:00Z' }]);
     if (u.includes('/affiliates?')) return json(affiliate ? [affiliate] : []);
-    if (u.includes('/members?')) return json([row]);
+    if (u.includes('/members?')) { if (method === 'PATCH') { const patch = JSON.parse(init.body); sent.memberPatches.push(patch); Object.assign(row, patch); } return json([row]); }
     if (u.includes('/payment_checkouts')) {
       if (method === 'POST') { sent.checkout = { id: '00000000-0000-4000-8000-000000000001', status: 'pending', ...JSON.parse(init.body) }; return json([sent.checkout]); }
       if (method === 'PATCH') { Object.assign(sent.checkout, JSON.parse(init.body)); return json([sent.checkout]); }
-      return json([]);
+      return json(paid);
     }
     return json([]);
   });
@@ -118,4 +118,71 @@ test('Promo Akhir Tahun tidak ditawarkan ke akun mitra yang harganya lebih murah
   const kecil = { affiliate: { ...mitra.affiliate, buyer_discount: 10000 } };
   assert.equal((await buy(t, {}, { ...tagged, ...flashNow }, { ...kecil, action: 'offer' })).offer.price, 149000);
   assert.equal((await buy(t, {}, flashNow, { action: 'offer' })).offer.tokens, 100000);
+});
+
+/* ── Yang sudah pernah membeli mengambil harga mitra / kupon admin lagi (26 Des 2026) ── */
+const lama = { tier: 'library' };
+
+test('pembeli lama lewat link mitra: Rp145.000, komisi tercatat, akunnya tidak ditandai ke mitra itu', async t => {
+  for (const body of [{ plan: 'imtihan', ref: 'ahmad-kmm' }, { plan: 'token', pack: 't199', ref: 'ahmad-kmm' }]) {
+    const r = await buy(t, body, lama, mitra);
+    assert.deepEqual([r.checkout.plan, r.checkout.amount, r.sent.mayar.amount], ['imtihan', 145000, 145000]);
+    assert.deepEqual([r.sent.checkout.affiliate_slug, r.sent.checkout.affiliate_commission], ['ahmad-kmm', 20000]);
+    assert.deepEqual([r.sent.checkout.tokens, r.sent.checkout.token_months, r.sent.checkout.token_refill], [75000, 2, 35000]);
+    assert.ok(!r.sent.memberPatches.some(p => 'affiliate_slug' in p));
+  }
+});
+
+test('pembeli lama tanpa link mitra atau kupon tetap membeli paket token harga normal, tanpa komisi', async t => {
+  for (const [body, m] of [[{ plan: 'imtihan' }, lama], [{ plan: 'imtihan' }, { ...lama, affiliate_slug: 'ahmad-kmm' }], [{ plan: 'token', pack: 't199' }, lama]]) {
+    const r = await buy(t, body, m, mitra);
+    assert.deepEqual([r.checkout.plan, r.checkout.amount, r.sent.checkout.affiliate_slug || null], ['token', 199000, null]);
+  }
+});
+
+test('mitra tidak bisa memakai link-nya sendiri untuk membeli lagi', async t => {
+  const r = await buy(t, { plan: 'imtihan', ref: 'ahmad-kmm' }, { ...lama, code: 'MSR-LAIN' }, mitra);
+  assert.deepEqual([r.checkout.plan, r.checkout.amount], ['token', 199000]);
+});
+
+test('kupon admin untuk pembeli lama aktif tanpa kode, lalu habis setelah dipakai atau lewat 24 jam', async t => {
+  const aktif = { ...lama, ...coupon };
+  const r = await buy(t, { plan: 'imtihan' }, aktif);
+  assert.deepEqual([r.checkout.plan, r.checkout.amount], ['imtihan', 149000]);
+  const tampil = await buy(t, {}, aktif, { action: 'offer' });
+  assert.equal(tampil.offer.price, 149000);
+  assert.equal(tampil.offer.code, undefined);
+  assert.equal(tampil.flash, null);   // promo untuk yang belum pernah membeli tidak ikut terbuka
+  const paid = [{ id: 'x' }];
+  assert.equal((await buy(t, {}, aktif, { action: 'offer', paid })).offer, null);
+  assert.equal((await buy(t, { plan: 'imtihan' }, aktif, { paid })).checkout.amount, 199000);
+  assert.equal((await buy(t, { plan: 'imtihan' }, { ...aktif, offer_coupon_at: ago(25) })).checkout.amount, 199000);
+});
+
+test('pembeli lama yang punya link mitra dan kupon membayar yang termurah; Library tetap tidak dijual dua kali', async t => {
+  assert.equal((await buy(t, { plan: 'imtihan', ref: 'ahmad-kmm' }, { ...lama, ...coupon }, mitra)).checkout.amount, 145000);
+  assert.equal((await buy(t, { plan: 'library' }, lama)).status, 'already_library');
+});
+
+test('admin boleh memberi kupon lagi; tautan yang dibuka pengguna tetap sekali per akun', async t => {
+  const { grantCouponManually, claimCouponByLink, couponLinkToken, couponLinkUsed } = await import('../api/_lib/offer.js');
+  const row = { code: 'MSR-LAMA', status: 'active', tier: 'library', offer_coupon_at: null, offer_coupon_code: null };
+  t.mock.method(globalThis, 'fetch', async (url, init = {}) => {
+    if (String(url).includes('payment_checkouts')) return json([]);
+    if (init.method === 'PATCH') { if (String(url).includes('offer_coupon_at=is.null') && row.offer_coupon_at) return json([]); Object.assign(row, JSON.parse(init.body)); }
+    return json([row]);
+  });
+  const token = couponLinkToken(row.code);
+  assert.equal(await couponLinkUsed(row.code), false);
+  const lewatLink = await claimCouponByLink(row, token);
+  assert.deepEqual([lewatLink.ok, lewatLink.offer.price, lewatLink.offer.code], [true, 149000, undefined]);
+  row.offer_coupon_at = ago(30);
+  assert.equal(await couponLinkUsed(row.code), true);
+  assert.equal((await claimCouponByLink(row, token)).status, 'coupon_used');
+  assert.equal((await grantCouponManually(row.code)).ok, false);
+  const lagi = await grantCouponManually(row.code, { renew: true });
+  assert.deepEqual([lagi.ok, lagi.free], [true, false]);
+  assert.ok(Date.now() - Date.parse(row.offer_coupon_at) < 5000);
+  row.status = 'disabled';
+  assert.equal((await grantCouponManually(row.code, { renew: true })).ok, false);
 });

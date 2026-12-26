@@ -105,17 +105,17 @@ const App = () => {
   // Ajakan teman dari game Talqeeh World (?teman=<kode>): disimpan di browser, lalu dicatat sekali akunnya jadi.
   useEffect(() => { try { simpanAjakan(window.localStorage, window.location.href); } catch {} }, [path]);
   useEffect(() => { if (session?.code) kirimAjakan(window.localStorage, panggilAjak).catch(() => {}); }, [session?.code]);
-  // Tautan kupon dari admin: diklaim sekali akun gratisnya sudah login, lalu pengguna dibawa ke halaman bayar.
+  // Tautan kupon dari admin: diklaim sekali akunnya sudah login, lalu pengguna dibawa ke halaman bayar.
   useEffect(() => { window.captureCouponLink?.(); }, [path]);
   useEffect(() => {
-    if (!session?.code || !isFree) return;
+    if (!session?.code) return;
     window.claimCouponLink?.(session.code).then(r => {
       if (!r) return;
       // Paket yang dipilih sebelum kupon (mis. paket token harga normal) tidak dilanjutkan lagi: tujuannya sekarang harga kupon.
       if (r.ok) { saveJoinPlan(null); navigate("/gabung?plan=imtihan"); }
       window.alert(r.ok ? `Kupon aktif! Harga Paket Imtihan ${formatRupiah(r.offer.price)} berlaku sampai ${window.offerEndLabel(r.offer.endsAt)}. Kodenya sudah terpasang otomatis.` : r.message);
     }).catch(() => {});
-  }, [session?.code, isFree]);
+  }, [session?.code]);
   useEffect(() => { if (session?.code && window.readAffiliateRef?.()) window.tagAffiliateRef?.(); }, [session?.code]);
   const [joinPlan, setJoinPlan] = useState(null);
   const [aiPaymentOpen, setAiPaymentOpen] = useState(false);

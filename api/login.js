@@ -433,10 +433,12 @@ async function handleCheckout(req, user, res) {
   if (plan === 'talkhis_bank') return await handleTalkhisCheckout(req, user, member, body, res);
   // Belum punya Library (akun gratis, trial, atau belum punya akun) → paket token terbesar = Paket Imtihan (packIsImtihan).
   const hasLibrary = !!member && member.status === 'active' && member.tier !== 'free' && member.member_type !== 'trial';
-  let fromTokenShop = false;
-  if (plan === 'token' && !hasLibrary && (await tokensOn())) {
+  // Yang sudah punya Library juga boleh membelinya lagi dengan harga mitra/kupon; tanpa promo ia membeli paket token yang sama isinya (samePack).
+  let fromTokenShop = false, samePack = null;
+  if ((plan === 'token' || (plan === 'imtihan' && hasLibrary)) && (await tokensOn())) {
     const [cfg, price] = await Promise.all([getTokenConfig(), imtihanPrice()]);
-    if (packIsImtihan(cfg.packs.find(p => p.id === packId), cfg, price)) { plan = 'imtihan'; fromTokenShop = true; }
+    const big = cfg.packs.find(p => (plan === 'imtihan' || p.id === packId) && packIsImtihan(p, cfg, price));
+    if (big) { fromTokenShop = plan === 'token'; plan = 'imtihan'; if (hasLibrary) samePack = big; }
   }
   /* Akun Google baru dari tautan mitra yang langsung membayar Paket Imtihan belum punya baris member, padahal potongan
      & komisi mitra dicatat lewat akun. Buatkan akun gratisnya dulu supaya tautan mitranya bisa ditandai. */
@@ -445,7 +447,7 @@ async function handleCheckout(req, user, res) {
     if (out.member) member = await resolveMember(user);
   }
   if (member && member.status !== 'active') return res.status(200).json({ ok: false, status: member.status });
-  const blocked = checkoutBlockReason(plan, member);
+  const blocked = samePack ? null : checkoutBlockReason(plan, member);
   if (blocked) return res.status(200).json({ ok: false, status: blocked });
   // Tambahan talkhis hanya untuk pemegang Paket Imtihan yang masih berjalan (jatahnya ikut masa paket itu).
   if (isTalkhisAddon(plan) && !(member && (await runningImtihan(member.code)))) {
@@ -474,10 +476,10 @@ async function handleCheckout(req, user, res) {
   const affiliateEligible = isImtihan;
   const [offer, referral, program, basePrice, linkFromUrl] = await Promise.all([
     isImtihan ? getWelcomeOffer(member, { coupon, autoCoupon: fromTokenShop }) : null,
-    isImtihan && member ? readMemberReferral(member.code).catch(() => null) : null,
+    isImtihan && member && !hasLibrary ? readMemberReferral(member.code).catch(() => null) : null,
     affiliateEligible && member ? readAffiliateProgram() : null,
     isImtihan ? imtihanPrice() : null,
-    isImtihan && partnerSlug ? getLivePartnerLink(partnerSlug) : null,
+    isImtihan && partnerSlug && !hasLibrary ? getLivePartnerLink(partnerSlug) : null,
   ]);
   // Tautan kerja sama: akun yang sudah ditandai ke satu kekeluargaan tetap tercatat ke sana, walau memakai tautan lain.
   // Yang menekan bayar setelah tautannya berakhir diberi tahu, bukan diam-diam ditagih harga normal.
@@ -488,10 +490,14 @@ async function handleCheckout(req, user, res) {
     program?.open ? resolveMemberAffiliate(member, ref).catch(() => null) : null,
   ]);
   const partner = !isImtihan ? null : taggedLink || linkFromUrl;
-  if (isImtihan && partnerSlug && !partner) return res.status(200).json({ ok: false, status: 'partner_closed' });
+  if (isImtihan && partnerSlug && !hasLibrary && !partner) return res.status(200).json({ ok: false, status: 'partner_closed' });
   const affiliateAmount = affiliate && isImtihan ? affiliatePrice(basePrice, affiliateDiscount(affiliate, program)) : null;
   const best = Math.min(offer?.price || Infinity, affiliateAmount || Infinity);
   const usePartner = partner && partner.price <= best;
+  if (samePack && !(best < basePrice)) {
+    const normal = await createCheckout({ user, member, plan: 'token', appOrigin: appOrigin(req), pack: samePack });
+    return res.status(200).json(normal.ok ? { ok: true, checkout: publicCheckout(normal.checkout) } : normal);
+  }
   // Promo kilat: harga khusus berikut token khususnya (100rb + isi ulang 20rb bulan depan) dikunci di tagihan.
   // Tawaran balik (hadiah untuk yang belum jadi bayar) memakai token promo yang sama.
   const flashGrant = !usePartner && (offer?.flash || offer?.comeback) && offer.price === best ? { tokens: offer.tokens, months: offer.months, refill: offer.refill } : undefined;

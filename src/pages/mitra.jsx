@@ -128,7 +128,7 @@ const ApplyForm = ({ initial, suggestedName, onDone }) => {
         {busy ? t('Mengirim…') : t('Kirim pendaftaran')}
       </button>
       <p className="text-[11px] text-ink-soft leading-relaxed">
-        {t("Komisi dihitung dari {what} yang dibeli akun baru lewat tautanmu (tautan pertama yang dibuka temanmu yang dihitung). Membeli lewat tautan sendiri tidak dihitung. Tautan kerja sama kekeluargaan tidak digabung dengan komisi mitra.", { what: soldWhat() })}
+        {t("Komisi dihitung dari {what} yang dibeli lewat tautanmu. Untuk akun baru, tautan pertama yang dibuka temanmu yang dihitung; yang sudah pernah membeli juga boleh memakai tautanmu. Membeli lewat tautan sendiri tidak dihitung. Tautan kerja sama kekeluargaan tidak digabung dengan komisi mitra.", { what: soldWhat() })}
       </p>
     </form>
   );
@@ -236,7 +236,7 @@ const MitraDashboard = ({ affiliate, stats, program, onChanged }) => {
       <div className="card-glass p-5 text-sm text-ink-muted leading-relaxed space-y-1.5">
         <div className="text-ink font-medium">{t("Pembayaran komisi")}</div>
         {!affiliate.payout ? <PayoutForm onSaved={onChanged}/> : <p>{t("Komisi dikirim admin ke {payout}. Mau ganti rekening? Hubungi admin lewat WhatsApp.", { payout: affiliate.payout })}</p>}
-        <p>{t("Yang dihitung: akun baru yang membuka tautanmu sebelum login, lalu membeli {what}. Tautan berlaku 30 hari di perangkat temanmu.", { what: soldWhat() })}</p>
+        <p>{t("Yang dihitung: teman yang membuka tautanmu, lalu membeli {what}, termasuk yang sudah pernah membeli. Tautan berlaku 30 hari di perangkat temanmu.", { what: soldWhat() })}</p>
       </div>
     </div>
   );
