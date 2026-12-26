@@ -91,6 +91,12 @@ const useJendela = (open, close, box) => {
    satu layar bergulir, dan tidak menimpa jendela lain atau orang yang sedang mengetik. Penandanya sama dengan pop-up akun, jadi
    sesudah masuk tidak ditawari lagi di hari yang sama. Pengunjung dari link mitra punya harga sendiri. */
 const TUNGGU_MS = 10000;
+// Jendela masuk dan menu tidak semuanya memakai aria-modal, jadi dilihat juga apakah tengah layar tertutup lapisan fixed.
+const adaJendela = () => {
+  if (document.querySelector('[aria-modal="true"]')) return true;
+  for (let el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2); el; el = el.parentElement) if (getComputedStyle(el).position === 'fixed') return true;
+  return false;
+};
 export const H3GuestOffer = () => {
   const { session } = window.useAuth();
   const h3 = window.useFlashPromo();
@@ -107,7 +113,7 @@ export const H3GuestOffer = () => {
     const mulai = Date.now();
     const jam = setInterval(() => {
       if (Date.now() - mulai < TUNGGU_MS && window.scrollY < window.innerHeight) return;
-      if (document.hidden || document.querySelector('[aria-modal="true"]') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return;
+      if (document.hidden || adaJendela() || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return;
       setSiap(true);
     }, 500);
     return () => clearInterval(jam);
