@@ -4,7 +4,7 @@
    Tiap jalur di bawah menghitung orang yang SAMA dari langkah ke langkah, jadi selisihnya memang orang yang berhenti. */
 
 const POLA = /^game_[a-z_]{1,25}$/;
-const MAKS = 30;
+const MAKS = 36;
 
 /* Kiriman gabungan dari halaman game. null = bukan kiriman gabungan; [] = isinya tidak sah. */
 export const gameDetails = (body) => {
@@ -24,18 +24,21 @@ const JALUR = [
   ['beres', 'Menyelesaikan satu kegiatan', ['game_beres']],
 ];
 const LATIHAN = [
-  ['lari', 'Mulai latihan', ['game_latihan_lari']],
-  ['ngobrol', 'Sampai ke pemandu', ['game_latihan_ngobrol']],
+  ['lari', 'Mendarat di bandara', ['game_latihan_lari']],
+  ['ngobrol', 'Sampai ke pintu flat', ['game_latihan_ngobrol']],
   ['pukul', 'Selesai ngobrol', ['game_latihan_pukul']],
   ['soal', 'Mengalahkan haromi', ['game_latihan_soal']],
-  ['selesai', 'Menjawab soal, latihan selesai', ['game_latihan_selesai']],
+  ['paspor', 'Menjawab soal di konsuler', ['game_latihan_paspor']],
+  ['sekre', 'Berkas dan jurusan beres', ['game_latihan_sekre']],
+  ['ppmi', 'Kekeluargaan beres', ['game_latihan_ppmi']],
+  ['selesai', 'Memilih tipe, hari pertama selesai', ['game_latihan_selesai']],
 ];
 const UTAMA = [
   ['utama', 'Mulai misi utama', ['game_mulai_utama']],
   ['hari', 'Sampai hari kedua', ['game_hari_kedua']],
   ['rapor', 'Menamatkan sepekan', ['game_rapor']],
 ];
-export const KEGIATAN = { kasus: 'Kasus pelajaran', jalanan: 'Misi jalanan', talaqqi: 'Talaqqi', raksasa: 'Raksasa Imtihan', narik: 'Narik tuktuk' };
+export const KEGIATAN = { kasus: 'Kasus pelajaran', jalanan: 'Misi jalanan', talaqqi: 'Talaqqi', raksasa: 'Raksasa Imtihan', narik: 'Narik tuktuk', hidup: 'Bab cerita', agenda: 'Agenda harian', acara: 'Acara PPMI' };
 export const CUKUP = 30;  // di bawah ini satu dua orang saja sudah menggeser persentasenya jauh
 
 const hitungJalur = (orang, jalur) => jalur.map(([id, label], i) => ({

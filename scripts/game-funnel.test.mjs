@@ -6,7 +6,8 @@ import { tahapGame, alatGame } from '../src/seribu-menara.js';
 
 const n = (jalur) => jalur.map(l => l.n);
 const baris = (visitor, details, day = '2026-12-20') => details.map(detail => ({ day, event: 'visit', detail, visitor }));
-const LATIHAN = ['lari', 'ngobrol', 'pukul', 'soal', 'selesai'].map(x => `game_latihan_${x}`);
+const HARI_PERTAMA = ['lari', 'ngobrol', 'pukul', 'soal', 'paspor', 'sekre', 'ppmi'];
+const LATIHAN = [...HARI_PERTAMA, 'selesai'].map(x => `game_latihan_${x}`);
 
 test('pesan game diterjemahkan ke langkah dari daftar tetap', () => {
   assert.deepEqual(tahapGame({ type: 'latihan', langkah: 'ngobrol', detik: 5 }), ['game_latihan_ngobrol']);
@@ -23,22 +24,24 @@ test('pesan game diterjemahkan ke langkah dari daftar tetap', () => {
 
 test('semua langkah lolos saringan server', () => {
   const semua = [
-    ...['lari', 'ngobrol', 'pukul', 'soal', 'selesai'].flatMap(langkah => tahapGame({ type: 'latihan', langkah })),
-    ...['lari', 'ngobrol', 'pukul', 'soal'].flatMap(di => tahapGame({ type: 'latihan', langkah: 'lewati', di })),
+    ...[...HARI_PERTAMA, 'selesai'].flatMap(langkah => tahapGame({ type: 'latihan', langkah })),
     ...['utama', 'bebas'].flatMap(mode => tahapGame({ type: 'start', mode })),
     ...Object.keys(KEGIATAN).flatMap(apa => tahapGame({ type: 'beres', apa })),
     ...[{ type: 'hari', hari: 2 }, { type: 'rapor' }, { type: 'akhir' }, { type: 'kabur' }].flatMap(tahapGame),
     alatGame({ ios: true }), alatGame({ sentuh: true }), alatGame({}), 'game_klik', 'game_siap', 'game_lima_menit', 'game_lima_belas_menit',
   ];
-  const beda = [...new Set(semua)];
-  assert.ok(beda.length <= 30, `${beda.length} langkah harus muat dalam satu kiriman`);
-  assert.deepEqual(gameDetails({ event: 'visit', details: semua }), beda);
+  // Satu pemain paling banyak melewati di satu langkah
+  for (const di of HARI_PERTAMA) {
+    const satu = [...semua, ...tahapGame({ type: 'latihan', langkah: 'lewati', di })], beda = [...new Set(satu)];
+    assert.ok(beda.includes(`game_lewat_${di}`) && beda.length <= 36, `${beda.length} langkah harus muat dalam satu kiriman`);
+    assert.deepEqual(gameDetails({ event: 'visit', details: satu }), beda);
+  }
 });
 
 test('kiriman gabungan yang isinya aneh ditolak seluruhnya', () => {
   assert.equal(gameDetails({ event: 'visit', detail: 'bank_talkhis' }), null);
   assert.deepEqual(gameDetails({ event: 'visit', details: ['game_klik', 'game_klik'] }), ['game_klik']);
-  for (const details of [[], ['bank_talkhis'], ['game_'], ['game_Klik'], ['game_klik', 5], ['game_klik', null], [['game_klik']], Array.from({ length: 31 }, (_, i) => 'game_' + 'a'.repeat(i % 25 + 1) + (i > 24 ? 'b' : ''))]) {
+  for (const details of [[], ['bank_talkhis'], ['game_'], ['game_Klik'], ['game_klik', 5], ['game_klik', null], [['game_klik']], Array.from({ length: 37 }, (_, i) => 'game_' + 'a'.repeat(i % 25 + 1) + (i > 24 ? 'b' : ''))]) {
     const isi = gameDetails({ event: 'visit', details });
     assert.deepEqual(isi, []);
   }
@@ -57,8 +60,8 @@ test('tiap jalur menghitung orang yang sama, dan kiriman yang hilang tidak terba
   ], '2026-12-22');
   assert.equal(g.semua.pemain, 5);
   assert.deepEqual(n(g.semua.jalur), [5, 4, 4, 3, 1]);
-  assert.deepEqual(n(g.semua.latihan), [3, 2, 1, 1, 1]);
-  assert.deepEqual(g.semua.latihan.map(l => l.lewat), [1, 0, 0, 0, 0]);
+  assert.deepEqual(n(g.semua.latihan), [3, 2, 1, 1, 1, 1, 1, 1]);
+  assert.deepEqual(g.semua.latihan.map(l => l.lewat), [1, 0, 0, 0, 0, 0, 0, 0]);
   assert.deepEqual(n(g.semua.utama), [1, 1, 0]);
   assert.deepEqual(n(g.iphone.jalur), [1, 0, 0, 0, 0]);
   assert.deepEqual([g.hp.pemain, g.iphone.pemain, g.laptop.pemain], [2, 1, 2]);

@@ -36,7 +36,7 @@ export const pesanGame = (e, { origin, jendela }) => {
 
 /* Pesan game yang jadi catatan "pemain berhenti di mana" (window.logFunnelNanti, dihitung di api/_lib/game-funnel.js).
    Hanya nama langkah dari daftar tetap. Latihan yang diulang dari menu tidak dihitung, karena itu bukan pemain baru. */
-const LANGKAH = ['lari', 'ngobrol', 'pukul', 'soal'], KEGIATAN = ['kasus', 'jalanan', 'talaqqi', 'raksasa', 'narik'];
+const LANGKAH = ['lari', 'ngobrol', 'pukul', 'soal', 'paspor', 'sekre', 'ppmi'], KEGIATAN = ['kasus', 'jalanan', 'talaqqi', 'raksasa', 'narik', 'hidup', 'agenda', 'acara'];
 export const tahapGame = (d) => {
   if (d.type === 'latihan') {
     if (d.ulang) return [];

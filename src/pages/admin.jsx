@@ -1033,7 +1033,7 @@ const GameSection = ({ game }) => {
           <Panel title="Dari tombol Main" className="lg:col-span-2"><JalurGame jalur={g.jalur} bocor={b}/></Panel>
           <Panel title="Bacaan">
             {b ? (
-              <p className="text-xs text-ink leading-relaxed">Paling banyak berhenti sesudah <b>{b.dari.toLowerCase()}</b> dan sebelum <b>{b.ke.toLowerCase()}</b>: {dari(b.hilang, b.dariN)}.{bl && <> Di latihan pembuka, paling banyak berhenti sesudah <b>{bl.dari.toLowerCase()}</b>: {dari(bl.hilang, bl.dariN)}.</>}</p>
+              <p className="text-xs text-ink leading-relaxed">Paling banyak berhenti sesudah <b>{b.dari.toLowerCase()}</b> dan sebelum <b>{b.ke.toLowerCase()}</b>: {dari(b.hilang, b.dariN)}.{bl && <> Di hari pertama, paling banyak berhenti sesudah <b>{bl.dari.toLowerCase()}</b>: {dari(bl.hilang, bl.dariN)}.</>}</p>
             ) : (
               <p className="text-xs text-ink-muted leading-relaxed">{g.pemain < game.cukup ? `Baru ${g.pemain} orang. Di bawah ${game.cukup} orang, satu dua pemain sudah menggeser persentasenya jauh, jadi jangan disimpulkan dulu. Lebih cepat ketahuan kalau kamu duduk di sebelah teman yang baru pertama main.` : 'Belum ada langkah yang ditinggal cukup banyak orang.'}</p>
             )}
@@ -1041,7 +1041,7 @@ const GameSection = ({ game }) => {
               {angka.map(([k, v]) => <div key={k} className="flex justify-between gap-3 text-xs py-0.5"><dt className="text-ink-muted">{k}</dt><dd className="text-ink text-right">{v}</dd></div>)}
             </dl>
           </Panel>
-          <Panel title="Latihan pembuka (pemain baru)" className="lg:col-span-2">
+          <Panel title="Hari pertama (pemain baru)" className="lg:col-span-2">
             {g.latihan[0].n ? <JalurGame jalur={g.latihan} bocor={bl}/> : <p className="text-xs text-ink-muted">Belum ada pemain baru.</p>}
           </Panel>
           <Panel title="Sesudah mulai main">

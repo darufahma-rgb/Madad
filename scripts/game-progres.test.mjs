@@ -139,6 +139,10 @@ test('gabung: bab cerita yang sudah tamat tidak hilang, tipe yang sedang dimaink
   assert.deepEqual(gabungBeda(hp, laptop).hasil.sosok.hd, { t: 'gamer', b: { gamer: 2, talaqqi: 4 }, lewat: 0 });
   assert.deepEqual(gabungBeda({ sosok: { l: 9 } }, laptop).hasil.sosok.hd, laptop.sosok.hd);   // simpanan dari versi sebelum ada cerita
   assert.equal('hd' in gabungBeda({ sosok: { l: 9 } }, { sosok: { l: 2 } }).hasil.sosok, false);
+  const a = { sosok: { l: 5, x: 0, pp: { futsal: 2 }, tf: { dimas: { a: 3, c: 1, b: 20261226 } } } }, b = { sosok: { l: 3, x: 9, pp: { futsal: 1, baksos: 1 }, tf: { dimas: { a: 5, c: 2, b: 20261220 }, musa: { a: 1, c: 0, b: 1 } } } };
+  assert.deepEqual(gabungBeda(a, b).hasil.sosok.pp, { futsal: 2, baksos: 1 });   // stempel PPMI dan teman flat dari dua perangkat
+  assert.deepEqual(gabungBeda(a, b).hasil.sosok.tf, { dimas: { a: 5, c: 2, b: 20261226 }, musa: { a: 1, c: 0, b: 1 } });
+  assert.deepEqual(['pp' in gabungBeda({ sosok: { l: 9 } }, { sosok: { l: 2 } }).hasil.sosok, gabungBeda({ sosok: { l: 9, tf: 5, pp: null } }, b).hasil.sosok.tf], [false, b.sosok.tf]);
 });
 
 test('gabung tahan isi yang rusak atau kosong', () => {

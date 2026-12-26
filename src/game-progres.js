@@ -59,6 +59,8 @@ export const gabungBeda = (lokal, awan, seri = 'awan') => {
   if (a.sosok || b.sosok) { const x = objek(a.sosok), y = objek(b.sosok); 
     out.sosok = { ...(a.sosok ? x : y), st: terbesar(x.st, y.st), m: terbesar(x.m, y.m), lc: terbesar(x.lc, y.lc) };
     if (x.hd || y.hd) out.sosok.hd = { ...objek(y.hd), ...objek(x.hd), b: terbesar(x.hd?.b, y.hd?.b) };   // bab cerita yang sudah tamat, per tipe Masisir
+    if (x.pp || y.pp) out.sosok.pp = terbesar(x.pp, y.pp);   // stempel acara PPMI
+    if (x.tf || y.tf) { const p = objek(x.tf), q = objek(y.tf); out.sosok.tf = Object.fromEntries(Object.keys({ ...q, ...p }).map(k => [k, terbesar(p[k], q[k])])); }   // akrabnya teman flat
   }
   return { hasil: out, lokalMenang };
 };
