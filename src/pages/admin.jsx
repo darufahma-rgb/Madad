@@ -279,7 +279,7 @@ const AdminNav = ({ tab, setTab, onPick, subs = [], activeSub, jump }) => {
               {items.map(t => (
                 <button key={t.id} data-tab={t.id} onClick={() => { setTab(t.id); onPick?.(); }} aria-current={tab === t.id ? 'page' : undefined}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-[7px] rounded-md text-[13px] text-left transition ${tab === t.id ? 'bg-emerald-500/[0.14] text-emerald-100 font-medium shadow-[inset_2px_0_0_#3ecf8e]' : 'text-ink-muted hover:text-ink hover:bg-white/[0.04]'}`}>
-                  <Icon name={t.icon} className="w-4 h-4 shrink-0" style={{ stroke: tab === t.id ? '#6ee7b7' : 'currentColor' }}/>
+                  <Icon name={t.icon} className="w-4 h-4 shrink-0" style={{ stroke: tab === t.id ? 'var(--a-green, #6ee7b7)' : 'currentColor' }}/>
                   <span className="truncate">{t.label}</span>
                 </button>
               )).flatMap((el, i) => {
@@ -478,6 +478,7 @@ const AdminPage = () => {
           <div className="ml-auto flex items-center gap-4 shrink-0">
             <span className="hidden md:inline">{status}</span>
             <span className="hidden md:inline text-[12px] text-ink-soft tabular-nums">{today}</span>
+            <ThemeToggle compact className="w-9 h-9 border border-white/10"/>
             <span className="text-[10.5px] font-semibold uppercase tracking-wider rounded px-2 py-1 border border-gold-500/40 text-gold-300 bg-gold-500/10">Admin</span>
           </div>
         </header>
@@ -1372,6 +1373,11 @@ const MEMBER_TYPE_CONFIG = {
   trial:    { label: 'Trial',    color: 'var(--a-amber, #fbbf24)', bg: 'rgba(251,191,36,0.1)',  icon: '⏳' },
   reward:   { label: 'Reward',   color: 'var(--a-amber, #f97316)', bg: 'rgba(249,115,22,0.1)',  icon: '🏆' },
 };
+// Warna tulisan untuk label berwarna tetap: di tema terang memakai versi yang lebih gelap supaya terbaca.
+const INK = {
+  '#3ecf8e': 'var(--a-green, #3ecf8e)', '#c9a86a': 'var(--a-gold, #c9a86a)', '#60a5fa': 'var(--a-blue, #60a5fa)',
+  '#f59e0b': 'var(--a-amber, #f59e0b)', '#f97316': 'var(--a-amber, #f97316)', '#9497a9': 'var(--t-3, #9497a9)', '#888888': 'var(--t-3, #a3a3a3)',
+};
 
 // Member berbayar yang belum punya email Google dan belum login → perlu diisi admin.
 const needsEmail = (m) => m.tier !== "free" && !m.googleLinked && !m.email;
@@ -1827,7 +1833,7 @@ const AdminMembers = () => {
               <button key={s.value} onClick={() => setFilterType(on ? 'semua' : s.value)} data-trk={s.value}
                 className="text-left rounded-xl px-4 py-3 transition-colors"
                 style={{ background: on ? `${s.color}18` : 'rgba(var(--fg, 255,255,255),0.03)', border: `1px solid ${on ? s.color : s.color + '33'}` }}>
-                <div style={{ fontSize: 22, fontWeight: 800, color: s.color, lineHeight: 1 }}>{count}</div>
+                <div style={{ fontSize: 22, fontWeight: 800, color: INK[s.color], lineHeight: 1 }}>{count}</div>
                 <div className="text-xs text-ink mt-1 font-medium">{s.label}</div>
                 <div className="text-[10px] text-ink-soft">{s.hint}</div>
               </button>
@@ -1898,7 +1904,7 @@ const AdminMembers = () => {
             >
               {t.label}
               {t.value !== 'semua' && (
-                <span style={{ marginLeft: 5, opacity: 0.7 }}>
+                <span style={{ marginLeft: 5 }}>
                   ({members.filter(m => matchesMemberFilter(m, t.value, filterCtx)).length})
                 </span>
               )}
@@ -1909,14 +1915,14 @@ const AdminMembers = () => {
 
       {picked.size > 0 && (
         <div className="sticky top-[calc(var(--app-header-h,0px)+8px)] z-30 mb-3 flex items-center gap-3 flex-wrap rounded-xl px-4 py-3 border border-rose-500/30 shadow-xl shadow-black/40"
-          style={{ background: "#1a1414" }}>
+          style={{ background: "var(--bg-2, #1a1414)" }}>
           <span className="text-sm text-ink"><span className="font-semibold">{picked.size}</span> member dipilih</span>
           <button onClick={() => setPicked(new Set(filtered.map(m => m.code)))} className="text-xs text-emerald-300 hover:text-emerald-200">
             Pilih semua yang tampil ({filtered.length})
           </button>
           <button onClick={() => setPicked(new Set())} className="text-xs text-ink-soft hover:text-ink">Batal pilih</button>
           <button onClick={bulkDelete} disabled={deleting}
-            className="ms-auto text-sm font-semibold px-4 py-2 rounded-lg text-white bg-rose-600 hover:bg-rose-500 disabled:opacity-60 inline-flex items-center gap-2">
+            className="ms-auto text-sm font-semibold px-4 py-2 rounded-lg text-black bg-rose-600 hover:bg-rose-500 disabled:opacity-60 inline-flex items-center gap-2">
             <Icon name="trash" className="w-4 h-4" style={{ stroke: "currentColor" }}/>
             {deleting ? "Menghapus…" : `Hapus ${picked.size} member`}
           </button>
@@ -2059,7 +2065,7 @@ const TokenBadges = ({ member, schedule, pill }) => {
 
 const PlanBadges = ({ member, ai, tokenMode, schedule, trk }) => {
   const pill = (color, text, title) => (
-    <span title={title} style={{ fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 99, background: `${color}1f`, color, border: `1px solid ${color}44`, whiteSpace: 'nowrap' }}>{text}</span>
+    <span title={title} style={{ fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 99, background: `${color}1f`, color: INK[color], border: `1px solid ${color}44`, whiteSpace: 'nowrap' }}>{text}</span>
   );
   return (
     <div className="flex flex-col items-start gap-1">
@@ -2536,7 +2542,7 @@ const GrantAccessModal = ({ open, onClose, members = [], initialTarget = "", onD
                 {[["hadiah", "🎁 Hadiah / kompensasi", "Tidak bayar: reward, ganti rugi, tim"], ["jual", "🛒 Penjualan manual", "Dibayar lewat WA / transfer"]].map(([id, label, hint]) => (
                   <button type="button" key={id} onClick={() => setKind(id)} data-kind={id}
                     className={`text-left rounded-xl border px-3 py-2.5 ${kind === id ? "border-emerald-500/50 bg-emerald-500/12" : "border-white/10 hover:border-white/25"}`}>
-                    <div className="text-sm text-ink">{label}</div><div className="text-[11px] text-ink-soft">{hint}</div>
+                    <div className="text-sm text-ink">{label}</div><div className="text-[11px] text-ink-muted">{hint}</div>
                   </button>
                 ))}
               </div>
@@ -2990,9 +2996,9 @@ const GenerateModal = ({ open, onClose, members, onAdd }) => {
               <div className="grid grid-cols-2 gap-2 mb-3">
                 {[['free', 'Akun gratis', 'untuk kupon diskon Rp149.000'], ['member', 'Member dari admin', 'Library dan/atau token gratis']].map(([id, label, sub]) => (
                   <button key={id} type="button" onClick={() => setKind(id)} data-kind={id}
-                    className={`text-left rounded-xl border px-3 py-2.5 ${kind === id ? "text-white border-transparent" : "bg-white/5 text-ink-muted border-white/8 hover:bg-white/10"}`}
+                    className={`text-left rounded-xl border px-3 py-2.5 ${kind === id ? "text-black border-transparent" : "bg-white/5 text-ink-muted border-white/8 hover:bg-white/10"}`}
                     style={kind === id ? {background:"rgba(62,207,142,0.85)"} : {}}>
-                    <span className="block text-sm font-semibold">{label}</span><span className="block text-[11px] opacity-80">{sub}</span>
+                    <span className="block text-sm font-semibold">{label}</span><span className="block text-[11px]">{sub}</span>
                   </button>
                 ))}
               </div>
@@ -3004,7 +3010,7 @@ const GenerateModal = ({ open, onClose, members, onAdd }) => {
                   <div className="flex gap-2">
                     {[0, 35000, 75000, 110000].map(d => (
                       <button key={d} type="button" onClick={() => setTokens(d)}
-                        className={`flex-1 py-2 rounded-xl text-sm font-medium border transition-colors ${tokens === d ? "text-white border-transparent" : "bg-white/5 text-ink-muted border-white/8 hover:bg-white/10"}`}
+                        className={`flex-1 py-2 rounded-xl text-sm font-medium border transition-colors ${tokens === d ? "text-black border-transparent" : "bg-white/5 text-ink-muted border-white/8 hover:bg-white/10"}`}
                         style={tokens === d ? {background:"rgba(62,207,142,0.85)"} : {}}>
                         {d ? d.toLocaleString("id-ID") : "Tanpa"}
                       </button>
@@ -4487,7 +4493,7 @@ const AdminSubscriptions = () => {
     else toast.push(data.error || 'Gagal mencabut akses');
   };
 
-  const statusColor = (s) => s === 'active' ? '#3ecf8e' : s === 'expired' ? '#ffb84d' : '#888';
+  const statusColor = (s) => s === 'active' ? 'var(--a-green, #3ecf8e)' : s === 'expired' ? 'var(--a-amber, #ffb84d)' : 'var(--t-3, #888)';
 
   return (
     <div>
@@ -4564,7 +4570,7 @@ const AdminSubscriptions = () => {
                     <span style={{ color: statusColor(r.status) }} className="font-semibold">{r.status}</span>
                     {r.product_id === 'manual' && <span className="text-[10px] text-ink-soft ml-2">manual</span>}
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap" style={{ color: r.expires_at && new Date(r.expires_at) < new Date() ? '#ffb84d' : undefined }}>
+                  <td className="px-4 py-3 whitespace-nowrap" style={{ color: r.expires_at && new Date(r.expires_at) < new Date() ? 'var(--a-amber, #ffb84d)' : undefined }}>
                     {r.expires_at ? new Date(r.expires_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : <span className="text-ink-soft">tanpa batas</span>}
                     {r.expires_at && new Date(r.expires_at) < new Date() && <span className="text-[10px] ml-1.5">habis</span>}
                   </td>
@@ -4620,7 +4626,7 @@ const AdminSubscriptions = () => {
                   </td>
                   <td className="px-4 py-3 text-ink-muted">Rp {Number(c.amount).toLocaleString('id-ID')}</td>
                   <td className="px-4 py-3 whitespace-nowrap">
-                    <span className="font-semibold" style={{ color: c.status === 'paid' ? '#3ecf8e' : c.status === 'pending' ? '#ffb84d' : '#888' }}>
+                    <span className="font-semibold" style={{ color: c.status === 'paid' ? 'var(--a-green, #3ecf8e)' : c.status === 'pending' ? 'var(--a-amber, #ffb84d)' : 'var(--t-3, #888)' }}>
                       {{ paid: 'Lunas', pending: 'Menunggu', expired: 'Kedaluwarsa' }[c.status] || c.status}
                     </span>
                     {c.paid_at && <div className="text-[10px] text-ink-soft">{new Date(c.paid_at).toLocaleString('id-ID')} · {c.paid_via === 'webhook' ? 'webhook' : 'cek status'}</div>}
@@ -4667,7 +4673,7 @@ const AdminSubscriptions = () => {
                   </td>
                   <td className="px-4 py-3 text-ink-muted">{p.customer_email || '-'}</td>
                   <td className="px-4 py-3 text-ink-muted">{p.amount != null ? `Rp ${Number(p.amount).toLocaleString('id-ID')}` : '-'}</td>
-                  <td className="px-4 py-3" style={{ color: ['library', 'ai', 'checkout'].includes(p.handled_as) ? '#3ecf8e' : p.handled_as === 'error' || p.handled_as === 'checkout_amount_mismatch' ? '#f87171' : '#888' }}>{p.handled_as || '-'}</td>
+                  <td className="px-4 py-3" style={{ color: ['library', 'ai', 'checkout'].includes(p.handled_as) ? 'var(--a-green, #3ecf8e)' : p.handled_as === 'error' || p.handled_as === 'checkout_amount_mismatch' ? 'var(--a-red, #f87171)' : 'var(--t-3, #888)' }}>{p.handled_as || '-'}</td>
                   <td className="px-4 py-3 font-mono text-xs">{p.member_code || '-'}</td>
                 </tr>
               ))}
@@ -5362,7 +5368,7 @@ const AdminBankSoal = () => {
                     padding: '5px 12px', borderRadius: 8, fontSize: 12, fontWeight: 700,
                     border: '1px solid rgba(var(--fg, 255,255,255),0.15)',
                     background: showEdit ? 'rgba(62,207,142,0.15)' : 'rgba(var(--fg, 255,255,255),0.05)',
-                    color: showEdit ? '#3ecf8e' : '#aaa', cursor: 'pointer',
+                    color: showEdit ? 'var(--a-green, #3ecf8e)' : 'var(--t-3, #aaa)', cursor: 'pointer',
                   }}>
                   ✏️ Edit Info
                 </button>
@@ -5499,7 +5505,7 @@ const AdminBankSoal = () => {
                       width: '100%', padding: '9px', borderRadius: 8,
                       border: 'none', fontSize: 13, fontWeight: 700, cursor: 'pointer',
                       background: savedEdit ? 'rgba(62,207,142,0.2)' : '#3ecf8e',
-                      color: savedEdit ? '#3ecf8e' : '#000',
+                      color: savedEdit ? 'var(--a-green, #3ecf8e)' : '#000',
                       opacity: savingEdit ? 0.6 : 1,
                     }}
                   >
@@ -5533,8 +5539,8 @@ const AdminBankSoal = () => {
                         background: selected.status === 'approved'
                           ? 'rgba(62,207,142,0.15)' : selected.status === 'rejected'
                           ? 'rgba(248,113,113,0.12)' : 'rgba(var(--fg, 255,255,255),0.08)',
-                        color: selected.status === 'approved' ? '#3ecf8e'
-                          : selected.status === 'rejected' ? '#f87171' : '#aaa',
+                        color: selected.status === 'approved' ? 'var(--a-green, #3ecf8e)'
+                          : selected.status === 'rejected' ? 'var(--a-red, #f87171)' : 'var(--t-3, #aaa)',
                       }}>
                         {selected.status}
                       </span>
@@ -5822,7 +5828,7 @@ Format output: gunakan persis 3 section dengan header yang sama seperti di atas.
                             background: reward === opt.value
                               ? 'rgba(62,207,142,0.15)'
                               : 'rgba(var(--fg, 255,255,255),0.03)',
-                            color: reward === opt.value ? '#3ecf8e' : '#aaa',
+                            color: reward === opt.value ? 'var(--a-green, #3ecf8e)' : 'var(--t-3, #aaa)',
                             fontSize: 12,
                             fontWeight: reward === opt.value ? 700 : 400,
                             cursor: 'pointer',

@@ -561,7 +561,7 @@ const EmailSender = () => {
         </button>
         {showPreview && (
           <div className="mt-2 rounded-xl overflow-hidden border border-white/10 bg-[#f4f1ea]">
-            {preview.error && <p className="text-xs text-rose-600 px-3 pt-2">{preview.error}</p>}
+            {preview.error && <p className="text-xs text-red-700 px-3 pt-2">{preview.error}</p>}
             {preview.html
               ? <iframe title="Pratinjau email" srcDoc={preview.html} sandbox="allow-same-origin" onLoad={fitFrame} className="block w-full border-0" style={{ height: 600 }}/>
               : <p className="text-sm text-[#6b6f68] p-4">Menyiapkan pratinjau…</p>}

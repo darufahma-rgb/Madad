@@ -667,7 +667,7 @@ html.app-shell { --app-header-h: calc(57px + var(--safe-top)); }
   .admin-cards td > * { grid-column: 2; justify-self: end; max-width: 100%; }
   .admin-cards td > div { flex-wrap: wrap; justify-content: flex-end; }
   .admin-cards td + td { border-top: 1px solid rgba(var(--fg, 255,255,255),0.05) !important; }
-  .admin-cards td::before { content: attr(data-label); grid-column: 1; grid-row: 1; text-align: left; color: #8a857c; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; padding-top: 2px; }
+  .admin-cards td::before { content: attr(data-label); grid-column: 1; grid-row: 1; text-align: left; color: #979289; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; padding-top: 2px; }
   .admin-cards td[data-label=""]::before, .admin-cards td:not([data-label])::before { display: none; }
   .admin-cards td[data-label=""], .admin-cards td:not([data-label]) { grid-template-columns: minmax(0, 1fr); text-align: left !important; }
   .admin-cards td[data-label=""] > *, .admin-cards td:not([data-label]) > * { grid-column: 1; justify-self: start; }
@@ -797,12 +797,16 @@ html.app-shell { --app-header-h: calc(57px + var(--safe-top)); }
 .ai-rich.tk-translation blockquote { background: rgba(201,168,106,0.09); }
 .ai-rich.tk-translation strong { background: none; color: #fff; }
 
-/* ── Admin gaya ERP (src/pages/admin.jsx: .erp) ── panel padat, tabel bergaris, sidebar modul. */
-.erp { background: #0b0d0c; font-size: 14px; }
-.erp-side { background: #0f1210; border-right: 1px solid rgba(255,255,255,0.07); }
-.erp-top { background: rgba(11,13,12,0.92); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(255,255,255,0.07); }
-.erp-subbar { background: rgba(13,16,14,0.95); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(255,255,255,0.06); }
-.erp .erp-main .card-glass { border-radius: 10px; background: #121513; border: 1px solid rgba(255,255,255,0.075); box-shadow: none; backdrop-filter: none; }
+/* ── Admin gaya ERP (src/pages/admin.jsx: .erp) ── panel padat, tabel bergaris, sidebar modul.
+   Warnanya memakai variabel tema terang dengan nilai gelap sebagai cadangan, sama seperti halaman lain. */
+/* Teks redup dibuat lebih kontras (minimal 4,5:1) khusus selama admin terbuka. Dipasang di body supaya jendela pop-up
+   admin, yang dirender di luar .erp, ikut. Versi terangnya di theme-light.css. */
+body:has(.erp) { --c-ink-muted: 163 163 163; --c-ink-soft: 150 150 150; --t-4: rgb(var(--c-ink-soft)); }
+.erp { background: var(--bg-0, #0b0d0c); font-size: 14px; }
+.erp-side { background: var(--bg-1, #0f1210); border-right: 1px solid rgba(var(--fg, 255,255,255),0.07); }
+.erp-top { background: rgba(var(--surf, 11,13,12),0.92); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(var(--fg, 255,255,255),0.07); }
+.erp-subbar { background: rgba(var(--surf, 13,16,14),0.95); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(var(--fg, 255,255,255),0.06); }
+.erp .erp-main .card-glass { border-radius: 10px; background: var(--bg-2, #121513); border: 1px solid rgba(var(--fg, 255,255,255),0.075); box-shadow: none; backdrop-filter: none; }
 .erp .erp-main .card-glass.p-5, .erp .erp-main .card-glass.p-6 { padding: 16px 18px; }
 @media (min-width: 768px) { .erp .erp-main .card-glass.md\:p-6, .erp .erp-main .card-glass.md\:p-8 { padding: 18px 20px; } }
 .erp .erp-main h1 { font-size: 1.375rem !important; line-height: 1.3 !important; letter-spacing: -0.01em; }
@@ -812,10 +816,10 @@ html.app-shell { --app-header-h: calc(57px + var(--safe-top)); }
 .erp .erp-main .text-4xl, .erp .erp-main .text-5xl { font-size: 1.75rem; line-height: 1.15; }
 @media (min-width: 768px) {
   .erp .erp-main table { font-size: 13px; border-collapse: separate; border-spacing: 0; }
-  .erp .erp-main thead th { background: #161a17; color: #9ca3af; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; padding-top: 9px; padding-bottom: 9px; border-bottom: 1px solid rgba(255,255,255,0.08); position: sticky; top: 100px; z-index: 1; }
+  .erp .erp-main thead th { background: var(--bg-3, #161a17); color: var(--t-3, #9ca3af); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; padding-top: 9px; padding-bottom: 9px; border-bottom: 1px solid rgba(var(--fg, 255,255,255),0.08); position: sticky; top: 100px; z-index: 1; }
   /* Di dalam kotak yang bisa digeser ke samping, header tetap ikut tabel (sticky di sana malah turun ke tengah baris). */
   .erp .erp-main .overflow-x-auto thead th, .erp .erp-main .overflow-auto thead th, .erp .erp-main .overflow-x-scroll thead th { position: static; }
-  .erp .erp-main tbody tr:nth-child(even) { background: rgba(255,255,255,0.018); }
+  .erp .erp-main tbody tr:nth-child(even) { background: rgba(var(--fg, 255,255,255),0.018); }
   .erp .erp-main tbody tr:hover { background: rgba(62,207,142,0.055); }
-  .erp .erp-main tbody td { border-bottom: 1px solid rgba(255,255,255,0.045); }
+  .erp .erp-main tbody td { border-bottom: 1px solid rgba(var(--fg, 255,255,255),0.045); }
 }

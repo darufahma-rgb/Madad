@@ -90,6 +90,16 @@ html.light .via-\[\#101813\], html.light .via-\[\#10241b\] { --tw-gradient-to: r
 html.light .to-\[\#0a0f0c\], html.light .to-\[\#12281e\] { --tw-gradient-to: #f3f7f4 var(--tw-gradient-to-position); }
 
 /* Kode admin & lain-lain */
+html.light body:has(.erp) { --c-ink-muted: 74 82 78; --c-ink-soft: 94 102 98; --a-green: #065f46; --a-amber: #92400e; }
+/* Di admin, tulisan berwarna sering ada di atas kotak senada, jadi satu tingkat lebih gelap supaya kontrasnya minimal 4,5:1. */
+html.light body:has(.erp) :is(.text-emerald-100, .text-emerald-200, .text-emerald-300, .text-emerald-400, .text-mint-500) { color: #065f46; }
+html.light body:has(.erp) :is(.text-amber-200, .text-amber-300) { color: #92400e; }
+html.light body:has(.erp) :is(.text-orange-200, .text-orange-300) { color: #9a3412; }
+html.light body:has(.erp) .text-yellow-300 { color: #854d0e; }
+html.light body:has(.erp) :is(.text-gold-200, .text-gold-300, .text-gold-400) { color: #7a5c22; }
+html.light body:has(.erp) :is(.text-sky-200, .text-sky-300) { color: #075985; }
+html.light body:has(.erp) .text-rose-600 { color: #be123c; }
+html.light body:has(.erp) ::placeholder { color: rgb(var(--c-ink-soft)); }
 html.light .admin-cards td::before { color: #5b625e; }
 html.light .text-emerald-50,
 html.light [class*="text-emerald-50/"],
