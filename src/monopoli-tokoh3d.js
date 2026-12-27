@@ -11,6 +11,9 @@ const TINGGI = 3.05;   // tinggi bidaknya di papan
 /* Kameranya melihat dari atas, jadi badannya direbahkan sedikit menjauhi kamera dan wajahnya diangkat supaya tidak tertutup peci
    atau kerudung. */
 const REBAH = 0.4, DONGAK = 0.2;
+/* Yang berjubah panjang memakai langkah jalan yang dipercepat; kalau berlari, ujung jubahnya terangkat ikut kaki belakang.
+   Kepala karakter dewasa dibesarkan sedikit supaya wajahnya terbaca dari jauh. */
+const BERJUBAH = /^(mulazim|bahits|azhariy|syaikh)/, KEPALA = (nama) => (nama.startsWith('maba') ? 1 : 1.18);
 // Tekstur diterangkan di bagian gelapnya, dengan kilap lembut dan garis terang di tepi badan supaya bentuknya terbaca.
 const bahanBidak = (map, terang) => {
   const m = new MeshLambertMaterial({ map, toneMapped: false });
@@ -28,10 +31,11 @@ const siap = {};
 export const muatModel = (nama) => (MODEL.includes(nama) ? (siap[nama] ||= new GLTFLoader().loadAsync(`/assets/monopoli/tokoh3d/${nama}.glb?v=${VERSI}`).catch(e => { delete siap[nama]; throw e; })) : Promise.resolve(null));
 
 export class Bidak {
-  constructor({ scene, animations }, u, { titik, tajam, diam, terang }) {
+  constructor({ scene, animations }, u, { nama, titik, tajam, diam, terang }) {
     this.g = new Group(); this.diam = diam; this.arah = this.tuju = Math.PI / 4; this.buang = [];
     const m = this.badan = clone(scene), hadap = this.hadap = new Group(); hadap.rotation.y = this.arah; hadap.add(m); this.g.add(hadap);
     this.kepala = m.getObjectByName('mixamorigHead') || m.getObjectByName('mixamorig:Head'); this.sikap = this.kepala?.quaternion.clone();
+    this.kepala?.scale.setScalar(KEPALA(nama));
     m.traverse(o => {
       if (!o.isMesh) return; const map = o.material.map; map.anisotropy = tajam;
       o.material = cuaca(bahanBidak(map, terang), u, 'bidak', { titik }); o.frustumCulled = false; o.receiveShadow = true;
@@ -39,6 +43,7 @@ export class Bidak {
     });
     this.putar = new AnimationMixer(m); this.aksi = Object.fromEntries(animations.map(a => [a.name, this.putar.clipAction(a)]));
     if (this.aksi.sorak) { this.aksi.sorak.setLoop(LoopOnce); this.aksi.sorak.clampWhenFinished = true; }
+    this.langkah = this.aksi.lari && !BERJUBAH.test(nama) ? 'lari' : 'jalan'; if (this.langkah === 'jalan') this.aksi.jalan.timeScale = 1.9;
     this.main(this.aksi.diam ? 'diam' : 'jalan', 0); this.putar.update(0);
     // Kaki di lantai dan tingginya sama untuk semua karakter, diukur dari badannya yang sedang berdiri.
     m.updateMatrixWorld(true); const b = new Box3(), v = new Vector3();
@@ -58,7 +63,7 @@ export class Bidak {
     this.tuju = melangkah && ke != null ? ke : Math.PI / 4;
     const beda = Math.atan2(Math.sin(this.tuju - this.arah), Math.cos(this.tuju - this.arah)); this.arah += this.diam ? beda : beda * (1 - Math.exp(-13 * dt)); this.hadap.rotation.y = this.arah;
     if (this.diam) return;
-    this.main(melangkah ? (a.lari ? 'lari' : 'jalan') : bersorak ? 'sorak' : a.diam ? 'diam' : 'jalan'); this.putarKe(dt);
+    this.main(melangkah ? this.langkah : bersorak ? 'sorak' : a.diam ? 'diam' : 'jalan'); this.putarKe(dt);
   }
   dispose() { this.putar.stopAllAction(); this.buang.forEach(x => x?.dispose()); }
 }
