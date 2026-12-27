@@ -70,7 +70,9 @@ const isHtml = (res) => /text\/html/i.test(res.headers.get('content-type') || ''
 const cacheFirst = async (request) => {
   const cached = await readCache(request);
   if (cached && !isHtml(cached)) return cached;
-  const res = await fetch(request);
+  let res = await fetch(request);
+  // Bisa jadi HTML itu datang dari simpanan browser sendiri (max-age sehari), jadi minta sekali lagi langsung ke server.
+  if (isHtml(res)) res = await fetch(request.url, { cache: 'reload' });
   if (res.ok && !isHtml(res)) saveCache(ASSET_CACHE, request, res.clone(), ASSET_LIMIT);
   return res;
 };

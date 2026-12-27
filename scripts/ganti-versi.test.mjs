@@ -20,7 +20,7 @@ const pasangSw = (jawab) => {
   vm.runInNewContext(fs.readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8'), {
     self: { location: { origin: ORIGIN }, addEventListener: (n, f) => { on[n] = f; }, skipWaiting() {}, clients: {} },
     caches: { open: async () => cache, match: cache.match, keys: async () => [] },
-    fetch: async (r) => { jaringan++; return jawab(r); },
+    fetch: async (r, o) => { jaringan++; return jawab(r, o); },
     URL, Response,
   });
   const minta = async () => {
@@ -43,7 +43,7 @@ test('service worker: HTML tidak disimpan sebagai file build, JS asli disimpan',
   ada = true;
   assert.equal(await sw.minta(), 'kode()');
   assert.equal(await sw.minta(), 'kode()');
-  assert.equal(sw.jaringan(), 2, 'permintaan ketiga dari simpanan');
+  assert.equal(sw.jaringan(), 3, 'HTML ditanyakan sekali lagi, dan permintaan ketiga dari simpanan');
 });
 
 test('service worker: HTML yang terlanjur tersimpan diabaikan lalu diganti', async () => {
@@ -56,21 +56,21 @@ test('service worker: HTML yang terlanjur tersimpan diabaikan lalu diganti', asy
 const pasangHalaman = ({ onLine = true, simpanan = {} } = {}) => {
   const src = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const skrip = [...src.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(s => s.includes('talqeeh_muat_ulang'));
-  let gagal, ulang = 0;
+  let gagal, ulang = 0; const segar = [];
   vm.runInNewContext(skrip, {
     window: { addEventListener: (n, f, capture) => { assert.equal(n, 'error'); assert.equal(capture, true); gagal = f; } },
     location: { origin: ORIGIN, reload: () => { ulang++; } }, navigator: { onLine },
     sessionStorage: { getItem: k => simpanan[k] ?? null, setItem: (k, v) => { simpanan[k] = v; } },
-    setTimeout: (f) => f(), Date, Number, String,
+    setTimeout: (f) => f(), fetch: (url, o) => { segar.push([url, o.cache]); return { then: (f) => f() }; }, Date, Number, String,
   });
-  return { gagal: (target) => gagal({ target }), ulang: () => ulang, simpanan };
+  return { gagal: (target) => gagal({ target }), ulang: () => ulang, simpanan, segar };
 };
 const skripAset = { tagName: 'SCRIPT', src: ASET };
 
 test('index.html: file build gagal → muat ulang sekali, tidak berputar', () => {
   const a = pasangHalaman();
   a.gagal(skripAset); a.gagal(skripAset);
-  assert.equal(a.ulang(), 1);
+  assert.equal(a.ulang(), 1); assert.deepEqual(a.segar, [[ASET, 'reload']], 'simpanan browser diganti dulu');
   const b = pasangHalaman({ simpanan: a.simpanan });   // halaman sesudah dimuat ulang, masih gagal
   b.gagal(skripAset);
   assert.equal(b.ulang(), 0);
@@ -89,4 +89,9 @@ test('index.html: galat lain dan saat offline tidak memicu muat ulang', () => {
   const b = pasangHalaman({ onLine: false });
   b.gagal(skripAset);
   assert.equal(b.ulang(), 0);
+});
+
+test('service worker: HTML dari simpanan browser diganti dengan file asli dari server', async () => {
+  const sw = pasangSw((r, o) => (o?.cache === 'reload' ? js() : html()));
+  assert.equal(await sw.minta(), 'kode()'); assert.equal(sw.isi.size, 1);
 });

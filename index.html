@@ -24,7 +24,8 @@
         if (Date.now() - Number(sessionStorage.getItem('talqeeh_muat_ulang') || 0) < 600000) return;
         sessionStorage.setItem('talqeeh_muat_ulang', String(Date.now()));
       } catch (err) { return; }
-      setTimeout(function () { location.reload(); }, 1500);
+      // Jawaban yang salah bisa tersimpan sehari di browser, jadi filenya diambil ulang dulu dari server.
+      setTimeout(function () { var ulang = function () { location.reload(); }; try { fetch(url, { cache: 'reload' }).then(ulang, ulang); } catch (err) { ulang(); } }, 1500);
     }, true);
   </script>
   <title>Talqeeh — Paham Muqarrar Al-Azhar dengan AI</title>
