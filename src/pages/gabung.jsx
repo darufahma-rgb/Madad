@@ -4,6 +4,7 @@ import { claimPopup } from '../popup-gate.js';
 import { WhyAiPartner } from '../components/feature-guide.jsx';
 import { valueStack, GUARANTEE } from '../offer-value.js';
 import { t } from '../i18n.js';
+import { dataMaddah } from '../halaman.jsx';
 /* Talqeeh — halaman Gabung: pilih Gratis / Library / Library + AI, bayar di Mayar, atau tukar PIN member lama */
 
 const JOIN_PLAN_KEY = 'talqeeh_join_plan';
@@ -42,11 +43,12 @@ const DeadlineBar = ({ promo, total, hideCta, onTake }) => {
 };
 
 /* Ringkasan dari jawaban onboarding pengguna sendiri, supaya paket terasa sebagai bekal untuknya. */
-const PersonalRecap = ({ profile }) => {
-  if (!profile?.onboarded) return null;
+const PersonalRecap = ({ profile }) => (profile?.onboarded ? <RecapIsi profile={profile}/> : null);
+const RecapIsi = ({ profile }) => {
   const level = window.TINGKATAN_LABEL?.[profile.level];
   const faculty = profile.faculty && profile.faculty !== 'umum' ? window.FAKULTAS_LABEL?.[profile.faculty] : null;
-  const maddahs = window.getMaddahsForProfile?.(profile)?.length || 0;
+  const [maddahs, setMaddahs] = useState(0);
+  useEffect(() => { dataMaddah.jalan().then(() => setMaddahs(window.getMaddahsForProfile(profile).length)).catch(() => {}); }, [profile]);
   if (!level && !faculty) return null;
   return (
     <div className="card-glass max-w-xl mx-auto mt-5 p-4 text-left" style={{ border: '1px solid rgba(201,168,106,0.25)' }}>

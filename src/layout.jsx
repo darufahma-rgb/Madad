@@ -3,6 +3,7 @@ import { usePopupTurn, POPUP_PRIORITY } from './popup-gate.js';
 import { proofLines } from './social-proof.js';
 import { createPortal } from 'react-dom';
 import { openTutorial } from './components/tutorial-modal.jsx';
+import { dataPencarian } from './halaman.jsx';
 /* Talqeeh — Navbar, Footer, Login Modal, Payment Modal, Router utils */
 
 
@@ -60,6 +61,7 @@ const Brand = ({ size = 36 }) => (
 const GlobalSearch = () => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [dataSiap, setDataSiap] = useState(dataPencarian.siap);
   const inputRef = useRef(null);
 
   useEffect(() => {
@@ -74,6 +76,8 @@ const GlobalSearch = () => {
   useEffect(() => {
     if (open) setTimeout(() => inputRef.current?.focus(), 50);
     else setQuery("");
+    // Daftar maddah & muqaranah baru diunduh saat pencarian dibuka. Kalau gagal, pencarian halaman tetap jalan.
+    if (open && !dataSiap) dataPencarian.jalan().catch(() => {}).then(() => setDataSiap(true));
   }, [open]);
 
   useEffect(() => {
@@ -126,7 +130,7 @@ const GlobalSearch = () => {
       }
     });
     return out.slice(0, 8);
-  }, [query]);
+  }, [query, dataSiap]);
 
   if (!open) return (
     <button
@@ -156,7 +160,7 @@ const GlobalSearch = () => {
         </div>
         <div className="max-h-80 overflow-y-auto">
           {query.length >= 2 && results.length === 0 && (
-            <div className="px-4 py-8 text-center text-sm text-ink-soft">{t('Tidak ditemukan untuk "{query}"', { query })}</div>
+            <div className="px-4 py-8 text-center text-sm text-ink-soft">{dataSiap ? t('Tidak ditemukan untuk "{query}"', { query }) : t("Memuat...")}</div>
           )}
           {query.length < 2 && (
             <div className="px-4 py-4 text-xs text-ink-soft">{t("Ketik minimal 2 karakter...")}</div>
@@ -188,6 +192,20 @@ const GlobalSearch = () => {
   );
 };
 
+/* Landing yang baru tampil masih merapikan tinggi bagian-bagian di atas tujuannya, jadi posisinya disamakan lagi beberapa kali
+   sampai setengah detik; berhenti begitu pengguna menggulir sendiri. */
+const lompatKe = (el) => {
+  const berhenti = new AbortController();
+  for (const e of ['wheel', 'touchstart', 'keydown']) window.addEventListener(e, () => berhenti.abort(), { signal: berhenti.signal, passive: true });
+  let sisa = 4;
+  const samakan = () => {
+    if (berhenti.signal.aborted) return;
+    el.scrollIntoView({ behavior: 'auto' });
+    if (--sisa) setTimeout(samakan, 150); else berhenti.abort();
+  };
+  samakan();
+};
+
 // Scroll ke section di landing; kalau sedang di halaman lain, pindah ke landing dulu.
 const scrollToLandingSection = (id) => {
   const el = document.getElementById(id);
@@ -197,8 +215,9 @@ const scrollToLandingSection = (id) => {
   let tries = 0;
   const jump = () => {
     const target = document.getElementById(id);
-    if (target) target.scrollIntoView({ behavior: "auto" });
-    else if (++tries < 20) setTimeout(jump, 100);
+    if (target) lompatKe(target);
+    // Landing diunduh dulu kalau belum ada, jadi ditunggu sampai 15 detik; berhenti kalau pengguna pindah halaman.
+    else if (++tries < 150 && /^#?\/?$/.test(window.location.hash)) setTimeout(jump, 100);
   };
   setTimeout(jump, 150);
 };
@@ -711,7 +730,11 @@ const rombonganEvent = (settings, now = Date.now()) => {
 };
 // Angka katalog yang dipakai di semua copy. Sesuaikan kalau data maddah/prompt bertambah
 // (66 maddah S1 di maddah-data + 27 maddah Ma'had di mahad-data; ±1.256 prompt per Oktober 2026).
-const CATALOG = { maddah: 93, maddahS1: 66, maddahMahad: 27, prompts: "1.250+" };
+const CATALOG = {
+  maddah: 93, maddahS1: 66, maddahMahad: 27, prompts: "1.250+",
+  // Maddah kuliah per kelompok (category di maddah-data.jsx), untuk halaman depan.
+  perKelompok: { qurani: 10, haditsi: 7, fiqhi: 8, aqdi: 14, lughawi: 11, tarikhi: 18 },
+};
 const LIBRARY_FEATURES = [
   t("{maddah} maddah (S1 + Ma'had) dengan {prompts} template prompt", { maddah: CATALOG.maddah, prompts: CATALOG.prompts }),
   t("Rekomendasi AI yang cocok per maddah, tingkat, dan gaya belajarmu"),

@@ -71,6 +71,29 @@ export const takeOpenTab = (setId) => {
 export const FEYNMAN_ASK = 'Aku mau latihan menjelaskan ulang dengan bahasaku sendiri (teknik Feynman). Minta aku memilih satu kaidah atau ta\'rif dari materi ini, lalu dengarkan penjelasanku: tunjukkan bagian yang keliru, kurang lengkap, atau masih menghafal tanpa paham, dan tanyakan "mengapa" sampai penjelasanku kokoh.';
 export const WHY_ASK = 'Ajukan kepadaku 3 pertanyaan "mengapa" tentang kaidah-kaidah inti materi ini (mengapa hukumnya begitu, apa \'illat-nya, apa bedanya dengan kaidah yang mirip). Tanyakan satu per satu, tunggu jawabanku, lalu koreksi.';
 
+/* Satu materi AI Partner dibawa ke Talqeeh Boardgame. */
+// Bisa dipanggil dengan materi lengkap atau hanya { id } (mis. dari daftar materi): isinya diambil dulu.
+export const launchBattleFromSet = async (set) => {
+  try {
+    if (set?.id && !set.content) {
+      const d = await window.aiCall('get', { set_id: set.id });
+      if (d.ok) set = d.data;
+    }
+    const payload = {
+      setId: set.id || null,
+      title: set.title || 'Materi Muqarrar Azhar',
+      text: set.content || set.summary || '',
+      maddah: set.maddah_id || 'Muqarrar',
+      quiz: Array.isArray(set.quiz) ? set.quiz : []
+    };
+    sessionStorage.setItem('talqeeh_battle_custom_import', JSON.stringify(payload));
+    window.location.hash = '#/battle';
+  } catch (err) {
+    console.error('Gagal mentransfer materi ke Arena Imtihan:', err);
+    window.location.hash = '#/battle';
+  }
+};
+
 /* Arena Imtihan campuran: soal dari 2–3 materi diacak dalam satu ujian (interleaving). Isi tiap materi diambil
    sebagian supaya semuanya terwakili; AI menyusun soal dari semua bagian (lihat aturan MATERI CAMPURAN di server). */
 export const launchMixedArena = async (sets) => {
@@ -116,7 +139,7 @@ export const practiceMethod = async (id, sets = null) => {
     const due = [...recent].sort((a, b) => (b.cards_due || 0) - (a.cards_due || 0))[0];
     openSetTab(due.id, 'hafalkan', 'cards');
   } else if (id === 'retrieval-practice') {
-    window.launchBattleFromSet?.({ id: latest.id });
+    launchBattleFromSet({ id: latest.id });
   } else if (id === 'interleaving') {
     if (recent.length >= 2) await launchMixedArena(recent.slice(0, 3));
     else window.navigate?.('/battle');
@@ -141,5 +164,5 @@ export const METHOD_FEATURE = {
 
 Object.assign(window, {
   METHOD_IDS, markMethod, methodsToday, methodsThisWeek, useMethodUsage, openSetTab, takeOpenTab,
-  launchMixedArena, practiceMethod, METHOD_FEATURE, FEYNMAN_ASK, WHY_ASK,
+  launchBattleFromSet, launchMixedArena, practiceMethod, METHOD_FEATURE, FEYNMAN_ASK, WHY_ASK,
 });

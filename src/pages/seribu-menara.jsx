@@ -71,9 +71,11 @@ const layarPenuh = async (el) => {
 const tutupPenuh = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
 
 const bukaGame = () => {
-  window.navigate(RUTE_MAIN);
-  // Tanda bahwa halaman pembuka sudah ada tepat di belakang game, jadi "keluar" cukup mundur satu langkah.
-  window.history.replaceState({ sm: 1 }, '');
+  // sm: tanda bahwa halaman pembuka sudah ada tepat di belakang game, jadi "keluar" cukup mundur satu langkah.
+  // Bukan navigate(): selama halaman belum selesai dimuat, alamat yang diganti lewat location.hash menimpa riwayat terakhir
+  // (halaman pembuka tadi), dan "kembali" langsung keluar dari Talqeeh.
+  window.history.pushState({ sm: 1 }, '', `#${RUTE_MAIN}`);
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
 };
 
 /* Petunjuk layar penuh di iPhone. Hilang sendiri begitu halamannya jadi lebih tinggi, atau tak lama setelah digeser. */

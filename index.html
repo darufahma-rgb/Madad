@@ -17,6 +17,20 @@
   <script>
     // Halaman yang terbuka tepat saat situs ganti versi bisa mencari JS/CSS lama yang sudah tidak ada → layar kosong.
     // Kalau file build gagal dimuat, muat ulang sendiri, paling banyak sekali per 10 menit supaya tidak berputar terus.
+    // File yang hilang dijawab index.html, dan jawaban itu ikut tersimpan di browser seperti file biasa (vercel.json). Supaya muat
+    // ulang tidak mendapat jawaban yang sama, simpanan yang ternyata HTML diambil lagi dari server. Dipakai juga src/muat.jsx.
+    window.segarkanBerkas = function () {
+      try {
+        var asal = location.origin + '/assets/';
+        return Promise.all(performance.getEntriesByType('resource').map(function (r) { return r.name; }).filter(function (n, i, semua) {
+          return n.indexOf(asal) === 0 && /\.(js|css)$/.test(n) && semua.indexOf(n) === i;
+        }).map(function (n) {
+          return fetch(n, { cache: 'force-cache' }).then(function (j) {
+            if (/text\/html/.test(j.headers.get('content-type') || '')) return fetch(n, { cache: 'reload' });
+          }).catch(function () {});
+        }));
+      } catch (err) { return Promise.resolve(); }
+    };
     window.addEventListener('error', function (e) {
       var el = e.target, url = el && (el.tagName === 'SCRIPT' ? el.src : el.tagName === 'LINK' && el.rel === 'stylesheet' ? el.href : '');
       if (!url || url.indexOf(location.origin + '/assets/') !== 0 || navigator.onLine === false) return;
@@ -24,6 +38,7 @@
         if (Date.now() - Number(sessionStorage.getItem('talqeeh_muat_ulang') || 0) < 600000) return;
         sessionStorage.setItem('talqeeh_muat_ulang', String(Date.now()));
       } catch (err) { return; }
+      window.segarkanBerkas();
       // Jawaban yang salah bisa tersimpan sehari di browser, jadi filenya diambil ulang dulu dari server.
       setTimeout(function () { var ulang = function () { location.reload(); }; try { fetch(url, { cache: 'reload' }).then(ulang, ulang); } catch (err) { ulang(); } }, 1500);
     }, true);
@@ -41,7 +56,9 @@
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@400;500;600;700&family=Aref+Ruqaa:wght@400;700&family=Noto+Kufi+Arabic:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Diunduh lewat preload dulu: <link rel="stylesheet"> biasa membuat seluruh halaman menunggu server Google Fonts, dan layar
+       kosong kalau server itu lambat. media="print" juga jangan: ia menahan peristiwa load. -->
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@400;500;600;700&family=Aref+Ruqaa:wght@400;700&family=Noto+Kufi+Arabic:wght@400;500;600&display=swap" rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'" />
 </head>
 <body>
   <div id="splash">
@@ -50,11 +67,12 @@
   </div>
   <div id="root"></div>
   <script>
+    // Layar pembuka ditutup src/app.jsx begitu halaman pertama siap. Ini jaga-jaga kalau aplikasinya gagal jalan.
     window.addEventListener('load', function() {
       setTimeout(function() {
         var s = document.getElementById('splash');
         if (s) { s.style.opacity = '0'; setTimeout(function() { s.remove(); }, 600); }
-      }, 1200);
+      }, 12000);
     });
   </script>
   <script type="module" src="/src/main.jsx"></script>

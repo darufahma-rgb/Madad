@@ -9,7 +9,7 @@ const SHELL_CACHE = `talqeeh-shell-${VERSION}`;
 const ASSET_CACHE = `talqeeh-assets-${VERSION}`;
 const SHELL_URLS = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/assets/talqeeh-logo.png'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
-const ASSET_LIMIT = 120;
+const ASSET_LIMIT = 180; // kode situs terbagi per halaman (±70 berkas), sisanya gambar dan font
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

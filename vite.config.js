@@ -1,24 +1,29 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { pluginBagian } from './scripts/bagian.mjs';
+
+// Kode dibagi per halaman: lihat scripts/bagian.mjs dan src/halaman.jsx.
+const bagian = pluginBagian();
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [bagian, react()],
   build: {
     outDir: 'dist',
+    // Satu berkas CSS untuk semua halaman, supaya halaman tidak menunggu CSS-nya sendiri.
+    cssCodeSplit: false,
     rollupOptions: {
       output: {
-        manualChunks: {
-          'vendor-react':    ['react', 'react-dom'],
-          'vendor-supabase': ['@supabase/supabase-js'],
-          'data-maddah':     ['./src/maddah-data.jsx'],
-          'data-mahad':      ['./src/mahad-data.jsx'],
-          'data-muqaranah':  ['./src/muqaranah-data.jsx'],
-        },
+        manualChunks: bagian.api.potongan,
+        chunkFileNames: bagian.api.namaBerkas,
+        // Potongan halaman yang isinya cuma daftar impor jangan digabung ke pintu masuk: semua kelompok jadi ikut terunduh di awal.
+        experimentalMinChunkSize: 0,
       },
     },
     chunkSizeWarningLimit: 2000,
   },
   publicDir: 'public',
+  // Halaman dimuat lewat alamat 'bagian:…', jadi pustaka yang dipakainya dicari langsung dari semua berkas.
+  optimizeDeps: { entries: ['index.html', 'src/**/*.{js,jsx}'] },
   server: {
     port: 5173,
     host: '0.0.0.0',

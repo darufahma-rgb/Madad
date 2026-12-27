@@ -91,6 +91,18 @@ test('index.html: galat lain dan saat offline tidak memicu muat ulang', () => {
   assert.equal(b.ulang(), 0);
 });
 
+test('index.html: simpanan browser yang isinya HTML diambil ulang, yang lain dibiarkan', async () => {
+  const src = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const skrip = [...src.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(s => s.includes('talqeeh_muat_ulang'));
+  const window = { addEventListener() {} }, minta = [], nama = [ASET, ASET, `${ORIGIN}/assets/style-ABCDEFGH.css`, `${ORIGIN}/assets/talqeeh-logo.png`, 'https://contoh.com/assets/x.js'];
+  vm.runInNewContext(skrip, {
+    window, location: { origin: ORIGIN }, performance: { getEntriesByType: () => nama.map(name => ({ name })) }, Promise,
+    fetch: async (n, o) => { minta.push([n.split('/').pop(), o.cache].join(' ')); return n === ASET ? html() : js(); },
+  });
+  await window.segarkanBerkas();
+  assert.deepEqual(minta.sort(), ['index-ABCDEFGH.js force-cache', 'index-ABCDEFGH.js reload', 'style-ABCDEFGH.css force-cache']);
+});
+
 test('service worker: HTML dari simpanan browser diganti dengan file asli dari server', async () => {
   const sw = pasangSw((r, o) => (o?.cache === 'reload' ? js() : html()));
   assert.equal(await sw.minta(), 'kode()'); assert.equal(sw.isi.size, 1);

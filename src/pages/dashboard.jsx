@@ -3,6 +3,9 @@ import { DeenmeCard } from '../components/DeenmeCard.jsx';
 import { UnpaidCard } from '../components/unpaid-notice.jsx';
 import { BuyerInviteCard } from '../components/buyer-invite.jsx';
 import { t } from '../i18n.js';
+import { OnboardingJendela, UpgradeOfferModal } from '../halaman.jsx';
+import { IMTIHAN_MODES } from '../imtihan-modes.js';
+import { readStarter } from '../starter-content.js';
 /* Talqih, Personal Dashboard — Prompt 4: Maddah-First */
 
 const getCairoGreeting = () => {
@@ -588,7 +591,7 @@ const useDashSets = (ready, hasAi) => {
    Kembali null bila pengguna sudah punya kebiasaan belajar; kartu "Sesi hari ini" yang mengambil alih. */
 const NextStepCard = ({ sets }) => {
   if (sets === null) return null;
-  const starter = window.readStarter ? window.readStarter() : {};
+  const starter = readStarter();
   const sorted = [...sets].sort((a, b) => Date.parse(b.updated_at || b.created_at) - Date.parse(a.updated_at || a.created_at));
   const latest = sorted[0];
   const due = [...sorted].sort((a, b) => (b.cards_due || 0) - (a.cards_due || 0))[0];
@@ -768,7 +771,7 @@ const DashboardOnboarding = ({ name }) => (
         </div>
       </div>
     </section>
-    <OnboardingPage overlay/>
+    <OnboardingJendela overlay/>
   </div>
 );
 

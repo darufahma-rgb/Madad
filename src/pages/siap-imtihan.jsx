@@ -1,49 +1,12 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
 import { t, uiLang } from '../i18n.js';
+import { IMTIHAN_MODES } from '../imtihan-modes.js';
 /* Talqeeh — Siap Imtihan Page
    Section di dashboard yang jadi landing, plus halaman penuh /siap-imtihan
 */
 
 /* ============ CONSTANTS ============ */
 
-const IMTIHAN_MODES = [
-  {
-    id: "kompres",
-    label: t("Kompres Materi"),
-    labelArabic: "تلخيص المادة",
-    icon: "list",
-    color: "violet",
-    desc: t("Rangkuman padat satu bab — definisi, dalil, hukum, pengecualian. Format siap tulis di kertas ujian."),
-    tag: "Tahriri",
-  },
-  {
-    id: "analogi",
-    label: t("Analogi & Paham"),
-    labelArabic: "التشبيه والفهم",
-    icon: "lightbulb",
-    color: "gold",
-    desc: t("Konsep yang susah dicerna dijelaskan lewat analogi sehari-hari — tapi istilah teknisnya tetap benar."),
-    tag: "Tahriri + Syafawi",
-  },
-  {
-    id: "drill",
-    label: t("Drill Soal Azhari"),
-    labelArabic: "التدريب على الأسئلة",
-    icon: "target",
-    color: "violet",
-    desc: t("Latihan soal persis gaya imtihan Al-Azhar: 'arrif, bayyin, wadhdhih, qaarun. Lengkap dengan model jawaban."),
-    tag: "Tahriri",
-  },
-  {
-    id: "syafawi",
-    label: t("Mock Syafawi"),
-    labelArabic: "محاكاة الشفوي",
-    icon: "messageSquare",
-    color: "gold",
-    desc: t("Simulasi ujian lisan — AI berperan sebagai dosen yang menguji, follow-up jawaban, dan tantang pemahamanmu."),
-    tag: "Syafawi",
-  },
-];
 
 const TALKHISAN_MODES = [
   {
@@ -1844,7 +1807,6 @@ const SiapImtihanPage = () => {
 
 window.SiapImtihanPage = SiapImtihanPage;
 window.BankSoalSection = BankSoalSection;
-window.IMTIHAN_MODES = IMTIHAN_MODES;
 window.TALKHISAN_MODES = TALKHISAN_MODES;
 window.generateImtihanPrompt = generateImtihanPrompt;
 window.generateTalkhisanPrompt = generateTalkhisanPrompt;

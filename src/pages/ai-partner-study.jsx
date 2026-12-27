@@ -15,6 +15,7 @@ import { materialQuestion, recordTahriri } from '../study-progress.js';
 import { partialJson, partialString } from '../partial-json.js';
 import { downloadMindmapJpg } from '../mindmap-export.js';
 import { t } from '../i18n.js';
+import { launchBattleFromSet } from '../learning-methods.jsx';
 /* Talqeeh — AI Partner: tab-tab belajar di halaman materi */
 
 const BOX_INTERVAL_DAYS = { 1: 0, 2: 1, 3: 3, 4: 7, 5: 14 };
@@ -2656,27 +2657,6 @@ const TutorTab = ({ set, setSet, access, initialAsk, onAsked, paragraph }) => {
 };
 
 /* ── 3c. Arena Imtihan Launchers & Components ── */
-// Bisa dipanggil dengan materi lengkap atau hanya { id } (mis. dari daftar materi): isinya diambil dulu.
-export const launchBattleFromSet = async (set) => {
-  try {
-    if (set?.id && !set.content) {
-      const d = await aiCall('get', { set_id: set.id });
-      if (d.ok) set = d.data;
-    }
-    const payload = {
-      setId: set.id || null,
-      title: set.title || 'Materi Muqarrar Azhar',
-      text: set.content || set.summary || '',
-      maddah: set.maddah_id || 'Muqarrar',
-      quiz: Array.isArray(set.quiz) ? set.quiz : []
-    };
-    sessionStorage.setItem('talqeeh_battle_custom_import', JSON.stringify(payload));
-    window.location.hash = '#/battle';
-  } catch (err) {
-    console.error('Gagal mentransfer materi ke Arena Imtihan:', err);
-    window.location.hash = '#/battle';
-  }
-};
 
 export const BattleStudyBanner = ({ set }) => {
   if (!set) return null;
@@ -2845,7 +2825,7 @@ export const BattleTab = ({ set }) => {
 
 Object.assign(window, {
   MasteryCard, SummaryTab, MindmapTab, MaterialTab, FlashcardTab, GlossaryTab, QuizTab, TrueFalseTab, EssayTab, TutorTab,
-  BattleTab, BattleStudyBanner, launchBattleFromSet, SelfTestNudge,
+  BattleTab, BattleStudyBanner, SelfTestNudge,
   // Dipakai juga oleh talkhisan kuliah di halaman Live Caption.
   SummaryView, LangPicker, LiveWritingNote, MissingTranslationNote, IrabPicker,
 });

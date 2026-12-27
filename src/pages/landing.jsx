@@ -6,6 +6,7 @@ import { PlanDemo, LibraryDemo, PartnerDemo, ArudhVisual, MantiqVisual } from '.
 import { t } from '../i18n.js';
 import { H3GuestOffer } from '../components/h3-offer.jsx';
 import { labelJurusan, labelTingkat } from '../talkhis-jenjang.js';
+import { MUQARANAH_CONTOH } from '../muqaranah-contoh.js';
 /* Talqih — Landing page v6: hero premium 2-kolom, geometric bg */
 
 
@@ -570,8 +571,9 @@ const TwoWaysSection = () => {
    4. ALL MADDAH PREVIEW
    ══════════════════════════════════════════════════════════════ */
 const AllMaddahPreview = () => {
-  // Jumlah per kelompok dihitung langsung dari data maddah supaya selalu sesuai isi Library.
-  const countS1 = (cat) => (window.MADDAHS || []).filter(m => m.category === cat).length;
+  // Jumlah per kelompok ditulis di CATALOG (layout.jsx) supaya halaman depan tidak mengunduh data maddahnya.
+  // scripts/bagian.test.mjs memastikan angkanya sama dengan isi Library.
+  const countS1 = (cat) => CATALOG.perKelompok[cat];
   const groups = [
     { label:"Quran & Tafsir", arabic:"القرآن والتفسير", count:countS1("qurani"),
       color:"from-emerald-500/10 to-emerald-700/3",
@@ -591,7 +593,7 @@ const AllMaddahPreview = () => {
     { label:"Tarikh, Dakwah & Tarbiyah", arabic:"التاريخ والدعوة", count:countS1("tarikhi"),
       color:"from-emerald-600/8 to-gold-600/4",
       sample:["Sirah Nabawiyah","Tarikh Tasyri'","Dakwah & I'lam","Adyan"] },
-    { label:"Ma'had Al-Azhar (I'dadi & Tsanawi)", arabic:"المعهد الأزهري", count:(window.MAHAD_MADDAH || []).length,
+    { label:"Ma'had Al-Azhar (I'dadi & Tsanawi)", arabic:"المعهد الأزهري", count:CATALOG.maddahMahad,
       color:"from-gold-500/8 to-emerald-600/4", wide:true,
       sample:["Al-Qur'an & Tajwid","Fiqh","Nahwu",t("Matematika (I'dadi)")] },
   ];
@@ -2010,7 +2012,7 @@ const MawarisSection = () => (
 /* Majelis Muqaranah: meja para ulama dengan contoh mas'alah dari library (sama dengan di aplikasi), plus ajakan
    Tanya kasus (khusus Paket Imtihan). Ringkas: satu blok dua kolom supaya landing tidak bertambah panjang. */
 const MuqaranahSection = ({ onOpenLogin }) => {
-  const contoh = (window.MUQARANAH_LIBRARY || []).find(e => e.id === 'qunut-shubuh');
+  const contoh = MUQARANAH_CONTOH;
   const Majelis = window.MajelisMuqaranah;
   return (
     <section id="majelis-muqaranah" className="section pt-0 scroll-mt-20" aria-labelledby="muqaranah-heading">

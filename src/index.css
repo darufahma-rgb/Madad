@@ -823,3 +823,7 @@ body:has(.erp) { --c-ink-muted: 163 163 163; --c-ink-soft: 150 150 150; --t-4: r
   .erp .erp-main tbody tr:hover { background: rgba(62,207,142,0.055); }
   .erp .erp-main tbody td { border-bottom: 1px solid rgba(var(--fg, 255,255,255),0.045); }
 }
+
+/* Kerangka saat halaman sedang diunduh (src/muat.jsx): baru muncul sesudah 0,2 detik supaya perpindahan cepat tidak berkedip. */
+@keyframes muat-muncul { from { opacity: 0; } to { opacity: 1; } }
+.muat-kerangka { animation: muat-muncul 0.25s 0.2s ease-out both; }

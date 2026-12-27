@@ -790,6 +790,7 @@ const EN = {
 
 addDict('ms', MS);
 addDict('en', EN);
+export const KAMUS_WARIS = { ms: MS, en: EN };
 
 /* ── Penerjemah teks mesin hitung ── */
 const dict = () => (uiLang() === 'ms' ? MS : uiLang() === 'en' ? EN : null);

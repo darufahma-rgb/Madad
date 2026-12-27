@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo, createContext
 import { createPortal } from 'react-dom';
 import { t } from '../i18n.js';
 import { h3SeenKey } from '../components/h3-offer.jsx';
+import { STUDY_COUNTRIES, UPGRADE_OFFER_KEY, clearUpgradeOffer } from '../onboarding-kecil.js';
 /* Talqih — Onboarding (faculty · level · major conditional · S2 maddah) */
 
 const S2SetupStep = ({ profile, onSave }) => {
@@ -141,14 +142,6 @@ const COUNTRIES = [
   { id: "SG", label: "Singapura", code: "SG" }, { id: "TH", label: "Thailand", code: "TH" }, { id: "PH", label: "Filipina", code: "PH" },
   { id: "other", label: "Negara lain", icon: "compass" },
 ];
-// Satu pertanyaan lanjutan untuk pelajar non-Azhar (onboarding tetap pendek: mereka melewati pertanyaan khusus Azhar).
-const STUDY_COUNTRIES = [
-  { id: "SA", label: "Arab Saudi", code: "SA" }, { id: "YE", label: "Yaman", code: "YE" }, { id: "SD", label: "Sudan", code: "SD" },
-  { id: "MA", label: "Maroko", code: "MA" }, { id: "TR", label: "Turki", code: "TR" }, { id: "JO", label: "Yordania", code: "JO" },
-  { id: "KW", label: "Kuwait", code: "KW" }, { id: "QA", label: "Qatar", code: "QA" }, { id: "AE", label: "Uni Emirat Arab", code: "AE" },
-  { id: "LY", label: "Libya", code: "LY" }, { id: "TN", label: "Tunisia", code: "TN" }, { id: "PK", label: "Pakistan", code: "PK" },
-  { id: "MY", label: "Malaysia", code: "MY" }, { id: "other", label: "Negara lain", icon: "compass" },
-];
 const PESANTREN_LEVELS = [
   { id: "wustha",    label: "Tingkat menengah",     desc: "MTs, Wustha, atau setingkat SMP", icon: "book" },
   { id: "ulya",      label: "Tingkat atas",         desc: "MA, Ulya, Aliyah, atau setingkat SMA", icon: "bookOpen" },
@@ -172,7 +165,6 @@ const AI_LANGS = [
 const isAzharStudent = (d) => !d?.school || d.school === "azhar";
 
 const FIRST_RUN_SKIP = ["intro", "struggle", "mahad_struggle", "learningStyle", "examWindow"];
-const UPGRADE_OFFER_KEY = "talqeeh_upgrade_offer_pending";
 
 // overlay: tampil sebagai jendela di atas dashboard (pengguna baru). Tanpa overlay: halaman Ubah Profil.
 const OnboardingPage = ({ overlay = false }) => {
@@ -669,9 +661,6 @@ const OverlayFrame = ({ firstName, children }) => (
   </Modal>
 );
 
-// Setelah onboarding, akun gratis ditawari paket berbayar sekali. "Nanti saja" menutupnya.
-const readUpgradeOffer = () => { try { return localStorage.getItem(UPGRADE_OFFER_KEY) === "1"; } catch { return false; } };
-const clearUpgradeOffer = () => { try { localStorage.removeItem(UPGRADE_OFFER_KEY); } catch {} };
 
 const UpgradeOfferModal = ({ onClose }) => {
   const settings = useAppSettings();
@@ -881,6 +870,5 @@ const QuestionStep = ({ question, options, value, onPick, mahadJenjang, onClearJ
 
 window.OnboardingPage = OnboardingPage;
 window.UpgradeOfferModal = UpgradeOfferModal;
-window.readUpgradeOffer = readUpgradeOffer;
 
-Object.assign(window, { SCHOOLS, COUNTRIES, STUDY_COUNTRIES, PESANTREN_LEVELS, ACTIVITIES, AI_LANGS });
+Object.assign(window, { SCHOOLS, COUNTRIES, PESANTREN_LEVELS, ACTIVITIES, AI_LANGS });

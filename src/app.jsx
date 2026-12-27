@@ -8,6 +8,20 @@ import BuyerInvite from './components/buyer-invite.jsx';
 import { trackFeature } from './feature-track.jsx';
 import { pesertaPiala } from './kompetisi-config.js';
 import { simpanAjakan, kirimAjakan, panggilAjak } from './game-ajak.js';
+import { halamanPertama } from './muat.jsx';
+// Halaman diunduh saat dibuka. Halaman baru didaftarkan di src/halaman.jsx.
+import {
+  LandingPage, EthicsPage, PrivacyPage, PurchaseRulesPage, DeveloperPage, TutorialPage, GabungPage, RombonganPage,
+  MitraPage, StarterPage, DashboardPage, LibraryPage, OnboardingPage, WelcomePage, StatistikPage, ProgresBelajarPage,
+  ProfilBelajarPage, MaddahPublikPage, MaddahHubPage, MaddahDetailPage, MaddahDetailErrorBoundary, MahadMaddahPage,
+  MahadDetailPage, S2MaddahPage, SampleNahwuPage, PromptLibraryPage, ToolGuidePage, PathsPage, FrameworkPage,
+  FrameworkDetailPage, MuqaranahPage, MuqaranahDetailPage, MuqaranahFormPage, KurasahPage, KurasahEditorPage,
+  AiPartnerPage, AiPartnerDetailPage, AiPromptPage, LiveCaptionPage, IlmiIndexPage, SiapImtihanPage, ModeImtihanPage,
+  PolaSoalPage, SyafawiHubPage, TahririHubPage, SoalDetailPage, SubmitSoalPage, BankSoalPublikPage, BankTalkhisPage,
+  ChecklistSoalPage, Program30Page, SeribuMenaraPage, MonopoliPage, BattlePage, MawarisPage, LabArudhPage,
+  LabMantiqPage, EventImtihanPage, EventImtihanRoute, MateriImtihanPage, PanitiaPage, SertifikatPage, ChallengePage,
+  KompetisiPage, SeminarGate, PresentasiPage, AdminPage,
+} from './halaman.jsx';
 
 /* Talqih, App shell + routing */
 
@@ -126,8 +140,10 @@ const App = () => {
   const [aiPaymentOpen, setAiPaymentOpen] = useState(false);
 
   useEffect(() => {
-    const s = document.getElementById("splash");
-    if (s) { s.style.opacity = "0"; setTimeout(() => s.remove(), 580); }
+    halamanPertama().then(() => {
+      const s = document.getElementById("splash");
+      if (s) { s.style.opacity = "0"; setTimeout(() => s.remove(), 580); }
+    });
   }, []);
 
   // Kembali dari halaman pembayaran Mayar (redirectUrl /?checkout=<id>) → lanjut menunggu di halaman Gabung.
