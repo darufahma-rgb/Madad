@@ -1,6 +1,6 @@
 /* Lembar gambar Talqeeh Boardgame di public/assets/monopoli/: beberapa gambar persegi dalam satu berkas, berurutan dari kiri
    atas. Digambar dari kode di scripts/aset-monopoli/ (lihat cetak.mjs); kalau isinya berubah, cetak ulang dan naikkan VERSI. */
-export const VERSI = 10;
+export const VERSI = 11;
 // Enam karakter (KEAHLIAN di monopoli.js), masing-masing putra dan putri.
 const TOKOH = ['nawar', 'bahts', 'ramah', 'juragan', 'ketua', 'kesayangan'].flatMap(k => [`${k}-putra`, `${k}-putri`]);
 export const LEMBAR = {
@@ -9,9 +9,6 @@ export const LEMBAR = {
   // Bangunan dan benda yang berdiri di papan 3D.
   kota: { kolom: 6, sel: 288, isi: ['rumah1', 'rumah2', 'rumah3', 'markaz', 'masjid', 'piramida', 'menara', 'felucca', 'azhar', 'kampus', 'kbri', 'pasar', 'flat1', 'flat2', 'taman', 'benteng', 'tramco', 'perpus', 'kurma', 'tower',
     'sphinx', 'kuil', 'obelisk', 'nubia', 'tenda', 'unta', 'oasis', 'gunung', 'balon', 'bendungan', 'payung', 'mercusuar', 'qaitbay', 'abbas', 'jembatan', 'perpusalex'] },
-  ikon: { kolom: 7, sel: 160, isi: ['mulai', 'kartu', 'kejutan', 'kitab', 'tramco', 'syuun', 'kubah', 'menara', 'pasar', 'flat', 'taman', 'benteng', 'tower', 'nil', 'museum', 'piramida', 'kampus', 'perpus', 'uang', 'peta', 'suara', 'bisu', 'bantuan', 'piala',
-    'kuil', 'obelisk', 'gunung', 'balon', 'tenda', 'nubia', 'bendungan', 'payung', 'oasis', 'mercusuar', 'qaitbay', 'abbas', 'perpusalex', 'jembatan', 'sphinx', 'unta', 'rumah', 'fanus', 'wisma', 'kbri', 'daurah', 'markaz', 'musik',
-    'dadu', 'kantong', 'buku', 'teko', 'kunci', 'toa', 'paket', 'ransel', 'kompas', 'berkas', 'celengan', 'karneh', 'izin', 'pihak'] },
   kartu: { kolom: 4, sel: 240, isi: ['beasiswa', 'iuran', 'catatan', 'macet', 'menang', 'izin', 'rendang', 'laptop', 'karneh', 'padam', 'bongkar', 'ilmu'] },
   merek: { kolom: 4, sel: 200, isi: ['duktur', 'lambang', 'panen', 'pohon0', 'pohon1', 'pohon2', 'pohon3', 'pohon4', 'pohon5', 'wajah'] },
 };

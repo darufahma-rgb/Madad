@@ -69,11 +69,11 @@ export const gambarSyahadahPapan = (kanvas, { nama, materi, hasil, benar, jawab,
 };
 
 const muat = (src) => { const g = new Image(); g.src = src; return g.decode().then(() => g, () => null); };
-/* Logo hijau dan tokoh pemain, plus huruf-hurufnya. */
+/* Logo hijau dan tokoh pemain, plus huruf-hurufnya. `tokoh`: nama gambar di lembar tokoh, atau kanvas karakter buatan sendiri. */
 export const siapkanGambar = async (tokoh) => {
-  const [x, y, w] = letakSel('tokoh', tokoh);
+  const sendiri = typeof tokoh !== 'string', [x, y, w] = sendiri ? [0, 0, tokoh.width] : letakSel('tokoh', tokoh);
   const huruf = ['700 40px "Poppins"', '600 60px "Crimson Pro"', '700 40px "DM Sans"', '400 40px "DM Sans"'].map(f => document.fonts?.load(f)), arab = ['700 60px "Aref Ruqaa"', '700 40px "Noto Naskh Arabic"'].map(f => document.fonts?.load(f, 'شهادة'));
-  const [logo, img] = await Promise.all([muat('/assets/talqeeh-hitam.png'), muat(alamat('tokoh')), Promise.race([Promise.allSettled([...huruf, ...arab]), new Promise(ok => setTimeout(ok, 4000))])]);
+  const [logo, img] = await Promise.all([muat('/assets/talqeeh-hitam.png'), sendiri ? tokoh : muat(alamat('tokoh')), Promise.race([Promise.allSettled([...huruf, ...arab]), new Promise(ok => setTimeout(ok, 4000))])]);
   let hijau = null;
   if (logo) { hijau = document.createElement('canvas'); hijau.width = logo.width; hijau.height = logo.height; const g = hijau.getContext('2d'); g.drawImage(logo, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = HIJAU; g.fillRect(0, 0, hijau.width, hijau.height); }
   return { logo: hijau, tokoh: img && { img, x, y, w } };

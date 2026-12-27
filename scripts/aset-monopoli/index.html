@@ -9,10 +9,10 @@
   import { siapkanDunia } from '/src/monopoli-art.jsx';
   import { PETA } from '/src/monopoli-peta.js';
   import * as M from '/src/monopoli.js';
-  import { svg } from './gambar/alat.js';
-  import { BENDA } from './gambar/benda.js';
+  import { svg } from '/src/monopoli-gambar/alat.js';
+  import { BENDA } from '/src/monopoli-gambar/benda.js';
   import { KOTA } from './gambar/kota.js';
-  import { tokoh } from './gambar/tokoh.js';
+  import { tokoh } from '/src/monopoli-gambar/tokoh.js';
 
   const q = new URLSearchParams(location.search), kanvas = (w, h, kelas) => { const c = document.createElement('canvas'); c.width = w; c.height = h; if (kelas) { c.className = kelas; document.body.append(c); } return c; };
   const daftar = q.has('lihat') ? q.get('lihat').split(',') : q.has('peta') ? q.get('peta').split(',') : Object.keys(PETA), hasil = document.getElementById('hasil');

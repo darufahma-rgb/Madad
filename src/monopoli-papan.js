@@ -5,6 +5,7 @@
    (u dan v terbesar) ada di pojok paling depan. Urutannya searah jarum jam: kiri, belakang, kanan, lalu kembali ke depan. */
 import { PETAK, KAWASAN, MARKAZ } from './monopoli.js';
 import { letakSel } from './monopoli-lembar.js';
+import { goresIkon } from './monopoli-ikon.js';
 
 export const SKALA = 4;
 export const W = 22, D = 32, S = 2 * D + 5 * W;        // lebar petak, dalam petak, panjang sisi papan
@@ -35,7 +36,7 @@ const HALUS = 2.5;   // piksel kanvas tiap satuan
 // Bangunan di tengah kota dan di luar papan: [gambar, u, v, besar]
 const KOTA = [['azhar', D + 22, D + 22, 62], ['piramida', D + 22, S - D - 24, 52], ['tower', D + 52, D + 8, 34], ['kampus', S - D - 34, D + 12, 38], ['flat1', D + 12, S - D - 58, 34], ['kurma', S - D - 10, D + 40, 22], ['kurma', D + 48, S - D - 8, 20],
   ...[-20, 18, 60, 104, 150].flatMap(a => [['flat1', a, -50, 38], ['flat2', -50, a + 8, 38]]), ...[-4, 40, 82, 126, 172].flatMap(a => [['kurma', a, -45, 26], ['kurma', -45, a, 26], ['kurma', a, S + 48, 28], ['kurma', S + 48, a, 28]]), ['tramco', 40, S + 20, 24], ['tramco', S + 26, 60, 24]];
-/* `gambar`: { kota, ikon, merek } dari muatLembar(). */
+/* `gambar`: { kota, merek } dari muatLembar(). */
 export const lukisPapan = (kanvas, gambar, { milik = {}, warna = {}, tuju = {}, pilih = -1, petak = PETAK, pohon = 0 } = {}) => {
   const g = kanvas.getContext('2d'); if (!g) return;
   kanvas.width = LEBAR * HALUS; kanvas.height = TINGGI * HALUS; g.setTransform(HALUS, 0, 0, HALUS, 0, 0); g.lineJoin = 'round'; g.imageSmoothingQuality = 'high';
@@ -50,10 +51,11 @@ export const lukisPapan = (kanvas, gambar, { milik = {}, warna = {}, tuju = {}, 
     if (p.kawasan) bidang(...[[k.u + 1.2, k.v + 1.2, k.w - 2.4, PITA - 1], [k.u + D - PITA, k.v + 1.2, PITA - 1, k.h - 2.4], [k.u + 1.2, k.v + D - PITA, k.w - 2.4, PITA - 1], [k.u + 1.2, k.v + 1.2, PITA - 1, k.h - 2.4]][k.sisi], KAWASAN[p.kawasan].warna);
   });
   const benda = [], taruh = (lembar, nama, [u, v], besar) => benda.push([u + v, () => { const [x, y] = titik(u, v), [a, b, s] = letakSel(lembar, nama); g.fillStyle = 'rgba(20,50,40,.2)'; g.beginPath(); g.ellipse(x, y - 1, besar * 0.3, besar * 0.13, 0, 0, 7); g.fill(); g.drawImage(gambar[lembar], a, b, s, s, x - besar / 2, y - besar, besar, besar); }]);
+  const tanda = (nama, [u, v], s) => benda.push([u + v, () => { const [x, y] = titik(u, v); g.fillStyle = '#f2bd45'; g.beginPath(); g.arc(x, y - s / 2, s / 2, 0, 7); g.fill(); g.fillStyle = '#0f704b'; g.beginPath(); g.arc(x, y - s / 2, s * 0.43, 0, 7); g.fill(); goresIkon(g, nama, x, y - s / 2, s * 0.56, [[2.2, '#ffffff']]); }]);
   KOTA.forEach(([nama, u, v, besar]) => taruh('kota', nama, [u, v], besar)); taruh('merek', `pohon${pohon}`, [S - D - 12, S - D - 12], 40);
   petak.forEach((p, i) => {
     const k = KOTAK[i], m = milik[i], depan = k.sisi === 0 || k.sisi === 3;
-    if (m) taruh('kota', m.lantai === MARKAZ ? 'markaz' : `rumah${m.lantai}`, diPetak(i, 11), 20 + m.lantai * 3); else taruh('ikon', p.gambar, k.pojok ? diPetak(i, D / 2 + (depan ? 0 : 2)) : diPetak(i, depan ? 15 : 12), k.pojok ? 24 : 17);
+    if (m) taruh('kota', m.lantai === MARKAZ ? 'markaz' : `rumah${m.lantai}`, diPetak(i, 11), 20 + m.lantai * 3); else tanda(p.gambar, k.pojok ? diPetak(i, D / 2 + (depan ? 0 : 2)) : diPetak(i, depan ? 15 : 12), k.pojok ? 24 : 17);
   });
   benda.sort((a, b) => a[0] - b[0]).forEach(b => b[1]());
 };

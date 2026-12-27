@@ -4,7 +4,8 @@ import React, { useEffect } from 'react';
 import { t } from './i18n.js';
 import * as M from './monopoli.js';
 import { petakPeta, namaKawasan } from './monopoli-peta.js';
-import { IkonPetak, Merek, Tokoh3d } from './monopoli-art.jsx';
+import { IkonPetak, Merek, Tokoh3d, Wajah } from './monopoli-art.jsx';
+import { warnaTim } from './kompetisi-art.jsx';
 
 // `lama`: berapa milidetik tampil. `suara`: nama bunyinya di pages/monopoli.jsx.
 const RAGAM = {
@@ -37,6 +38,17 @@ export const Semarak = ({ x, s, cepat, onSelesai }) => {
         <span className="kecil">{(aku && r.aku || r.isi)(x, n)}</span>
       </span>
     </button>
+  );
+};
+
+/* Lencana kecil di atas papan saat kekuatan satu karakter aktif. `x`: { siapa, kode } dari M.dayaAktif. Permainannya tidak berhenti. */
+export const KabarDaya = ({ x, s, cepat, onSelesai }) => {
+  const p = s.pemain[x.siapa], k = M.KEKUATAN[x.kode];
+  useEffect(() => { const id = setTimeout(onSelesai, cepat ? 1500 : 2300); return () => clearTimeout(id); }, [x]);
+  return (
+    <div className="mp-kabar-daya" data-daya-aktif={x.kode} role="status" style={{ '--w': warnaTim(p.rupa.kode) }}>
+      <span className="foto"><Wajah p={p}/></span><span className="teks"><i>{p.jenis === 'aku' ? t('Kekuatanmu aktif!') : t('Kekuatan {nama}', { nama: p.nama })}</i><b>{t(k.nama)}</b></span><span className="lambang"><IkonPetak nama={k.gambar}/></span>
+    </div>
   );
 };
 

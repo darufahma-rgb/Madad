@@ -2,10 +2,10 @@
 <meta charset="utf-8"><title>Coba gambar</title>
 <style>body { margin: 0; background: #0f704b; display: flex; flex-wrap: wrap; } img { display: block; }</style>
 <script type="module">
-  import { svg } from './gambar/alat.js';
+  import { svg } from '/src/monopoli-gambar/alat.js';
   const apa = new URLSearchParams(location.search).get('apa') || 'tokoh', u = +(new URLSearchParams(location.search).get('u') || 300), daftar = [];
-  if (apa === 'tokoh') { const { TOKOH, tokoh } = await import('./gambar/tokoh.js'); TOKOH.forEach(n => daftar.push([() => tokoh(n), [0, -20, 400, 420]])); }
-  if (apa === 'benda') { const { BENDA, POHON } = await import('./gambar/benda.js'); Object.values(BENDA).forEach(f => daftar.push([f, [-6, -10, 172, 172]])); POHON.forEach(f => daftar.push([f, [0, 0, 200, 200]])); }
+  if (apa === 'tokoh') { const { TOKOH, tokoh } = await import('/src/monopoli-gambar/tokoh.js'); TOKOH.forEach(n => daftar.push([() => tokoh(n), [0, -20, 400, 420]])); }
+  if (apa === 'benda') { const { BENDA, POHON } = await import('/src/monopoli-gambar/benda.js'); Object.values(BENDA).forEach(f => daftar.push([f, [-6, -10, 172, 172]])); POHON.forEach(f => daftar.push([f, [0, 0, 200, 200]])); }
   if (apa === 'kota') { const { KOTA } = await import('./gambar/kota.js'); Object.values(KOTA).forEach(f => daftar.push([f, [250, 480, 500, 500]])); }
   for (const [f, k] of daftar) { const i = new Image(); i.width = u; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg(f, k)); document.body.append(i); }
   await Promise.all([...document.images].map(i => i.decode())); document.title = 'Siap';

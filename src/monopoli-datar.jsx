@@ -53,7 +53,7 @@ const PapanDatar = ({ s, posisi, tuju = {}, pilih = -1, tanda = {}, fokus: fokus
   }, []);
   const warna = useMemo(() => s.pemain.map(p => warnaTim(p.rupa.kode)), [s.materi]);
   const kanvas = useRef(null), [gambar, setGambar] = useState(null);
-  useEffect(() => { let batal = false; muatLembar('kota', 'ikon', 'merek').then(g => !batal && setGambar(g), () => {}); return () => { batal = true; }; }, []);
+  useEffect(() => { let batal = false; muatLembar('kota', 'merek').then(g => !batal && setGambar(g), () => {}); return () => { batal = true; }; }, []);
   useLayoutEffect(() => { if (gambar && kanvas.current) lukisPapan(kanvas.current, gambar, { milik: s.milik, warna, tuju, pilih, petak: PETAK, pohon: tahapPohon(s) }); }, [gambar, JSON.stringify([s.milik, tuju, pilih, tahapPohon(s)])]);
   const kunciFokus = JSON.stringify([fokus, seluruh]);
   useEffect(() => setGeser([0, 0]), [kunciFokus]);

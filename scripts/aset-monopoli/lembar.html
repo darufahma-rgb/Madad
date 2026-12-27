@@ -3,13 +3,13 @@
 <style>body { margin: 0; padding: 12px; background: #0f704b; color: #fff; font: 14px system-ui; } canvas { display: block; max-width: 100%; margin: 6px 0 20px; }</style>
 <p id="kabar">Mencetak…</p>
 <script type="module">
-  /* Mencetak enam lembar gambar dari kode di folder gambar/. Isi dan ukuran selnya mengikuti LEMBAR di src/monopoli-lembar.js.
+  /* Mencetak lima lembar gambar dari kode di gambar/ dan src/monopoli-gambar/. Isi dan ukuran selnya mengikuti LEMBAR di src/monopoli-lembar.js.
      ?lihat  hanya melihat (tidak disimpan); ?isi=tokoh,muka  hanya lembar tertentu. */
   import { LEMBAR } from '/src/monopoli-lembar.js';
-  import { svg } from './gambar/alat.js';
-  import { BENDA, POHON } from './gambar/benda.js';
+  import { svg } from '/src/monopoli-gambar/alat.js';
+  import { BENDA, POHON } from '/src/monopoli-gambar/benda.js';
   import { KOTA } from './gambar/kota.js';
-  import { tokoh, KOTAK_MUKA } from './gambar/tokoh.js';
+  import { tokoh, KOTAK_MUKA } from '/src/monopoli-gambar/tokoh.js';
 
   const q = new URLSearchParams(location.search), kabar = document.getElementById('kabar'), kanvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; return [c, g]; };
   const muat = async (alamat) => { const i = new Image(); i.src = alamat; await i.decode(); return i; };
@@ -28,8 +28,8 @@
     bulat(332, 304, '#c97b04'); bulat(314, 304, '#f2bd45'); bulat(314, 268, zamrud); g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.arc(320, 314, 268, 2.5, 5.2); g.fill();
     const s = 372 / Math.max(logo.width, logo.height), w = logo.width * s, h = logo.height * s; g.drawImage(logo, 320 - w / 2, 314 - h / 2, w, h); return c;
   };
-  // Nama ikon yang gambarnya memakai gambar lain.
-  const SAMA = { kubah: 'azhar', nil: 'felucca', museum: 'kbri', wisma: 'flat2', flat: 'flat1', rumah: 'rumah2', menara: 'masjid', panen: 'pohon5' }, simpanan = {};
+  // Nama yang memakai gambar lain.
+  const SAMA = { panen: 'pohon5' }, simpanan = {};
   const gambar = (n) => (simpanan[n] ||= (async () => {
     if (n === 'mulai' || n === 'lambang') return lambang();
     if (/^pohon\d$/.test(n)) return lukis(POHON[n[5]], [0, 0, 200, 200], 800);
@@ -55,7 +55,7 @@
     else if (n === 'duktur') g.drawImage(await lukis(() => tokoh(n), [-10, -18, 420, 420], s * 2), 0, 0, s, s);
     else if (lembar === 'merek' && n !== 'lambang') g.drawImage(await gambar(SAMA[n] || n), 0, 0, s, s);
     else {
-      const b = await gambar((lembar === 'ikon' && SAMA[n]) || n), m = s * 0.97, k = Math.min(m / b.width, m / b.height), w = b.width * k, h = b.height * k; if (lembar === 'kota') LEBAR[n] = +(w / m).toFixed(2);
+      const b = await gambar(n), m = s * 0.97, k = Math.min(m / b.width, m / b.height), w = b.width * k, h = b.height * k; if (lembar === 'kota') LEBAR[n] = +(w / m).toFixed(2);
       g.drawImage(b, (s - w) / 2, lembar === 'kota' ? s - h - s * 0.01 : (s - h) / 2, w, h);   // yang berdiri di papan, kakinya di dasar sel
     }
     return c;

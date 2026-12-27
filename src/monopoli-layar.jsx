@@ -7,7 +7,7 @@ import { PETA, petakPeta, namaKawasan } from './monopoli-peta.js';
 import { VERSI, potong } from './monopoli-lembar.js';
 import { KURS, le, rupiah } from './monopoli-uang.js';
 import { IkonPetak, Merek } from './monopoli-art.jsx';
-import { LencanaKelas } from './monopoli-karakter.jsx';
+import { KartuKekuatan, LencanaKelas } from './monopoli-karakter.jsx';
 
 export const WARNA_TINGKAT = ['#c4f5d3', '#fbd56f', '#ffc0ab'];
 export const TINGKAT = () => [t('Mudah'), t('Sedang'), t('Sulit')];
@@ -63,8 +63,13 @@ const HALAMAN = [
     <Baris gambar="kartu" judul={t('Talaqqi')}>{t('Ikut talaqqi: dapat uang saku {n} LE. Jawab benar, dapat satu bekal.', { n: le(M.HADIAH_KARTU) })}</Baris>
     <Baris gambar="kitab" judul={t('Maktabah')}>{t('Fotokopi diktat {n} LE, dapat 1 bantuan.', { n: le(M.PETAK.find(p => p.jenis === 'kitab').harga) })}</Baris>
   </ul> },
+  { warna: 'rumah', gambar: ['kekuatan', 'tameng'], judul: () => t('Kekuatan karakter'), Isi: () => <>
+    <p>{t('Tiap karakter punya satu kekuatan khas. Dayanya terisi satu ruas tiap kamu menjawab benar. Sesudah {n} ruas, kekuatannya aktif sendiri di kesempatan berikutnya, lalu mengisi lagi dari awal.', { n: M.DAYA_PENUH })}</p>
+    <div className="mt-3 grid gap-2">{['nego', 'tameng'].map(k => <KartuKekuatan key={k} kode={k}/>)}</div>
+    <p className="mt-3">{t('Mau racik sendiri? Buat Karakterku di lobi: atur tampilannya, lalu pasang {n} kekuatan dari koleksimu. Koleksinya bertambah dari soal yang kamu jawab benar.', { n: M.SLOT })}</p>
+  </> },
   { warna: 'adil', gambar: ['kantong', 'kunci', 'toa'], judul: () => t('Karakter dan bekal'), Isi: () => <>
-    <p>{t('Tiap karakter punya kekuatan sendiri: ada yang sewanya murah, ada yang jago mengambil alih. Levelnya naik dengan poin ilmu dari jawaban benar.')}</p>
+    <p>{t('Angka tiap karakter juga beda: ada yang sewanya murah, ada yang jago mengambil alih. Levelnya naik dengan poin ilmu dari jawaban benar.')}</p>
     <p className="mt-2.5 flex flex-wrap items-center gap-1.5">{[1, 5, 10, 16, 22].map(n => <span key={n} className="flex items-center gap-1 text-sm font-semibold"><LencanaKelas lv={n}/>Lv {n}{n < 22 ? <span aria-hidden="true">›</span> : null}</span>)}</p>
     <ul className="mt-1.5 divide-y divide-[color:var(--tepi)]">
       <Baris gambar="bantuan" judul={t('Bantuan')}>{t('Membuang 2 pilihan yang salah.')}</Baris>

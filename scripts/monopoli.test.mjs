@@ -8,6 +8,10 @@ import * as P from '../src/monopoli-papan.js';
 import * as V from '../src/monopoli-letak.js';
 import * as PT from '../src/monopoli-peta.js';
 import { LEMBAR, letakSel, namaTokoh, potong } from '../src/monopoli-lembar.js';
+import { IKON, TANDA } from '../src/monopoli-ikon.js';
+import { PILIHAN, KULIT, WARNA, rapikanRupa } from '../src/monopoli-rupa.js';
+import { tokohSendiri, KOTAK_BADAN } from '../src/monopoli-gambar/tokoh.js';
+import { svg } from '../src/monopoli-gambar/alat.js';
 import { le, rupiah, KURS } from '../src/monopoli-uang.js';
 
 const orang = (n, jenis = 'bot') => Array.from({ length: n }, (_, i) => ({ nama: `P${i}`, rupa: { kode: 'kpj' }, jenis: i ? jenis : 'aku' }));
@@ -252,7 +256,7 @@ test('semua map: petaknya sama harga dan kawasannya, tiap tempat punya nama dan 
     const petak = PT.petakPeta(id); assert.equal(petak.length, 24);
     petak.forEach((p, i) => {
       const a = M.PETAK[i]; assert.deepEqual([p.jenis, p.harga, p.kawasan], [a.jenis, a.harga, a.kawasan], `${id} ${i}`);
-      assert.ok(LEMBAR.ikon.isi.includes(p.gambar), `${id}: ${p.gambar} belum dicetak`);
+      assert.ok(IKON[p.gambar], `${id}: ikon ${p.gambar} belum ada`); if (!p.kawasan && p.jenis !== 'mulai') assert.ok(TANDA.isi.includes(p.jenis), p.jenis);
     });
     assert.equal(new Set(petak.filter(p => p.kawasan).map(p => p.nama)).size, 15, `${id}: nama tempat kembar`);
     for (const k of Object.keys(M.KAWASAN)) assert.ok(PT.namaKawasan(id, k));
@@ -269,7 +273,7 @@ test('map ikut tersimpan, simpanan lama tanpa map tetap bisa dilanjutkan di Kair
 
 test('tiap Kejutan punya gambar kartu, dan potongan lembar tidak meleset', () => {
   for (const k of M.KEJUTAN) assert.ok(LEMBAR.kartu.isi.includes(k.gambar), k.teks);
-  assert.equal(potong('kartu', 'ilmu').backgroundPosition, '100% 100%'); assert.equal(potong('ikon', 'mulai').backgroundPosition, '0% 0%');
+  assert.equal(potong('kartu', 'ilmu').backgroundPosition, '100% 100%'); assert.equal(potong('kartu', 'beasiswa').backgroundPosition, '0% 0%');
   for (const l of Object.values(LEMBAR)) assert.equal(new Set(l.isi).size, l.isi.length);
 });
 
@@ -294,7 +298,7 @@ test('lembar gambar: berkasnya ada, ukurannya pas dengan isinya, dan cukup ringa
     assert.deepEqual(ukuranWebp(b), [l.kolom * l.sel, Math.ceil(l.isi.length / l.kolom) * l.sel], n);
   }
   assert.ok(berat < 1.6e6, `${Math.round(berat / 1024)} KB`);
-  assert.deepEqual(letakSel('ikon', 'mulai'), [0, 0, LEMBAR.ikon.sel]); assert.deepEqual(letakSel('kota', 'masjid'), [4 * LEMBAR.kota.sel, 0, LEMBAR.kota.sel]);
+  assert.deepEqual(letakSel('kota', 'rumah1'), [0, 0, LEMBAR.kota.sel]); assert.deepEqual(letakSel('kota', 'masjid'), [4 * LEMBAR.kota.sel, 0, LEMBAR.kota.sel]);
 });
 
 test('karakter: enam keahlian, masing-masing putra dan putri, punya gambar badan dan kepala', () => {
@@ -305,7 +309,7 @@ test('karakter: enam keahlian, masing-masing putra dan putri, punya gambar badan
 
 test('ciri khas Talqeeh: duktur, logo, pohon tiap tahap, dan panen ada di lembarnya', () => {
   for (const n of ['duktur', 'wajah', 'lambang', 'panen', ...Array.from({ length: M.TAHAP_BUAH + 1 }, (_, i) => `pohon${i}`)]) assert.ok(LEMBAR.merek.isi.includes(n), n);
-  for (const x of [...Object.values(M.KEAHLIAN), ...Object.values(M.BARANG)]) assert.ok(LEMBAR.ikon.isi.includes(x.gambar), x.nama);
+  for (const x of [...Object.values(M.KEAHLIAN), M.SENDIRI, ...Object.values(M.BARANG), ...Object.values(M.KEKUATAN)]) assert.ok(IKON[x.gambar], x.nama);
   for (const n of ['rumah1', 'rumah2', 'rumah3', 'markaz']) assert.ok(LEMBAR.kota.isi.includes(n), n);
 });
 
@@ -388,4 +392,60 @@ test('panggung mendatar: HP tegak diputar, dan letak jarinya tetap pas', () => {
   const W = 390, r = { left: 0, top: 0, right: W, bottom: 664 }; for (const [x, y] of [[0, 0], [664, 390], [100, 40]]) assert.deepEqual(V.titikDiPanggung(W - y, x, r, true), [x, y]);
   assert.deepEqual(V.titikDiPanggung(50, 60, { left: 10, top: 20 }, false), [40, 40]);
   for (const [w, h] of [[640, 360], [664, 390], [844, 390], [1366, 768], [1920, 1080]]) { const k = V.besarLobi(w, h); assert.ok(w / k >= 739.9 && h / k >= 359.9 && k > 0.8, `${w}x${h}`); }
+});
+
+/* ── Kekuatan karakter ── */
+const LAHAN = M.PETAK.map((p, i) => i).filter(i => M.PETAK[i].kawasan);
+// Dua pemain dengan kekuatan `a` dan `b`; daya pemain yang disebut di `penuh` sudah terisi.
+const adu = (a, b, penuh = [0]) => { const s = M.mulai({ materi: 'm', rondeMaks: 12, pemain: orang(2).map((p, i) => ({ ...p, keahlian: 'sendiri', kekuatan: [i ? b : a] })) }); penuh.forEach(i => { s.pemain[i].daya = M.DAYA_PENUH; }); return s; };
+const dipakai = (s) => (s.aktif || []).map(x => `${x.siapa}:${x.kode}`);
+
+test('daya: terisi tiap jawaban benar, tidak terisi kalau salah, dan tidak lewat dari penuh', () => {
+  let s = adu('tameng', 'tameng', []);
+  for (const [benar, n] of [[true, 1], [false, 1], [true, 2], [true, 2]]) { const h = ke({ ...s, giliran: 0, fase: 'lempar', tiba: null }, cari('kartu'), benar); assert.equal(h.pemain[0].daya, n); s = h; }
+  assert.deepEqual(dipakai(s), []);
+  const lama = ke(baru(2), cari('kartu')); assert.equal(lama.pemain[0].daya, 1, 'karakter tanpa kekuatan tetap jalan');
+});
+
+test('tiap kekuatan: aktif di kesempatannya, dayanya habis, dan tidak aktif sebelum penuh', () => {
+  const a = LAHAN.find(i => i > 6), milikB = { [a]: { p: 1, lantai: 1 } }, milikA = { [a]: { p: 0, lantai: 1 } };
+  const uji = (nama, siapa, h) => { assert.deepEqual(dipakai(h), [`${siapa}:${nama}`], nama); assert.equal(h.pemain[siapa].daya, 0, `${nama}: daya habis`); assert.deepEqual(M.dayaAktif({}, h).map(x => x.kode), [nama]); };
+  // Uang tambahan untuk jawaban benar.
+  const b0 = ke(adu('saku', 'tameng', []), cari('kartu')), b1 = ke(adu('saku', 'tameng'), cari('kartu')); uji('saku', 0, b1); assert.equal(b1.pemain[0].uang - b0.pemain[0].uang, M.UANG_SAKU); assert.deepEqual(dipakai(b0), []);
+  // Melempar sekali lagi.
+  const l = ke(adu('lagi', 'tameng'), cari('kartu')); uji('lagi', 0, l); const lj = M.lanjut(l); assert.equal(lj.giliran, 0); assert.equal(lj.lagiDaya, true); assert.equal(M.lanjut(ke(adu('lagi', 'tameng', []), cari('kartu'))).giliran, 1);
+  // Kiriman saat lewat Mulai.
+  const k0 = M.lempar(taruh(adu('kiriman', 'tameng', []), 0, 22), tenaga(3)), k1 = M.lempar(taruh(adu('kiriman', 'tameng'), 0, 22), tenaga(3)); uji('kiriman', 0, k1); assert.equal(k1.jalan.dikirim, 2 * k0.jalan.dikirim); assert.ok(k0.jalan.dikirim > 0);
+  // Antre di Syu'un.
+  const y = singgah(adu('kenal', 'tameng'), cari('syuun')); uji('kenal', 0, y); assert.equal(y.pemain[0].antre, false); assert.equal(singgah(adu('kenal', 'tameng', []), cari('syuun')).pemain[0].antre, true);
+  // Sewa setengah harga.
+  const n0 = M.hargaBangun(adu('nego', 'tameng', []), a, 0, 0, 1), n1 = M.hargaBangun(adu('nego', 'tameng'), a, 0, 0, 1); assert.ok(Math.abs(n1 - n0 / 2) <= 50, `${n0} ${n1}`); uji('nego', 0, ke(adu('nego', 'tameng'), a));
+  // Numpang gratis, dan rumah ramai.
+  const t0 = singgah({ ...adu('tamu', 'tameng', []), milik: milikB }, a), t1 = singgah({ ...adu('tamu', 'tameng'), milik: milikB }, a); assert.ok(t0.tiba.harga > 0); uji('tamu', 0, t1); assert.equal(t1.tiba.tamu, true); assert.equal(t1.pemain[0].uang, adu('tamu', 'tameng').pemain[0].uang);
+  const r1 = singgah({ ...adu('tameng', 'ramai', [1]), milik: milikB }, a); uji('ramai', 1, r1); assert.equal(r1.tiba.harga, 2 * t0.tiba.harga);
+  // Ambil alih setengah harga, dan rumah yang dikunci ganda.
+  const h0 = M.hargaRebut({ ...adu('lobi', 'saku', []), milik: milikB }, a, 0), h1 = M.hargaRebut({ ...adu('lobi', 'saku'), milik: milikB }, a, 0); assert.ok(Math.abs(h1 - h0 / 2) <= 50, `${h0} ${h1}`);
+  const m0 = ke({ ...adu('saku', 'tameng', []), milik: milikB }, a), m1 = ke({ ...adu('saku', 'tameng', [1]), milik: milikB }, a); assert.ok(m0.tiba.rebut?.boleh); uji('tameng', 1, m1); assert.equal(m1.tiba.rebut, null); assert.equal(m1.tiba.tameng, true);
+  // Di rumah sendiri tidak ada yang terpakai percuma.
+  assert.deepEqual(dipakai(singgah({ ...adu('tamu', 'ramai', [0, 1]), milik: milikA }, a)), []);
+});
+
+test('koleksi kekuatan: terbuka dari catatan belajar, yang terkunci tidak bisa dipasang', () => {
+  const buka = (t) => M.koleksi(t).filter(x => x.buka).map(x => x.kode);
+  assert.deepEqual(buka({}), ['saku', 'kiriman']); assert.deepEqual(M.pasangan({}), ['saku', 'kiriman']);
+  assert.equal(buka({ benar: 200, main: 3, menang: 5 }).length, Object.keys(M.KEKUATAN).length);
+  assert.deepEqual(M.pasangan({}, ['tameng', 'kiriman']), ['kiriman']); assert.deepEqual(M.pasangan({ benar: 20 }, ['kenal', 'kenal', 'saku']), ['kenal', 'saku']); assert.equal(M.pasangan({ benar: 200, main: 9, menang: 9 }, Object.keys(M.KEKUATAN)).length, M.SLOT);
+  for (const x of Object.values(M.KEAHLIAN)) assert.ok(M.KEKUATAN[x.daya], x.nama);
+  assert.equal(new Set(Object.values(M.KEAHLIAN).map(x => x.daya)).size, 6, 'tiap karakter beda kekuatannya');
+});
+
+test('karakter sendiri: semua pilihan bisa digambar, dan simpanan yang aneh dirapikan', () => {
+  const awal = rapikanRupa(); assert.deepEqual(rapikanRupa(awal), awal); assert.deepEqual(rapikanRupa({ kulit: 'toString', baju: '<b>', bawa: 7 }), awal);
+  for (const k of PILIHAN.kulit) assert.ok(KULIT[k], k); for (const k of [...PILIHAN.warnaBaju, ...PILIHAN.warnaKepala]) assert.ok(WARNA[k], k);
+  for (const putri of [false, true]) for (const [k, isi] of Object.entries(PILIHAN)) for (const v of isi) { const x = svg(() => tokohSendiri({ ...awal, [k]: v, putri }), KOTAK_BADAN); assert.ok(x.length > 2000 && !/undefined|NaN/.test(x), `${k} ${v}`); }
+});
+
+test('ikon: semuanya garis di kotak 24, tanpa isian warna', () => {
+  for (const [n, d] of Object.entries(IKON)) { assert.match(d, /^[MmLlHhVvCcSsQqTtAaZz0-9 .,\-]+$/, n); assert.ok(d.length > 5, n); }
+  assert.ok(!('ikon' in LEMBAR)); assert.equal(new Set(TANDA.isi).size, TANDA.isi.length);
 });

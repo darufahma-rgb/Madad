@@ -1,7 +1,9 @@
 /* Karakter Talqeeh Boardgame di bidang 400 × 400, kakinya di y = 394. Kepala besar menoleh ke kiri, mata lebar yang melirik,
-   tangan gembul dengan garis tinta tipis. Bedanya di RUPA: pakaian, tutup kepala, lirikan, dan barang bawaannya. */
+   tangan gembul dengan garis tinta tipis. Bedanya di RUPA: pakaian, tutup kepala, lirikan, dan barang bawaannya.
+   Dua belas karakter bawaan dicetak ke lembar (scripts/aset-monopoli/); karakter buatan sendiri (tokohSendiri) digambar saat dipakai. */
 import { W, TINTA, j, garis, bulat, kotak, taruh, dalam, bintang, pudar } from './alat.js';
 import { BENDA } from './benda.js';
+import { KULIT, WARNA } from '../monopoli-rupa.js';
 
 const WAJAH = 'M105 120C102 66 146 36 204 36C264 36 302 74 302 128C302 184 260 214 204 214C150 214 112 198 107 160C98 152 98 134 105 120Z';
 const WAJAH_HIJAB = 'M112 128C108 86 146 60 200 60C258 60 292 90 292 134C292 184 256 210 204 210C152 210 118 192 113 158C105 150 106 138 112 128Z';
@@ -28,9 +30,10 @@ const telinga = (k) => bulat(302, 142, 27, k, 30) + garis('M292 134C300 122 316 
 const rambut = () => j('M103 116C96 58 146 24 208 24C274 24 312 68 306 134L290 136C290 118 284 104 276 86C222 62 150 62 103 108Z', TINTA);
 
 const TUTUP = {
-  peci: () => rambut() + j('M104 84C98 58 108 24 126 10C172 -4 252 -2 290 16C306 38 310 66 306 92C252 68 164 64 104 84Z', ['#09422c', '#042015']) + garis('M112 70C166 54 250 56 300 78', 3, '#657b70') + j('M138 16C130 30 126 46 126 62C132 60 140 58 146 57C144 42 148 26 158 12Z', '#748f82', 'opacity=".45"'),
-  kopiah: () => rambut() + j('M102 88C96 38 140 4 206 4C272 4 314 42 308 96C254 72 164 68 102 88Z', W.putih) + garis('M104 84C166 62 252 66 308 92', 11, '#ffffff') + garis('M118 62C172 44 246 48 296 68M136 40C176 26 236 28 276 44', 5, '#e3c782', 'stroke-dasharray="1 13"') + garis('M126 50C174 34 242 38 288 56', 4, '#f4e3bc'),
-  imamah: () => rambut() + j('M136 30C150 -6 262 -8 280 30Z', W.merah) + garis('M208 4C214 -6 226 -4 226 4', 5, '#12201b') + j('M92 92C74 60 100 26 150 22C210 10 276 14 304 34C332 54 332 90 312 108C262 78 158 70 92 92Z', W.putih) + garis('M102 84C120 56 170 40 236 38M124 80C160 58 220 52 282 62M178 74C224 66 276 74 314 98M296 40C306 54 310 66 308 82', 3.4, '#32c990') + j('M300 88C322 98 330 130 322 168C312 162 306 160 298 164C304 134 302 108 292 92Z', W.gading),
+  rambut: () => rambut() + j('M103 112C98 60 146 14 208 14C276 14 316 62 306 132C300 108 290 92 272 82C250 92 214 90 196 74C176 92 136 92 103 112Z', TINTA) + garis('M150 44C176 28 214 26 244 36', 6, '#ffffff', 'opacity=".16"'),
+  peci: (w = ['#09422c', '#042015']) => rambut() + j('M104 84C98 58 108 24 126 10C172 -4 252 -2 290 16C306 38 310 66 306 92C252 68 164 64 104 84Z', w) + garis('M112 70C166 54 250 56 300 78', 3, '#657b70') + j('M138 16C130 30 126 46 126 62C132 60 140 58 146 57C144 42 148 26 158 12Z', '#748f82', 'opacity=".45"'),
+  kopiah: (w = W.putih) => rambut() + j('M102 88C96 38 140 4 206 4C272 4 314 42 308 96C254 72 164 68 102 88Z', w) + garis('M104 84C166 62 252 66 308 92', 11, '#ffffff') + garis('M118 62C172 44 246 48 296 68M136 40C176 26 236 28 276 44', 5, '#e3c782', 'stroke-dasharray="1 13"') + garis('M126 50C174 34 242 38 288 56', 4, '#f4e3bc'),
+  imamah: (w = W.merah) => rambut() + j('M136 30C150 -6 262 -8 280 30Z', w) + garis('M208 4C214 -6 226 -4 226 4', 5, '#12201b') + j('M92 92C74 60 100 26 150 22C210 10 276 14 304 34C332 54 332 90 312 108C262 78 158 70 92 92Z', W.putih) + garis('M102 84C120 56 170 40 236 38M124 80C160 58 220 52 282 62M178 74C224 66 276 74 314 98M296 40C306 54 310 66 308 82', 3.4, '#32c990') + j('M300 88C322 98 330 130 322 168C312 162 306 160 298 164C304 134 302 108 292 92Z', W.gading),
 };
 const hijab = (w, ciput, motif) => ({
   belakang: j('M202 8C118 8 72 64 78 142C82 192 96 210 78 252C124 300 280 300 326 252C306 210 324 192 326 142C330 62 286 8 202 8Z', w),
@@ -77,12 +80,27 @@ const RUPA = {
 };
 export const TOKOH = Object.keys(RUPA);
 
-/** Gambar utuh satu karakter. */
-export const tokoh = (nama) => {
-  const { k, tutup, hijab: h, baju, bawa, muka: m, lambai, batik: bt } = RUPA[nama], b = baju(), t = bawa(k), kerudung = h && hijab(...h);
+/* Karakter buatan sendiri, dari pilihan di monopoli-rupa.js. Barangnya menentukan arah lirikan dan letak tangannya. */
+const BAWA = {
+  buku: [(w, m, k) => DUA('buku', w, m, k), [-0.2, 0.7]], paket: [(w, m, k) => DUA('paket', w, m, k, 276), [0.6, -0.1]], kitab: [(w, m, k) => SATU('kitab', w, m, k, { x: 74, y: 212, s: 0.72 }), [-0.5, 0.2]], teko: [(w, m, k) => SATU('teko', w, m, k, { y: 206, s: 0.8 }), [0.55, 0.1]],
+  kantong: [(w, m, k) => SATU('kantong', w, m, k, { y: 208, s: 0.72 }), [-0.8, 0.25]], kunci: [(w, m, k) => SATU('kunci', w, m, k, { x: 78, y: 196, s: 0.86, r: -8 }), [-0.7, -0.2]], toa: [(w, m, k) => SATU('toa', w, m, k, { x: 62, y: 214, s: [-0.84, 0.84] }), [-0.7, 0]],
+};
+const gelapkan = (w) => `#${[1, 3, 5].map(i => Math.round(parseInt(w.slice(i, i + 2), 16) * 0.72).toString(16).padStart(2, '0')).join('')}`;
+const rupaDari = ({ putri, kulit, muka: mulut, kacamata, janggut: jg, kepala, warnaKepala, baju, warnaBaju, bawa }) => {
+  const k = KULIT[kulit], w = WARNA[warnaBaju], wk = WARNA[warnaKepala], [pegang, lirik] = BAWA[bawa], m = ['putih', 'krem', 'kuning'].includes(warnaBaju) ? W.zamrud : W.kuning, dalamnya = warnaBaju === 'putih' ? W.krem : W.putih;
+  return { k, ...(putri ? { hijab: [wk, gelapkan(wk[1])] } : { tutup: kepala, warnaTutup: wk }), bawa: () => pegang(w, m, k), muka: { lirik, mulut, kacamata, alis: mulut === 'miring' ? 3 : 0, janggut: !putri && jg ? janggut() : undefined },
+    baju: () => (baju === 'rompi' ? jubah(dalamnya, w, dalamnya) : baju === 'jubah' || putri ? jubah(w, null) : koko(w, baju === 'sarung' ? { sarung: ['#8a3f2a', '#5d2420'], motif: kotakkotak } : { celana: warnaBaju === 'hitam' ? W.abu : W.hitam })), batik: putri && baju === 'sarung' };
+};
+
+const susun = ({ k, tutup, warnaTutup, hijab: h, baju, bawa, muka: m, lambai, batik: bt }) => {
+  const b = baju(), t = bawa(k), kerudung = h && hijab(...h);
   const kepala = kerudung ? kerudung.belakang + j(WAJAH_HIJAB, k) + dalam(WAJAH_HIJAB, j('M262 40H320V230H190C250 200 280 120 262 40Z', '#c7331f', 'opacity=".2"')) + muka({ ...m, putri: true }) + kerudung.depan + kerudung.juntai + kerudung.kilap
-    : telinga(k) + j(WAJAH, k) + dalam(WAJAH, j('M270 30H330V230H190C262 206 292 120 270 30Z', '#c7331f', 'opacity=".2"')) + muka(m) + TUTUP[tutup]();
+    : telinga(k) + j(WAJAH, k) + dalam(WAJAH, j('M270 30H330V230H190C262 206 292 120 270 30Z', '#c7331f', 'opacity=".2"')) + muka(m) + TUTUP[tutup](warnaTutup);
   return b.kaki + b.badan + (bt ? batik(JUBAH) : '') + (lambai ? LAMBAI(...lambai, k) : t.samping || '') + kepala + t.depan;
 };
-// Kepala saja, untuk foto kecil.
+/** Gambar utuh satu karakter bawaan, atau karakter buatan sendiri. */
+export const tokoh = (nama) => susun(RUPA[nama]);
+export const tokohSendiri = (rupa) => susun(rupaDari(rupa));
+// Bidang gambar seluruh badan, dan kepala saja untuk foto kecil.
+export const KOTAK_BADAN = [-10, -18, 420, 420];
 export const KOTAK_MUKA = [70, -14, 268, 268];

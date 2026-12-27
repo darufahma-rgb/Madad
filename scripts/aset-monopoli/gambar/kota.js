@@ -1,7 +1,7 @@
 /* Bangunan dan pemandangan yang berdiri di papan 3D, digambar dari sudut yang sama dengan kameranya. Ukurannya dalam satuan
    bangunan (lihat alat.js); besar akhirnya disesuaikan dengan sel lembarnya waktu dicetak. Atap rumah1–3 dan markaz harus tetap
    hijau B.hijau: papan mengganti warna hijau itu dengan warna pemiliknya, jadi jangan ada hijau lain di empat gambar itu. */
-import { W, B, KACA, NYALA, TINTA, j, garis, bulat, kotak, taruh, dalam, gradien, titik, kubus, kiri, kanan, jendela, lengkung, deret, elips, tabung, pucuk, kubah, semak, kurma, alas } from './alat.js';
+import { W, B, KACA, NYALA, TINTA, j, garis, bulat, kotak, taruh, dalam, gradien, titik, kubus, kiri, kanan, jendela, lengkung, deret, elips, tabung, pucuk, kubah, semak, kurma, alas } from '../../../src/monopoli-gambar/alat.js';
 
 const P = (...p) => titik(...p).join(' ');
 const atap = (x, y, z, w, d, h, [a, b, c]) => { const n = P(x + w / 2, y + d / 2, z + h); return j(`M${P(x, y + d, z)}L${P(x + w, y + d, z)}L${n}Z`, b) + j(`M${P(x + w, y + d, z)}L${P(x + w, y, z)}L${n}Z`, c) + j(`M${P(x, y + d, z)}L${P(x + w, y + d, z)}L${P(x + w, y + d, z + 0.35)}L${P(x, y + d, z + 0.35)}Z`, a); };

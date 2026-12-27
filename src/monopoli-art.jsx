@@ -9,18 +9,22 @@ import { GAYA } from './monopoli-gaya.js';
 import { PETA, petaAda, petakPeta } from './monopoli-peta.js';
 import { le } from './monopoli-uang.js';
 import { titikDiPanggung } from './monopoli-letak.js';
+import { IKON } from './monopoli-ikon.js';
+import { lukisSendiri, rupaSendiri, useSendiri } from './monopoli-sendiri.js';
 
 const PapanDatar = lazy(() => import('./monopoli-datar.jsx'));
 
-// Elemennya harus persegi, misalnya "h-8 w-8".
-export const IkonPetak = ({ nama, className = '', style }) => <span aria-hidden="true" className={`block bg-no-repeat ${className}`} style={{ ...potong('ikon', nama), ...style }}/>;
+// Ikon garis (monopoli-ikon.js). Elemennya persegi, misalnya "h-8 w-8"; warnanya ikut --ikon atau warna teks di sekitarnya.
+export const IkonPetak = ({ nama, className = '', style }) => <span aria-hidden="true" className={`mp-ikon ${className}`} style={style}><svg viewBox="0 0 24 24"><path d={IKON[nama] || IKON.mulai}/></svg></span>;
 // Gambar khas Talqeeh: 'duktur', 'wajah' (wajah duktur), 'lambang', 'panen', 'pohon0'..'pohon5'.
 export const Merek = ({ nama, className = '', style }) => <span aria-hidden="true" className={`block bg-no-repeat ${className}`} style={{ ...potong('merek', nama), ...style }}/>;
-// Karakter pemain `p` (punya `keahlian` dan `putri` atau `rupa.putri`), seluruh badan atau kepalanya saja.
+// Karakter pemain `p` (punya `keahlian` dan `putri` atau `rupa.putri`), seluruh badan atau kepalanya saja. Karakter buatan
+// sendiri digambar dari pilihannya (`rupa.sendiri`), yang lain potongan lembar.
 const gayaRedup = (dim) => ({ filter: dim ? 'grayscale(1)' : undefined, opacity: dim ? 0.6 : 1 });
 export const namaKarakter = (p) => namaTokoh(p.keahlian, p.putri ?? p.rupa?.putri);
-export const Tokoh3d = ({ p, size, dim, className = '' }) => <span aria-hidden="true" className={`block max-w-full shrink-0 bg-no-repeat ${className}`} style={{ ...potong('tokoh', namaKarakter(p)), width: size, height: size, ...gayaRedup(dim) }}/>;
-export const Wajah = ({ p, dim }) => <span aria-hidden="true" className="mp-muka-foto" style={{ ...potong('muka', namaKarakter(p)), ...gayaRedup(dim) }}/>;
+const useFoto = (p, bagian) => { const [rupa, g] = useSendiri(p); return !rupa ? potong(bagian === 'badan' ? 'tokoh' : 'muka', namaKarakter(p)) : g ? { backgroundImage: `url(${g[bagian]})`, backgroundSize: '100% 100%' } : {}; };
+export const Tokoh3d = ({ p, size, dim, className = '' }) => <span aria-hidden="true" className={`block max-w-full shrink-0 bg-no-repeat ${className}`} style={{ ...useFoto(p, 'badan'), width: size, height: size, ...gayaRedup(dim) }}/>;
+export const Wajah = ({ p, dim }) => <span aria-hidden="true" className="mp-muka-foto" style={{ ...useFoto(p, 'muka'), ...gayaRedup(dim) }}/>;
 // Lambang kekeluargaan: bintang segi delapan dengan warna yang dipakai rumah belajarnya di papan.
 export const LambangKeluarga = ({ kode, size = 56 }) => {
   const w = warnaTim(kode), id = `lk-${kode}`, bintang = (r) => Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8, q = i % 2 ? r * 0.765 : r; return `${(32 + Math.cos(a) * q).toFixed(1)},${(32 + Math.sin(a) * q).toFixed(1)}`; }).join(' ');
@@ -37,11 +41,11 @@ export const GayaMonopoli = () => <style>{GAYA}</style>;
 // Teman-teman yang menonton di tengah papan, dekat pohon dan Duktur: [x, z]. Yang tampil karakter yang tidak sedang dimainkan.
 const WARGA = [[-4.25, 2.35], [-2.35, 4.25], [4.25, -2.35], [2.35, -4.25]];
 const muat = (nama) => { const g = new Image(); g.src = alamat(nama); return g.decode().then(() => g); };
-// Beberapa lembar gambar sekaligus: { ikon: Image, ... }
+// Beberapa lembar gambar sekaligus: { kota: Image, ... }
 export const muatLembar = async (...nama) => Object.fromEntries((await Promise.all(nama.map(muat))).map((g, i) => [nama[i], g]));
 export const siapkanDunia = async (kanvas, pemain, diam, peta) => {
-  const [{ Dunia }, gambar] = await Promise.all([import('./monopoli-3d.js'), muatLembar('tokoh', 'kota', 'ikon', 'merek'), document.fonts?.load('700 40px "Poppins"').catch(() => {})]);
-  const tokoh = pemain.map(namaKarakter), sisa = LEMBAR.tokoh.isi.filter(n => !tokoh.includes(n));
+  const [{ Dunia }, gambar] = await Promise.all([import('./monopoli-3d.js'), muatLembar('tokoh', 'kota', 'merek'), document.fonts?.load('700 40px "Poppins"').catch(() => {})]);
+  const tokoh = await Promise.all(pemain.map(p => { const r = rupaSendiri(p); return r ? lukisSendiri(r).then(g => g.kanvas, () => namaKarakter(p)) : namaKarakter(p); })), sisa = LEMBAR.tokoh.isi.filter(n => !tokoh.includes(n));
   return new Dunia(kanvas, { t, diam, peta, gambar, tokoh, warna: pemain.map(p => warnaTim(p.rupa.kode)), warga: WARGA.map(([x, z], i) => [sisa[i * 3 % sisa.length], x, z]) });
 };
 
