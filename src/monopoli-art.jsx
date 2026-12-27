@@ -4,7 +4,8 @@ import '@fontsource/poppins/latin-700.css';
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { t } from './i18n.js';
 import { warnaTim } from './kompetisi-art.jsx';
-import { LEMBAR, alamat, namaTokoh, potong } from './monopoli-lembar.js';
+import { kelas } from './monopoli.js';
+import { LEMBAR, alamat, alamatKartu, namaTokoh, potong } from './monopoli-lembar.js';
 import { GAYA } from './monopoli-gaya.js';
 import { PETA, petaAda, petakPeta } from './monopoli-peta.js';
 import { le } from './monopoli-uang.js';
@@ -25,6 +26,12 @@ export const namaKarakter = (p) => namaTokoh(p.keahlian, p.putri ?? p.rupa?.putr
 const useFoto = (p, bagian) => { const [rupa, g] = useSendiri(p); return !rupa ? potong(bagian === 'badan' ? 'tokoh' : 'muka', namaKarakter(p)) : g ? { backgroundImage: `url(${g[bagian]})`, backgroundSize: '100% 100%' } : {}; };
 export const Tokoh3d = ({ p, size, dim, className = '' }) => <span aria-hidden="true" className={`block max-w-full shrink-0 bg-no-repeat ${className}`} style={{ ...useFoto(p, 'badan'), width: size, height: size, ...gayaRedup(dim) }}/>;
 export const Wajah = ({ p, dim }) => <span aria-hidden="true" className="mp-muka-foto" style={{ ...useFoto(p, 'muka'), ...gayaRedup(dim) }}/>;
+/* Kartu karakter: gambar satu badan penuh di atas warna tingkatnya, untuk profil, pilihan karakter, dan pengumuman menang atau kalah.
+   Ukurannya dari className. Karakter buatan sendiri cuma punya satu pose. */
+export const Potret = ({ p, pose = 'biasa', className = '' }) => {
+  const sendiri = p.keahlian === 'sendiri';
+  return <span aria-hidden="true" className={`mp-potret ${className}`} data-tingkat={kelas(p)} data-pose={pose} style={sendiri ? undefined : { '--foto': `url(${alamatKartu(namaKarakter(p), pose)})` }}>{sendiri && <Tokoh3d p={p} size="100%" className="aspect-square"/>}</span>;
+};
 // Lambang kekeluargaan: bintang segi delapan dengan warna yang dipakai rumah belajarnya di papan.
 export const LambangKeluarga = ({ kode, size = 56 }) => {
   const w = warnaTim(kode), id = `lk-${kode}`, bintang = (r) => Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8, q = i % 2 ? r * 0.765 : r; return `${(32 + Math.cos(a) * q).toFixed(1)},${(32 + Math.sin(a) * q).toFixed(1)}`; }).join(' ');

@@ -1,14 +1,15 @@
-/* Karakter Talqeeh Boardgame: kartu berkelas C sampai S, batang angkanya, naik level dengan poin ilmu, pembuat karakter sendiri,
+/* Karakter Talqeeh Boardgame: kartu bertingkat B sampai SS, batang angkanya, naik level dengan poin ilmu, pembuat karakter sendiri,
    koleksi kekuatan, dan barang bawaan. Angkanya di STAT, KEAHLIAN, KEKUATAN, dan BARANG (monopoli.js). Level dan kekuatan hanya
    terbuka dari catatan belajar, tidak bisa dibeli atau diundi. */
-import React from 'react';
+import React, { useState } from 'react';
 import { t } from './i18n.js';
 import * as M from './monopoli.js';
-import { IkonPetak, Tokoh3d } from './monopoli-art.jsx';
+import { IkonPetak, Potret, Tokoh3d } from './monopoli-art.jsx';
 import { KULIT, PILIHAN, WARNA, rapikanRupa } from './monopoli-rupa.js';
 
-export const idKarakter = (k) => (Object.hasOwn(M.KEAHLIAN, k || '') || k === 'sendiri' ? k : M.KEAHLIAN_AWAL);
-export const LencanaKelas = ({ lv, className = '' }) => { const k = M.kelas(lv); return <b className={`mp-kelas ${className}`} data-kelas={k}>{k}</b>; };
+// Karakter yang dipakai. Dengan `tabungan`, yang belum terbuka diganti karakter awal.
+export const idKarakter = (k, tabungan) => { const id = M.namaBaru(k); return id === 'sendiri' || (Object.hasOwn(M.KEAHLIAN, id || '') && (!tabungan || M.bukaKarakter(tabungan, id).buka)) ? id : M.KEAHLIAN_AWAL; };
+export const LencanaKelas = ({ p, className = '' }) => { const k = M.kelas(p); return <b className={`mp-kelas ${className}`} data-kelas={k}>{k}</b>; };
 
 // Angka satu karakter. `nanti`: tampilkan juga nilainya di level berikutnya.
 export const BatangStat = ({ karakter, nanti }) => {
@@ -79,27 +80,28 @@ export const BuatKarakter = ({ atur, setAtur }) => {
 
 /* ── Memilih karakter ── */
 export const PilihKarakter = ({ atur, tabungan, onPilih, onNaik, onBuka }) => {
-  const id = idKarakter(atur.keahlian), x = M.karakter(id), lv = tabungan.lv?.[id] || 1, harga = M.biayaNaik(lv), poin = tabungan.poin || 0, penuh = lv >= M.LEVEL_MAKS, sendiri = id === 'sendiri';
+  const dipakai = idKarakter(atur.keahlian, tabungan), [lihat, setLihat] = useState(dipakai), id = lihat, x = M.karakter(id), kunci = M.bukaKarakter(tabungan, id), lv = tabungan.lv?.[id] || 1, harga = M.biayaNaik(lv), poin = tabungan.poin || 0, penuh = lv >= M.LEVEL_MAKS, sendiri = id === 'sendiri';
   const daya = sendiri ? M.pasangan(tabungan, atur.kekuatan) : [x.daya];
   return (
     <div className="mp-pilih-karakter">
       <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label={t('Pilih karaktermu')}>
-        {[...Object.entries(M.KEAHLIAN), ['sendiri', M.SENDIRI]].map(([k, q]) => { const l = tabungan.lv?.[k] || 1; return (
-          <button key={k} type="button" role="radio" aria-checked={id === k} data-keahlian={k} data-kelas={M.kelas(l)} className="mp-karakter" onClick={() => onPilih(k)}>
-            <LencanaKelas lv={l}/><i className="lv">Lv {l}</i>
-            <span className="foto"><Tokoh3d p={{ keahlian: k, putri: atur.putri, rupa: { sendiri: atur.rupa } }} size="100%" className="aspect-square"/></span>
+        {[...Object.entries(M.KEAHLIAN), ['sendiri', M.SENDIRI]].map(([k, q]) => { const l = tabungan.lv?.[k] || 1; const p = { keahlian: k, putri: atur.putri, lv: l, rupa: { sendiri: atur.rupa } }, { buka } = M.bukaKarakter(tabungan, k); return (
+          <button key={k} type="button" role="radio" aria-checked={dipakai === k} data-keahlian={k} data-tingkat={M.kelas(p)} data-terkunci={!buka || undefined} data-dilihat={id === k || undefined} className="mp-karakter" onClick={() => { setLihat(k); if (buka) onPilih(k); }}>
+            <LencanaKelas p={p}/>
+            <span className="bingkai"><Potret p={p}/>{buka ? <i className="lv">Lv {l}</i> : <IkonPetak nama="gembok" className="gembok"/>}</span>
             <b className="nama">{t(q.nama)}</b>
           </button>); })}
       </div>
       <div className="mp-kartu p-3.5" data-karakter-kini={id} aria-live="polite">
-        <div className="flex items-start gap-3"><LencanaKelas lv={lv} className="besar"/><div className="min-w-0 flex-1"><h3 className="text-lg font-semibold leading-tight">{t(x.nama)} <span className="text-sm font-medium" style={{ color: 'var(--redup)' }}>Lv {lv}</span></h3><p className="mt-0.5 text-sm leading-snug" style={{ color: 'var(--redup)' }}>{t(x.ket)}</p></div></div>
+        <div className="flex items-start gap-3"><LencanaKelas p={{ keahlian: id, lv }} className="besar"/><div className="min-w-0 flex-1"><h3 className="text-lg font-semibold leading-tight">{t(x.nama)} <span className="text-sm font-medium" style={{ color: 'var(--redup)' }}>Lv {lv}</span></h3><p className="mt-0.5 text-sm leading-snug" style={{ color: 'var(--redup)' }}>{t(x.ket)}</p></div></div>
+        {!kunci.buka && <p className="mp-syarat" data-syarat={kunci.target}><IkonPetak nama="gembok" className="h-7 w-7"/><span><b>{t('Terbuka sesudah {n} jawaban benar', { n: kunci.target })}</b><span className="batang" aria-hidden="true"><i style={{ width: `${kunci.n / kunci.target * 100}%` }}/></span>{satuan(kunci)}</span></p>}
         {sendiri && <div className="mt-3 grid grid-cols-2 gap-2"><button type="button" className="mp-btn hijau rapat" data-buka-buat onClick={() => onBuka('buat')}><IkonPetak nama="pensil" className="h-6 w-6"/>{t('Atur tampilan')}</button><button type="button" className="mp-btn rapat" data-buka-koleksi onClick={() => onBuka('kekuatan')}><IkonPetak nama="kekuatan" className="h-6 w-6"/>{t('Atur kekuatan')}</button></div>}
         <div className="mt-3 grid gap-2">{daya.map(k => <KartuKekuatan key={k} kode={k}/>)}</div>
         <BatangStat karakter={{ keahlian: id, lv }} nanti={!penuh}/>
-        <div className="mt-3 flex flex-wrap items-center gap-3">
+        {kunci.buka && <div className="mt-3 flex flex-wrap items-center gap-3">
           <button type="button" className="mp-btn kecil" data-naik disabled={penuh || poin < harga} onClick={() => onNaik(id)}>{penuh ? t('Level tertinggi') : t('Naikkan, {n} poin', { n: harga })}</button>
           <p className="text-sm font-semibold" data-poin={poin}>{t('Poin ilmumu: {n}', { n: poin })}</p>
-        </div>
+        </div>}
         <p className="mt-2 text-[13px] leading-snug" style={{ color: 'var(--redup)' }}>{t('Tiap jawaban benar dapat 10 poin, juara dapat tambahan 40. Poinnya cuma dari belajar, tidak bisa dibeli.')}</p>
       </div>
     </div>

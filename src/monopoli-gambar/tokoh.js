@@ -1,6 +1,6 @@
 /* Karakter Talqeeh Boardgame di bidang 400 × 400, kakinya di y = 394. Kepala besar menoleh ke kiri, mata lebar yang melirik,
    tangan gembul dengan garis tinta tipis. Bedanya di RUPA: pakaian, tutup kepala, lirikan, dan barang bawaannya.
-   Dua belas karakter bawaan dicetak ke lembar (scripts/aset-monopoli/); karakter buatan sendiri (tokohSendiri) digambar saat dipakai. */
+   Dipakai duktur dan karakter buatan sendiri (tokohSendiri). Enam karakter bertingkat memakai gambar jadi, lihat scripts/aset-monopoli/. */
 import { W, TINTA, j, garis, bulat, kotak, taruh, dalam, bintang, pudar } from './alat.js';
 import { BENDA } from './benda.js';
 import { KULIT, WARNA } from '../monopoli-rupa.js';
@@ -64,18 +64,6 @@ const SATU = (nama, w, m, k, { x = 74, y = 214, s = 0.78, r = 0, bawah = true } 
 const LAMBAI = (w, m, k) => lengan('M282 246C322 268 346 256 346 226', w) + manset(346, 224, 0, m) + taruh(kotak(-8, -52, 15, 40, 7, k) + kotak(-24, -47, 15, 40, 7, k) + kotak(8, -47, 15, 40, 7, k) + kotak(-34, -28, 14, 34, 7, k, 'transform="rotate(-38 -27 -11)"') + kotak(-24, -26, 48, 40, 18, k) + garis('M-8 -14V-30M8 -14V-29M-6 -2C2 4 10 3 16 -3', 2.6), 346, 198);
 
 const RUPA = {
-  'nawar-putra': { k: W.kulit, tutup: 'peci', baju: () => koko(W.hijau, { sarung: ['#8a3f2a', '#5d2420'], motif: batik }), bawa: (k) => SATU('kantong', W.hijau, W.kuning, k, { y: 208, s: 0.72 }), muka: { lirik: [-0.8, 0.25], mulut: 'miring', alis: -3 } },
-  'nawar-putri': { k: W.kulit, hijab: [W.hijau, '#0b5f3c'], baju: () => jubah(['#2fb873', '#0c7a48'], null), bawa: (k) => SATU('kantong', ['#2fb873', '#0c7a48'], W.kuning, k, { y: 208, s: 0.72 }), muka: { lirik: [-0.8, 0.25], mulut: 'senyum' }, batik: true },
-  'bahts-putra': { k: W.kulit, tutup: 'peci', baju: () => koko(W.langit, { celana: W.biru }), bawa: (k) => DUA('buku', W.langit, W.putih, k), muka: { lirik: [-0.2, 0.7], mulut: 'kecil', kacamata: true } },
-  'bahts-putri': { k: W.kulit, hijab: [W.langit, '#2b3fae'], baju: () => jubah(W.biru, null), bawa: (k) => DUA('buku', W.biru, W.putih, k), muka: { lirik: [-0.2, 0.7], mulut: 'senyum', kacamata: true } },
-  'ramah-putra': { k: W.sawo, tutup: 'kopiah', baju: () => jubah(W.jingga, W.krem, W.jingga), bawa: (k) => SATU('teko', W.jingga, W.krem, k, { y: 206, s: 0.8 }), muka: { lirik: [0.55, 0.1], mulut: 'tawa' }, lambai: [W.jingga, W.krem] },
-  'ramah-putri': { k: W.sawo, hijab: [W.jingga, '#a83a10'], baju: () => jubah(W.krem, W.coklat, W.krem), bawa: (k) => SATU('teko', W.krem, W.coklat, k, { y: 206, s: 0.8 }), muka: { lirik: [0.55, 0.1], mulut: 'tawa' }, lambai: [W.krem, W.coklat] },
-  'juragan-putra': { k: W.sawo, tutup: 'kopiah', baju: () => jubah(W.putih, ['#d8345a', '#8d1440'], W.putih), bawa: (k) => SATU('kunci', ['#d8345a', '#8d1440'], W.kuning, k, { x: 78, y: 196, s: 0.86, r: -8 }), muka: { lirik: [-0.7, -0.2], mulut: 'miring', alis: 4, janggut: janggut() } },
-  'juragan-putri': { k: W.kulit, hijab: [['#e2456a', '#9a1746'], '#5e0c2d'], baju: () => jubah(W.putih, ['#d8345a', '#8d1440'], W.putih), bawa: (k) => SATU('kunci', ['#d8345a', '#8d1440'], W.kuning, k, { x: 78, y: 196, s: 0.86, r: -8 }), muka: { lirik: [-0.7, -0.2], mulut: 'miring', alis: 3 } },
-  'ketua-putra': { k: W.kulit, tutup: 'imamah', baju: () => jubah(W.putih, W.hitam, W.putih), bawa: (k) => SATU('toa', W.hitam, W.putih, k, { x: 62, y: 214, s: [-0.84, 0.84] }), muka: { lirik: [-0.7, 0], mulut: 'tawa', alis: 3 } },
-  'ketua-putri': { k: W.kulit, hijab: [W.putih, '#a3a78c'], baju: () => jubah(W.hitam, null), bawa: (k) => SATU('toa', W.hitam, W.merah, k, { x: 62, y: 214, s: [-0.84, 0.84] }), muka: { lirik: [-0.7, 0], mulut: 'tawa', alis: 2 } },
-  'kesayangan-putra': { k: W.kulit, tutup: 'peci', baju: () => koko(W.toska, { sarung: W.marun, motif: kotakkotak }), bawa: (k) => DUA('paket', W.marun, W.kuning, k, 276), muka: { lirik: [0.6, -0.1], mulut: 'senyum' } },
-  'kesayangan-putri': { k: W.kulit, hijab: [W.pink, '#b32a68'], baju: () => jubah(W.marun, null), bawa: (k) => DUA('paket', W.toska, W.kuning, k, 276), muka: { lirik: [0.6, -0.1], mulut: 'senyum' } },
   duktur: { k: W.kulit, tutup: 'imamah', baju: () => jubah(W.putih, W.zamrud, W.putih), bawa: (k) => SATU('kitab', W.zamrud, W.kuning, k, { x: 74, y: 212, s: 0.72 }), muka: { lirik: [-0.5, 0.2], mulut: 'senyum', janggut: janggut('#ffffff') }, lambai: [W.zamrud, W.kuning] },
 };
 export const TOKOH = Object.keys(RUPA);

@@ -1,5 +1,6 @@
-/* Mencetak gambar Talqeeh Boardgame ke public/assets/monopoli/. Semuanya digambar dari kode di gambar/ dan src/monopoli-gambar/,
-   tidak ada gambar sumber. Jalankan `node scripts/aset-monopoli/cetak.mjs` (perlu Python dengan Pillow dan numpy), lalu buka di browser:
+/* Mencetak gambar Talqeeh Boardgame ke public/assets/monopoli/. Bangunan, benda, dan duktur digambar dari kode di gambar/ dan
+   src/monopoli-gambar/. Enam karakter bertingkat memakai gambar jadi: karakter/ berisi bidak beningnya, dan
+   public/assets/monopoli/karakter/ gambar kartunya (biasa, menang, sedih) yang tidak dicetak dari sini. Jalankan `node scripts/aset-monopoli/cetak.mjs` (perlu Python dengan Pillow dan numpy), lalu buka di browser:
    1. lembar.html  karakter, bangunan, kartu. Tunggu "Selesai", lalu naikkan VERSI di src/monopoli-lembar.js.
    2. index.html   sampul dan gambar tiap map (perlu WebGL). `?peta=malam` satu map saja, `?lihat=malam` hanya melihat.
    coba.html?apa=tokoh (atau benda, kota) menampilkan gambar satu per satu selagi digambar. */

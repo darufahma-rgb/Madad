@@ -3,7 +3,7 @@
 <style>body { margin: 0; padding: 12px; background: #0f704b; color: #fff; font: 14px system-ui; } canvas { display: block; max-width: 100%; margin: 6px 0 20px; }</style>
 <p id="kabar">Mencetak…</p>
 <script type="module">
-  /* Mencetak lima lembar gambar dari kode di gambar/ dan src/monopoli-gambar/. Isi dan ukuran selnya mengikuti LEMBAR di src/monopoli-lembar.js.
+  /* Mencetak lima lembar gambar dari kode di gambar/ dan src/monopoli-gambar/, dan dari karakter/. Isi dan ukuran selnya mengikuti LEMBAR di src/monopoli-lembar.js.
      ?lihat  hanya melihat (tidak disimpan); ?isi=tokoh,muka  hanya lembar tertentu. */
   import { LEMBAR } from '/src/monopoli-lembar.js';
   import { svg } from '/src/monopoli-gambar/alat.js';
@@ -44,12 +44,15 @@
     padam: [['flat1', 86, 126, 206, 0], ['padam', 176, 92, 128, 14]], bongkar: [['rumah2', 120, 124, 214, 13]], ilmu: [['buku', 110, 148, 172, 0], ['bantuan', 176, 76, 124, 10]],
   };
   const pas = (g, c, x, y, w, h) => { const s = Math.min(w / c.width, h / c.height); g.drawImage(c, x - c.width * s / 2, y - c.height * s / 2, c.width * s, c.height * s); };
+  // Karakter bertingkat: bidak bening di karakter/. KEPALA: letak kepalanya di gambar itu, [x, y, sisi].
+  const KEPALA = { 'maba-putra': [22, -2, 345], 'maba-putri': [30, -12, 325], 'thalib-putra': [6, -10, 275], 'thalib-putri': [-9, -13, 262], 'mulazim-putra': [142, -10, 205], 'mulazim-putri': [128, -12, 195], 'bahits-putra': [96, -9, 200], 'bahits-putri': [94, -12, 195], 'azhariy-putra': [99, -11, 200], 'azhariy-putri': [100, -8, 195], 'syaikh-putra': [92, -6, 205], 'syaikh-putri': [90, -8, 205] };
+  const bidak = (n) => muat(new URL(`./karakter/${n}.webp`, location.href).href);
   const kepala = (n) => lukis(() => tokoh(n), KOTAK_MUKA, 536);
   const LEBAR = {};
   const sel = async (lembar, n, s) => {
     const [c, g] = kanvas(s);
-    if (lembar === 'tokoh') g.drawImage(await lukis(() => tokoh(n), [-10, -18, 420, 420], s * 2), 0, 0, s, s);
-    else if (lembar === 'muka') g.drawImage(await kepala(n), 0, 0, s, s);
+    if (lembar === 'tokoh') { const b = await bidak(n), k = Math.min(s * 0.97 / b.height, s / b.width); g.drawImage(b, (s - b.width * k) / 2, s * 0.985 - b.height * k, b.width * k, b.height * k); }
+    else if (lembar === 'muka') { const b = await bidak(n), [x, y, l] = KEPALA[n], k = s / l; g.drawImage(b, -x * k, -y * k, b.width * k, b.height * k); }
     else if (lembar === 'kartu') for (const [a, x, y, b, r] of KARTU[n]) { g.save(); g.scale(s / 240, s / 240); g.translate(x, y); g.rotate(r * Math.PI / 180); pas(g, await gambar(a), 0, 0, b, b); g.restore(); }
     else if (n === 'wajah') g.drawImage(await kepala('duktur'), 0, 0, s, s);
     else if (n === 'duktur') g.drawImage(await lukis(() => tokoh(n), [-10, -18, 420, 420], s * 2), 0, 0, s, s);

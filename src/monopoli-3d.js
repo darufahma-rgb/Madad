@@ -219,8 +219,8 @@ export class Dunia {
     this.bangunKota(t, Math.min(r.capabilities.maxTextureSize, lebar || navigator.deviceMemory >= 6 ? 4096 : 3072));
     this.sorot = this.buatSorot();
     this.rumah = {}; this.label = []; this.apungan = [];
-    this.pion = tokoh.map((n, i) => this.buatTokoh('tokoh', n, 2.15, warna[i]));
-    this.warga = warga.map(([n, x, z], i) => { const w = this.buatTokoh('tokoh', n, 0.74); w.g.position.set(x, 0, z); return { ...w, fase: i * 1.7 }; });
+    this.pion = tokoh.map((n, i) => this.buatTokoh('tokoh', n, 2.6, warna[i]));
+    this.warga = warga.map(([n, x, z], i) => { const w = this.buatTokoh('tokoh', n, 0.9); w.g.position.set(x, 0, z); return { ...w, fase: i * 1.7 }; });
     this.duktur = this.buatTokoh('merek', 'duktur', 1.45); this.duktur.g.position.set(DUKTUR[0], 0, DUKTUR[1]);
     this.siapkanSerbuk(); this.siapkanUang(tokoh.length);
     this.tuju = new Vector3(); this.tujuKini = null; this.geser = new Vector3(); this.jarakKini = 0;

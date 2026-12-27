@@ -69,8 +69,8 @@ const HALAMAN = [
     <p className="mt-3">{t('Mau racik sendiri? Buat Karakterku di lobi: atur tampilannya, lalu pasang {n} kekuatan dari koleksimu. Koleksinya bertambah dari soal yang kamu jawab benar.', { n: M.SLOT })}</p>
   </> },
   { warna: 'adil', gambar: ['kantong', 'kunci', 'toa'], judul: () => t('Karakter dan bekal'), Isi: () => <>
-    <p>{t('Angka tiap karakter juga beda: ada yang sewanya murah, ada yang jago mengambil alih. Levelnya naik dengan poin ilmu dari jawaban benar.')}</p>
-    <p className="mt-2.5 flex flex-wrap items-center gap-1.5">{[1, 5, 10, 16, 22].map(n => <span key={n} className="flex items-center gap-1 text-sm font-semibold"><LencanaKelas lv={n}/>Lv {n}{n < 22 ? <span aria-hidden="true">›</span> : null}</span>)}</p>
+    <p>{t('Tingkat karakter mulai B sampai SS. Yang lebih tinggi terbuka dari jumlah soal yang kamu jawab benar, dan levelnya naik dengan poin ilmu.')}</p>
+    <ul className="mp-tingkat">{Object.entries(M.KEAHLIAN).map(([k, x]) => <li key={k}><LencanaKelas p={{ keahlian: k }}/><b>{t(x.nama)}</b><span>{x.syarat ? t('{n} jawaban benar', { n: x.syarat }) : t('dari awal')}</span></li>)}</ul>
     <ul className="mt-1.5 divide-y divide-[color:var(--tepi)]">
       <Baris gambar="bantuan" judul={t('Bantuan')}>{t('Membuang 2 pilihan yang salah.')}</Baris>
       <Baris gambar="karneh" judul={t('Karneh')}>{t('Numpang gratis di rumah lawan, sekali pakai.')}</Baris>

@@ -4,10 +4,10 @@ import React, { useEffect } from 'react';
 import { t } from './i18n.js';
 import * as M from './monopoli.js';
 import { petakPeta, namaKawasan } from './monopoli-peta.js';
-import { IkonPetak, Merek, Tokoh3d, Wajah } from './monopoli-art.jsx';
+import { IkonPetak, Merek, Potret, Tokoh3d, Wajah } from './monopoli-art.jsx';
 import { warnaTim } from './kompetisi-art.jsx';
 
-// `lama`: berapa milidetik tampil. `suara`: nama bunyinya di pages/monopoli.jsx.
+// `lama`: berapa milidetik tampil. `suara`: nama bunyinya di pages/monopoli.jsx. `pose`: kartu karakternya, bukan bidaknya.
 const RAGAM = {
   markaz: { warna: 'emas', lama: 1900, suara: 'markaz', ikon: 'markaz', judul: () => t('Markaz!'), isi: (x, n) => t('{nama} mendirikan markaz di {tempat}. Tidak bisa diambil alih lagi.', n) },
   rebut: { warna: 'merah', lama: 1900, suara: 'rebut', ikon: 'rumah', judul: () => t('Ambil alih!'), isi: (x, n) => t('{nama} mengambil alih {tempat} dari {dari}.', n) },
@@ -19,8 +19,8 @@ const RAGAM = {
   ngebut: { warna: 'merah', lama: 1700, suara: 'salah', ikon: 'syuun', judul: () => t('Kembar tiga kali!'), isi: (x, n) => t('{nama} disuruh antre di Syu\'un.', n) },
   musim: { warna: 'merah', lama: 2200, suara: 'awas', ikon: 'kitab', judul: () => t('Musim Imtihan!'), isi: () => t('Putaran-putaran terakhir. Semua biaya mampir dua kali lipat.') },
   talang: { warna: 'hijau', lama: 2000, suara: 'koin', ikon: 'uang', judul: () => t('Ditalangi!'), isi: (x, n) => t('Uang {nama} habis. Kekeluargaan patungan {uang} LE, cuma sekali ini.', n) },
-  bangkrut: { warna: 'merah', lama: 1900, suara: 'salah', ikon: null, judul: () => t('Kehabisan uang!'), isi: (x, n) => t('{nama} keluar dari permainan.', n) },
-  menang: { warna: 'emas', lama: 3000, suara: 'menang', ikon: 'piala', judul: (x) => (x.cara === 'baris' ? t('Satu sisi papan!') : t('Tiga kawasan!')), isi: (x, n) => t('{nama} menang mendadak!', n) },
+  bangkrut: { warna: 'merah', lama: 1900, suara: 'salah', ikon: null, pose: 'sedih', judul: () => t('Kehabisan uang!'), isi: (x, n) => t('{nama} keluar dari permainan.', n) },
+  menang: { warna: 'emas', lama: 3000, suara: 'menang', ikon: 'piala', pose: 'menang', judul: (x) => (x.cara === 'baris' ? t('Satu sisi papan!') : t('Tiga kawasan!')), isi: (x, n) => t('{nama} menang mendadak!', n) },
 };
 export const diumumkan = (x) => !!RAGAM[x.jenis];
 export const suaraSemarak = (x) => RAGAM[x.jenis].suara;
@@ -33,7 +33,7 @@ export const Semarak = ({ x, s, cepat, onSelesai }) => {
     <button type="button" className="mp-semarak" data-semarak={x.jenis} data-warna={r.warna} aria-live="assertive" onClick={onSelesai}>
       <span className="pancar" aria-hidden="true"/>
       <span className="isi">
-        <span className="tokoh" aria-hidden="true">{p ? <Tokoh3d p={p} size="100%" className="aspect-square" dim={x.jenis === 'bangkrut'}/> : <Merek nama="duktur" className="aspect-square h-full"/>}{r.ikon && <IkonPetak nama={r.ikon} className="benda"/>}</span>
+        <span className="tokoh" aria-hidden="true">{p && r.pose ? <Potret p={p} pose={r.pose}/> : p ? <Tokoh3d p={p} size="100%" className="aspect-square"/> : <Merek nama="duktur" className="aspect-square h-full"/>}{r.ikon && <IkonPetak nama={r.ikon} className="benda"/>}</span>
         <b className="besar">{(aku && r.judulAku || r.judul)(x)}</b>
         <span className="kecil">{(aku && r.aku || r.isi)(x, n)}</span>
       </span>

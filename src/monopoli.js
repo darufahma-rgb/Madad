@@ -91,21 +91,29 @@ export const pasangan = (t, pilih = []) => { const buka = koleksi(t).filter(x =>
 /* Karakter: kekuatannya dalam persen, naik bersama levelnya. Level naik dengan poin ilmu dari soal yang dijawab benar. */
 export const STAT = { dadu: 'Kendali dadu', sewa: 'Sewa murah', mampir: 'Numpang murah', tarif: 'Tarif rumah', rebut: 'Ambil alih murah', kiriman: 'Kiriman rumah' };
 export const KEAHLIAN = {
-  nawar: { nama: 'Jago Nawar', ket: 'Harga sewa flat selalu turun di tangannya.', gambar: 'kantong', daya: 'nego', stat: { dadu: 8, sewa: 12, mampir: 4, tarif: 4, rebut: 8, kiriman: 4 } },
-  bahts: { nama: 'Rajin Bahts', ket: 'Cukup 2 jawaban benar beruntun untuk dapat bekal, bukan 3.', gambar: 'buku', daya: 'lagi', stat: { dadu: 25, sewa: 7, mampir: 8, tarif: 8, rebut: 6, kiriman: 6 } },
-  ramah: { nama: 'Banyak Kenalan', ket: 'Numpang di mana-mana dikasih murah.', gambar: 'teko', daya: 'tamu', stat: { dadu: 6, sewa: 6, mampir: 22, tarif: 5, rebut: 8, kiriman: 6 } },
-  juragan: { nama: 'Juragan Flat', ket: 'Rumahnya ramai, yang numpang bayar lebih mahal.', gambar: 'kunci', daya: 'ramai', stat: { dadu: 6, sewa: 6, mampir: 5, tarif: 22, rebut: 8, kiriman: 5 } },
-  ketua: { nama: 'Ketua Rumah', ket: 'Paling jago melobi pemilik rumah.', gambar: 'toa', daya: 'lobi', stat: { dadu: 10, sewa: 7, mampir: 8, tarif: 10, rebut: 28, kiriman: 6 } },
-  kesayangan: { nama: 'Anak Kesayangan', ket: 'Kiriman dari rumah paling lancar.', gambar: 'paket', daya: 'kiriman', stat: { dadu: 6, sewa: 5, mampir: 5, tarif: 4, rebut: 5, kiriman: 18 } },
+  maba: { nama: 'Mahasiswa Baru', tingkat: 'B', ket: 'Baru sampai di Kairo, kiriman dari rumah paling lancar.', gambar: 'paket', daya: 'kiriman', stat: { dadu: 6, sewa: 5, mampir: 5, tarif: 4, rebut: 5, kiriman: 11 } },
+  thalib: { nama: 'Thalibul Ilm', tingkat: 'A', ket: 'Pandai berhemat, harga sewa flat selalu turun di tangannya.', gambar: 'kantong', daya: 'nego', syarat: 20, stat: { dadu: 8, sewa: 11, mampir: 4, tarif: 4, rebut: 8, kiriman: 4 } },
+  mulazim: { nama: 'Mulazim Ilm', tingkat: 'A+', ket: 'Rumahnya jadi tempat mudzakarah, yang numpang bayar lebih mahal.', gambar: 'kunci', daya: 'ramai', syarat: 60, stat: { dadu: 12, sewa: 11, mampir: 9, tarif: 28, rebut: 11, kiriman: 8 } },
+  bahits: { nama: 'Bahits', tingkat: 'S', ket: 'Cukup 2 jawaban benar beruntun untuk dapat bekal, bukan 3.', gambar: 'buku', daya: 'lagi', syarat: 120, stat: { dadu: 25, sewa: 7, mampir: 8, tarif: 8, rebut: 6, kiriman: 6 } },
+  azhariy: { nama: 'Azhariy', tingkat: 'S+', ket: 'Omongannya didengar, jadi paling jago melobi pemilik rumah.', gambar: 'toa', daya: 'lobi', syarat: 200, stat: { dadu: 14, sewa: 11, mampir: 12, tarif: 14, rebut: 30, kiriman: 8 } },
+  syaikh: { nama: 'Syaikh', tingkat: 'SS', ket: 'Dihormati di mana-mana, numpangnya selalu dikasih murah.', gambar: 'teko', daya: 'tamu', syarat: 300, stat: { dadu: 14, sewa: 12, mampir: 30, tarif: 12, rebut: 12, kiriman: 10 } },
 };
-export const KEAHLIAN_AWAL = 'nawar';
+export const KEAHLIAN_AWAL = 'maba';
+/* Karakter yang tingkatnya lebih tinggi terbuka dari jumlah soal yang pernah dijawab benar (`syarat`). Yang levelnya pernah
+   dinaikkan selalu terbuka, supaya karakter yang sudah dipakai pemain lama tidak terkunci lagi. */
+export const bukaKarakter = (t, id) => { const target = KEAHLIAN[id]?.syarat || 0, n = Math.min(target, t?.benar || 0); return { n, target, apa: 'benar', buka: n >= target || (t?.lv?.[id] || 1) > 1 }; };
+// Nama karakter di simpanan yang dibuat sebelum ada tingkat B sampai SS.
+const NAMA_LAMA = { kesayangan: 'maba', nawar: 'thalib', juragan: 'mulazim', bahts: 'bahits', ketua: 'azhariy', ramah: 'syaikh' };
+export const namaBaru = (id) => (Object.hasOwn(NAMA_LAMA, id || '') ? NAMA_LAMA[id] : id);
+export const rapikanTabungan = (t) => ({ poin: 0, ...t, lv: Object.fromEntries(Object.entries(t?.lv || {}).map(([k, n]) => [namaBaru(k), n])) });
 // Karakter buatan sendiri: angkanya rata, kekuatannya dipilih dari koleksi.
-export const SENDIRI = { nama: 'Karakterku', ket: 'Tampilan dan kekuatannya kamu atur sendiri.', gambar: 'sendiri', stat: { dadu: 9, sewa: 6, mampir: 7, tarif: 6, rebut: 8, kiriman: 6 } };
+export const SENDIRI = { nama: 'Karakterku', ket: 'Tampilan dan kekuatannya kamu atur sendiri.', gambar: 'sendiri', stat: { dadu: 13, sewa: 9, mampir: 10, tarif: 9, rebut: 11, kiriman: 9 } };
 export const karakter = (id) => KEAHLIAN[id] || (id === 'sendiri' ? SENDIRI : undefined);
 export const kekuatanDari = (p) => p?.kekuatan || [karakter(p?.keahlian)?.daya].filter(Boolean);
 export const LEVEL_MAKS = 25;
-export const KELAS = [[22, 'S'], [16, 'A+'], [10, 'A'], [5, 'B'], [1, 'C']];
-export const kelas = (lv = 1) => KELAS.find(([n]) => lv >= n)[1];
+// Tingkat karakter `p`. Karakter buatan sendiri tidak punya tingkat tetap: tingkatnya ikut levelnya.
+export const KELAS = [[22, 'SS'], [18, 'S+'], [13, 'S'], [9, 'A+'], [5, 'A'], [1, 'B']];
+export const kelas = (p) => KEAHLIAN[p?.keahlian]?.tingkat || KELAS.find(([n]) => (p?.lv || 1) >= n)[1];
 export const nilaiStat = (p, k) => Math.round((karakter(p?.keahlian)?.stat[k] || 0) * (1 + ((p?.lv || 1) - 1) * 0.03));
 export const biayaNaik = (lv) => 30 + lv * 10;
 export const poinMain = (benar, juara) => benar * 10 + (juara ? 40 : 0);
@@ -217,7 +225,7 @@ export const kekayaan = (s, siapa) => (s.pemain[siapa].keluar ? 0
   : s.pemain[siapa].uang + Object.entries(s.milik).reduce((n, [i, m]) => (m.p === siapa ? n + nilaiLantai(+i, m.lantai) : n), 0));
 export const peringkat = (s) => s.pemain.map((_, i) => i)
   .sort((a, b) => (s.menang?.siapa === b) - (s.menang?.siapa === a) || kekayaan(s, b) - kekayaan(s, a) || s.pemain[b].benar - s.pemain[a].benar || a - b);
-export const butuhRuntun = (s, siapa) => (s.pemain[siapa].keahlian === 'bahts' ? BERUNTUN - 1 : BERUNTUN);
+export const butuhRuntun = (s, siapa) => (s.pemain[siapa].keahlian === 'bahits' ? BERUNTUN - 1 : BERUNTUN);
 
 /* ── Menang mendadak ── */
 export const KAWASAN_MENANG = 3;
@@ -551,6 +559,7 @@ export const bacaSimpanan = (raw) => {
     if (s?.v === 1 && Array.isArray(s.pemain)) s = naikV2(s);
     if (s?.v === 2 && Array.isArray(s.pemain)) s = { ...s, v: 3 };
     if (s?.v === 3 && Array.isArray(s.pemain)) { const singgah = s.fase === 'tiba'; s = { ...s, v: 4, fase: singgah ? 'tiba' : 'lempar', tiba: singgah ? { jenis: 'antre' } : null, jalan: null, lagi: false, dadu: null, kembar: 0, hadiah: 0, panen: 0, pemain: s.pemain.map(p => ({ ...p, lv: 1, tunggu: 0, pihak: 1, izin: 0, karneh: p.karneh || 0 })) }; if (singgah) s = lanjut(s); }
+    if (Array.isArray(s?.pemain) && s.pemain.some(p => namaBaru(p.keahlian) !== p.keahlian)) s = { ...s, pemain: s.pemain.map(p => ({ ...p, keahlian: namaBaru(p.keahlian) })) };
     return s?.v === 4 && Array.isArray(s.pemain) && s.pemain.length >= 2 && s.pemain[s.giliran] && ['lempar', 'tiba'].includes(s.fase) && s.pemain.every(p => PETAK[p.pos]) ? s : null;
   } catch { return null; }
 };

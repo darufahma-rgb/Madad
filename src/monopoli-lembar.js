@@ -1,8 +1,9 @@
 /* Lembar gambar Talqeeh Boardgame di public/assets/monopoli/: beberapa gambar persegi dalam satu berkas, berurutan dari kiri
-   atas. Digambar dari kode di scripts/aset-monopoli/ (lihat cetak.mjs); kalau isinya berubah, cetak ulang dan naikkan VERSI. */
-export const VERSI = 11;
+   atas. Bangunan dan bendanya digambar dari kode, karakternya dari gambar di scripts/aset-monopoli/karakter/ (lihat cetak.mjs).
+   Kalau isinya berubah, cetak ulang dan naikkan VERSI. */
+export const VERSI = 12;
 // Enam karakter (KEAHLIAN di monopoli.js), masing-masing putra dan putri.
-const TOKOH = ['nawar', 'bahts', 'ramah', 'juragan', 'ketua', 'kesayangan'].flatMap(k => [`${k}-putra`, `${k}-putri`]);
+const TOKOH = ['maba', 'thalib', 'mulazim', 'bahits', 'azhariy', 'syaikh'].flatMap(k => [`${k}-putra`, `${k}-putri`]);
 export const LEMBAR = {
   tokoh: { kolom: 4, sel: 400, isi: TOKOH },
   muka: { kolom: 4, sel: 176, isi: TOKOH },
@@ -12,7 +13,10 @@ export const LEMBAR = {
   kartu: { kolom: 4, sel: 240, isi: ['beasiswa', 'iuran', 'catatan', 'macet', 'menang', 'izin', 'rendang', 'laptop', 'karneh', 'padam', 'bongkar', 'ilmu'] },
   merek: { kolom: 4, sel: 200, isi: ['duktur', 'lambang', 'panen', 'pohon0', 'pohon1', 'pohon2', 'pohon3', 'pohon4', 'pohon5', 'wajah'] },
 };
-export const namaTokoh = (keahlian, putri) => { const n = `${keahlian}-${putri ? 'putri' : 'putra'}`; return TOKOH.includes(n) ? n : `nawar-${putri ? 'putri' : 'putra'}`; };
+export const namaTokoh = (keahlian, putri) => { const n = `${keahlian}-${putri ? 'putri' : 'putra'}`; return TOKOH.includes(n) ? n : `maba-${putri ? 'putri' : 'putra'}`; };
+// Gambar kartu satu karakter, latarnya putih supaya bisa dikalikan ke warna tingkatnya. Pose: 'biasa', 'menang', atau 'sedih'.
+export const POSE = ['biasa', 'menang', 'sedih'];
+export const alamatKartu = (nama, pose = 'biasa') => `/assets/monopoli/karakter/${nama}-${pose}.webp?v=${VERSI}`;
 // Letak satu gambar di lembarnya, dalam piksel: [x, y, sisi].
 export const letakSel = (lembar, nama) => { const { kolom, sel, isi } = LEMBAR[lembar], n = Math.max(0, isi.indexOf(nama)); return [n % kolom * sel, Math.floor(n / kolom) * sel, sel]; };
 export const alamat = (lembar) => `/assets/monopoli/${lembar}.webp?v=${VERSI}`;

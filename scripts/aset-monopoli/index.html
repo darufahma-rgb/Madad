@@ -12,7 +12,6 @@
   import { svg } from '/src/monopoli-gambar/alat.js';
   import { BENDA } from '/src/monopoli-gambar/benda.js';
   import { KOTA } from './gambar/kota.js';
-  import { tokoh } from '/src/monopoli-gambar/tokoh.js';
 
   const q = new URLSearchParams(location.search), kanvas = (w, h, kelas) => { const c = document.createElement('canvas'); c.width = w; c.height = h; if (kelas) { c.className = kelas; document.body.append(c); } return c; };
   const daftar = q.has('lihat') ? q.get('lihat').split(',') : q.has('peta') ? q.get('peta').split(',') : Object.keys(PETA), hasil = document.getElementById('hasil');
@@ -33,13 +32,13 @@
      di garis langit, bidang miring krem dan pasir di bawah, uang dan dadu beterbangan. */
   const WARNA = { kairo: ['#0f5a3e', '#4fb084', '#f8efda', '#e9c46a'], malam: ['#0a2419', '#1c6e4e', '#cdb27a', '#a8843f'], gurun: ['#166347', '#e9b45a', '#f8efda', '#e9c46a'], iskandariyah: ['#125a5a', '#58b8aa', '#f8f3e4', '#e2cf96'] };
   const TUJUAN = { kairo: 'Kairo', malam: 'Kairo waktu malam', gurun: 'Mesir', iskandariyah: 'Iskandariyah' };
-  const ROMBONGAN = { kairo: ['ketua-putra', 'bahts-putri', 'nawar-putra'], malam: ['juragan-putra', 'kesayangan-putri', 'bahts-putra'], gurun: ['nawar-putri', 'juragan-putri', 'ramah-putra'], iskandariyah: ['bahts-putra', 'nawar-putri', 'kesayangan-putra'] };   // kanan, kiri, tengah
+  const ROMBONGAN = { kairo: ['azhariy-putra', 'bahits-putri', 'maba-putra'], malam: ['syaikh-putra', 'maba-putri', 'thalib-putra'], gurun: ['bahits-putra', 'azhariy-putri', 'mulazim-putra'], iskandariyah: ['mulazim-putra', 'syaikh-putri', 'thalib-putri'] };   // kanan, kiri, tengah
   // [gambar, tengah, tinggi], dari kiri
   const KAIRO = [['flat1', 70, 230], ['kurma', 160, 130], ['azhar', 290, 222], ['menara', 430, 228], ['flat2', 530, 210], ['kampus', 660, 165], ['tower', 790, 285], ['kurma', 865, 130]];
   const LANGIT = { kairo: KAIRO, malam: KAIRO,
     gurun: [['piramida', 110, 215], ['unta', 250, 130], ['obelisk', 335, 222], ['kuil', 470, 200], ['tenda', 610, 140], ['piramida', 745, 210], ['kurma', 850, 140]],
     iskandariyah: [['flat2', 60, 230], ['mercusuar', 175, 225], ['qaitbay', 320, 200], ['abbas', 480, 222], ['kurma', 590, 130], ['perpusalex', 700, 150], ['flat1', 830, 230]] };
-  const BANGUNAN = [-60, 60, 1120, 1080], BARANG = [-20, -20, 200, 200], BADAN = [-10, -18, 420, 420];
+  const BANGUNAN = [-60, 60, 1120, 1080], BARANG = [-20, -20, 200, 200];
   const poster = async (peta) => {
     const c = kanvas(1600, 900), g = c.getContext('2d'), [w1, w2, putih, pasir] = WARNA[peta], gelap = peta === 'malam'; g.imageSmoothingQuality = 'high';
     const bidang = (w, ...p) => { g.fillStyle = w; g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.fill(); };
@@ -51,7 +50,7 @@
     bidang(putih, [0, 700], [1600, 610], [1600, 900], [0, 900]);
     const bayang = (x, y, r) => { g.fillStyle = 'rgba(6,40,28,.18)'; g.beginPath(); g.ellipse(x, y, r, r * 0.16, 0, 0, 7); g.fill(); };
     const rombongan = [[1475, 830, 500], [970, 850, 530], [1225, 935, 760]].map((x, i) => [ROMBONGAN[peta][i], ...x]);
-    for (const [n, x, y, h] of rombongan) { bayang(x, y - 6, h * 0.3); taruh(await gambar(() => tokoh(n), BADAN, 1500), x, y, h); }
+    for (const [n, x, y, h] of rombongan) { bayang(x, y - 6, h * 0.3); taruh(await muat(new URL(`./karakter/${n}.webp`, location.href).href), x, y, h); }
     bidang(pasir, [0, 812], [1600, 748], [1600, 900], [0, 900]);
 
     // Judul: kata keduanya di dalam bingkai kuning.
@@ -68,7 +67,7 @@
     return c;
   };
 
-  const pemain = ['nawar', 'juragan', 'bahts'].map((keahlian, i) => ({ nama: `P${i}`, jenis: 'aku', keahlian, rupa: { kode: ['kpj', 'kmb', 'gamajatim'][i], putri: i === 1 } }));
+  const pemain = ['thalib', 'mulazim', 'bahits'].map((keahlian, i) => ({ nama: `P${i}`, jenis: 'aku', keahlian, rupa: { kode: ['kpj', 'kmb', 'gamajatim'][i], putri: i === 1 } }));
   for (const peta of daftar) {
     await simpan(`sampul-${peta}`, await poster(peta), 0.86);
     const d = await siapkanDunia(kanvas(1, 1, 'dunia'), pemain, false, peta), s = M.mulai({ materi: 'x', pemain, peta });

@@ -327,11 +327,13 @@ const susunPemain = (atur, namaku, tabungan) => {
   const warna = (kode) => { const { colors } = petaTim(kode, true); return [colors.r, colors.v]; };
   const lain = M.pilihBeda(KEKELUARGAAN.map(k => k.kode).filter(k => k !== atur.kode).sort(() => Math.random() - 0.5).map(kode => ({ kode, warna: warna(kode) })), warna(atur.kode), atur.lawan);
   const aku = namaku.split(' ')[0] || t('Kamu'), bot = NAMA_BOT.map(x => x.filter(n => n.toLowerCase() !== aku.toLowerCase()));
-  const ahli = Object.keys(M.KEAHLIAN), punyaku = idKarakter(atur.keahlian), sendiri = punyaku === 'sendiri', sisa = ahli.filter(k => k !== punyaku), lv = tabungan.lv?.[punyaku] || 1, barang = M.BARANG[atur.barang] ? atur.barang : M.BARANG_AWAL, lainBarang = Object.keys(M.BARANG).filter(k => k !== barang), geser = Math.floor(Math.random() * 5);
+  const ahli = Object.keys(M.KEAHLIAN), punyaku = idKarakter(atur.keahlian, tabungan), sendiri = punyaku === 'sendiri', lv = tabungan.lv?.[punyaku] || 1, barang = M.BARANG[atur.barang] ? atur.barang : M.BARANG_AWAL, lainBarang = Object.keys(M.BARANG).filter(k => k !== barang), tinggi = sendiri ? ahli.findIndex(k => M.KEAHLIAN[k].tingkat === M.kelas({ lv })) : ahli.indexOf(punyaku);
+  // Lawannya tiga karakter yang tingkatnya paling dekat dengan karaktermu, urutannya diacak.
+  const sisa = ahli.filter(k => k !== punyaku).map(k => [Math.abs(ahli.indexOf(k) - tinggi) + Math.random() * 0.5, k]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(x => x[1]).sort(() => Math.random() - 0.5);
   return [{ nama: aku, rupa: { kode: atur.kode, putri: atur.putri, ...(sendiri && { sendiri: rapikanRupa(atur.rupa) }) }, jenis: 'aku', keahlian: punyaku, ...(sendiri && { kekuatan: M.pasangan(tabungan, atur.kekuatan) }), lv, barang },
     ...Array.from({ length: atur.lawan }, (_, i) => {
       const putri = !!((i + (atur.putri ? 0 : 1)) % 2);
-      return { nama: atur.teman ? t('Teman {n}', { n: i + 1 }) : bot[+putri][i], rupa: { kode: lain[i], putri }, jenis: atur.teman ? 'teman' : 'bot', keahlian: sisa[(i + geser) % sisa.length], lv: Math.min(M.LEVEL_MAKS, Math.max(1, lv + [0, -1, 1][i])), barang: lainBarang[i] };
+      return { nama: atur.teman ? t('Teman {n}', { n: i + 1 }) : bot[+putri][i], rupa: { kode: lain[i], putri }, jenis: atur.teman ? 'teman' : 'bot', keahlian: sisa[i], lv: Math.min(M.LEVEL_MAKS, Math.max(1, lv + [0, -1, 1][i])), barang: lainBarang[i] };
     })];
 };
 
@@ -354,7 +356,7 @@ const MonopoliPage = () => {
   const [kabar, setKabar] = useState('');
   const [aturan, setAturan] = useState(null);   // { materi } = dibuka dari tombol Mulai main, {} = dibaca saja
   const [bekal, setBekal] = useState(null);     // layar pilihan materi sebelum main: { awal: null | 'pdf' | 'talqeeh' }
-  const [tabungan, setTabungan] = useState(() => ({ poin: 0, lv: {}, ...baca(KUNCI.tokoh, {}) })), simpanTabungan = (x) => { tulis(KUNCI.tokoh, x); setTabungan(x); };
+  const [tabungan, setTabungan] = useState(() => M.rapikanTabungan(baca(KUNCI.tokoh, {}))), simpanTabungan = (x) => { tulis(KUNCI.tokoh, x); setTabungan(x); };
   // Yang sedang tampil di panggung mendatar: null (halaman biasa), 'lobi', 'jumpa', 'main', atau 'juara'.
   const [layar, setLayar] = useState(null), masuk = (x) => { setHasil(null); setLayar('lobi'); setBekal(x || null); masukLayar(); };
   const peta = petaAda(atur.peta), input = useRef(null);
@@ -491,8 +493,8 @@ const MonopoliPage = () => {
           onMulai={() => { masukLayar(); setBekal({ awal: null }); }} onLanjut={lanjutkan} onMateri={() => setBekal({ awal: materi.bawaan || materi.id.startsWith('talkhis-') ? 'talqeeh' : 'pdf' })} onAturan={() => setAturan({})} onKeluar={() => { setBekal(null); setLayar(null); }}/>}
         {layar === 'jumpa' && main && <Jumpa s={main.s} materi={main.materi} onSiap={() => setLayar(l => (l === 'jumpa' ? 'main' : l))}/>}
         {layar === 'main' && main && <Permainan key={main.s.materi + main.s.ronde} awal={main.s} materi={main.materi} ingatAwal={ingatSemua[main.materi.id] || {}} atur={atur} setAtur={setAtur} onKeluar={keLobi}
-          onSelesai={(s, ingat) => { bunyi('menang', atur.bisu); const aku = s.pemain[0], juara = M.peringkat(s)[0] === 0; const catatan = M.catatMain(tabungan, { benar: aku.benar, jawab: aku.jawab, juara, riwayat: { materi: main.materi.judul, peta: petaAda(s.peta), urutan: M.peringkat(s).indexOf(0) + 1, pemain: s.pemain.length, saat: Date.now() } }), dulu = M.koleksi(tabungan).filter(k => k.buka).map(k => k.kode); simpanTabungan(catatan); setHasil({ s, materi: main.materi, ingat, baru: M.koleksi(catatan).filter(k => k.buka && !dulu.includes(k.kode)).map(k => k.kode), poin: M.poinMain(aku.benar, juara), saat: Date.now() }); setIngatSemua(baca(KUNCI.ingat, {})); setMain(null); setLayar('juara'); }}/>}
-        {layar === 'juara' && hasil && <Juara s={hasil.s} poin={hasil.poin} baru={hasil.baru} onLagi={() => mulaiMain(hasil.materi)} onLobi={() => masuk()} onSyahadah={() => { setLayar(null); window.scrollTo(0, 0); }}/>}
+          onSelesai={(s, ingat) => { bunyi('menang', atur.bisu); const aku = s.pemain[0], juara = M.peringkat(s)[0] === 0; const catatan = M.catatMain(tabungan, { benar: aku.benar, jawab: aku.jawab, juara, riwayat: { materi: main.materi.judul, peta: petaAda(s.peta), urutan: M.peringkat(s).indexOf(0) + 1, pemain: s.pemain.length, saat: Date.now() } }), dulu = M.koleksi(tabungan).filter(k => k.buka).map(k => k.kode); const terbuka = (x) => Object.keys(M.KEAHLIAN).filter(k => M.bukaKarakter(x, k).buka); simpanTabungan(catatan); setHasil({ s, karakter: terbuka(catatan).filter(k => !terbuka(tabungan).includes(k)), materi: main.materi, ingat, baru: M.koleksi(catatan).filter(k => k.buka && !dulu.includes(k.kode)).map(k => k.kode), poin: M.poinMain(aku.benar, juara), saat: Date.now() }); setIngatSemua(baca(KUNCI.ingat, {})); setMain(null); setLayar('juara'); }}/>}
+        {layar === 'juara' && hasil && <Juara s={hasil.s} poin={hasil.poin} baru={hasil.baru} karakter={hasil.karakter} onLagi={() => mulaiMain(hasil.materi)} onLobi={() => masuk()} onSyahadah={() => { setLayar(null); window.scrollTo(0, 0); }}/>}
 
         {bekal && <Lembar jenis="lebar" label={t('Pilih materinya')} onTutup={() => setBekal(null)}>
           <PilihBekal key={bekal.awal || 'asal'} awal={bekal.awal} sendiri={sendiri} bawaan={BAWAAN} materi={materi} member={member} sibuk={!!proses} baris={baris} onAsal={(x) => { setGagal(null); setKabar(''); if (x === 'talqeeh' && !materi.bawaan && !materi.id.startsWith('talkhis-')) setPilih(BAWAAN[0].id); if (x === 'pdf' && (materi.bawaan || materi.id.startsWith('talkhis-'))) { const m = sendiri.find(q => !q.id.startsWith('talkhis-')); if (m) setPilih(m.id); } }}
