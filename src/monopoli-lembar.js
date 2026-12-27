@@ -2,11 +2,11 @@
    atas. Dicetak dari model 3D-nya dengan scripts/aset-monopoli/cetak.mjs; kalau isinya berubah, cetak ulang dan naikkan VERSI. */
 import { KEKELUARGAAN } from './kompetisi-config.js';
 
-export const VERSI = 6;
+export const VERSI = 7;
 const TOKOH = KEKELUARGAAN.map(k => k.kode);
 export const LEMBAR = {
   ikon: { kolom: 7, sel: 192, isi: ['mulai', 'kartu', 'kejutan', 'kitab', 'tramco', 'syuun', 'kubah', 'menara', 'pasar', 'flat', 'taman', 'benteng', 'tower', 'nil', 'museum', 'piramida', 'kampus', 'perpus', 'uang', 'peta', 'suara', 'bisu', 'bantuan', 'piala',
-    'kuil', 'obelisk', 'gunung', 'balon', 'tenda', 'nubia', 'bendungan', 'payung', 'oasis', 'mercusuar', 'qaitbay', 'abbas', 'perpusalex', 'jembatan', 'sphinx', 'unta', 'rumah', 'fanus', 'wisma', 'kbri', 'daurah', 'markaz'] },
+    'kuil', 'obelisk', 'gunung', 'balon', 'tenda', 'nubia', 'bendungan', 'payung', 'oasis', 'mercusuar', 'qaitbay', 'abbas', 'perpusalex', 'jembatan', 'sphinx', 'unta', 'rumah', 'fanus', 'wisma', 'kbri', 'daurah', 'markaz', 'musik'] },
   kartu: { kolom: 3, sel: 320, isi: ['beasiswa', 'iuran', 'catatan', 'macet', 'menang', 'izin', 'rendang', 'laptop', 'karneh', 'padam', 'bongkar', 'ilmu'] },
   merek: { kolom: 4, sel: 256, isi: ['duktur', 'lambang', 'panen', 'pohon0', 'pohon1', 'pohon2', 'pohon3', 'pohon4', 'pohon5', 'wajah'] },
   putra: { kolom: 4, sel: 240, isi: TOKOH },

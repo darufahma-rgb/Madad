@@ -12,6 +12,7 @@ import { Papan, Tokoh3d, Wajah, GayaMonopoli, IkonPetak, Merek } from '../monopo
 import { Aturan, PilihMap, KartuTiba, Konfeti, TentangPohon, JUMLAH_ATURAN, siapkanKartu, sampul, TINGKAT as namaTingkat } from '../monopoli-layar.jsx';
 import { BilahAtas, PapanPohon, Lencana, Lawan, TombolZoom, MenuGiliran, PilihTempat, namaLantai, LembarRumah, LembarIlmu, LembarPeringkat, LembarTokoh, LembarMenu } from '../monopoli-hud.jsx';
 import { Semarak, ucapanBot, diumumkan, suaraSemarak } from '../monopoli-semarak.jsx';
+import { putarMusik, hentiMusik, redupMusik } from '../monopoli-pemutar.js';
 import { PilihBekal, isiTalkhis } from '../monopoli-bekal.jsx';
 import { le, rupiah } from '../monopoli-uang.js';
 import { petaAda, petakPeta, namaKawasan } from '../monopoli-peta.js';
@@ -193,6 +194,9 @@ const Permainan = ({ awal, materi, ingatAwal, atur, setAtur, onKeluar, onSelesai
   }, []);
 
   useEffect(() => { if (!umum) return; bunyi(suaraSemarak(umum), bisu); if (!bisu) { try { navigator.vibrate?.(umum.jenis === 'menang' ? [60, 40, 120] : 45); } catch {} } }, [umum]);
+  // Musik latar: satu lagu per map, lebih cepat di Musim Imtihan.
+  const musim = M.musimImtihan(s); useEffect(() => { if (atur.musik) putarMusik(petaAda(s.peta), musim); else hentiMusik(); }, [atur.musik, s.peta, musim]);
+  useEffect(() => hentiMusik, []); useEffect(() => redupMusik(!!umum), [!!umum]);
   useEffect(() => { if (!ucap || jalan) return; const id = setTimeout(() => setUcap(null), 2400); return () => clearTimeout(id); }, [ucap, jalan]);
   // Pion berjalan petak demi petak; kalau naik tramco, jalannya lebih cepat.
   useEffect(() => {
@@ -256,6 +260,7 @@ const Permainan = ({ awal, materi, ingatAwal, atur, setAtur, onKeluar, onSelesai
           <Lencana data-seluruh aria-pressed={seluruh} gambar={<IkonPetak nama="peta" className="h-11 w-11"/>} label={seluruh ? t('Dekati') : t('Peta')} onClick={() => setSeluruh(!seluruh)}/>
           <TombolZoom onZum={k => kendali.current?.zum(k)}/>
           {s.pemain.some(x => x.jenis === 'bot') && <Lencana aria-pressed={!!atur.cepat} aria-label={t('Percepat giliran lawan')} gambar={<b className="mp-kali">{atur.cepat ? '2x' : '1x'}</b>} label={t('Percepat')} onClick={() => setAtur({ cepat: !atur.cepat })}/>}
+          <Lencana data-musik aria-pressed={!!atur.musik} aria-label={t('Musik latar')} gambar={<IkonPetak nama="musik" className="h-11 w-11" style={atur.musik ? undefined : { filter: 'grayscale(1)', opacity: 0.75 }}/>} label={t('Musik')} onClick={() => setAtur({ musik: !atur.musik })}/>
         </div>
         <Lawan s={s} wajah={wajah} awas={awas} ucap={!jalan && ucap} onTokoh={setTokoh}/>
       </header>
@@ -582,6 +587,7 @@ const MonopoliPage = () => {
                   <Pilihan label={t('Main lawan')} nilai={!!atur.teman} daftar={[[false, t('Komputer')], [true, t('Teman di HP ini')]]} onPilih={v => setAtur({ teman: v })}/>
                   <Pilihan label={t('Jumlah lawan')} nilai={atur.lawan} daftar={[1, 2, 3].map(n => [n, String(n)])} onPilih={v => setAtur({ lawan: v })}/>
                   <Pilihan label={t('Lama main')} nilai={atur.ronde} daftar={[['singkat', t('{n} putaran', { n: 8 })], ['sedang', t('{n} putaran', { n: 12 })], ['panjang', t('{n} putaran', { n: 18 })]]} onPilih={v => setAtur({ ronde: v })}/>
+                  <Pilihan label={t('Musik latar')} nilai={!!atur.musik} daftar={[[false, t('Mati')], [true, t('Nyala')]]} onPilih={v => setAtur({ musik: v })}/>
                 </div>
                 <button type="button" className="btn btn-gold mt-6 px-6 py-3" disabled={!!proses} data-mulai-bawah onClick={() => setBekal({ awal: null })}>{t('Mulai main')}</button>
               </Bagian>

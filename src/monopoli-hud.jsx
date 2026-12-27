@@ -234,6 +234,7 @@ export const LembarMenu = ({ atur, setAtur, onAturan, onKeluar }) => (
     <Judul>{t('Menu')}</Judul>
     <div className="mt-4 grid gap-2.5">
       <button type="button" className="mp-btn polos !justify-start" aria-pressed={!atur.bisu} onClick={() => setAtur({ bisu: !atur.bisu })}><IkonPetak nama={atur.bisu ? 'bisu' : 'suara'} className="h-8 w-8"/>{atur.bisu ? t('Suara mati') : t('Suara nyala')}</button>
+      <button type="button" className="mp-btn polos !justify-start" aria-pressed={!!atur.musik} onClick={() => setAtur({ musik: !atur.musik })}><IkonPetak nama="musik" className="h-8 w-8" style={atur.musik ? undefined : { filter: 'grayscale(1)' }}/>{atur.musik ? t('Musik nyala') : t('Musik mati')}</button>
       <button type="button" className="mp-btn polos !justify-start" data-lihat-aturan onClick={onAturan}><IkonPetak nama="kartu" className="h-8 w-8"/>{t('Cara main')}</button>
       <button type="button" className="mp-btn hijau" data-keluar onClick={onKeluar}>{t('Simpan dan keluar')}</button>
     </div>

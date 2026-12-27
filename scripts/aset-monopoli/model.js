@@ -134,10 +134,17 @@ const bongkar = () => {
   for (const [x, z, s] of [[40, 34, 6], [48, 30, 5], [44, 38, 4], [54, 36, 5], [36, 39, 4]]) v.kotak(x, 0, z, s, s - 1, s - 1, '#e58a4e').kotak(x, s - 1, z, s, 1, s - 1, '#ffb98a'); return v;
 };
 
+const musik = () => {
+  const v = new Voxel(46, 48, 12), W = '#17b56f', T = '#0d7d4c';
+  for (const x of [4, 28]) for (let i = 0; i < 14; i++) for (let j = 0; j < 11; j++) if (((i - 6.5) / 7) ** 2 + ((j - 5) / 5.5) ** 2 <= 1) v.kotak(x + i, 1 + j + (x > 9 ? 4 : 0), 2, 1, 1, 8, j < 3 ? T : W);
+  v.kotak(14, 7, 3, 4, 34, 6, W).kotak(38, 11, 3, 4, 34, 6, W); for (let i = 0; i < 28; i++) v.kotak(14 + i, 35 + Math.round(i / 7), 2, 1, 9, 8, W).kotak(14 + i, 43 + Math.round(i / 7), 2, 1, 1, 8, EMAS);
+  return v;
+};
+
 export const IKON = {
   ...B.IKON, ...L.IKON, ...B.BENDA, rumah: () => B.rumahBelajar(2, '#17b56f', '#0d7d4c'), markaz: () => B.markaz('#17b56f', '#0d7d4c'), fanus: () => L.fanus(0), flat: () => B.flat(...B.FLAT[0]), kampus: () => B.kampus(),
   uang: () => koin(koin(ikat(ikat(new Voxel(46, 34, 34), 0, 0, 2), 3, 9, 0), 36, 0, 25, 4, 6.5), 22, 0, 27, 2, 6), piala, bantuan: lampuIde,
-  peta: [peta, DEPAN], suara: [() => suara(false), DEPAN], bisu: [() => suara(true), DEPAN], kartu: [B.BENDA.kartu, DEPAN], mulai: [lambang, [0.32, 0.18, 1]],
+  peta: [peta, DEPAN], suara: [() => suara(false), DEPAN], bisu: [() => suara(true), DEPAN], musik: [musik, DEPAN], kartu: [B.BENDA.kartu, DEPAN], mulai: [lambang, [0.32, 0.18, 1]],
 };
 export const MEREK = { lambang: [lambang, [0.32, 0.18, 1]], panen, ...Object.fromEntries([0, 1, 2, 3, 4, 5].map(n => [`pohon${n}`, () => pohon(n)])) };
 export const KARTU = { beasiswa, iuran, catatan, macet, menang: [piala, [0.45, 0.35, 1]], izin: [izin, DEPAN], rendang, laptop: [laptop, [0.6, 0.6, 1]], karneh: [karneh, DEPAN], padam: [padam, DEPAN], bongkar: [bongkar, DEPAN], ilmu: [ilmu, [0.35, 0.75, 1]] };

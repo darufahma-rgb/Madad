@@ -2,6 +2,12 @@
 import { addDict } from '../i18n.js';
 
 addDict('ms', {
+  "Musik": "Muzik",
+  "Musik latar": "Muzik latar",
+  "Musik nyala": "Muzik hidup",
+  "Musik mati": "Muzik mati",
+  "Mati": "Mati",
+  "Nyala": "Hidup",
   "markaz": "markaz",
   "Musim Imtihan, biaya 2x": "Musim Imtihan, bayaran 2x",
   "Tinggal satu tempat lagi menang": "Tinggal satu tempat lagi untuk menang",
@@ -367,6 +373,12 @@ addDict('ms', {
 });
 
 addDict('en', {
+  "Musik": "Music",
+  "Musik latar": "Background music",
+  "Musik nyala": "Music on",
+  "Musik mati": "Music off",
+  "Mati": "Off",
+  "Nyala": "On",
   "markaz": "centre",
   "Musim Imtihan, biaya 2x": "Exam season, fees 2x",
   "Tinggal satu tempat lagi menang": "One place away from winning",
