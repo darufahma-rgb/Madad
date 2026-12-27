@@ -141,7 +141,7 @@ export const GAYA = `
 .mp-sumber b { font-family: var(--huruf); font-weight: 400; font-size: 20px; line-height: 1.1; } .mp-sumber i { padding: 2px 9px 3px; border-radius: 9px; background: #d8f2c2; color: #0a3d2b; font: 700 13px/1.25 "DM Sans", sans-serif; }
 .mp-isian { width: 100%; min-height: 46px; padding: 8px 14px; border: 2px solid var(--tepi); border-radius: 14px; background: #fff; color: var(--tinta); font-size: 16px; } .mp-isian:focus { border-color: #0f6244; outline: none; }
 .mp-syahadah { display: block; width: 100%; height: auto; aspect-ratio: 1600 / 1130; border-radius: 12px; background: #fdf0d2; box-shadow: 0 6px 18px rgba(10,60,84,.22); }
-.mp-aturan-kaki { position: sticky; bottom: 0; margin: 4px calc(-1 * var(--sisi)) calc(-1 * var(--dasar)); padding: 12px var(--sisi) var(--dasar); background: var(--krem); }
+.mp-aturan-kaki { position: sticky; bottom: 0; margin: 4px calc(-1 * var(--sisi)) calc(-1 * var(--dasar)); padding: 12px var(--sisi) var(--dasar); background: var(--krem); box-shadow: 0 40px 0 var(--krem); }
 .mp-aturan-isi { min-height: min(292px, 42dvh); padding-top: 16px; font-size: 16px; line-height: 1.5; }
 .mp-tabel { width: 100%; border-collapse: separate; border-spacing: 0 4px; font-size: 15px; }
 .mp-tabel caption { padding-bottom: 4px; text-align: left; font-weight: 700; }

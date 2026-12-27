@@ -3,7 +3,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { t } from './i18n.js';
 import { TokohTim, warnaTim } from './kompetisi-art.jsx';
 import { petakPeta } from './monopoli-peta.js';
-import { useGerakPapan } from './monopoli-art.jsx';
+import { useGerakPapan, Merek } from './monopoli-art.jsx';
 import { le } from './monopoli-uang.js';
 import { tahapPohon } from './monopoli.js';
 import { SKALA, W, D, S, LEBAR, TINGGI, LATAR, SUDUT, titik, kotak, diPetak, lukisPapan, kamera } from './monopoli-papan.js';
@@ -12,8 +12,8 @@ const GayaDatar = () => <style>{`
 .mp-datar-judul { --garis: #08150f; font-weight: 800; font-style: italic; text-transform: uppercase; line-height: .92; -webkit-text-stroke: .16em var(--garis); paint-order: stroke fill; }
 .mp-dunia { position: absolute; left: 0; top: 0; transform-origin: 0 0; transition: transform .55s cubic-bezier(.3,.7,.3,1); }
 .mp-dunia[data-tahan] { transition: none; }
-.mp-nama { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 22px; padding: 20px 30px 20px 22px; border: 7px solid #ffc322; border-radius: 26px; background: #0f6244; box-shadow: 0 12px 0 #0a3d2b; font-family: var(--huruf); font-size: 82px; line-height: .95; color: #fff; text-transform: uppercase; pointer-events: none; white-space: nowrap; }
-.mp-nama img { height: 178px; width: auto; max-width: none; } .mp-nama b { display: block; font-weight: 400; font-size: 62px; color: #ffd23e; }
+.mp-nama { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; font-family: var(--huruf); font-size: 104px; line-height: .86; letter-spacing: .01em; color: #fff; text-transform: uppercase; text-align: center; white-space: nowrap; pointer-events: none; -webkit-text-stroke: 14px #0a3d2b; paint-order: stroke fill; text-shadow: 0 4px 0 #0a3d2b, 0 8px 0 #0a3d2b, 0 12px 0 #0a3d2b, 0 16px 0 #06281c; }
+.mp-nama b { display: block; margin-top: 12px; font-weight: 400; font-size: 64px; color: #ffc322; } .mp-nama .lambang { width: 190px; height: 190px; margin-bottom: -14px; }
 .mp-label { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: flex; flex-direction: column; align-items: center; padding: 5px 3px; color: #0c2a1f; line-height: 1; text-align: center; cursor: pointer; }
 .mp-label span { font-weight: 700; text-transform: uppercase; font-size: 11.8px; letter-spacing: -.03em; max-width: 100%; }
 .mp-label b { font-size: 17px; font-weight: 800; }
@@ -75,7 +75,7 @@ const PapanDatar = ({ s, posisi, tuju = {}, pilih = -1, fokus: fokusPetak, sisa,
       <GayaDatar/>
       <div className="mp-dunia" data-tahan={geser[0] || geser[1] ? 1 : undefined} style={{ width: LEBAR * SKALA, height: TINGGI * SKALA, transform: `translate(${kx}px, ${ky}px) scale(${z})` }}>
         <canvas ref={kanvas} aria-hidden="true" style={{ width: LEBAR * SKALA, height: TINGGI * SKALA, imageRendering: 'pixelated', display: 'block', maxWidth: 'none' }}/>
-        <span className="mp-nama" aria-hidden="true" style={{ left: kePx([S / 2, S / 2])[0], top: kePx([S / 2, S / 2])[1] + 40, zIndex: 40 }}><img src="/assets/talqeeh-logo.png" alt=""/><span>Talqeeh<b>Boardgame</b></span></span>
+        <span className="mp-nama" aria-hidden="true" style={{ left: kePx([S / 2, S / 2])[0], top: kePx([S / 2, S / 2])[1] + 40, zIndex: 40 }}><Merek nama="lambang" className="lambang"/><span>Talqeeh<b>Boardgame</b></span></span>
         {PETAK.map((p, i) => {
           const q = kotak(i), datar = q.sisi % 2 === 0, m = s.milik[i], depan = q.sisi === 0 || q.sisi === 3;
           const [x, y] = kePx(datar ? [q.u, q.v] : [q.u, q.v + q.h]);

@@ -27,10 +27,9 @@ export const tokoh3d = (kode, putri) => { const { rows, colors } = petaTim(kode,
 // Duktur Talqeeh: imamah merah putih dan jubah hijau berlis emas, sama dengan maskot di simulasi syafawi (duktur-mascot.jsx).
 export const duktur3d = () => { const { rows, colors } = petaTokoh({ c: '#0f6244', hat: 'turban', face: 'full', beard: 'dark' }); return { baris: rows, warna: { ...colors, l: '#e9c46a', b: '#0a3d2b' } }; };
 
-const muatLogo = () => { const g = new Image(); g.src = '/assets/talqeeh-logo.png'; return g.decode().then(() => g, () => null); };
 export const siapkanDunia = async (kanvas, pemain, diam, peta) => {
-  const [{ Dunia }, logo] = await Promise.all([import('./monopoli-3d.js'), muatLogo(), document.fonts?.load('40px "Lilita One"').catch(() => {})]);
-  return new Dunia(kanvas, { t, diam, peta, logo, duktur: duktur3d(), tokoh: pemain.map(p => tokoh3d(p.rupa.kode, p.rupa.putri)), warna: pemain.map(p => warnaTim(p.rupa.kode)), warga: WARGA.map(([kode, putri, dari, ke]) => ({ ...tokoh3d(kode, putri), dari, ke })) });
+  const [{ Dunia }] = await Promise.all([import('./monopoli-3d.js'), document.fonts?.load('40px "Lilita One"').catch(() => {})]);
+  return new Dunia(kanvas, { t, diam, peta, duktur: duktur3d(), tokoh: pemain.map(p => tokoh3d(p.rupa.kode, p.rupa.putri)), warna: pemain.map(p => warnaTim(p.rupa.kode)), warga: WARGA.map(([kode, putri, dari, ke]) => ({ ...tokoh3d(kode, putri), dari, ke })) });
 };
 
 /* Jari dan roda tetikus di atas papan: geser dengan satu jari, zoom dengan dua jari atau roda. Dipakai papan 3D dan 2D.
