@@ -4,7 +4,7 @@ import { buatAwan } from './game-progres.js';
    Aturan gabungnya ada di src/game-progres.js. Yang diurus di sini: kapan game boleh dipasang, kapan progresnya dikirim,
    dan kapan game perlu dimuat ulang karena ada progres yang lebih baru dari perangkat lain. */
 
-const KIRIM_MS = 60000;                  // selama main, dikirim paling sering semenit sekali
+const KIRIM_MS = 180000;                 // selama main, dikirim tiap tiga menit. Kejadian penting dan saat game ditutup tetap langsung dikirim
 const TUNGGU_MS = 1500, TUNGGU_BARU_MS = 8000;  // batas menahan game selagi progres akun diambil; perangkat yang belum punya progres menunggu lebih lama
 const MAKS_ULANG = 3;                    // pengaman, supaya game tidak dimuat ulang terus
 const BATAS_KEEPALIVE = 60000;           // browser menolak kiriman keepalive di atas 64 KB
