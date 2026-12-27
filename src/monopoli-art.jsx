@@ -5,7 +5,7 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { t } from './i18n.js';
 import { warnaTim } from './kompetisi-art.jsx';
 import { kelas } from './monopoli.js';
-import { LEMBAR, alamat, alamatKartu, namaTokoh, potong } from './monopoli-lembar.js';
+import { LEMBAR, MODEL, alamat, alamatKartu, namaTokoh, potong } from './monopoli-lembar.js';
 import { GAYA } from './monopoli-gaya.js';
 import { PETA, petaAda, petakPeta } from './monopoli-peta.js';
 import { le } from './monopoli-uang.js';
@@ -53,7 +53,10 @@ export const muatLembar = async (...nama) => Object.fromEntries((await Promise.a
 export const siapkanDunia = async (kanvas, pemain, diam, peta) => {
   const [{ Dunia }, gambar] = await Promise.all([import('./monopoli-3d.js'), muatLembar('tokoh', 'kota', 'merek'), Promise.all(['700 40px "Baloo 2"', '400 40px "Lilita One"'].map(x => document.fonts?.load(x))).catch(() => {})]);
   const tokoh = await Promise.all(pemain.map(p => { const r = rupaSendiri(p); return r ? lukisSendiri(r).then(g => g.kanvas, () => namaKarakter(p)) : namaKarakter(p); })), sisa = LEMBAR.tokoh.isi.filter(n => !tokoh.includes(n));
-  return new Dunia(kanvas, { t, diam, peta, gambar, tokoh, warna: pemain.map(p => warnaTim(p.rupa.kode)), warga: WARGA.map(([x, z], i) => [sisa[i * 3 % sisa.length], x, z]) });
+  const d = new Dunia(kanvas, { t, diam, peta, gambar, tokoh, warna: pemain.map(p => warnaTim(p.rupa.kode)), warga: WARGA.map(([x, z], i) => [sisa[i * 3 % sisa.length], x, z]) });
+  // Bidak 3D menyusul sesudah papannya bisa dimainkan; sementara itu, dan kalau gagal, dipakai gambarnya.
+  d.bidakSiap = tokoh.some(n => MODEL.includes(n)) ? import('./monopoli-tokoh3d.js').then(({ Bidak, muatModel }) => Promise.all(tokoh.map((n, i) => muatModel(n).then(isi => { if (isi && !d.ditutup) d.pasangModel(i, Bidak, isi); })))).catch(e => console.warn('Bidak 3D tidak bisa dimuat:', e)) : Promise.resolve();
+  return d;
 };
 
 /* Jari dan roda tetikus di atas papan: geser dengan satu jari, zoom dengan dua jari atau roda. Dipakai papan 3D dan 2D.

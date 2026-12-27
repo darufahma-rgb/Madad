@@ -369,7 +369,12 @@ export class Dunia {
       // Lingkar bintang di kaki tokoh yang kekuatannya siap dipakai.
       aura = new Mesh(this.geoAura ||= new PlaneGeometry(2.7, 2.7).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: this.efek.tex, color: '#ffd24a', transparent: true, depthWrite: false, toneMapped: false })); aura.position.y = 0.05; aura.renderOrder = 2; aura.visible = false; g.add(aura); this.buang.push(this.geoAura, aura.material);
     }
-    this.adegan.add(g); return { g, badan, besar, dasar: badan.position.y, bayang, jari, aura };
+    this.adegan.add(g); return { g, badan, besar, tinggi: besar * TEGAK, dasar: badan.position.y, bayang, jari, aura };
+  }
+  // Ganti gambar pemain ke-`n` dengan bidak 3D-nya (monopoli-tokoh3d.js) begitu modelnya selesai dimuat.
+  pasangModel(n, Bidak, isi) {
+    const p = this.pion[n], b = new Bidak(isi, this.u, { titik: this.titik, tajam: this.r.capabilities.getMaxAnisotropy(), diam: this.diam, terang: 0.2 });
+    p.g.remove(p.badan); b.g.position.y = p.dasar; p.g.add(b.g); this.buang.push(b); Object.assign(p, { model: b, badan: b.g, tinggi: b.tinggi });
   }
 
   buatSorot() {
@@ -472,12 +477,13 @@ export class Dunia {
       const maju = posisi[n] % 6 ? 0 : 0.36, [x, z] = dalamPetak(posisi[n], a, b).map(u => u + maju), giliran = n === s.giliran;   // di petak pojok berdiri di depan bendanya
       if (!p.ke) { p.ke = [x, z]; p.g.position.set(x, 0, z); } else if (p.ke[0] !== x || p.ke[1] !== z) {
         const pindah = p.petak !== posisi[n];
-        Object.assign(p, { dari: [p.g.position.x, p.g.position.z], ke: [x, z], mulai: this.waktu, tinggi: pindah ? 0.75 : 0.15 });
-        if (pindah) { p.melangkah = true; p.kanan = x - z > p.dari[0] - p.dari[1]; p.jalan = this.waktu; }
+        Object.assign(p, { dari: [p.g.position.x, p.g.position.z], ke: [x, z], mulai: this.waktu, lompat: pindah ? 0.75 : 0.15 });
+        if (pindah) { p.melangkah = true; p.kanan = x - z > p.dari[0] - p.dari[1]; p.arah = Math.atan2(x - p.dari[0], z - p.dari[1]); p.jalan = this.waktu; }
       }
       p.petak = posisi[n]; p.giliran = giliran;
       const { uang, jawab, benar } = s.pemain[n];
       if (p.jawab != null && jawab > p.jawab && benar === p.benar) { p.salah = this.waktu; this.efek.salah(...this.kepala(n)); }
+      if (p.benar != null && benar > p.benar) p.senang = this.waktu;
       p.jawab = jawab; p.benar = benar; if (!berjalan) this.aturUang(n, s.pemain[n].keluar ? 0 : uang);
       if (!berjalan) { if (p.uang != null && uang !== p.uang && !baruUndi) ubah.push([n, uang - p.uang]); p.uang = uang; }
     });
@@ -538,10 +544,11 @@ export class Dunia {
       const t = p.mulai == null || d ? 1 : Math.min(1, (w - p.mulai) / 0.25);
       if (t >= 1 && p.melangkah) { p.melangkah = false; this.mendarat(p); }
       if (p.dari) p.g.position.set(p.dari[0] + (p.ke[0] - p.dari[0]) * t, 0, p.dari[1] + (p.ke[1] - p.dari[1]) * t);
-      const lompat = t < 1 ? Math.sin(t * Math.PI) * p.tinggi : 0, darat = t >= 1 && p.mulai != null ? Math.max(0, 1 - (w - p.mulai - 0.25) / 0.16) : 0;
-      const napas = p.giliran && t >= 1 && !d ? Math.abs(Math.sin(w * 3.2)) * 0.09 : 0, gepeng = d ? 0 : Math.sin(darat * Math.PI) * 0.14 - lompat * 0.09;
-      p.badan.position.y = p.dasar + lompat + napas; p.badan.scale.set(p.besar * (1 + gepeng), p.besar * TEGAK * (1 - gepeng), 1);
-      const miring = p.jalan != null && w - p.jalan < 0.36 ? (p.kanan ? -0.13 : 0.13) : p.giliran && !d ? Math.sin(w * 1.6) * 0.025 : 0; p.badan.rotation.z += d ? 0 : (miring - p.badan.rotation.z) * (1 - Math.exp(-14 * dt));
+      const lompat = t < 1 ? Math.sin(t * Math.PI) * p.lompat * (p.model ? 0.3 : 1) : 0, darat = t >= 1 && p.mulai != null ? Math.max(0, 1 - (w - p.mulai - 0.25) / 0.16) : 0;
+      const napas = p.giliran && t >= 1 && !d && !p.model ? Math.abs(Math.sin(w * 3.2)) * 0.09 : 0, gepeng = d ? 0 : Math.sin(darat * Math.PI) * 0.14 - lompat * 0.09;
+      p.badan.position.y = p.dasar + lompat + napas; if (p.model) p.badan.scale.set(1 + gepeng, 1 - gepeng, 1 + gepeng); else p.badan.scale.set(p.besar * (1 + gepeng), p.besar * TEGAK * (1 - gepeng), 1);
+      if (p.model) p.model.gerak(dt, { melangkah: p !== this.angkot && p.jalan != null && w - p.jalan < 0.36, ke: p.arah, sorak: p.senang == null ? null : w - p.senang });
+      else { const miring = p.jalan != null && w - p.jalan < 0.36 ? (p.kanan ? -0.13 : 0.13) : p.giliran && !d ? Math.sin(w * 1.6) * 0.025 : 0; p.badan.rotation.z += d ? 0 : (miring - p.badan.rotation.z) * (1 - Math.exp(-14 * dt)); }
       p.bayang.scale.setScalar(p.jari * (1 + lompat * 0.25)); p.bayang.position.set(this.siluet.arah.x * lompat * this.siluet.condong, 0.026, this.siluet.arah.z * lompat * this.siluet.condong);
       const geleng = p.salah != null && w - p.salah < 0.5 && !d ? Math.sin((w - p.salah) * 38) * (0.5 - w + p.salah) * 0.26 : 0; p.badan.position.x = geleng; p.badan.position.z = -geleng;
       p.aura.visible = !!p.siap && t >= 1; if (p.aura.visible) { p.aura.rotation.y = d ? 0 : w * 0.7; p.aura.scale.setScalar(d ? 1 : 1 + Math.sin(w * 3.4) * 0.07); p.aura.material.opacity = d ? 0.85 : 0.7 + Math.sin(w * 3.4) * 0.25; }
@@ -605,13 +612,14 @@ export class Dunia {
     const ke = (q, y) => { const v = new Vector3(q.x, y, q.z).project(this.kamera); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h]; };
     let hasil = -1, dekat = Infinity;
     [...this.pion, this.duktur].forEach((p, n) => {
-      if (!p?.g.visible) return; const [x, bawah] = ke(p.g.position, 0), [, atas] = ke(p.g.position, p.besar * TEGAK), t = bawah - atas, r = Math.max(t * 0.4, 18), jauh = Math.abs(px - x);
+      if (!p?.g.visible) return; const [x, bawah] = ke(p.g.position, 0), [, atas] = ke(p.g.position, p.tinggi), t = bawah - atas, r = Math.max(t * 0.4, 18), jauh = Math.abs(px - x);
       if (jauh < r && py < bawah + t * 0.1 && py > atas - 6 && jauh < dekat) { dekat = jauh; hasil = p === this.duktur ? 'duktur' : n; }
     });
     return hasil;
   }
 
   tutup() {
+    this.ditutup = true;
     cancelAnimationFrame(this.rangka); this.buang.forEach(x => x.dispose()); this.adegan.traverse(o => { o.geometry?.dispose?.(); o.material?.map?.dispose?.(); o.material?.dispose?.(); });
     this.r.dispose(); this.r.forceContextLoss();
   }

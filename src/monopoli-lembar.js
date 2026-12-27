@@ -4,6 +4,8 @@
 export const VERSI = 15;
 // Enam karakter (KEAHLIAN di monopoli.js), masing-masing putra dan putri.
 const TOKOH = ['maba', 'thalib', 'mulazim', 'bahits', 'azhariy', 'syaikh'].flatMap(k => [`${k}-putra`, `${k}-putri`]);
+// Karakter yang sudah punya bidak 3D di public/assets/monopoli/tokoh3d/ (monopoli-tokoh3d.js).
+export const MODEL = ['maba-putra'];
 export const LEMBAR = {
   tokoh: { kolom: 4, sel: 400, isi: TOKOH },
   muka: { kolom: 4, sel: 176, isi: TOKOH },
