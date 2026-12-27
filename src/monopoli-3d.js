@@ -20,7 +20,7 @@ import { cuaca, bayangTokoh, Pantulan, LAPIS_PANTUL } from './monopoli-cahaya.js
 import { Efek } from './monopoli-efek.js';
 import { le } from './monopoli-uang.js';
 
-const HURUF = '"Poppins", "DM Sans", system-ui, sans-serif';
+const HURUF = '"Baloo 2", "Poppins", system-ui, sans-serif', JUDUL = '"Lilita One", "Baloo 2", "Poppins", sans-serif';
 const TINTA = '#0c2a1f', EMAS = '#f2bd45', HIJAU = '#0e6650', TUA = '#0a3a2e', BATU = '#d8b984';
 const JEDA = Math.PI / 4;   // menghadap kamera
 // Arah kamera tetap. Gambar yang berdiri tegak dipanjangkan `TEGAK` kali supaya dari arah itu terlihat seperti aslinya.
@@ -114,7 +114,7 @@ const gambarPapan = (N, t, peta, merek) => {
   // Nama permainannya tercetak samar di lantai, dibaca dari arah kamera.
   g.translate(m(0.55), m(0.55)); g.rotate(-Math.PI / 4); g.fillStyle = tua; g.beginPath(); g.ellipse(0, 0, 3.75 * k, 2.75 * k, 0, 0, 7); g.fill(); g.lineWidth = 0.05 * k; g.strokeStyle = garis; g.beginPath(); g.ellipse(0, 0, 3.5 * k, 2.52 * k, 0, 0, 7); g.stroke();
   g.globalAlpha = 0.62; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = P.tulisan; g.imageSmoothingQuality = 'high'; { const [x, y, z] = letakSel('merek', 'lambang'); g.drawImage(merek, x, y, z, z, -0.62 * k, -2.25 * k, 1.24 * k, 1.24 * k); }
-  const samar = (teks, y, lebar) => { g.font = `700 ${k}px ${HURUF}`; g.font = `700 ${lebar * k * k / g.measureText(teks).width}px ${HURUF}`; g.fillText(teks, 0, y * k); }; samar('Talqeeh', 0.42, 4.5); samar('Boardgame', 1.48, 4.5); g.restore();
+  const samar = (teks, y, lebar) => { g.font = `400 ${k}px ${JUDUL}`; g.font = `400 ${lebar * k * k / g.measureText(teks).width}px ${JUDUL}`; g.fillText(teks, 0, y * k); }; samar('Talqeeh', 0.42, 4.5); samar('Boardgame', 1.48, 4.5); g.restore();
   // Petak.
   petakPeta(peta).forEach((p, i) => {
     const q = letak3d(i), w = q.pojok ? 3 : 2;
@@ -165,7 +165,7 @@ const gambarLabel = (teks, { latar = '#ffffff', huruf = TINTA, garis = TINTA, po
 // Papan biaya di petak yang sudah ada rumahnya, menutup harga sewanya.
 const gambarBiaya = (teks, warna) => {
   const [c, g] = kanvas(256, 64); g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(1, 1, 254, 62, 20); g.fill(); g.fillStyle = warna; g.beginPath(); g.roundRect(6, 6, 244, 52, 16); g.fill();
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.font = `400 48px ${HURUF}`; g.lineWidth = 9; g.strokeStyle = 'rgba(6,28,20,.6)'; g.strokeText(teks, 128, 35); g.fillStyle = '#ffffff'; g.fillText(teks, 128, 35); return tekstur(c);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.font = `700 50px ${HURUF}`; g.lineWidth = 9; g.strokeStyle = 'rgba(6,28,20,.6)'; g.strokeText(teks, 128, 35); g.fillStyle = '#ffffff'; g.fillText(teks, 128, 35); return tekstur(c);
 };
 // Uang tiap pemain ditumpuk di sisi papan yang sejajar dengan panelnya: [x, z, putar].
 const TEPI_UANG = { 'kiri-bawah': [0, 9.12, 0], 'kiri-atas': [-9.12, 0, Math.PI / 2], 'kanan-atas': [0, -9.12, 0], 'kanan-bawah': [9.12, 0, Math.PI / 2] };

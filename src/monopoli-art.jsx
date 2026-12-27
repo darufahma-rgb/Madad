@@ -51,7 +51,7 @@ const muat = (nama) => { const g = new Image(); g.src = alamat(nama); return g.d
 // Beberapa lembar gambar sekaligus: { kota: Image, ... }
 export const muatLembar = async (...nama) => Object.fromEntries((await Promise.all(nama.map(muat))).map((g, i) => [nama[i], g]));
 export const siapkanDunia = async (kanvas, pemain, diam, peta) => {
-  const [{ Dunia }, gambar] = await Promise.all([import('./monopoli-3d.js'), muatLembar('tokoh', 'kota', 'merek'), document.fonts?.load('700 40px "Poppins"').catch(() => {})]);
+  const [{ Dunia }, gambar] = await Promise.all([import('./monopoli-3d.js'), muatLembar('tokoh', 'kota', 'merek'), Promise.all(['700 40px "Baloo 2"', '400 40px "Lilita One"'].map(x => document.fonts?.load(x))).catch(() => {})]);
   const tokoh = await Promise.all(pemain.map(p => { const r = rupaSendiri(p); return r ? lukisSendiri(r).then(g => g.kanvas, () => namaKarakter(p)) : namaKarakter(p); })), sisa = LEMBAR.tokoh.isi.filter(n => !tokoh.includes(n));
   return new Dunia(kanvas, { t, diam, peta, gambar, tokoh, warna: pemain.map(p => warnaTim(p.rupa.kode)), warga: WARGA.map(([x, z], i) => [sisa[i * 3 % sisa.length], x, z]) });
 };
