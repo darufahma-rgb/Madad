@@ -32,14 +32,14 @@ const DariBank = ({ sudah, sibuk, onTalkhis }) => {
   return (
     <section data-bekal-bank>
       <Sub>{t('Dari Bank Talkhis')}</Sub>
-      <p className="mb-2.5 text-sm leading-snug" style={{ color: '#46606f' }}>{t('Talkhis yang sudah terbuka di akunmu bisa dijadikan soal. Memakai token AI, cukup sekali per talkhis.')}</p>
+      <p className="mb-2.5 text-sm leading-snug" style={{ color: 'var(--redup)' }}>{t('Talkhis yang sudah terbuka di akunmu bisa dijadikan soal. Memakai token AI, cukup sekali per talkhis.')}</p>
       {!daftar ? <p role="status" className="text-[15px]">{t('Memuat daftar talkhis…')}</p> : <>
         {daftar.length > 6 && <input type="search" value={cari} onChange={e => setCari(e.target.value)} placeholder={t('Cari maddah…')} aria-label={t('Cari maddah…')} className="mp-isian mb-2"/>}
         <div className="grid max-h-[38dvh] gap-2 overflow-y-auto overscroll-contain pr-0.5">
           {cocok.map(x => (
             <button key={x.slug} type="button" disabled={sibuk} data-talkhis={x.slug} className="mp-pilih !py-2.5" onClick={() => onTalkhis(x)}>
-              <span className="min-w-0 flex-1"><b className="block text-[15px] leading-tight">{x.maddah}</b><span className="block text-sm leading-snug" style={{ color: '#46606f' }}>{[labelJurusan(x), x.tingkat && labelTingkat(x)].filter(Boolean).join(', ')}</span></span>
-              <span className="shrink-0 text-sm font-bold" style={{ color: '#0f6244' }}>{t('Jadikan soal')}</span>
+              <span className="min-w-0 flex-1"><b className="block text-[15px] leading-tight">{x.maddah}</b><span className="block text-sm leading-snug" style={{ color: 'var(--redup)' }}>{[labelJurusan(x), x.tingkat && labelTingkat(x)].filter(Boolean).join(', ')}</span></span>
+              <span className="shrink-0 text-sm font-bold" style={{ color: 'var(--aksen)' }}>{t('Jadikan soal')}</span>
             </button>
           ))}
           {!cocok.length && <p className="text-[15px]">{t('Belum ada talkhis yang cocok.')}</p>}
@@ -67,7 +67,7 @@ export const PilihBekal = ({ awal = null, sendiri, bawaan, materi, member, sibuk
       <h2 className="mp-h text-2xl leading-tight">{asal === 'pdf' ? t('PDF muqarrarku') : t('Materi dari Talqeeh')}</h2>
       {asal === 'pdf' ? <>
         <button type="button" className="mp-btn mt-3.5 w-full" disabled={sibuk} data-unggah onClick={onUnggah}><IkonPetak nama="kitab" className="h-8 w-8 shrink-0"/>{dariPdf.length ? t('Unggah PDF lain') : t('Unggah PDF')}</button>
-        <p className="mt-2.5 text-sm leading-snug" style={{ color: '#46606f' }}>{member ? t('AI menyusun soal dari isinya, memakai token AI-mu. Cukup sekali, setelah itu bisa dimainkan berkali-kali. Word dan PowerPoint juga bisa.') : t('Khusus member, karena soalnya disusun AI. Belum member? Pilih Materi dari Talqeeh, gratis tanpa daftar.')}</p>
+        <p className="mt-2.5 text-sm leading-snug" style={{ color: 'var(--redup)' }}>{member ? t('AI menyusun soal dari isinya, memakai token AI-mu. Cukup sekali, setelah itu bisa dimainkan berkali-kali. Word dan PowerPoint juga bisa.') : t('Khusus member, karena soalnya disusun AI. Belum member? Pilih Materi dari Talqeeh, gratis tanpa daftar.')}</p>
       </> : null}
       {pesan}
       {daftar.length > 0 && <><Sub>{asal === 'pdf' ? t('Yang sudah jadi soal') : t('Soal siap main')}</Sub><div role="radiogroup" aria-label={t('Pilih materinya')} className="grid gap-2">{daftar.map(baris)}</div></>}

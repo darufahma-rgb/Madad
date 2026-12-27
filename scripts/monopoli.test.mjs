@@ -219,7 +219,7 @@ test('semua map: petaknya sama harga dan kawasannya, tiap tempat punya nama, gam
     });
     assert.equal(new Set(petak.filter(p => p.kawasan).map(p => p.nama)).size, 15, `${id}: nama tempat kembar`);
     for (const k of Object.keys(M.KAWASAN)) assert.ok(PT.namaKawasan(id, k));
-    for (const b of [`sampul-${id}`, `sampul-${id}-lebar`, `peta-${id}`]) assert.ok(fs.existsSync(new URL(`../public/assets/monopoli/${b}.webp`, import.meta.url)), b);
+    for (const b of [`sampul-${id}`, `peta-${id}`]) assert.ok(fs.existsSync(new URL(`../public/assets/monopoli/${b}.webp`, import.meta.url)), b);
   }
   assert.equal(PT.petaAda(undefined), 'kairo'); assert.equal(PT.petaAda('toString'), 'kairo');
 });

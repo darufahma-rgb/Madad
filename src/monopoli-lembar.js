@@ -2,7 +2,7 @@
    atas. Dicetak dari model 3D-nya dengan scripts/aset-monopoli/cetak.mjs; kalau isinya berubah, cetak ulang dan naikkan VERSI. */
 import { KEKELUARGAAN } from './kompetisi-config.js';
 
-export const VERSI = 4;
+export const VERSI = 5;
 const TOKOH = KEKELUARGAAN.map(k => k.kode);
 export const LEMBAR = {
   ikon: { kolom: 7, sel: 192, isi: ['mulai', 'kartu', 'kejutan', 'kitab', 'ahwah', 'syuun', 'kubah', 'menara', 'pasar', 'flat', 'taman', 'benteng', 'tower', 'nil', 'museum', 'piramida', 'kampus', 'perpus', 'uang', 'peta', 'suara', 'bisu', 'bantuan', 'piala',

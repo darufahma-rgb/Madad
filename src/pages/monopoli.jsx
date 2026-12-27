@@ -7,14 +7,13 @@ import { createPortal } from 'react-dom';
 import { t, uiLang } from '../i18n.js';
 import * as M from '../monopoli.js';
 import { PRESETS } from '../arena-paket.js';
-import { KHATAM_HALAMAN } from '../monopoli-gaya.js';
 import { bacaBerkas, generateAiQuiz } from '../arena-materi.js';
 import { Papan, Tokoh3d, Wajah, GayaMonopoli, IkonPetak, Merek } from '../monopoli-art.jsx';
 import { Aturan, PilihMap, KartuTiba, Konfeti, TentangPohon, JUMLAH_ATURAN, siapkanKartu, sampul, TINGKAT as namaTingkat } from '../monopoli-layar.jsx';
 import { BilahAtas, PapanPohon, Lencana, Lawan, TombolZoom, MenuGiliran, LembarRumah, LembarIlmu, LembarPeringkat, LembarTokoh, LembarMenu } from '../monopoli-hud.jsx';
 import { PilihBekal, isiTalkhis } from '../monopoli-bekal.jsx';
 import { le, rupiah } from '../monopoli-uang.js';
-import { PETA, petaAda, petakPeta, namaKawasan } from '../monopoli-peta.js';
+import { petaAda, petakPeta, namaKawasan } from '../monopoli-peta.js';
 import { potong } from '../monopoli-lembar.js';
 import { petaTim } from '../kompetisi-art.jsx';
 import { KEKELUARGAAN } from '../kompetisi-config.js';
@@ -332,7 +331,7 @@ const Hasil = ({ s, materi, ingat, saat, nama, onNama, member, onLagi, onGanti }
         </div>
       </section>
       <section className="mp-kartu p-5">
-        <div className="flex items-center gap-3.5"><Merek nama="wajah" className="mp-duktur h-16 w-16"/><div className="min-w-0 flex-1"><p className="font-arabic text-xl font-bold leading-snug" lang="ar" dir="rtl" style={{ color: '#0f6244', textAlign: 'left' }}>{persen >= 65 ? 'أحسنت، بارك الله فيك' : `لا بأس، ${aku.rupa.putri ? 'حاولي' : 'حاول'} مرة أخرى`}</p>
+        <div className="flex items-center gap-3.5"><Merek nama="wajah" className="mp-duktur h-16 w-16"/><div className="min-w-0 flex-1"><p className="font-arabic text-xl font-bold leading-snug" lang="ar" dir="rtl" style={{ color: 'var(--aksen)', textAlign: 'left' }}>{persen >= 65 ? 'أحسنت، بارك الله فيك' : `لا بأس، ${aku.rupa.putri ? 'حاولي' : 'حاول'} مرة أخرى`}</p>
         <h2 className="mp-h text-[22px] leading-tight">{t('Benar {b} dari {j} soal', { b: aku.benar, j: aku.jawab })}</h2></div></div>
         <p className="mt-3 text-[15px] leading-relaxed">{t('{n} dari {m} soal materi ini sudah kamu kuasai.', { n: M.dikuasai(materi.soal, ingat), m: materi.soal.length })} {hasil.nama ? t('Predikatmu {p}.', { p: hasil.nama }) : t('Jawab benar minimal 50% supaya syahadahmu ada predikatnya.')}</p>
         <div className="mt-4 grid gap-2.5 sm:flex sm:flex-wrap">
@@ -345,10 +344,10 @@ const Hasil = ({ s, materi, ingat, saat, nama, onNama, member, onLagi, onGanti }
       {s.salah?.length > 0 && (
         <section className="mp-kartu p-5">
           <h2 className="mp-h text-[22px]">{t('Pelajari lagi {n} soal ini', { n: s.salah.length })}</h2>
-          <ol className="mt-2 divide-y divide-[#12384a]/15">
+          <ol className="mt-2 divide-y divide-[color:var(--tepi)]">
             {s.salah.map(i => materi.soal[i]).filter(Boolean).map((q, n) => (
-              <li key={n} className="py-3.5 text-[15px] leading-relaxed"><b><Teks>{q.question}</Teks></b>{q.questionTranslation && <span className="block" style={{ color: '#46606f' }}>{q.questionTranslation}</span>}
-                <p className="mt-1.5 rounded-lg p-2.5 font-semibold" style={{ background: '#d3f7e0' }}><Teks>{q.options[q.answer]}</Teks></p>{q.explanation && <p className="mt-1.5"><Teks>{q.explanation}</Teks></p>}</li>
+              <li key={n} className="py-3.5 text-[15px] leading-relaxed"><b><Teks>{q.question}</Teks></b>{q.questionTranslation && <span className="block" style={{ color: 'var(--redup)' }}>{q.questionTranslation}</span>}
+                <p className="mt-1.5 rounded-lg p-2.5 font-semibold" style={{ background: 'var(--baik)' }}><Teks>{q.options[q.answer]}</Teks></p>{q.explanation && <p className="mt-1.5"><Teks>{q.explanation}</Teks></p>}</li>
             ))}
           </ol>
         </section>
@@ -357,18 +356,18 @@ const Hasil = ({ s, materi, ingat, saat, nama, onNama, member, onLagi, onGanti }
         <section className="mp-gelap mp-khatam rounded-2xl p-5 text-[#ffffff]">
           <h2 className="mp-h text-[22px]">{t('Mau main pakai muqarrarmu sendiri?')}</h2>
           <p className="mt-1 text-[15px] leading-relaxed">{t('Unggah PDF muqarrarmu, lalu AI menyusun soal imtihan berbahasa Arab dari isinya.')}</p>
-          <button type="button" className="mp-btn mt-4 max-sm:w-full" onClick={() => { window.logFunnel?.('arena', 'cta'); window.logFunnel?.('view_join', 'arena'); window.navigate?.('/gabung?plan=imtihan'); }}>{t('Lihat Paket Imtihan')}</button>
+          <button type="button" className="mp-btn hijau mt-4 max-sm:w-full" onClick={() => { window.logFunnel?.('arena', 'cta'); window.logFunnel?.('view_join', 'arena'); window.navigate?.('/gabung?plan=imtihan'); }}>{t('Lihat Paket Imtihan')}</button>
         </section>
       )}
     </div>
   );
 };
 
-/* ── Halaman awal ── */
-const Bagian = ({ judul, children }) => <section className="mp-kartu p-4 sm:p-6"><h2 className="mb-3 mp-h text-[22px]">{judul}</h2>{children}</section>;
+/* ── Halaman awal: susunan dan warnanya sama dengan Talqeeh World (seribu-menara.jsx) ── */
+const Bagian = ({ judul, children, ...x }) => <section {...x}><h2 className="mb-3 text-lg font-semibold text-ink">{judul}</h2>{children}</section>;
 const Pilihan = ({ label, nilai, daftar, onPilih }) => (
-  <div role="group" aria-label={label}><p className="mb-1.5 text-[15px] font-bold">{label}</p>
-    <div className="flex flex-wrap gap-2">{daftar.map(([v, teks]) => <button key={v} type="button" aria-pressed={nilai === v} className="mp-pilih !w-auto !px-4 !py-2.5 font-bold" onClick={() => onPilih(v)}>{teks}</button>)}</div></div>
+  <div role="group" aria-label={label}><p className="mb-1.5 text-sm text-ink-muted">{label}</p>
+    <div className="flex flex-wrap gap-2">{daftar.map(([v, teks]) => <button key={v} type="button" aria-pressed={nilai === v} className="mp-opsi" onClick={() => onPilih(v)}>{teks}</button>)}</div></div>
 );
 
 const NAMA_BOT = [['Ahmad', 'Umar', 'Hasan', 'Yusuf'], ['Fatimah', 'Aisyah', 'Zainab', 'Maryam']];
@@ -494,7 +493,7 @@ const MonopoliPage = () => {
     return (
       <div key={m.id} className="flex items-stretch gap-2">
         <button type="button" role="radio" aria-checked={materi.id === m.id} data-materi={m.id} className="mp-pilih min-w-0 flex-1" onClick={() => { setPilih(m.id); setKabar(''); }}>
-          <span className="min-w-0 flex-1"><b className="block truncate text-base">{m.judul}</b><span className="block text-sm" style={{ color: '#46606f' }}>{t('{n} soal, {k} sudah dikuasai', { n: m.soal.length, k: n })}</span></span>
+          <span className="min-w-0 flex-1"><b className="block truncate text-base">{m.judul}</b><span className="block text-sm" style={{ color: 'var(--redup)' }}>{t('{n} soal, {k} sudah dikuasai', { n: m.soal.length, k: n })}</span></span>
         </button>
         {!m.bawaan && <button type="button" className="mp-btn polos kecil !min-h-0 !shadow-none" aria-label={t('Hapus {judul}', { judul: m.judul })} onClick={() => hapus(m)}>{t('Hapus')}</button>}
       </div>
@@ -502,49 +501,46 @@ const MonopoliPage = () => {
   };
 
   return (
-    <div className="mp mp-halaman" data-monopoli style={{ background: `${KHATAM_HALAMAN}, linear-gradient(${PETA[peta].latar}, color-mix(in srgb, ${PETA[peta].latar} 22%, #fff) 620px, #f1f8fb 1300px)` }}><div className="mx-auto max-w-[1080px] px-3 pb-28 pt-3 sm:px-6 sm:pt-6">
+    <div className="mp mp-app min-h-screen pb-24 pt-5 lg:pt-12" data-monopoli><div className="container-x">
       <GayaMonopoli/>
-      {hasil ? <Hasil s={hasil.s} materi={hasil.materi} ingat={hasil.ingat} saat={hasil.saat} nama={atur.namaSyahadah ?? namaku} onNama={v => setAtur({ namaSyahadah: v })} member={member} onLagi={() => mulaiMain(hasil.materi)} onGanti={() => { setHasil(null); setBekal({ awal: null }); }}/> : (
-        <div className="grid gap-4 sm:gap-5">
-          <section className="mp-sampul">
-            <picture key={peta}><source media="(min-width: 640px)" srcSet={sampul(peta, true)}/><img src={sampul(peta)} alt="" width="780" height="980" fetchpriority="high"/></picture>
-            <div className="mp-sampul-isi">
-              <h1 className="mp-judul">Talqeeh <b>Boardgame</b></h1>
-              <p>{t('Muraja\'ah buat imtihan sambil keliling rute harian Masisir.')}</p>
+      {hasil ? <div className="mx-auto max-w-[960px]"><Hasil s={hasil.s} materi={hasil.materi} ingat={hasil.ingat} saat={hasil.saat} nama={atur.namaSyahadah ?? namaku} onNama={v => setAtur({ namaSyahadah: v })} member={member} onLagi={() => mulaiMain(hasil.materi)} onGanti={() => { setHasil(null); setBekal({ awal: null }); }}/></div> : <>
+        <div className="lg:grid lg:grid-cols-[1.35fr_1fr] lg:items-center lg:gap-10">
+          <img key={peta} src={sampul(peta)} alt="Talqeeh Boardgame" width="1600" height="900" fetchpriority="high" className="h-auto w-full rounded-2xl"/>
+          <div>
+            <h1 className="mt-6 font-display text-[1.75rem] font-semibold leading-tight text-ink md:text-4xl lg:mt-0">{t('Keliling Kairo sambil muraja\'ah')}</h1>
+            <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-muted md:text-base">{t('Jawab soal imtihan untuk jalan di papan, singgah di tempat yang akrab buat Masisir, lalu sewa flat buat rumah belajarmu. Yang paling kaya di putaran terakhir menang.')}</p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {materiSimpanan && <button type="button" className="btn btn-gold px-6 py-3" data-lanjutkan onClick={() => setMain({ s: simpanan, materi: materiSimpanan })}>{t('Lanjutkan')}</button>}
+              <button type="button" className={`btn ${materiSimpanan ? 'btn-ghost px-5' : 'btn-gold px-6'} py-3`} disabled={!!proses} data-mulai onClick={() => setBekal({ awal: null })}>{materiSimpanan ? t('Main baru') : t('Main sekarang')}</button>
+              <button type="button" className="btn btn-ghost px-5 py-3" disabled={!!proses} data-main-pdf onClick={() => setBekal({ awal: 'pdf' })}>{t('Main dari PDF')}</button>
             </div>
-            <div className="mp-lis" aria-hidden="true"/>
-          </section>
+            {materiSimpanan && <p className="mt-3 text-[13px] leading-relaxed text-ink-muted">{t('Permainanmu belum selesai')}. {t('Putaran {n} dari {m}', { n: simpanan.ronde, m: simpanan.rondeMaks })}, {materiSimpanan.judul}.</p>}
+            <p className={`${materiSimpanan ? 'mt-1' : 'mt-3'} text-[13px] leading-relaxed text-ink-muted`}>{t('Soal bawaannya gratis, tanpa daftar.')}</p>
+          </div>
+        </div>
 
-          {materiSimpanan && (
-            <section className="mp-kartu flex flex-wrap items-center gap-3 p-4" style={{ background: '#e2fbea' }}>
-              <p className="min-w-0 flex-1 basis-52 text-[15px] leading-snug"><b className="block text-base">{t('Permainanmu belum selesai')}</b>{t('Putaran {n} dari {m}', { n: simpanan.ronde, m: simpanan.rondeMaks })}, {materiSimpanan.judul}</p>
-              <button type="button" className="mp-btn hijau max-sm:w-full" data-lanjutkan onClick={() => setMain({ s: simpanan, materi: materiSimpanan })}>{t('Lanjutkan')}</button>
-            </section>
-          )}
-
+        <div className="mt-10 grid gap-10 lg:mt-14 lg:gap-12">
           <Bagian judul={t('Pilih map')}><PilihMap nilai={peta} onPilih={v => setAtur({ peta: v })}/></Bagian>
-
-          <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
-            <Bagian judul={t('Materi muraja\'ahmu')}>
-              <div className="mp-pilih !cursor-default" data-materi-kini={materi.id}>{materi.bawaan ? <Merek nama="lambang" className="h-12 w-12 shrink-0"/> : <IkonPetak nama="kitab" className="h-12 w-12 shrink-0"/>}
-                <span className="min-w-0 flex-1"><b className="block text-base leading-tight">{materi.judul}</b><span className="block text-sm" style={{ color: '#46606f' }}>{t('{n} soal, {k} sudah dikuasai', { n: materi.soal.length, k: M.dikuasai(materi.soal, ingatSemua[materi.id]) })}</span></span></div>
-              <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-                <button type="button" className="mp-btn" data-ganti-materi onClick={() => setBekal({ awal: null })}>{t('Ganti materi')}</button>
-                {(materi.ringkas.length > 0 || materi.istilah.length > 0) && <button type="button" className="mp-btn polos" onClick={() => setBacaan(materi)}>{t('Baca ringkasannya dulu')}</button>}
+          <div className="grid gap-10 lg:grid-cols-2 lg:gap-12">
+            <Bagian judul={t('Pilih tokohmu')}>
+              <Pilihan label={t('Putra atau putri')} nilai={!!atur.putri} daftar={[[false, t('Putra')], [true, t('Putri')]]} onPilih={v => setAtur({ putri: v })}/>
+              <div className="mt-4 grid grid-cols-4 gap-2" role="radiogroup" aria-label={t('Pilih tokohmu')}>
+                {KEKELUARGAAN.map(k => (
+                  <button key={k.kode} type="button" role="radio" aria-checked={atur.kode === k.kode} data-tokoh={k.kode} aria-label={k.lengkap} className="mp-pilih !flex-col !gap-1 !px-1 !py-2" onClick={() => setAtur({ kode: k.kode })}>
+                    <Tokoh3d rupa={{ kode: k.kode, putri: atur.putri }} size={74}/><span className="w-full truncate text-center text-xs font-medium">{k.nama}</span>
+                  </button>
+                ))}
               </div>
-              <p className="mt-3 text-sm leading-snug" style={{ color: '#46606f' }}>{t('Bisa dari PDF muqarrarmu sendiri, atau dari materi yang ada di Talqeeh.')}</p>
             </Bagian>
-
-            <div className="grid content-start gap-4 sm:gap-5">
-              <Bagian judul={t('Pilih tokohmu')}>
-                <Pilihan label={t('Putra atau putri')} nilai={!!atur.putri} daftar={[[false, t('Putra')], [true, t('Putri')]]} onPilih={v => setAtur({ putri: v })}/>
-                <div className="mt-3 grid grid-cols-4 gap-2" role="radiogroup" aria-label={t('Pilih tokohmu')}>
-                  {KEKELUARGAAN.map(k => (
-                    <button key={k.kode} type="button" role="radio" aria-checked={atur.kode === k.kode} data-tokoh={k.kode} aria-label={k.lengkap} className="mp-pilih !flex-col !gap-1 !px-1 !py-2" onClick={() => setAtur({ kode: k.kode })}>
-                      <Tokoh3d rupa={{ kode: k.kode, putri: atur.putri }} size={74}/><span className="w-full truncate text-center text-xs font-bold">{k.nama}</span>
-                    </button>
-                  ))}
+            <div className="grid content-start gap-10">
+              <Bagian judul={t('Materi muraja\'ahmu')}>
+                <div className="flex items-center gap-3" data-materi-kini={materi.id}>{materi.bawaan ? <Merek nama="lambang" className="h-12 w-12 shrink-0"/> : <IkonPetak nama="kitab" className="h-12 w-12 shrink-0"/>}
+                  <span className="min-w-0 flex-1"><b className="block text-base font-semibold leading-tight">{materi.judul}</b><span className="mt-0.5 block text-sm text-ink-muted">{t('{n} soal, {k} sudah dikuasai', { n: materi.soal.length, k: M.dikuasai(materi.soal, ingatSemua[materi.id]) })}</span></span></div>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button type="button" className="btn btn-ghost" data-ganti-materi onClick={() => setBekal({ awal: null })}>{t('Ganti materi')}</button>
+                  {(materi.ringkas.length > 0 || materi.istilah.length > 0) && <button type="button" className="btn btn-ghost" onClick={() => setBacaan(materi)}>{t('Baca ringkasannya dulu')}</button>}
                 </div>
+                <p className="mt-3 text-sm leading-relaxed text-ink-muted">{t('Bisa dari PDF muqarrarmu sendiri, atau dari materi yang ada di Talqeeh.')}</p>
               </Bagian>
               <Bagian judul={t('Atur permainannya')}>
                 <div className="grid gap-4">
@@ -552,40 +548,40 @@ const MonopoliPage = () => {
                   <Pilihan label={t('Jumlah lawan')} nilai={atur.lawan} daftar={[1, 2, 3].map(n => [n, String(n)])} onPilih={v => setAtur({ lawan: v })}/>
                   <Pilihan label={t('Lama main')} nilai={atur.ronde} daftar={[['singkat', t('{n} putaran', { n: 8 })], ['sedang', t('{n} putaran', { n: 12 })], ['panjang', t('{n} putaran', { n: 18 })]]} onPilih={v => setAtur({ ronde: v })}/>
                 </div>
+                <button type="button" className="btn btn-gold mt-6 px-6 py-3" disabled={!!proses} data-mulai-bawah onClick={() => setBekal({ awal: null })}>{t('Mulai main')}</button>
               </Bagian>
             </div>
           </div>
-
-          <button type="button" className="mp-btn hijau w-full !py-4 !text-xl" disabled={!!proses} data-mulai onClick={() => setBekal({ awal: null })}>{t('Mulai main')}</button>
-          <section className="mp-kartu flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-6">
-            <Merek nama="wajah" className="mp-duktur h-16 w-16"/>
-            <div className="min-w-0 flex-1 basis-56"><h2 className="mp-h text-[22px]">{t('Baru pertama main?')}</h2><p className="mt-0.5 text-[15px] leading-snug">{t('Duktur Talqeeh menjelaskan aturannya di {n} halaman pendek bergambar.', { n: JUMLAH_ATURAN })}</p></div>
-            <button type="button" className="mp-btn max-sm:w-full" data-buka-aturan onClick={() => setAturan({})}>{t('Pelajari aturannya')}</button>
-          </section>
-          <p className="text-center text-[15px]"><a href="#/battle/duel" className="inline-block py-2 font-bold underline">{t('Main mode duel yang lama')}</a></p>
+          <Bagian judul={t('Baru pertama main?')}>
+            <p className="max-w-2xl text-sm leading-relaxed text-ink-muted">{t('Duktur Talqeeh menjelaskan aturannya di {n} halaman pendek bergambar.', { n: JUMLAH_ATURAN })}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" className="btn btn-ghost" data-buka-aturan onClick={() => setAturan({})}>{t('Pelajari aturannya')}</button>
+              <a href="#/battle/duel" className="btn btn-ghost">{t('Main mode duel yang lama')}</a>
+            </div>
+          </Bagian>
         </div>
-      )}
+      </>}
 
       {main && <Permainan key={main.s.materi + main.s.ronde} awal={main.s} materi={main.materi} ingatAwal={ingatSemua[main.materi.id] || {}} atur={atur} setAtur={setAtur}
         onKeluar={() => { setMain(null); setIngatSemua(baca(KUNCI.ingat, {})); setSimpanan(M.bacaSimpanan(baca(KUNCI.main, null))); }}
         onSelesai={(s, ingat) => { bunyi('menang', atur.bisu); setHasil({ s, materi: main.materi, ingat, saat: Date.now() }); setIngatSemua(baca(KUNCI.ingat, {})); setMain(null); window.scrollTo(0, 0); }}/>}
       <input ref={input} type="file" accept=".pdf,.docx,.pptx,.txt,.md,application/pdf" className="hidden" onChange={unggah} aria-label={t('Unggah PDF')}/>
-      {bekal && createPortal(<div className="mp relative z-[105]"><Lembar label={t('Pilih materinya')} onTutup={() => setBekal(null)}>
+      {bekal && createPortal(<div className="mp mp-app relative z-[105]"><Lembar label={t('Pilih materinya')} onTutup={() => setBekal(null)}>
         <PilihBekal key={bekal.awal || 'asal'} awal={bekal.awal} sendiri={sendiri} bawaan={BAWAAN} materi={materi} member={member} sibuk={!!proses} baris={baris} onAsal={(x) => { setGagal(null); setKabar(''); if (x === 'talqeeh' && !materi.bawaan && !materi.id.startsWith('talkhis-')) setPilih(BAWAAN[0].id); if (x === 'pdf' && (materi.bawaan || materi.id.startsWith('talkhis-'))) { const m = sendiri.find(q => !q.id.startsWith('talkhis-')); if (m) setPilih(m.id); } }}
           onUnggah={() => { if (wajibMember()) input.current?.click(); }} onTalkhis={dariTalkhis} onMulai={() => mulaiMain()} pesan={<>
-            {gagal && <div role="alert" className="mt-3 rounded-xl p-3 text-[15px] leading-snug" style={{ background: '#f8d5cf' }}>{gagal.pesan}{gagal.slug && <a className="mp-btn polos kecil mt-2.5 w-full" href={`#/bank-talkhis/${gagal.slug}`}>{t('Buka di Bank Talkhis')}</a>}{gagal.ulang && <button type="button" className="mp-btn polos kecil mt-2.5 w-full" onClick={() => susun(gagal.ulang)}>{t('Coba susun lagi')}</button>}</div>}
-            {kabar && <p role="status" className="mt-3 rounded-xl p-3 text-[15px] font-semibold leading-snug" style={{ background: '#d3f7e0' }}>{kabar}</p>}</>}/>
+            {gagal && <div role="alert" className="mt-3 rounded-xl p-3 text-[15px] leading-snug" style={{ background: 'var(--buruk)' }}>{gagal.pesan}{gagal.slug && <a className="mp-btn polos kecil mt-2.5 w-full" href={`#/bank-talkhis/${gagal.slug}`}>{t('Buka di Bank Talkhis')}</a>}{gagal.ulang && <button type="button" className="mp-btn polos kecil mt-2.5 w-full" onClick={() => susun(gagal.ulang)}>{t('Coba susun lagi')}</button>}</div>}
+            {kabar && <p role="status" className="mt-3 rounded-xl p-3 text-[15px] font-semibold leading-snug" style={{ background: 'var(--baik)' }}>{kabar}</p>}</>}/>
       </Lembar></div>, document.body)}
-      {aturan && createPortal(<div className="mp relative z-[105]"><Lembar label={t('Aturan main')} onTutup={() => setAturan(null)}><Aturan peta={peta} akhir={aturan.materi ? t('Mulai main') : t('Sudah paham')} onSelesai={tutupAturan}/></Lembar></div>, document.body)}
-      {bacaan && createPortal(<div className="mp relative z-[105]"><Lembar label={bacaan.judul} onTutup={() => setBacaan(null)}>
+      {aturan && createPortal(<div className="mp mp-app relative z-[105]"><Lembar label={t('Aturan main')} onTutup={() => setAturan(null)}><Aturan peta={peta} akhir={aturan.materi ? t('Mulai main') : t('Sudah paham')} onSelesai={tutupAturan}/></Lembar></div>, document.body)}
+      {bacaan && createPortal(<div className="mp mp-app relative z-[105]"><Lembar label={bacaan.judul} onTutup={() => setBacaan(null)}>
         <h2 className="mp-h text-[22px] leading-tight">{bacaan.judul}</h2>
         {bacaan.ringkas.map((r, i) => <div key={i} className="mt-4 text-[15px] leading-relaxed"><h3 className="text-base font-extrabold">{r.heading}</h3>{r.arabic && <Teks>{r.arabic}</Teks>}<p className="mt-1"><Teks>{r.body}</Teks></p></div>)}
-        {bacaan.istilah.length > 0 && <><h3 className="mt-5 mp-h text-xl">{t('Istilah penting')}</h3><dl className="mt-1 divide-y divide-[#12384a]/15">{bacaan.istilah.map((x, i) => <div key={i} className="py-2.5 text-[15px] leading-relaxed"><dt className="font-bold"><Teks>{x.term}</Teks></dt><dd><Teks>{x.def}</Teks></dd></div>)}</dl></>}
+        {bacaan.istilah.length > 0 && <><h3 className="mt-5 mp-h text-xl">{t('Istilah penting')}</h3><dl className="mt-1 divide-y divide-[color:var(--tepi)]">{bacaan.istilah.map((x, i) => <div key={i} className="py-2.5 text-[15px] leading-relaxed"><dt className="font-bold"><Teks>{x.term}</Teks></dt><dd><Teks>{x.def}</Teks></dd></div>)}</dl></>}
         <button type="button" className="mp-btn hijau mt-5 w-full" onClick={() => setBacaan(null)}>{t('Sudah baca')}</button>
       </Lembar></div>, document.body)}
-      {proses && createPortal(<div className="mp relative z-[105]"><Lembar label={t('Materimu sedang dibaca')}>
-        <div className="flex items-center gap-4"><Merek nama="wajah" className="mp-duktur h-20 w-20"/><div className="min-w-0"><h2 className="mp-h text-[22px] leading-tight">{t('Materimu sedang dibaca')}</h2><p className="mt-1 truncate text-[15px]" style={{ color: '#46606f' }}>{proses.judul}</p></div></div>
-        <div className="mt-4 h-3 overflow-hidden rounded-full bg-[#dceef5]"><div className="h-full w-1/3 rounded-full" style={{ background: '#17805a', animation: 'mp-jalan 1.6s ease-in-out infinite' }}/></div>
+      {proses && createPortal(<div className="mp mp-app relative z-[105]"><Lembar label={t('Materimu sedang dibaca')}>
+        <div className="flex items-center gap-4"><Merek nama="wajah" className="mp-duktur h-20 w-20"/><div className="min-w-0"><h2 className="mp-h text-[22px] leading-tight">{t('Materimu sedang dibaca')}</h2><p className="mt-1 truncate text-[15px]" style={{ color: 'var(--redup)' }}>{proses.judul}</p></div></div>
+        <div className="mt-4 h-3 overflow-hidden rounded-full bg-[color:var(--tepi)]"><div className="h-full w-1/3 rounded-full" style={{ background: '#c9a86a', animation: 'mp-jalan 1.6s ease-in-out infinite' }}/></div>
         <p role="status" className="mt-3 text-[15px] leading-relaxed">{proses.pesan} {t('Jangan tutup halaman ini dulu, ya.')}</p>
       </Lembar></div>, document.body)}
     </div></div>

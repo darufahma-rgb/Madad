@@ -10,7 +10,7 @@ import { IkonPetak, Merek } from './monopoli-art.jsx';
 
 export const WARNA_TINGKAT = ['#c4f5d3', '#ffe27a', '#ffc0ab'];
 export const TINGKAT = () => [t('Mudah'), t('Sedang'), t('Sulit')];
-export const sampul = (peta, lebar) => `/assets/monopoli/sampul-${peta}${lebar ? '-lebar' : ''}.webp?v=${VERSI}`;
+export const sampul = (peta) => `/assets/monopoli/sampul-${peta}.webp?v=${VERSI}`;
 
 /* ── Aturan main ── */
 const PANGGUNG = { pohon: 'linear-gradient(#e9f7c9, #bfe58f)', adil: 'linear-gradient(#ffeab0, #ffd772)', jalan: 'linear-gradient(#cdeeff, #9edcff)', rumah: 'linear-gradient(#cff5dc, #9ce6b8)', petak: 'linear-gradient(#ffdbe8, #ffbdd4)', uang: 'linear-gradient(#e4dcff, #cabdff)' };
@@ -39,7 +39,7 @@ const HALAMAN = [
       <tr><th scope="row">{t('1 lantai, tiga tempat di {nama} milikmu', { nama: t(namaKawasan(peta, p.kawasan)) })}</th><td>{t('dibayar {n} LE', { n: le(contohBiaya(1, 1, true)) })}</td></tr>
     </tbody></table>
   </>; } },
-  { warna: 'petak', gambar: ['kartu', 'kejutan', 'ahwah'], judul: () => t('Kenali petak istimewa'), Isi: () => <ul className="divide-y divide-[#12384a]/10">
+  { warna: 'petak', gambar: ['kartu', 'kejutan', 'ahwah'], judul: () => t('Kenali petak istimewa'), Isi: () => <ul className="divide-y divide-[color:var(--tepi)]">
     <Baris gambar="mulai" judul={t('Mulai')}>{t('Tiap lewat sini, kiriman dari rumah masuk {n} LE.', { n: le(M.BONUS_PUTARAN) })}</Baris>
     <Baris gambar="kartu" judul={t('Talaqqi')}>{t('Ikut talaqqi: baca satu ilmu dari materimu, dapat uang saku {n} LE.', { n: le(M.HADIAH_KARTU) })}</Baris>
     <Baris gambar="kejutan" judul={t('Kejutan')}>{t('Kabar khas Masisir. Bisa dapat uang, bisa juga keluar uang.')}</Baris>
@@ -65,7 +65,7 @@ export const Aturan = ({ peta, akhir, onSelesai }) => {
       <div className="mp-aturan-isi" aria-live="polite"><div className="mb-3 flex items-center gap-3"><Merek nama="wajah" className="mp-duktur h-14 w-14"/><h2 className="mp-h min-w-0 flex-1 text-2xl leading-tight">{judul()}</h2></div><Isi peta={peta}/></div>
       <div className="mp-aturan-kaki flex items-center gap-2.5">
         {n > 0 ? <button type="button" className="mp-btn polos" onClick={() => setN(n - 1)}>{t('Kembali')}</button> : <button type="button" className="mp-btn polos" data-lewati-aturan onClick={onSelesai}>{t('Lewati')}</button>}
-        <p className="flex-1 text-center text-sm font-bold" style={{ color: '#46606f' }}>{t('{n} dari {m}', { n: n + 1, m: HALAMAN.length })}</p>
+        <p className="flex-1 text-center text-sm font-bold" style={{ color: 'var(--redup)' }}>{t('{n} dari {m}', { n: n + 1, m: HALAMAN.length })}</p>
         <button type="button" className="mp-btn hijau" data-aturan-lanjut onClick={() => (habis ? onSelesai() : setN(n + 1))}>{habis ? akhir : t('Lanjut')}</button>
       </div>
     </div>
@@ -82,7 +82,7 @@ export const PilihMap = ({ nilai, onPilih }) => (
         </button>
       ))}
     </div>
-    <p className="mt-3 text-[15px] leading-snug" style={{ color: '#46606f' }} aria-live="polite">{t(PETA[nilai].ket)}</p>
+    <p className="mt-3 text-[15px] leading-snug" style={{ color: 'var(--redup)' }} aria-live="polite">{t(PETA[nilai].ket)}</p>
   </>
 );
 
