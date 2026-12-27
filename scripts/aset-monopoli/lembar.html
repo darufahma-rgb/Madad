@@ -3,13 +3,11 @@
 <style>body { margin: 0; padding: 12px; background: #0f704b; color: #fff; font: 14px system-ui; } canvas { display: block; max-width: 100%; margin: 6px 0 20px; }</style>
 <p id="kabar">Mencetak…</p>
 <script type="module">
-  /* Mencetak lima lembar gambar dari kode di gambar/ dan src/monopoli-gambar/, dan dari karakter/. Isi dan ukuran selnya mengikuti LEMBAR di src/monopoli-lembar.js.
+  /* Mencetak lima lembar gambar dari lukisan/ (bangunan dan benda), karakter/, dan kode di src/monopoli-gambar/. Isi dan ukuran selnya mengikuti LEMBAR di src/monopoli-lembar.js.
      ?lihat  hanya melihat (tidak disimpan); ?isi=tokoh,muka  hanya lembar tertentu. */
   import { LEMBAR } from '/src/monopoli-lembar.js';
   import { svg } from '/src/monopoli-gambar/alat.js';
-  import { BENDA, POHON } from '/src/monopoli-gambar/benda.js';
-  import { KOTA } from './gambar/kota.js';
-  import { tokoh, KOTAK_MUKA } from '/src/monopoli-gambar/tokoh.js';
+  import { BENDA } from '/src/monopoli-gambar/benda.js';
 
   const q = new URLSearchParams(location.search), kabar = document.getElementById('kabar'), kanvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; return [c, g]; };
   const muat = async (alamat) => { const i = new Image(); i.src = alamat; await i.decode(); return i; };
@@ -21,25 +19,29 @@
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     const [d, g] = kanvas(x1 - x0 + 1, y1 - y0 + 1); g.drawImage(c, -x0, -y0); return d;
   };
-  const BESAR = [-60, 60, 1120, 1080], KECIL = [-20, -20, 200, 200];
+  const KECIL = [-20, -20, 200, 200];
   const logo = await muat('/public/assets/talqeeh-logo.png').catch(() => muat('/assets/talqeeh-logo.png'));
   const lambang = () => {
     const [c, g] = kanvas(640), bulat = (y, r, w) => { g.fillStyle = w; g.beginPath(); g.arc(320, y, r, 0, 7); g.fill(); }, zamrud = g.createLinearGradient(120, 60, 480, 580); zamrud.addColorStop(0, '#2db682'); zamrud.addColorStop(1, '#0d5d3e');
     bulat(332, 304, '#c97b04'); bulat(314, 304, '#f2bd45'); bulat(314, 268, zamrud); g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.arc(320, 314, 268, 2.5, 5.2); g.fill();
     const s = 372 / Math.max(logo.width, logo.height), w = logo.width * s, h = logo.height * s; g.drawImage(logo, 320 - w / 2, 314 - h / 2, w, h); return c;
   };
+  // Enam tahap pohon berbagi skala, akarnya di dasar sel.
+  const pohon = async (n) => { const [c, g] = kanvas(400), p = await lukisan(`pohon${n}`), k = 388 / (await lukisan('pohon5')).height; g.drawImage(p, 200 - p.width * k / 2, 394 - p.height * k, p.width * k, p.height * k); return c; };
+  const lukisan = (n) => muat(new URL(`./lukisan/${n}.webp`, location.href).href);
+  const LUKISAN = [...LEMBAR.kota.isi, 'uang', 'kantong', 'buku', 'kitab', 'piala', 'berkas', 'izin', 'paket', 'ransel', 'karneh', 'dadu'];
   // Nama yang memakai gambar lain.
   const SAMA = { panen: 'pohon5' }, simpanan = {};
   const gambar = (n) => (simpanan[n] ||= (async () => {
     if (n === 'mulai' || n === 'lambang') return lambang();
-    if (/^pohon\d$/.test(n)) return lukis(POHON[n[5]], [0, 0, 200, 200], 800);
-    if (KOTA[n]) return rapat(await lukis(KOTA[n], BESAR, 2240));
+    if (/^pohon\d$/.test(n)) return pohon(n[5]);
+    if (LUKISAN.includes(n)) return lukisan(n);
     if (BENDA[n]) return rapat(await lukis(BENDA[n], KECIL, 1000));
     throw new Error(`Belum ada gambar untuk "${n}"`);
   })());
   // Gambar kartu Kejutan: [gambar, x, y, besar, putar] dari kotak 240.
   const KARTU = {
-    beasiswa: [['uang', 92, 96, 160, -8], ['kantong', 156, 160, 138, 6]], iuran: [['uang', 166, 76, 118, 12], ['celengan', 108, 146, 180, 0]], catatan: [['buku', 162, 84, 130, 0], ['kitab', 106, 162, 180, 0]], macet: [['tramco', 156, 74, 130, 0], ['tramco', 100, 152, 178, 0]],
+    beasiswa: [['uang', 92, 96, 160, -8], ['kantong', 156, 160, 138, 6]], iuran: [['berkas', 150, 88, 156, 6], ['kantong', 96, 152, 156, 0]], catatan: [['buku', 162, 84, 130, 0], ['kitab', 106, 162, 180, 0]], macet: [['tramco', 156, 74, 130, 0], ['tramco', 100, 152, 178, 0]],
     menang: [['piala', 120, 120, 218, 0]], izin: [['berkas', 102, 108, 184, 0], ['izin', 178, 172, 112, 0]], rendang: [['paket', 110, 122, 186, 0], ['uang', 184, 186, 98, 0]], laptop: [['ransel', 102, 112, 184, 0], ['uang', 180, 184, 104, 0]], karneh: [['karneh', 120, 120, 214, 0]],
     padam: [['flat1', 86, 126, 206, 0], ['padam', 176, 92, 128, 14]], bongkar: [['rumah2', 120, 124, 214, 13]], ilmu: [['buku', 110, 148, 172, 0], ['bantuan', 176, 76, 124, 10]],
   };
@@ -47,15 +49,14 @@
   // Karakter bertingkat: bidak bening di karakter/. KEPALA: letak kepalanya di gambar itu, [x, y, sisi].
   const KEPALA = {'maba-putra': [22, -2, 348], 'maba-putri': [30, -12, 328], 'thalib-putra': [6, -10, 275], 'thalib-putri': [-9, -13, 262], 'mulazim-putra': [134, -7, 205], 'mulazim-putri': [107, -7, 195], 'bahits-putra': [100, -4, 200], 'bahits-putri': [96, 0, 195], 'azhariy-putra': [99, -5, 200], 'azhariy-putri': [97, -10, 195], 'syaikh-putra': [97, -8, 205], 'syaikh-putri': [87, -7, 205]};
   const bidak = (n) => muat(new URL(`./karakter/${n}.webp`, location.href).href);
-  const kepala = (n) => lukis(() => tokoh(n), KOTAK_MUKA, 536);
   const LEBAR = {};
   const sel = async (lembar, n, s) => {
     const [c, g] = kanvas(s);
     if (lembar === 'tokoh') { const b = await bidak(n), k = Math.min(s * 0.97 / b.height, s / b.width); g.drawImage(b, (s - b.width * k) / 2, s * 0.985 - b.height * k, b.width * k, b.height * k); }
     else if (lembar === 'muka') { const b = await bidak(n), [x, y, l] = KEPALA[n], k = s / l; g.drawImage(b, -x * k, -y * k, b.width * k, b.height * k); }
     else if (lembar === 'kartu') for (const [a, x, y, b, r] of KARTU[n]) { g.save(); g.scale(s / 240, s / 240); g.translate(x, y); g.rotate(r * Math.PI / 180); pas(g, await gambar(a), 0, 0, b, b); g.restore(); }
-    else if (n === 'wajah') g.drawImage(await kepala('duktur'), 0, 0, s, s);
-    else if (n === 'duktur') g.drawImage(await lukis(() => tokoh(n), [-10, -18, 420, 420], s * 2), 0, 0, s, s);
+    else if (n === 'wajah') g.drawImage(await lukisan('duktur'), 14, -4, 86, 86, 0, 0, s, s);
+    else if (n === 'duktur') { const b = await lukisan(n), k = s * 0.98 / b.height; g.drawImage(b, (s - b.width * k) / 2, s * 0.99 - b.height * k, b.width * k, b.height * k); }
     else if (lembar === 'merek' && n !== 'lambang') g.drawImage(await gambar(SAMA[n] || n), 0, 0, s, s);
     else {
       const b = await gambar(n), m = s * 0.97, k = Math.min(m / b.width, m / b.height), w = b.width * k, h = b.height * k; if (lembar === 'kota') LEBAR[n] = +(w / m).toFixed(2);

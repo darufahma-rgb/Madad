@@ -21,7 +21,7 @@ import { Efek } from './monopoli-efek.js';
 import { le } from './monopoli-uang.js';
 
 const HURUF = '"Poppins", "DM Sans", system-ui, sans-serif';
-const TINTA = '#0c2a1f', EMAS = '#f2bd45', HIJAU = '#0c7a50', TUA = '#0a3d2b';
+const TINTA = '#0c2a1f', EMAS = '#f2bd45', HIJAU = '#0e6650', TUA = '#0a3a2e', BATU = '#d8b984';
 const JEDA = Math.PI / 4;   // menghadap kamera
 // Arah kamera tetap. Gambar yang berdiri tegak dipanjangkan `TEGAK` kali supaya dari arah itu terlihat seperti aslinya.
 const ARAH = new Vector3(1, 1.32, 1).normalize(), TEGAK = 1 / Math.hypot(ARAH.x, ARAH.z);
@@ -93,7 +93,7 @@ const KELILING = {
 };
 KELILING.malam = KELILING.kairo;
 // Lebar gambar di dalam selnya; yang tidak disebut memenuhi selnya. Dipakai menghitung tapaknya.
-const RAMPING = { rumah3: 0.72, markaz: 0.74, masjid: 0.71, menara: 0.3, felucca: 0.57, azhar: 0.67, flat1: 0.54, flat2: 0.54, tower: 0.48, obelisk: 0.36, nubia: 0.88, kuil: 0.9, tenda: 0.82, unta: 0.5, balon: 0.6, mercusuar: 0.47, abbas: 0.67, kurma: 0.4, payung: 0.6, oasis: 0.5 };
+const RAMPING = { rumah2: 0.75, rumah3: 0.57, markaz: 0.8, masjid: 0.68, menara: 0.27, felucca: 0.62, azhar: 0.94, flat1: 0.68, flat2: 0.74, kurma: 0.89, tower: 0.52, obelisk: 0.43, balon: 0.71, mercusuar: 0.57, abbas: 0.87 };
 const tapak = (nama, besar) => besar * 0.97 * (RAMPING[nama] || 1) / Math.SQRT2;
 const RATA = new Set(['oasis', 'payung', 'unta', 'jembatan', 'kurma', 'taman']);   // tidak dibuatkan bayangan kotak
 const POHON = [-3.55, 3.55], DUKTUR = [3.7, -3.7];   // pojok kiri dan kanan tengah papan, tidak pernah di bawah tombol
@@ -262,7 +262,7 @@ export class Dunia {
   bangunKota(t, N) {
     const a = this.adegan, P = this.P, gurun = P.luar === 'gurun', petak = petakPeta(this.peta), S2 = 17.2;
     // Papan tebal bersudut bulat, sisinya hijau berhias bintang segi delapan.
-    a.add(this.tercermin(this.jejaring(gabung([kotakBulat(S2, 0.5, S2, 0.2, TUA, 0, -1.56), kotakBulat(S2 - 0.1, 1.2, S2 - 0.1, 0.2, HIJAU, 0, -0.9), kotakBulat(S2 + 0.02, 0.13, S2 + 0.02, 0.06, EMAS, 0, -1.3), kotakBulat(S2 + 0.02, 0.24, S2 + 0.02, 0.1, EMAS, 0, -0.19), kotakBulat(S2 - 0.16, 0.2, S2 - 0.16, 0.09, P.papan.muka, 0, -0.1)]))));
+    a.add(this.tercermin(this.jejaring(gabung([kotakBulat(S2 + 1.5, 0.5, S2 + 1.5, 0.12, BATU, 0, -1.66), kotakBulat(S2 + 1.62, 0.1, S2 + 1.62, 0.05, '#ecd3a2', 0, -1.4), kotakBulat(S2 - 0.1, 1.2, S2 - 0.1, 0.2, HIJAU, 0, -0.9), kotakBulat(S2 + 0.02, 0.13, S2 + 0.02, 0.06, EMAS, 0, -1.3), kotakBulat(S2 + 0.02, 0.24, S2 + 0.02, 0.1, EMAS, 0, -0.19), kotakBulat(S2 - 0.16, 0.2, S2 - 0.16, 0.09, P.papan.muka, 0, -0.1)]))));
     const sisi = new CanvasTexture(gambarSisi()); sisi.colorSpace = SRGBColorSpace; sisi.wrapS = 1000; sisi.repeat.set(12, 1); sisi.anisotropy = 4; const bahanSisi = new MeshLambertMaterial({ map: sisi }); this.buang.push(sisi, bahanSisi);
     for (const r of [0, Math.PI / 2]) { const m = this.jejaring(new PlaneGeometry(S2 - 0.7, 0.82), bahanSisi, false), d = S2 / 2 - 0.04; m.position.set(r ? d : 0, -0.75, r ? 0 : d); m.rotation.y = r; a.add(m); }
     a.add(this.jejaring(gabung(TIANG.flatMap(([x, z]) => tiangLampu().map(g => g.translate(x, 0, z))))));

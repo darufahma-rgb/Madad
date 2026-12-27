@@ -1,17 +1,15 @@
 <!doctype html>
 <meta charset="utf-8"><title>Cetak sampul Talqeeh Boardgame</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600&display=block">
 <style>body { margin: 0; padding: 12px; background: #0f704b; color: #fff; font: 14px system-ui; } img { display: block; max-width: 100%; margin: 8px 0 20px; } .dunia { width: 1px; height: 1px; opacity: 0; position: fixed; }</style>
 <p id="kabar">Mencetak…</p><div id="hasil"></div>
 <script type="module">
   /* Mencetak sampul dan gambar pilihan tiap map. ?peta=malam  hanya map tertentu; ?lihat=malam  hanya melihat (tidak disimpan).
-     Papan 3D di gambar map-nya memakai lembar yang sudah dicetak, jadi buka lembar.html dulu. */
+     Papan 3D di gambar map-nya memakai lembar yang sudah dicetak, jadi buka lembar.html dulu. Latar sampulnya dari latar.py. */
   import '@fontsource/poppins/latin-700.css';
   import { siapkanDunia } from '/src/monopoli-art.jsx';
   import { PETA } from '/src/monopoli-peta.js';
   import * as M from '/src/monopoli.js';
-  import { svg } from '/src/monopoli-gambar/alat.js';
-  import { BENDA } from '/src/monopoli-gambar/benda.js';
-  import { KOTA } from './gambar/kota.js';
 
   const q = new URLSearchParams(location.search), kanvas = (w, h, kelas) => { const c = document.createElement('canvas'); c.width = w; c.height = h; if (kelas) { c.className = kelas; document.body.append(c); } return c; };
   const daftar = q.has('lihat') ? q.get('lihat').split(',') : q.has('peta') ? q.get('peta').split(',') : Object.keys(PETA), hasil = document.getElementById('hasil');
@@ -19,51 +17,26 @@
     const berkas = await new Promise(ok => c.toBlob(ok, 'image/webp', mutu)), r = q.has('lihat') ? null : await fetch(`/__simpan?n=${nama}`, { method: 'POST', body: berkas });
     const img = new Image(); img.src = URL.createObjectURL(berkas); hasil.append(`${nama}: ${Math.round(berkas.size / 1024)} kB, ${!r ? 'hanya dilihat' : r.ok ? 'tersimpan' : 'gagal disimpan'}`, img);
   };
-  await document.fonts.load('700 40px "Poppins"');
+  await Promise.all(['700 40px "Poppins"', '600 40px "Crimson Pro"'].map(x => document.fonts.load(x)));
   const muat = async (alamat) => { const x = new Image(); x.src = alamat; await x.decode(); return x; }, logo = await muat('/public/assets/talqeeh-logo.png');
-  // Gambar dari kode, dipotong pas di tepinya.
-  const gambar = async (buat, k, u) => {
-    const x = await muat('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg(buat, k))), c = kanvas(u, Math.round(u * k[3] / k[2])), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(x, 0, 0, c.width, c.height);
-    const a = g.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, x1 = 0, y0 = c.height, y1 = 0; for (let y = 0; y < c.height; y++) for (let z = 0; z < c.width; z++) if (a[(y * c.width + z) * 4 + 3] > 20) { x0 = Math.min(x0, z); x1 = Math.max(x1, z); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    const d = kanvas(x1 - x0 + 1, y1 - y0 + 1); d.getContext('2d').drawImage(c, -x0, -y0); return d;
-  };
-
-  /* Sampul 16:9 bergaya poster: judul di kiri dengan kata yang dibingkai, tiga karakter besar di kanan, bangunan khas map-nya
-     di garis langit, bidang miring krem dan pasir di bawah, uang dan dadu beterbangan. */
-  const WARNA = { kairo: ['#0f5a3e', '#4fb084', '#f8efda', '#e9c46a'], malam: ['#0a2419', '#1c6e4e', '#cdb27a', '#a8843f'], gurun: ['#166347', '#e9b45a', '#f8efda', '#e9c46a'], iskandariyah: ['#125a5a', '#58b8aa', '#f8f3e4', '#e2cf96'] };
+  /* Sampul 16:9: lukisan kota map-nya (latar.py), judul serif emas di kiri, tiga karakter besar di kanan, uang, dadu, dan buku di depan. */
   const TUJUAN = { kairo: 'Kairo', malam: 'Kairo waktu malam', gurun: 'Mesir', iskandariyah: 'Iskandariyah' };
   const ROMBONGAN = { kairo: ['azhariy-putra', 'bahits-putri', 'maba-putra'], malam: ['syaikh-putra', 'maba-putri', 'thalib-putra'], gurun: ['bahits-putra', 'azhariy-putri', 'mulazim-putra'], iskandariyah: ['mulazim-putra', 'syaikh-putri', 'thalib-putri'] };   // kanan, kiri, tengah
-  // [gambar, tengah, tinggi], dari kiri
-  const KAIRO = [['flat1', 70, 230], ['kurma', 160, 130], ['azhar', 290, 222], ['menara', 430, 228], ['flat2', 530, 210], ['kampus', 660, 165], ['tower', 790, 285], ['kurma', 865, 130]];
-  const LANGIT = { kairo: KAIRO, malam: KAIRO,
-    gurun: [['piramida', 110, 215], ['unta', 250, 130], ['obelisk', 335, 222], ['kuil', 470, 200], ['tenda', 610, 140], ['piramida', 745, 210], ['kurma', 850, 140]],
-    iskandariyah: [['flat2', 60, 230], ['mercusuar', 175, 225], ['qaitbay', 320, 200], ['abbas', 480, 222], ['kurma', 590, 130], ['perpusalex', 700, 150], ['flat1', 830, 230]] };
-  const BANGUNAN = [-60, 60, 1120, 1080], BARANG = [-20, -20, 200, 200];
+  const lukisan = (n) => muat(new URL(`./lukisan/${n}.webp`, location.href).href);
   const poster = async (peta) => {
-    const c = kanvas(1600, 900), g = c.getContext('2d'), [w1, w2, putih, pasir] = WARNA[peta], gelap = peta === 'malam'; g.imageSmoothingQuality = 'high';
-    const bidang = (w, ...p) => { g.fillStyle = w; g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.fill(); };
-    const taruh = (d, x, dasar, tinggi, putar = 0) => { const s = tinggi / d.height; g.save(); g.translate(x, dasar); g.rotate(putar); g.drawImage(d, -d.width * s / 2, -tinggi, d.width * s, tinggi); g.restore(); };
-    const langit = g.createLinearGradient(300, 0, 700, 800); langit.addColorStop(0, w1); langit.addColorStop(1, w2); g.fillStyle = langit; g.fillRect(0, 0, 1600, 900);
-    g.fillStyle = 'rgba(255,255,255,.055)'; g.fillRect(960, 0, 400, 900); g.fillRect(300, 330, 330, 570); g.fillRect(1480, 0, 120, 900);
-    g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 2; g.beginPath(); g.moveTo(-20, 560); g.bezierCurveTo(400, 330, 860, 700, 1240, -20); g.moveTo(900, 800); g.bezierCurveTo(840, 380, 1240, 120, 1640, 210); g.stroke();
-    for (const [n, x, h] of LANGIT[peta]) { g.save(); if (gelap) g.filter = 'brightness(.72)'; taruh(await gambar(KOTA[n], BANGUNAN, 1500), x, 742 - x * 0.05 + 12, h); g.restore(); }
-    bidang(putih, [0, 700], [1600, 610], [1600, 900], [0, 900]);
-    const bayang = (x, y, r) => { g.fillStyle = 'rgba(6,40,28,.18)'; g.beginPath(); g.ellipse(x, y, r, r * 0.16, 0, 0, 7); g.fill(); };
-    const rombongan = [[1475, 830, 500], [970, 850, 530], [1225, 935, 760]].map((x, i) => [ROMBONGAN[peta][i], ...x]);
-    for (const [n, x, y, h] of rombongan) { bayang(x, y - 6, h * 0.3); taruh(await muat(new URL(`./karakter/${n}.webp`, location.href).href), x, y, h); }
-    bidang(pasir, [0, 812], [1600, 748], [1600, 900], [0, 900]);
-
-    // Judul: kata keduanya di dalam bingkai kuning.
-    g.fillStyle = '#ffffff'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; const tulis = (teks, x, y, z, rapat) => { g.font = `700 ${z}px "Poppins"`; g.letterSpacing = `${rapat}px`; g.fillText(teks, x, y); return g.measureText(teks).width; };
-    g.drawImage(logo, 96, 62, 78, 78 * logo.height / logo.width);
-    tulis('Talqeeh', 88, 268, 138, -7); const l = tulis('Boardgame', 104, 408, 122, -6), [bx, by, bw, bh] = [84, 300, l + 34, 146]; g.strokeStyle = '#f2bd45'; g.lineWidth = 4; g.strokeRect(bx, by, bw, bh); g.fillStyle = '#f2bd45'; for (const x of [bx, bx + bw]) for (const y of [by, by + bh]) g.fillRect(x - 10, y - 10, 20, 20);
-    g.fillStyle = 'rgba(255,255,255,.92)'; tulis(`Lempar dadunya, keliling ${TUJUAN[peta]}.`, 88, 494, 27, -0.6);
-
-    const benda = async (n, x, y, h, r = 0) => taruh(await gambar(BENDA[n], BARANG, 700), x, y, h, r);
-    await benda('uang', 1010, 250, 132, 0.2); await benda('uang', 1500, 236, 118, -0.35); await benda('dadu', 170, 872, 150, -0.08); await benda('kantong', 760, 868, 140, 0.06); await benda('buku', 400, 846, 96);
-    g.strokeStyle = '#f2bd45'; g.lineWidth = 11; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo(860 - Math.cos(a) * 32, 150 - Math.sin(a) * 32); g.lineTo(860 + Math.cos(a) * 32, 150 + Math.sin(a) * 32); g.stroke(); }
-    const panah = (x, y, s) => { g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = '#f2bd45'; g.fill(new Path2D('M0 0H16V16L11 11 4 18 -2 12 5 5Z')); g.restore(); }; panah(700, 84, 2.1); panah(1558, 330, 1.7);
-    g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(786, 486, 24, 24); g.fillRect(762, 510, 24, 24);
+    const c = kanvas(1600, 900), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(await muat(`/public/assets/monopoli/latar-${peta}.webp`), 0, 0, 1600, 900);
+    const taruh = (d, x, dasar, tinggi, putar = 0) => { const s = tinggi / d.height; g.save(); g.translate(x, dasar); g.rotate(putar); g.shadowColor = 'rgba(0,26,19,.5)'; g.shadowBlur = 26; g.shadowOffsetY = 10; g.drawImage(d, -d.width * s / 2, -tinggi, d.width * s, tinggi); g.restore(); };
+    const redup = (arah, ...w) => { const x = g.createLinearGradient(...arah); w.forEach(([n, a]) => x.addColorStop(n, `rgba(5,44,34,${a})`)); g.fillStyle = x; g.fillRect(0, 0, 1600, 900); };
+    redup([0, 0, 1080, 0], [0, 0.9], [0.62, 0.74], [1, 0]); redup([0, 560, 0, 900], [0, 0], [1, 0.7]);
+    const sinar = g.createRadialGradient(1225, 480, 40, 1225, 480, 460); sinar.addColorStop(0, 'rgba(255,226,150,.55)'); sinar.addColorStop(1, 'rgba(255,226,150,0)'); g.fillStyle = sinar; g.fillRect(700, 0, 900, 900);
+    for (const [n, x, y, h] of [[1465, 868, 560], [985, 876, 570], [1225, 950, 790]].map((x, i) => [ROMBONGAN[peta][i], ...x])) taruh(await muat(new URL(`./karakter/${n}.webp`, location.href).href), x, y, h);
+    // Judul: satu warna emas dari atas ke bawah huruf, dan garis berujung belah ketupat di bawahnya.
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.drawImage(logo, 92, 96, 92, 92 * logo.height / logo.width);
+    const emas = (teks, y, z) => { g.font = `600 ${z}px "Crimson Pro"`; g.letterSpacing = `${-z * 0.015}px`; const w = g.createLinearGradient(0, y - z * 0.66, 0, y + z * 0.1); w.addColorStop(0, '#fffbe6'); w.addColorStop(0.5, '#fbdc8c'); w.addColorStop(1, '#dfa544'); g.save(); g.shadowColor = 'rgba(0,20,14,.65)'; g.shadowBlur = 16; g.shadowOffsetY = 5; g.fillStyle = w; g.fillText(teks, 86, y); g.restore(); };
+    emas('Talqeeh', 352, 186); emas('Boardgame', 502, 158);
+    g.strokeStyle = g.fillStyle = '#e3bb68'; g.lineWidth = 3; g.beginPath(); g.moveTo(94, 556); g.lineTo(560, 556); g.stroke(); for (const [x, r] of [[582, 12], [606, 6]]) { g.beginPath(); g.moveTo(x - r, 556); g.lineTo(x, 556 - r); g.lineTo(x + r, 556); g.lineTo(x, 556 + r); g.fill(); }
+    g.fillStyle = '#ffffff'; g.font = '700 31px "Poppins"'; g.letterSpacing = '-0.6px'; g.shadowColor = 'rgba(0,20,14,.6)'; g.shadowBlur = 8; g.fillText(`Lempar dadunya, keliling ${TUJUAN[peta]}.`, 92, 618); g.shadowBlur = 0; g.letterSpacing = '0px';
+    taruh(await lukisan('buku'), 470, 858, 128, 0.02); taruh(await lukisan('dadu'), 210, 868, 158, -0.05); taruh(await lukisan('kantong'), 700, 866, 142, 0.05);
     return c;
   };
 

@@ -12,14 +12,14 @@ export const PETA = {
     nama: 'Kairo Siang', ket: "Rute harian Masisir: Darrasah, Hay 'Asyir, Madinat Nasr, sampai kuliah.",
     matahari: ['#fff1de', 3.2, [-11, 15, 9]], langit: ['#fff8e8', '#b9cfa8', 1.55], awan: 0.16, lampu: 0, terang: 1.12, papanTerang: 0,
     lembut: [0.08, 0.86], bayang: '#0a3a28', kilap: ['#ffffff', 0.16], memantul: '#5a4a24',
-    latar: '#166347', kabut: null, luar: 'laut', air: ['#7fd0a4', '#36996f', '#166347'], pasir: '#f4e2b4',
+    latar: '#166347', kabut: null, luar: 'laut', air: ['#86dccb', '#2fa796', '#14706a'], pasir: '#f0dcae',
     papan: { muka: '#fffaf0', tanah: '#ecd08a', tengah: ['#2c9166', '#46b083', 'rgba(255,255,255,.13)'], tulisan: '#d9f2e2' },
   },
   malam: {
     nama: 'Kairo Malam', ket: 'Rute yang sama sesudah Isya, dengan lampu jalan dan fanus menyala.',
     matahari: ['#c9e6d2', 1.9, [-10, 15, 7]], langit: ['#86bfa4', '#24523f', 1.3], awan: 0.16, lampu: 1, terang: 1.12, papanTerang: 0.13,
     lembut: [0.11, 0.88], bayang: '#04160f', kilap: ['#a8dcc0', 0.2], memantul: '#2a3420',
-    gambar: '#b9d3c4', latar: '#0a2419', kabut: ['#0a2419', 14, 55], luar: 'laut', air: ['#2f8a66', '#14523b', '#0a2a1d'], pasir: '#cdb27a',
+    gambar: '#b9d3c4', latar: '#0a2419', kabut: ['#0a2419', 14, 55], luar: 'laut', air: ['#2f8a7c', '#12524a', '#08302b'], pasir: '#cdb27a',
     papan: { muka: '#f3ead2', tanah: '#cbb073', tengah: ['#1d6b4a', '#2f8a62', 'rgba(255,255,255,.1)'], tulisan: '#c6e6d2' },
   },
   gurun: {
