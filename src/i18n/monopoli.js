@@ -2,6 +2,12 @@
 import { addDict } from '../i18n.js';
 
 addDict('ms', {
+  "Mahasiswi Baru": "Mahasiswi Baharu",
+  "Thalibatul Ilm": "Thalibatul Ilm",
+  "Mulazimah Ilm": "Mulazimah Ilm",
+  "Bahitsah": "Bahitsah",
+  "Azhariyyah": "Azhariyyah",
+  "Syaikhah": "Syaikhah",
   "Karakter baru terbuka!": "Watak baharu dibuka!",
   "Pakai {nama}": "Guna {nama}",
   "Mahasiswa Baru": "Mahasiswa Baharu",
@@ -610,6 +616,12 @@ addDict('ms', {
 });
 
 addDict('en', {
+  "Mahasiswi Baru": "New Student",
+  "Thalibatul Ilm": "Thalibatul Ilm",
+  "Mulazimah Ilm": "Mulazimah Ilm",
+  "Bahitsah": "Bahitsah",
+  "Azhariyyah": "Azhariyyah",
+  "Syaikhah": "Shaykhah",
   "Karakter baru terbuka!": "New character unlocked!",
   "Pakai {nama}": "Use {nama}",
   "Mahasiswa Baru": "New Student",

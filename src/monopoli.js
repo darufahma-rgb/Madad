@@ -91,12 +91,12 @@ export const pasangan = (t, pilih = []) => { const buka = koleksi(t).filter(x =>
 /* Karakter: kekuatannya dalam persen, naik bersama levelnya. Level naik dengan poin ilmu dari soal yang dijawab benar. */
 export const STAT = { dadu: 'Kendali dadu', sewa: 'Sewa murah', mampir: 'Numpang murah', tarif: 'Tarif rumah', rebut: 'Ambil alih murah', kiriman: 'Kiriman rumah' };
 export const KEAHLIAN = {
-  maba: { nama: 'Mahasiswa Baru', tingkat: 'B', ket: 'Baru sampai di Kairo, kiriman dari rumah paling lancar.', gambar: 'paket', daya: 'kiriman', stat: { dadu: 6, sewa: 5, mampir: 5, tarif: 4, rebut: 5, kiriman: 11 } },
-  thalib: { nama: 'Thalibul Ilm', tingkat: 'A', ket: 'Pandai berhemat, harga sewa flat selalu turun di tangannya.', gambar: 'kantong', daya: 'nego', syarat: 20, stat: { dadu: 8, sewa: 11, mampir: 4, tarif: 4, rebut: 8, kiriman: 4 } },
-  mulazim: { nama: 'Mulazim Ilm', tingkat: 'A+', ket: 'Rumahnya jadi tempat mudzakarah, yang numpang bayar lebih mahal.', gambar: 'kunci', daya: 'ramai', syarat: 60, stat: { dadu: 12, sewa: 11, mampir: 9, tarif: 28, rebut: 11, kiriman: 8 } },
-  bahits: { nama: 'Bahits', tingkat: 'S', ket: 'Cukup 2 jawaban benar beruntun untuk dapat bekal, bukan 3.', gambar: 'buku', daya: 'lagi', syarat: 120, stat: { dadu: 25, sewa: 7, mampir: 8, tarif: 8, rebut: 6, kiriman: 6 } },
-  azhariy: { nama: 'Azhariy', tingkat: 'S+', ket: 'Omongannya didengar, jadi paling jago melobi pemilik rumah.', gambar: 'toa', daya: 'lobi', syarat: 200, stat: { dadu: 14, sewa: 11, mampir: 12, tarif: 14, rebut: 30, kiriman: 8 } },
-  syaikh: { nama: 'Syaikh', tingkat: 'SS', ket: 'Dihormati di mana-mana, numpangnya selalu dikasih murah.', gambar: 'teko', daya: 'tamu', syarat: 300, stat: { dadu: 14, sewa: 12, mampir: 30, tarif: 12, rebut: 12, kiriman: 10 } },
+  maba: { nama: 'Mahasiswa Baru', putri: 'Mahasiswi Baru', tingkat: 'B', ket: 'Baru sampai di Kairo, kiriman dari rumah paling lancar.', gambar: 'paket', daya: 'kiriman', stat: { dadu: 6, sewa: 5, mampir: 5, tarif: 4, rebut: 5, kiriman: 11 } },
+  thalib: { nama: 'Thalibul Ilm', putri: 'Thalibatul Ilm', tingkat: 'A', ket: 'Pandai berhemat, harga sewa flat selalu turun di tangannya.', gambar: 'kantong', daya: 'nego', syarat: 20, stat: { dadu: 8, sewa: 11, mampir: 4, tarif: 4, rebut: 8, kiriman: 4 } },
+  mulazim: { nama: 'Mulazim Ilm', putri: 'Mulazimah Ilm', tingkat: 'A+', ket: 'Rumahnya jadi tempat mudzakarah, yang numpang bayar lebih mahal.', gambar: 'kunci', daya: 'ramai', syarat: 60, stat: { dadu: 12, sewa: 11, mampir: 9, tarif: 28, rebut: 11, kiriman: 8 } },
+  bahits: { nama: 'Bahits', putri: 'Bahitsah', tingkat: 'S', ket: 'Cukup 2 jawaban benar beruntun untuk dapat bekal, bukan 3.', gambar: 'buku', daya: 'lagi', syarat: 120, stat: { dadu: 25, sewa: 7, mampir: 8, tarif: 8, rebut: 6, kiriman: 6 } },
+  azhariy: { nama: 'Azhariy', putri: 'Azhariyyah', tingkat: 'S+', ket: 'Omongannya didengar, jadi paling jago melobi pemilik rumah.', gambar: 'toa', daya: 'lobi', syarat: 200, stat: { dadu: 14, sewa: 11, mampir: 12, tarif: 14, rebut: 30, kiriman: 8 } },
+  syaikh: { nama: 'Syaikh', putri: 'Syaikhah', tingkat: 'SS', ket: 'Dihormati di mana-mana, numpangnya selalu dikasih murah.', gambar: 'teko', daya: 'tamu', syarat: 300, stat: { dadu: 14, sewa: 12, mampir: 30, tarif: 12, rebut: 12, kiriman: 10 } },
 };
 export const KEAHLIAN_AWAL = 'maba';
 /* Karakter yang tingkatnya lebih tinggi terbuka dari jumlah soal yang pernah dijawab benar (`syarat`). Yang levelnya pernah
@@ -109,6 +109,7 @@ export const rapikanTabungan = (t) => ({ poin: 0, ...t, lv: Object.fromEntries(O
 // Karakter buatan sendiri: angkanya rata, kekuatannya dipilih dari koleksi.
 export const SENDIRI = { nama: 'Karakterku', ket: 'Tampilan dan kekuatannya kamu atur sendiri.', gambar: 'sendiri', stat: { dadu: 13, sewa: 9, mampir: 10, tarif: 9, rebut: 11, kiriman: 9 } };
 export const karakter = (id) => KEAHLIAN[id] || (id === 'sendiri' ? SENDIRI : undefined);
+export const namaKarakter = (id, putri) => { const x = karakter(id); return (putri && x?.putri) || x?.nama; };
 export const kekuatanDari = (p) => p?.kekuatan || [karakter(p?.keahlian)?.daya].filter(Boolean);
 export const LEVEL_MAKS = 25;
 // Tingkat karakter `p`. Karakter buatan sendiri tidak punya tingkat tetap: tingkatnya ikut levelnya.

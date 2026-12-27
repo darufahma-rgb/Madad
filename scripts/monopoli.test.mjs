@@ -461,5 +461,7 @@ test('tingkat karakter: terbuka dari jawaban benar, dan simpanan bernama lama te
 });
 
 test('kartu karakter: tiap karakter punya tiga pose, putra dan putri', () => {
+  for (const [k, v] of Object.entries(M.KEAHLIAN)) { assert.equal(M.namaKarakter(k), v.nama); assert.equal(M.namaKarakter(k, true), v.putri); assert.ok(v.putri && v.putri !== v.nama); }
+  assert.equal(M.namaKarakter('sendiri', true), M.SENDIRI.nama);
   for (const n of LEMBAR.tokoh.isi) for (const pose of POSE) assert.ok(fs.existsSync(new URL(`../public${alamatKartu(n, pose).split('?')[0]}`, import.meta.url)), `${n} ${pose}`);
 });

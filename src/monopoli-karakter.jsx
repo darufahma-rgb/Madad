@@ -89,11 +89,11 @@ export const PilihKarakter = ({ atur, tabungan, onPilih, onNaik, onBuka }) => {
           <button key={k} type="button" role="radio" aria-checked={dipakai === k} data-keahlian={k} data-tingkat={M.kelas(p)} data-terkunci={!buka || undefined} data-dilihat={id === k || undefined} className="mp-karakter" onClick={() => { setLihat(k); if (buka) onPilih(k); }}>
             <LencanaKelas p={p}/>
             <span className="bingkai"><Potret p={p}/>{buka ? <i className="lv">Lv {l}</i> : <IkonPetak nama="gembok" className="gembok"/>}</span>
-            <b className="nama">{t(q.nama)}</b>
+            <b className="nama">{t(M.namaKarakter(k, atur.putri))}</b>
           </button>); })}
       </div>
       <div className="mp-kartu p-3.5" data-karakter-kini={id} aria-live="polite">
-        <div className="flex items-start gap-3"><LencanaKelas p={{ keahlian: id, lv }} className="besar"/><div className="min-w-0 flex-1"><h3 className="text-lg font-semibold leading-tight">{t(x.nama)} <span className="text-sm font-medium" style={{ color: 'var(--redup)' }}>Lv {lv}</span></h3><p className="mt-0.5 text-sm leading-snug" style={{ color: 'var(--redup)' }}>{t(x.ket)}</p></div></div>
+        <div className="flex items-start gap-3"><LencanaKelas p={{ keahlian: id, lv }} className="besar"/><div className="min-w-0 flex-1"><h3 className="text-lg font-semibold leading-tight">{t(M.namaKarakter(id, atur.putri))} <span className="text-sm font-medium" style={{ color: 'var(--redup)' }}>Lv {lv}</span></h3><p className="mt-0.5 text-sm leading-snug" style={{ color: 'var(--redup)' }}>{t(x.ket)}</p></div></div>
         {!kunci.buka && <p className="mp-syarat" data-syarat={kunci.target}><IkonPetak nama="gembok" className="h-7 w-7"/><span><b>{t('Terbuka sesudah {n} jawaban benar', { n: kunci.target })}</b><span className="batang" aria-hidden="true"><i style={{ width: `${kunci.n / kunci.target * 100}%` }}/></span>{satuan(kunci)}</span></p>}
         {sendiri && <div className="mt-3 grid grid-cols-2 gap-2"><button type="button" className="mp-btn hijau rapat" data-buka-buat onClick={() => onBuka('buat')}><IkonPetak nama="pensil" className="h-6 w-6"/>{t('Atur tampilan')}</button><button type="button" className="mp-btn rapat" data-buka-koleksi onClick={() => onBuka('kekuatan')}><IkonPetak nama="kekuatan" className="h-6 w-6"/>{t('Atur kekuatan')}</button></div>}
         <div className="mt-3 grid gap-2">{daya.map(k => <KartuKekuatan key={k} kode={k}/>)}</div>

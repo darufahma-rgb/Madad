@@ -1,7 +1,7 @@
 /* Lembar gambar Talqeeh Boardgame di public/assets/monopoli/: beberapa gambar persegi dalam satu berkas, berurutan dari kiri
    atas. Bangunan dan bendanya digambar dari kode, karakternya dari gambar di scripts/aset-monopoli/karakter/ (lihat cetak.mjs).
    Kalau isinya berubah, cetak ulang dan naikkan VERSI. */
-export const VERSI = 12;
+export const VERSI = 13;
 // Enam karakter (KEAHLIAN di monopoli.js), masing-masing putra dan putri.
 const TOKOH = ['maba', 'thalib', 'mulazim', 'bahits', 'azhariy', 'syaikh'].flatMap(k => [`${k}-putra`, `${k}-putri`]);
 export const LEMBAR = {
@@ -14,7 +14,7 @@ export const LEMBAR = {
   merek: { kolom: 4, sel: 200, isi: ['duktur', 'lambang', 'panen', 'pohon0', 'pohon1', 'pohon2', 'pohon3', 'pohon4', 'pohon5', 'wajah'] },
 };
 export const namaTokoh = (keahlian, putri) => { const n = `${keahlian}-${putri ? 'putri' : 'putra'}`; return TOKOH.includes(n) ? n : `maba-${putri ? 'putri' : 'putra'}`; };
-// Gambar kartu satu karakter, latarnya putih supaya bisa dikalikan ke warna tingkatnya. Pose: 'biasa', 'menang', atau 'sedih'.
+// Gambar kartu satu karakter, latarnya bening. Pose: 'biasa', 'menang', atau 'sedih'.
 export const POSE = ['biasa', 'menang', 'sedih'];
 export const alamatKartu = (nama, pose = 'biasa') => `/assets/monopoli/karakter/${nama}-${pose}.webp?v=${VERSI}`;
 // Letak satu gambar di lembarnya, dalam piksel: [x, y, sisi].
