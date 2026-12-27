@@ -1,6 +1,6 @@
 /* Tampilan Talqeeh Boardgame: papan 3D (monopoli-3d.js, dimuat saat bermain), lembar gambarnya (monopoli-lembar.js), dan
    gayanya (monopoli-gaya.js). Warna kekeluargaannya sama dengan Piala Talqeeh (kompetisi-art.jsx). */
-import '@fontsource/lilita-one/latin.css';
+import '@fontsource/poppins/latin-700.css';
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { t } from './i18n.js';
 import { warnaTim } from './kompetisi-art.jsx';
@@ -27,20 +27,20 @@ export const LambangKeluarga = ({ kode, size = 56 }) => {
   return (
     <svg aria-hidden="true" width={size} height={size} viewBox="0 0 64 64">
       <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".42"/><stop offset=".55" stopColor="#fff" stopOpacity="0"/><stop offset="1" stopColor="#000" stopOpacity=".22"/></linearGradient></defs>
-      <polygon points={bintang(31)} fill="#a86f08"/><polygon points={bintang(29.5)} fill="#ffc322"/><polygon points={bintang(24.5)} fill={w}/><polygon points={bintang(24.5)} fill={`url(#${id})`}/>
+      <polygon points={bintang(31)} fill="#a86f08"/><polygon points={bintang(29.5)} fill="#f2bd45"/><polygon points={bintang(24.5)} fill={w}/><polygon points={bintang(24.5)} fill={`url(#${id})`}/>
       <path d="M32 19 46 30.5 43 34l-1-.8V45H22V33.2l-1 .8-3-3.5z" fill="#fff"/><path d="M29 45v-7a3 3 0 0 1 6 0v7z" fill={w}/>
     </svg>
   );
 };
 export const GayaMonopoli = () => <style>{GAYA}</style>;
 
-// Teman-teman yang menonton di kota: [x, z]. Yang tampil karakter yang tidak sedang dimainkan.
-const WARGA = [[-2.0, 3.05], [2.98, 1.6], [-2.5, 0.85], [1.35, 3.2]];
+// Teman-teman yang menonton di tengah papan, dekat pohon dan Duktur: [x, z]. Yang tampil karakter yang tidak sedang dimainkan.
+const WARGA = [[-4.25, 2.35], [-2.35, 4.25], [4.25, -2.35], [2.35, -4.25]];
 const muat = (nama) => { const g = new Image(); g.src = alamat(nama); return g.decode().then(() => g); };
 // Beberapa lembar gambar sekaligus: { ikon: Image, ... }
 export const muatLembar = async (...nama) => Object.fromEntries((await Promise.all(nama.map(muat))).map((g, i) => [nama[i], g]));
 export const siapkanDunia = async (kanvas, pemain, diam, peta) => {
-  const [{ Dunia }, gambar] = await Promise.all([import('./monopoli-3d.js'), muatLembar('tokoh', 'kota', 'ikon', 'merek'), document.fonts?.load('40px "Lilita One"').catch(() => {})]);
+  const [{ Dunia }, gambar] = await Promise.all([import('./monopoli-3d.js'), muatLembar('tokoh', 'kota', 'ikon', 'merek'), document.fonts?.load('700 40px "Poppins"').catch(() => {})]);
   const tokoh = pemain.map(namaKarakter), sisa = LEMBAR.tokoh.isi.filter(n => !tokoh.includes(n));
   return new Dunia(kanvas, { t, diam, peta, gambar, tokoh, warna: pemain.map(p => warnaTim(p.rupa.kode)), warga: WARGA.map(([x, z], i) => [sisa[i * 3 % sisa.length], x, z]) });
 };
@@ -89,7 +89,7 @@ export const Papan = (props) => {
   }, []);
   useEffect(() => { dunia.current?.atur(props); });
   const zum = (k) => dunia.current?.perbesar(k);
-  useEffect(() => { if (props.kendali) props.kendali.current = { zum }; }, []);
+  useEffect(() => { if (props.kendali) props.kendali.current = { zum, pas: () => dunia.current?.pulang(true) }; }, []);
   useGerakPapan(luar, { zum, geser: (...x) => dunia.current?.tarik(...x), tahan: (v) => { if (dunia.current) dunia.current.ditarik = v; }, ketuk: (x, y) => {
     const d = dunia.current; if (!d) return; const n = d.tokohDi(x, y); if (n !== -1 && kini.current.onTokoh) return kini.current.onTokoh(n);
     const i = d.petakDi(x, y); if (i >= 0) kini.current.onPetak(i);

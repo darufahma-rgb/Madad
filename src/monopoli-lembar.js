@@ -1,6 +1,6 @@
 /* Lembar gambar Talqeeh Boardgame di public/assets/monopoli/: beberapa gambar persegi dalam satu berkas, berurutan dari kiri
-   atas. Dirakit scripts/aset-monopoli/lembar.py dari gambar sumbernya; kalau isinya berubah, rakit ulang dan naikkan VERSI. */
-export const VERSI = 9;
+   atas. Digambar dari kode di scripts/aset-monopoli/ (lihat cetak.mjs); kalau isinya berubah, cetak ulang dan naikkan VERSI. */
+export const VERSI = 10;
 // Enam karakter (KEAHLIAN di monopoli.js), masing-masing putra dan putri.
 const TOKOH = ['nawar', 'bahts', 'ramah', 'juragan', 'ketua', 'kesayangan'].flatMap(k => [`${k}-putra`, `${k}-putri`]);
 export const LEMBAR = {

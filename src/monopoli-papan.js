@@ -28,8 +28,8 @@ export const diPetak = (i, dalam = D / 2, samping = 0) => {
 };
 
 const campur = (a, b, x) => { const rgb = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), q = rgb(b); return `rgb(${rgb(a).map((n, i) => Math.round(n + (q[i] - n) * x))})`; };
-const DASAR = { lahan: '#ffffff', mulai: '#bfe8cd', kartu: '#cbe4f6', kejutan: '#ffd0e2', kitab: '#ffe9a3', tramco: '#d3e4ff', daurah: '#ddd3f7', syuun: '#ffcabf' };
-export const LATAR = '#5cc27a';
+const DASAR = { lahan: '#ffffff', mulai: '#bfe8cd', kartu: '#cbe4f6', kejutan: '#ffd0e2', kitab: '#ffe9a3', tramco: '#d3e4ff', daurah: '#f8ecd2', syuun: '#ffcabf' };
+export const LATAR = '#259268';
 const HALUS = 2.5;   // piksel kanvas tiap satuan
 
 // Bangunan di tengah kota dan di luar papan: [gambar, u, v, besar]
@@ -41,12 +41,12 @@ export const lukisPapan = (kanvas, gambar, { milik = {}, warna = {}, tuju = {}, 
   kanvas.width = LEBAR * HALUS; kanvas.height = TINGGI * HALUS; g.setTransform(HALUS, 0, 0, HALUS, 0, 0); g.lineJoin = 'round'; g.imageSmoothingQuality = 'high';
   const bidang = (u, v, w, h, isi, garis, tebal = 1, turun = 0) => { g.beginPath(); [[u, v], [u + w, v], [u + w, v + h], [u, v + h]].forEach((q, i) => { const [x, y] = titik(...q); g[i ? 'lineTo' : 'moveTo'](x, y + turun); }); g.closePath(); if (isi) { g.fillStyle = isi; g.fill(); } if (garis) { g.strokeStyle = garis; g.lineWidth = tebal; g.stroke(); } };
   const lebar = (r, isi) => bidang(-r, -r, S + 2 * r, S + 2 * r, isi);
-  g.fillStyle = LATAR; g.fillRect(0, 0, LEBAR, TINGGI); lebar(40, '#ecd9a6'); lebar(32, '#566c82'); bidang(-22, -22, S + 44, S + 44, null, '#ffffff', 0.8); lebar(12, '#ecd9a6');
-  for (let i = TEBAL + 2; i > 0; i--) bidang(0, 0, S, S, i > TEBAL ? '#0a3d2b' : i > TEBAL - 2 ? '#ffc322' : '#0f6244', null, 1, i);
-  bidang(0, 0, S, S, '#ffc322'); bidang(D, D, S - 2 * D, S - 2 * D, '#f3dcae', '#dba94a', 1.4); bidang(D + 1, D + 14, S - 2 * D - 2, 15, '#58c0f0', '#fff1cf', 1.6);
+  g.fillStyle = LATAR; g.fillRect(0, 0, LEBAR, TINGGI); lebar(40, '#f7ebcf'); lebar(32, '#0e6644'); bidang(-22, -22, S + 44, S + 44, null, '#ffffff', 0.8); lebar(12, '#f7ebcf');
+  for (let i = TEBAL + 2; i > 0; i--) bidang(0, 0, S, S, i > TEBAL ? '#083a27' : i > TEBAL - 2 ? '#f2bd45' : '#0f704b', null, 1, i);
+  bidang(0, 0, S, S, '#f2bd45'); bidang(D, D, S - 2 * D, S - 2 * D, '#fbf6ea', '#e5cc8c', 1.4); bidang(D + 1, D + 14, S - 2 * D - 2, 15, '#58c0f0', '#fcf8ef', 1.6);
   petak.forEach((p, i) => {
     const k = KOTAK[i], m = milik[i], dasar = i === pilih ? '#ffd34d' : tuju[i] ? '#fff6c9' : m ? campur('#ffffff', warna[m.p], 0.42) : DASAR[p.jenis];
-    bidang(k.u + 0.6, k.v + 0.6, k.w - 1.2, k.h - 1.2, dasar, '#c99c58', 0.8);
+    bidang(k.u + 0.6, k.v + 0.6, k.w - 1.2, k.h - 1.2, dasar, '#e1c47b', 0.8);
     if (p.kawasan) bidang(...[[k.u + 1.2, k.v + 1.2, k.w - 2.4, PITA - 1], [k.u + D - PITA, k.v + 1.2, PITA - 1, k.h - 2.4], [k.u + 1.2, k.v + D - PITA, k.w - 2.4, PITA - 1], [k.u + 1.2, k.v + 1.2, PITA - 1, k.h - 2.4]][k.sisi], KAWASAN[p.kawasan].warna);
   });
   const benda = [], taruh = (lembar, nama, [u, v], besar) => benda.push([u + v, () => { const [x, y] = titik(u, v), [a, b, s] = letakSel(lembar, nama); g.fillStyle = 'rgba(20,50,40,.2)'; g.beginPath(); g.ellipse(x, y - 1, besar * 0.3, besar * 0.13, 0, 0, 7); g.fill(); g.drawImage(gambar[lembar], a, b, s, s, x - besar / 2, y - besar, besar, besar); }]);

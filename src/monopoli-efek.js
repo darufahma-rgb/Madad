@@ -5,7 +5,7 @@ import { InstancedMesh, IcosahedronGeometry, CylinderGeometry, PlaneGeometry, Me
 import { acak } from './monopoli-letak.js';
 
 const BUTIR = 260, KOIN = 40, BINTANG = 8;
-const EMAS = ['#ffc322', '#ffe27a', '#f7a81a'], PESTA = ['#ffc322', '#1c9f6c', '#fff6df', '#7fe0a8', '#ffe27a'], DEBU = ['#fff1cf', '#ecd6a4', '#ffffff'];
+const EMAS = ['#f2bd45', '#fbd56f', '#f7a81a'], PESTA = ['#f2bd45', '#2db682', '#fdfaf2', '#e5cc8c', '#fbd56f'], DEBU = ['#fcf8ef', '#f7ebcf', '#ffffff'];
 
 // Sisi atas paling terang supaya butirnya kelihatan bulat.
 const berteduh = (g) => { const n = g.attributes.normal, w = []; for (let i = 0; i < n.count; i++) { const t = 0.86 + n.getY(i) * 0.14; w.push(t, t, t); } g.setAttribute('color', new Float32BufferAttribute(w, 3)); return g; };
@@ -53,10 +53,10 @@ export class Efek {
     });
   }
   bangun(x, z, warna) {
-    this.sembur(x, 0.1, z, { n: 26, warna: DEBU, laju: 2.6, atas: 0.9, besar: 1.15, umur: 0.7 }); this.cincin(x, z, '#fff6df', { dari: 0.6, ke: 2.1, lama: 0.5 });
+    this.sembur(x, 0.1, z, { n: 26, warna: DEBU, laju: 2.6, atas: 0.9, besar: 1.15, umur: 0.7 }); this.cincin(x, z, '#fdfaf2', { dari: 0.6, ke: 2.1, lama: 0.5 });
     this.nanti(0.3, () => { this.getar = this.w; this.cincin(x, z, warna, { dari: 0.8, ke: 2.9, lama: 0.7 }); this.sembur(x, 1.0, z, { n: 24, warna: [warna, ...EMAS], laju: 1.5, atas: 3.4, besar: 1, umur: 1.1 }); });
   }
-  mulai(x, z) { this.cincin(x, z, '#ffc322', { dari: 0.6, ke: 3, lama: 0.8 }); this.sembur(x, 1.2, z, { n: 34, warna: EMAS, laju: 1.3, atas: 4.4, besar: 1.05, umur: 1.2 }); }
+  mulai(x, z) { this.cincin(x, z, '#f2bd45', { dari: 0.6, ke: 3, lama: 0.8 }); this.sembur(x, 1.2, z, { n: 34, warna: EMAS, laju: 1.3, atas: 4.4, besar: 1.05, umur: 1.2 }); }
   kembangApi(jeda, [px, pz]) {
     [[0.7, 2.6, -0.5], [-0.9, 2.9, 0.7], [1.3, 2.3, -1.1], [-0.2, 3.1, 0.2], [0.6, 2.5, 0.8]].forEach(([x, y, z], i) => this.nanti(jeda + i * 0.34, () => this.sembur(px + x, y, pz + z, { n: 40, warna: i % 2 ? PESTA : EMAS, laju: 2.5, atas: 0.5, berat: -2.3, besar: 1.35, umur: 1.35, bulat: true })));
   }

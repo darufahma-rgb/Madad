@@ -9,12 +9,12 @@ import { KURS, le, rupiah } from './monopoli-uang.js';
 import { IkonPetak, Merek } from './monopoli-art.jsx';
 import { LencanaKelas } from './monopoli-karakter.jsx';
 
-export const WARNA_TINGKAT = ['#c4f5d3', '#ffe27a', '#ffc0ab'];
+export const WARNA_TINGKAT = ['#c4f5d3', '#fbd56f', '#ffc0ab'];
 export const TINGKAT = () => [t('Mudah'), t('Sedang'), t('Sulit')];
 export const sampul = (peta) => `/assets/monopoli/sampul-${peta}.webp?v=${VERSI}`;
 
 /* ── Aturan main ── */
-const PANGGUNG = { pohon: 'linear-gradient(#e9f7c9, #bfe58f)', adil: 'linear-gradient(#ffeab0, #ffd772)', jalan: 'linear-gradient(#cdeeff, #9edcff)', rumah: 'linear-gradient(#cff5dc, #9ce6b8)', petak: 'linear-gradient(#ffdbe8, #ffbdd4)', uang: 'linear-gradient(#e4dcff, #cabdff)' };
+const PANGGUNG = { pohon: 'linear-gradient(#e9f7c9, #bfe58f)', adil: 'linear-gradient(#ffeab0, #ffd772)', jalan: 'linear-gradient(#cdeeff, #9edcff)', rumah: 'linear-gradient(#cff5dc, #9ce6b8)', petak: 'linear-gradient(#ffdbe8, #ffbdd4)', uang: 'linear-gradient(#faf3e1, #f6e8c6)' };
 const Baris = ({ gambar, judul, children }) => (
   <li className="flex items-center gap-3 py-2"><IkonPetak nama={gambar} className="h-11 w-11 shrink-0"/><p className="min-w-0 text-[15px] leading-snug"><b>{judul}.</b> {children}</p></li>
 );
@@ -98,20 +98,6 @@ export const Aturan = ({ peta, akhir, onSelesai }) => {
   );
 };
 
-/* ── Pilihan map ── */
-export const PilihMap = ({ nilai, onPilih }) => (
-  <>
-    <div role="radiogroup" aria-label={t('Pilih map')} className="grid grid-cols-4 gap-2.5">
-      {Object.entries(PETA).map(([id, p]) => (
-        <button key={id} type="button" role="radio" aria-checked={nilai === id} data-peta={id} className="mp-peta" onClick={() => onPilih(id)}>
-          <img src={`/assets/monopoli/peta-${id}.webp?v=${VERSI}`} alt="" width="560" height="380" loading="lazy" style={{ background: p.latar }}/><b>{t(p.nama)}</b>
-        </button>
-      ))}
-    </div>
-    <p className="mt-3 text-[15px] leading-snug" style={{ color: 'var(--redup)' }} aria-live="polite">{t(PETA[nilai].ket)}</p>
-  </>
-);
-
 /* ── Kartu Ilmu dan Kejutan: berbalik di tengah papan saat baru disinggahi ── */
 export const KartuTiba = ({ tiba, ruang }) => {   // ruang: { atas, bawah, kiri, kanan } yang tertutup panel
   const ilmu = tiba.jenis === 'kartu', k = ilmu ? { gambar: 'ilmu', teks: 'Satu ilmu dari materimu.', uang: tiba.uang } : M.KEJUTAN[tiba.nomor];
@@ -153,7 +139,7 @@ export const Konfeti = () => {
     const el = ref.current, g = el.getContext('2d');
     if (!g || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = el.clientWidth, h = el.clientHeight; el.width = w * dpr; el.height = h * dpr; g.scale(dpr, dpr);
-    const WARNA = ['#ffc322', '#17805a', '#ffe27a', '#0f6244', '#f0861a', '#ffffff'], r = Math.random;
+    const WARNA = ['#f2bd45', '#2db682', '#fbd56f', '#0f704b', '#f0861a', '#ffffff'], r = Math.random;
     const isi = Array.from({ length: w < 700 ? 120 : 200 }, (_, i) => { const kiri = i % 2; return { x: kiri ? -10 : w + 10, y: h * (0.35 + r() * 0.2), vx: (kiri ? 1 : -1) * (w * 0.25 + r() * w * 0.75), vy: -h * (0.45 + r() * 0.75), u: 6 + r() * 7, p: r() * 6, vp: (r() - 0.5) * 14, c: WARNA[i % 6], bulat: i % 5 === 0 }; });
     let id, lalu = performance.now(), umur = 0;
     const gerak = (kini) => {

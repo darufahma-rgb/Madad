@@ -1,0 +1,73 @@
+<!doctype html>
+<meta charset="utf-8"><title>Cetak lembar Talqeeh Boardgame</title>
+<style>body { margin: 0; padding: 12px; background: #0f704b; color: #fff; font: 14px system-ui; } canvas { display: block; max-width: 100%; margin: 6px 0 20px; }</style>
+<p id="kabar">Mencetak…</p>
+<script type="module">
+  /* Mencetak enam lembar gambar dari kode di folder gambar/. Isi dan ukuran selnya mengikuti LEMBAR di src/monopoli-lembar.js.
+     ?lihat  hanya melihat (tidak disimpan); ?isi=tokoh,muka  hanya lembar tertentu. */
+  import { LEMBAR } from '/src/monopoli-lembar.js';
+  import { svg } from './gambar/alat.js';
+  import { BENDA, POHON } from './gambar/benda.js';
+  import { KOTA } from './gambar/kota.js';
+  import { tokoh, KOTAK_MUKA } from './gambar/tokoh.js';
+
+  const q = new URLSearchParams(location.search), kabar = document.getElementById('kabar'), kanvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; return [c, g]; };
+  const muat = async (alamat) => { const i = new Image(); i.src = alamat; await i.decode(); return i; };
+  // Gambar SVG di kanvas selebar `u`.
+  const lukis = async (buat, k, u) => { const i = await muat('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg(buat, k))), [c, g] = kanvas(u, Math.round(u * k[3] / k[2])); g.drawImage(i, 0, 0, c.width, c.height); return c; };
+  // Dipotong pas di tepi gambarnya.
+  const rapat = (c) => {
+    const { width: w, height: h } = c, a = c.getContext('2d').getImageData(0, 0, w, h).data; let x0 = w, x1 = 0, y0 = h, y1 = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const [d, g] = kanvas(x1 - x0 + 1, y1 - y0 + 1); g.drawImage(c, -x0, -y0); return d;
+  };
+  const BESAR = [-60, 60, 1120, 1080], KECIL = [-20, -20, 200, 200];
+  const logo = await muat('/public/assets/talqeeh-logo.png').catch(() => muat('/assets/talqeeh-logo.png'));
+  const lambang = () => {
+    const [c, g] = kanvas(640), bulat = (y, r, w) => { g.fillStyle = w; g.beginPath(); g.arc(320, y, r, 0, 7); g.fill(); }, zamrud = g.createLinearGradient(120, 60, 480, 580); zamrud.addColorStop(0, '#2db682'); zamrud.addColorStop(1, '#0d5d3e');
+    bulat(332, 304, '#c97b04'); bulat(314, 304, '#f2bd45'); bulat(314, 268, zamrud); g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.arc(320, 314, 268, 2.5, 5.2); g.fill();
+    const s = 372 / Math.max(logo.width, logo.height), w = logo.width * s, h = logo.height * s; g.drawImage(logo, 320 - w / 2, 314 - h / 2, w, h); return c;
+  };
+  // Nama ikon yang gambarnya memakai gambar lain.
+  const SAMA = { kubah: 'azhar', nil: 'felucca', museum: 'kbri', wisma: 'flat2', flat: 'flat1', rumah: 'rumah2', menara: 'masjid', panen: 'pohon5' }, simpanan = {};
+  const gambar = (n) => (simpanan[n] ||= (async () => {
+    if (n === 'mulai' || n === 'lambang') return lambang();
+    if (/^pohon\d$/.test(n)) return lukis(POHON[n[5]], [0, 0, 200, 200], 800);
+    if (KOTA[n]) return rapat(await lukis(KOTA[n], BESAR, 2240));
+    if (BENDA[n]) return rapat(await lukis(BENDA[n], KECIL, 1000));
+    throw new Error(`Belum ada gambar untuk "${n}"`);
+  })());
+  // Gambar kartu Kejutan: [gambar, x, y, besar, putar] dari kotak 240.
+  const KARTU = {
+    beasiswa: [['uang', 92, 96, 160, -8], ['kantong', 156, 160, 138, 6]], iuran: [['uang', 166, 76, 118, 12], ['celengan', 108, 146, 180, 0]], catatan: [['buku', 162, 84, 130, 0], ['kitab', 106, 162, 180, 0]], macet: [['tramco', 156, 74, 130, 0], ['tramco', 100, 152, 178, 0]],
+    menang: [['piala', 120, 120, 218, 0]], izin: [['berkas', 102, 108, 184, 0], ['izin', 178, 172, 112, 0]], rendang: [['paket', 110, 122, 186, 0], ['uang', 184, 186, 98, 0]], laptop: [['ransel', 102, 112, 184, 0], ['uang', 180, 184, 104, 0]], karneh: [['karneh', 120, 120, 214, 0]],
+    padam: [['flat1', 86, 126, 206, 0], ['padam', 176, 92, 128, 14]], bongkar: [['rumah2', 120, 124, 214, 13]], ilmu: [['buku', 110, 148, 172, 0], ['bantuan', 176, 76, 124, 10]],
+  };
+  const pas = (g, c, x, y, w, h) => { const s = Math.min(w / c.width, h / c.height); g.drawImage(c, x - c.width * s / 2, y - c.height * s / 2, c.width * s, c.height * s); };
+  const kepala = (n) => lukis(() => tokoh(n), KOTAK_MUKA, 536);
+  const LEBAR = {};
+  const sel = async (lembar, n, s) => {
+    const [c, g] = kanvas(s);
+    if (lembar === 'tokoh') g.drawImage(await lukis(() => tokoh(n), [-10, -18, 420, 420], s * 2), 0, 0, s, s);
+    else if (lembar === 'muka') g.drawImage(await kepala(n), 0, 0, s, s);
+    else if (lembar === 'kartu') for (const [a, x, y, b, r] of KARTU[n]) { g.save(); g.scale(s / 240, s / 240); g.translate(x, y); g.rotate(r * Math.PI / 180); pas(g, await gambar(a), 0, 0, b, b); g.restore(); }
+    else if (n === 'wajah') g.drawImage(await kepala('duktur'), 0, 0, s, s);
+    else if (n === 'duktur') g.drawImage(await lukis(() => tokoh(n), [-10, -18, 420, 420], s * 2), 0, 0, s, s);
+    else if (lembar === 'merek' && n !== 'lambang') g.drawImage(await gambar(SAMA[n] || n), 0, 0, s, s);
+    else {
+      const b = await gambar((lembar === 'ikon' && SAMA[n]) || n), m = s * 0.97, k = Math.min(m / b.width, m / b.height), w = b.width * k, h = b.height * k; if (lembar === 'kota') LEBAR[n] = +(w / m).toFixed(2);
+      g.drawImage(b, (s - w) / 2, lembar === 'kota' ? s - h - s * 0.01 : (s - h) / 2, w, h);   // yang berdiri di papan, kakinya di dasar sel
+    }
+    return c;
+  };
+  for (const [nama, { kolom, sel: s, isi }] of Object.entries(LEMBAR)) {
+    if (q.has('isi') && !q.get('isi').split(',').includes(nama)) continue;
+    const [c, g] = kanvas(kolom * s, Math.ceil(isi.length / kolom) * s);
+    for (const [i, n] of isi.entries()) g.drawImage(await sel(nama, n, s), i % kolom * s, Math.floor(i / kolom) * s);
+    let ket = 'hanya dilihat';
+    if (!q.has('lihat')) { const r = await fetch(`/__simpan?n=${nama}`, { method: 'POST', body: await new Promise(ok => c.toBlob(ok, 'image/png')) }); ket = await r.text(); }
+    document.body.append(`${nama}: ${ket}`, c);
+  }
+  document.body.append(`Lebar gambar di dalam selnya (RAMPING di monopoli-3d.js): ${JSON.stringify(LEBAR)}`); window.LEBAR = LEBAR;
+  kabar.textContent = document.title = 'Selesai';
+</script>

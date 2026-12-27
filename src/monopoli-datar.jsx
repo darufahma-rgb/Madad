@@ -9,12 +9,12 @@ import { tahapPohon } from './monopoli.js';
 import { SKALA, W, D, S, LEBAR, TINGGI, LATAR, SUDUT, titik, kotak, diPetak, lukisPapan, kamera } from './monopoli-papan.js';
 
 const GayaDatar = () => <style>{`
-.mp-datar-judul { --garis: #08150f; font-weight: 800; font-style: italic; text-transform: uppercase; line-height: .92; -webkit-text-stroke: .16em var(--garis); paint-order: stroke fill; }
+.mp-datar-judul { --garis: #062c1d; font-weight: 800; font-style: italic; text-transform: uppercase; line-height: .92; -webkit-text-stroke: .16em var(--garis); paint-order: stroke fill; }
 .mp-dunia { position: absolute; left: 0; top: 0; transform-origin: 0 0; transition: transform .55s cubic-bezier(.3,.7,.3,1); }
 .mp-dunia[data-tahan] { transition: none; }
-.mp-nama { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; font-family: var(--huruf); font-size: 82px; line-height: .86; letter-spacing: .01em; color: #fff; text-transform: uppercase; text-align: center; white-space: nowrap; pointer-events: none; -webkit-text-stroke: 14px #0a3d2b; paint-order: stroke fill; text-shadow: 0 4px 0 #0a3d2b, 0 8px 0 #0a3d2b, 0 12px 0 #0a3d2b, 0 16px 0 #06281c; }
-.mp-nama b { display: block; margin-top: 12px; font-weight: 400; font-size: 52px; color: #ffc322; } .mp-nama .lambang { width: 140px; height: 140px; margin-bottom: -14px; }
-.mp-label { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: flex; flex-direction: column; align-items: center; padding: 5px 3px; color: #0c2a1f; line-height: 1; text-align: center; cursor: pointer; }
+.mp-nama { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; font-family: var(--huruf); font-size: 82px; line-height: .86; letter-spacing: .01em; color: #fff; text-transform: uppercase; text-align: center; white-space: nowrap; pointer-events: none; -webkit-text-stroke: 14px #083a27; paint-order: stroke fill; text-shadow: 0 4px 0 #083a27, 0 8px 0 #083a27, 0 12px 0 #083a27, 0 16px 0 #062c1d; }
+.mp-nama b { display: block; margin-top: 12px; font-weight: 400; font-size: 52px; color: #f2bd45; } .mp-nama .lambang { width: 140px; height: 140px; margin-bottom: -14px; }
+.mp-label { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: flex; flex-direction: column; align-items: center; padding: 5px 3px; color: #05271a; line-height: 1; text-align: center; cursor: pointer; }
 .mp-label span { font-weight: 700; text-transform: uppercase; font-size: 11.8px; letter-spacing: -.03em; max-width: 100%; }
 .mp-label b { font-size: 17px; font-weight: 800; }
 .mp-label:not([data-depan]) { flex-direction: column-reverse; justify-content: flex-end; gap: 3px; }
@@ -26,7 +26,7 @@ const GayaDatar = () => <style>{`
 .mp-lompat { display: block; animation: mp-lompat .22s ease-out; }
 .mp-lompat > span { transform: translate(-50%, -96%); }
 .mp-lompat > span { position: absolute; width: max-content; }
-.mp-tuju { position: absolute; transform: translate(-50%, -100%); min-width: 46px; padding: 5px 8px; border: 3px solid #08150f; border-radius: 10px; background: #fffaf0; color: #0c2a1f; font-size: 24px; line-height: 1; font-weight: 800; text-align: center; pointer-events: none; z-index: 5000; }
+.mp-tuju { position: absolute; transform: translate(-50%, -100%); min-width: 46px; padding: 5px 8px; border: 3px solid #062c1d; border-radius: 10px; background: #fdfaf2; color: #05271a; font-size: 24px; line-height: 1; font-weight: 800; text-align: center; pointer-events: none; z-index: 5000; }
 .mp-tuju[data-pilih] { background: #fbd56f; font-size: 34px; padding: 7px 12px; animation: mp-apung 1s ease-in-out infinite alternate; }
 
 @keyframes mp-lompat { 0%, 100% { transform: none; } 50% { transform: translateY(-34px); } }
@@ -43,7 +43,7 @@ const PapanDatar = ({ s, posisi, tuju = {}, pilih = -1, tanda = {}, fokus: fokus
   const [u, setU] = useState({ w: 0, h: 0 });
   const [geser, setGeser] = useState([0, 0]), [zum, setZum] = useState(1);
   const perbesar = (k) => setZum(z => Math.min(2.4, Math.max(0.35, z * k)));
-  useEffect(() => { if (kendali) kendali.current = { zum: perbesar }; }, []);
+  useEffect(() => { if (kendali) kendali.current = { zum: perbesar, pas: () => { setZum(1); setGeser([0, 0]); } }; }, []);
   const jauh = useGerakPapan(ref, { zum: perbesar, geser: (x0, y0, x1, y1) => setGeser(([a, b]) => [a + x1 - x0, b + y1 - y0]) });
   useEffect(() => {
     const el = ref.current, ukur = () => setU({ w: el.clientWidth, h: el.clientHeight });

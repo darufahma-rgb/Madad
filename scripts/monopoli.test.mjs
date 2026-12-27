@@ -156,6 +156,28 @@ test('karakter: kelas naik bersama level, poin ilmu cuma dari belajar, dan kekua
   assert.deepEqual(M.catatMain(r, { benar: 1, jawab: 2, juara: false }), { poin: 85, lv: { nawar: 2 }, main: 2, menang: 1, benar: 4, jawab: 6 }); assert.equal(M.naikLevel(r, 'nawar').main, 1, 'riwayatnya tidak hilang');
 });
 
+test('pilih giliran: urutannya lengkap, yang jalan belakangan dapat bekal lebih, dan putaran dihitung dari yang duluan', () => {
+  for (const n of [2, 3, 4]) for (let k = 0; k < n; k++) {
+    const u = M.urutanJalan(n, k); assert.equal(u[0], k); assert.deepEqual([...u].sort(), [...Array(n).keys()]);
+    const awal = M.mulai({ materi: 'm', pemain: orang(n), undi: true }); assert.equal(awal.undi, true); let s = M.tentukanGiliran(awal, k);
+    assert.ok(!s.undi); assert.equal(awal.undi, true, 'keadaan lama tidak berubah'); assert.equal(u[s.giliran], 0); assert.equal(s.ronde, 1);
+    const uang = u.map((_, i) => s.pemain[i].uang), urut = [...uang.keys()].sort((x, y) => u[x] - u[y]).map(i => uang[i]); assert.deepEqual(urut, [...urut].sort((x, y) => x - y)); assert.equal(new Set(urut).size, n);
+    const jalan = []; for (let i = 0; i < n; i++) { assert.equal(s.ronde, 1); jalan.push(s.giliran); s = M.lanjut({ ...s, fase: 'tiba', tiba: { jenis: 'mulai', selesai: true } }); }
+    assert.equal(new Set(jalan).size, n); assert.equal(s.ronde, 2); assert.equal(u[s.giliran], 0);
+  }
+});
+
+test('lobi: riwayat main disimpan paling banyak lima, bintang capaian dihitung dari catatan sendiri', () => {
+  let t = { poin: 0, lv: {} }; for (let i = 1; i <= 7; i++) t = M.catatMain(t, { benar: 10, jawab: 12, juara: i > 6, riwayat: { materi: `m${i}`, urutan: i > 6 ? 1 : 2 } });
+  assert.equal(t.riwayat.length, M.RIWAYAT_MAKS); assert.deepEqual(t.riwayat[0], { materi: 'm7', urutan: 1, benar: 10, jawab: 12, juara: true });
+  assert.deepEqual(M.capaian(t).map(x => [x.kode, x.n, x.bintang, x.target]), [['main', 7, 2, 20], ['menang', 1, 1, 5], ['benar', 70, 1, 100]]);
+  assert.deepEqual(M.capaian({}).map(x => x.bintang), [0, 0, 0]); assert.equal(M.capaian({ main: 999 })[0].bintang, 3);
+});
+
+test('panel pemain: tiap jumlah pemain punya sudut sendiri-sendiri, pemilik HP selalu di kanan bawah', () => {
+  for (const n of [1, 2, 3, 4]) { const x = V.SUDUT_PEMAIN[n]; assert.equal(x.length, n); assert.equal(new Set(x).size, n); assert.equal(x[0], 'kanan-bawah'); }
+});
+
 test('barang bawaan mengisi bekal awal, dan surat izin menolak satu gangguan', () => {
   const isi = (barang) => M.mulai({ materi: 'm', pemain: [{ nama: 'a', jenis: 'aku', barang }, { nama: 'b', jenis: 'bot' }] }).pemain[0];
   assert.equal(isi('ransel').bantuan, 3); assert.equal(isi('kompas').pihak, 3); assert.deepEqual([isi('berkas').karneh, isi('berkas').izin], [1, 1]); assert.equal(isi('celengan').uang, M.MODAL + 3000); assert.equal(isi(undefined).bantuan, 1);

@@ -88,7 +88,11 @@ export const poinMain = (benar, juara) => benar * 10 + (juara ? 40 : 0);
 export const naikLevel = (t, id) => { const lv = t.lv?.[id] || 1, harga = biayaNaik(lv); return lv >= LEVEL_MAKS || (t.poin || 0) < harga ? t : { ...t, poin: t.poin - harga, lv: { ...t.lv, [id]: lv + 1 } }; };
 
 // Riwayat pemain di lobi: berapa kali main dan menang, dan berapa soal yang dijawab benar.
-export const catatMain = (t, { benar, jawab, juara }) => ({ ...t, poin: (t.poin || 0) + poinMain(benar, juara), main: (t.main || 0) + 1, menang: (t.menang || 0) + (juara ? 1 : 0), benar: (t.benar || 0) + benar, jawab: (t.jawab || 0) + jawab });
+export const RIWAYAT_MAKS = 5;
+export const catatMain = (t, { benar, jawab, juara, riwayat }) => ({ ...t, ...(riwayat ? { riwayat: [{ ...riwayat, benar, jawab, juara }, ...(t.riwayat || [])].slice(0, RIWAYAT_MAKS) } : {}), poin: (t.poin || 0) + poinMain(benar, juara), main: (t.main || 0) + 1, menang: (t.menang || 0) + (juara ? 1 : 0), benar: (t.benar || 0) + benar, jawab: (t.jawab || 0) + jawab });
+// Capaian di lobi, dihitung dari catatan main sendiri: [yang dihitung, batas tiap bintang].
+export const CAPAIAN = [['main', [1, 5, 20]], ['menang', [1, 5, 15]], ['benar', [20, 100, 300]]];
+export const capaian = (t) => CAPAIAN.map(([kode, batas]) => { const n = t[kode] || 0, bintang = batas.filter(b => n >= b).length; return { kode, n, bintang, target: batas[Math.min(bintang, batas.length - 1)] }; });
 
 /* Barang bawaan: satu dipilih sebelum main. Bekal yang dipakai saat main: bantuan (buang 2 pilihan), karneh (numpang gratis),
    pihak (menentukan ganjil atau genap), izin (menolak satu gangguan lawan). */
@@ -137,10 +141,20 @@ export const tenagaAcak = (s, tenaga, acak) => {
   return acak() < persen(s, s.giliran, 'dadu') ? a + (b - a) * acak() : acak();
 };
 
-export const mulai = ({ materi, pemain, rondeMaks = RONDE.sedang, peta = 'kairo' }) => ({
-  v: 4, materi, peta, ronde: 1, rondeMaks, giliran: 0, ekstra: 0, kembar: 0, fase: 'lempar', milik: {}, kejutan: 0, kartu: 0, hadiah: 0, panen: 0, dadu: null, jalan: null, tiba: null, daurah: null,
+export const mulai = ({ materi, pemain, rondeMaks = RONDE.sedang, peta = 'kairo', undi = false }) => ({
+  v: 4, ...(undi ? { undi: true } : {}), materi, peta, ronde: 1, rondeMaks, giliran: 0, ekstra: 0, kembar: 0, fase: 'lempar', milik: {}, kejutan: 0, kartu: 0, hadiah: 0, panen: 0, dadu: null, jalan: null, tiba: null, daurah: null,
   pemain: pemain.map((p, i) => { const x = BARANG[p.barang]?.isi || {}; return { nama: p.nama, rupa: p.rupa, jenis: p.jenis, keahlian: p.keahlian, lv: p.lv || 1, barang: p.barang, uang: MODAL + i * BEKAL_BELAKANG + (x.uang || 0), pos: 0, antre: false, tunggu: 0, bantuan: 1 + (x.bantuan || 0), karneh: x.karneh || 0, pihak: 1 + (x.pihak || 0), izin: x.izin || 0, runtun: 0, keluar: false, benar: 0, jawab: 0 }; }),
 });
+
+/* Pilih giliran: tiap pemain memegang kartu bernomor urutan jalannya. `kartuku`: nomor (0 = paling dulu) milik pemain pertama; yang
+   lain menyusul searah meja. Yang jalan belakangan mendapat tambahan bekal, jadi uangnya ikut dihitung ulang. */
+export const urutanJalan = (n, kartuku) => Array.from({ length: n }, (_, i) => (kartuku + i) % n);
+export const tentukanGiliran = (lama, kartuku) => {
+  if (!lama.undi) return lama;
+  const { undi, ...s } = salin(lama), urutan = urutanJalan(s.pemain.length, kartuku);
+  s.pemain.forEach((p, i) => { p.uang += (urutan[i] - i) * BEKAL_BELAKANG; }); s.duluan = s.giliran = urutan.indexOf(0);
+  return s;
+};
 
 /* Tahap pohon 0..5 dihitung dari jumlah jawaban benar semua pemain, jadi tidak perlu disimpan sendiri dan simpanan lama tetap
    cocok. Tahap 5 bertahan sampai jawaban benar berikutnya. */
@@ -351,8 +365,8 @@ export const lanjut = (lama) => {
   if (lama.lagi && !p.keluar && !p.antre) return { ...s, ekstra: (s.ekstra || 0) + 1 };
   s.ekstra = 0; s.kembar = 0;
   do {
-    s.giliran += 1;
-    if (s.giliran >= s.pemain.length) { s.giliran = 0; s.ronde += 1; }
+    s.giliran = (s.giliran + 1) % s.pemain.length;
+    if (s.giliran === (s.duluan || 0)) s.ronde += 1;
   } while (s.pemain[s.giliran].keluar);
   return s.ronde > s.rondeMaks ? { ...s, ronde: s.rondeMaks, fase: 'selesai' } : s;
 };
