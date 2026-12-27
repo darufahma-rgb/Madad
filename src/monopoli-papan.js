@@ -4,7 +4,7 @@
    Koordinat papan: u dan v, dari 0 sampai S. Di layar u berjalan ke kanan bawah dan v ke kiri bawah, jadi petak Mulai
    (u dan v terbesar) ada di pojok paling depan. Urutannya searah jarum jam: kiri, belakang, kanan, lalu kembali ke depan. */
 import { GAMBAR, WARNA } from './monopoli-gambar.js';
-import { PETAK, KAWASAN } from './monopoli.js';
+import { PETAK, KAWASAN, TAHAP_BUAH } from './monopoli.js';
 
 export const SKALA = 4;
 export const W = 22, D = 32, S = 2 * D + 5 * W;        // lebar petak, dalam petak, panjang sisi papan
@@ -70,7 +70,7 @@ const hitungPeta = () => {
         continue;
       }
       c = tengah(u, v, x, y);
-    } else if (dalam(u - TEBAL, v - TEBAL)) c = v - S > u - S ? '#b98a3a' : '#8f6526';
+    } else if (dalam(u - TEBAL, v - TEBAL)) c = Math.floor((v > u ? u : v) / 6) % 2 ? '#e9b949' : v > u ? '#0f6244' : '#0a4a33';
     else if (dalam(u - TEBAL - 1, v - TEBAL - 1)) c = '#0c2a1f';
     else if (dalam(u - TEBAL - 7, v - TEBAL - 7)) c = '#a98f57';
     else c = tanah(u, v, x, y);
@@ -113,10 +113,19 @@ const piramida = (g, x, y, t) => {
 };
 const kurma = (g, x, y) => { bayang(g, x, y, 10); lukis(g, GAMBAR.kurma, x, y); };
 
+// Pohon Talqeeh: makin tinggi tiap tahap, mayang putih di tahap keempat, kurma emas di tahap kelima.
+const pohonPixel = (g, x, y, n) => {
+  bayang(g, x, y, 20); balok(g, x - 9, y - 7, 18, 7, '#0f6244', '#0a3d2b'); isi(g, '#e9b949', [x - 8, y - 6, 16, 1]);
+  if (!n) return isi(g, '#57b981', [x - 1, y - 11, 1, 4], [x - 3, y - 12, 2, 1], [x, y - 12, 2, 1]);
+  const t = n * 3; isi(g, O, [x - 2, y - 8 - t, 4, t + 1]); isi(g, '#e9b949', [x - 1, y - 8 - t, 2, t + 1]);
+  lukis(g, GAMBAR.kurma.slice(0, 6), x, y - 5 - t, { n: '#e9b949', N: '#b98a3a' });
+  if (n >= TAHAP_BUAH - 1) isi(g, n === TAHAP_BUAH ? '#f0861a' : '#fffaf0', [x - 5, y - 6 - t, 2, 4], [x + 3, y - 6 - t, 2, 4], [x - 2, y - 5 - t, 1, 3], [x + 1, y - 5 - t, 1, 3]);
+};
+
 // Gambar pixel terdekat untuk tempat di map lain, yang gambarnya cuma ada versi 3D.
 const MIRIP = { sphinx: 'piramida', gunung: 'piramida', oasis: 'taman', payung: 'taman', tenda: 'pasar', unta: 'pasar', kuil: 'benteng', qaitbay: 'benteng', balon: 'tower', mercusuar: 'tower', obelisk: 'menara', nubia: 'flat', bendungan: 'nil', jembatan: 'nil', abbas: 'kubah', perpusalex: 'perpus' };
 export const gambarPixel = (nama) => GAMBAR[nama] || GAMBAR[MIRIP[nama]];
-export const lukisPapan = (kanvas, { milik = {}, warna = {}, tuju = {}, pilih = -1, petak = PETAK } = {}) => {
+export const lukisPapan = (kanvas, { milik = {}, warna = {}, tuju = {}, pilih = -1, petak = PETAK, pohon = 0 } = {}) => {
   const g = kanvas.getContext('2d');
   if (!g) return;
   kanvas.width = LEBAR; kanvas.height = TINGGI;
@@ -139,7 +148,8 @@ export const lukisPapan = (kanvas, { milik = {}, warna = {}, tuju = {}, pilih = 
   taruh([D + 30, S - D - 16], (x, y) => piramida(g, x, y, 13));
   taruh([S - D - 38, D + 19], (x, y) => lukis(g, GAMBAR.nil.slice(0, 9), x, y + 2));
   taruh([D + 34, D + 20], (x, y) => lukis(g, GAMBAR.nil.slice(0, 9), x, y + 2));
-  for (const a of [[D + 8, D + 40], [S - D - 10, D + 36], [S - D - 16, D + 50], [S - D - 8, S - D - 30], [T - 24, D + 36]]) taruh(a, (x, y) => kurma(g, x, y));
+  for (const a of [[D + 8, D + 40], [S - D - 10, D + 36], [S - D - 16, D + 50], [T - 24, D + 36]]) taruh(a, (x, y) => kurma(g, x, y));
+  taruh([S - D - 14, S - D - 32], (x, y) => pohonPixel(g, x, y, pohon));
   // Di luar papan: flat, pohon, dan taksi.
   for (const a of [-20, 18, 60, 104, 150]) { taruh([a, -50], (x, y) => { bayang(g, x, y, 12); lukis(g, GAMBAR.flat, x, y); }); taruh([-50, a + 8], (x, y) => { bayang(g, x, y, 12); lukis(g, GAMBAR.flat, x, y); }); }
   for (const a of [-4, 40, 82, 126, 172]) { taruh([a, -45], (x, y) => kurma(g, x, y)); taruh([-45, a], (x, y) => kurma(g, x, y)); taruh([a, S + 48], (x, y) => kurma(g, x, y)); taruh([S + 48, a], (x, y) => kurma(g, x, y)); }

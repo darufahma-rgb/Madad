@@ -3,6 +3,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { t } from './i18n.js';
 import { TokohTim, warnaTim } from './kompetisi-art.jsx';
 import { petakPeta } from './monopoli-peta.js';
+import { tahapPohon } from './monopoli.js';
 import { SKALA, W, D, S, LEBAR, TINGGI, LATAR, SUDUT, titik, kotak, diPetak, lukisPapan, kamera } from './monopoli-papan.js';
 
 const GayaDatar = () => <style>{`
@@ -40,7 +41,7 @@ const useKanvas = (opsi, kunci) => {
 };
 
 // Orang yang lalu-lalang di tengah kota: [kode, putri, dari, ke, detik]
-const WARGA = [['kmm', 0, [86, 112], [112, 118], 9], ['kmj', 1, [118, 100], [104, 122], 11], ['gamajatim', 0, [60, 88], [66, 108], 10], ['kpmjb', 1, [126, 84], [120, 70], 12]];
+const WARGA = [['kmm', 0, [86, 112], [112, 118], 9], ['kmj', 1, [108, 68], [124, 71], 11], ['gamajatim', 0, [60, 88], [66, 108], 10], ['kpmjb', 1, [126, 84], [120, 70], 12]];
 const kePx = (p) => titik(...p).map(n => n * SKALA);
 const SELA = { 1: [[0, 0]], 2: [[-7, -2], [7, 2]], 3: [[-9, -2], [0, 5], [9, -2]], 4: [[-9, -3], [9, -3], [-5, 5], [7, 6]] };
 
@@ -57,7 +58,7 @@ const PapanDatar = ({ s, posisi, tuju = {}, pilih = -1, fokus: fokusPetak, sisa,
     return () => ro.disconnect();
   }, []);
   const warna = useMemo(() => s.pemain.map(p => warnaTim(p.rupa.kode)), [s.materi]);
-  const kanvas = useKanvas({ milik: s.milik, warna, tuju, pilih, petak: PETAK }, JSON.stringify([s.milik, tuju, pilih]));
+  const kanvas = useKanvas({ milik: s.milik, warna, tuju, pilih, petak: PETAK, pohon: tahapPohon(s) }, JSON.stringify([s.milik, tuju, pilih, tahapPohon(s)]));
   const kunciFokus = JSON.stringify([fokus, seluruh]);
   useEffect(() => setGeser([0, 0]), [kunciFokus]);
   const k = u.w ? kamera(seluruh ? SUDUT : fokus, { ...u, ...sisa }, seluruh ? { min: 0.1, maks: 0.8, lega: 60 } : { min: 0.42, maks: u.w > 700 ? 1.15 : 0.92, lega: 210 }) : { x: 0, y: 0, z: 0.6 };

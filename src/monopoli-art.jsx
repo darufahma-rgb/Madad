@@ -4,6 +4,7 @@ import '@fontsource/lilita-one/latin.css';
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { t } from './i18n.js';
 import { petaTim, warnaTim } from './kompetisi-art.jsx';
+import { petaTokoh } from './components/heir-sprites.jsx';
 import { potong } from './monopoli-lembar.js';
 import { GAYA } from './monopoli-gaya.js';
 import { PETA, petaAda, petakPeta } from './monopoli-peta.js';
@@ -12,6 +13,8 @@ const PapanDatar = lazy(() => import('./monopoli-datar.jsx'));
 
 // Elemennya harus persegi, misalnya "h-8 w-8".
 export const IkonPetak = ({ nama, className = '', style }) => <span aria-hidden="true" className={`block bg-no-repeat ${className}`} style={{ ...potong('ikon', nama), ...style }}/>;
+// Gambar khas Talqeeh: 'duktur', 'wajah' (wajah duktur), 'lambang', 'panen', 'pohon0'..'pohon5'.
+export const Merek = ({ nama, className = '', style }) => <span aria-hidden="true" className={`block bg-no-repeat ${className}`} style={{ ...potong('merek', nama), ...style }}/>;
 export const Tokoh3d = ({ rupa, size, dim, className = '' }) => <span aria-hidden="true" className={`block max-w-full shrink-0 bg-no-repeat ${className}`} style={{ ...potong(rupa.putri ? 'putri' : 'putra', rupa.kode), width: size, height: size, filter: dim ? 'grayscale(1)' : undefined, opacity: dim ? 0.6 : 1 }}/>;
 // Foto wajah dari papan 3D; sebelum papannya siap memakai gambar utuhnya.
 export const Wajah = ({ foto, rupa, size, dim }) => (foto ? <img src={foto} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: '50% 100%', filter: dim ? 'grayscale(1)' : undefined, opacity: dim ? 0.6 : 1 }}/> : <Tokoh3d rupa={rupa} size={size} dim={dim}/>);
@@ -19,12 +22,14 @@ export const TombolBesar = ({ children, ...x }) => <button type="button" classNa
 export const GayaMonopoli = () => <style>{GAYA}</style>;
 
 // Orang yang lalu-lalang di kota: [kode, putri, dari, ke]
-const WARGA = [['kmm', 0, [-2.2, 3.55], [1.5, 3.6]], ['kmj', 1, [2.3, 1.2], [2.35, 3.0]], ['gamajatim', 0, [-3.0, 0.6], [-3.1, 2.4]], ['kpmjb', 1, [1.9, 0.2], [2.4, 2.1]], ['fosgama', 0, [-1.6, -1.35], [0.4, -1.45]]];
+const WARGA = [['kmm', 0, [-2.2, 3.55], [1.5, 3.6]], ['kmj', 1, [2.9, 1.3], [2.9, 2.3]], ['gamajatim', 0, [-3.0, 0.6], [-3.1, 2.4]], ['kpmjb', 1, [1.6, -0.2], [1.62, 1.05]], ['fosgama', 0, [-1.6, -1.35], [0.4, -1.45]]];
 export const tokoh3d = (kode, putri) => { const { rows, colors } = petaTim(kode, !!putri); return { baris: rows, warna: colors }; };
+// Duktur Talqeeh: imamah merah putih dan jubah hijau berlis emas, sama dengan maskot di simulasi syafawi (duktur-mascot.jsx).
+export const duktur3d = () => { const { rows, colors } = petaTokoh({ c: '#0f6244', hat: 'turban', face: 'full', beard: 'dark' }); return { baris: rows, warna: { ...colors, l: '#e9c46a', b: '#0a3d2b' } }; };
 
 export const siapkanDunia = async (kanvas, pemain, diam, peta) => {
   const [{ Dunia }] = await Promise.all([import('./monopoli-3d.js'), document.fonts?.load('40px "Lilita One"').catch(() => {})]);
-  return new Dunia(kanvas, { t, diam, peta, tokoh: pemain.map(p => tokoh3d(p.rupa.kode, p.rupa.putri)), warna: pemain.map(p => warnaTim(p.rupa.kode)), warga: WARGA.map(([kode, putri, dari, ke]) => ({ ...tokoh3d(kode, putri), dari, ke })) });
+  return new Dunia(kanvas, { t, diam, peta, duktur: duktur3d(), tokoh: pemain.map(p => tokoh3d(p.rupa.kode, p.rupa.putri)), warna: pemain.map(p => warnaTim(p.rupa.kode)), warga: WARGA.map(([kode, putri, dari, ke]) => ({ ...tokoh3d(kode, putri), dari, ke })) });
 };
 
 /* `fokus`: petak yang harus kelihatan. `sisa`: tinggi layar yang tertutup info pemain (atas) dan panel (bawah). */

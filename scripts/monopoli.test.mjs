@@ -11,6 +11,7 @@ import * as B from '../src/monopoli-bangunan.js';
 import * as L from '../src/monopoli-bangunan-lain.js';
 import * as PT from '../src/monopoli-peta.js';
 import { LEMBAR, potong } from '../src/monopoli-lembar.js';
+import * as K from '../src/monopoli-merek.js';
 
 const orang = (n, jenis = 'bot') => Array.from({ length: n }, (_, i) => ({ nama: `P${i}`, rupa: { kode: 'kpj' }, jenis: i ? jenis : 'aku' }));
 const baru = (n = 2, x = {}) => ({ ...M.mulai({ materi: 'm', pemain: orang(n), rondeMaks: 12 }), ...x });
@@ -238,4 +239,27 @@ test('bangunan map lain bisa dibuat dan cukup ringan untuk HP', () => {
   const semua = { kuil: L.kuil(), obelisk: L.obelisk(), gunung: L.gunung(40, 26), balon: L.balon('#ff0000', '#ffffff'), tenda: L.tenda('#ff0000'), nubia: L.nubia('#ff0000', '#00ff00'), mercusuar: L.mercusuar(), qaitbay: L.qaitbay(), abbas: L.abbas(), perpusalex: L.perpusalex(), jembatan: L.jembatan(), fanus: L.fanus(1), cemara: L.cemara(), perahu: L.perahuIkan('#ff0000'), payung: L.payung('#ff0000') };
   for (const [n, f] of Object.entries(L.IKON)) semua[n] ||= f();
   for (const [n, v] of Object.entries(semua)) { const j = V.jala(v); assert.ok(j.length > 20 && j.length < 14000, `${n}: ${j.length} permukaan`); assert.ok(v.warna.length < 256 && j.every(f => /^#[0-9a-f]{6}$/i.test(f.warna)), n); }
+});
+
+test('Pohon Talqeeh: tumbuh tiap jawaban benar siapa pun, yang membuatnya berbuah memanen, lalu mulai lagi', () => {
+  let s = baru(2); assert.equal(M.tahapPohon(s), 0);
+  const tahap = [], panen = [];
+  for (let i = 0; i < 11; i++) {   // di Ahwah uangnya hanya berubah karena panen
+    const siapa = s.giliran, awal = s.pemain[siapa].uang, h = ke(s, cari('ahwah'));
+    tahap.push(M.tahapPohon(h)); if (h.jalan.panen) panen.push(i);
+    assert.equal(h.pemain[siapa].uang - awal, h.jalan.panen ? M.PANEN : 0);
+    s = M.lanjut(h);
+  }
+  assert.deepEqual(tahap, [1, 2, 3, 4, 5, 1, 2, 3, 4, 5, 1]); assert.deepEqual(panen, [4, 9]);
+  const empat = baru(2); empat.pemain.forEach(p => { p.benar = 2; });
+  const salah = ke(empat, cari('ahwah'), false);
+  assert.equal(M.tahapPohon(salah), 4); assert.equal(salah.jalan.panen, false);
+});
+
+test('ciri khas Talqeeh: logo, pohon tiap tahap, dan panen ringan untuk HP dan ada di lembar cetak', () => {
+  const semua = { lambang: K.lambang(), panen: K.panen() }; for (let n = 0; n <= K.TAHAP_POHON; n++) semua[`pohon${n}`] = K.pohon(n);
+  assert.equal(K.TAHAP_POHON, M.TAHAP_BUAH);
+  for (const [n, v] of Object.entries(semua)) { const j = V.jala(v); assert.ok(j.length > 20 && j.length < 14000, `${n}: ${j.length} permukaan`); assert.ok(j.every(f => /^#[0-9a-f]{6}$/i.test(f.warna)), n); assert.ok(LEMBAR.merek.isi.includes(n), n); }
+  assert.ok(LEMBAR.merek.isi.includes('duktur')); assert.ok(fs.existsSync(new URL('../public/assets/monopoli/merek.webp', import.meta.url)));
+  for (let a = -6; a <= 6; a++) for (let b = -4; b <= 4; b++) assert.equal(K.khatam(a, b), K.khatam(-a, -b), 'bintang pinggir papan setangkup');
 });

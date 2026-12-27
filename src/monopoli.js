@@ -5,11 +5,15 @@
    Azhar. Langkah ditentukan soal yang dijawab: makin sulit soalnya, makin jauh jalannya. Jangan diganti dadu atau roda putar.
 
    Giliran: pilih satu dari tiga kartu soal → jawab. Benar: maju sejauh kartunya dan boleh buka rumah belajar. Salah: maju
-   satu petak saja dan belum boleh membuka. Singgah di rumah belajar orang lain membayar biaya mampir. */
+   satu petak saja dan belum boleh membuka. Singgah di rumah belajar orang lain membayar biaya mampir.
+
+   Pohon Talqeeh milik bersama: tumbuh satu tahap tiap ada yang menjawab benar. Di tahap kelima pohonnya berbuah, dan yang
+   jawabannya membuat pohon berbuah memanen PANEN. Sesudah itu tumbuh lagi dari awal. */
 
 export const MODAL = 500;
 export const BONUS_PUTARAN = 100;
 export const LANTAI_MAKS = 3;
+export const PANEN = 50;
 export const RONDE = { singkat: 8, sedang: 12, panjang: 18 };
 
 const lahan = (nama, kawasan, harga, gambar) => ({ jenis: 'lahan', nama, kawasan, harga, gambar });
@@ -69,6 +73,11 @@ export const mulai = ({ materi, pemain, rondeMaks = RONDE.sedang, peta = 'kairo'
   pemain: pemain.map(p => ({ nama: p.nama, rupa: p.rupa, jenis: p.jenis, uang: MODAL, pos: 0, antre: false, bantuan: 1, keluar: false, benar: 0, jawab: 0 })),
 });
 
+/* Tahap pohon 0..5 dihitung dari jumlah jawaban benar semua pemain, jadi tidak perlu disimpan sendiri dan simpanan lama tetap
+   cocok. Tahap 5 bertahan sampai jawaban benar berikutnya. */
+export const TAHAP_BUAH = 5;
+export const tahapPohon = (s) => { const n = s.pemain.reduce((a, p) => a + (p.benar || 0), 0); return n ? (n - 1) % TAHAP_BUAH + 1 : 0; };
+
 const salin = (s) => ({ ...s, pemain: s.pemain.map(p => ({ ...p })), milik: { ...s.milik } });
 export const lengkap = (s, kawasan, siapa) => PETAK.every((p, i) => p.kawasan !== kawasan || s.milik[i]?.p === siapa);
 export const biayaMampir = (s, i) => {
@@ -110,10 +119,11 @@ export const jawab = (lama, kartu, benar) => {
   const dari = p.pos, ke = (dari + langkah) % PETAK.length;
   if (langkah) p.antre = false;
   p.pos = ke;
-  const lewatMulai = dari + langkah >= PETAK.length;
+  const lewatMulai = dari + langkah >= PETAK.length, panen = benar && tahapPohon(s) === TAHAP_BUAH;
   if (lewatMulai) p.uang += BONUS_PUTARAN;
+  if (panen) p.uang += PANEN;
   const tiba = langkah ? singgah(s, ke, benar) : { jenis: 'antre' };   // singgah() mengubah s, jadi dihitung sebelum s disalin
-  return { ...s, fase: 'tiba', jalan: { dari, langkah, benar, lewatMulai }, tiba };
+  return { ...s, fase: 'tiba', jalan: { dari, langkah, benar, lewatMulai, panen }, tiba };
 };
 
 const singgah = (s, i, benar) => {

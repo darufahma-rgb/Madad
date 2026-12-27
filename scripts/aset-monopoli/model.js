@@ -4,6 +4,7 @@
 import { Voxel } from '../../src/monopoli-voxel.js';
 import * as B from '../../src/monopoli-bangunan.js';
 import * as L from '../../src/monopoli-bangunan-lain.js';
+import { lambang, pohon, panen } from '../../src/monopoli-merek.js';
 
 const EMAS = '#ffc322', EMAS2 = '#f2a30f', TERANG = '#ffe27a', PUTIH = '#ffffff', TINTA = '#2a3f4c', KAYU = '#a8622e', KAYU2 = '#d99255', KERTAS = '#fff8e6', MERAH = '#ef4146', BIRU = '#2f9bf0', HIJAU = '#17b56f', KACA = '#4dbdf0';
 const DEPAN = [0.55, 0.42, 1];
@@ -121,6 +122,7 @@ const ilmu = () => {
 export const IKON = {
   ...B.IKON, ...L.IKON, ...B.BENDA, rumah: () => B.rumahBelajar(2, '#17b56f', '#0d7d4c'), fanus: () => L.fanus(0), flat: () => B.flat(...B.FLAT[0]), kampus: () => B.kampus(),
   uang: () => koin(koin(ikat(ikat(new Voxel(46, 34, 34), 0, 0, 2), 3, 9, 0), 36, 0, 25, 4, 6.5), 22, 0, 27, 2, 6), piala, bantuan: lampuIde,
-  peta: [peta, DEPAN], suara: [() => suara(false), DEPAN], bisu: [() => suara(true), DEPAN], kartu: [B.BENDA.kartu, DEPAN], mulai: [B.BENDA.mulai, DEPAN],
+  peta: [peta, DEPAN], suara: [() => suara(false), DEPAN], bisu: [() => suara(true), DEPAN], kartu: [B.BENDA.kartu, DEPAN], mulai: [lambang, [0.32, 0.18, 1]],
 };
+export const MEREK = { lambang: [lambang, [0.32, 0.18, 1]], panen, ...Object.fromEntries([0, 1, 2, 3, 4, 5].map(n => [`pohon${n}`, () => pohon(n)])) };
 export const KARTU = { beasiswa, iuran, catatan, macet, menang: [piala, [0.45, 0.35, 1]], izin: [izin, DEPAN], rendang, laptop: [laptop, [0.6, 0.6, 1]], ilmu: [ilmu, [0.35, 0.75, 1]] };

@@ -7,9 +7,10 @@ import { createPortal } from 'react-dom';
 import { t } from '../i18n.js';
 import * as M from '../monopoli.js';
 import { PRESETS } from '../arena-paket.js';
+import { KHATAM_HALAMAN } from '../monopoli-gaya.js';
 import { bacaBerkas, generateAiQuiz } from '../arena-materi.js';
-import { Papan, TombolBesar, Tokoh3d, Wajah, GayaMonopoli, IkonPetak } from '../monopoli-art.jsx';
-import { Aturan, PilihMap, KartuTiba, Konfeti, siapkanKartu, sampul, TINGKAT as namaTingkat, WARNA_TINGKAT } from '../monopoli-layar.jsx';
+import { Papan, TombolBesar, Tokoh3d, Wajah, GayaMonopoli, IkonPetak, Merek } from '../monopoli-art.jsx';
+import { Aturan, PilihMap, KartuTiba, Konfeti, InfoPohon, TentangPohon, JUMLAH_ATURAN, siapkanKartu, sampul, TINGKAT as namaTingkat, WARNA_TINGKAT } from '../monopoli-layar.jsx';
 import { PETA, petaAda, petakPeta, namaKawasan } from '../monopoli-peta.js';
 import { potong } from '../monopoli-lembar.js';
 import { petaTim } from '../kompetisi-art.jsx';
@@ -164,7 +165,7 @@ const Permainan = ({ awal, materi, ingatAwal, atur, setAtur, onKeluar, onSelesai
   const kartu = useMemo(() => M.kartuSoal(s), [s.ronde, s.giliran]);
   const daftar = useMemo(() => M.daftarKartu(materi), [materi]);
   const cepat = atur.cepat ? 0.35 : 1, bisu = atur.bisu, N = M.PETAK.length, petak = petakPeta(s.peta);
-  const [aturan, setAturan] = useState(false);
+  const [aturan, setAturan] = useState(false), [pohon, setPohon] = useState(false);
 
   // Tersimpan tiap langkah, jadi permainan bisa dilanjutkan kapan saja.
   useEffect(() => { tulis(KUNCI.main, s.fase === 'selesai' ? null : s); if (s.fase === 'selesai') onSelesai(s, ingat.current); }, [s]);
@@ -172,7 +173,7 @@ const Permainan = ({ awal, materi, ingatAwal, atur, setAtur, onKeluar, onSelesai
   useEffect(() => {
     const lama = document.body.style.overflow; document.body.style.overflow = 'hidden';
     // Kamera hanya memakai ruang yang tidak tertutup info pemain dan panel; di layar lebar info pemain ada di pinggir.
-    const ro = new ResizeObserver(() => { if (bawah.current) setRuang({ atas: window.innerWidth < 760 ? atas.current.offsetHeight : 90, bawah: bawah.current.offsetHeight }); });
+    const ro = new ResizeObserver(() => { if (bawah.current) setRuang({ atas: window.innerWidth < 760 ? atas.current.offsetHeight : 128, bawah: bawah.current.offsetHeight }); });
     ro.observe(bawah.current); ro.observe(atas.current);
     return () => { document.body.style.overflow = lama; ro.disconnect(); };
   }, []);
@@ -215,6 +216,7 @@ const Permainan = ({ awal, materi, ingatAwal, atur, setAtur, onKeluar, onSelesai
   const tujuan = memilih && !p.antre ? (p.pos + kartu[tingkat].langkah) % N : -1;
   const fokus = [posisi[s.giliran]]; if (tujuan >= 0) fokus.push(tujuan);
   const [judul, cerita, labelAmbil] = s.fase === 'tiba' ? ceritaTiba(s, daftar.length ? daftar[(s.tiba.nomor || 0) % daftar.length] : null, manusia) : [];
+  const panen = s.jalan?.panen && <span className="mp-panen" data-panen><Merek nama="panen" className="h-9 w-9 shrink-0"/><b>{t('Pohon Talqeeh berbuah! Panen {n} LE.', { n: M.PANEN })}</b></span>;
   const aku = s.pemain[0], tempat = tujuan >= 0 && petak[tujuan];
 
   return createPortal(
@@ -240,10 +242,11 @@ const Permainan = ({ awal, materi, ingatAwal, atur, setAtur, onKeluar, onSelesai
               </li>
             ))}
           </ul>
-          <div className="min-w-0 max-w-[200px] flex-1"><div className="mp-putaran">
+          <div className="mp-tengah"><div className="mp-putaran">
             <p>{t('Putaran {n} dari {m}', { n: s.ronde, m: s.rondeMaks })}</p>
             <div className="mp-bar"><div style={{ width: `${s.ronde / s.rondeMaks * 100}%` }}/></div>
             </div>
+            <InfoPohon s={s} onBuka={() => setPohon(true)}/>
             <button type="button" data-lihat-aturan className="mp-aturanbtn" onClick={() => setAturan(true)}>{t('Baca aturan')}</button>
           </div>
           <div className="grid justify-items-end gap-2">
@@ -269,16 +272,17 @@ const Permainan = ({ awal, materi, ingatAwal, atur, setAtur, onKeluar, onSelesai
               ))}
             </div>
           </div>
-        ) : jalan ? <Kabar p={p} foto={wajah[s.giliran]} judul={s.jalan?.benar ? t('Benar!') : t('Belum tepat')}>{t('{nama} maju {n} petak.', { nama: p.nama, n: s.jalan?.langkah || 1 })}{s.jalan?.lewatMulai && <> <b>{t('Lewat Mulai, dapat {n} LE.', { n: M.BONUS_PUTARAN })}</b></>}</Kabar>
+        ) : jalan ? <Kabar p={p} foto={wajah[s.giliran]} judul={s.jalan?.benar ? t('Benar!') : t('Belum tepat')}>{t('{nama} maju {n} petak.', { nama: p.nama, n: s.jalan?.langkah || 1 })}{s.jalan?.lewatMulai && <> <b>{t('Lewat Mulai, dapat {n} LE.', { n: M.BONUS_PUTARAN })}</b></>}{panen}</Kabar>
           : s.fase === 'tiba' ? (
             <Kabar p={p} foto={wajah[s.giliran]} judul={judul} aksi={manusia && <>
               {s.tiba.boleh && <button type="button" className="mp-btn hijau flex-1" data-ambil onClick={() => { bunyi('beli', bisu); setS(M.ambil(s)); }}>{labelAmbil}</button>}
               <button type="button" className={`mp-btn flex-1 ${s.tiba.boleh ? 'polos' : 'hijau'}`} data-lanjut onClick={() => setS(M.lanjut(s))}>{s.tiba.boleh ? t('Lewati') : t('Selesai giliran')}</button>
-            </>}>{cerita}</Kabar>
+            </>}>{panen}{cerita}</Kabar>
           ) : <Kabar p={p} foto={wajah[s.giliran]} judul={p.nama}>{t('sedang menjawab soal…')}</Kabar>}
       </section>
       {soal && <Lembar label={t('Soal')}><LembarSoal key={`${s.ronde}-${s.giliran}`} soal={soal.q} pemain={p} kartu={soal.kartu} antre={p.antre} onBantuan={() => setS(M.pakaiBantuan(s))} onJawab={catat} onSelesai={selesaiSoal}/></Lembar>}
       {lihat != null && !soal && <Lembar label={t(petak[lihat].nama)} onTutup={() => setLihat(null)}><InfoPetak s={s} i={lihat}/><button type="button" className="mp-btn mt-4 w-full" onClick={() => setLihat(null)}>{t('Tutup')}</button></Lembar>}
+      {pohon && !soal && <Lembar label={t('Pohon Talqeeh')} onTutup={() => setPohon(false)}><TentangPohon s={s}/><button type="button" className="mp-btn mt-4 w-full" onClick={() => setPohon(false)}>{t('Tutup')}</button></Lembar>}
       {aturan && !soal && <Lembar label={t('Aturan main')} onTutup={() => setAturan(false)}><Aturan peta={petaAda(s.peta)} akhir={t('Lanjut main')} onSelesai={() => setAturan(false)}/></Lembar>}
     </div>, document.body);
 };
@@ -318,7 +322,7 @@ const Hasil = ({ s, materi, ingat, nama, member, onLagi, onGanti }) => {
   return (
     <div className="grid gap-5" data-monopoli-hasil>
       {manusia && <Konfeti/>}
-      <section className="mp-langit relative overflow-hidden rounded-2xl px-4 pt-7 text-center text-[#ffffff]">
+      <section className="mp-langit mp-khatam relative overflow-hidden rounded-2xl px-4 pt-7 text-center text-[#ffffff]">
         <div className="mp-sinar" aria-hidden="true"/>
         <h1 className="mp-judul relative text-[clamp(28px,8vw,48px)]">{juara ? t('Kamu juaranya!') : t('{nama} juaranya', { nama: s.pemain[urut[0]].nama })}</h1>
         <div className="relative mx-auto mt-5 flex max-w-[560px] items-end justify-center gap-2">
@@ -332,8 +336,9 @@ const Hasil = ({ s, materi, ingat, nama, member, onLagi, onGanti }) => {
         </div>
       </section>
       <section className="mp-kartu p-5">
-        <h2 className="mp-h text-[22px]">{t('Benar {b} dari {j} soal', { b: aku.benar, j: aku.jawab })}</h2>
-        <p className="mt-1 text-[15px] leading-relaxed">{t('{n} dari {m} soal materi ini sudah kamu kuasai.', { n: M.dikuasai(materi.soal, ingat), m: materi.soal.length })} {predikat ? t('Predikatmu {p}.', { p: predikat[1] }) : t('Jawab benar minimal 65% untuk dapat syahadah.')}</p>
+        <div className="flex items-center gap-3.5"><Merek nama="wajah" className="mp-duktur h-16 w-16"/><div className="min-w-0 flex-1"><p className="font-arabic text-xl font-bold leading-snug" lang="ar" dir="rtl" style={{ color: '#0f6244', textAlign: 'left' }}>{persen >= 65 ? 'أحسنت، بارك الله فيك' : `لا بأس، ${aku.rupa.putri ? 'حاولي' : 'حاول'} مرة أخرى`}</p>
+        <h2 className="mp-h text-[22px] leading-tight">{t('Benar {b} dari {j} soal', { b: aku.benar, j: aku.jawab })}</h2></div></div>
+        <p className="mt-3 text-[15px] leading-relaxed">{t('{n} dari {m} soal materi ini sudah kamu kuasai.', { n: M.dikuasai(materi.soal, ingat), m: materi.soal.length })} {predikat ? t('Predikatmu {p}.', { p: predikat[1] }) : t('Jawab benar minimal 65% untuk dapat syahadah.')}</p>
         <div className="mt-4 grid gap-2.5 sm:flex sm:flex-wrap">
           <button type="button" className="mp-btn hijau" onClick={onLagi}>{t('Main lagi')}</button>
           {predikat && <button type="button" className="mp-btn" onClick={unduh}>{t('Unduh syahadah')}</button>}
@@ -353,7 +358,7 @@ const Hasil = ({ s, materi, ingat, nama, member, onLagi, onGanti }) => {
         </section>
       )}
       {!member && (
-        <section className="mp-gelap rounded-2xl p-5 text-[#ffffff]">
+        <section className="mp-gelap mp-khatam rounded-2xl p-5 text-[#ffffff]">
           <h2 className="mp-h text-[22px]">{t('Mau main pakai muqarrarmu sendiri?')}</h2>
           <p className="mt-1 text-[15px] leading-relaxed">{t('Unggah PDF muqarrarmu, lalu AI menyusun soal imtihan berbahasa Arab dari isinya.')}</p>
           <button type="button" className="mp-btn mt-4 max-sm:w-full" onClick={() => { window.logFunnel?.('arena', 'cta'); window.logFunnel?.('view_join', 'arena'); window.navigate?.('/gabung?plan=imtihan'); }}>{t('Lihat Paket Imtihan')}</button>
@@ -487,7 +492,7 @@ const MonopoliPage = () => {
   };
 
   return (
-    <div className="mp mp-halaman" data-monopoli style={{ background: `linear-gradient(${PETA[peta].latar}, color-mix(in srgb, ${PETA[peta].latar} 22%, #fff) 620px, #f1f8fb 1300px)` }}><div className="mx-auto max-w-[1080px] px-3 pb-28 pt-3 sm:px-6 sm:pt-6">
+    <div className="mp mp-halaman" data-monopoli style={{ background: `${KHATAM_HALAMAN}, linear-gradient(${PETA[peta].latar}, color-mix(in srgb, ${PETA[peta].latar} 22%, #fff) 620px, #f1f8fb 1300px)` }}><div className="mx-auto max-w-[1080px] px-3 pb-28 pt-3 sm:px-6 sm:pt-6">
       <GayaMonopoli/>
       {hasil ? <Hasil s={hasil.s} materi={hasil.materi} ingat={hasil.ingat} nama={namaku} member={member} onLagi={() => mulaiMain(hasil.materi)} onGanti={() => setHasil(null)}/> : (
         <div className="grid gap-4 sm:gap-5">
@@ -497,6 +502,7 @@ const MonopoliPage = () => {
               <h1 className="mp-judul">Talqeeh <b>Boardgame</b></h1>
               <p>{t('Jawab soal imtihan, keliling Mesir, buka rumah belajar.')}</p>
             </div>
+            <div className="mp-lis" aria-hidden="true"/>
           </section>
 
           {materiSimpanan && (
@@ -546,8 +552,8 @@ const MonopoliPage = () => {
 
           <button type="button" className="mp-btn hijau w-full !py-4 !text-xl" disabled={!!proses} data-mulai onClick={() => mulaiMain()}>{t('Mulai main')}</button>
           <section className="mp-kartu flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-6">
-            <IkonPetak nama="bantuan" className="h-16 w-16 shrink-0"/>
-            <div className="min-w-0 flex-1 basis-56"><h2 className="mp-h text-[22px]">{t('Baru pertama main?')}</h2><p className="mt-0.5 text-[15px] leading-snug">{t('Pelajari aturannya dulu, cuma lima halaman pendek bergambar.')}</p></div>
+            <Merek nama="wajah" className="mp-duktur h-16 w-16"/>
+            <div className="min-w-0 flex-1 basis-56"><h2 className="mp-h text-[22px]">{t('Baru pertama main?')}</h2><p className="mt-0.5 text-[15px] leading-snug">{t('Duktur Talqeeh menjelaskan aturannya di {n} halaman pendek bergambar.', { n: JUMLAH_ATURAN })}</p></div>
             <button type="button" className="mp-btn max-sm:w-full" data-buka-aturan onClick={() => setAturan({})}>{t('Pelajari aturannya')}</button>
           </section>
           <p className="text-center text-[15px]"><a href="#/battle/duel" className="inline-block py-2 font-bold underline">{t('Main mode duel yang lama')}</a></p>
@@ -565,8 +571,8 @@ const MonopoliPage = () => {
         <button type="button" className="mp-btn hijau mt-5 w-full" onClick={() => setBacaan(null)}>{t('Sudah baca')}</button>
       </Lembar></div>, document.body)}
       {proses && createPortal(<div className="mp relative z-[105]"><Lembar label={t('Materimu sedang dibaca')}>
-        <div className="flex items-center gap-4"><Tokoh3d rupa={{ kode: 'ksmr' }} size={96}/><div className="min-w-0"><h2 className="mp-h text-[22px] leading-tight">{t('Materimu sedang dibaca')}</h2><p className="mt-1 truncate text-[15px]" style={{ color: '#46606f' }}>{proses.judul}</p></div></div>
-        <div className="mt-4 h-3 overflow-hidden rounded-full bg-[#dceef5]"><div className="h-full w-1/3 rounded-full" style={{ background: '#12b070', animation: 'mp-jalan 1.6s ease-in-out infinite' }}/></div>
+        <div className="flex items-center gap-4"><Merek nama="wajah" className="mp-duktur h-20 w-20"/><div className="min-w-0"><h2 className="mp-h text-[22px] leading-tight">{t('Materimu sedang dibaca')}</h2><p className="mt-1 truncate text-[15px]" style={{ color: '#46606f' }}>{proses.judul}</p></div></div>
+        <div className="mt-4 h-3 overflow-hidden rounded-full bg-[#dceef5]"><div className="h-full w-1/3 rounded-full" style={{ background: '#17805a', animation: 'mp-jalan 1.6s ease-in-out infinite' }}/></div>
         <p role="status" className="mt-3 text-[15px] leading-relaxed">{proses.pesan} {t('Jangan tutup halaman ini dulu, ya.')}</p>
       </Lembar></div>, document.body)}
     </div></div>

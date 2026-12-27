@@ -52,9 +52,9 @@ export const GAMBAR = {
     '..oooooooo..', '.orrrrrrrco.', '.oooooooooo.', '..obbbbbbco.', '..oooooooooo', '..ogggggggco', '..oooooooooo',
     '.oyyyyyyyco.', '.oooooooooo.',
   ],
-  mulai: [
-    '.oo.........', '.onoooooooo.', '.onggggggGo.', '.onggwwggGo.', '.onggwwggGo.', '.onggggggGo.', '.onoooooooo.',
-    '.ono........', '.ono........', '.ono........', '.ooo........',
+  mulai: [   // lengkung mihrab di logo Talqeeh
+    '.....yy.....', '....yyyy....', '...yyGGyy...', '..yyGGGGyy..', '.yyGGGGGGyy.', '.yGGGGGwGGy.', '.yGGwGGwwGy.',
+    '.yGwwGwwGGy.', '.wwwwwwGGGy.', 'wwGwwGGGGGy.', 'w.GGGGGGGGy.', 'www.......y.',
   ],
   kartu: [
     '..oooooooo..', '..occcccco..', '..ocyyyyco..', '..ocyccyco..', '..ocyyyyco..', '..occcccco..', '..ocggggco..',
