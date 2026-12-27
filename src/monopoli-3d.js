@@ -439,7 +439,7 @@ export class Dunia {
 
   /* Keadaan permainan → dunia. `awal`: tanpa animasi. */
   atur({ s, posisi, tuju = {}, pilih = -1, fokus = [], sisa, seluruh }) {
-    const awal = !this.keadaan; this.keadaan = { s, posisi, fokus, sisa: { atas: 0, bawah: 0, kiri: 0, ...sisa }, seluruh };
+    const awal = !this.keadaan; this.keadaan = { s, posisi, fokus, sisa: { atas: 0, bawah: 0, kiri: 0, kanan: 0, ...sisa }, seluruh };
     this.aturPohon(s, awal);
     // Rumah belajar.
     for (let i = 0; i < 24; i++) {
@@ -491,7 +491,7 @@ export class Dunia {
     const tengah = titik.reduce((a, b) => a.add(b), new Vector3()).divideScalar(titik.length);
     // Sedikit condong ke tengah kota supaya bangunannya ikut kelihatan.
     if (!seluruh) tengah.lerp(new Vector3(0, 0, 0), 0.16);
-    const tv = Math.tan(this.kamera.fov * Math.PI / 360), tx = tv * (w - sisa.kiri) / h, ty = tv * bebas / h, lega = seluruh ? 0.35 : 1.75, atas = seluruh ? 0.35 : 0.9;
+    const tv = Math.tan(this.kamera.fov * Math.PI / 360), tx = tv * (w - sisa.kiri - sisa.kanan) / h, ty = tv * bebas / h, lega = seluruh ? 0.35 : 1.75, atas = seluruh ? 0.35 : 0.9;
     let d = seluruh ? 10 : w > 760 ? 17 : 14.5;
     for (const p of titik) { const v = p.clone().sub(tengah), maju = v.dot(this.arah); d = Math.max(d, (Math.abs(v.dot(this.kanan)) + lega) / tx + maju, (Math.abs(v.dot(this.naik)) + atas) / ty + maju); }
     this.tuju.copy(tengah).add(this.geser);
@@ -500,7 +500,7 @@ export class Dunia {
     const laju = this.ditarik ? 30 : 4.2; for (const s of ['x', 'y', 'z']) this.tujuKini[s] = luwes(this.tujuKini[s], this.tuju[s], laju, dt || 0);
     this.jarakKini = luwes(this.jarakKini, d, 4.2, dt || 0); this.geserY = luwes(this.geserY, geserY, 6, dt || 0);
     this.kamera.position.copy(this.tujuKini).addScaledVector(this.arah, this.jarakKini); this.kamera.lookAt(this.tujuKini);
-    this.kamera.setViewOffset(w, h, -sisa.kiri / 2, this.geserY, w, h);
+    this.kamera.setViewOffset(w, h, (sisa.kanan - sisa.kiri) / 2, this.geserY, w, h);
   }
 
   ukur(w, h, dpr = this.mutu) {

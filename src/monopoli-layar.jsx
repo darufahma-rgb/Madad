@@ -102,16 +102,7 @@ export const KartuTiba = ({ tiba, ruang }) => {
 // Lembar gambarnya diambil saat permainan dibuka, jadi kartu pertama langsung lengkap.
 export const siapkanKartu = () => { new Image().src = potong('kartu', 'ilmu').backgroundImage.slice(4, -1); };
 
-/* ── Pohon Talqeeh di info permainan: gambar tahapnya dan lima titik ── */
-export const InfoPohon = ({ s, onBuka }) => {
-  const n = M.tahapPohon(s);
-  return (
-    <button type="button" data-pohon={n} className="mp-pohon" onClick={onBuka} aria-label={t('Pohon Talqeeh, tahap {n} dari {m}', { n, m: M.TAHAP_BUAH })}>
-      <Merek key={n} nama={`pohon${n}`} className="mp-loncat h-10 w-10 shrink-0"/>
-      <span className="mp-titik" aria-hidden="true">{Array.from({ length: M.TAHAP_BUAH }, (_, i) => <i key={i} data-isi={i < n || undefined}/>)}</span>
-    </button>
-  );
-};
+/* ── Penjelasan Pohon Talqeeh ── */
 export const TentangPohon = ({ s }) => {
   const n = M.tahapPohon(s), sisa = n === M.TAHAP_BUAH ? M.TAHAP_BUAH : M.TAHAP_BUAH - n;
   return (

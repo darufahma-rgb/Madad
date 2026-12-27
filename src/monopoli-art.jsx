@@ -18,7 +18,6 @@ export const Merek = ({ nama, className = '', style }) => <span aria-hidden="tru
 export const Tokoh3d = ({ rupa, size, dim, className = '' }) => <span aria-hidden="true" className={`block max-w-full shrink-0 bg-no-repeat ${className}`} style={{ ...potong(rupa.putri ? 'putri' : 'putra', rupa.kode), width: size, height: size, filter: dim ? 'grayscale(1)' : undefined, opacity: dim ? 0.6 : 1 }}/>;
 // Foto wajah dari papan 3D; sebelum papannya siap memakai gambar utuhnya.
 export const Wajah = ({ foto, rupa, size, dim }) => (foto ? <img src={foto} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: '50% 100%', filter: dim ? 'grayscale(1)' : undefined, opacity: dim ? 0.6 : 1 }}/> : <Tokoh3d rupa={rupa} size={size} dim={dim}/>);
-export const TombolBesar = ({ children, ...x }) => <button type="button" className="mp-besar" {...x}><span>{children}</span></button>;
 export const GayaMonopoli = () => <style>{GAYA}</style>;
 
 // Orang yang lalu-lalang di kota: [kode, putri, dari, ke]
@@ -32,7 +31,7 @@ export const siapkanDunia = async (kanvas, pemain, diam, peta) => {
   return new Dunia(kanvas, { t, diam, peta, duktur: duktur3d(), tokoh: pemain.map(p => tokoh3d(p.rupa.kode, p.rupa.putri)), warna: pemain.map(p => warnaTim(p.rupa.kode)), warga: WARGA.map(([kode, putri, dari, ke]) => ({ ...tokoh3d(kode, putri), dari, ke })) });
 };
 
-/* `fokus`: petak yang harus kelihatan. `sisa`: tinggi layar yang tertutup info pemain (atas) dan panel (bawah). */
+/* `fokus`: petak yang harus kelihatan. `sisa`: bagian layar yang tertutup: atas, bawah, kiri, kanan. */
 export const Papan = (props) => {
   const { s, onPetak } = props, luar = useRef(null), kanvas = useRef(null), dunia = useRef(null), jari = useRef(null), kini = useRef(props);
   const [keadaan, setKeadaan] = useState('muat');   // muat → siap, atau datar kalau perangkatnya tidak bisa 3D
