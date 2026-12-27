@@ -12,6 +12,7 @@ import * as L from '../src/monopoli-bangunan-lain.js';
 import * as PT from '../src/monopoli-peta.js';
 import { LEMBAR, potong } from '../src/monopoli-lembar.js';
 import * as K from '../src/monopoli-merek.js';
+import { le, rupiah, KURS } from '../src/monopoli-uang.js';
 
 const orang = (n, jenis = 'bot') => Array.from({ length: n }, (_, i) => ({ nama: `P${i}`, rupa: { kode: 'kpj' }, jenis: i ? jenis : 'aku' }));
 const baru = (n = 2, x = {}) => ({ ...M.mulai({ materi: 'm', pemain: orang(n), rondeMaks: 12 }), ...x });
@@ -55,7 +56,7 @@ test('benar: maju sejauh kartu dan boleh buka; salah: satu petak dan belum boleh
   assert.equal(s.pemain[0].pos, 1); assert.equal(s.tiba.boleh, false); assert.equal(s.tiba.sebab, 'salah');
   assert.equal(M.ambil(s), s);
   const punya = M.ambil(b);
-  assert.deepEqual(punya.milik[2], { p: 0, lantai: 1 }); assert.equal(punya.pemain[0].uang, M.MODAL - 60);
+  assert.deepEqual(punya.milik[2], { p: 0, lantai: 1 }); assert.equal(punya.pemain[0].uang, M.MODAL - M.PETAK[2].harga);
   assert.equal(M.ambil(punya), punya, 'ketukan ganda tidak membayar dua kali');
   assert.equal(M.jawab(b, { tingkat: 1, langkah: 2 }, true), b, 'tidak bisa menjawab dua kali dalam satu giliran');
 });
@@ -65,19 +66,19 @@ test('biaya mampir pindah ke pemilik, dua kali lipat kalau satu kawasan lengkap'
   const biaya = M.biayaMampir(s, 1), h = ke(s, 1, false);
   assert.equal(h.pemain[1].uang, M.MODAL - biaya); assert.equal(h.pemain[0].uang, M.MODAL + biaya);
   const penuh = { ...s, milik: { 1: { p: 0, lantai: 1 }, 2: { p: 0, lantai: 1 }, 4: { p: 0, lantai: 1 } } };
-  assert.equal(M.biayaMampir(penuh, 1), Math.round(60 * 0.3 * 2 / 5) * 5);
+  assert.equal(M.biayaMampir(penuh, 1), Math.round(M.PETAK[1].harga * 0.3 * 2 / 50) * 50);
   assert.ok(M.biayaMampir({ ...s, milik: { 1: { p: 0, lantai: 3 } } }, 1) > biaya);
 });
 
 test('uang kurang: rumah belajar ditutup dulu, baru keluar kalau tetap kurang', () => {
   const s = baru(3, { giliran: 1, milik: { 23: { p: 0, lantai: 3 }, 1: { p: 1, lantai: 1 }, 19: { p: 1, lantai: 3 } } });
-  s.pemain[1].uang = 10;
+  s.pemain[1].uang = 500;
   const h = ke(s, 23);
   assert.deepEqual(h.tiba.tutup, [1, 19]); assert.equal(h.pemain[1].keluar, false); assert.ok(h.pemain[1].uang >= 0);
   const m = baru(3, { giliran: 1, milik: { 23: { p: 0, lantai: 3 } } });
-  m.pemain[1].uang = 10;
+  m.pemain[1].uang = 500;
   const k = ke(m, 23);
-  assert.equal(k.pemain[1].keluar, true); assert.equal(k.pemain[1].uang, 0); assert.equal(k.pemain[0].uang, M.MODAL + 10);
+  assert.equal(k.pemain[1].keluar, true); assert.equal(k.pemain[1].uang, 0); assert.equal(k.pemain[0].uang, M.MODAL + 500);
   assert.equal(M.lanjut(k).giliran, 2);
 });
 
@@ -97,7 +98,7 @@ test('lewat Mulai dapat kiriman; petak lain memberi hasilnya', () => {
   assert.equal(ke(baru(), cari('kartu')).pemain[0].uang, M.MODAL + M.HADIAH_KARTU);
   assert.equal(ke(baru(), cari('ahwah')).pemain[0].bantuan, 2);
   const kitab = M.ambil(ke(baru(), cari('kitab')));
-  assert.equal(kitab.pemain[0].bantuan, 2); assert.equal(kitab.pemain[0].uang, M.MODAL - 40);
+  assert.equal(kitab.pemain[0].bantuan, 2); assert.equal(kitab.pemain[0].uang, M.MODAL - M.PETAK[cari('kitab')].harga);
   let k = baru();
   for (const x of M.KEJUTAN) { const h = ke(k, cari('kejutan')); assert.equal(h.pemain[0].uang, M.MODAL + (x.uang || 0)); k = { ...baru(), kejutan: h.kejutan }; }
 });
@@ -162,7 +163,7 @@ test('paket bawaan siap main dan soal rusak dari AI dibuang', () => {
 });
 
 test('gambar petak: tiap petak punya gambar, barisnya sama panjang, semua warnanya dikenal', () => {
-  for (const p of M.PETAK) assert.ok(GAMBAR[p.gambar], p.nama);
+  for (const p of M.PETAK) assert.ok(P.gambarPixel(p.gambar), p.nama);
   for (const [nama, baris] of Object.entries(GAMBAR)) for (const b of baris) assert.ok(b.length === baris[0].length && [...b].every(x => x === '.' || WARNA[x]), `${nama}: ${b} (${b.length})`);
 });
 
@@ -197,7 +198,7 @@ test('semua bangunan dan benda 3D bisa dibuat dan cukup ringan untuk HP', () => 
   B.FLAT.forEach((f, i) => { semua[`flat${i}`] = B.flat(...f); }); for (const n of [1, 2, 3]) semua[`rumah${n}`] = B.rumahBelajar(n, '#1f8a4c', '#0f4a26');
   for (const [n, f] of [...Object.entries(B.BENDA), ...Object.entries(B.IKON)]) semua[n] ||= f();
   for (const [n, v] of Object.entries(semua)) { const j = V.jala(v); assert.ok(j.length > 20 && j.length < 14000, `${n}: ${j.length} permukaan`); assert.ok(v.warna.length < 256 && j.every(f => /^#[0-9a-f]{6}$/i.test(f.warna)), n); }
-  for (const p of M.PETAK) assert.ok(p.kawasan ? p.gambar === 'flat' || p.gambar === 'kampus' || B.IKON[p.gambar] : B.BENDA[p.jenis], p.nama);
+  for (const p of M.PETAK) assert.ok(p.kawasan ? p.gambar === 'flat' || p.gambar === 'kampus' || B.IKON[p.gambar] || L.IKON[p.gambar] : B.BENDA[p.jenis], p.nama);
 });
 
 test('lawan dipilih yang warnanya beda jelas, tanpa tokoh kembar', () => {
@@ -262,4 +263,18 @@ test('ciri khas Talqeeh: logo, pohon tiap tahap, dan panen ringan untuk HP dan a
   for (const [n, v] of Object.entries(semua)) { const j = V.jala(v); assert.ok(j.length > 20 && j.length < 14000, `${n}: ${j.length} permukaan`); assert.ok(j.every(f => /^#[0-9a-f]{6}$/i.test(f.warna)), n); assert.ok(LEMBAR.merek.isi.includes(n), n); }
   assert.ok(LEMBAR.merek.isi.includes('duktur')); assert.ok(fs.existsSync(new URL('../public/assets/monopoli/merek.webp', import.meta.url)));
   for (let a = -6; a <= 6; a++) for (let b = -4; b <= 4; b++) assert.equal(K.khatam(a, b), K.khatam(-a, -b), 'bintang pinggir papan setangkup');
+});
+
+test('simpanan lama (harga mainan) dinaikkan ke harga Kairo dan tetap bisa dilanjutkan', () => {
+  const s = M.jawab(baru(), { tingkat: 1, langkah: 2 }, true);
+  const lama = { ...s, v: 1, pemain: s.pemain.map(p => ({ ...p, uang: 500 })), tiba: { ...s.tiba, harga: 60 } };
+  const b = M.bacaSimpanan(JSON.stringify(lama));
+  assert.equal(b.v, 2); assert.equal(b.pemain[0].uang, M.MODAL); assert.equal(b.tiba.harga, M.PETAK[2].harga); assert.equal(b.pemain[0].pos, 2);
+  assert.equal(M.ambil(b).milik[2].lantai, 1); assert.deepEqual(M.bacaSimpanan(JSON.stringify(b)), b, 'tidak dinaikkan dua kali');
+});
+
+test('angka uang: titik ribuan, minus di depan, dan padanan rupiahnya', () => {
+  assert.equal(le(25000), '25.000'); assert.equal(le(-1500), '-1.500'); assert.equal(le(500), '500'); assert.equal(le(1234567), '1.234.567');
+  assert.equal(rupiah(1000), '±Rp340 ribu'); assert.equal(rupiah(25000), '±Rp8,5 juta'); assert.equal(rupiah(1e6 / KURS), '±Rp1 juta');
+  for (const p of M.PETAK) if (p.kawasan) assert.ok(p.harga >= 3000 && p.harga <= 12000 && p.harga % 50 === 0, p.nama);
 });

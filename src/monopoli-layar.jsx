@@ -5,6 +5,7 @@ import { t } from './i18n.js';
 import * as M from './monopoli.js';
 import { PETA, petakPeta, namaKawasan } from './monopoli-peta.js';
 import { VERSI, potong } from './monopoli-lembar.js';
+import { KURS, le, rupiah } from './monopoli-uang.js';
 import { IkonPetak, Merek } from './monopoli-art.jsx';
 
 export const WARNA_TINGKAT = ['#c4f5d3', '#ffe27a', '#ffc0ab'];
@@ -22,30 +23,33 @@ const contohBiaya = (i, lantai, lengkap) => {
   return M.biayaMampir({ milik }, i);
 };
 const HALAMAN = [
-  { warna: 'adil', gambar: ['uang', 'piala', 'rumah'], judul: () => t('Jadi yang paling kaya'), Isi: () => <p>{t('Semua pemain mulai dengan {n} LE. Jawab soal, keliling papan, dan buka rumah belajar. Uang ditambah nilai rumah belajarmu dihitung di putaran terakhir, dan yang paling kaya menang.', { n: M.MODAL })}</p> },
+  { warna: 'adil', gambar: ['uang', 'piala', 'rumah'], judul: () => t('Jadi yang paling kaya'), Isi: () => <>
+    <p>{t('Semua pemain berangkat dengan bekal {n} LE ({rp}). Jawab soal, keliling papan, dan sewa flat buat rumah belajar. Uang ditambah nilai rumah belajarmu dihitung di putaran terakhir, dan yang paling kaya menang.', { n: le(M.MODAL), rp: rupiah(M.MODAL) })}</p>
+    <p className="mt-2">{t('Harganya dibuat dekat dengan Kairo sekarang: harga tempat kira-kira sewa flat sebulan. 1 LE sekitar Rp{n}.', { n: KURS })}</p>
+  </> },
   { warna: 'jalan', gambar: ['kitab', 'mulai'], judul: () => t('Jawab soal untuk jalan'), Isi: () => <>
-    <ul className="grid grid-cols-3 gap-2">{TINGKAT().map((x, i) => { const j = M.JARAK.map(a => a[i]); return <li key={i} className="mp-tingkat" style={{ background: WARNA_TINGKAT[i] }}><b>{x}</b><span className="text-sm font-semibold">{t('maju {a}–{b}', { a: Math.min(...j), b: Math.max(...j) })}</span></li>; })}</ul>
+    <ul className="grid grid-cols-3 gap-2">{TINGKAT().map((x, i) => { const j = M.JARAK.map(a => a[i]); return <li key={i} className="mp-tingkat" style={{ background: WARNA_TINGKAT[i] }}><b>{x}</b><span>{t('maju {a}–{b}', { a: Math.min(...j), b: Math.max(...j) })}</span></li>; })}</ul>
     <p className="mt-3">{t('Benar, kamu maju sejauh kartunya. Salah, kamu cuma maju satu petak dan soalnya muncul lagi nanti.')}</p>
     <p className="mt-2">{t('Permainan ini tanpa dadu dan tanpa uang sungguhan. Langkahmu murni dari jawabanmu.')}</p>
   </> },
-  { warna: 'rumah', gambar: ['rumah'], judul: () => t('Buka rumah belajar'), Isi: ({ peta }) => { const p = petakPeta(peta)[1]; return <>
-    <p>{t('Jawab benar dan berhenti di tempat kosong, lalu kamu boleh membuka rumah belajar. Lawan yang singgah membayar kamu. Singgah lagi di tempatmu, kamu bisa menambah lantai.')}</p>
-    <table className="mp-tabel mt-3"><caption>{t('Contoh: {nama}, harga {n} LE', { nama: t(p.nama), n: p.harga })}</caption><tbody>
-      {[1, 2, 3].map(n => <tr key={n}><th scope="row">{t('{n} lantai', { n })}</th><td>{t('dibayar {n} LE', { n: contohBiaya(1, n) })}</td></tr>)}
-      <tr><th scope="row">{t('1 lantai, tiga tempat di {nama} milikmu', { nama: t(namaKawasan(peta, p.kawasan)) })}</th><td>{t('dibayar {n} LE', { n: contohBiaya(1, 1, true) })}</td></tr>
+  { warna: 'rumah', gambar: ['rumah'], judul: () => t('Sewa flat buat rumah belajar'), Isi: ({ peta }) => { const p = petakPeta(peta)[1]; return <>
+    <p>{t('Jawab benar dan berhenti di tempat kosong, lalu kamu boleh menyewa flat di situ buat rumah belajar. Lawan yang numpang belajar patungan ke kamu. Singgah lagi di tempatmu, kamu bisa menambah lantai.')}</p>
+    <table className="mp-tabel mt-3"><caption>{t('Contoh: {nama}, harga {n} LE', { nama: t(p.nama), n: le(p.harga) })}</caption><tbody>
+      {[1, 2, 3].map(n => <tr key={n}><th scope="row">{t('{n} lantai', { n })}</th><td>{t('dibayar {n} LE', { n: le(contohBiaya(1, n)) })}</td></tr>)}
+      <tr><th scope="row">{t('1 lantai, tiga tempat di {nama} milikmu', { nama: t(namaKawasan(peta, p.kawasan)) })}</th><td>{t('dibayar {n} LE', { n: le(contohBiaya(1, 1, true)) })}</td></tr>
     </tbody></table>
   </>; } },
   { warna: 'petak', gambar: ['kartu', 'kejutan', 'ahwah'], judul: () => t('Kenali petak istimewa'), Isi: () => <ul className="divide-y divide-[#12384a]/10">
-    <Baris gambar="mulai" judul={t('Mulai')}>{t('Tiap melewatinya dapat {n} LE.', { n: M.BONUS_PUTARAN })}</Baris>
-    <Baris gambar="kartu" judul={t('Kartu Ilmu')}>{t('Baca satu ilmu dari materimu, dapat {n} LE.', { n: M.HADIAH_KARTU })}</Baris>
-    <Baris gambar="kejutan" judul={t('Kejutan')}>{t('Bisa dapat uang, bisa juga keluar uang.')}</Baris>
-    <Baris gambar="kitab" judul={t('Toko Kitab')}>{t('Beli 1 bantuan seharga {n} LE.', { n: M.PETAK[6].harga })}</Baris>
-    <Baris gambar="ahwah" judul={t('Ahwah')}>{t('Istirahat dan dapat 1 bantuan.')}</Baris>
-    <Baris gambar="syuun" judul={t("Syu'un")}>{t('Kamu antre. Jawab benar dulu baru bisa jalan.')}</Baris>
+    <Baris gambar="mulai" judul={t('Mulai')}>{t('Tiap lewat sini, kiriman dari rumah masuk {n} LE.', { n: le(M.BONUS_PUTARAN) })}</Baris>
+    <Baris gambar="kartu" judul={t('Talaqqi')}>{t('Ikut talaqqi: baca satu ilmu dari materimu, dapat uang saku {n} LE.', { n: le(M.HADIAH_KARTU) })}</Baris>
+    <Baris gambar="kejutan" judul={t('Kejutan')}>{t('Kabar khas Masisir. Bisa dapat uang, bisa juga keluar uang.')}</Baris>
+    <Baris gambar="kitab" judul={t('Maktabah')}>{t('Fotokopi diktat {n} LE, dapat 1 bantuan.', { n: le(M.PETAK[6].harga) })}</Baris>
+    <Baris gambar="ahwah" judul={t('Ahwah')}>{t('Ngeteh dulu, dapat 1 bantuan.')}</Baris>
+    <Baris gambar="syuun" judul={t("Syu'un")}>{t('Berkasmu disuruh balik besok. Jawab benar dulu baru bisa jalan.')}</Baris>
   </ul> },
   { warna: 'pohon', gambar: ['#pohon1', '#pohon3', '#pohon5'], judul: () => t('Tumbuhkan Pohon Talqeeh'), Isi: () => <>
     <p>{t('Talqeeh (تلقيح) artinya penyerbukan, yang membuat tanaman berbuah. Pohon di tengah papan tumbuh setahap tiap ada pemain yang menjawab benar.')}</p>
-    <p className="mt-2">{t('Di tahap kelima pohonnya berbuah, dan pemain yang jawabannya membuat itu terjadi memanen {n} LE. Lalu pohonnya tumbuh lagi dari awal.', { n: M.PANEN })}</p>
+    <p className="mt-2">{t('Di tahap kelima pohonnya berbuah, dan pemain yang jawabannya membuat itu terjadi memanen {n} LE. Lalu pohonnya tumbuh lagi dari awal.', { n: le(M.PANEN) })}</p>
   </> },
   { warna: 'uang', gambar: ['bantuan', 'uang'], judul: () => t('Pakai bantuan, jaga uangmu'), Isi: () => <>
     <p>{t('Satu bantuan membuang 2 pilihan yang salah. Semua pemain mulai dengan 1 bantuan.')}</p>
@@ -90,10 +94,10 @@ export const KartuTiba = ({ tiba, ruang }) => {
       <div className="mp-balik" data-kartu-tiba={tiba.jenis}>
         <div className="mp-muka belakang" ><Merek nama="lambang" className="h-[58%] aspect-square"/></div>
         <div className="mp-muka depan">
-          <b className="judul" style={{ background: ilmu ? '#1f78c6' : '#cc3a70' }}>{ilmu ? t('Kartu Ilmu') : t('Kejutan')}</b>
+          <b className="judul" style={{ background: ilmu ? '#1f78c6' : '#cc3a70' }}>{ilmu ? t('Talaqqi') : t('Kejutan')}</b>
           <span className="gambar" style={potong('kartu', k.gambar)}/>
           <span className="teks">{t(k.teks)}</span>
-          <b className="jumlah" style={k.uang < 0 ? { background: '#ffd9d2', color: '#8a1f16' } : undefined}>{k.bantuan ? t('+{n} bantuan', { n: k.bantuan }) : `${k.uang > 0 ? '+' : '−'}${Math.abs(k.uang)} LE`}</b>
+          <b className="jumlah" style={k.uang < 0 ? { background: '#ffd9d2', color: '#8a1f16' } : undefined}>{k.bantuan ? t('+{n} bantuan', { n: k.bantuan }) : `${k.uang > 0 ? '+' : '−'}${le(Math.abs(k.uang))} LE`}</b>
         </div>
       </div>
     </div>
@@ -110,7 +114,7 @@ export const TentangPohon = ({ s }) => {
       <Merek nama={`pohon${n}`} className="h-28 w-28 shrink-0"/>
       <div className="min-w-0">
         <h2 className="mp-h text-[22px] leading-tight">{t('Pohon Talqeeh')}</h2>
-        <p className="mt-2 text-[15px] leading-relaxed">{t('Tumbuh setahap tiap ada pemain yang menjawab benar.')} <b>{sisa === 1 ? t('Jawaban benar berikutnya memanen {u} LE.', { u: M.PANEN }) : t('{n} jawaban benar lagi berbuah, dan yang menjawabnya dapat {u} LE.', { n: sisa, u: M.PANEN })}</b></p>
+        <p className="mt-2 text-[15px] leading-relaxed">{t('Tumbuh setahap tiap ada pemain yang menjawab benar.')} <b>{sisa === 1 ? t('Jawaban benar berikutnya memanen {u} LE.', { u: le(M.PANEN) }) : t('{n} jawaban benar lagi berbuah, dan yang menjawabnya dapat {u} LE.', { n: sisa, u: le(M.PANEN) })}</b></p>
       </div>
     </div>
   );

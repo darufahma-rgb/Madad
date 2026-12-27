@@ -123,7 +123,7 @@ const pohonPixel = (g, x, y, n) => {
 };
 
 // Gambar pixel terdekat untuk tempat di map lain, yang gambarnya cuma ada versi 3D.
-const MIRIP = { sphinx: 'piramida', gunung: 'piramida', oasis: 'taman', payung: 'taman', tenda: 'pasar', unta: 'pasar', kuil: 'benteng', qaitbay: 'benteng', balon: 'tower', mercusuar: 'tower', obelisk: 'menara', nubia: 'flat', bendungan: 'nil', jembatan: 'nil', abbas: 'kubah', perpusalex: 'perpus' };
+const MIRIP = { wisma: 'flat', kbri: 'museum', sphinx: 'piramida', gunung: 'piramida', oasis: 'taman', payung: 'taman', tenda: 'pasar', unta: 'pasar', kuil: 'benteng', qaitbay: 'benteng', balon: 'tower', mercusuar: 'tower', obelisk: 'menara', nubia: 'flat', bendungan: 'nil', jembatan: 'nil', abbas: 'kubah', perpusalex: 'perpus' };
 export const gambarPixel = (nama) => GAMBAR[nama] || GAMBAR[MIRIP[nama]];
 export const lukisPapan = (kanvas, { milik = {}, warna = {}, tuju = {}, pilih = -1, petak = PETAK, pohon = 0 } = {}) => {
   const g = kanvas.getContext('2d');
@@ -143,13 +143,12 @@ export const lukisPapan = (kanvas, { milik = {}, warna = {}, tuju = {}, pilih = 
 
   const benda = [], taruh = ([u, v], f) => { const [x, y] = titik(u, v).map(Math.round); benda.push([y, () => f(x, y)]); };
   const T = S / 2;
-  taruh([T + 4, T + 2], (x, y) => masjid(g, x, y));
+  taruh([D + 16, D + 16], (x, y) => masjid(g, x, y));
   taruh([D + 20, S - D - 32], (x, y) => piramida(g, x, y, 22));
   taruh([D + 30, S - D - 16], (x, y) => piramida(g, x, y, 13));
   taruh([S - D - 38, D + 19], (x, y) => lukis(g, GAMBAR.nil.slice(0, 9), x, y + 2));
-  taruh([D + 34, D + 20], (x, y) => lukis(g, GAMBAR.nil.slice(0, 9), x, y + 2));
   for (const a of [[D + 8, D + 40], [S - D - 10, D + 36], [S - D - 16, D + 50], [T - 24, D + 36]]) taruh(a, (x, y) => kurma(g, x, y));
-  taruh([S - D - 14, S - D - 32], (x, y) => pohonPixel(g, x, y, pohon));
+  taruh([S - D - 14, S - D - 14], (x, y) => pohonPixel(g, x, y, pohon));
   // Di luar papan: flat, pohon, dan taksi.
   for (const a of [-20, 18, 60, 104, 150]) { taruh([a, -50], (x, y) => { bayang(g, x, y, 12); lukis(g, GAMBAR.flat, x, y); }); taruh([-50, a + 8], (x, y) => { bayang(g, x, y, 12); lukis(g, GAMBAR.flat, x, y); }); }
   for (const a of [-4, 40, 82, 126, 172]) { taruh([a, -45], (x, y) => kurma(g, x, y)); taruh([-45, a], (x, y) => kurma(g, x, y)); taruh([a, S + 48], (x, y) => kurma(g, x, y)); taruh([S + 48, a], (x, y) => kurma(g, x, y)); }

@@ -2746,7 +2746,7 @@ export const BattleTab = ({ set }) => {
               {t('Uji Pemahaman Materi: "{title}"', { title: set.title })}
             </h2>
             <p className="text-sm text-white/70 max-w-xl leading-relaxed mb-4">
-              {t("Materi yang sudah kamu pelajari bisa dimainkan sekarang. Jawab soalnya, keliling papan, dan buka rumah belajar. Kalau benar minimal 65%, kamu dapat syahadah.")}
+              {t("Materi yang sudah kamu pelajari bisa dimainkan sekarang. Jawab soalnya, keliling papan, dan buka rumah belajar. Selesai main, kamu dapat syahadah atas namamu.")}
             </p>
 
             <div className="flex items-center justify-center md:justify-start gap-3 flex-wrap">

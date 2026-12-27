@@ -168,16 +168,16 @@ export const kurma = (tinggi) => {
   const x0 = condong(h);
   for (let i = 0; i < 9; i++) { const s = i * Math.PI * 2 / 9 + 0.2, panjang = 11.5; for (let r = 0; r < panjang; r += 0.5) { const y = h + 1 + 0.72 * r - 0.095 * r * r, x = x0 + Math.cos(s) * r, z = c + Math.sin(s) * r, lebar = r < 2 ? 0 : r > 9.5 ? 1 : 2; for (let n = -lebar; n <= lebar; n++) v.set(Math.round(x - Math.sin(s) * n), Math.round(y - Math.abs(n) * 0.6), Math.round(z + Math.cos(s) * n), n === 0 ? DAUN3 : (Math.round(r * 2) + i) % 3 ? DAUN2 : DAUN); } }
   for (const [a, b] of [[2, 1], [-2, 0], [0, -2], [1, 2]]) v.kotak(x0 + a, h - 3, c + b, 1, 3, 1, '#d9571c').set(x0 + a, h - 4, c + b, '#b8430f');
-  return v;
+  v.goyang = 1; return v;   // daunnya bergoyang tertiup angin
 };
 export const pohon = (besar) => {
   const r = besar ? 8 : 6, v = new Voxel(r * 2 + 7, r * 2 + 13, r * 2 + 7), c = r + 3;
   v.kotak(c - 1, 0, c - 1, 3, 9, 3, KAYU).kotak(c - 2, 0, c - 1, 5, 1, 3, KAYU);
   for (const [dx, dy, dz, q] of [[0, 0, 0, r], [r * 0.5, -r * 0.25, r * 0.35, r * 0.62], [-r * 0.5, -r * 0.2, 1, r * 0.6], [0, r * 0.45, -r * 0.3, r * 0.6]]) { const n = Math.ceil(q); for (let z = -n; z <= n; z++) for (let y = -n; y <= n; y++) for (let x = -n; x <= n; x++) if (Math.hypot(x, y, z) <= q) { const a = Math.round(c + dx + x), b = Math.round(8 + r + dy + y), e = Math.round(c + dz + z), t = (b - 8) / (r * 2) + acak(a, b, e) * 0.35; v.set(a, b, e, t > 0.95 ? '#a5ea8c' : t > 0.72 ? DAUN3 : t > 0.42 ? DAUN2 : DAUN); } }
   if (besar) for (let i = 0; i < 16; i++) { const s = i * 2.4, y = 9 + acak(i) * r * 1.5, q = r + 2; for (let k = q; k > 2; k--) { const x = Math.round(c + Math.cos(s) * k), z = Math.round(c + Math.sin(s) * k); if (v.ada(x, Math.round(y), z)) { v.set(x, Math.round(y), z, '#ff8a3d'); break; } } }
-  return v;
+  v.goyang = 0.6; return v;
 };
-export const semak = (bunga) => { const v = new Voxel(13, 9, 13); for (let z = 0; z < 13; z++) for (let y = 0; y < 8; y++) for (let x = 0; x < 13; x++) if (Math.hypot(x - 6, y * 1.1, z - 6) < 5.6 + acak(x, y, z)) v.set(x, y, z, y > 3 && acak(z, x, y) > 0.84 ? bunga : acak(x, z, y) > 0.5 ? DAUN2 : DAUN); return v; };
+export const semak = (bunga) => { const v = new Voxel(13, 9, 13); for (let z = 0; z < 13; z++) for (let y = 0; y < 8; y++) for (let x = 0; x < 13; x++) if (Math.hypot(x - 6, y * 1.1, z - 6) < 5.6 + acak(x, y, z)) v.set(x, y, z, y > 3 && acak(z, x, y) > 0.84 ? bunga : acak(x, z, y) > 0.5 ? DAUN2 : DAUN); v.goyang = 0.35; return v; };
 export const lampu = () => new Voxel(9, 34, 9).tabung(4, 0, 4, 2, 2, TINTA).kotak(4, 2, 4, 1, 22, 1, TINTA).tabung(4, 24, 4, 2, 1, TINTA).tabung(4, 25, 4, u => 2 + u, 5, '#fff2b0').tabung(4, 30, 4, 3.4, 1, TINTA).tabung(4, 31, 4, 1.6, 1, TINTA).set(4, 32, 4, EMAS);
 export const taksi = () => {
   const v = new Voxel(18, 17, 34);

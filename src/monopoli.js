@@ -10,66 +10,67 @@
    Pohon Talqeeh milik bersama: tumbuh satu tahap tiap ada yang menjawab benar. Di tahap kelima pohonnya berbuah, dan yang
    jawabannya membuat pohon berbuah memanen PANEN. Sesudah itu tumbuh lagi dari awal. */
 
-export const MODAL = 500;
-export const BONUS_PUTARAN = 100;
+// Semua angka dalam LE, dekat dengan harga sungguhan di Kairo akhir 2026 (penjelasannya di monopoli-uang.js).
+export const MODAL = 25000;
+export const BONUS_PUTARAN = 5000;   // kiriman orang tua
 export const LANTAI_MAKS = 3;
-export const PANEN = 50;
+export const PANEN = 2500;
 export const RONDE = { singkat: 8, sedang: 12, panjang: 18 };
 
 const lahan = (nama, kawasan, harga, gambar) => ({ jenis: 'lahan', nama, kawasan, harga, gambar });
 export const PETAK = [
   { jenis: 'mulai', nama: 'Mulai', gambar: 'mulai' },
-  lahan('Darrasah', 'azhar', 60, 'kubah'),
-  lahan('Husein', 'azhar', 60, 'menara'),
-  { jenis: 'kartu', nama: 'Kartu Ilmu', gambar: 'kartu' },
-  lahan('Khan Khalili', 'azhar', 80, 'pasar'),
-  lahan("Hay Sabi'", 'nasr', 100, 'flat'),
-  { jenis: 'kitab', nama: 'Toko Kitab', gambar: 'kitab', harga: 40 },
-  lahan("Hay 'Asyir", 'nasr', 100, 'flat'),
+  lahan('Darrasah', 'azhar', 3000, 'flat'),
+  lahan("Bu'uts", 'azhar', 3000, 'kampus'),
+  { jenis: 'kartu', nama: 'Talaqqi', gambar: 'kartu' },
+  lahan('Husein', 'azhar', 4000, 'menara'),
+  lahan('Bawabah', 'asyir', 5000, 'flat'),
+  { jenis: 'kitab', nama: 'Maktabah', gambar: 'kitab', harga: 500 },
+  lahan('Suq Sayyarat', 'asyir', 5000, 'pasar'),
   { jenis: 'kejutan', nama: 'Kejutan', gambar: 'kejutan' },
-  lahan('Hay Tsamin', 'nasr', 120, 'flat'),
-  { jenis: 'kartu', nama: 'Kartu Ilmu', gambar: 'kartu' },
-  lahan('Taman Al-Azhar', 'kairo', 140, 'taman'),
+  lahan('Mutsallats', 'asyir', 6000, 'flat'),
+  { jenis: 'kartu', nama: 'Talaqqi', gambar: 'kartu' },
+  lahan("Hay Sabi'", 'nasr', 7000, 'flat'),
   { jenis: 'ahwah', nama: 'Ahwah', gambar: 'ahwah' },
-  lahan('Benteng Shalahuddin', 'kairo', 140, 'benteng'),
-  lahan('Menara Kairo', 'kairo', 160, 'tower'),
+  lahan("Rab'ah", 'nasr', 7000, 'flat'),
+  lahan('Wisma Nusantara', 'nasr', 8000, 'wisma'),
   { jenis: 'kejutan', nama: 'Kejutan', gambar: 'kejutan' },
-  lahan('Sungai Nil', 'nil', 180, 'nil'),
-  lahan('Museum Mesir', 'nil', 180, 'museum'),
+  lahan('Sungai Nil', 'nil', 9000, 'nil'),
+  lahan('KBRI Kairo', 'nil', 9000, 'kbri'),
   { jenis: 'syuun', nama: "Syu'un", gambar: 'syuun' },
-  lahan('Piramida Giza', 'nil', 200, 'piramida'),
-  { jenis: 'kartu', nama: 'Kartu Ilmu', gambar: 'kartu' },
-  lahan('Kampus Putra', 'kampus', 220, 'kampus'),
-  lahan('Kampus Putri', 'kampus', 220, 'kampus'),
-  lahan('Maktabah Al-Azhar', 'kampus', 240, 'perpus'),
+  lahan('Piramida Giza', 'nil', 10000, 'piramida'),
+  { jenis: 'kartu', nama: 'Talaqqi', gambar: 'kartu' },
+  lahan('Kuliah Banin', 'kampus', 11000, 'kampus'),
+  lahan('Kuliah Banat', 'kampus', 11000, 'kampus'),
+  lahan("Jami' Al-Azhar", 'kampus', 12000, 'kubah'),
 ];
 export const KAWASAN = {
-  azhar: { nama: 'Kawasan Al-Azhar', warna: '#c2622d' },
-  nasr: { nama: 'Madinat Nasr', warna: '#3f8fd6' },
-  kairo: { nama: 'Kota Kairo', warna: '#d9609b' },
+  azhar: { nama: 'Darrasah dan Husein', warna: '#c2622d' },
+  asyir: { nama: "Hay 'Asyir", warna: '#3f8fd6' },
+  nasr: { nama: 'Madinat Nasr', warna: '#d9609b' },
   nil: { nama: 'Nil dan Giza', warna: '#e0a526' },
-  kampus: { nama: 'Kampus Al-Azhar', warna: '#1a9e68' },
+  kampus: { nama: 'Al-Azhar', warna: '#1a9e68' },
 };
 
 // Urutannya tetap (tidak diundi): tiap kali ada yang singgah di Kejutan, kartu berikutnya yang terbuka.
 export const KEJUTAN = [
-  { gambar: 'beasiswa', teks: 'Beasiswa cair. Alhamdulillah!', uang: 80 },
-  { gambar: 'iuran', teks: 'Waktunya bayar iuran kekeluargaan.', uang: -40 },
-  { gambar: 'catatan', teks: 'Dipinjami catatan kakak tingkat.', bantuan: 1 },
-  { gambar: 'macet', teks: 'Macet, terpaksa naik taksi ke kampus.', uang: -30 },
-  { gambar: 'menang', teks: 'Menang lomba cerdas cermat antar kekeluargaan.', uang: 70 },
-  { gambar: 'izin', teks: 'Perpanjang izin tinggal.', uang: -50 },
-  { gambar: 'rendang', teks: 'Titipan rendang dari rumah, sebagian dijual ke teman.', uang: 60 },
-  { gambar: 'laptop', teks: 'Laptop masuk servis menjelang imtihan.', uang: -40 },
+  { gambar: 'beasiswa', teks: 'Beasiswa cair, alhamdulillah. Traktir anak rumah koshari dulu.', uang: 5000 },
+  { gambar: 'iuran', teks: 'Iuran rumah bulan ini: listrik, gas, dan internet.', uang: -600 },
+  { gambar: 'catatan', teks: 'Senior kekeluargaan ngasih talkhisannya.', bantuan: 1 },
+  { gambar: 'macet', teks: 'Tramco penuh terus, terpaksa naik taksi ke kuliah.', uang: -200 },
+  { gambar: 'menang', teks: 'Menang lomba antar kekeluargaan.', uang: 3000 },
+  { gambar: 'izin', teks: 'Waktunya perpanjang iqamah.', uang: -1500 },
+  { gambar: 'rendang', teks: 'Titipan rendang dari rumah sampai, sebagian laku di grup.', uang: 1200 },
+  { gambar: 'laptop', teks: 'Laptop ngadat menjelang imtihan, masuk servis.', uang: -2500 },
 ];
-export const HADIAH_KARTU = 30;
+export const HADIAH_KARTU = 1000;
 
 /* Tiga kartu soal per giliran. Jaraknya bergilir dengan pola tetap, jadi bisa dipikirkan, bukan ditebak. */
 export const JARAK = [[1, 3, 5], [2, 4, 6], [1, 4, 6], [2, 3, 5]];
 export const kartuSoal = (s) => JARAK[(s.ronde + s.giliran) % JARAK.length].map((langkah, i) => ({ tingkat: i + 1, langkah }));
 
 export const mulai = ({ materi, pemain, rondeMaks = RONDE.sedang, peta = 'kairo' }) => ({
-  v: 1, materi, peta, ronde: 1, rondeMaks, giliran: 0, fase: 'pilih', milik: {}, kejutan: 0, kartu: 0, jalan: null, tiba: null,
+  v: 2, materi, peta, ronde: 1, rondeMaks, giliran: 0, fase: 'pilih', milik: {}, kejutan: 0, kartu: 0, jalan: null, tiba: null,
   pemain: pemain.map(p => ({ nama: p.nama, rupa: p.rupa, jenis: p.jenis, uang: MODAL, pos: 0, antre: false, bantuan: 1, keluar: false, benar: 0, jawab: 0 })),
 });
 
@@ -84,9 +85,9 @@ export const biayaMampir = (s, i) => {
   const m = s.milik[i];
   if (!m) return 0;
   const dasar = PETAK[i].harga * 0.3 * [1, 2, 3.2][m.lantai - 1] * (lengkap(s, PETAK[i].kawasan, m.p) ? 2 : 1);
-  return Math.round(dasar / 5) * 5;
+  return Math.round(dasar / 50) * 50;
 };
-export const biayaLantai = (i) => Math.round(PETAK[i].harga * 0.6 / 5) * 5;
+export const biayaLantai = (i) => Math.round(PETAK[i].harga * 0.6 / 50) * 50;
 const nilaiPetak = (i, m) => PETAK[i].harga + biayaLantai(i) * (m.lantai - 1);
 export const kekayaan = (s, siapa) => (s.pemain[siapa].keluar ? 0
   : s.pemain[siapa].uang + Object.entries(s.milik).reduce((n, [i, m]) => (m.p === siapa ? n + nilaiPetak(+i, m) : n), 0));
@@ -187,11 +188,11 @@ export const PELUANG_BOT = [0.82, 0.62, 0.42];   // peluang benar per tingkat so
 const nilaiSinggah = (s, i, benar) => {
   const p = PETAK[i], m = s.milik[i], u = s.pemain[s.giliran].uang;
   if (p.jenis === 'lahan') {
-    if (!m) return benar && u >= p.harga + 40 ? p.harga * 0.6 : 0;
-    if (m.p === s.giliran) return benar && m.lantai < LANTAI_MAKS && u >= biayaLantai(i) + 60 ? p.harga * 0.5 : 5;
+    if (!m) return benar && u >= p.harga + 2000 ? p.harga * 0.6 : 0;
+    if (m.p === s.giliran) return benar && m.lantai < LANTAI_MAKS && u >= biayaLantai(i) + 3000 ? p.harga * 0.5 : 250;
     return -biayaMampir(s, i);
   }
-  return { kartu: HADIAH_KARTU, kejutan: 15, ahwah: 10, kitab: 5, syuun: -45, mulai: 10 }[p.jenis];
+  return { kartu: HADIAH_KARTU, kejutan: 700, ahwah: 500, kitab: 250, syuun: -2250, mulai: 500 }[p.jenis];
 };
 export const pilihBot = (s) => {
   const pos = s.pemain[s.giliran].pos, n = PETAK.length;
@@ -199,7 +200,7 @@ export const pilihBot = (s) => {
     + (1 - PELUANG_BOT[k.tingkat - 1]) * nilaiSinggah(s, (pos + 1) % n, false);
   return kartuSoal(s).reduce((a, b) => (skor(b) > skor(a) ? b : a));
 };
-export const botAmbil = (s) => !!s.tiba?.boleh && s.tiba.jenis !== 'kitab' && s.pemain[s.giliran].uang - s.tiba.harga >= 40;
+export const botAmbil = (s) => !!s.tiba?.boleh && s.tiba.jenis !== 'kitab' && s.pemain[s.giliran].uang - s.tiba.harga >= 2000;
 
 /* ── Soal: yang pernah salah muncul lagi ──
    ingat = { [nomor soal]: { k: kotak 0..3, t: urutan terakhir ditanyakan } }, disimpan per materi antar permainan.
@@ -256,11 +257,16 @@ export const daftarKartu = (m) => [
   ...m.ringkas.map(x => ({ judul: x.heading, arab: x.arabic, isi: x.body })),
 ].filter(x => teks(x.judul) && teks(x.isi));
 
-// Simpanan permainan dari versi lama atau yang rusak diabaikan, bukan bikin halaman gagal.
+// Simpanan yang rusak diabaikan, bukan bikin halaman gagal. Simpanan v1 memakai harga mainan (modal 500); dikali 50 jadi harga v2.
+const naikV2 = (s) => {
+  const x = (o) => o && Object.fromEntries(Object.entries(o).map(([k, n]) => [k, ['uang', 'harga', 'dibayar'].includes(k) && typeof n === 'number' ? n * 50 : n]));
+  return { ...s, v: 2, pemain: s.pemain.map(x), tiba: x(s.tiba) };
+};
 export const bacaSimpanan = (raw) => {
   try {
-    const s = typeof raw === 'string' ? JSON.parse(raw) : raw;
-    return s?.v === 1 && Array.isArray(s.pemain) && s.pemain.length >= 2 && s.pemain[s.giliran] && ['pilih', 'tiba'].includes(s.fase) && s.pemain.every(p => PETAK[p.pos]) ? s : null;
+    let s = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (s?.v === 1 && Array.isArray(s.pemain)) s = naikV2(s);
+    return s?.v === 2 && Array.isArray(s.pemain) && s.pemain.length >= 2 && s.pemain[s.giliran] && ['pilih', 'tiba'].includes(s.fase) && s.pemain.every(p => PETAK[p.pos]) ? s : null;
   } catch { return null; }
 };
 

@@ -1,7 +1,7 @@
 /* Bangunan untuk map Gurun Senja dan Iskandariyah, plus fanus untuk Kairo Malam (monopoli-peta.js). Caranya sama dengan
    monopoli-bangunan.js: tiap fungsi mengembalikan Voxel, ukurannya ditentukan waktu ditaruh di monopoli-3d.js. */
 import { Voxel, acak } from './monopoli-voxel.js';
-import { lengkung, gerigi, menara, kubahUkir, sabit, kurma, piramida, sphinx, unta } from './monopoli-bangunan.js';
+import { lengkung, gerigi, menara, kubahUkir, sabit, kurma, piramida, sphinx, unta, flat, museum } from './monopoli-bangunan.js';
 
 const KREM = '#ffe9c0', KREM2 = '#f0cb8b', EMAS = '#ffc322', PUTIH = '#ffffff', KACA = '#4dbdf0', KAYU = '#a8622e', KAYU2 = '#d99255', GELAP = '#8f5a30', TERAKOTA = '#e58a4e', TERANG = '#fff2b0';
 const PASIR = '#f0c27c', BATA = ['#f5cc8b', '#e8b86f', '#f8d59a', '#ecbf78'];
@@ -82,7 +82,17 @@ export const jembatan = () => { const v = new Voxel(84, 40, 24), A = '#ffe2b4'; 
 // Fanus: lampu gantung khas Ramadan. Kacanya menyala di malam hari.
 export const FANUS = ['#ff6a5a', '#ffd34d', '#5fe0a0', '#62b8ff'];
 export const fanus = (i = 0) => new Voxel(13, 24, 13).tabung(6, 0, 6, 3, 1, '#c98a12').tabung(6, 1, 6, 4.4, 1, EMAS).tabung(6, 2, 6, u => 3.6 + Math.sin(u * Math.PI) * 1.6, 10, FANUS[i % 4]).tabung(6, 12, 6, 4.6, 1, EMAS).kubah(6, 13, 6, 4, '#c98a12', 1.1).kotak(6, 18, 6, 1, 4, 1, EMAS);
-export const cemara = () => { const v = new Voxel(17, 38, 17); v.kotak(7, 0, 7, 3, 7, 3, KAYU); for (let j = 0; j < 30; j++) { const r = 7.6 * (1 - j / 31) * (0.72 + (5 - j % 6) * 0.075), n = Math.ceil(r); for (let z = -n; z <= n; z++) for (let x = -n; x <= n; x++) if (Math.hypot(x, z) <= r) v.set(8 + x, 6 + j, 8 + z, acak(x, j, z) > 0.6 ? '#3f9a5c' : j % 6 === 5 ? '#5cb877' : '#2c7f49'); } return v; };
+export const cemara = () => { const v = new Voxel(17, 38, 17); v.kotak(7, 0, 7, 3, 7, 3, KAYU); for (let j = 0; j < 30; j++) { const r = 7.6 * (1 - j / 31) * (0.72 + (5 - j % 6) * 0.075), n = Math.ceil(r); for (let z = -n; z <= n; z++) for (let x = -n; x <= n; x++) if (Math.hypot(x, z) <= r) v.set(8 + x, 6 + j, 8 + z, acak(x, j, z) > 0.6 ? '#3f9a5c' : j % 6 === 5 ? '#5cb877' : '#2c7f49'); } v.goyang = 0.7; return v; };
 export const perahuIkan = (w = '#3e9bf5') => { const v = new Voxel(15, 26, 38), c = 7; for (let z = 0; z < 38; z++) { const u = z < 8 ? z / 8 : z > 28 ? (37 - z) / 9 : 1, r = Math.round(6 * Math.sqrt(Math.max(0, u))); for (let y = 0; y < 6; y++) { const q = Math.round(r * (0.6 + y * 0.08)); v.kotak(c - q, y + (z > 32 ? 1 : 0), z, q * 2 + 1, 1, 1, y === 5 ? PUTIH : y > 3 ? w : '#c33a3f'); } if (r > 2) v.kotak(c - r + 2, 5, z, r * 2 - 3, 1, 1, KAYU2); } return v.kotak(4, 6, 8, 7, 7, 8, PUTIH).kotak(4, 9, 15, 7, 3, 1, KACA).kotak(3, 13, 7, 9, 1, 10, w).kotak(c, 14, 10, 1, 10, 1, KAYU).kotak(c - 2, 6, 22, 5, 2, 5, TERAKOTA); };
 
-export const IKON = { kuil, obelisk, gunung: () => gunung(), balon: () => balon(), tenda: () => tenda(), nubia: () => nubia(), bendungan, payung: () => payung(), oasis, mercusuar, qaitbay, abbas, perpusalex, jembatan, sphinx, unta, piramida: () => piramida(44) };
+// Bangunan dengan bendera merah putih di depannya: Wisma Nusantara dan KBRI.
+const merahPutih = (u) => {
+  const t = Math.max(u.ny + 6, 46), v = new Voxel(u.nx + 20, t + 2, u.nz + 6), x = u.nx + 3, z = u.nz + 1;
+  for (let c = 0; c < u.nz; c++) for (let b = 0; b < u.ny; b++) for (let a = 0; a < u.nx; a++) { const i = u.ada(a, b, c); if (i) v.set(a, b, c, u.warna[i]); }
+  v.kotak(x - 3, 0, z - 2, 7, 2, 6, PUTIH).kotak(x, 2, z, 2, t - 3, 2, '#c9d3d9').kotak(x, t - 1, z, 2, 2, 2, EMAS);
+  for (let i = 0; i < 15; i++) { const y = t - 13 + Math.round(Math.sin(i / 2.6)); v.kotak(x + 2 + i, y + 6, z, 1, 6, 1, '#e02b30').kotak(x + 2 + i, y, z, 1, 6, 1, PUTIH); }
+  return v;
+};
+export const wisma = () => merahPutih(flat('#fff1d6', '#e2574c', 18));
+export const kbri = () => merahPutih(museum());
+export const IKON = { wisma, kbri, kuil, obelisk, gunung: () => gunung(), balon: () => balon(), tenda: () => tenda(), nubia: () => nubia(), bendungan, payung: () => payung(), oasis, mercusuar, qaitbay, abbas, perpusalex, jembatan, sphinx, unta, piramida: () => piramida(44) };

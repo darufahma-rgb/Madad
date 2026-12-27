@@ -1,4 +1,5 @@
-/* Syahadah Talqeeh Boardgame (`game: 'boardgame'`, src/pages/monopoli.jsx) dan mode duel Arena Imtihan (battle-page.jsx): nama pemain dan gambar PNG 1200x800 yang diunduh.
+/* Syahadah mode duel Arena Imtihan (battle-page.jsx): nama pemain dan gambar PNG 1200x800 yang diunduh. Syahadah Talqeeh
+   Boardgame ada di syahadah-boardgame.js.
    Nama orangnya ada di sesi login (session.name); profil belajar tidak menyimpan nama. Dites di scripts/syahadah.test.mjs. */
 export const namaPelajar = (session, profile) => String(session?.name || profile?.name || '').replace(/\s+/g, ' ').trim();
 
@@ -11,8 +12,7 @@ export const muatkan = (ctx, teks, maks, besar) => {
   return lebar;
 };
 
-export const gambarSyahadah = (canvas, { nama, materi, predikat, game, t }) => {
-  const papan = game === 'boardgame';
+export const gambarSyahadah = (canvas, { nama, materi, predikat, t }) => {
   canvas.width = 1200;
   canvas.height = 800;
   const ctx = canvas.getContext('2d');
@@ -56,10 +56,10 @@ export const gambarSyahadah = (canvas, { nama, materi, predikat, game, t }) => {
   // Header Title
   ctx.fillStyle = '#34d399';
   ctx.font = 'bold 34px "DM Sans", sans-serif';
-  ctx.fillText(papan ? 'شَهَادَةُ إِتْمَامِ لُعْبَةِ تَلْقِيحٍ' : 'شَهَادَةُ إِتْمَامِ سَاحَةِ الِامْتِحَانِ', 600, 160);
+  ctx.fillText('شَهَادَةُ إِتْمَامِ سَاحَةِ الِامْتِحَانِ', 600, 160);
   ctx.font = 'bold 16px "DM Sans", sans-serif';
   ctx.fillStyle = '#9ca3af';
-  ctx.fillText(papan ? t('TALQEEH BOARDGAME — SERTIFIKAT LATIHAN') : t('TALQEEH • ARENA IMTIHAN — SERTIFIKAT LATIHAN'), 600, 192);
+  ctx.fillText(t('TALQEEH • ARENA IMTIHAN — SERTIFIKAT LATIHAN'), 600, 192);
 
   // Gold Divider Line
   ctx.strokeStyle = '#fbbf24';
@@ -72,7 +72,7 @@ export const gambarSyahadah = (canvas, { nama, materi, predikat, game, t }) => {
   // Body text
   ctx.fillStyle = '#e5e7eb';
   ctx.font = '20px "DM Sans", sans-serif';
-  ctx.fillText(papan ? t('Berdasarkan hasil Talqeeh Boardgame, Talqeeh mencatat bahwa:') : t('Berdasarkan hasil Arena Imtihan, Talqeeh mencatat bahwa:'), 600, 275);
+  ctx.fillText(t('Berdasarkan hasil Arena Imtihan, Talqeeh mencatat bahwa:'), 600, 275);
 
   // Student Name
   ctx.fillStyle = '#fbbf24';
@@ -128,6 +128,6 @@ export const gambarSyahadah = (canvas, { nama, materi, predikat, game, t }) => {
   ctx.textAlign = 'center';
   ctx.font = '14px "DM Sans", sans-serif';
   ctx.fillStyle = '#6b7280';
-  ctx.fillText(papan ? t('Sertifikat latihan dari game Talqeeh Boardgame, bukan ijazah atau sertifikat resmi Universitas Al-Azhar.') : t('Sertifikat latihan dari game Arena Imtihan Talqeeh — bukan ijazah atau sertifikat resmi Universitas Al-Azhar.'), 600, 700);
+  ctx.fillText(t('Sertifikat latihan dari game Arena Imtihan Talqeeh — bukan ijazah atau sertifikat resmi Universitas Al-Azhar.'), 600, 700);
   return true;
 };
