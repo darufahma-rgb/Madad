@@ -83,8 +83,7 @@ class Aura {
           vec3 w = uW1 * g.b * 0.75 + mix(uW1, uInti, 0.45) * g.g * (0.5 + 0.5 * sapu) + mix(uW2, uInti, 0.3) * g.r * 1.1 + uInti * sinar * 0.55;
           float a = clamp(g.b * 0.55 + g.g * 0.4 + g.r, 0.0, 1.0) * kaki * uTampil; gl_FragColor = vec4(min(w, vec3(1.2)) * kaki * uTampil, a * 0.85);
         }`)), 2);
-      // Ikut rebah bersama badannya (REBAH di monopoli-tokoh3d.js), supaya selalu di belakang kepala.
-      const rebah = new Group(); rebah.quaternion.setFromAxisAngle(new Vector3(1, 0, -1).normalize(), -0.4); this.g.add(rebah); rebah.add(this.latar);
+      this.sandar = new Group(); this.g.add(this.sandar); this.sandar.add(this.latar);
       this.latar.rotation.y = Math.PI / 4; this.latar.position.set(-letak[0] * Math.SQRT1_2, letak[1], -letak[0] * Math.SQRT1_2);
     }
     // Bintang bersudut empat yang naik memutar lalu padam.
@@ -100,6 +99,8 @@ class Aura {
         gl_FragColor = vec4(mix(mix(uW1, uW2, vDua), uInti, smoothstep(0.25, 0.8, s)) * a, a * 0.8);
       }`)), 5);
   }
+  // Bidak 3D badannya rebah sekian radian (REBAH di monopoli-tokoh3d.js); gambar latarnya ikut rebah supaya tetap di belakang kepala.
+  rebah(a) { this.sandar?.quaternion.setFromAxisAngle(new Vector3(1, 0, -1).normalize(), -a); }
   // `giliran`: sedang gilirannya. `sorak`: detik sejak jawabannya benar, atau null.
   gerak(dt, { giliran, sorak }) {
     const u = this.u, hebat = sorak != null && sorak < 2.2 ? Math.min(1, sorak * 5, (2.2 - sorak) * 1.6) : 0, laju = this.diam ? 1 : 1 - Math.exp(-7 * dt), ke = (x, y) => { x.value += (y - x.value) * laju; };
@@ -119,6 +120,22 @@ const jalurPita = (daftar) => {
     for (let i = 0; i < n; i++) { const a = awal + i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   }
   const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(new Float32Array(S.length * 3), 3)); g.setAttribute('aLetak', new Float32BufferAttribute(L, 4)); g.setAttribute('aPita', new Float32BufferAttribute(P, 4)); g.setAttribute('aMulai', new Float32BufferAttribute(S, 1)); g.setIndex(I); return g;
+};
+
+/* ── Bayangan karakter gambar ──
+   Gambarnya sendiri direbahkan di lantai menjauhi matahari, makin jauh makin lembut. `petak`: letak gambarnya di lembar [x, y, lebar, tinggi]. */
+export const bayangGambar = ([mx, my, mz], warna, map, petak, besar, tinggi) => {
+  const datar = Math.hypot(mx, mz), panjang = Math.min(1.05, datar / my) * tinggi, T = 1.3, geo = new PlaneGeometry(panjang + T * 2, T * 2).translate(panjang / 2, 0, 0).rotateX(-Math.PI / 2).rotateY(Math.atan2(mz, -mx));
+  const m = new Mesh(geo, new ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, fog: false, uniforms: { uGambar: { value: map }, uPetak: { value: new Vector4(...petak) }, uUkur: { value: new Vector3(panjang, T, besar) }, uWarna: { value: new Color(warna).convertLinearToSRGB() } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D uGambar; uniform vec4 uPetak; uniform vec3 uUkur, uWarna; varying vec2 vUv;
+      void main() {
+        vec2 p = vec2(vUv.x * (uUkur.x + uUkur.y * 2.0) - uUkur.y, (vUv.y - 0.5) * uUkur.y * 2.0); float jauh = clamp(p.x / uUkur.x, 0.0, 1.0), lebar = mix(0.03, 0.17, jauh), isi = 0.0;
+        for (int i = 0; i < 14; i++) { float r = sqrt((float(i) + 0.5) / 14.0) * lebar, s = float(i) * 2.399963; vec2 q = vec2(0.5 + (p.y + sin(s) * r) / uUkur.z, (p.x + cos(s) * r) / uUkur.x + 0.02), d = step(vec2(0.01), q) * step(q, vec2(0.99)); isi += textureLod(uGambar, uPetak.xy + clamp(q, 0.01, 0.99) * uPetak.zw, 1.5 + jauh * 1.5).a * d.x * d.y; }
+        float badan = isi / 14.0 * mix(0.8, 0.4, jauh), kaki = smoothstep(1.18, 0.62, length(p - vec2(0.12, 0.0))); kaki *= kaki * 0.62;
+        gl_FragColor = vec4(uWarna, 1.0 - (1.0 - badan) * (1.0 - kaki));
+      }` }));
+  m.renderOrder = 1.5; return m;
 };
 
 /* ── Bayangan berbentuk karakter ──

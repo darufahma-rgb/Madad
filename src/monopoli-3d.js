@@ -18,7 +18,7 @@ import { TANDA, goresIkon, lembarTanda } from './monopoli-ikon.js';
 import { tahapPohon, TAHAP_BUAH, DAYA_PENUH, padam, MARKAZ, biayaMampir } from './monopoli.js';
 import { cuaca, bayangTokoh, Pantulan, LAPIS_PANTUL } from './monopoli-cahaya.js';
 import { Efek } from './monopoli-efek.js';
-import { BayangBidak, SanggarAura } from './monopoli-aura.js';
+import { BayangBidak, SanggarAura, bayangGambar } from './monopoli-aura.js';
 import { le } from './monopoli-uang.js';
 
 const HURUF = '"Baloo 2", "Poppins", system-ui, sans-serif', JUDUL = '"Lilita One", "Baloo 2", "Poppins", sans-serif';
@@ -372,17 +372,19 @@ export class Dunia {
     }
     this.adegan.add(g); return { g, badan, besar, tinggi: besar * TEGAK, dasar: badan.position.y, bayang, jari, aura };
   }
-  // Aura karakter pemain ke-`n` menurut tingkatnya ('B' sampai 'SS').
+  // Aura karakter pemain ke-`n` menurut tingkatnya ('B' sampai 'SS'), dan bayangan yang mengikuti gambarnya.
   pasangAura(n, tingkat) {
     if (!this.sanggar) { this.sanggar = new SanggarAura(this.uPx, this.diam); this.buang.push(this.sanggar); }
     const p = this.pion[n]; p.cahaya = this.sanggar.buat(tingkat); p.g.add(p.cahaya.g);
+    const uv = p.badan.geometry.attributes.uv, x = [0, 1, 2, 3].map(i => uv.getX(i)), y = [0, 1, 2, 3].map(i => uv.getY(i)), kiri = Math.min(...x), bawah = Math.min(...y);
+    p.g.remove(p.bayang); p.bayang = bayangGambar(this.P.matahari[2], this.P.bayang, p.badan.material.map, [kiri, bawah, Math.max(...x) - kiri, Math.max(...y) - bawah], p.besar, p.tinggi); p.jari = 1; p.g.add(p.bayang); this.buang.push(p.bayang.geometry, p.bayang.material);
   }
   // Ganti gambar pemain ke-`n` dengan bidak 3D-nya (monopoli-tokoh3d.js) begitu modelnya selesai dimuat.
   pasangModel(n, nama, Bidak, isi) {
     const p = this.pion[n], b = new Bidak(isi, this.u, { nama, titik: this.titik, tajam: this.r.capabilities.getMaxAnisotropy(), diam: this.diam, terang: 0.2 });
     p.g.remove(p.badan); b.g.position.y = p.dasar; p.g.add(b.g); this.buang.push(b); Object.assign(p, { model: b, badan: b.g, tinggi: b.tinggi });
     if (!this.bayangBidak) { this.bayangBidak = new BayangBidak(this.P.matahari[2], this.P.bayang, this.mutu > 1 ? 256 : 192); this.buang.push(this.bayangBidak); }
-    p.g.remove(p.bayang); p.g.add(...this.bayangBidak.tambah(p, b.g, 0.19, 0.57));
+    p.g.remove(p.bayang); p.g.add(...this.bayangBidak.tambah(p, b.g, 0.19, 0.57)); p.cahaya?.rebah(0.4);
   }
 
   buatSorot() {
