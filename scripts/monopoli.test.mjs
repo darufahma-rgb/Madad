@@ -37,7 +37,7 @@ test('kamera: titik fokus selalu terlihat di antara panel atas dan bawah', () =>
   }
 });
 
-test('dadu ditentukan tempat meterannya berhenti, tidak ada undian di aturan main', () => {
+test('dadu: ruasnya sebanding dengan dua dadu sungguhan, pengacaknya hanya dari pemanggil', () => {
   const src = fs.readFileSync(new URL('../src/monopoli.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src.slice(0, src.indexOf('Soal: yang pernah salah')), /Math\.random/);
   assert.equal(M.RUAS[0].dari, 0); assert.equal(M.RUAS.at(-1).sampai, 1);
@@ -50,6 +50,15 @@ test('dadu ditentukan tempat meterannya berhenti, tidak ada undian di aturan mai
   assert.equal(jumlah[7], 600); assert.equal(jumlah[2], 100); assert.equal(jumlah[12], 100); assert.equal(jumlah.kembar, 600);
   for (let n = 2; n <= 12; n++) assert.equal(M.dadu(tenaga(n)).reduce((a, b) => a + b), n);
   for (const n of [2, 4, 6, 8, 10, 12]) assert.deepEqual(M.dadu(tenaga(n, true)), [n / 2, n / 2]);
+});
+
+test('lemparan acak: peluangnya seperti dua dadu, dan kendali dadu menariknya ke tenaga yang dipakai', () => {
+  let benih = 11; const acak = () => { benih = (benih * 16807) % 2147483647; return benih / 2147483647; };
+  const hitung = (s, tenaga) => { const j = {}; for (let i = 0; i < 36000; i++) { const [a, b] = M.dadu(M.tenagaAcak(s, tenaga, acak)); j[a + b] = 1 + (j[a + b] || 0); if (a === b) j.kembar = 1 + (j.kembar || 0); } return j; };
+  const polos = hitung(baru(), 0.9); for (let n = 2; n <= 12; n++) assert.ok(Math.abs(polos[n] - M.LEBAR_RUAS[n - 2] * 1000) < M.LEBAR_RUAS[n - 2] * 60 + 90, `${n}: ${polos[n]}`); assert.ok(Math.abs(polos.kembar - 6000) < 330);
+  const s = baru(); s.pemain[0] = { ...s.pemain[0], keahlian: 'bahts', lv: 1 }; const k = M.nilaiStat(s.pemain[0], 'dadu') / 100, atas = (j) => (j[9] + j[10] + j[11] + j[12]) / 36000, duga = k + (1 - k) * 10 / 36;
+  assert.ok(Math.abs(atas(hitung(s, 1)) - duga) < 0.015); assert.ok(atas(hitung(s, 0)) < 0.24);
+  for (const x of [0, 0.4, 1]) for (const a of [() => 0, () => 0.999999]) { const u = M.tenagaAcak(s, x, a); assert.ok(u >= 0 && u <= 1); }
 });
 
 test('lempar, lalu soal menentukan rumahnya: lantai yang dipilih menentukan tingkat soalnya', () => {
@@ -143,6 +152,8 @@ test('karakter: kelas naik bersama level, poin ilmu cuma dari belajar, dan kekua
   assert.equal(M.naikLevel({ poin: 5, lv: {} }, 'nawar').poin, 5); const mentok = { poin: 9999, lv: { nawar: M.LEVEL_MAKS } }; assert.equal(M.naikLevel(mentok, 'nawar'), mentok);
   for (const k of Object.keys(M.STAT)) for (const a of Object.keys(M.KEAHLIAN)) { const s = M.nilaiStat({ keahlian: a, lv: M.LEVEL_MAKS }, k); assert.ok(s >= M.nilaiStat({ keahlian: a, lv: 1 }, k) && s < 60, `${a} ${k} ${s}`); }
   assert.equal(M.nilaiStat({}, 'sewa'), 0);
+  const r = M.catatMain({ poin: 5, lv: { nawar: 2 } }, { benar: 3, jawab: 4, juara: true }); assert.deepEqual(r, { poin: 75, lv: { nawar: 2 }, main: 1, menang: 1, benar: 3, jawab: 4 });
+  assert.deepEqual(M.catatMain(r, { benar: 1, jawab: 2, juara: false }), { poin: 85, lv: { nawar: 2 }, main: 2, menang: 1, benar: 4, jawab: 6 }); assert.equal(M.naikLevel(r, 'nawar').main, 1, 'riwayatnya tidak hilang');
 });
 
 test('barang bawaan mengisi bekal awal, dan surat izin menolak satu gangguan', () => {
@@ -346,4 +357,13 @@ test('Musim Imtihan dan keahlian mengubah biayanya', () => {
   const s = baru(2, { milik: { 5: { p: 1, lantai: 1 } } }), biaya = M.biayaMampir(s, 5), pakai = (i, keahlian) => ({ ...s, pemain: s.pemain.map((p, j) => (j === i ? { ...p, keahlian } : p)) });
   assert.equal(M.musimImtihan({ ronde: 9, rondeMaks: 12 }), false); assert.equal(M.biayaMampir({ ...s, ronde: 10 }, 5), biaya * 2);
   assert.ok(M.biayaMampir(pakai(1, 'juragan'), 5) > biaya); assert.ok(M.bayarSaja(singgah(pakai(0, 'ramah'), 5)).tiba.dibayar < biaya); assert.ok(M.hargaBangun(pakai(0, 'nawar'), 5, 0, 0, 1) < M.PETAK[5].harga);
+});
+
+test('panggung mendatar: HP tegak diputar, dan letak jarinya tetap pas', () => {
+  assert.deepEqual(V.susunPanggung(390, 664, true), { w: 664, h: 390, putar: true }); assert.deepEqual(V.susunPanggung(812, 375, true), { w: 812, h: 375, putar: false });
+  assert.deepEqual(V.susunPanggung(1366, 768, false), { w: 1366, h: 768, putar: false }); assert.equal(V.susunPanggung(900, 1200, false).putar, false); assert.ok(V.susunPanggung(900, 1200, false).h < 900);
+  // Gaya panggungnya: translateX(W) rotate(90deg), jadi titik (x, y) di panggung tampil di (W - y, x).
+  const W = 390, r = { left: 0, top: 0, right: W, bottom: 664 }; for (const [x, y] of [[0, 0], [664, 390], [100, 40]]) assert.deepEqual(V.titikDiPanggung(W - y, x, r, true), [x, y]);
+  assert.deepEqual(V.titikDiPanggung(50, 60, { left: 10, top: 20 }, false), [40, 40]);
+  for (const [w, h] of [[640, 360], [664, 390], [844, 390], [1366, 768], [1920, 1080]]) { const k = V.besarLobi(w, h); assert.ok(w / k >= 739.9 && h / k >= 359.9 && k > 0.8, `${w}x${h}`); }
 });

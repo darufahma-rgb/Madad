@@ -33,13 +33,14 @@ const HALAMAN = [
     </ol>
     <p className="mt-2 text-[14px]">{t('Harganya dibuat dekat dengan Kairo sekarang: harga tempat kira-kira sewa flat sebulan. 1 LE sekitar Rp{n}.', { n: KURS })}</p>
   </> },
-  { warna: 'jalan', gambar: ['dadu', 'pihak'], judul: () => t('Bidik dadumu'), Isi: () => <>
-    <p>{t('Tahan tombol Lempar, lalu lepas waktu jarumnya di angka yang kamu mau. Bisa juga diketuk dua kali.')}</p>
+  { warna: 'jalan', gambar: ['dadu', 'pihak'], judul: () => t('Lempar dadunya'), Isi: () => <>
+    <p>{t('Tahan tombol Lempar, lalu lepas. Bisa juga diketuk dua kali. Angkanya acak, seperti dua dadu biasa.')}</p>
     <ul className="mt-2 grid list-disc gap-1.5 pl-5">
-      <li>{t('Pas di garis kuning, dadunya kembar dan kamu melempar lagi. Kembar tiga kali berturut-turut, kamu antre di Syu\'un.')}</li>
+      <li>{t('Meterannya tenaga lemparanmu. Makin tinggi Kendali dadu karaktermu, makin sering hasilnya ikut: pelan maju sedikit, kencang maju jauh.')}</li>
+      <li>{t('Dadu kembar, kamu melempar lagi. Kembar tiga kali berturut-turut, kamu antre di Syu\'un.')}</li>
       <li>{t('Tombol Ganjil dan Genap membuat hasilnya pasti ganjil atau pasti genap. Jatahnya terbatas.')}</li>
     </ul>
-    <p className="mt-2.5 rounded-xl p-3 text-[14px]" style={{ background: 'var(--baik)' }}>{t('Angka dadunya tidak diundi. Hasilnya murni dari ketepatanmu membidik, dan permainan ini tanpa taruhan dan tanpa uang sungguhan.')}</p>
+    <p className="mt-2.5 rounded-xl p-3 text-[14px]" style={{ background: 'var(--baik)' }}>{t('Permainan ini tanpa taruhan dan tanpa uang sungguhan. Yang menentukan rumahmu tetap jawaban soalnya.')}</p>
   </> },
   { warna: 'rumah', gambar: ['rumah', 'markaz'], judul: () => t('Jawab benar, rumahnya jadi milikmu'), Isi: ({ peta }) => { const p = petakPeta(peta)[1]; return <>
     <p>{t('Berhenti di tempat kosong, pilih tinggi rumahnya, lalu jawab soalnya. 1 lantai soal mudah, 2 lantai sedang, 3 lantai sulit. Salah? Coba lagi waktu singgah berikutnya.')}</p>
@@ -85,7 +86,7 @@ export const JUMLAH_ATURAN = HALAMAN.length;
 export const Aturan = ({ peta, akhir, onSelesai }) => {
   const [n, setN] = useState(0), { warna, gambar, judul, Isi } = HALAMAN[n], habis = n === HALAMAN.length - 1;
   return (
-    <div data-aturan={n + 1}>
+    <div className="mp-aturan" data-aturan={n + 1}>
       <div className="mp-panggung" style={{ background: PANGGUNG[warna] }} aria-hidden="true">{gambar.map((x, i) => { const Gambar = x[0] === '#' ? Merek : IkonPetak; return <Gambar key={`${n}-${x}`} nama={x.replace('#', '')} className="mp-loncat" style={{ animationDelay: `${i * 70}ms` }}/>; })}</div>
       <div className="mp-aturan-isi" aria-live="polite"><div className="mb-3 flex items-center gap-3"><Merek nama="wajah" className="mp-duktur h-14 w-14"/><h2 className="mp-h min-w-0 flex-1 text-2xl leading-tight">{judul()}</h2></div><Isi peta={peta}/></div>
       <div className="mp-aturan-kaki flex items-center gap-2.5">
@@ -100,7 +101,7 @@ export const Aturan = ({ peta, akhir, onSelesai }) => {
 /* ── Pilihan map ── */
 export const PilihMap = ({ nilai, onPilih }) => (
   <>
-    <div role="radiogroup" aria-label={t('Pilih map')} className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+    <div role="radiogroup" aria-label={t('Pilih map')} className="grid grid-cols-4 gap-2.5">
       {Object.entries(PETA).map(([id, p]) => (
         <button key={id} type="button" role="radio" aria-checked={nilai === id} data-peta={id} className="mp-peta" onClick={() => onPilih(id)}>
           <img src={`/assets/monopoli/peta-${id}.webp?v=${VERSI}`} alt="" width="560" height="380" loading="lazy" style={{ background: p.latar }}/><b>{t(p.nama)}</b>
@@ -112,10 +113,10 @@ export const PilihMap = ({ nilai, onPilih }) => (
 );
 
 /* ── Kartu Ilmu dan Kejutan: berbalik di tengah papan saat baru disinggahi ── */
-export const KartuTiba = ({ tiba, ruang }) => {
+export const KartuTiba = ({ tiba, ruang }) => {   // ruang: { atas, bawah, kiri, kanan } yang tertutup panel
   const ilmu = tiba.jenis === 'kartu', k = ilmu ? { gambar: 'ilmu', teks: 'Satu ilmu dari materimu.', uang: tiba.uang } : M.KEJUTAN[tiba.nomor];
   return (
-    <div className="mp-kartu-ruang" aria-hidden="true" style={{ top: ruang.atas + 6, bottom: ruang.bawah + 6 }}>
+    <div className="mp-kartu-ruang" aria-hidden="true" style={{ top: ruang.atas + 6, bottom: ruang.bawah + 6, left: ruang.kiri || 0, right: ruang.kanan || 0 }}>
       <div className="mp-balik" data-kartu-tiba={tiba.jenis}>
         <div className="mp-muka belakang" ><Merek nama="lambang" className="h-[58%] aspect-square"/></div>
         <div className="mp-muka depan">
@@ -151,7 +152,7 @@ export const Konfeti = () => {
   useEffect(() => {
     const el = ref.current, g = el.getContext('2d');
     if (!g || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1), w = window.innerWidth, h = window.innerHeight; el.width = w * dpr; el.height = h * dpr; g.scale(dpr, dpr);
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = el.clientWidth, h = el.clientHeight; el.width = w * dpr; el.height = h * dpr; g.scale(dpr, dpr);
     const WARNA = ['#ffc322', '#17805a', '#ffe27a', '#0f6244', '#f0861a', '#ffffff'], r = Math.random;
     const isi = Array.from({ length: w < 700 ? 120 : 200 }, (_, i) => { const kiri = i % 2; return { x: kiri ? -10 : w + 10, y: h * (0.35 + r() * 0.2), vx: (kiri ? 1 : -1) * (w * 0.25 + r() * w * 0.75), vy: -h * (0.45 + r() * 0.75), u: 6 + r() * 7, p: r() * 6, vp: (r() - 0.5) * 14, c: WARNA[i % 6], bulat: i % 5 === 0 }; });
     let id, lalu = performance.now(), umur = 0;
@@ -168,5 +169,5 @@ export const Konfeti = () => {
     };
     id = requestAnimationFrame(gerak); return () => cancelAnimationFrame(id);
   }, []);
-  return <canvas ref={ref} aria-hidden="true" data-konfeti className="pointer-events-none fixed inset-0 z-[90] h-full w-full"/>;
+  return <canvas ref={ref} aria-hidden="true" data-konfeti className="pointer-events-none absolute inset-0 z-[5] h-full w-full"/>;
 };

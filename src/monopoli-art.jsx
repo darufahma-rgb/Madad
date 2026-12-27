@@ -8,6 +8,7 @@ import { LEMBAR, alamat, namaTokoh, potong } from './monopoli-lembar.js';
 import { GAYA } from './monopoli-gaya.js';
 import { PETA, petaAda, petakPeta } from './monopoli-peta.js';
 import { le } from './monopoli-uang.js';
+import { titikDiPanggung } from './monopoli-letak.js';
 
 const PapanDatar = lazy(() => import('./monopoli-datar.jsx'));
 
@@ -50,7 +51,7 @@ export const useGerakPapan = (luar, aksi) => {
   const jari = useRef(new Map()), jauh = useRef(false), kini = useRef(aksi); kini.current = aksi;
   useEffect(() => {
     const el = luar.current; if (!el) return;
-    const di = (e) => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, peta = jari.current;
+    const di = (e) => titikDiPanggung(e.clientX, e.clientY, el.getBoundingClientRect(), !!el.closest('[data-putar]')), peta = jari.current;
     const jarak = () => { const [a, b] = [...peta.values()]; return Math.hypot(a.lalu[0] - b.lalu[0], a.lalu[1] - b.lalu[1]); };
     const turun = (e) => { if (!peta.size) jauh.current = false; peta.set(e.pointerId, { awal: di(e), lalu: di(e) }); if (peta.size > 1) { jauh.current = true; kini.current.tahan?.(true); } };
     const gerak = (e) => {

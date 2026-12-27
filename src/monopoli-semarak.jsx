@@ -32,7 +32,7 @@ export const Semarak = ({ x, s, cepat, onSelesai }) => {
     <button type="button" className="mp-semarak" data-semarak={x.jenis} data-warna={r.warna} aria-live="assertive" onClick={onSelesai}>
       <span className="pancar" aria-hidden="true"/>
       <span className="isi">
-        <span className="tokoh" aria-hidden="true">{p ? <Tokoh3d p={p} size={150} dim={x.jenis === 'bangkrut'}/> : <Merek nama="duktur" className="h-[150px] w-[150px]"/>}{r.ikon && <IkonPetak nama={r.ikon} className="benda"/>}</span>
+        <span className="tokoh" aria-hidden="true">{p ? <Tokoh3d p={p} size="100%" className="aspect-square" dim={x.jenis === 'bangkrut'}/> : <Merek nama="duktur" className="aspect-square h-full"/>}{r.ikon && <IkonPetak nama={r.ikon} className="benda"/>}</span>
         <b className="besar">{(aku && r.judulAku || r.judul)(x)}</b>
         <span className="kecil">{(aku && r.aku || r.isi)(x, n)}</span>
       </span>

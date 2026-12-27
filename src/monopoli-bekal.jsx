@@ -35,7 +35,7 @@ const DariBank = ({ sudah, sibuk, onTalkhis }) => {
       <p className="mb-2.5 text-sm leading-snug" style={{ color: 'var(--redup)' }}>{t('Talkhis yang sudah terbuka di akunmu bisa dijadikan soal. Memakai token AI, cukup sekali per talkhis.')}</p>
       {!daftar ? <p role="status" className="text-[15px]">{t('Memuat daftar talkhis…')}</p> : <>
         {daftar.length > 6 && <input type="search" value={cari} onChange={e => setCari(e.target.value)} placeholder={t('Cari maddah…')} aria-label={t('Cari maddah…')} className="mp-isian mb-2"/>}
-        <div className="grid max-h-[38dvh] gap-2 overflow-y-auto overscroll-contain pr-0.5">
+        <div className="grid max-h-[46cqh] gap-2 overflow-y-auto overscroll-contain pr-0.5">
           {cocok.map(x => (
             <button key={x.slug} type="button" disabled={sibuk} data-talkhis={x.slug} className="mp-pilih !py-2.5" onClick={() => onTalkhis(x)}>
               <span className="min-w-0 flex-1"><b className="block text-[15px] leading-tight">{x.maddah}</b><span className="block text-sm leading-snug" style={{ color: 'var(--redup)' }}>{[labelJurusan(x), x.tingkat && labelTingkat(x)].filter(Boolean).join(', ')}</span></span>
@@ -50,13 +50,13 @@ const DariBank = ({ sudah, sibuk, onTalkhis }) => {
 };
 
 /* `baris(m)` menggambar satu materi yang bisa dipilih; `pesan` kabar atau kegagalan dari halamannya. */
-export const PilihBekal = ({ awal = null, sendiri, bawaan, materi, member, sibuk, baris, pesan, onUnggah, onTalkhis, onMulai, onAsal }) => {
+export const PilihBekal = ({ awal = null, sendiri, bawaan, materi, member, sibuk, baris, pesan, onUnggah, onTalkhis, onMulai, onAsal, onBaca }) => {
   const [asal, setAsal] = useState(awal), pergi = (x) => { setAsal(x); onAsal?.(x); }, dariPdf = sendiri.filter(m => !m.id.startsWith('talkhis-')), dariTalkhis = sendiri.filter(m => m.id.startsWith('talkhis-'));
   const daftar = asal === 'pdf' ? dariPdf : [...bawaan, ...dariTalkhis], siap = daftar.some(m => m.id === materi.id);
   if (!asal) return (
     <div data-bekal="asal">
       <div className="flex items-center gap-3"><Merek nama="wajah" className="mp-duktur h-14 w-14"/><h2 className="mp-h min-w-0 flex-1 text-2xl leading-tight">{t('Mau muraja\'ah pakai apa?')}</h2></div>
-      <div className="mt-4 grid gap-3">
+      <div className="mt-4 grid grid-cols-2 gap-3">
         <Sumber gambar={<IkonPetak nama="kitab" className="h-16 w-16 shrink-0"/>} judul={t('PDF muqarrarku')} tanda={member ? t('pakai token AI') : t('khusus member')} data-asal="pdf" onClick={() => pergi('pdf')}>{t('Unggah muqarrar, diktat, atau talkhisanmu. AI menyusun soal imtihannya, lalu langsung bisa dimainkan.')}</Sumber>
         <Sumber gambar={<Merek nama="lambang" className="h-16 w-16 shrink-0"/>} judul={t('Materi dari Talqeeh')} tanda={t('gratis')} data-asal="talqeeh" onClick={() => pergi('talqeeh')}>{t('Soal nahwu, balaghah, dan ushul fiqh yang siap main. Talkhis dari Bank Talkhis juga bisa dijadikan soal.')}</Sumber>
       </div>
@@ -70,10 +70,11 @@ export const PilihBekal = ({ awal = null, sendiri, bawaan, materi, member, sibuk
         <p className="mt-2.5 text-sm leading-snug" style={{ color: 'var(--redup)' }}>{member ? t('AI menyusun soal dari isinya, memakai token AI-mu. Cukup sekali, setelah itu bisa dimainkan berkali-kali. Word dan PowerPoint juga bisa.') : t('Khusus member, karena soalnya disusun AI. Belum member? Pilih Materi dari Talqeeh, gratis tanpa daftar.')}</p>
       </> : null}
       {pesan}
-      {daftar.length > 0 && <><Sub>{asal === 'pdf' ? t('Yang sudah jadi soal') : t('Soal siap main')}</Sub><div role="radiogroup" aria-label={t('Pilih materinya')} className="grid gap-2">{daftar.map(baris)}</div></>}
+      {daftar.length > 0 && <><Sub>{asal === 'pdf' ? t('Yang sudah jadi soal') : t('Soal siap main')}</Sub><div role="radiogroup" aria-label={t('Pilih materinya')} className="grid grid-cols-2 gap-2">{daftar.map(baris)}</div></>}
       {asal === 'talqeeh' && <DariBank sudah={new Set(dariTalkhis.map(m => m.id))} sibuk={sibuk} onTalkhis={onTalkhis}/>}
       <div className="mp-aturan-kaki !mt-4 flex gap-2.5">
         <button type="button" className="mp-btn polos" data-bekal-kembali onClick={() => pergi(null)}>{t('Kembali')}</button>
+        {siap && onBaca && <button type="button" className="mp-btn polos" data-baca onClick={onBaca}>{t('Baca ringkasannya')}</button>}
         <button type="button" className="mp-btn hijau flex-1" disabled={!siap || sibuk} data-bekal-mulai onClick={onMulai}>{t('Mulai main')}</button>
       </div>
     </div>

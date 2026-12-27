@@ -20,3 +20,16 @@ export const petakDi3d = (x, z) => {
   }
   return -1;
 };
+
+/* ── Panggung mendatar (monopoli-panggung.jsx) ──
+   Layar HP yang tegak diisi panggung yang diputar 90 derajat searah jarum jam. Jendela laptop yang tegak tidak diputar, cukup
+   dipakai bagian tengahnya. */
+export const susunPanggung = (w, h, jari) => {
+  if (h <= w) return { w, h, putar: false };
+  if (jari || w < 700) return { w: h, h: w, putar: true };
+  return { w, h: Math.round(w * 0.66), putar: false };
+};
+// Titik di layar → titik di dalam elemen panggung. `r`: getBoundingClientRect elemennya.
+export const titikDiPanggung = (x, y, r, putar) => (putar ? [y - r.top, r.right - x] : [x - r.left, y - r.top]);
+// Lobi disusun di ukuran acuan 740 x 360, lalu dibesarkan.
+export const besarLobi = (w, h) => Math.min(1.8, w / 740, h / 360);

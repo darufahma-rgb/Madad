@@ -1,10 +1,9 @@
 /* Talqeeh Boardgame (halaman /battle, src/pages/monopoli.jsx): aturan permainan tanpa React dan tanpa DOM supaya bisa diuji
    langsung (scripts/monopoli.test.mjs).
 
-   DADUNYA TIDAK DIUNDI, disengaja: banyak ulama (termasuk mu'tamad Syafi'iyyah) melarang permainan dadu karena bersandar pada
-   untung-untungan, sedangkan pemainnya mahasiswa Azhar. Angka dadu ditentukan oleh tempat pemain menghentikan meteran tenaga
-   (dadu(u)), jadi yang menentukan ketepatan tangan. Jangan diganti angka acak, dan jangan ada undian hadiah: urutan kartu
-   Kejutan dan hadiah tetap, karakter naik kelas dari poin belajar, bukan dari kotak kejutan atau uang sungguhan.
+   Dadunya acak (keputusan pemilik Talqeeh): peluangnya sama dengan dua dadu sungguhan. Pengacaknya selalu diberikan pemanggil
+   (tenagaAcak), jadi aturan di berkas ini sendiri tidak mengundi apa pun dan bisa diuji. Tidak ada taruhan, uang sungguhan, atau
+   undian hadiah: urutan kartu Kejutan dan hadiah tetap, dan karakter naik kelas dari poin belajar.
 
    Giliran: lempar dadu, jalan, lalu jawab soal untuk memakai petaknya. Menyewa n lantai = soal tingkat n. Di rumah lawan,
    jawaban benar memotong biayanya separuh dan membuka pilihan ambil alih. Dadu kembar = main lagi, tiga kali berturut-turut =
@@ -86,7 +85,10 @@ export const nilaiStat = (p, k) => Math.round((KEAHLIAN[p?.keahlian]?.stat[k] ||
 export const biayaNaik = (lv) => 30 + lv * 10;
 export const poinMain = (benar, juara) => benar * 10 + (juara ? 40 : 0);
 // `t` = { poin, lv: { [karakter]: level } }. Menaikkan satu level, atau `t` yang sama kalau poinnya belum cukup.
-export const naikLevel = (t, id) => { const lv = t.lv?.[id] || 1, harga = biayaNaik(lv); return lv >= LEVEL_MAKS || (t.poin || 0) < harga ? t : { poin: t.poin - harga, lv: { ...t.lv, [id]: lv + 1 } }; };
+export const naikLevel = (t, id) => { const lv = t.lv?.[id] || 1, harga = biayaNaik(lv); return lv >= LEVEL_MAKS || (t.poin || 0) < harga ? t : { ...t, poin: t.poin - harga, lv: { ...t.lv, [id]: lv + 1 } }; };
+
+// Riwayat pemain di lobi: berapa kali main dan menang, dan berapa soal yang dijawab benar.
+export const catatMain = (t, { benar, jawab, juara }) => ({ ...t, poin: (t.poin || 0) + poinMain(benar, juara), main: (t.main || 0) + 1, menang: (t.menang || 0) + (juara ? 1 : 0), benar: (t.benar || 0) + benar, jawab: (t.jawab || 0) + jawab });
 
 /* Barang bawaan: satu dipilih sebelum main. Bekal yang dipakai saat main: bantuan (buang 2 pilihan), karneh (numpang gratis),
    pihak (menentukan ganjil atau genap), izin (menolak satu gangguan lawan). */
@@ -116,8 +118,8 @@ export const KEJUTAN = [
 export const HADIAH_KARTU = 1000;
 
 /* ── Dadu ──
-   Meteran 0..1 dibagi sebelas ruas untuk jumlah 2..12, lebarnya sebanding dengan peluang dua dadu sungguhan: 7 paling gampang
-   dibidik, 2 dan 12 paling sulit. Tepat di tengah ruas genap = kembar. */
+   Angka 0..1 dibagi sebelas ruas untuk jumlah 2..12, lebarnya sebanding dengan peluang dua dadu sungguhan. Tengah ruas genap =
+   kembar. Jadi angka yang acak merata menghasilkan dadu yang adil. */
 export const LEBAR_RUAS = [1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1];
 export const RUAS = LEBAR_RUAS.map((l, i) => { const a = LEBAR_RUAS.slice(0, i).reduce((x, y) => x + y, 0); return { jumlah: i + 2, dari: a / 36, sampai: (a + l) / 36 }; });
 export const dadu = (u, pihak) => {
@@ -125,6 +127,14 @@ export const dadu = (u, pihak) => {
   let n = r.jumlah, kembar = n % 2 === 0 && f >= 0 && f < 1;
   if (pihak && (n % 2 === 0) !== (pihak === 'genap')) { n = Math.min(12, Math.max(2, n + (x < (r.dari + r.sampai) / 2 ? -1 : 1))); if ((n % 2 === 0) !== (pihak === 'genap')) n += n > 7 ? -1 : 1; kembar = n === 2 || n === 12; }
   return kembar ? [n / 2, n / 2] : n % 2 ? [(n - 1) / 2, (n + 1) / 2] : [n / 2 - 1, n / 2 + 1];
+};
+
+/* Lemparan acak untuk pemain yang sedang jalan. `tenaga` 0..1 dari meterannya: pelan, sedang, atau kencang. Kendali dadu adalah
+   peluang hasilnya ikut tenaganya (jumlah 2-5, 6-8, atau 9-12); selebihnya acak penuh. */
+export const PITA = [[0, 10 / 36], [10 / 36, 26 / 36], [26 / 36, 1]];
+export const tenagaAcak = (s, tenaga, acak) => {
+  const [a, b] = PITA[tenaga < 1 / 3 ? 0 : tenaga < 2 / 3 ? 1 : 2];
+  return acak() < persen(s, s.giliran, 'dadu') ? a + (b - a) * acak() : acak();
 };
 
 export const mulai = ({ materi, pemain, rondeMaks = RONDE.sedang, peta = 'kairo' }) => ({
@@ -209,7 +219,7 @@ const bayar = (s, siapa, jumlah, ke = null) => {
   return { dibayar, tutup, talang, bangkrut: p.keluar };
 };
 
-/* Melempar dadu dengan tenaga `u` (0..1). Pion dipindah di sini; `jalan` dipakai layar untuk menganimasikan langkahnya. */
+/* Melempar dadu; `u` (0..1) dari tenagaAcak. Pion dipindah di sini; `jalan` dipakai layar untuk menganimasikan langkahnya. */
 export const lempar = (lama, u, pihak) => {
   if (lama.fase !== 'lempar') return lama;
   const s = salin(lama), p = s.pemain[s.giliran], boleh = pihak && p.pihak > 0 && !p.antre; if (boleh) p.pihak -= 1;
@@ -364,7 +374,7 @@ export const kejadian = (a, b) => {
 };
 
 /* ── Lawan komputer ──
-   `acak` selalu diberikan pemanggil: tangan dan ingatan bot tidak sempurna, tapi aturan mainnya sendiri tidak mengundi apa pun. */
+   `acak` selalu diberikan pemanggil: untuk dadunya, dan karena ingatan bot tidak sempurna. */
 export const PELUANG_BOT = [0.82, 0.66, 0.46];   // peluang benar per tingkat soal
 // Seberapa penting petak itu: melengkapi baris atau kawasan sendiri, atau mencegah lawan menang.
 const genting = (s, i, siapa) => {
@@ -384,11 +394,10 @@ const nilaiSinggah = (s, i) => {
   const punya = Object.values(s.milik).some(q => q.p === s.giliran);
   return { kartu: HADIAH_KARTU + 500, kejutan: 700, kitab: 250, tramco: 1500, daurah: punya ? 1800 : 0, syuun: -2250, mulai: punya ? 1200 : 0 }[p.jenis];
 };
-const GETAR = 0.17;   // seberapa jauh tangan bot bisa meleset
-export const bidikBot = (s, acak) => {
-  const pos = s.pemain[s.giliran].pos, g = GETAR * (1 - persen(s, s.giliran, 'dadu')), tuju = Array.from({ length: 13 }, (_, n) => (n > 1 ? nilaiSinggah(s, (pos + n) % N) + (pos + n >= N ? BONUS_PUTARAN : 0) : 0)), nilai = (u) => { const [a, b] = dadu(u); return tuju[a + b] + (a === b ? 900 : 0); };
-  let u = 0.5, baik = -Infinity; for (let x = 0.03; x < 1; x += 0.03) { const n = [-0.7, -0.3, 0, 0.3, 0.7].reduce((t, d) => t + nilai(x + d * g), 0); if (n > baik) { baik = n; u = x; } }
-  return Math.min(1, Math.max(0, u + (acak() + acak() - 1) * g));
+// Seberapa kencang bot melempar: ke jarak yang rata-rata paling menguntungkan.
+export const tenagaBot = (s) => {
+  const pos = s.pemain[s.giliran].pos, nilai = PITA.map(([a, b]) => { let n = 0; for (let k = 0.5; k < 12; k++) { const [x, y] = dadu(a + (b - a) * k / 12); n += nilaiSinggah(s, (pos + x + y) % N) + (pos + x + y >= N ? BONUS_PUTARAN : 0) + (x === y ? 900 : 0); } return n; });
+  return (nilai.indexOf(Math.max(...nilai)) + 0.5) / 3;
 };
 // Lantai yang mau dibangun bot (0 = tidak), mau mengambil alih atau tidak, dan petak yang dipilihnya (-1 = dilewati).
 export const botAmbil = (s) => {
@@ -412,7 +421,7 @@ export const botPilih = (s) => {
 /* Satu langkah bot: melempar, menjawab, membeli, memilih, atau menutup gilirannya. */
 export const langkahBot = (s, acak) => {
   const p = s.pemain[s.giliran], t = s.tiba, tahu = (n) => acak() < PELUANG_BOT[n - 1];
-  if (s.fase === 'lempar') return p.antre ? jawab(s, tahu(1)) : lempar(s, bidikBot(s, acak));
+  if (s.fase === 'lempar') return p.antre ? jawab(s, tahu(1)) : lempar(s, tenagaAcak(s, tenagaBot(s), acak));
   if (t.jenis === 'mampir' && !t.lunas && p.karneh > 0 && t.harga >= 2500) return bayarSaja(s, true);
   if (t.pilih && !t.selesai) { const i = botPilih(s); if (i >= 0) return pilihPetak(s, i); }
   if (botRebut(s)) return rebut(s);

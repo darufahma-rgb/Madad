@@ -63,15 +63,16 @@ export const TombolZoom = ({ onZum }) => (
 );
 
 /* ── Tombol Lempar dan meteran tenaga ──
-   Ditahan lalu dilepas, atau diketuk dua kali. Jarumnya bolak-balik dengan laju tetap; angka dadunya dari tempat jarum berhenti. */
+   Ditahan lalu dilepas, atau diketuk dua kali. Meterannya cuma tenaga: pelan, sedang, kencang. Angka dadunya acak
+   (tenagaAcak di monopoli.js), jadi tidak ada angka yang ditulis di sini. */
 const X = 110, Y = 128, titikDi = (u, r) => { const a = (-150 + u * 120) * Math.PI / 180; return [X + Math.cos(a) * r, Y + Math.sin(a) * r]; }, xy = (u, r) => titikDi(u, r).map(n => n.toFixed(1)).join(' ');
 const busur = (a, b, r0, r1) => `M${xy(a, r0)}L${xy(a, r1)}A${r1} ${r1} 0 0 1 ${xy(b, r1)}L${xy(b, r0)}A${r0} ${r0} 0 0 0 ${xy(a, r0)}Z`;
-const Roda = React.memo(({ pihak }) => (
+const WARNA_TENAGA = ['#3fa9f5', '#38b6e0', '#35c48f', '#7ccf4a', '#c9d92f', '#ffd23e', '#ffb02c', '#fb8a28', '#f2632a', '#e8402c'], RUAS = WARNA_TENAGA.length;
+const Roda = React.memo(() => (
   <g>
-    <path d={busur(-0.02, 1.02, 70, 102)} fill="#fff6df" stroke="#0a3d2b" strokeWidth="3"/>
-    {M.RUAS.map(({ jumlah: n, dari, sampai }) => { const genap = n % 2 === 0, redup = pihak && genap !== (pihak === 'genap'), t1 = 0.5 / 36, m = (dari + sampai) / 2, [x, y] = titikDi(m, 111); return (
-      <g key={n} opacity={redup ? 0.28 : 1}><path d={busur(dari, sampai, 73, 99)} fill={genap ? '#2f9bf0' : '#f08a24'} stroke="#fff6df" strokeWidth=".8"/>{genap && <path d={busur(m - t1, m + t1, 73, 99)} fill="#ffe14d"/>}
-        <text x={x} y={y + 4} textAnchor="middle" className="angka" style={{ fontSize: n < 3 || n > 11 ? 10 : 14 }}>{n}</text></g>); })}
+    <path d={busur(-0.025, 1.025, 69, 105)} fill="#fff6df" stroke="#0a3d2b" strokeWidth="3"/>
+    {WARNA_TENAGA.map((w, i) => <path key={i} d={busur(i / RUAS + 0.006, (i + 1) / RUAS - 0.006, 74, 100)} fill={w}/>)}
+    <path d={busur(0.006, 0.994, 91, 100)} fill="#fff" opacity=".3"/>
   </g>
 ));
 export const Lempar = ({ s, onLempar, onSoal }) => {
@@ -85,8 +86,8 @@ export const Lempar = ({ s, onLempar, onSoal }) => {
   const pilih = (x) => <button type="button" className="mp-pihak" data-pihak={x} aria-pressed={pihak === x} disabled={p.antre || p.pihak < 1} onClick={() => setPihak(pihak === x ? null : x)}><b>{x === 'ganjil' ? t('Ganjil') : t('Genap')}</b><i>{p.pihak}</i></button>;
   return (
     <div className="mp-lempar" data-lempar-panel data-jalan={jalan || undefined}>
-      <p className="mp-petunjuk" aria-live="polite">{p.jenis !== 'aku' && <b>{t('Giliran {nama}', { nama: p.nama })}. </b>}{p.antre ? t("Antre di Syu'un: jawab soal atau lempar kembar.") : jalan ? t('Lepas di angka yang kamu mau!') : (s.ekstra ? t('Dadu kembar, lempar lagi!') : t('Tahan, lalu lepas di angka yang kamu mau'))}</p>
-      <svg viewBox="0 0 220 132" aria-hidden="true"><Roda pihak={pihak}/><g ref={jarum} transform={`rotate(-60 ${X} ${Y})`}><path d={`M${X} 20l8 16-5 24h-6l-5-24z`} fill="#e8402c" stroke="#fff" strokeWidth="2.5" strokeLinejoin="round"/></g></svg>
+      <p className="mp-petunjuk" aria-live="polite">{p.jenis !== 'aku' && <b>{t('Giliran {nama}', { nama: p.nama })}. </b>}{p.antre ? t("Antre di Syu'un: jawab soal atau lempar kembar.") : jalan ? t('Lepas!') : (s.ekstra ? t('Dadu kembar, lempar lagi!') : t('Tahan, lalu lepas dadunya'))}</p>
+      <svg viewBox="0 0 220 132" aria-hidden="true"><Roda/><g ref={jarum} transform={`rotate(-60 ${X} ${Y})`}><path d={`M${X} 20l8 16-5 24h-6l-5-24z`} fill="#e8402c" stroke="#fff" strokeWidth="2.5" strokeLinejoin="round"/></g></svg>
       {pilih('ganjil')}{pilih('genap')}
       <button type="button" className="mp-tombol-lempar" data-lempar aria-label={jalan ? t('Lepas dadunya') : t('Lempar dadu')}
         onPointerDown={e => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} if (jalan) lepas(); else { tekan.current = performance.now(); setJalan(true); } }}
