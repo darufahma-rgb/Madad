@@ -14,7 +14,7 @@ import * as B from './monopoli-bangunan.js';
 import * as L from './monopoli-bangunan-lain.js';
 import { PETA, petaAda, petakPeta } from './monopoli-peta.js';
 import { MEREK, khatam, lambang, pohon } from './monopoli-merek.js';
-import { tahapPohon, TAHAP_BUAH } from './monopoli.js';
+import { tahapPohon, TAHAP_BUAH, padam, MARKAZ } from './monopoli.js';
 import { cuaca, bayangTokoh, Pantulan, LAPIS_PANTUL } from './monopoli-cahaya.js';
 import { Efek } from './monopoli-efek.js';
 import { le } from './monopoli-uang.js';
@@ -112,7 +112,7 @@ export const boneka = (tokoh) => gembul(tokoh.baris, tokoh.warna, {
 /* ── Gambar datar ── */
 const kanvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 const tekstur = (c) => { const x = new CanvasTexture(c); x.colorSpace = SRGBColorSpace; x.minFilter = LinearMipmapLinearFilter; return x; };
-const DASAR = { mulai: ['#1d9468', '#0f6244'], kartu: ['#9be0ff', '#62c4f7'], kejutan: ['#ffb3d6', '#ff86bd'], kitab: ['#ffe48a', '#ffcd45'], ahwah: ['#ffc896', '#ffa663'], syuun: ['#ffb0a4', '#ff8778'] };
+const DASAR = { mulai: ['#1d9468', '#0f6244'], kartu: ['#9be0ff', '#62c4f7'], kejutan: ['#ffb3d6', '#ff86bd'], kitab: ['#ffe48a', '#ffcd45'], tramco: ['#cfe3ff', '#8db9f7'], daurah: ['#d8ccff', '#a98cf0'], syuun: ['#ffb0a4', '#ff8778'] };
 const CERAH = { azhar: ['#ff9a4d', '#f9771f'], asyir: ['#58b6ff', '#2590f0'], nasr: ['#ff79b8', '#f5478f'], nil: ['#ffd23e', '#f7ae0c'], kampus: ['#3bd895', '#10b56b'] };
 /* Letak bangunan kota: [bentuk, x, z, skala, putar]. Di luar ±4.4 ada jalan raya, jadi semuanya di dalamnya.
    Tengah kota milik taman bertingkat dengan tulisan TALQEEH BOARDGAME (tulisanKota), jadi bangunan tinggi di belakangnya
@@ -466,18 +466,18 @@ export class Dunia {
   lepas(m) { this.adegan.remove(m); m.material.dispose(); if (m.userData.map) m.userData.map.dispose(); }
 
   /* Keadaan permainan → dunia. `awal`: tanpa animasi. */
-  atur({ s, posisi, tuju = {}, pilih = -1, fokus = [], sisa, seluruh }) {
+  atur({ s, posisi, tuju = {}, pilih = -1, tanda = {}, fokus = [], sisa, seluruh }) {
     const awal = !this.keadaan; this.keadaan = { s, posisi, fokus, sisa: { atas: 0, bawah: 0, kiri: 0, kanan: 0, ...sisa }, seluruh };
     this.aturPohon(s, awal);
     // Rumah belajar.
     for (let i = 0; i < 24; i++) {
-      const m = s.milik[i], kunci = m ? `${m.p}-${m.lantai}` : '', ada = this.rumah[i];
+      const m = s.milik[i], gelap = m && padam(s, i), kunci = m ? `${m.p}-${m.lantai}-${gelap}` : '', ada = this.rumah[i];
       if ((ada?.kunci || '') === kunci) continue;
       if (ada) { this.adegan.remove(ada.m); ada.m.geometry.dispose(); this.lepas(ada.lapis); delete this.rumah[i]; }
       if (m) {
-        const q = letak3d(i), g = this.model(B.rumahBelajar(m.lantai, this.warna[m.p], gelapkan(this.warna[m.p])), 0.0425), [x, z] = dalamPetak(i, 0, q.depan ? -1.08 : 1.06);
-        g.position.set(x, 0.01, z); g.rotation.y = q.samping ? Math.PI / 2 : 0; this.adegan.add(this.tercermin(g)); if (!awal) this.efek.bangun(x, z, this.warna[m.p]);
-        this.rumah[i] = { kunci, m: g, lapis: this.lapisPetak(i, this.warna[m.p], 0.02, null, 0.3), mulai: awal ? -9 : this.waktu };
+        const q = letak3d(i), tinggi = m.lantai === MARKAZ, w2 = [this.warna[m.p], gelapkan(this.warna[m.p])], g = this.model(tinggi ? B.markaz(...w2) : B.rumahBelajar(m.lantai, ...w2), 0.0425), [x, z] = dalamPetak(i, 0, q.depan ? -1.08 : 1.06);
+        g.position.set(x, 0.01, z); g.rotation.y = q.samping ? Math.PI / 2 : 0; this.adegan.add(this.tercermin(g)); if (!awal && ada?.kunci.slice(0, 3) !== kunci.slice(0, 3)) { this.efek.bangun(x, z, this.warna[m.p]); if (tinggi) this.efek.kembangApi(0.5, [x, z]); }
+        this.rumah[i] = { kunci, m: g, lapis: this.lapisPetak(i, gelap ? '#14202c' : this.warna[m.p], 0.02, null, gelap ? 0.62 : 0.3), mulai: awal || ada?.kunci.slice(0, 3) === kunci.slice(0, 3) ? -9 : this.waktu };
       }
       this.r.shadowMap.needsUpdate = true;
     }
@@ -488,12 +488,20 @@ export class Dunia {
       for (const [i, teks] of Object.entries(tuju)) {
         const n = +i === pilih, q = letak3d(+i);
         const l = this.lapisPetak(+i, n ? '#ffc400' : '#ffffff', 0.03, this.teksSorot, n ? 1 : 0.8); l.userData.pilih = n; this.sorot.petak.push(l);
+        if (!teks) continue;
         const b = this.tulisan(teks, { latar: n ? '#ffd23e' : '#ffffff' }, n ? 1.75 : 1.25); b.position.set(q.x, n ? 2.35 : 1.35, q.z); b.userData.y = b.position.y; b.userData.pilih = n; this.label.push(b);
       }
       this.sorot.panah.visible = pilih >= 0; if (pilih >= 0) { const q = letak3d(pilih); this.sorot.panah.position.set(q.x, 0.9, q.z); }
     }
+    // Tanda yang menetap di atas petak: tinggal satu lagi menang, daurah, atau numpang gratis.
+    const kunciTanda = JSON.stringify(tanda);
+    if (kunciTanda !== this.kunciTanda) {
+      this.kunciTanda = kunciTanda; (this.tanda || []).forEach(b => this.lepas(b));
+      this.tanda = Object.entries(tanda).map(([i, x]) => { const q = letak3d(+i), b = this.tulisan(x.teks, { latar: x.latar, huruf: x.huruf, garis: '#ffffff' }, 1.5); b.position.set(q.x, 0, q.z); b.userData.y = s.milik[i] ? 1.75 + s.milik[i].lantai * 0.3 : 1.35; if (x.naik) b.userData.y += 0.75; b.userData.awas = x.awas; return b; });
+    }
     // Pion. Uang yang berubah baru diperlihatkan setelah tokohnya sampai.
     const berjalan = posisi[s.giliran] !== s.pemain[s.giliran].pos, ubah = [];
+    this.angkot = berjalan && s.jalan?.tramco ? this.pion[s.giliran] : null;
     this.pion.forEach((p, n) => {
       p.g.visible = !s.pemain[n].keluar; if (!p.g.visible) return;
       const serumah = s.pemain.map((_, j) => j).filter(j => !s.pemain[j].keluar && posisi[j] === posisi[n]), [a, b] = SELA[serumah.length][serumah.indexOf(n)];
@@ -573,7 +581,9 @@ export class Dunia {
     if (this.duktur) { const lompat = this.pohon && w - this.pohon.mulai < 1.1 && !d ? Math.abs(Math.sin((w - this.pohon.mulai) * 5.7)) * 0.22 : 0; this.duktur.badan.position.y = lompat + (d ? 0 : Math.abs(Math.sin(w * 1.6)) * 0.02); this.duktur.badan.rotation.y = JEDA + (d ? 0 : Math.sin(w * 0.7) * 0.14); }
     const denyut = d ? 1 : 0.72 + 0.28 * Math.sin(w * 5);
     this.sorot.petak.forEach(m => { if (m.userData.pilih) m.material.opacity = denyut; });
-    this.label.forEach(b => { b.position.y = b.userData.y + (b.userData.pilih && !d ? Math.sin(w * 5) * 0.1 : 0); }); this.sorot.panah.position.y = 0.72 + (d ? 0 : Math.sin(w * 5) * 0.12);
+    this.label.forEach(b => { b.position.y = b.userData.y + (b.userData.pilih && !d ? Math.sin(w * 5) * 0.1 : 0); }); (this.tanda || []).forEach(b => { b.position.y = b.userData.y + (d ? 0 : Math.sin(w * (b.userData.awas ? 7 : 2.4)) * (b.userData.awas ? 0.13 : 0.05)); });
+    if (this.angkot || this.tramco) { this.tramco ||= (() => { const m = this.model(B.BENDA.tramco(), 0.045, false); m.castShadow = false; this.adegan.add(m); return m; })(); const p = this.angkot; this.tramco.visible = !!p; if (p) { this.tramco.position.set(p.g.position.x, 0.05, p.g.position.z); this.tramco.rotation.y = p.hadap || 0; p.badan.position.y = p.dasar + 0.95; } }
+    this.sorot.panah.position.y = 0.72 + (d ? 0 : Math.sin(w * 5) * 0.12);
     this.apungan = this.apungan.filter(({ b, n, mulai, besar }) => { const t = (w - mulai) / 1.5; if (t >= 1) { this.lepas(b); return false; } b.visible = t >= 0; if (t < 0) return true; const u = Math.min(1, t * 7) - 1, k = this.diam ? besar : besar * (1 + 2.7 * u ** 3 + 1.7 * u ** 2); b.scale.set(k, k / 2, 1); const p = this.pion[n].g.position; b.position.set(p.x, 2.1 + t * 1.3, p.z); b.material.opacity = Math.min(1, (1 - t) * 3); return true; });
     // Benda di petak: mengambang pelan, dan berputar gembira saat disinggahi.
     this.benda.forEach(({ m, y, fase, girang }) => { if (d) return; const u = girang == null ? 1 : Math.min(1, (w - girang) / 0.9); m.position.y = y + Math.sin(w * 1.8 + fase) * 0.07 + Math.sin(u * Math.PI) * 0.75; m.rotation.y = JEDA + Math.sin(w * 0.9 + fase) * 0.35 + (1 - (1 - u) ** 3) * Math.PI * 2; });

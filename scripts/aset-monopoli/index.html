@@ -72,7 +72,7 @@
   const pemain = [['kpj', false], ['kmb', true], ['gamajatim', false]].map(([kode, putri], i) => ({ nama: `P${i}`, jenis: 'aku', rupa: { kode, putri } }));
   for (const peta of daftar(q.has('lihat') ? 'lihat' : 'peta', Object.keys(PETA))) {
     const d = await siapkanDunia(kanvas(1, 1, 'dunia'), pemain, false, peta), s = M.mulai({ materi: 'x', pemain, peta });
-    s.milik = { 1: { p: 0, lantai: 2 }, 4: { p: 1, lantai: 1 }, 22: { p: 2, lantai: 2 }, 21: { p: 2, lantai: 1 }, 19: { p: 1, lantai: 3 }, 9: { p: 0, lantai: 3 }, 14: { p: 1, lantai: 2 } }; s.pemain[0].benar = +(q.get('tahap') || 5);   // sampulnya memakai pohon yang berbuah
+    s.milik = { 1: { p: 0, lantai: 2 }, 4: { p: 1, lantai: 1 }, 22: { p: 2, lantai: 2 }, 21: { p: 2, lantai: 1 }, 19: { p: 1, lantai: 4 }, 9: { p: 0, lantai: 4 }, 14: { p: 1, lantai: 2 } }; s.pemain[0].benar = +(q.get('tahap') || 5);   // sampulnya memakai pohon yang berbuah
     const foto = (w, h, opsi, arah, tw = w, th = h) => {
       d.arah = new Vector3(...arah).normalize(); d.naik = new Vector3().crossVectors(d.arah, d.kanan).normalize(); d.waktu = 3.2; d.uWaktu.value = 6.4;
       d.atur({ s, posisi: opsi.posisi || [0, 2, 23], ...opsi }); d.pion.forEach(p => { p.g.position.set(p.ke[0], 0, p.ke[1]); p.dari = null; }); d.apungan.forEach(x => d.lepas(x.b)); d.apungan = []; d.kiriman = [];

@@ -119,10 +119,25 @@ const ilmu = () => {
   for (const [x, y, z] of [[8, 30, 22], [51, 26, 22], [13, 45, 22], [48, 46, 22]]) v.kotak(x - 1, y, z, 3, 1, 1, TERANG).kotak(x, y - 1, z, 1, 3, 1, TERANG); return v;
 };
 
+const karneh = () => {
+  const v = new Voxel(64, 56, 12);
+  v.kotak(1, 4, 3, 62, 40, 5, PUTIH).kotak(0, 5, 3, 64, 38, 5, PUTIH).kotak(1, 34, 3, 62, 10, 6, HIJAU).kotak(1, 33, 3, 62, 1, 6, EMAS).kotak(1, 4, 3, 62, 3, 6, EMAS);
+  v.kotak(6, 11, 8, 18, 19, 1, '#bfe6ff').tabung(15, 11, 8, 0.6, 1, KAYU); for (let b = 0; b < 8; b++) v.kotak(9 + (b > 5 ? b - 5 : 0), 11 + b, 9, 12 - (b > 5 ? (b - 5) * 2 : 0), 1, 1, '#0f8f5e'); v.kotak(11, 19, 9, 8, 7, 1, '#f3c79a').kotak(10, 25, 9, 10, 4, 1, MERAH).kotak(13, 22, 10, 1, 1, 1, TINTA).kotak(16, 22, 10, 1, 1, 1, TINTA);
+  for (const [y, w] of [[26, 28], [21, 22], [16, 28], [11, 16]]) v.kotak(30, y, 8, w, 2, 1, y > 25 ? TINTA : '#a9c3cf');
+  segi8(4, (a, b, inti) => v.set(9 + a, 39 + b, 9, inti ? PUTIH : EMAS)); v.kotak(17, 38, 9, 34, 2, 1, PUTIH).kotak(27, 44, 4, 10, 4, 3, '#9fb2bd').kotak(29, 47, 4, 2, 8, 3, BIRU).kotak(34, 47, 4, 2, 8, 3, BIRU); return v;
+};
+const petir = (v, x, y, z) => { for (let j = 0; j < 30; j++) { const a = j < 15 ? j * 0.55 : 3 + (j - 15) * 0.55, w = j < 15 ? 2 + j * 0.45 : 9 - (j - 15) * 0.1; v.kotak(Math.round(x + a), y + j, z, Math.round(w), 1, 5, j % 9 < 2 ? TERANG : EMAS); } return v; };
+const padam = () => petir(tempel(new Voxel(66, 52, 40), B.rumahBelajar(2, '#5a6b7c', '#3c4a58'), 0, 0, 2), 40, 2, 26);
+const bongkar = () => {
+  const v = tempel(new Voxel(70, 60, 44), B.rumahBelajar(2, '#ff8a4d', '#d9602a'), 0, 0, 2);
+  for (let i = 0; i < 30; i++) v.kotak(36 + i, 8 + Math.round(i * 0.8), 27, 4, 4, 4, KAYU2); v.kotak(26, 26, 22, 12, 11, 14, '#8fa3b0').kotak(25, 28, 23, 14, 7, 12, '#b9cbd5').kotak(26, 35, 24, 12, 2, 10, '#5c7686');
+  for (const [x, z, s] of [[40, 34, 6], [48, 30, 5], [44, 38, 4], [54, 36, 5], [36, 39, 4]]) v.kotak(x, 0, z, s, s - 1, s - 1, '#e58a4e').kotak(x, s - 1, z, s, 1, s - 1, '#ffb98a'); return v;
+};
+
 export const IKON = {
-  ...B.IKON, ...L.IKON, ...B.BENDA, rumah: () => B.rumahBelajar(2, '#17b56f', '#0d7d4c'), fanus: () => L.fanus(0), flat: () => B.flat(...B.FLAT[0]), kampus: () => B.kampus(),
+  ...B.IKON, ...L.IKON, ...B.BENDA, rumah: () => B.rumahBelajar(2, '#17b56f', '#0d7d4c'), markaz: () => B.markaz('#17b56f', '#0d7d4c'), fanus: () => L.fanus(0), flat: () => B.flat(...B.FLAT[0]), kampus: () => B.kampus(),
   uang: () => koin(koin(ikat(ikat(new Voxel(46, 34, 34), 0, 0, 2), 3, 9, 0), 36, 0, 25, 4, 6.5), 22, 0, 27, 2, 6), piala, bantuan: lampuIde,
   peta: [peta, DEPAN], suara: [() => suara(false), DEPAN], bisu: [() => suara(true), DEPAN], kartu: [B.BENDA.kartu, DEPAN], mulai: [lambang, [0.32, 0.18, 1]],
 };
 export const MEREK = { lambang: [lambang, [0.32, 0.18, 1]], panen, ...Object.fromEntries([0, 1, 2, 3, 4, 5].map(n => [`pohon${n}`, () => pohon(n)])) };
-export const KARTU = { beasiswa, iuran, catatan, macet, menang: [piala, [0.45, 0.35, 1]], izin: [izin, DEPAN], rendang, laptop: [laptop, [0.6, 0.6, 1]], ilmu: [ilmu, [0.35, 0.75, 1]] };
+export const KARTU = { beasiswa, iuran, catatan, macet, menang: [piala, [0.45, 0.35, 1]], izin: [izin, DEPAN], rendang, laptop: [laptop, [0.6, 0.6, 1]], karneh: [karneh, DEPAN], padam: [padam, DEPAN], bongkar: [bongkar, DEPAN], ilmu: [ilmu, [0.35, 0.75, 1]] };

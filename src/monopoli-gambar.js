@@ -67,10 +67,6 @@ export const GAMBAR = {
     '...oo..oo...', '..oyyooyyo..', '.oooooooooo.', '.orrryyrrro.', '.oooooooooo.', '..orryyrro..', '..orryyrro..',
     '..orryyrro..', '..oooooooo..',
   ],
-  ahwah: [
-    '...c..c.....', '..c..c......', '...c..c.....', '..oooooooo..', '..ocnnnncooo', '..occcccco.o', '..occcccCooo',
-    '...occcCo...', '..oooooooo..', '..osssssso..', '...oooooo...',
-  ],
   syuun: [
     '....oooo....', '..oooyyooo..', '..occcccco..', '..ocNNNNco..', '..occcccco..', '..ocNNNNco..', '..occcccco..',
     '..ocNNcrro..', '..occccrro..', '..oooooooo..',

@@ -4,7 +4,7 @@
    Koordinat papan: u dan v, dari 0 sampai S. Di layar u berjalan ke kanan bawah dan v ke kiri bawah, jadi petak Mulai
    (u dan v terbesar) ada di pojok paling depan. Urutannya searah jarum jam: kiri, belakang, kanan, lalu kembali ke depan. */
 import { GAMBAR, WARNA } from './monopoli-gambar.js';
-import { PETAK, KAWASAN, TAHAP_BUAH } from './monopoli.js';
+import { PETAK, KAWASAN, TAHAP_BUAH, MARKAZ } from './monopoli.js';
 
 export const SKALA = 4;
 export const W = 22, D = 32, S = 2 * D + 5 * W;        // lebar petak, dalam petak, panjang sisi papan
@@ -30,7 +30,7 @@ const dariTengah = (k, u, v) => [v - k.v, k.u + D - u, k.v + D - v, u - k.u][k.s
 
 const rgb = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const campur = (a, b, x) => rgb(a).map((n, i) => Math.round(n + (rgb(b)[i] - n) * x));
-const DASAR = { lahan: '#dcebd9', mulai: '#bfe8cd', kartu: '#cbe4f6', kejutan: '#f8d0da', kitab: '#f9e2a9', ahwah: '#f3dcc0', syuun: '#f6c9bb' };
+const DASAR = { lahan: '#dcebd9', mulai: '#bfe8cd', kartu: '#cbe4f6', kejutan: '#f8d0da', kitab: '#f9e2a9', tramco: '#cfe0f7', daurah: '#ddd3f7', syuun: '#f6c9bb' };
 const RUMPUT = '#3c9a68';
 export const LATAR = RUMPUT;
 
@@ -123,7 +123,7 @@ const pohonPixel = (g, x, y, n) => {
 };
 
 // Gambar pixel terdekat untuk tempat di map lain, yang gambarnya cuma ada versi 3D.
-const MIRIP = { wisma: 'flat', kbri: 'museum', sphinx: 'piramida', gunung: 'piramida', oasis: 'taman', payung: 'taman', tenda: 'pasar', unta: 'pasar', kuil: 'benteng', qaitbay: 'benteng', balon: 'tower', mercusuar: 'tower', obelisk: 'menara', nubia: 'flat', bendungan: 'nil', jembatan: 'nil', abbas: 'kubah', perpusalex: 'perpus' };
+const MIRIP = { tramco: 'taksi', daurah: 'pasar', wisma: 'flat', kbri: 'museum', sphinx: 'piramida', gunung: 'piramida', oasis: 'taman', payung: 'taman', tenda: 'pasar', unta: 'pasar', kuil: 'benteng', qaitbay: 'benteng', balon: 'tower', mercusuar: 'tower', obelisk: 'menara', nubia: 'flat', bendungan: 'nil', jembatan: 'nil', abbas: 'kubah', perpusalex: 'perpus' };
 export const gambarPixel = (nama) => GAMBAR[nama] || GAMBAR[MIRIP[nama]];
 export const lukisPapan = (kanvas, { milik = {}, warna = {}, tuju = {}, pilih = -1, petak = PETAK, pohon = 0 } = {}) => {
   const g = kanvas.getContext('2d');
@@ -156,7 +156,8 @@ export const lukisPapan = (kanvas, { milik = {}, warna = {}, tuju = {}, pilih = 
 
   petak.forEach((p, i) => {
     const m = milik[i], k = KOTAK[i], depan = k.sisi === 0 || k.sisi === 3;
-    if (m) for (let n = 0; n < m.lantai; n++) taruh(diPetak(i, PITA / 2 + 1, (n - (m.lantai - 1) / 2) * 7), (x, y) => lukis(g, GAMBAR.rumah, x, y + 3, { R: warna[m.p], r: `rgb(${campur(warna[m.p], '#000000', 0.32)})` }));
+    if (m?.lantai === MARKAZ) taruh(diPetak(i, PITA / 2 + 2), (x, y) => { bayang(g, x, y, 12); lukis(g, GAMBAR.kubah, x, y + 3, { c: warna[m.p], C: `rgb(${campur(warna[m.p], '#000000', 0.32)})` }); });
+    else if (m) for (let n = 0; n < m.lantai; n++) taruh(diPetak(i, PITA / 2 + 1, (n - (m.lantai - 1) / 2) * 7), (x, y) => lukis(g, GAMBAR.rumah, x, y + 3, { R: warna[m.p], r: `rgb(${campur(warna[m.p], '#000000', 0.32)})` }));
     else taruh(k.pojok ? diPetak(i, D / 2 + (depan ? 0 : 2)) : diPetak(i, depan ? 14 : 10), (x, y) => { bayang(g, x, y, 10); lukis(g, gambarPixel(p.gambar), x, y); });
   });
   benda.sort((a, b) => a[0] - b[0]).forEach(b => b[1]());

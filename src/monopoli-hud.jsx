@@ -21,6 +21,7 @@ const useAngka = (n) => {
   return v;
 };
 const Uang = ({ n }) => le(useAngka(n));
+export const namaLantai = (n) => (n >= M.MARKAZ ? t('markaz') : t('{n} lantai', { n }));
 
 /* ── Bilah atas ── */
 export const BilahAtas = ({ aku, foto, onMenu, onTokoh }) => (
@@ -49,7 +50,7 @@ export const PapanPohon = ({ s, onBuka }) => {
         <span className="mp-acara-bar" aria-hidden="true"><i style={{ width: `${n / M.TAHAP_BUAH * 100}%` }}/><b>{n}/{M.TAHAP_BUAH}</b></span>
         <span className="mp-acara-hadiah" aria-hidden="true"><Merek nama="panen" className="h-8 w-8"/><b>+{le(M.PANEN)}</b></span>
       </button>
-      <p className="mp-acara-ronde">{t('Putaran {n} dari {m}', { n: s.ronde, m: s.rondeMaks })}</p>
+      <p className="mp-acara-ronde" data-musim={M.musimImtihan(s) || undefined}>{M.musimImtihan(s) && <b>{t('Musim Imtihan, biaya 2x')}<br/></b>}{t('Putaran {n} dari {m}', { n: s.ronde, m: s.rondeMaks })}</p>
     </div>
   );
 };
@@ -58,10 +59,10 @@ export const PapanPohon = ({ s, onBuka }) => {
 export const Lencana = ({ gambar, label, ...x }) => <button type="button" className="mp-lencana" {...x}><span className="gambar" aria-hidden="true">{gambar}</span><span className="pita">{label}</span></button>;
 
 /* ── Lawan: kartu berbentuk mihrab ── */
-export const Lawan = ({ s, wajah, onTokoh }) => (
+export const Lawan = ({ s, wajah, awas = [], ucap, onTokoh }) => (
   <ul className="mp-sisi kanan">
     {s.pemain.map((x, i) => i > 0 && (
-      <li key={i}><button type="button" data-pemain={i} className="mp-mihrab" data-giliran={i === s.giliran || undefined} aria-label={t('Info {nama}', { nama: x.nama })} style={{ opacity: x.keluar ? 0.6 : 1 }} onClick={() => onTokoh(i)}>
+      <li key={i} className="relative">{ucap && ucap.siapa === i && <span className="mp-ucap" role="status">{ucap.teks}</span>}{awas.some(a => a.siapa === i) && <i className="mp-awas" title={t('Tinggal satu tempat lagi menang')}>!</i>}<button type="button" data-pemain={i} className="mp-mihrab" data-giliran={i === s.giliran || undefined} aria-label={t('Info {nama}', { nama: x.nama })} style={{ opacity: x.keluar ? 0.6 : 1 }} onClick={() => onTokoh(i)}>
         <span className="mp-wajah"><Wajah foto={wajah[i]} rupa={x.rupa} size={34} dim={x.keluar}/></span>
         <span className="nama">{x.nama}</span><b>{x.keluar ? t('Keluar') : <Uang n={x.uang}/>}</b>
       </button></li>
@@ -104,7 +105,7 @@ export const TombolKhatam = ({ langkah, children, ...x }) => (
 const Menu = ({ gambar, label, tanda, ...x }) => <button type="button" className="mp-menu" {...x}><span className="relative block">{gambar}{tanda != null && <i>{tanda}</i>}</span><span className="label">{label}</span></button>;
 export const MenuGiliran = ({ s, materi, ingat, kartu, tingkat, tujuan, petak, onTingkat, onJawab, onBuka }) => {
   const p = s.pemain[s.giliran], tempat = tujuan >= 0 && petak[tujuan], m = s.milik[tujuan];
-  const rumah = Object.values(s.milik).filter(x => x.p === s.giliran).length, u = 'h-8 w-8';
+  const rumah = Object.values(s.milik).filter(x => x.p === s.giliran).length, u = 'h-8 w-8', butuh = M.butuhRuntun(s, s.giliran), runtun = Math.min(p.runtun || 0, butuh), kosong = tempat && tempat.kawasan && !m;
   return (
     <div data-pilih-kartu>
       <div className="mp-menubaris">
@@ -121,8 +122,23 @@ export const MenuGiliran = ({ s, materi, ingat, kartu, tingkat, tujuan, petak, o
           </button>
         ))}
       </div>
-      <p className="mp-tujuan" aria-live="polite">{p.jenis !== 'aku' && <b>{t('Giliran {nama}', { nama: p.nama })}. </b>}
-        {p.antre ? <>{t("Antre di Syu'un")}. {t('Benar = keluar')}.</> : <>{t('Kalau benar, singgah di')} <b>{t(tempat.nama)}</b>{m ? `, ${t('milik {nama}', { nama: s.pemain[m.p].nama })}` : tempat.kawasan ? `, ${le(tempat.harga)} LE` : ''}</>}</p>
+      <p className="mp-tujuan" aria-live="polite"><span className="mp-runtun" role="img" aria-label={t('Benar beruntun {n} dari {m} untuk main lagi', { n: runtun, m: butuh })}>{Array.from({ length: butuh }, (_, i) => <i key={i} data-isi={i < runtun || undefined}/>)}</span>{p.jenis !== 'aku' && <b>{t('Giliran {nama}', { nama: p.nama })}. </b>}
+        {p.antre ? <>{t("Antre di Syu'un")}. {t('Benar = keluar')}.</> : <>{t('Kalau benar, singgah di')} <b>{t(tempat.nama)}</b>{m ? (m.p === s.giliran ? `, ${t('rumahmu sendiri')}` : `, ${t('milik {nama}', { nama: s.pemain[m.p].nama })}, ${t('bayar {n} LE', { n: le(M.biayaMampir(s, tujuan)) })}`) : kosong ? `, ${le(M.hargaBangun(s, tujuan, s.giliran, 0, 1))} LE${tingkat ? `, ${t('boleh langsung {n} lantai', { n: tingkat + 1 })}` : ''}` : ''}</>}</p>
+    </div>
+  );
+};
+
+/* ── Memilih satu tempat: tujuan tramco, tempat daurah, atau rumah yang kena kartu. Bisa juga diketuk di papannya. ── */
+export const PilihTempat = ({ s, bidik, incar, petak, onIncar }) => {
+  const ref = useRef(null);
+  useEffect(() => { const a = ref.current?.querySelector('[aria-checked="true"]'); if (a) ref.current.scrollTo({ left: a.offsetLeft - ref.current.clientWidth / 2 + a.offsetWidth / 2, behavior: 'smooth' }); }, [incar]);
+  return (
+    <div ref={ref} className="mp-deret" role="radiogroup" aria-label={t('Pilih tempatnya')} data-pilih-tempat={bidik.aksi}>
+      {bidik.petak.map(i => { const m = s.milik[i], x = petak[i]; return (
+        <button key={i} type="button" role="radio" aria-checked={incar === i} data-tempat={i} onClick={() => onIncar(i)}>
+          <IkonPetak nama={x.gambar} className="h-9 w-9"/><b>{t(x.nama)}</b>
+          <span>{!x.kawasan ? '\u00a0' : !m ? `${le(x.harga)} LE` : bidik.aksi === 'tramco' ? (m.p === s.giliran ? t('punyamu') : t('bayar {n} LE', { n: le(M.biayaMampir(s, i)) })) : bidik.aksi === 'bangun' ? `${le(M.hargaBangun(s, i, s.giliran, m.lantai, m.lantai + 1))} LE` : namaLantai(m.lantai)}</span>
+        </button>); })}
     </div>
   );
 };
@@ -135,6 +151,11 @@ export const LembarRumah = ({ s, siapa }) => {
     <div data-lembar="rumah">
       <Judul>{t('Rumahku')}</Judul>
       <p className="mt-1 text-[15px] leading-snug">{punya.length ? t('{n} rumah belajar, {l} lantai seluruhnya.', { n: punya.length, l: punya.reduce((a, [, m]) => a + m.lantai, 0) }) : t('Belum ada rumah belajar. Jawab benar dan berhenti di tempat kosong untuk membukanya.')} {t('Punya tiga tempat dalam satu kawasan membuat biaya singgahnya dua kali lipat.')}</p>
+      <div className="mt-3 rounded-2xl p-3" style={{ background: '#ffe9a3' }} data-jalan-menang>
+        <h3 className="text-[15px] font-bold leading-snug">{t('Menang mendadak: kuasai satu sisi papan, atau tiga kawasan')}</h3>
+        <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm leading-tight">{M.SISI_PAPAN.map((b, n) => { const k = b.filter(i => s.milik[i]?.p === siapa).length; return <li key={n}><span className="flex justify-between gap-2"><span className="truncate">{t(petak[n * 6].nama)}–{t(petak[(n * 6 + 6) % 24].nama)}</span><b>{k}/{b.length}</b></span><span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-[#ffffff]"><i className="block h-full rounded-full" style={{ width: `${k / b.length * 100}%`, background: k >= b.length - 1 ? '#e8402c' : '#12704e' }}/></span></li>; })}</ul>
+        <p className="mt-2 text-sm font-semibold">{t('Kawasan lengkap: {n} dari {m}', { n: Object.keys(M.KAWASAN).filter(k => M.lengkap(s, k, siapa)).length, m: M.KAWASAN_MENANG })}</p>
+      </div>
       <div className="mt-4 grid gap-3">
         {Object.entries(M.KAWASAN).map(([k, { warna }]) => {
           const isi = M.PETAK.map((p, i) => i).filter(i => M.PETAK[i].kawasan === k), n = isi.filter(i => s.milik[i]?.p === siapa).length;
@@ -145,7 +166,7 @@ export const LembarRumah = ({ s, siapa }) => {
                 {isi.map(i => { const m = s.milik[i]; return (
                   <li key={i} className="flex items-center gap-2.5 py-1 text-[15px] leading-tight" style={{ opacity: !m || m.p === siapa ? 1 : 0.72 }}>
                     <IkonPetak nama={petak[i].gambar} className="h-8 w-8 shrink-0"/><b className="min-w-0 flex-1">{t(petak[i].nama)}</b>
-                    <span className="text-right text-sm font-semibold">{!m ? t('kosong, {n} LE', { n: le(M.PETAK[i].harga) }) : m.p === siapa ? t('{n} lantai, dibayar {b} LE', { n: m.lantai, b: le(M.biayaMampir(s, i)) }) : t('milik {nama}', { nama: s.pemain[m.p].nama })}</span>
+                    <span className="text-right text-sm font-semibold">{!m ? t('kosong, {n} LE', { n: le(M.PETAK[i].harga) }) : m.p === siapa ? t('{l}, dibayar {b} LE', { l: namaLantai(m.lantai), b: le(M.biayaMampir(s, i)) }) : t('milik {nama}', { nama: s.pemain[m.p].nama })}</span>
                   </li>
                 ); })}
               </ul>
@@ -193,15 +214,16 @@ export const LembarPeringkat = ({ s }) => (
 /* Info satu tokoh: asal kekeluargaan, uang, jawaban, dan rumah belajarnya. */
 export const LembarTokoh = ({ s, n }) => {
   const p = s.pemain[n], petak = petakPeta(s.peta), rumah = Object.entries(s.milik).filter(([, m]) => m.p === n), asal = KEKELUARGAAN.find(k => k.kode === p.rupa.kode), persen = p.jawab ? Math.round(p.benar / p.jawab * 100) : 0;
-  const angka = [[t('Uang di tangan'), `${le(p.uang)} LE`, rupiah(p.uang)], [t('Total kekayaan'), `${le(M.kekayaan(s, n))} LE`, t('urutan {n} dari {m}', { n: M.peringkat(s).indexOf(n) + 1, m: s.pemain.length })], [t('Jawaban benar'), `${persen}%`, t('{b} dari {j} soal', { b: p.benar, j: p.jawab })], [t('Bantuan'), String(p.bantuan), t('buang 2 pilihan')]];
+  const angka = [[t('Uang di tangan'), `${le(p.uang)} LE`, rupiah(p.uang)], [t('Total kekayaan'), `${le(M.kekayaan(s, n))} LE`, t('urutan {n} dari {m}', { n: M.peringkat(s).indexOf(n) + 1, m: s.pemain.length })], [t('Jawaban benar'), `${persen}%`, t('{b} dari {j} soal', { b: p.benar, j: p.jawab })], [t('Bantuan'), String(p.bantuan), p.karneh ? t('dan {n} karneh', { n: p.karneh }) : t('buang 2 pilihan')]], ahli = M.KEAHLIAN[p.keahlian];
   return (
     <div data-lembar="tokoh" data-tokoh-info={n}>
       <div className="mp-kartu-tokoh mp-khatam"><Tokoh3d rupa={p.rupa} size={118} dim={p.keluar}/>
         <div className="min-w-0 flex-1"><h2 className="mp-h truncate text-[26px] leading-tight">{p.nama}</h2><p className="text-[15px] font-bold leading-snug">{asal?.lengkap}</p>
           <p className="mt-1.5 text-[15px] leading-snug">{p.keluar ? t('Sudah keluar dari permainan.') : p.antre ? t("Lagi antre di Syu'un.") : t('Sekarang di {tempat}.', { tempat: t(petak[p.pos].nama) })}</p></div></div>
       <dl className="mt-3 grid grid-cols-2 gap-2">{angka.map(([k, v, x]) => <div key={k} className="mp-angka"><dt>{k}</dt><dd className="mp-h">{v}</dd><dd>{x}</dd></div>)}</dl>
+      {ahli && <div className="mt-2 flex items-center gap-3 rounded-2xl px-3 py-2" style={{ background: '#ffe9a3' }}><IkonPetak nama={ahli.gambar} className="h-11 w-11 shrink-0"/><p className="text-[15px] leading-snug"><b className="block">{t(ahli.nama)}</b>{t(ahli.ket)}</p></div>}
       <h3 className="mp-h mt-4 text-lg">{t('Rumah belajar')} ({rumah.length})</h3>
-      {rumah.length ? <ul className="mt-1.5 grid gap-1.5">{rumah.map(([i, m]) => <li key={i} className="flex items-center gap-2.5 rounded-xl bg-[#ffffff] px-3 py-1.5 text-[15px] leading-tight" style={{ boxShadow: 'inset 0 0 0 2px #ecdcae' }}><IkonPetak nama={petak[i].gambar} className="h-8 w-8 shrink-0"/><b className="min-w-0 flex-1">{t(petak[i].nama)}</b><span className="text-right text-sm font-semibold">{t('{n} lantai, dibayar {b} LE', { n: m.lantai, b: le(M.biayaMampir(s, +i)) })}</span></li>)}</ul>
+      {rumah.length ? <ul className="mt-1.5 grid gap-1.5">{rumah.map(([i, m]) => <li key={i} className="flex items-center gap-2.5 rounded-xl bg-[#ffffff] px-3 py-1.5 text-[15px] leading-tight" style={{ boxShadow: 'inset 0 0 0 2px #ecdcae' }}><IkonPetak nama={petak[i].gambar} className="h-8 w-8 shrink-0"/><b className="min-w-0 flex-1">{t(petak[i].nama)}</b><span className="text-right text-sm font-semibold">{t('{l}, dibayar {b} LE', { l: namaLantai(m.lantai), b: le(M.biayaMampir(s, +i)) })}</span></li>)}</ul>
         : <p className="mt-1 text-[15px]">{t('Belum punya rumah belajar.')}</p>}
     </div>
   );

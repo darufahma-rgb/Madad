@@ -48,7 +48,7 @@ const WARGA = [['kmm', 0, [86, 112], [112, 118], 9], ['kmj', 1, [108, 68], [124,
 const kePx = (p) => titik(...p).map(n => n * SKALA);
 const SELA = { 1: [[0, 0]], 2: [[-7, -2], [7, 2]], 3: [[-9, -2], [0, 5], [9, -2]], 4: [[-9, -3], [9, -3], [-5, 5], [7, 6]] };
 
-const PapanDatar = ({ s, posisi, tuju = {}, pilih = -1, fokus: fokusPetak, sisa, seluruh, onPetak, onTokoh, kendali }) => {
+const PapanDatar = ({ s, posisi, tuju = {}, pilih = -1, tanda = {}, fokus: fokusPetak, sisa, seluruh, onPetak, onTokoh, kendali }) => {
   const PETAK = petakPeta(s.peta), fokus = fokusPetak.map(i => diPetak(i));
   const ref = useRef(null);
   const [u, setU] = useState({ w: 0, h: 0 });
@@ -91,7 +91,8 @@ const PapanDatar = ({ s, posisi, tuju = {}, pilih = -1, fokus: fokusPetak, sisa,
           const [x, y] = kePx(a), [x2, y2] = kePx(b);
           return <span key={i} aria-hidden="true" className="mp-warga" style={{ '--x': `${x}px`, '--y': `${y}px`, '--x2': `${x2}px`, '--y2': `${y2}px`, animationDuration: `${dtk}s`, zIndex: Math.round(Math.max(y, y2)) }}><TokohTim kode={kode} putri={!!putri} size={19 * SKALA} bob/></span>;
         })}
-        {Object.entries(tuju).map(([i, teks]) => { const [x, y] = kePx(diPetak(+i)); return <span key={i} aria-hidden="true" className="mp-tuju" data-pilih={+i === pilih || undefined} style={{ left: x, top: y - 62 }}>{teks}</span>; })}
+        {Object.entries(tanda).map(([i, x]) => { const [a, b] = kePx(diPetak(+i)); return <span key={`t${i}`} aria-hidden="true" className="mp-tuju" style={{ left: a, top: b - (x.naik ? 52 : 30), background: x.latar, color: x.huruf }}>{x.teks}</span>; })}
+        {Object.entries(tuju).filter(([, teks]) => teks).map(([i, teks]) => { const [x, y] = kePx(diPetak(+i)); return <span key={i} aria-hidden="true" className="mp-tuju" data-pilih={+i === pilih || undefined} style={{ left: x, top: y - 62 }}>{teks}</span>; })}
         {s.pemain.map((p, n) => {
           if (p.keluar) return null;
           const serumah = s.pemain.map((q, j) => j).filter(j => !s.pemain[j].keluar && posisi[j] === posisi[n]), [dx, dy] = SELA[serumah.length][serumah.indexOf(n)];
