@@ -13,7 +13,9 @@ const RAGAM = {
   kawasan: { warna: 'emas', lama: 1700, suara: 'markaz', ikon: 'piala', judul: () => t('Satu kawasan!'), isi: (x, n) => t('{nama} menguasai {kawasan}. Biaya mampirnya dua kali lipat.', n) },
   daurah: { warna: 'hijau', lama: 1600, suara: 'koin', ikon: 'daurah', judul: (x) => t('Daurah {n}x!', { n: x.kali }), isi: (x, n) => t('{tempat} ramai. Biaya mampirnya {kali} kali lipat.', n) },
   awas: { warna: 'merah', lama: 2000, suara: 'awas', ikon: null, judul: () => t('Awas!'), isi: (x, n) => (x.cara === 'baris' ? t('{nama} tinggal butuh {tempat} untuk menguasai satu sisi papan dan menang.', n) : t('{nama} tinggal butuh {tempat} untuk menguasai tiga kawasan dan menang.', n)), aku: (x, n) => t('Kamu tinggal butuh {tempat} untuk menang!', n), judulAku: () => t('Satu lagi!') },
-  lagi: { warna: 'hijau', lama: 1100, suara: 'lagi', ikon: 'bantuan', judul: () => t('Main lagi!'), isi: (x, n) => t('{nama} benar beruntun, jadi dapat giliran tambahan.', n) },
+  lagi: { warna: 'hijau', lama: 1100, suara: 'lagi', ikon: 'dadu', judul: () => t('Lempar lagi!'), isi: (x, n) => t('Dadu {nama} kembar, jadi boleh melempar lagi.', n) },
+  panen: { warna: 'emas', lama: 1500, suara: 'markaz', ikon: 'uang', judul: () => t('Panen!'), isi: (x, n) => t('Pohon Talqeeh berbuah. {nama} memanen {panen} LE.', n) },
+  ngebut: { warna: 'merah', lama: 1700, suara: 'salah', ikon: 'syuun', judul: () => t('Kembar tiga kali!'), isi: (x, n) => t('{nama} disuruh antre di Syu\'un.', n) },
   musim: { warna: 'merah', lama: 2200, suara: 'awas', ikon: 'kitab', judul: () => t('Musim Imtihan!'), isi: () => t('Putaran-putaran terakhir. Semua biaya mampir dua kali lipat.') },
   talang: { warna: 'hijau', lama: 2000, suara: 'koin', ikon: 'uang', judul: () => t('Ditalangi!'), isi: (x, n) => t('Uang {nama} habis. Kekeluargaan patungan {uang} LE, cuma sekali ini.', n) },
   bangkrut: { warna: 'merah', lama: 1900, suara: 'salah', ikon: null, judul: () => t('Kehabisan uang!'), isi: (x, n) => t('{nama} keluar dari permainan.', n) },
@@ -24,13 +26,13 @@ export const suaraSemarak = (x) => RAGAM[x.jenis].suara;
 
 export const Semarak = ({ x, s, cepat, onSelesai }) => {
   const r = RAGAM[x.jenis], p = x.siapa != null && s.pemain[x.siapa], aku = p && p.jenis === 'aku', petak = petakPeta(s.peta);
-  const n = { nama: p?.nama, dari: x.dari != null && s.pemain[x.dari].nama, tempat: x.petak != null && t(petak[x.petak].nama), kawasan: x.kawasan && t(namaKawasan(s.peta, x.kawasan)), kali: x.kali, uang: M.TALANGAN.toLocaleString('id-ID') };
+  const n = { nama: p?.nama, dari: x.dari != null && s.pemain[x.dari].nama, tempat: x.petak != null && t(petak[x.petak].nama), kawasan: x.kawasan && t(namaKawasan(s.peta, x.kawasan)), kali: x.kali, uang: M.TALANGAN.toLocaleString('id-ID'), panen: M.PANEN.toLocaleString('id-ID') };
   useEffect(() => { const id = setTimeout(onSelesai, r.lama * (cepat ? 0.7 : 1)); return () => clearTimeout(id); }, [x]);
   return (
     <button type="button" className="mp-semarak" data-semarak={x.jenis} data-warna={r.warna} aria-live="assertive" onClick={onSelesai}>
       <span className="pancar" aria-hidden="true"/>
       <span className="isi">
-        <span className="tokoh" aria-hidden="true">{p ? <Tokoh3d rupa={p.rupa} size={150} dim={x.jenis === 'bangkrut'}/> : <Merek nama="duktur" className="h-[150px] w-[150px]"/>}{r.ikon && <IkonPetak nama={r.ikon} className="benda"/>}</span>
+        <span className="tokoh" aria-hidden="true">{p ? <Tokoh3d p={p} size={150} dim={x.jenis === 'bangkrut'}/> : <Merek nama="duktur" className="h-[150px] w-[150px]"/>}{r.ikon && <IkonPetak nama={r.ikon} className="benda"/>}</span>
         <b className="besar">{(aku && r.judulAku || r.judul)(x)}</b>
         <span className="kecil">{(aku && r.aku || r.isi)(x, n)}</span>
       </span>
@@ -46,7 +48,7 @@ export const ucapanBot = (a, b) => {
     if (k.jenis === 'markaz' && bot(k.siapa)) return { siapa: k.siapa, teks: t('Mabruk buat aku!') };
     if (k.jenis === 'lagi' && bot(k.siapa)) return { siapa: k.siapa, teks: pilih(t('Lanjut lagi!'), t('Semalam habis muraja\'ah nih.')) };
   }
-  if (a.fase !== 'pilih' || b.fase !== 'tiba') return null;
-  if (x.jenis === 'mampir' && x.dibayar) return bot(x.pemilik) ? { siapa: x.pemilik, teks: pilih(t('Ahlan wa sahlan!'), t('Syukron, sering-sering ya!')) } : bot(g) && x.dibayar >= 3000 ? { siapa: g, teks: pilih(t('Ya salam, mahal juga…'), t('Uang bulananku…')) } : null;
-  return bot(g) && !b.jalan.benar ? { siapa: g, teks: pilih(t('Yah, salah.'), t('Lupa muraja\'ah bab ini.')) } : null;
+  if (b.fase !== 'tiba') return null;
+  if (x.jenis === 'mampir' && x.dibayar && !a.tiba?.dibayar) return bot(x.pemilik) ? { siapa: x.pemilik, teks: pilih(t('Ahlan wa sahlan!'), t('Syukron, sering-sering ya!')) } : bot(g) && x.dibayar >= 3000 ? { siapa: g, teks: pilih(t('Ya salam, mahal juga…'), t('Uang bulananku…')) } : null;
+  return bot(g) && x.benar === false && a.tiba?.benar == null ? { siapa: g, teks: pilih(t('Yah, salah.'), t('Lupa muraja\'ah bab ini.')) } : null;
 };

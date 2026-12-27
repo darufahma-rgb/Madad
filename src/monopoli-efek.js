@@ -1,14 +1,14 @@
 /* Efek gerak di papan 3D Talqeeh Boardgame: jejak bintang tiap langkah, koin yang berpindah tangan, debu saat rumah belajar
    berdiri, semburan emas di petak Mulai, dan kembang api saat Pohon Talqeeh berbuah. Dipakai monopoli-3d.js.
    Semua butirnya digambar dalam tiga kali gambar saja (butir, koin, bintang), dan letaknya dihitung dari waktu. */
-import { InstancedMesh, BoxGeometry, CylinderGeometry, PlaneGeometry, MeshBasicMaterial, Mesh, CanvasTexture, SRGBColorSpace, Float32BufferAttribute, Matrix4, Vector3, Quaternion, Euler, Color } from 'three';
-import { acak } from './monopoli-voxel.js';
+import { InstancedMesh, IcosahedronGeometry, CylinderGeometry, PlaneGeometry, MeshBasicMaterial, Mesh, CanvasTexture, SRGBColorSpace, Float32BufferAttribute, Matrix4, Vector3, Quaternion, Euler, Color } from 'three';
+import { acak } from './monopoli-letak.js';
 
 const BUTIR = 260, KOIN = 40, BINTANG = 8;
 const EMAS = ['#ffc322', '#ffe27a', '#f7a81a'], PESTA = ['#ffc322', '#1c9f6c', '#fff6df', '#7fe0a8', '#ffe27a'], DEBU = ['#fff1cf', '#ecd6a4', '#ffffff'];
 
-// Sisi atas paling terang supaya butirnya tetap kelihatan sebagai balok kecil.
-const berteduh = (g) => { const n = g.attributes.normal, w = []; for (let i = 0; i < n.count; i++) { const t = n.getY(i) > 0.5 ? 1 : n.getX(i) > 0.5 ? 0.72 : 0.86; w.push(t, t, t); } g.setAttribute('color', new Float32BufferAttribute(w, 3)); return g; };
+// Sisi atas paling terang supaya butirnya kelihatan bulat.
+const berteduh = (g) => { const n = g.attributes.normal, w = []; for (let i = 0; i < n.count; i++) { const t = 0.86 + n.getY(i) * 0.14; w.push(t, t, t); } g.setAttribute('color', new Float32BufferAttribute(w, 3)); return g; };
 const gambarBintang = () => {
   const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 256;
   for (const [r, tebal, a] of [[104, 26, 0.28], [104, 12, 1], [80, 4, 0.6]]) { g.beginPath(); for (let i = 0; i < 16; i++) { const s = i * Math.PI / 8, q = i % 2 ? r * 0.8 : r; g[i ? 'lineTo' : 'moveTo'](128 + Math.cos(s) * q, 128 + Math.sin(s) * q); } g.closePath(); g.lineJoin = 'round'; g.lineWidth = tebal; g.strokeStyle = `rgba(255,255,255,${a})`; g.stroke(); }
@@ -21,7 +21,7 @@ export class Efek {
     this.m = new Matrix4(); this.p = new Vector3(); this.q = new Quaternion(); this.k = new Vector3(); this.e = new Euler();
     const tex = gambarBintang(), geo = new PlaneGeometry(2, 2).rotateX(-Math.PI / 2); this.buang = [tex, geo];
     const banyak = (g, n, w) => { const b = new MeshBasicMaterial({ vertexColors: true, color: w }), m = new InstancedMesh(berteduh(g), b, n); m.frustumCulled = false; m.count = 0; m.visible = false; adegan.add(m); this.buang.push(g, b, m); return m; };
-    this.mB = banyak(new BoxGeometry(0.1, 0.1, 0.1), BUTIR, '#ffffff'); this.mK = banyak(new CylinderGeometry(0.17, 0.17, 0.06, 14), KOIN, '#ffc93a');
+    this.mB = banyak(new IcosahedronGeometry(0.062, 1), BUTIR, '#ffffff'); this.mK = banyak(new CylinderGeometry(0.17, 0.17, 0.05, 24), KOIN, '#ffc93a');
     for (let i = 0; i < BUTIR; i++) this.mB.setColorAt(i, new Color('#ffffff'));
     this.bintang = Array.from({ length: BINTANG }, () => { const b = new MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }), m = new Mesh(geo, b); m.visible = false; m.renderOrder = 2; adegan.add(m); this.buang.push(b); return { m, mulai: -9, lama: 1, dari: 0, ke: 1, kuat: 1 }; });
   }

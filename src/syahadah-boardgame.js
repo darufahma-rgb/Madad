@@ -1,7 +1,7 @@
 /* Syahadah Talqeeh Boardgame: gambar PNG 1600x1130 atas nama pemain, dengan tokohnya, logo Talqeeh, dan bingkai bintang segi
    delapan. Semua yang selesai main dapat syahadah; yang benar minimal 50% dapat predikat, sisanya syahadah keikutsertaan.
    Dites di scripts/syahadah.test.mjs. Syahadah mode duel yang lama ada di syahadah.js. */
-import { LEMBAR, alamat } from './monopoli-lembar.js';
+import { alamat, letakSel } from './monopoli-lembar.js';
 
 export const LEBAR = 1600, TINGGI = 1130;
 const HIJAU = '#0f6244', TUA = '#0a3d2b', EMAS = '#c9921a', TERANG = '#ffc322', KREM = '#fffaf0', ABU = '#5b6b60', ARAB = /[\u0600-\u06FF]/;
@@ -70,11 +70,11 @@ export const gambarSyahadahPapan = (kanvas, { nama, materi, hasil, benar, jawab,
 
 const muat = (src) => { const g = new Image(); g.src = src; return g.decode().then(() => g, () => null); };
 /* Logo hijau dan tokoh pemain, plus huruf-hurufnya. */
-export const siapkanGambar = async (rupa) => {
-  const lembar = rupa.putri ? 'putri' : 'putra', { kolom, sel, isi } = LEMBAR[lembar], n = Math.max(0, isi.indexOf(rupa.kode));
+export const siapkanGambar = async (tokoh) => {
+  const [x, y, w] = letakSel('tokoh', tokoh);
   const huruf = ['400 40px "Lilita One"', '600 60px "Crimson Pro"', '700 40px "DM Sans"', '400 40px "DM Sans"'].map(f => document.fonts?.load(f)), arab = ['700 60px "Aref Ruqaa"', '700 40px "Noto Naskh Arabic"'].map(f => document.fonts?.load(f, 'شهادة'));
-  const [logo, img] = await Promise.all([muat('/assets/talqeeh-hitam.png'), muat(alamat(lembar)), Promise.race([Promise.allSettled([...huruf, ...arab]), new Promise(ok => setTimeout(ok, 4000))])]);
+  const [logo, img] = await Promise.all([muat('/assets/talqeeh-hitam.png'), muat(alamat('tokoh')), Promise.race([Promise.allSettled([...huruf, ...arab]), new Promise(ok => setTimeout(ok, 4000))])]);
   let hijau = null;
   if (logo) { hijau = document.createElement('canvas'); hijau.width = logo.width; hijau.height = logo.height; const g = hijau.getContext('2d'); g.drawImage(logo, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = HIJAU; g.fillRect(0, 0, hijau.width, hijau.height); }
-  return { logo: hijau, tokoh: img && { img, x: n % kolom * sel, y: Math.floor(n / kolom) * sel, w: sel } };
+  return { logo: hijau, tokoh: img && { img, x, y, w } };
 };

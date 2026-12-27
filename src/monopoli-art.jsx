@@ -1,11 +1,10 @@
-/* Tampilan Talqeeh Boardgame: papan 3D (monopoli-3d.js, dimuat saat bermain), gambar cetakannya (monopoli-lembar.js), dan
-   gayanya (monopoli-gaya.js). Tokohnya sama dengan Piala Talqeeh (kompetisi-art.jsx). */
+/* Tampilan Talqeeh Boardgame: papan 3D (monopoli-3d.js, dimuat saat bermain), lembar gambarnya (monopoli-lembar.js), dan
+   gayanya (monopoli-gaya.js). Warna kekeluargaannya sama dengan Piala Talqeeh (kompetisi-art.jsx). */
 import '@fontsource/lilita-one/latin.css';
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { t } from './i18n.js';
-import { petaTim, warnaTim } from './kompetisi-art.jsx';
-import { petaTokoh } from './components/heir-sprites.jsx';
-import { potong } from './monopoli-lembar.js';
+import { warnaTim } from './kompetisi-art.jsx';
+import { LEMBAR, alamat, namaTokoh, potong } from './monopoli-lembar.js';
 import { GAYA } from './monopoli-gaya.js';
 import { PETA, petaAda, petakPeta } from './monopoli-peta.js';
 import { le } from './monopoli-uang.js';
@@ -16,20 +15,33 @@ const PapanDatar = lazy(() => import('./monopoli-datar.jsx'));
 export const IkonPetak = ({ nama, className = '', style }) => <span aria-hidden="true" className={`block bg-no-repeat ${className}`} style={{ ...potong('ikon', nama), ...style }}/>;
 // Gambar khas Talqeeh: 'duktur', 'wajah' (wajah duktur), 'lambang', 'panen', 'pohon0'..'pohon5'.
 export const Merek = ({ nama, className = '', style }) => <span aria-hidden="true" className={`block bg-no-repeat ${className}`} style={{ ...potong('merek', nama), ...style }}/>;
-export const Tokoh3d = ({ rupa, size, dim, className = '' }) => <span aria-hidden="true" className={`block max-w-full shrink-0 bg-no-repeat ${className}`} style={{ ...potong(rupa.putri ? 'putri' : 'putra', rupa.kode), width: size, height: size, filter: dim ? 'grayscale(1)' : undefined, opacity: dim ? 0.6 : 1 }}/>;
-// Foto wajah dari papan 3D; sebelum papannya siap memakai gambar utuhnya.
-export const Wajah = ({ foto, rupa, size, dim }) => (foto ? <img src={foto} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: '50% 100%', filter: dim ? 'grayscale(1)' : undefined, opacity: dim ? 0.6 : 1 }}/> : <Tokoh3d rupa={rupa} size={size} dim={dim}/>);
+// Karakter pemain `p` (punya `keahlian` dan `putri` atau `rupa.putri`), seluruh badan atau kepalanya saja.
+const gayaRedup = (dim) => ({ filter: dim ? 'grayscale(1)' : undefined, opacity: dim ? 0.6 : 1 });
+export const namaKarakter = (p) => namaTokoh(p.keahlian, p.putri ?? p.rupa?.putri);
+export const Tokoh3d = ({ p, size, dim, className = '' }) => <span aria-hidden="true" className={`block max-w-full shrink-0 bg-no-repeat ${className}`} style={{ ...potong('tokoh', namaKarakter(p)), width: size, height: size, ...gayaRedup(dim) }}/>;
+export const Wajah = ({ p, dim }) => <span aria-hidden="true" className="mp-muka-foto" style={{ ...potong('muka', namaKarakter(p)), ...gayaRedup(dim) }}/>;
+// Lambang kekeluargaan: bintang segi delapan dengan warna yang dipakai rumah belajarnya di papan.
+export const LambangKeluarga = ({ kode, size = 56 }) => {
+  const w = warnaTim(kode), id = `lk-${kode}`, bintang = (r) => Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8, q = i % 2 ? r * 0.765 : r; return `${(32 + Math.cos(a) * q).toFixed(1)},${(32 + Math.sin(a) * q).toFixed(1)}`; }).join(' ');
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 64 64">
+      <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".42"/><stop offset=".55" stopColor="#fff" stopOpacity="0"/><stop offset="1" stopColor="#000" stopOpacity=".22"/></linearGradient></defs>
+      <polygon points={bintang(31)} fill="#a86f08"/><polygon points={bintang(29.5)} fill="#ffc322"/><polygon points={bintang(24.5)} fill={w}/><polygon points={bintang(24.5)} fill={`url(#${id})`}/>
+      <path d="M32 19 46 30.5 43 34l-1-.8V45H22V33.2l-1 .8-3-3.5z" fill="#fff"/><path d="M29 45v-7a3 3 0 0 1 6 0v7z" fill={w}/>
+    </svg>
+  );
+};
 export const GayaMonopoli = () => <style>{GAYA}</style>;
 
-// Orang yang lalu-lalang di kota: [kode, putri, dari, ke]
-const WARGA = [['kmm', 0, [-1.3, 3.3], [1.5, 3.25]], ['kmj', 1, [3.0, 1.75], [2.5, 2.7]], ['gamajatim', 0, [-2.85, 1.5], [-2.85, 2.4]], ['kpmjb', 1, [4.05, 1.5], [3.95, 2.75]], ['fosgama', 0, [-0.6, 3.55], [2.7, 3.95]]];
-export const tokoh3d = (kode, putri) => { const { rows, colors } = petaTim(kode, !!putri); return { baris: rows, warna: colors }; };
-// Duktur Talqeeh: imamah merah putih dan jubah hijau berlis emas, sama dengan maskot di simulasi syafawi (duktur-mascot.jsx).
-export const duktur3d = () => { const { rows, colors } = petaTokoh({ c: '#0f6244', hat: 'turban', face: 'full', beard: 'dark' }); return { baris: rows, warna: { ...colors, l: '#e9c46a', b: '#0a3d2b' } }; };
-
+// Teman-teman yang menonton di kota: [x, z]. Yang tampil karakter yang tidak sedang dimainkan.
+const WARGA = [[-2.0, 3.05], [2.98, 1.6], [-2.5, 0.85], [1.35, 3.2]];
+const muat = (nama) => { const g = new Image(); g.src = alamat(nama); return g.decode().then(() => g); };
+// Beberapa lembar gambar sekaligus: { ikon: Image, ... }
+export const muatLembar = async (...nama) => Object.fromEntries((await Promise.all(nama.map(muat))).map((g, i) => [nama[i], g]));
 export const siapkanDunia = async (kanvas, pemain, diam, peta) => {
-  const [{ Dunia }] = await Promise.all([import('./monopoli-3d.js'), document.fonts?.load('40px "Lilita One"').catch(() => {})]);
-  return new Dunia(kanvas, { t, diam, peta, duktur: duktur3d(), tokoh: pemain.map(p => tokoh3d(p.rupa.kode, p.rupa.putri)), warna: pemain.map(p => warnaTim(p.rupa.kode)), warga: WARGA.map(([kode, putri, dari, ke]) => ({ ...tokoh3d(kode, putri), dari, ke })) });
+  const [{ Dunia }, gambar] = await Promise.all([import('./monopoli-3d.js'), muatLembar('tokoh', 'kota', 'ikon', 'merek'), document.fonts?.load('40px "Lilita One"').catch(() => {})]);
+  const tokoh = pemain.map(namaKarakter), sisa = LEMBAR.tokoh.isi.filter(n => !tokoh.includes(n));
+  return new Dunia(kanvas, { t, diam, peta, gambar, tokoh, warna: pemain.map(p => warnaTim(p.rupa.kode)), warga: WARGA.map(([x, z], i) => [sisa[i * 3 % sisa.length], x, z]) });
 };
 
 /* Jari dan roda tetikus di atas papan: geser dengan satu jari, zoom dengan dua jari atau roda. Dipakai papan 3D dan 2D.
@@ -70,7 +82,7 @@ export const Papan = (props) => {
       dunia.current = d;
       const ukur = () => { const l = luar.current; if (l) d.ukur(l.clientWidth, l.clientHeight); };
       ukur(); ro = new ResizeObserver(ukur); ro.observe(luar.current);
-      d.atur(kini.current); d.jalankan(); setKeadaan('siap'); kini.current.onWajah?.(d.wajah);
+      d.atur(kini.current); d.jalankan(); setKeadaan('siap');
     }).catch(err => { console.warn('Papan 3D tidak bisa dibuka:', err); if (!batal) setKeadaan('datar'); });
     return () => { batal = true; ro?.disconnect(); el.removeEventListener('webglcontextlost', hilang); dunia.current?.tutup(); dunia.current = null; };
   }, []);

@@ -1,12 +1,11 @@
-/* Mencetak lembar gambar dan sampul Talqeeh Boardgame ke public/assets/monopoli/. Jalankan `node scripts/aset-monopoli/cetak.mjs`, lalu
-   buka alamat yang muncul di browser (perlu WebGL) dan tunggu tulisan "Selesai". `?lembar=ikon,kartu` atau
-   `?peta=malam` mencetak sebagian saja, `?lihat=malam` hanya melihat. */
+/* Mencetak sampul dan gambar map Talqeeh Boardgame ke public/assets/monopoli/. Rakit dulu lembar gambarnya dengan lembar.py,
+   jalankan `node scripts/aset-monopoli/cetak.mjs`, lalu buka alamat yang muncul di browser (perlu WebGL) dan tunggu tulisan
+   "Selesai". `?peta=malam` mencetak satu map saja, `?lihat=malam` hanya melihat. */
 import { createServer } from 'vite';
 import { writeFileSync } from 'node:fs';
-import { LEMBAR } from '../../src/monopoli-lembar.js';
 import { PETA } from '../../src/monopoli-peta.js';
 
-const BOLEH = new Set([...Object.keys(LEMBAR), ...Object.keys(PETA).flatMap(p => [`sampul-${p}`, `sampul-${p}-lebar`, `peta-${p}`])]);
+const BOLEH = new Set(Object.keys(PETA).flatMap(p => [`sampul-${p}`, `peta-${p}`]));
 
 const simpan = {
   name: 'simpan-aset', configureServer(s) {

@@ -1,87 +1,87 @@
 <!doctype html>
-<meta charset="utf-8"><title>Cetak aset Talqeeh Boardgame</title>
-<style>@font-face { font-family: "DM Sans"; src: url(/assets/fonts/DMSans-Bold.ttf); font-weight: 700; } body { margin: 0; padding: 12px; background: #8fd8ea; font: 14px system-ui; } img { display: block; max-width: 100%; margin: 8px 0 20px; } .dunia { width: 1px; height: 1px; opacity: 0; position: fixed; }</style>
+<meta charset="utf-8"><title>Cetak sampul Talqeeh Boardgame</title>
+<style>body { margin: 0; padding: 12px; background: #8fd8ea; font: 14px system-ui; } img { display: block; max-width: 100%; margin: 8px 0 20px; } .dunia { width: 1px; height: 1px; opacity: 0; position: fixed; }</style>
 <p id="kabar">Mencetak…</p><div id="hasil"></div>
 <script type="module">
-  /* ?lembar=ikon,kartu  mencetak lembar tertentu; ?peta=malam  mencetak sampul map tertentu; ?lihat=malam  hanya melihat (tidak disimpan). */
-  import { Vector3 } from 'three';
+  /* Mencetak sampul dan gambar pilihan tiap map. ?peta=malam  hanya map tertentu; ?lihat=malam  hanya melihat (tidak disimpan).
+     Lembar gambarnya sendiri dirakit lembar.py, jadi jalankan itu dulu. */
+  import { WebGLRenderer, Scene, PerspectiveCamera, Mesh, MeshLambertMaterial, HemisphereLight, DirectionalLight, Euler } from 'three';
   import '@fontsource/lilita-one/latin.css';
-  import { Dunia, boneka } from '/src/monopoli-3d.js';
-  import { siapkanDunia, tokoh3d, duktur3d } from '/src/monopoli-art.jsx';
-  import { LEMBAR } from '/src/monopoli-lembar.js';
+  import { dadu3d } from '/src/monopoli-3d.js';
+  import { siapkanDunia, muatLembar } from '/src/monopoli-art.jsx';
+  import { letakSel } from '/src/monopoli-lembar.js';
   import { PETA } from '/src/monopoli-peta.js';
   import * as M from '/src/monopoli.js';
-  import { IKON, KARTU, MEREK } from './model.js';
 
   const q = new URLSearchParams(location.search), kanvas = (w, h, kelas) => { const c = document.createElement('canvas'); c.width = w; c.height = h; if (kelas) { c.className = kelas; document.body.append(c); } return c; };
-  const daftar = (k, semua) => (q.has(k) ? q.get(k).split(',') : [...q].length ? [] : semua);
-  const hasil = document.getElementById('hasil');
+  const daftar = q.has('lihat') ? q.get('lihat').split(',') : q.has('peta') ? q.get('peta').split(',') : Object.keys(PETA), hasil = document.getElementById('hasil');
   const simpan = async (nama, c, mutu) => {
     const berkas = await new Promise(ok => c.toBlob(ok, 'image/webp', mutu)), r = q.has('lihat') ? null : await fetch(`/__simpan?n=${nama}`, { method: 'POST', body: berkas });
     const img = new Image(); img.src = URL.createObjectURL(berkas); hasil.append(`${nama}: ${Math.round(berkas.size / 1024)} kB, ${!r ? 'hanya dilihat' : r.ok ? 'tersimpan' : 'gagal disimpan'}`, img);
   };
-  // Dipotong sampai tepi gambarnya, lalu dibesarkan sampai memenuhi selnya.
-  const batas = (c) => { const { data, width: w, height: h } = c.getContext('2d').getImageData(0, 0, c.width, c.height); let a = w, b = h, x1 = 0, y1 = 0; for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (data[(x + y * w) * 4 + 3] > 20) { a = Math.min(a, x); x1 = Math.max(x1, x); b = Math.min(b, y); y1 = Math.max(y1, y); } return [a, b, x1 - a + 2, y1 - b + 2]; };
+  await document.fonts.load('40px "Lilita One"');
+  const lembar = await muatLembar('tokoh', 'kota', 'ikon', 'merek');
 
-  const lembar = daftar('lembar', Object.keys(LEMBAR));
-  if (lembar.length) {
-    const d = new Dunia(kanvas(1, 1, 'dunia'), { tokoh: [], warna: [] });
-    for (const nama of lembar) {
-      const { kolom, sel, isi } = LEMBAR[nama], c = kanvas(kolom * sel, Math.ceil(isi.length / kolom) * sel), g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
-      isi.forEach((x, i) => {
-        const isinya = { ikon: IKON, kartu: KARTU, merek: MEREK }[nama]?.[x], [buat, arah] = Array.isArray(isinya) ? isinya : [isinya], duktur = nama === 'merek' && ['duktur', 'wajah'].includes(x), orang = duktur || nama.startsWith('putr');
-        const gambar = orang ? d.cetak(boneka(duktur ? duktur3d() : tokoh3d(x, nama === 'putri')), sel * 3, 0.999) : d.cetak(buat(), sel * 3, 1, arah && new Vector3(...arah).normalize());
-        const [a, b, w, h] = x === 'wajah' ? [0.2, 0.01, 0.6, 0.6].map(u => u * sel * 3) : orang ? [0, 0, sel * 3, sel * 3] : batas(gambar), s = sel * (x === 'wajah' ? 1 : 0.95) / Math.max(w, h), kx = i % kolom * sel, ky = Math.floor(i / kolom) * sel;
-        g.drawImage(gambar, a, b, w, h, kx + (sel - w * s) / 2, ky + (orang ? (sel - h * s) / 2 : sel * 0.975 - h * s - (sel * 0.95 - h * s) * 0.35), w * s, h * s);
-      });
-      await simpan(nama, c, 0.86);
-    }
-    d.tutup();
-  }
+  // Dadu 3D dari berbagai arah.
+  const rd = new WebGLRenderer({ canvas: kanvas(1, 1, 'dunia'), alpha: true, antialias: true, preserveDrawingBuffer: true }), sd = new Scene(), kd = new PerspectiveCamera(24, 1, 0.1, 20), bd = new Mesh(dadu3d(), new MeshLambertMaterial({ vertexColors: true })), md = new DirectionalLight('#ffffff', 2.6);
+  md.position.set(-2, 4, 3); sd.add(bd, md, new HemisphereLight('#ffffff', '#a9b9c9', 1.7)); kd.position.set(0, 0, 4.4); kd.lookAt(0, 0, 0); rd.setSize(520, 520, false); rd.setClearColor(0, 0);
+  const dadu = (...arah) => { bd.setRotationFromEuler(new Euler(...arah)); rd.render(sd, kd); const c = kanvas(520, 520); c.getContext('2d').drawImage(rd.domElement, 0, 0); return c; };
 
-  /* Sampul 16:9 dengan susunan yang sama dengan sampul Talqeeh World: panel hijau berornamen dan judul emas di kiri, tokohnya di depan. */
-  await Promise.all(['700 40px "DM Sans"', '40px "Lilita One"'].map(x => document.fonts.load(x)));
-  const BINTANG = new Path2D('M24 6 28.6 13 36.7 11.3 35 19.4 42 24 35 28.6 36.7 36.7 28.6 35 24 42 19.4 35 11.3 36.7 13 28.6 6 24 13 19.4 11.3 11.3 19.4 13ZM0 24H6M42 24H48M24 0V6M24 42V48');
-  const ROMBONGAN = [['ksw', false, 775, 590, 320], ['kmm', true, 1510, 575, 330], ['fosgama', false, 1345, 520, 370], ['kma', true, 925, 530, 370], ['kpj', false, 1135, 455, 440]];   // kode, putri, tengah, atas, ukuran
-  const poster = (latar, d, peta) => {
-    const c = kanvas(1600, 900), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(latar, 0, 0);
-    const kabut = g.createLinearGradient(0, 0, 1000, 0); kabut.addColorStop(0, '#06402d'); kabut.addColorStop(0.45, 'rgba(6,64,45,.93)'); kabut.addColorStop(1, 'rgba(6,64,45,0)'); g.fillStyle = kabut; g.fillRect(0, 0, 1000, 900);
-    const kaki = g.createLinearGradient(0, 560, 0, 900); kaki.addColorStop(0, 'rgba(4,24,20,0)'); kaki.addColorStop(1, 'rgba(4,24,20,.6)'); g.fillStyle = kaki; g.fillRect(0, 560, 1600, 340);
-    ROMBONGAN.forEach(([kode, putri, x, y, u], i) => {
-      const serong = new Vector3([0.34, -0.42, -0.3, 0.22, -0.12][i], 0.12, 1).normalize(), t = d.cetak(boneka(tokoh3d(kode, putri)), u * 2, 0.999, serong);
-      g.save(); g.shadowColor = 'rgba(3,20,26,.5)'; g.shadowBlur = 34; g.shadowOffsetY = 12; g.filter = peta === 'malam' ? 'brightness(.86) saturate(.95)' : 'none'; g.drawImage(t, x - u * 0.62, y, u * 1.24, u * 1.24); g.restore();
-    });
-    // Sudut berornamen: di luar lengkung emas.
-    const lengkung = new Path2D('M232 0C224 62 196 104 150 128 60 158 0 226 0 330V570C0 674 60 742 150 772 196 796 224 838 232 900');
-    const luar = new Path2D('M0 0H232C224 62 196 104 150 128 60 158 0 226 0 330ZM0 900H232C224 838 196 796 150 772 60 742 0 674 0 570Z');
-    g.fillStyle = '#04301f'; g.fill(luar); g.save(); g.clip(luar); g.strokeStyle = '#d9b45c'; g.lineWidth = 1.7;
-    for (let y = -6; y < 900; y += 58) for (let x = -6; x < 240; x += 58) { g.save(); g.translate(x, y); g.scale(58 / 48, 58 / 48); g.stroke(BINTANG); g.restore(); }
-    g.restore(); g.lineWidth = 9; g.strokeStyle = '#b98a2e'; g.stroke(lengkung); g.lineWidth = 4; g.strokeStyle = '#ffe3a0'; g.stroke(lengkung);
-    // Judul emas timbul.
-    g.save(); g.translate(92, 430); g.rotate(-0.07); g.lineJoin = 'round'; g.textBaseline = 'alphabetic';
-    const tulis = (teks, y, lebar) => {
-      g.font = '100px "Lilita One"'; const z = 100 * lebar / g.measureText(teks).width; g.font = `${z}px "Lilita One"`; const emas = g.createLinearGradient(0, y - z * 0.74, 0, y); emas.addColorStop(0, '#fff6d8'); emas.addColorStop(0.45, '#ffd35a'); emas.addColorStop(1, '#ef9d1a');
-      g.lineWidth = z * 0.23; g.strokeStyle = '#02281a'; for (let i = 16; i > 0; i -= 2) g.strokeText(teks, 0, y + i); g.strokeStyle = '#0f7a4f'; g.strokeText(teks, 0, y); g.lineWidth = z * 0.11; g.strokeStyle = '#06402d'; g.strokeText(teks, 0, y); g.fillStyle = emas; g.fillText(teks, 0, y);
+  /* Sampul 16:9: rombongan karakter berdiri di petak Mulai, bangunan khas map-nya di belakang, dadu dan uang beterbangan, langitnya
+     bersinar, judul di atas dan ajakan di bawah. */
+  const LANGIT = { kairo: ['#fff6c2', '#8fe3ff', '#2f9fe9', '#1161b5'], malam: ['#ffe6a0', '#8f7be8', '#3d3aa6', '#141a5c'], gurun: ['#fff0b0', '#ffc169', '#f2834a', '#b8405a'], iskandariyah: ['#f4fbff', '#9fe0e6', '#3f9fb8', '#1d5f80'] };
+  // [gambar, tengah, dasar, besar], dari yang paling belakang
+  const KAIRO = [['tower', 262, 632, 350], ['menara', 1330, 632, 390], ['azhar', 520, 640, 370], ['piramida', 1100, 642, 350], ['flat2', 84, 640, 290], ['flat1', 1515, 640, 300], ['kampus', 390, 660, 200], ['kbri', 1235, 662, 210], ['kurma', 175, 672, 200], ['kurma', 1425, 672, 200]];
+  const BANGUNAN = { kairo: KAIRO, malam: KAIRO,
+    gurun: [['gunung', 170, 640, 420], ['piramida', 490, 640, 410], ['kuil', 1120, 642, 340], ['obelisk', 1330, 636, 370], ['gunung', 1510, 640, 330], ['sphinx', 290, 664, 260], ['tenda', 1400, 668, 210], ['unta', 95, 676, 190], ['kurma', 1530, 676, 200]],
+    iskandariyah: [['mercusuar', 230, 634, 410], ['abbas', 510, 640, 370], ['qaitbay', 1120, 642, 350], ['perpusalex', 1400, 640, 320], ['flat2', 78, 640, 290], ['jembatan', 370, 664, 230], ['felucca', 1290, 666, 210], ['kurma', 1530, 674, 200]] };
+  const ROMBONGAN = [['kesayangan-putri', 292, 780, 345], ['bahts-putra', 1316, 780, 345], ['juragan-putri', 484, 800, 385], ['ketua-putra', 1116, 800, 395], ['ramah-putri', 908, 812, 410], ['nawar-putra', 694, 816, 435]];
+  const poster = (peta) => {
+    const c = kanvas(1600, 900), g = c.getContext('2d'), L = LANGIT[peta], P = PETA[peta], gelap = peta === 'malam', redup = { malam: 'brightness(.86) saturate(1.05)', gurun: 'sepia(.12)' }[peta] || 'none'; g.imageSmoothingQuality = 'high';
+    const langit = g.createRadialGradient(800, 440, 40, 800, 440, 1000); L.forEach((w, i) => langit.addColorStop([0, 0.24, 0.6, 1][i], w)); g.fillStyle = langit; g.fillRect(0, 0, 1600, 900);
+    g.fillStyle = 'rgba(255,255,255,.2)'; for (let i = 0; i < 28; i += 2) { g.beginPath(); g.moveTo(800, 440); g.arc(800, 440, 1100, i * Math.PI / 14, (i + 1) * Math.PI / 14); g.fill(); }
+    const awan = (x, y, s) => { const w = g.createLinearGradient(0, y - 70 * s, 0, y + 40 * s); w.addColorStop(0, gelap ? '#8d86e0' : '#ffffff'); w.addColorStop(1, gelap ? '#5650b4' : '#d5effc'); g.fillStyle = w; g.beginPath(); for (const [a, b, r] of [[0, 0, 44], [48, -20, 54], [104, -6, 46], [146, 10, 32], [-38, 12, 30]]) { g.moveTo(x + a * s + r * s, y + b * s); g.arc(x + a * s, y + b * s, r * s, 0, 7); } g.fill(); };
+    awan(60, 190, 1); awan(1400, 160, 1.1); awan(-20, 420, 1.2); awan(1490, 400, 1);
+    const sel = (n, nama, x, y, s, putar = 0, gaya = {}) => { const [a, b, u] = letakSel(n, nama); g.save(); g.translate(x, y); g.rotate(putar); Object.assign(g, { shadowColor: 'rgba(3,20,46,.35)', shadowBlur: 16, shadowOffsetY: 7 }, gaya); g.drawImage(lembar[n], a, b, u, u, -s / 2, gaya.tengah ? -s / 2 : -s, s, s); g.restore(); };
+
+    const laut = g.createLinearGradient(0, 572, 0, 900); laut.addColorStop(0, P.air[0]); laut.addColorStop(0.35, P.air[1]); laut.addColorStop(1, P.air[2]); g.fillStyle = laut; g.fillRect(0, 578, 1600, 322);
+    // Pojok papan: petak Mulai di tengah, petak lain menjauh ke kiri dan kanan. (u, v) = langkah sepanjang dua sisinya.
+    const jauh = (u, v) => 1 / (1 + 0.42 * (u + v)), iso = (u, v, turun = 0) => [800 + (u - v) * 440 * jauh(u, v), 566 + (318 + turun) * jauh(u, v)], bidang = (d, isi, garis, tebal, turun = 0) => { g.beginPath(); d.forEach(([u, v], i) => g[i ? 'lineTo' : 'moveTo'](...iso(u, v, turun))); g.closePath(); if (isi) { g.fillStyle = isi; g.fill(); } if (garis) { g.strokeStyle = garis; g.lineWidth = tebal; g.stroke(); } };
+    const kotak = (u, v, w, h, s = 0.03) => [[u + s, v + s], [u + w - s, v + s], [u + w - s, v + h - s], [u + s, v + h - s]];
+    g.save(); g.shadowColor = 'rgba(3,20,46,.45)'; g.shadowBlur = 40; bidang([[-0.07, -0.07], [16, -0.07], [16, 16], [-0.07, 16]], '#0a3d2b', null, 0, 34); g.restore(); bidang([[-0.07, -0.07], [16, -0.07], [16, 16], [-0.07, 16]], '#ffc322', null, 0, 8); bidang([[-0.05, -0.05], [16, -0.05], [16, 16], [-0.05, 16]], P.papan.muka);
+    bidang([[1.5, 1.5], [16, 1.5], [16, 16], [1.5, 16]], P.papan.rumput[0], '#dcb878', 6);
+    [['#ff9a4d', '#58b6ff', '#ffd23e', '#ff79b8'], ['#3bd895', '#ff79b8', '#a98cf0', '#58b6ff']].forEach((warna, sisi) => [...warna, ...warna, ...warna].forEach((w, i) => { const u = 1.5 + i, a = sisi ? kotak(0, u, 1.5, 1) : kotak(u, 0, 1, 1.5), b = sisi ? kotak(1.14, u, 0.36, 1) : kotak(u, 1.14, 1, 0.36); bidang(a, '#ffffff', '#d9a441', 3); bidang(b, w); }));
+    const mulai = g.createLinearGradient(0, 520, 0, 880); mulai.addColorStop(0, '#22b07c'); mulai.addColorStop(1, '#0f6f4c'); bidang(kotak(0, 0, 1.5, 1.5), mulai, '#ffc322', 7);
+    const bintang = (r) => Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8, z = i % 2 ? r * 0.765 : r; return [0.75 + Math.cos(a) * z, 0.75 + Math.sin(a) * z]; }); bidang(bintang(0.62), 'rgba(255,255,255,.22)', '#ffe27a', 5); bidang(bintang(0.5), 'rgba(255,255,255,.16)', '#ffe27a', 2);
+
+    BANGUNAN[peta].forEach(([nama, x, y, s]) => sel('kota', nama, x, y, s, 0, { filter: redup, shadowBlur: 8 }));
+
+    // Uang beterbangan di kiri kanan, lalu rombongannya, lalu dadu di depan.
+    [['uang', 150, 330, 130, -0.45], ['kantong', 1460, 330, 140, 0.3], ['uang', 1235, 345, 100, 0.55], ['kitab', 372, 338, 112, 0.35], ['uang', 55, 570, 120, 0.4], ['uang', 1545, 560, 125, -0.4]].forEach(([n, x, y, s, r]) => sel('ikon', n, x, y, s, r, { tengah: true }));
+    ROMBONGAN.forEach(([nama, x, y, s]) => { g.fillStyle = 'rgba(6,40,30,.32)'; g.beginPath(); g.ellipse(x, y - 5, s * 0.26, s * 0.06, 0, 0, 7); g.fill(); sel('tokoh', nama, x, y, s, 0, { filter: gelap ? 'brightness(.95)' : 'none', shadowBlur: 18 }); });
+    [[dadu(0.5, -0.62, -0.24), 158, 742, 236], [dadu(0.42, 0.7, 0.3), 1440, 740, 248]].forEach(([d, x, y, s]) => { g.save(); g.shadowColor = 'rgba(3,20,46,.45)'; g.shadowBlur = 24; g.shadowOffsetY = 12; g.drawImage(d, x - s / 2, y - s / 2, s, s); g.restore(); });
+
+    // Judul besar di atas dan ajakan di bawah.
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
+    const tulis = (teks, x, y, lebar, warna, tebal = 1) => {
+      g.font = '100px "Lilita One"'; const z = 100 * lebar / g.measureText(teks).width; g.font = `${z}px "Lilita One"`; const isi = g.createLinearGradient(0, y - z * 0.74, 0, y); warna.forEach((w, i) => isi.addColorStop(i / (warna.length - 1), w));
+      g.lineWidth = z * 0.3 * tebal; g.strokeStyle = '#02281a'; for (let i = 14; i > 0; i -= 2) g.strokeText(teks, x, y + i); g.strokeStyle = '#ffffff'; g.lineWidth = z * 0.25 * tebal; g.strokeText(teks, x, y); g.strokeStyle = '#0a5a3a'; g.lineWidth = z * 0.17 * tebal; g.strokeText(teks, x, y); g.fillStyle = isi; g.fillText(teks, x, y);
     };
-    tulis('Boardgame', 118, 545); tulis('Talqeeh', -28, 500);
-    g.translate(-6, 178); const lebar = 520; g.fillStyle = '#0f7a4f'; for (const x of [-40, lebar - 8]) { g.beginPath(); g.moveTo(x, 14); g.lineTo(x + 48, 14); g.lineTo(x + 48, 74); g.lineTo(x, 74); g.lineTo(x < 0 ? x + 14 : x, 44); g.closePath(); g.fill(); }
-    g.fillStyle = '#fff6df'; g.fillRect(0, 0, lebar, 66); g.strokeStyle = '#d9b45c'; g.lineWidth = 2.5; g.strokeRect(0, 0, lebar, 66); g.fillStyle = '#0a3d2b'; g.font = '700 34px "DM Sans"'; g.textAlign = 'center'; g.fillText('Sambil main, siap imtihan', lebar / 2, 45); g.restore();
+    const EMAS = ['#fffbe2', '#ffdf5e', '#f79a12'], PUTIH = ['#ffffff', '#ffffff', '#c9f2dc'];
+    sel('merek', 'lambang', 505, 96, 172, 0, { tengah: true }); tulis('TALQEEH', 890, 150, 560, PUTIH); tulis('BOARDGAME', 800, 284, 700, EMAS);
+    const kaki = g.createLinearGradient(0, 720, 0, 900); kaki.addColorStop(0, 'rgba(3,30,24,0)'); kaki.addColorStop(1, 'rgba(3,30,24,.75)'); g.fillStyle = kaki; g.fillRect(0, 720, 1600, 180);
+    tulis(`LEMPAR DADUNYA, KELILING ${{ gurun: 'MESIR', iskandariyah: 'ISKANDARIYAH' }[peta] || 'KAIRO'}!`, 800, 874, 1200, EMAS, 0.9);
     return c;
   };
 
-  const pemain = [['kpj', false], ['kmb', true], ['gamajatim', false]].map(([kode, putri], i) => ({ nama: `P${i}`, jenis: 'aku', rupa: { kode, putri } }));
-  for (const peta of daftar(q.has('lihat') ? 'lihat' : 'peta', Object.keys(PETA))) {
+  const pemain = ['nawar', 'juragan', 'bahts'].map((keahlian, i) => ({ nama: `P${i}`, jenis: 'aku', keahlian, rupa: { kode: ['kpj', 'kmb', 'gamajatim'][i], putri: i === 1 } }));
+  for (const peta of daftar) {
+    await simpan(`sampul-${peta}`, poster(peta), 0.84);
     const d = await siapkanDunia(kanvas(1, 1, 'dunia'), pemain, false, peta), s = M.mulai({ materi: 'x', pemain, peta });
-    s.milik = { 1: { p: 0, lantai: 2 }, 4: { p: 1, lantai: 1 }, 22: { p: 2, lantai: 2 }, 21: { p: 2, lantai: 1 }, 19: { p: 1, lantai: 4 }, 9: { p: 0, lantai: 4 }, 14: { p: 1, lantai: 2 } }; s.pemain[0].benar = +(q.get('tahap') || 5);   // sampulnya memakai pohon yang berbuah
-    const foto = (w, h, opsi, arah, tw = w, th = h) => {
-      d.arah = new Vector3(...arah).normalize(); d.naik = new Vector3().crossVectors(d.arah, d.kanan).normalize(); d.waktu = 3.2; d.uWaktu.value = 6.4;
-      d.atur({ s, posisi: opsi.posisi || [0, 2, 23], ...opsi }); d.pion.forEach(p => { p.g.position.set(p.ke[0], 0, p.ke[1]); p.dari = null; }); d.apungan.forEach(x => d.lepas(x.b)); d.apungan = []; d.kiriman = [];
-      const c = kanvas(tw, th), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(d.potret(w * 2, h * 2), 0, 0, tw, th); return c;
-    };
-    if (q.has('lihat')) { await simpan(`${peta}-papan`, foto(1100, 760, { seluruh: true, sisa: {} }, [1, 1.32, 1]), 0.92); await simpan(`${peta}-main`, foto(420, 640, { fokus: [0, 4], tuju: { 2: '+2', 4: '+4', 6: '+6' }, pilih: 4, posisi: [0, 0, 0], sisa: { atas: 60, bawah: 60 } }, [1, 1.32, 1], 630, 960), 0.92); }
-    await simpan(`sampul-${peta}`, poster(foto(1600, 900, { seluruh: true, sisa: { kiri: 620, atas: 0, bawah: 330 } }, [1, 0.8, 1]), d, peta), 0.86);
-    await simpan(`peta-${peta}`, foto(560, 380, { seluruh: true, sisa: { atas: -160, bawah: -160, kiri: -160 } }, [1, 1.0, 1]), 0.82);
-    d.tutup();
+    s.milik = { 1: { p: 0, lantai: 2 }, 4: { p: 1, lantai: 1 }, 22: { p: 2, lantai: 2 }, 19: { p: 1, lantai: 4 }, 9: { p: 0, lantai: 4 }, 14: { p: 1, lantai: 2 } }; s.pemain[0].benar = 5;
+    d.waktu = 3.2; d.uWaktu.value = 6.4; d.atur({ s, posisi: [0, 3, 21], fokus: [0], seluruh: true, sisa: { atas: 24, bawah: -34, kiri: -30, kanan: -30 } });
+    d.pion.forEach(p => { p.g.position.set(p.ke[0], 0, p.ke[1]); p.dari = null; }); d.apungan.forEach(x => d.lepas(x.b)); d.apungan = []; d.kiriman = [];
+    const c = kanvas(560, 380), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(d.potret(1680, 1140), 0, 0, 560, 380); await simpan(`peta-${peta}`, c, 0.84); d.tutup();
   }
   document.getElementById('kabar').textContent = 'Selesai';
 </script>
