@@ -47,7 +47,7 @@
   };
   const pas = (g, c, x, y, w, h) => { const s = Math.min(w / c.width, h / c.height); g.drawImage(c, x - c.width * s / 2, y - c.height * s / 2, c.width * s, c.height * s); };
   // Karakter bertingkat: bidak bening di karakter/. KEPALA: letak kepalanya di gambar itu, [x, y, sisi].
-  const KEPALA = {'maba-putra': [22, -2, 348], 'maba-putri': [30, -12, 328], 'thalib-putra': [6, -10, 275], 'thalib-putri': [-9, -13, 262], 'mulazim-putra': [134, -7, 205], 'mulazim-putri': [107, -7, 195], 'bahits-putra': [100, -4, 200], 'bahits-putri': [96, 0, 195], 'azhariy-putra': [99, -5, 200], 'azhariy-putri': [97, -10, 195], 'syaikh-putra': [97, -8, 205], 'syaikh-putri': [87, -7, 205]};
+  const KEPALA = {'maba-putra': [22, -16, 377], 'maba-putri': [30, -16, 381], 'thalib-putra': [25, -16, 377], 'thalib-putri': [21, -16, 383], 'mulazim-putra': [53, -16, 377], 'mulazim-putri': [77, -16, 381], 'bahits-putra': [80, -16, 378], 'bahits-putri': [65, -16, 382], 'azhariy-putra': [98, -16, 381], 'azhariy-putri': [84, -16, 383], 'syaikh-putra': [102, -16, 381], 'syaikh-putri': [127, -16, 385]};
   const bidak = (n) => muat(new URL(`./karakter/${n}.webp`, location.href).href);
   const LEBAR = {};
   const sel = async (lembar, n, s) => {

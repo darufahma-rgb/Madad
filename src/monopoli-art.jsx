@@ -56,7 +56,7 @@ export const siapkanDunia = async (kanvas, pemain, diam, peta) => {
   const d = new Dunia(kanvas, { t, diam, peta, gambar, tokoh, warna: pemain.map(p => warnaTim(p.rupa.kode)), warga: WARGA.map(([x, z], i) => [sisa[i * 3 % sisa.length], x, z]) });
   pemain.forEach((p, i) => d.pasangAura(i, kelas(p)));
   // Bidak 3D menyusul sesudah papannya bisa dimainkan; sementara itu, dan kalau gagal, dipakai gambarnya.
-  d.bidakSiap = tokoh.some(n => MODEL.includes(n)) ? import('./monopoli-tokoh3d.js').then(({ Bidak, muatModel }) => Promise.all(tokoh.map((n, i) => muatModel(n).then(isi => { if (isi && !d.ditutup) d.pasangModel(i, n, Bidak, isi); })))).catch(e => console.warn('Bidak 3D tidak bisa dimuat:', e)) : Promise.resolve();
+  d.bidakSiap = tokoh.some(n => MODEL.includes(n)) ? import('./monopoli-tokoh3d.js').then(({ Bidak, muatModel }) => Promise.all(tokoh.map((n, i) => muatModel(n).then(isi => { if (isi && !d.ditutup) d.pasangModel(i, Bidak, isi); })))).catch(e => console.warn('Bidak 3D tidak bisa dimuat:', e)) : Promise.resolve();
   return d;
 };
 

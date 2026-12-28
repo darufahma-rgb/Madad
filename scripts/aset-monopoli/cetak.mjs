@@ -1,6 +1,6 @@
 /* Mencetak gambar Talqeeh Boardgame ke public/assets/monopoli/. Bahannya gambar jadi: lukisan/ (bangunan, benda, dan duktur, latarnya
-   bening), karakter/ (bidak enam karakter), dan latar.webp (pemandangan kota). Gambar kartu karakter (biasa, menang, sedih) di
-   public/assets/monopoli/karakter/ tidak dicetak dari sini. Latar lobi: `python -I scripts/aset-monopoli/latar.py`. Jalankan `node scripts/aset-monopoli/cetak.mjs` (perlu Python dengan Pillow dan numpy), lalu buka di browser:
+   bening), karakter/ (bidak enam karakter), dan latar.webp (pemandangan kota). Latar lobi: `python -I scripts/aset-monopoli/latar.py`. Jalankan `node scripts/aset-monopoli/cetak.mjs` (perlu Python dengan Pillow dan numpy), lalu buka di browser:
+   0. karakter.html  potret karakter dari model 3D-nya. Hanya kalau modelnya berubah; lalu salin letak kepalanya ke lembar.html.
    1. lembar.html  karakter, bangunan, kartu. Tunggu "Selesai", lalu naikkan VERSI di src/monopoli-lembar.js.
    2. index.html   sampul dan gambar tiap map (perlu WebGL). `?peta=malam` satu map saja, `?lihat=malam` hanya melihat. */
 import { createServer } from 'vite';
@@ -10,9 +10,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PETA } from '../../src/monopoli-peta.js';
-import { LEMBAR } from '../../src/monopoli-lembar.js';
+import { LEMBAR, POSE } from '../../src/monopoli-lembar.js';
 
-const BOLEH = new Set(Object.keys(PETA).flatMap(p => [`sampul-${p}`, `peta-${p}`])), tuju = (n) => fileURLToPath(new URL(`../../public/assets/monopoli/${n}.webp`, import.meta.url));
+const TOKOH = LEMBAR.tokoh.isi, BOLEH = new Set([...Object.keys(PETA).flatMap(p => [`sampul-${p}`, `peta-${p}`]), ...TOKOH.flatMap(n => [`bidak-${n}`, ...POSE.map(p => `karakter-${n}-${p}`)])]);
+const tuju = (n) => fileURLToPath(new URL(n.startsWith('bidak-') ? `karakter/${n.slice(6)}.webp` : `../../public/assets/monopoli/${n.replace(/^karakter-/, 'karakter/')}.webp`, import.meta.url));
 const simpan = {
   name: 'simpan-aset', configureServer(s) {
     s.middlewares.use('/__simpan', (q, r) => {

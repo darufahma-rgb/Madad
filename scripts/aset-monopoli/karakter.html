@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8"><title>Cetak gambar karakter Talqeeh Boardgame</title>
+<style>body { margin: 0; padding: 12px; background: #0f704b; color: #fff; font: 14px system-ui; } canvas { height: 300px; margin: 4px; vertical-align: bottom; }</style>
+<p id="kabar">Mencetak…</p>
+<script type="module">
+  /* Memotret karakter 3D jadi gambar kartu (biasa, menang, sedih) di public/assets/monopoli/karakter/ dan gambar bidak di karakter/.
+     Modelnya docs/karakter-meshy/model/<nama>.glb: hasil rangkai-glb.py yang belum dikecilkan (tidak ikut di git). Sesudah ini buka
+     lembar.html lalu index.html. ?lihat  hanya melihat; ?isi=maba-putra,syaikh-putri  hanya karakter itu. */
+  import * as T from 'three';
+  import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+  import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+  import { LEMBAR } from '/src/monopoli-lembar.js';
+  import { KEAHLIAN } from '/src/monopoli.js';
+  import { SanggarAura } from '/src/monopoli-aura.js';
+
+  const q = new URLSearchParams(location.search), W = 2200, H = 1900, TINGGI = 3.6, DIAGONAL = Math.PI / 4;   // auranya dibuat untuk kamera yang melihat dari sudut papan
+  const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(W, H, false); r.setClearColor(0, 0); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap;
+  const adegan = new T.Scene(), kamera = new T.PerspectiveCamera(20, W / H, 1, 60); adegan.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; adegan.environmentIntensity = 0.55;
+  const arah = (kanan, naik, depan) => new T.Vector3((depan + kanan) * Math.SQRT1_2, naik, (depan - kanan) * Math.SQRT1_2);   // terhadap kamera
+  const pasangKamera = (naik) => { kamera.position.copy(arah(0, naik, 15)); kamera.lookAt(0, 1.95, 0); kamera.updateMatrixWorld(); };
+  const lampu = (warna, terang, ...letak) => { const l = new T.DirectionalLight(warna, terang); l.position.copy(arah(...letak)); adegan.add(l); return l; };
+  const utama = lampu('#fff8ee', 1.75, -4, 7, 7); lampu('#dcebff', 0.55, 6, 3, 5); lampu('#fff1d2', 1.9, 5, 6, -7); lampu('#d8ffe9', 1.4, -6, 4, -6);
+  utama.castShadow = true; utama.shadow.mapSize.set(2048, 2048); Object.assign(utama.shadow.camera, { left: -3, right: 3, top: 4, bottom: -3 }); utama.shadow.bias = -0.0006; utama.shadow.normalBias = 0.03; utama.shadow.radius = 5; utama.shadow.intensity = 0.62;
+
+  const putar = (x = 0, y = 0, z = 0) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z, 'YXZ'));
+  // Lengan: `turun` dari pose T, `ayun` ke depan, `tekuk` sikunya. Sama dengan lengan() di rangkai-glb.py.
+  const lengan = (o, sisi, turun, ayun, tekuk) => { const s = sisi === 'Left' ? 1 : -1; o[`${sisi}Arm`] = putar(-ayun).multiply(putar(0, 0, -s * turun)); o[`${sisi}ForeArm`] = putar(0, -s * tekuk); };
+  /* Sikap tiap pose. Yang muda melambai; yang lebih tua menaruh tangan kanan di dada. */
+  const SIKAP = {
+    biasa: (tua) => { const o = { Spine: putar(-0.02, 0, 0.02), Head: putar(-0.03, 0.12, -0.06) }; lengan(o, 'Left', 1.24, 0.12, 0.4); if (tua) lengan(o, 'Right', 1.12, 0.45, 1.35); else lengan(o, 'Right', -1.02, 0.25, 0.35); return o; },
+    menang: () => { const o = { Spine: putar(-0.1, 0, 0.05), Head: putar(-0.12, 0.05, -0.08), LeftUpLeg: putar(-0.35), LeftLeg: putar(0.5) }; lengan(o, 'Left', -0.8, 0.15, 0.35); lengan(o, 'Right', -0.95, 0.15, 0.2); return o; },
+    sedih: () => { const o = { Spine: putar(0.2, 0, 0), Head: putar(0.42, -0.1, 0.08) }; lengan(o, 'Left', 1.36, 0.28, 0.2); lengan(o, 'Right', 1.36, 0.28, 0.2); return o; },
+  };
+  const HADAP = { biasa: -0.3, menang: -0.18, sedih: -0.38 };
+  const bahan = (map) => {
+    map.anisotropy = 16; const m = new T.MeshStandardMaterial({ map, roughness: 0.72, metalness: 0 });
+    m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = pow(diffuseColor.rgb, vec3(0.9)); diffuseColor.rgb = max(vec3(0.0), mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), diffuseColor.rgb, 1.16));'); };
+    return m;
+  };
+  // Dipotong di tepi gambarnya dengan badan tetap di tengah, lalu dikecilkan jadi setinggi `t`.
+  const rapat = (ambang, t) => {
+    const k = document.createElement('canvas'); k.width = W; k.height = H; const g = k.getContext('2d', { willReadFrequently: true }); g.drawImage(r.domElement, 0, 0); const a = g.getImageData(0, 0, W, H).data; let x0 = W, x1 = 0, y0 = H, y1 = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[(y * W + x) * 4 + 3] > ambang) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const jauh = Math.max(W / 2 - x0, x1 - W / 2); x0 = Math.floor(W / 2 - jauh); x1 = Math.ceil(W / 2 + jauh); x0 -= 4; y0 -= 4; const w = x1 - x0 + 5, h = y1 - y0 + 5, s = t / h; let c = k, sx = x0, sy = y0, sw = w, sh = h;
+    for (const z of s < 0.5 ? [0.5, s] : [s]) { const d = document.createElement('canvas'); d.width = Math.round(w * z); d.height = Math.round(h * z); const e = d.getContext('2d'); e.imageSmoothingQuality = 'high'; e.drawImage(c, sx, sy, sw, sh, 0, 0, d.width, d.height); c = d; sx = sy = 0; sw = d.width; sh = d.height; }
+    return { c, x0, y0, s };
+  };
+  const simpan = async (nama, c, ket = '') => { let k = 'hanya dilihat'; if (!q.has('lihat')) k = await (await fetch(`/__simpan?n=${nama}`, { method: 'POST', body: await new Promise(ok => c.toBlob(ok, 'image/webp', 0.9)) })).text(); c.title = `${nama} ${k} ${ket}`; document.body.append(c); };
+
+  const sanggar = new SanggarAura({ value: H / (2 * Math.tan(T.MathUtils.degToRad(10))) }, true), KEPALA = {};
+  for (const nama of LEMBAR.tokoh.isi) {
+    if (q.has('isi') && !q.get('isi').split(',').includes(nama)) continue;
+    const kunci = nama.split('-')[0], tingkat = KEAHLIAN[kunci].tingkat, tua = !['maba', 'thalib'].includes(kunci);
+    const { scene: m } = await new GLTFLoader().loadAsync(`/docs/karakter-meshy/model/${nama}.glb`), hadap = new T.Group(); hadap.add(m); adegan.add(hadap); m.scale.setScalar(TINGGI);
+    const tulang = {}; m.traverse(o => { if (o.isBone) tulang[o.name] = o; if (o.isMesh) { o.material = bahan(o.material.map); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } }); tulang.Head.scale.setScalar(1.3);
+    const potret = async (pose, cahaya) => {
+      for (const o of Object.values(tulang)) o.quaternion.identity(); for (const [n, k] of Object.entries(SIKAP[pose](tua))) tulang[n].quaternion.copy(k);
+      pasangKamera(cahaya ? 5.6 : 3.1); hadap.rotation.y = DIAGONAL + HADAP[pose]; const a = cahaya && sanggar.buat(tingkat); if (a) { adegan.add(a.g); a.gerak(0, { giliran: pose === 'menang', sorak: pose === 'menang' ? 1 : null }); a.g.children[0].visible = false; }
+      r.render(adegan, kamera); if (a) adegan.remove(a.g);
+    };
+    await potret('biasa'); const b = rapat(24, 900), t = tulang.Head.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, TINGGI * 0.185, 0)).project(kamera), sisi = TINGGI * 0.47 / (2 * Math.tan(T.MathUtils.degToRad(10)) * 15.1) * H * b.s;
+    KEPALA[nama] = [((t.x + 1) / 2 * W - b.x0) * b.s - sisi / 2, -16, sisi].map(Math.round); await simpan(`bidak-${nama}`, b.c);
+    await simpan(`karakter-${nama}-biasa`, rapat(24, 760).c);
+    await potret('menang', true); await simpan(`karakter-${nama}-menang`, rapat(40, 760).c);
+    await potret('sedih'); await simpan(`karakter-${nama}-sedih`, rapat(24, 720).c);
+    adegan.remove(hadap);
+  }
+  document.getElementById('kabar').textContent = `KEPALA di lembar.html: ${JSON.stringify(KEPALA)}`; document.title = 'Selesai';
+</script>

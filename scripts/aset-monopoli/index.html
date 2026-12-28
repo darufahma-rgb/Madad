@@ -28,7 +28,7 @@
     const redup = (arah, ...w) => { const x = g.createLinearGradient(...arah); w.forEach(([n, a]) => x.addColorStop(n, `rgba(5,44,34,${a})`)); g.fillStyle = x; g.fillRect(0, 0, 1600, 900); };
     redup([0, 0, 1080, 0], [0, 0.9], [0.62, 0.74], [1, 0]); redup([0, 560, 0, 900], [0, 0], [1, 0.7]);
     const sinar = g.createRadialGradient(1225, 480, 40, 1225, 480, 460); sinar.addColorStop(0, 'rgba(255,226,150,.55)'); sinar.addColorStop(1, 'rgba(255,226,150,0)'); g.fillStyle = sinar; g.fillRect(700, 0, 900, 900);
-    for (const [n, x, y, h] of [[1465, 868, 560], [985, 876, 570], [1225, 950, 790]].map((x, i) => [ROMBONGAN[peta][i], ...x])) taruh(await muat(new URL(`./karakter/${n}.webp`, location.href).href), x, y, h);
+    for (const [n, x, y, h] of [[1484, 868, 560], [1032, 876, 560], [1262, 950, 790]].map((x, i) => [ROMBONGAN[peta][i], ...x])) taruh(await muat(new URL(`./karakter/${n}.webp`, location.href).href), x, y, h);
     // Judul: satu warna emas dari atas ke bawah huruf, dan garis berujung belah ketupat di bawahnya.
     g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.drawImage(logo, 92, 96, 92, 92 * logo.height / logo.width);
     const emas = (teks, y, z) => { g.font = `400 ${z}px "Lilita One"`; g.letterSpacing = `${z * 0.005}px`; const w = g.createLinearGradient(0, y - z * 0.66, 0, y + z * 0.1); w.addColorStop(0, '#fffbe6'); w.addColorStop(0.5, '#fbdc8c'); w.addColorStop(1, '#dfa544'); g.save(); g.shadowColor = 'rgba(0,20,14,.65)'; g.shadowBlur = 16; g.shadowOffsetY = 5; g.fillStyle = w; g.fillText(teks, 86, y); g.restore(); };
@@ -42,7 +42,7 @@
   const pemain = ['thalib', 'mulazim', 'bahits'].map((keahlian, i) => ({ nama: `P${i}`, jenis: 'aku', keahlian, rupa: { kode: ['kpj', 'kmb', 'gamajatim'][i], putri: i === 1 } }));
   for (const peta of daftar) {
     await simpan(`sampul-${peta}`, await poster(peta), 0.86);
-    const d = await siapkanDunia(kanvas(1, 1, 'dunia'), pemain, false, peta), s = M.mulai({ materi: 'x', pemain, peta });
+    const d = await siapkanDunia(kanvas(1, 1, 'dunia'), pemain, false, peta); await d.bidakSiap; const s = M.mulai({ materi: 'x', pemain, peta });
     s.milik = { 1: { p: 0, lantai: 2 }, 4: { p: 1, lantai: 1 }, 22: { p: 2, lantai: 2 }, 19: { p: 1, lantai: 4 }, 9: { p: 0, lantai: 4 }, 14: { p: 1, lantai: 2 } }; s.pemain[0].benar = 5;
     d.waktu = 3.2; d.uWaktu.value = 6.4; d.atur({ s, posisi: [0, 3, 21], fokus: [0], seluruh: true, sisa: { atas: 10, bawah: 0, kiri: 0, kanan: 0 } });
     d.pion.forEach(p => { p.g.position.set(p.ke[0], 0, p.ke[1]); p.dari = null; }); d.apungan.forEach(x => d.lepas(x.b)); d.apungan = []; d.kiriman = [];
