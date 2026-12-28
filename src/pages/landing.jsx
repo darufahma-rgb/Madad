@@ -7,6 +7,7 @@ import { t } from '../i18n.js';
 import { H3GuestOffer } from '../components/h3-offer.jsx';
 import { labelJurusan, labelTingkat } from '../talkhis-jenjang.js';
 import { MUQARANAH_CONTOH } from '../muqaranah-contoh.js';
+import { BannerGame } from '../sampul-game.jsx';
 /* Talqih — Landing page v6: hero premium 2-kolom, geometric bg */
 
 
@@ -2088,6 +2089,7 @@ const LandingPage = ({ onOpenLogin, onOpenJoin }) => (
     <LiveCaptionSection onOpenJoin={onOpenJoin}/>
     <SyafawiVoiceSection onOpenJoin={onOpenJoin}/>
     <TwoWaysSection/>
+    <BannerGame/>
     <SampleMaddahSection/>
     <BankSoalPreview onOpenLogin={onOpenLogin}/>
     <SubmitSoalBanner/>

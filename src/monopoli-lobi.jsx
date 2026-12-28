@@ -4,9 +4,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { t } from './i18n.js';
 import * as M from './monopoli.js';
 import { PETA, petaAda } from './monopoli-peta.js';
-import { VERSI } from './monopoli-lembar.js';
+import { VERSI, alamatWajah } from './monopoli-lembar.js';
+import { bekalPapan, muatSemua } from './monopoli-muat.js';
+import { TIP } from './monopoli-muat.jsx';
 import { acak, besarLobi, besarRumah } from './monopoli-letak.js';
 import { le } from './monopoli-uang.js';
+import { rapatAwal } from './monopoli-mutu.js';
 import { IkonPetak, LambangKeluarga, Logo, Potret, Tokoh3d, Wajah, namaKarakter, siapkanDunia } from './monopoli-art.jsx';
 import { BuatKarakter, KoleksiKekuatan, LencanaKelas, PilihBarang, PilihKarakter, idKarakter, namaKekuatan } from './monopoli-karakter.jsx';
 import { Konfeti } from './monopoli-layar.jsx';
@@ -29,12 +32,13 @@ const RUMAH = { 1: { p: 0, lantai: 2 }, 4: { p: 1, lantai: 1 }, 22: { p: 2, lant
 const PapanHidup = ({ peta }) => {
   const kanvas = useRef(null), [siap, setSiap] = useState(false);
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Di HP cukup gambarnya: papan hidup itu seberat permainannya sendiri.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || Math.min(window.innerWidth, window.innerHeight) < 600) return;
     let batal = false, d, ro, jam; const el = kanvas.current;
     // Ditunggu sebentar, jadi map yang cuma dilewati tidak ikut dimuat.
     const mulai = setTimeout(() => siapkanDunia(el, CONTOH, false, peta).then(x => {
       if (batal) return x.tutup(); d = x; const s = { ...M.mulai({ materi: 'x', pemain: CONTOH, peta }), milik: RUMAH }, posisi = [0, 3, 21];
-      if (Math.min(window.innerWidth, window.innerHeight) < 600) d.mutu = Math.min(d.mutu, 1.5);
+      d.mutu = d.jaga.rapat = Math.min(d.mutu, 2);
       const tata = () => { const w = el.clientWidth, h = el.clientHeight; if (w && h) d.atur({ s, posisi: [...posisi], fokus: [], seluruh: true, sisa: { atas: h * 0.022, bawah: h * 0.133, kiri: w * 0.206, kanan: w * -0.025 } }); }, ukur = () => { d.ukur(el.clientWidth, el.clientHeight); tata(); };
       ukur(); ro = new ResizeObserver(ukur); ro.observe(el); d.ayun = 0.11; d.jalankan(); let langkah = 0, siapa = 0;
       jam = setInterval(() => { if (document.hidden) return; if (langkah > 0) { langkah--; posisi[siapa] = (posisi[siapa] + 1) % 24; tata(); } else if (--langkah < -5) { siapa = (siapa + 1) % 3; langkah = 2 + Math.floor(Math.random() * 4); } }, 300);
@@ -57,7 +61,7 @@ const Pentas = ({ p, peta, geser = 0, naik = 0, rayakan, kendali }) => {
   const kanvas = useRef(null), [siap, setSiap] = useState(false), { w, h } = useUkuran(), sendiri = p.keahlian === 'sendiri', warna = warnaTim(p.rupa.kode);
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let batal = false, d; const ringan = Math.min(w, h) < 600; import('./monopoli-pentas.js').then(({ bukaPentas }) => bukaPentas(kanvas.current, { nama: sendiri ? null : namaKarakter(p), warna, tingkat: M.kelas(p), peta, geser, naik, rapat: Math.min(2, window.devicePixelRatio || 1), rayakan, ringan, batal: () => batal }))
+    let batal = false, d; const ringan = Math.min(w, h) < 600; import('./monopoli-pentas.js').then(({ bukaPentas }) => bukaPentas(kanvas.current, { nama: sendiri ? null : namaKarakter(p), warna, tingkat: M.kelas(p), peta, geser, naik, rapat: rapatAwal(window.devicePixelRatio, ringan, (navigator.deviceMemory || 8) >= 8), rayakan, ringan, batal: () => batal }))
       .then(x => { if (batal) return x?.tutup(); d = x; if (kendali) kendali.current = x; if (x) setSiap(true); }).catch(e => console.warn('Karakter 3D tidak bisa dibuka:', e));
     return () => { batal = true; if (kendali) kendali.current = null; d?.tutup(); };
   }, []);
@@ -169,18 +173,22 @@ export const Lobi = ({ nama, atur, setAtur, tabungan, onNaik, materi, simpanan, 
 };
 
 /* ── Perkenalan pemain sebelum papannya terbuka ── */
-const TIP = () => [t('Kuasai satu sisi papan untuk langsung menang.'), t('Tiap {n} jawaban benar, kekuatan karaktermu aktif sendiri.', { n: M.DAYA_PENUH }), t('Rumah 3 lantai yang disinggahi lagi bisa jadi markaz.'), t('Jawab benar di rumah lawan, biaya mampirnya tinggal separuh.'), t('Soal yang salah akan muncul lagi, jadi baca pembahasannya.')];
 export const Jumpa = ({ s, materi, onSiap }) => {
-  const peta = petaAda(s.peta), [tip] = useState(() => { const x = TIP(); return x[Math.floor(Math.random() * x.length)]; });
-  useEffect(() => { import('./monopoli-3d.js').catch(() => {}); const id = setTimeout(onSiap, 2800); return () => clearTimeout(id); }, []);
+  const peta = petaAda(s.peta), [n, setN] = useState(0), [tip] = useState(() => { const x = TIP(); return x[Math.floor(Math.random() * x.length)]; });
+  // Papannya dimuat selama perkenalan ini, jadi begitu dibuka langsung bisa dimainkan.
+  useEffect(() => {
+    let usai = false; const awal = performance.now(), buka = () => { if (!usai) { usai = true; onSiap(); } }, orang = s.pemain.filter(p => p.keahlian !== 'sendiri').map(namaKarakter);
+    muatSemua(bekalPapan({ peta, nama: orang, lembar: orang.map(alamatWajah) }), (x) => { if (!usai) setN(x); }).then(() => setTimeout(buka, Math.max(300, 2400 - performance.now() + awal)));
+    const id = setTimeout(buka, 15000); return () => { usai = true; clearTimeout(id); };
+  }, []);
   return (
-    <button type="button" className="mp-lobi mp-jumpa" data-jumpa style={alas(peta)} onClick={onSiap}>
+    <button type="button" className="mp-lobi mp-jumpa" data-jumpa style={alas(peta)} onClick={() => { if (n >= 1) onSiap(); }}>
       <Latar peta={peta}/>
       <Skala>
         <b className="judul">{t(PETA[peta].nama)}</b>
         <span className="sub">{t('{n} putaran', { n: s.rondeMaks })}, {materi.judul}</span>
         <span className="deret">{s.pemain.map((p, i) => <span key={i} className="lawan" style={{ '--w': warnaTim(p.rupa.kode), animationDelay: `${i * 90}ms` }}><span className="foto"><Potret p={p}/></span><b>{p.nama}</b><small>{t(M.namaKarakter(p.keahlian, p.rupa?.putri ?? p.putri) || '')}</small><small>{namaKekuatan(p)}</small></span>)}</span>
-        <span className="muat"><i/></span>
+        <span className="muat"><i style={{ width: `${Math.round(n * 100)}%` }}/></span>
         <span className="tip">{tip}</span>
       </Skala>
     </button>

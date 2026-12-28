@@ -1,112 +1,13 @@
-/* Bagian layar Talqeeh Boardgame yang berdiri sendiri: aturan bergambar, pilihan map, kartu yang berbalik, dan konfeti.
-   Angka di aturan diambil dari src/monopoli.js, jadi ikut berubah kalau aturan mainnya diubah. */
+/* Bagian layar Talqeeh Boardgame yang berdiri sendiri: kartu yang berbalik, Pohon Talqeeh, dan konfeti. */
 import React, { useEffect, useRef, useState } from 'react';
 import { t } from './i18n.js';
 import * as M from './monopoli.js';
-import { PETA, petakPeta, namaKawasan } from './monopoli-peta.js';
-import { VERSI } from './monopoli-lembar.js';
 import { IKON_KARTU } from './monopoli-ikon.js';
-import { KURS, le, rupiah } from './monopoli-uang.js';
+import { le } from './monopoli-uang.js';
 import { GambarPohon, IkonPetak, Logo } from './monopoli-art.jsx';
-import { KartuKekuatan, LencanaKelas } from './monopoli-karakter.jsx';
 
 export const WARNA_TINGKAT = ['#a9e3c1', '#ffc531', '#ffa98c'];
 export const TINGKAT = () => [t('Mudah'), t('Sedang'), t('Sulit')];
-export const sampul = (peta) => `/assets/monopoli/sampul-${peta}.webp?v=${VERSI}`;
-
-/* ── Aturan main ── */
-const PANGGUNG = { pohon: '#0a6b49', adil: '#ffc531', jalan: '#2f86d1', rumah: '#17a06b', petak: '#e0527f', uang: '#ef7a35' };
-const Baris = ({ gambar, judul, children }) => (
-  <li className="flex items-start gap-3.5 py-2"><IkonPetak nama={gambar} className="mt-0.5 h-7 w-7 shrink-0"/><p className="min-w-0 text-[15px] leading-snug"><b>{judul}.</b> {children}</p></li>
-);
-const contohBiaya = (i, lantai, lengkap) => {
-  const milik = { [i]: { p: 0, lantai } };
-  if (lengkap) M.PETAK.forEach((p, j) => { if (p.kawasan === M.PETAK[i].kawasan) milik[j] ||= { p: 0, lantai: 1 }; });
-  return M.biayaMampir({ milik }, i);
-};
-const HALAMAN = [
-  { warna: 'pohon', gambar: ['kitab', 'dadu', 'piala'], judul: () => t('Baca dulu, baru main'), Isi: () => <>
-    <p>{t('Materimu dibagi jadi beberapa bab. Sebelum papannya dibuka, kamu membaca ringkasan bab pertama.')}</p>
-    <p className="mt-2.5">{t('Soal untuk menyewa rumah dan mendapat bekal diambil dari bab yang baru kamu baca.')}</p>
-    <p className="mt-2.5">{t('Tiap ganti putaran kamu ditanya: sudah paham? Kalau sudah, bab berikutnya dibuka. Kalau belum, babnya dibaca lagi.')}</p></> },
-  { warna: 'adil', gambar: ['piala', 'markaz', 'uang'], judul: () => t('Tiga jalan jadi juara'), Isi: () => <>
-    <p>{t('Semua pemain berangkat dengan bekal {n} LE ({rp}). Yang jalan belakangan dapat sedikit lebih banyak.', { n: le(M.MODAL), rp: rupiah(M.MODAL) })}</p>
-    <ol className="mt-2 grid list-decimal gap-1.5 pl-5">
-      <li>{t('Kuasai semua tempat di satu sisi papan: langsung menang.')}</li>
-      <li>{t('Kuasai tiga kawasan sewarna: langsung menang.')}</li>
-      <li>{t('Atau jadi yang paling kaya di putaran terakhir, dihitung dari uang dan nilai rumah belajarmu.')}</li>
-    </ol>
-    <p className="mt-2 text-[14px]">{t('Harganya dibuat dekat dengan Kairo sekarang: harga tempat kira-kira sewa flat sebulan. 1 LE sekitar Rp{n}.', { n: KURS })}</p>
-  </> },
-  { warna: 'jalan', gambar: ['dadu', 'pihak'], judul: () => t('Lempar dadunya'), Isi: () => <>
-    <p>{t('Tahan tombol Lempar, lalu lepas. Bisa juga diketuk dua kali. Angkanya acak, seperti dua dadu biasa.')}</p>
-    <ul className="mt-2 grid list-disc gap-1.5 pl-5">
-      <li>{t('Meterannya tenaga lemparanmu. Makin tinggi Kendali dadu karaktermu, makin sering hasilnya ikut: pelan maju sedikit, kencang maju jauh.')}</li>
-      <li>{t('Dadu kembar, kamu melempar lagi. Kembar tiga kali berturut-turut, kamu antre di Syu\'un.')}</li>
-      <li>{t('Tombol Ganjil dan Genap membuat hasilnya pasti ganjil atau pasti genap. Jatahnya terbatas.')}</li>
-    </ul>
-    <p className="mt-2.5 rounded-[16px] px-4 py-3 text-[14px]" style={{ background: 'var(--baik)' }}>{t('Permainan ini tanpa taruhan dan tanpa uang sungguhan. Yang menentukan rumahmu tetap jawaban soalnya.')}</p>
-  </> },
-  { warna: 'rumah', gambar: ['rumah', 'markaz'], judul: () => t('Jawab benar, rumahnya jadi milikmu'), Isi: ({ peta }) => { const p = petakPeta(peta)[1]; return <>
-    <p>{t('Berhenti di tempat kosong, pilih tinggi rumahnya, lalu jawab soalnya. 1 lantai soal mudah, 2 lantai sedang, 3 lantai sulit. Salah? Coba lagi waktu singgah berikutnya.')}</p>
-    <p className="mt-2">{t('Singgah lagi di rumahmu yang sudah 3 lantai, jadikan markaz.')}</p>
-    <table className="mp-tabel mt-3"><caption>{t('Contoh: {nama}, harga {n} LE', { nama: t(p.nama), n: le(p.harga) })}</caption><tbody>
-      {[1, 3, 4].map(n => <tr key={n}><th scope="row">{n === M.MARKAZ ? t('markaz') : t('{n} lantai', { n })}</th><td>{t('dibayar {n} LE', { n: le(contohBiaya(1, n)) })}</td></tr>)}
-      <tr><th scope="row">{t('1 lantai, tiga tempat di {nama} milikmu', { nama: t(namaKawasan(peta, p.kawasan)) })}</th><td>{t('dibayar {n} LE', { n: le(contohBiaya(1, 1, true)) })}</td></tr>
-    </tbody></table>
-  </>; } },
-  { warna: 'uang', gambar: ['rumah', 'uang'], judul: () => t('Ambil alih rumah lawan'), Isi: () => <>
-    <p>{t('Berhenti di rumah lawan, kamu harus patungan. Jawab benar, cukup bayar separuh, dan rumahnya boleh kamu ambil alih kalau uangmu cukup. Pemiliknya dibayar dua kali nilainya.')}</p>
-    <p className="mt-2">{t('Cuma markaz yang tidak bisa diambil alih. Jadi kalau ada lawan yang tinggal butuh satu tempat lagi, tempat itu bertanda seru di papan. Buru-buru rebut!')}</p>
-  </> },
-  { warna: 'petak', gambar: ['tramco', 'daurah', 'kejutan'], judul: () => t('Kenali petak istimewa'), Isi: () => <ul>
-    <Baris gambar="mulai" judul={t('Mulai')}>{t('Lewat sini dapat kiriman {n} LE. Berhenti pas di sini, tambah satu lantai di rumahmu.', { n: le(M.BONUS_PUTARAN) })}</Baris>
-    <Baris gambar="tramco" judul={t('Mahattah')}>{t('Naik tramco ke petak mana saja, ongkosnya {n} LE.', { n: le(M.ONGKOS_TRAMCO) })}</Baris>
-    <Baris gambar="daurah" judul={t('Daurah')}>{t('Adakan daurah di rumahmu, biaya mampirnya berlipat sampai 5 kali.')}</Baris>
-    <Baris gambar="syuun" judul={t("Syu'un")}>{t('Berkasmu disuruh balik besok. Keluar dengan jawaban benar atau dadu kembar.')}</Baris>
-    <Baris gambar="kejutan" judul={t('Kejutan')}>{t('Kabar khas Masisir: beasiswa, iqamah, karneh gratis numpang, sampai rumah lawan mati listrik.')}</Baris>
-    <Baris gambar="kartu" judul={t('Talaqqi')}>{t('Ikut talaqqi: dapat uang saku {n} LE. Jawab benar, dapat satu bekal.', { n: le(M.HADIAH_KARTU) })}</Baris>
-    <Baris gambar="kitab" judul={t('Maktabah')}>{t('Fotokopi diktat {n} LE, dapat 1 bantuan.', { n: le(M.PETAK.find(p => p.jenis === 'kitab').harga) })}</Baris>
-  </ul> },
-  { warna: 'rumah', gambar: ['kekuatan', 'tameng'], judul: () => t('Kekuatan karakter'), Isi: () => <>
-    <p>{t('Tiap karakter punya satu kekuatan khas. Dayanya terisi satu ruas tiap kamu menjawab benar. Sesudah {n} ruas, kekuatannya aktif sendiri di kesempatan berikutnya, lalu mengisi lagi dari awal.', { n: M.DAYA_PENUH })}</p>
-    <div className="mt-3 grid gap-2">{['nego', 'tameng'].map(k => <KartuKekuatan key={k} kode={k}/>)}</div>
-    <p className="mt-3">{t('Mau racik sendiri? Buat Karakterku di lobi: atur tampilannya, lalu pasang {n} kekuatan dari koleksimu. Koleksinya bertambah dari soal yang kamu jawab benar.', { n: M.SLOT })}</p>
-  </> },
-  { warna: 'adil', gambar: ['kantong', 'kunci', 'toa'], judul: () => t('Karakter dan bekal'), Isi: () => <>
-    <p>{t('Tingkat karakter mulai B sampai SS. Yang lebih tinggi terbuka dari jumlah soal yang kamu jawab benar, dan levelnya naik dengan poin ilmu.')}</p>
-    <ul className="mp-daftar-tingkat">{Object.entries(M.KEAHLIAN).map(([k, x]) => <li key={k}><LencanaKelas p={{ keahlian: k }}/><b>{t(x.nama)}</b><span>{x.syarat ? t('{n} jawaban benar', { n: x.syarat }) : t('dari awal')}</span></li>)}</ul>
-    <ul className="mt-1.5">
-      <Baris gambar="bantuan" judul={t('Bantuan')}>{t('Membuang 2 pilihan yang salah.')}</Baris>
-      <Baris gambar="karneh" judul={t('Karneh')}>{t('Numpang gratis di rumah lawan, sekali pakai.')}</Baris>
-      <Baris gambar="izin" judul={t('Surat izin')}>{t('Menolak satu gangguan: mati listrik atau bongkar lantai.')}</Baris>
-    </ul>
-    <p className="mt-2">{t('Benar {n} kali beruntun, dapat satu bekal.', { n: M.BERUNTUN })}</p>
-  </> },
-  { warna: 'pohon', gambar: ['#pohon1', '#pohon3', '#pohon5'], judul: () => t('Tumbuhkan Pohon Talqeeh'), Isi: () => <>
-    <p>{t('Talqeeh (تلقيح) artinya penyerbukan, yang membuat tanaman berbuah. Pohon di tengah papan tumbuh setahap tiap ada pemain yang menjawab benar.')}</p>
-    <p className="mt-2">{t('Di tahap kelima pohonnya berbuah, dan pemain yang jawabannya membuat itu terjadi memanen {n} LE. Lalu pohonnya tumbuh lagi dari awal.', { n: le(M.PANEN) })}</p>
-  </> },
-  { warna: 'uang', gambar: ['kitab', 'bantuan'], judul: () => t('Hati-hati di Musim Imtihan'), Isi: () => <>
-    <p>{t('Di seperempat putaran terakhir semua biaya mampir dua kali lipat, jadi yang tertinggal pun masih bisa membalik keadaan.')}</p>
-    <p className="mt-2">{t('Kalau uangmu kurang saat harus membayar, rumahmu yang paling murah ditutup dan kembali separuh harganya. Kalau tetap kurang, kekeluargaan patungan {n} LE sekali. Sesudah itu kamu keluar.', { n: le(M.TALANGAN) })}</p>
-  </> },
-];
-export const JUMLAH_ATURAN = HALAMAN.length;
-export const Aturan = ({ peta, akhir, onSelesai }) => {
-  const [n, setN] = useState(0), { warna, gambar, judul, Isi } = HALAMAN[n], habis = n === HALAMAN.length - 1;
-  return (
-    <div className="mp-aturan" data-aturan={n + 1}>
-      <div className="mp-panggung" style={{ background: PANGGUNG[warna], color: warna === 'adil' ? '#07382a' : '#fff6df' }} aria-hidden="true">{gambar.map((x, i) => (x[0] === '#' ? <GambarPohon key={x} tahap={+x.slice(-1)} className="mp-loncat"/> : <IkonPetak key={`${n}-${x}`} nama={x} className="mp-loncat" style={{ animationDelay: `${i * 70}ms` }}/>))}</div>
-      <div className="mp-aturan-isi" aria-live="polite"><h2 className="mp-h mb-3 text-[26px] leading-tight">{judul()}</h2><Isi peta={peta}/></div>
-      <div className="mp-aturan-kaki flex items-center gap-2.5">
-        {n > 0 ? <button type="button" className="mp-btn polos" onClick={() => setN(n - 1)}>{t('Kembali')}</button> : <button type="button" className="mp-btn polos" data-lewati-aturan onClick={onSelesai}>{t('Lewati')}</button>}
-        <p className="flex-1 text-center text-sm font-bold" style={{ color: 'var(--redup)' }}>{t('{n} dari {m}', { n: n + 1, m: HALAMAN.length })}</p>
-        <button type="button" className="mp-btn hijau" data-aturan-lanjut onClick={() => (habis ? onSelesai() : setN(n + 1))}>{habis ? akhir : t('Lanjut')}</button>
-      </div>
-    </div>
-  );
-};
 
 /* ── Kartu Talaqqi dan Kejutan: berbalik di tengah papan saat baru disinggahi ── */
 export const KartuTiba = ({ tiba, ruang }) => {   // ruang: { atas, bawah, kiri, kanan } yang tertutup panel

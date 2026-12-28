@@ -9,6 +9,7 @@ import {
   SRGBColorSpace, LinearMipmapLinearFilter, PCFShadowMap, DoubleSide, Raycaster, Plane, Vector2,
   LineSegments, ShaderMaterial, ConeGeometry, IcosahedronGeometry, NoToneMapping, InstancedMesh, Matrix4, Quaternion, Euler, PMREMGenerator,
 } from 'three';
+import { PenjagaMutu, rapatAwal, waktunya } from './monopoli-mutu.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { acak, letak3d, dalamPetak, petakDi3d, SISI, SUDUT_PEMAIN } from './monopoli-letak.js';
@@ -106,18 +107,18 @@ export class Dunia {
   constructor(el, { gambar, tokoh, warna, t = x => x, diam = false, peta, model = {} }) {
     this.peta = petaAda(peta); const P = this.P = PETA[this.peta]; this.malam = !!P.lampu;
     this.el = el; this.model = model; this.bahanRumah = {}; this.diam = diam; this.zum = 1; this.warna = warna; this.buang = []; this.waktu = 0;
-    const r = this.r = new WebGLRenderer({ canvas: el, antialias: true, alpha: true, powerPreference: 'high-performance' }), lebar = window.innerWidth > 760;
-    this.mutu = Math.min(window.devicePixelRatio || 1, lebar ? 2 : 2.5);
+    const r = this.r = new WebGLRenderer({ canvas: el, antialias: true, alpha: true, powerPreference: 'high-performance' }), besar = Math.min(window.innerWidth, window.innerHeight) > 600, kuat = besar || (navigator.deviceMemory || 8) >= 8;
+    this.mutu = rapatAwal(window.devicePixelRatio, !besar, kuat); this.jaga = new PenjagaMutu({ tingkat: kuat ? 2 : 1, rapat: this.mutu, dasar: besar ? 1.25 : 1.75 });
     this.adegan = new Scene(); this.kamera = new PerspectiveCamera(PANDANG, 1, 5, 260);
     // HP mulai dari yang lebih ringan, kecuali memorinya besar (atau tidak disebut, seperti di iPhone).
-    const besar = Math.min(window.innerWidth, window.innerHeight) > 600, kuat = besar || (navigator.deviceMemory || 8) >= 8, { m, lingkung, kilau } = pasangCahaya(r, this.adegan, P, 24, besar ? 4096 : 2048, kuat ? 2 : 1); this.kilau = kilau; this.titik = besar ? 48 : 28; r.shadowMap.autoUpdate = false; this.buang.push(lingkung, m.shadow, kilau);
-    kilau.terangi({ ...P.cahaya, lampu: nyalaLampu(P, LANTAI), lantai: LANTAI, atas: 7 });
+    const { m, lingkung, kilau } = pasangCahaya(r, this.adegan, P, 24, besar ? 3072 : 2048, kuat ? 2 : 1); this.kilau = kilau; this.titik = besar ? 48 : 28; r.shadowMap.autoUpdate = false; this.buang.push(lingkung, m.shadow, kilau);
+    kilau.terangi({ ...P.cahaya, lampu: nyalaLampu(P, LANTAI), lantai: LANTAI, atas: 7, papan: SISI / 2 + 0.38 });
     this.lantai = kilau.buatBidang({ y: LANTAI, jangkau: 24, px: besar ? 2048 : 1024, licin: P.licin[0], perlu: 2 }); this.muka = kilau.buatBidang({ y: 0, jangkau: 9, px: 1024, licin: P.licin[1] });
     this.bahan = kilau.bahan({ ukir: true, vertexColors: true, roughness: 0.72 }); this.nyala = kilau.bahanNyala({ vertexColors: true }); this.buang.push(this.bahan, this.nyala);
     const tajam = r.capabilities.getMaxAnisotropy(), keTekstur = (x) => { const q = x instanceof HTMLCanvasElement ? new CanvasTexture(x) : new Texture(x); q.colorSpace = SRGBColorSpace; q.minFilter = LinearMipmapLinearFilter; q.anisotropy = tajam; q.needsUpdate = true; this.buang.push(q); return q; }; this.keTekstur = keTekstur;
     this.rupa = { tokoh: this.bahanGambar(keTekstur(gambar.tokoh)) };
     this.efek = new Efek(this.adegan, diam); this.buang.push(this.efek); this.siluet = bayangTokoh(MATAHARI); this.bahanBayang = new MeshBasicMaterial({ map: this.siluet.map, color: P.bayang, transparent: true, opacity: 0.62, depthWrite: false }); this.buang.push(this.siluet.map, this.siluet.geo, this.bahanBayang);
-    this.bangunKota(t, gambar.logo, Math.min(r.capabilities.maxTextureSize, kuat ? 4096 : 3072));
+    this.bangunKota(t, gambar.logo, Math.min(r.capabilities.maxTextureSize, besar ? 4096 : kuat ? 3072 : 2048));
     this.sorot = this.buatSorot(); this.uPx = { value: 1000 };
     this.rumah = {}; this.label = []; this.apungan = [];
     this.pion = tokoh.map((n, i) => this.buatTokoh('tokoh', n, 2.6, warna[i]));
@@ -452,17 +453,19 @@ export class Dunia {
   }
   gambar(urut) { this.bayangBidak?.gambar(this.r); this.kilau.gambar(this.adegan, this.kamera, this.titik, urut); }
 
-  jalankan() {
-    let lalu = performance.now(), hitung = 0, rangka = 0;
+  // `tampil`: dipanggil sekali sesudah papannya benar-benar tergambar. Gambar pertamanya lama karena shadernya baru disusun.
+  jalankan(tampil) {
+    let lalu = performance.now();
     const putar = (kini) => {
       this.rangka = requestAnimationFrame(putar);
       const gerakCepat = this.pion.some(p => p.mulai != null && this.waktu - p.mulai < 0.6) || this.efek.sibuk || this.dadu?.aktif || this.ditarik || this.dizum || this.tujuKini?.distanceTo(this.tuju) > 0.02;
-      if (!gerakCepat && ++hitung % 2) return;   // saat tenang cukup 30 gambar per detik, hemat baterai
+      if (document.hidden || !waktunya(kini - lalu, gerakCepat)) return;   // saat tenang cukup 30 gambar per detik, hemat baterai
       const dt = Math.min(1, (kini - lalu) / 1000); lalu = kini;
       if (!this.keadaan || !this.w) return;
       this.gerak(dt); this.aturKamera(dt); this.gambar(this.urut = (this.urut || 0) + 1);
-      // Perangkat yang tersendat: pantulan dan pijarnya dikurangi, lalu gambarnya diperkecil, sampai gerakannya mulus.
-      if (gerakCepat && dt < 0.2) { this.berat = (this.berat ?? 0.016) * 0.95 + dt * 0.05; if (++rangka > 45 && this.berat > (this.kilau.tingkat > 1 ? 0.023 : 0.03) && (this.mutu > 1 || this.kilau.tingkat)) { if (this.kilau.tingkat > 1 || (this.kilau.tingkat && this.mutu <= 1.5)) this.kilau.tingkat--; else { this.mutu = Math.max(1, this.mutu - 0.5); this.ukur(this.w, this.h); } rangka = 0; this.berat = 0.016; } }
+      if (tampil && this.urut > 1) { tampil(); tampil = null; }
+      // Perangkat yang tersendat: lihat monopoli-mutu.js.
+      if (gerakCepat && this.jaga.catat(dt)) { this.kilau.tingkat = this.jaga.tingkat; if (this.jaga.rapat !== this.mutu) { this.mutu = this.jaga.rapat; this.ukur(this.w, this.h); } }
     };
     this.rangka = requestAnimationFrame(putar);
   }

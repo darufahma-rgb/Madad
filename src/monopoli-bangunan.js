@@ -28,9 +28,10 @@ const muat = (nama) => (siap[nama] ||= new GLTFLoader().loadAsync(`/assets/monop
 }).catch(e => { delete siap[nama]; throw e; }));
 
 /* Semua bangunan map itu: { nama: { besar, kecil, map } }. Yang belum selesai dalam `tunggu` milidetik dilewati, supaya permainannya
-   tetap mulai di internet yang lambat. */
-export const muatBangunan = async (peta, tunggu = 9000) => {
-  const lewat = new Promise(r => setTimeout(r, tunggu)), daftar = await Promise.all((BANGUNAN_PETA[peta] || []).map(n => Promise.race([muat(n).catch(() => null), lewat])));
+   tetap mulai di internet yang lambat. `lapor(0..1)`: seberapa banyak yang sudah selesai. */
+export const muatBangunan = async (peta, tunggu = 9000, lapor = () => {}) => {
+  const nama = BANGUNAN_PETA[peta] || []; let beres = 0;
+  const lewat = new Promise(r => setTimeout(r, tunggu)), daftar = await Promise.all(nama.map(n => Promise.race([muat(n).catch(() => null), lewat]).then(x => { lapor(++beres / nama.length); return x; })));
   return Object.fromEntries(daftar.filter(Boolean).map(x => [x.nama, x]));
 };
 

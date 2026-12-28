@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8"><title>Ukur beban Talqeeh Boardgame</title>
+<style>body { margin: 0; } canvas { display: block; }</style><canvas id="c"></canvas>
+<script type="module">
+  /* Mengukur beban papan 3D-nya. window.ukur({ peta, w, h, dpr, tingkat, n }) → lama menyiapkan, lama satu gambar (sesudah kartu
+     grafisnya selesai), jumlah gambar, dan jumlah segitiga. Dibuka selagi cetak.mjs jalan. */
+  import { siapkanDunia } from '/src/monopoli-art.jsx';
+  import * as M from '/src/monopoli.js';
+  const pemain = ['thalib', 'mulazim', 'bahits'].map((keahlian, i) => ({ nama: `P${i}`, jenis: 'aku', keahlian, rupa: { kode: ['kpj', 'kmb', 'gamajatim'][i], putri: i === 1 } })), tengah = (d) => d.sort((a, b) => a - b)[d.length >> 1];
+  let d = null;
+  window.ukur = async ({ peta = 'kairo', w = 844, h = 390, dpr, tingkat, n = 24 }) => {
+    d?.tutup(); const lama = document.querySelector('canvas'), el = document.createElement('canvas'); lama.replaceWith(el); el.style.cssText = `width:${w}px;height:${h}px`;
+    const t0 = performance.now(); d = await siapkanDunia(el, pemain, false, peta); const t1 = performance.now(); await d.bidakSiap; const t2 = performance.now(), s = M.mulai({ materi: 'x', pemain, peta });
+    s.milik = { 9: { p: 0, lantai: 4 }, 19: { p: 1, lantai: 2 } }; d.atur({ s, posisi: [0, 3, 21], fokus: [0], sisa: { atas: 0, bawah: 0, kiri: 0, kanan: 0 } }); if (dpr) d.mutu = dpr; if (tingkat != null) d.kilau.tingkat = tingkat; d.ukur(w, h); d.aturKamera(null);
+    const g = d.r.getContext(), px = new Uint8Array(4), selesai = () => g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); d.gerak(0.016); d.gambar(0); selesai(); const t3 = performance.now(), a = [], b = [];
+    d.r.info.autoReset = false; for (let i = 0; i < n; i++) { d.r.info.reset(); const x = performance.now(); d.gerak(0.016); const y = performance.now(); d.gambar(i + 4); selesai(); a.push(y - x); b.push(performance.now() - y); }
+    const { calls, triangles } = d.r.info.render, info = g.getExtension('WEBGL_debug_renderer_info'); return { peta, dpr: d.mutu, tingkat: d.kilau.tingkat, muat: Math.round(t1 - t0), bidak: Math.round(t2 - t1), gambar1: Math.round(t3 - t2), gerak: +tengah(a).toFixed(2), gambar: +tengah(b).toFixed(2), calls, segitiga: triangles, tekstur: d.r.info.memory.textures, geo: d.r.info.memory.geometries, gpu: info && g.getParameter(info.UNMASKED_RENDERER_WEBGL) };
+  };
+  // Lama satu gambar kalau digambar terus-menerus: lebih ajek, karena kartu grafisnya tidak sempat melambat.
+  window.deras = (n = 60) => { const g = d.r.getContext(), px = new Uint8Array(4), selesai = () => g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px), lari = () => { const a = performance.now(); for (let i = 0; i < n; i++) { d.gerak(0.016); d.gambar(i + 4); } selesai(); return (performance.now() - a) / n; }; lari(); return +Math.min(lari(), lari(), lari()).toFixed(2); };
+  window.dunia = () => d; window.siap = true;
+</script>

@@ -728,3 +728,15 @@ addDict('en', {
   "Membaca irama": "Reading the meter",
   "Syakl pertama · muntij": "First figure · valid (muntij)",
 });
+
+/* Banner Talqeeh Boardgame. */
+addDict('ms', {
+  "Main Talqeeh Boardgame": "Main Talqeeh Boardgame",
+  "Baca ringkasan materimu, lempar dadu, dan jawab soal imtihan sambil keliling Kairo. Soal bawaannya gratis, tanpa daftar.": "Baca ringkasan bahan anda, baling dadu, dan jawab soalan imtihan sambil mengelilingi Kaherah. Soalan sedia ada percuma, tanpa daftar.",
+  "Main sekarang": "Main sekarang",
+});
+addDict('en', {
+  "Main Talqeeh Boardgame": "Play Talqeeh Boardgame",
+  "Baca ringkasan materimu, lempar dadu, dan jawab soal imtihan sambil keliling Kairo. Soal bawaannya gratis, tanpa daftar.": "Read your summary, roll the dice, and answer exam questions around Cairo. The built-in questions are free, no sign-up.",
+  "Main sekarang": "Play now",
+});

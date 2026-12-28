@@ -7,8 +7,13 @@ import { t, uiLang } from '../i18n.js';
 import * as M from '../monopoli.js';
 import { PRESETS } from '../arena-paket.js';
 import { bacaBerkas, generateAiQuiz } from '../arena-materi.js';
-import { Papan, Wajah, namaKarakter, GayaMonopoli, IkonPetak, Logo } from '../monopoli-art.jsx';
-import { Aturan, KartuTiba, TentangPohon, JUMLAH_ATURAN, sampul, WARNA_TINGKAT, TINGKAT as namaTingkat } from '../monopoli-layar.jsx';
+import { Papan, Wajah, namaKarakter, GayaMonopoli, hurufGame, IkonPetak, Logo } from '../monopoli-art.jsx';
+import { Aturan, JUMLAH_ATURAN } from '../monopoli-aturan.jsx';
+import { Muat } from '../monopoli-muat.jsx';
+import { SampulGame, sampul } from '../sampul-game.jsx';
+import { bekalLobi, sudahMuat, tandaiMuat } from '../monopoli-muat.js';
+import { alamat, alamatWajah } from '../monopoli-lembar.js';
+import { KartuTiba, TentangPohon, WARNA_TINGKAT, TINGKAT as namaTingkat } from '../monopoli-layar.jsx';
 import { PanelPemain, PilihGiliran, Pelat, Bulat, Lempar, PilihTempat, namaLantai, LembarRumah, LembarIlmu, LembarPeringkat, LembarTokoh, LembarMenu } from '../monopoli-hud.jsx';
 import { BEKAL, idKarakter } from '../monopoli-karakter.jsx';
 import { lukisSendiri, rupaSendiri } from '../monopoli-sendiri.js';
@@ -368,9 +373,11 @@ const MonopoliPage = () => {
   const [aturan, setAturan] = useState(null);   // { materi } = dibuka dari tombol Mulai main, {} = dibaca saja
   const [bekal, setBekal] = useState(null);     // layar pilihan materi sebelum main: { awal: null | 'pdf' | 'talqeeh' }
   const [tabungan, setTabungan] = useState(() => M.rapikanTabungan(baca(KUNCI.tokoh, {}))), simpanTabungan = (x) => { tulis(KUNCI.tokoh, x); setTabungan(x); };
-  // Yang sedang tampil di panggung mendatar: null (halaman biasa), 'lobi', 'jumpa', 'main', atau 'juara'.
-  const [layar, setLayar] = useState(null), masuk = (x) => { setHasil(null); setLayar('lobi'); setBekal(x || null); masukLayar(); };
-  const peta = petaAda(atur.peta), input = useRef(null);
+  // Yang sedang tampil di panggung mendatar: null (halaman biasa), 'muat', 'lobi', 'jumpa', 'main', atau 'juara'.
+  const peta = petaAda(atur.peta), input = useRef(null), diriku = namaKarakter({ keahlian: idKarakter(atur.keahlian, tabungan), putri: atur.putri }), kunciMuat = `${peta}-${diriku}`;
+  const [layar, setLayar] = useState(null), pintu = () => (sudahMuat(kunciMuat) ? 'lobi' : 'muat'), masuk = (x) => { setHasil(null); setLayar(pintu()); setBekal(x || null); masukLayar(); };
+  // Gambar halaman loadingnya disiapkan selagi pengunjung masih membaca halaman ini.
+  useEffect(() => { const id = setTimeout(() => { new Image().src = sampul('muat'); }, 2500); return () => clearTimeout(id); }, []);
 
   const wajibMember = () => {
     if (member) return true;
@@ -386,11 +393,11 @@ const MonopoliPage = () => {
       return baru;
     });
     setPilih(m.id); setKabar(t('{judul} siap dimainkan, {n} soal.', { judul: m.judul, n: m.soal.length }));
-    setLayar(l => l || 'lobi'); setBekal(b => b || { awal: m.id.startsWith('talkhis-') ? 'talqeeh' : 'pdf' });
+    setLayar(l => l || pintu()); setBekal(b => b || { awal: m.id.startsWith('talkhis-') ? 'talqeeh' : 'pdf' });
   };
   // `kuis`: soal yang sudah ada di AI Partner, dipakai kalau AI gagal menyusun soal baru.
   const susun = async ({ id, judul, teks, kuis = [], campur }) => {
-    setLayar(l => l || 'lobi'); setGagal(null); setKabar('');
+    setLayar(l => l || pintu()); setGagal(null); setKabar('');
     setProses({ judul, pesan: t('Menyusun ringkasan dan soal imtihan dari isi materimu. Biasanya 1–2 menit.') });
     const ai = await generateAiQuiz(judul, teks);
     setProses(null);
@@ -432,7 +439,7 @@ const MonopoliPage = () => {
     const id = kiriman.setId ? `set-${kiriman.setId}` : `set-${Date.now()}`, judul = kiriman.title || 'Muqarrar';
     if (sendiri.some(m => m.id === id)) { setPilih(id); return; }
     if (window.looksSymbolGarbage?.(kiriman.text.slice(0, 30000))) {
-      setGagal({ pesan: t('Materi "{title}" tersimpan dengan teks rusak (huruf Arabnya tidak terbaca dari PDF). Buat ulang materinya dengan mengunggah PDF-nya lagi.', { title: judul }), ulang: null }); setLayar('lobi'); setBekal({ awal: 'pdf' });
+      setGagal({ pesan: t('Materi "{title}" tersimpan dengan teks rusak (huruf Arabnya tidak terbaca dari PDF). Buat ulang materinya dengan mengunggah PDF-nya lagi.', { title: judul }), ulang: null }); setLayar(pintu()); setBekal({ awal: 'pdf' });
       return;
     }
     // Soal yang sudah pernah disusun untuk materi ini di mode duel dipakai lagi.
@@ -478,7 +485,7 @@ const MonopoliPage = () => {
       <GayaMonopoli/>
       {hasil && !layar ? <div className="mx-auto max-w-[960px]"><Hasil s={hasil.s} materi={hasil.materi} ingat={hasil.ingat} saat={hasil.saat} nama={atur.namaSyahadah ?? namaku} onNama={v => setAtur({ namaSyahadah: v })} member={member} onLagi={() => { masukLayar(); mulaiMain(hasil.materi); }} onLobi={() => masuk()}/></div> : <>
         <div className="lg:grid lg:grid-cols-[1.35fr_1fr] lg:items-center lg:gap-10">
-          <button type="button" className="block w-full" aria-label={t('Masuk ke lobi')} onClick={() => masuk()}><img key={peta} src={sampul(peta)} alt="Talqeeh Boardgame" width="1600" height="900" fetchpriority="high" className="h-auto w-full rounded-2xl"/></button>
+          <button type="button" className="block w-full" aria-label={t('Masuk ke lobi')} onClick={() => masuk()}><SampulGame/></button>
           <div>
             <h1 className="mt-6 font-display text-[1.75rem] font-semibold leading-tight text-ink md:text-4xl lg:mt-0">{t('Lempar dadunya, keliling Kairo sambil muraja\'ah')}</h1>
             <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-muted md:text-base">{t('Baca dulu ringkasan materimu, lalu lempar dadu dan jawab soal dari bacaan itu untuk menyewa rumah belajar. Tiap ganti putaran kamu ditanya sudah paham atau belum, sebelum bab berikutnya dibuka.')}</p>
@@ -501,6 +508,7 @@ const MonopoliPage = () => {
       <input ref={input} type="file" accept=".pdf,.docx,.pptx,.txt,.md,application/pdf" className="hidden" onChange={unggah} aria-label={t('Unggah PDF')}/>
 
       {layar && <Panggung>
+        {layar === 'muat' && <Muat tugas={bekalLobi({ peta, nama: diriku, lembar: [alamat('ikon'), alamat('tokoh'), alamatWajah(diriku), '/assets/talqeeh-logo.png'], huruf: hurufGame })} onSiap={() => { tandaiMuat(kunciMuat); setLayar(l => (l === 'muat' ? 'lobi' : l)); }}/>}
         {layar === 'lobi' && <Lobi nama={namaku.split(' ').slice(0, 2).join(' ') || t('Kamu')} atur={atur} setAtur={setAtur} tabungan={tabungan} onNaik={k => simpanTabungan(M.naikLevel(tabungan, k))} materi={materi} simpanan={materiSimpanan ? simpanan : null}
           onMulai={() => { masukLayar(); setBekal({ awal: null }); }} onLanjut={lanjutkan} onMateri={() => setBekal({ awal: materi.bawaan || materi.id.startsWith('talkhis-') ? 'talqeeh' : 'pdf' })} onAturan={() => setAturan({})} onKeluar={() => { setBekal(null); setLayar(null); }}/>}
         {layar === 'baca' && main && <HalamanBaca judul={main.materi.judul} bab={main.bab} n={0} tombol={t('Mulai main')} onSelesai={() => { setMain(x => ({ ...x, s: B.sudahBaca(x.s) })); setLayar('jumpa'); }} onKeluar={keLobi}/>}
@@ -515,7 +523,7 @@ const MonopoliPage = () => {
               {gagal && <div role="alert" className="mt-3 rounded-[16px] px-4 py-3 text-[15px] leading-snug" style={{ background: 'var(--buruk)' }}>{gagal.pesan}{gagal.slug && <a className="mp-btn polos kecil mt-2.5 w-full" href={`#/bank-talkhis/${gagal.slug}`}>{t('Buka di Bank Talkhis')}</a>}{gagal.ulang && <button type="button" className="mp-btn polos kecil mt-2.5 w-full" onClick={() => susun(gagal.ulang)}>{t('Coba susun lagi')}</button>}</div>}
               {kabar && <p role="status" className="mt-3 rounded-xl p-3 text-[15px] font-semibold leading-snug" style={{ background: 'var(--baik)' }}>{kabar}</p>}</>}/>
         </Lembar>}
-        {aturan && <Lembar jenis="lebar" label={t('Aturan main')} onTutup={() => setAturan(null)}><Aturan peta={peta} akhir={aturan.materi ? t('Mulai main') : t('Sudah paham')} onSelesai={tutupAturan}/></Lembar>}
+        {aturan && <Lembar jenis="aturan" label={t('Aturan main')} onTutup={() => setAturan(null)}><Aturan peta={peta} akhir={aturan.materi ? t('Mulai main') : t('Sudah paham')} onSelesai={tutupAturan}/></Lembar>}
         {proses && <Lembar label={t('Materimu sedang dibaca')}>
           <div className="flex items-center gap-4"><Logo gelap className="h-16"/><div className="min-w-0"><h2 className="mp-h text-[22px] leading-tight">{t('Materimu sedang dibaca')}</h2><p className="mt-1 truncate text-[15px]" style={{ color: 'var(--redup)' }}>{proses.judul}</p></div></div>
           <div className="mp-bar mt-4"><div className="h-full w-1/3 rounded-full" style={{ background: 'var(--hijau)', animation: 'mp-jalan 1.6s ease-in-out infinite' }}/></div>

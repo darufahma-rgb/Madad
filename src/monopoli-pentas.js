@@ -8,6 +8,7 @@ import { SanggarAura } from './monopoli-aura.js';
 import { Kehidupan } from './monopoli-dunia.js';
 import { muatBangunan, pasangBangunan } from './monopoli-bangunan.js';
 import { lapis } from './monopoli-kilau.js';
+import { PenjagaMutu, waktunya } from './monopoli-mutu.js';
 import { PETA } from './monopoli-peta.js';
 import { RUPA } from './monopoli-tekstur.js';
 import { ALUN, TANAH_ALUN } from './monopoli-kairo.js';
@@ -20,7 +21,7 @@ export const bukaPentas = async (el, { nama, warna, tingkat, peta, geser = 0, na
   const [isi, model] = await Promise.all([nama && muatModel(nama), muatBangunan(peta)]); if ((nama && !isi) || batal?.()) return null;
   const asal = PETA[peta], alun = ALUN[peta], P = { ...asal, bayang: TANAH_ALUN[peta].bayang || asal.bayang, tanah: { ...asal.tanah, air: null, perahu: [], ...TANAH_ALUN[peta], jauh: [44, 74], kabut: asal.udara[1] } };
   const r = new WebGLRenderer({ canvas: el, antialias: true, alpha: true }), adegan = new Scene(), kamera = new PerspectiveCamera(30, 1, 5, 90), buang = [];
-  const { lingkung, m, kilau } = pasangCahaya(r, adegan, P, 22, ringan ? 2048 : 4096, ringan ? 1 : 2), muka = kilau.buatBidang({ y: LANTAI, jangkau: 22, px: ringan ? 768 : 1024, licin: 0.3 }); buang.push(lingkung, m.shadow, kilau); 
+  const { lingkung, m, kilau } = pasangCahaya(r, adegan, P, 22, ringan ? 2048 : 3072, ringan ? 1 : 2), muka = kilau.buatBidang({ y: LANTAI, jangkau: 22, px: ringan ? 768 : 1024, licin: 0.3 }); buang.push(lingkung, m.shadow, kilau); 
   // Letak matahari dan bulan di langitnya: .surya dan .bulan di monopoli-gaya.js.
   kilau.terangi({ ...P.cahaya, lampu: nyalaLampu(P, LANTAI), sinar: [P.cahaya.sinar[0], P.lampu ? 2.8 : 3.6], surya: P.lampu ? (rasio) => [0.68 + 0.105 / rasio, 0.82] : () => [0.66, 0.83] }); adegan.fog = new Fog(P.udara[1], 24, 66);
   const bahan = kilau.bahan({ ukir: true, vertexColors: true, roughness: 0.72 }), nyala = kilau.bahanNyala({ vertexColors: true }); buang.push(bahan, nyala);
@@ -36,19 +37,19 @@ export const bukaPentas = async (el, { nama, warna, tingkat, peta, geser = 0, na
   }
   kamera.position.set(7.3, 2.35, 7.3); kamera.lookAt(0, 1.98, 0);
   const daftar = rayakan ? RAYA : SAPA;
-  let id, lalu = performance.now(), umur = 0, saat = 0, jeda = 0.9, ke = 0, w = 0, h = 0, hitung = 0, berat = 0.033, k = rapat;
+  let id, lalu = performance.now(), umur = 0, saat = 0, jeda = 0.9, ke = 0, w = 0, h = 0, k = rapat, urut = 0; const jaga = new PenjagaMutu({ tingkat: kilau.tingkat, rapat, dasar: ringan ? 1.75 : 1.25, halus: false });
   const ukur = () => { r.setPixelRatio(k); r.setSize(w, h, false); kamera.aspect = w / h; kamera.setViewOffset(w, h, -geser * w, naik * h, w, h); uPx.value = h * k / (2 * Math.tan(kamera.fov * Math.PI / 360)); };
   const maju = (kini) => {
-    id = requestAnimationFrame(maju); if (++hitung % 2) return;
+    id = requestAnimationFrame(maju); if (document.hidden || !waktunya(kini - lalu)) return;
     const dt = Math.min(0.1, (kini - lalu) / 1000), cw = el.clientWidth, ch = el.clientHeight; lalu = kini; if (!cw || !ch) return; if (cw !== w || ch !== h) { w = cw; h = ch; ukur(); }
     umur += dt; kilau.u.uJam.value = umur; hidup.gerak(umur + 20, [0, 0]);
     if (b) {
       if (umur - saat > jeda) { saat = umur; const [g, x] = daftar[ke++ % daftar.length]; jeda = b.laku(g, x) + (rayakan ? 0.35 : 2.6); }
       b.gerak(dt, {}); aura.gerak(dt, { giliran: true, sorak: rayakan ? umur - saat : null }); putar.rotation.y = Math.sin(umur * 0.6) * 0.2; kilau.sinari(0, { x: 0, y: 0.7, z: 0 }, 5.2, aura.cahaya.uA1.value, (P.lampu ? 0.9 : 0.45) * (0.88 + 0.12 * Math.sin(umur * 2.6)));
     }
-    kilau.gambar(adegan, kamera, 24);
-    // HP yang tersendat: pantulan dan pijarnya dikurangi, lalu gambarnya diperkecil.
-    berat = berat * 0.94 + dt * 0.06; if (berat > 0.055 && umur > 2) { if (kilau.tingkat) kilau.tingkat--; else if (k > 1) { k = Math.max(1, k - 0.5); ukur(); } berat = 0.033; }
+    kilau.gambar(adegan, kamera, 24, urut++);
+    // HP yang tersendat: lihat monopoli-mutu.js.
+    if (umur > 1 && jaga.catat(dt)) { kilau.tingkat = jaga.tingkat; if (jaga.rapat !== k) { k = jaga.rapat; ukur(); } }
   };
   id = requestAnimationFrame(maju);
   return { sapa: () => { if (b) { saat = umur; jeda = b.laku(...(Math.random() < 0.5 ? ['lompat', 'berbinar'] : ['lambai', 'senang'])) + 2.4; } }, tutup: () => { cancelAnimationFrame(id); buang.forEach(x => x.dispose()); r.dispose(); r.forceContextLoss(); } };

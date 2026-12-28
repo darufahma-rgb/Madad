@@ -5,7 +5,7 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { t } from './i18n.js';
 import { warnaTim } from './kompetisi-art.jsx';
 import { kelas } from './monopoli.js';
-import { IKON3D, MODEL, WAJAH, alamat, alamatKartu, alamatWajah, letakWajah, namaTokoh, potong } from './monopoli-lembar.js';
+import { VERSI, IKON3D, MODEL, WAJAH, alamat, alamatKartu, alamatWajah, letakWajah, namaTokoh, potong } from './monopoli-lembar.js';
 import { GAYA } from './monopoli-gaya.js';
 import { PETA, petaAda, petakPeta } from './monopoli-peta.js';
 import { le } from './monopoli-uang.js';
@@ -111,7 +111,7 @@ export const Papan = (props) => {
       dunia.current = d;
       const ukur = () => { const l = luar.current; if (l) d.ukur(l.clientWidth, l.clientHeight); };
       ukur(); ro = new ResizeObserver(ukur); ro.observe(luar.current);
-      d.atur(kini.current); d.jalankan(); setKeadaan('siap');
+      d.atur(kini.current); d.jalankan(() => { if (!batal) setKeadaan('siap'); });
     }).catch(err => { console.warn('Papan 3D tidak bisa dibuka:', err); if (!batal) setKeadaan('datar'); });
     return () => { batal = true; ro?.disconnect(); el.removeEventListener('webglcontextlost', hilang); dunia.current?.tutup(); dunia.current = null; };
   }, []);
@@ -129,7 +129,7 @@ export const Papan = (props) => {
   return (
     <div ref={luar} className="mp-dunia-luar" style={{ background: PETA[petaAda(s.peta)].latar }}>
       <canvas ref={kanvas} aria-hidden="true"/>
-      {keadaan === 'muat' && <p className="mp-siap" role="status">{t('Menyiapkan papan…')}</p>}
+      {keadaan === 'muat' && <div className="mp-siap" role="status"><img src={`/assets/monopoli/peta-${petaAda(s.peta)}.webp?v=${VERSI}`} alt=""/><p>{t('Menyiapkan papan…')}</p></div>}
       <ul className="sr-only">
         {petakPeta(s.peta).map((p, i) => { const m = s.milik[i]; return <li key={i}><button type="button" data-petak={i} onClick={() => onPetak(i)}>{[t(p.nama), p.harga && !m ? `${le(p.harga)} LE` : '', m ? t('rumah belajar {nama}, {n} lantai', { nama: s.pemain[m.p].nama, n: m.lantai }) : ''].filter(Boolean).join(', ')}</button></li>; })}
       </ul>
