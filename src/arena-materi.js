@@ -94,6 +94,17 @@ export const bacaBerkas = async (file, catat = () => {}, maju = () => {}) => {
   return extracted;
 };
 
+/* Terjemahan Indonesia untuk bacaan yang belum ada artinya. `ringkas`: ringkasan materinya. Hasilnya { data: ringkasan yang sudah
+   dilengkapi } atau { data: null, error }. Isi yang sudah berbahasa Indonesia tidak ikut dikirim. */
+export const artikanBacaan = async (ringkas) => {
+  const arab = (s) => (String(s || '').match(/[\u0621-\u064A]/g) || []).length > (String(s || '').match(/[a-zA-Z]/g) || []).length;
+  try {
+    const res = await window.aiCall('battle-quiz', { arti: ringkas.map(r => ({ arabic: r.arabicTranslation ? '' : r.arabic || '', body: String(r.body || '').split(/\n+/).some(arab) && !r.points?.length ? r.body : '' })) });
+    if (!res?.ok || !Array.isArray(res.data) || res.data.length !== ringkas.length) return { data: null, error: res?.error || t('Terjemahannya belum berhasil. Coba lagi.') };
+    return { data: ringkas.map((r, i) => ({ ...r, ...(res.data[i].arabicTranslation && { arabicTranslation: res.data[i].arabicTranslation }), ...(res.data[i].bodyTranslation && { bodyTranslation: res.data[i].bodyTranslation }) })) };
+  } catch { return { data: null, error: t('Terjemahannya belum berhasil. Coba lagi.') }; }
+};
+
 /* Soal imtihan & intisari dari isi muqarrar, disusun AI (aksi 'battle-quiz'). Gagal → { data: null, error }
    dan game memakai soal sederhana dari teks. `maju({ ringkasan, kartu, soal })`: yang sudah ditulis AI sejauh ini. */
 export const generateAiQuiz = async (title, text, maju) => {

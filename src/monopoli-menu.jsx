@@ -28,12 +28,12 @@ const namaPemilik = (s, m, siapa) => (m.p === siapa ? t('Punyamu') : t('Punya {n
 
 /* ── Menu ── */
 const Saklar = ({ ikon, nama, nyala, onUbah, ...x }) => <button type="button" role="switch" aria-checked={nyala} className="mp-saklar" onClick={onUbah} {...x}><IkonPetak nama={ikon}/><b>{nama}</b><i aria-hidden="true"/></button>;
-export const LembarMenu = ({ s, siapa, bab, ilmu, atur, setAtur, onBuka, onTokoh, onSeluruh, onZum, onKeluar, onTutup }) => {
+export const LembarMenu = ({ s, siapa, bab, murajaah, ilmu, atur, setAtur, onBuka, onTokoh, onSeluruh, onZum, onKeluar, onTutup }) => {
   const p = s.pemain[siapa], rumah = Object.values(s.milik).filter(m => m.p === siapa).length, n = M.tahapPohon(s), bot = s.pemain.some(x => x.jenis === 'bot');
   const ubin = [
     ['rumah', <IkonPetak nama="rumah"/>, t('Rumahku'), t('{n} rumah', { n: rumah })], ['harga', <IkonPetak nama="uang"/>, t('Daftar harga'), t('{n} tempat', { n: M.PETAK.filter(x => x.kawasan).length })],
     ['peringkat', <IkonPetak nama="piala"/>, t('Peringkat'), `${M.peringkat(s).indexOf(siapa) + 1}/${s.pemain.length}`], ['ilmu', <IkonPetak nama="kitab"/>, t('Ilmuku'), t('{n}/{m} soal', { n: ilmu[0], m: ilmu[1] })],
-    bab ? ['bab', <IkonPetak nama="buku"/>, t('Baca lagi'), t('Bab {n} dari {m}', { n: bab[0], m: bab[1] })] : ['bekal', <IkonPetak nama="ransel"/>, t('Bekal'), t('{n} buah', { n: p.bantuan + p.karneh + p.pihak + p.izin })],
+    murajaah ? ['bab', <IkonPetak nama="buku"/>, t('Murajaah ayat'), t('Baca juznya')] : bab ? ['bab', <IkonPetak nama="buku"/>, t('Baca lagi'), t('Bab {n} dari {m}', { n: bab[0], m: bab[1] })] : ['bekal', <IkonPetak nama="ransel"/>, t('Bekal'), t('{n} buah', { n: p.bantuan + p.karneh + p.pihak + p.izin })],
     ['pohon', <GambarPohon tahap={n} className="mp-ikon"/>, t('Pohon Talqeeh'), `${n}/${M.TAHAP_BUAH}`], ['aturan', <IkonPetak nama="kartu"/>, t('Cara main'), t('Semua aturan')], ['seluruh', <IkonPetak nama="kompas"/>, t('Seluruh papan'), t('Kamera mundur')],
   ];
   return (
@@ -51,6 +51,7 @@ export const LembarMenu = ({ s, siapa, bab, ilmu, atur, setAtur, onBuka, onTokoh
             <Saklar ikon={atur.bisu ? 'bisu' : 'suara'} nama={t('Suara')} nyala={!atur.bisu} data-suara onUbah={() => setAtur({ bisu: !atur.bisu })}/>
             <Saklar ikon={atur.musik ? 'musik' : 'senyap'} nama={t('Musik')} nyala={!!atur.musik} data-musik onUbah={() => setAtur({ musik: !atur.musik })}/>
             <Saklar ikon="toa" nama={t('Seruan Mesir')} nyala={atur.seruan !== false && !atur.bisu} disabled={!!atur.bisu} data-seruan onUbah={() => setAtur({ seruan: atur.seruan === false })}/>
+            <Saklar ikon="film" nama={t('Adegan')} nyala={atur.adegan !== false} data-adegan-saklar onUbah={() => setAtur({ adegan: atur.adegan === false })}/>
             {bot && <Saklar ikon="tramco" nama={t('Lawan cepat')} nyala={!!atur.cepat} data-laju onUbah={() => setAtur({ cepat: !atur.cepat })}/>}
             <div className="mp-saklar zum" role="group" aria-label={t('Zoom papan')} data-lebar={!bot || undefined}><b>{t('Zoom papan')}</b><button type="button" data-zoom="jauh" aria-label={t('Perkecil papan')} onClick={() => onZum(1 / 1.3)}><IkonPetak nama="kurang"/></button><button type="button" data-zoom="dekat" aria-label={t('Perbesar papan')} onClick={() => onZum(1.3)}><IkonPetak nama="tambah"/></button></div>
           </div>

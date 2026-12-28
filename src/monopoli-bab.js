@@ -34,14 +34,51 @@ const rapatkan = (bab, maks) => {
   return x;
 };
 
-/* Bab-bab satu materi: [{ judul, bagian: [{ judul, arab, isi }], istilah, soal: [nomor soal] }]. Tiap soal ada di tepat satu bab.
+/* ── Kartu bacaannya ── Satu poin: { nama, isi, ar, arti, ket }. Teks Arab selalu dipasangkan dengan artinya. Bacaan dari AI yang
+   tersimpan sebelum ada `points` dipecah per baris: "Istilah: penjelasan" jadi satu poin, dan baris Arab dipasangkan dengan baris
+   terjemahannya (`isiArti`, dari tombol Terjemahkan). */
+const huruf = (s, re) => (String(s).match(re) || []).length;
+export const barisArab = (s) => huruf(s, /[\u0621-\u064A]/g) > huruf(s, /[a-zA-Z]/g);
+export const baris = (isi) => String(isi || '').split(/\n+/).map(x => x.trim().replace(/^(?:[-•*]|\d+[.)])\s*/, '')).filter(Boolean);
+export const teksPoin = (p) => `${p.nama ? `${p.nama}: ` : ''}${p.isi || ''}${p.ar ? ` ${p.ar}${p.arti ? ` (${p.arti})` : ''}` : ''}${p.ket ? ` ${p.ket}` : ''}`.trim();
+const besarkan = (s) => s.replace(/^./, c => c.toUpperCase());
+export const poinBagian = (x) => {
+  if (x.poin?.length) return x.poin;
+  const arti = baris(x.isiArti), isi = baris(x.isi);
+  return isi.map((s, i) => {
+    if (barisArab(s)) return { nama: '', isi: '', ar: s, arti: arti.length === isi.length ? arti[i] : '' };
+    const m = s.match(/^([^:.\u0600-\u06FF]{3,34}):\s+([\s\S]+)$/); return m ? { nama: m[1], isi: besarkan(m[2]) } : { nama: '', isi: s };
+  });
+};
+// Masih ada teks Arab yang belum ada artinya.
+export const kurangArti = (bab) => bab.some(b => b.bagian.some(x => (x.arab && !x.arti) || poinBagian(x).some(p => p.ar && !p.arti)));
+/* Halaman-halaman satu bab: pembuka (judul dan apa saja isinya), lalu poinnya, lalu istilahnya. Poin yang ada contoh Arabnya sendirian
+   di satu halaman; yang tidak ada boleh berdua kalau pendek. */
+const MUAT = 330, ISTILAH = 4;
+export const halamanBab = (b) => {
+  if (b.hal) return b.hal;
+  const [x0] = b.bagian, isi = b.bagian.flatMap(x => (b.bagian.length > 1 ? [x.judul] : poinBagian(x).map(p => p.nama))).filter(Boolean);
+  const hal = [{ jenis: 'buka', judul: b.judul, arab: x0.arab || '', arti: x0.arti || '', isi }];
+  b.bagian.forEach((x, i) => {
+    const judul = b.bagian.length > 1 ? x.judul : ''; let kini = null;
+    for (const p of [...(i && x.arab ? [{ nama: '', isi: '', ar: x.arab, arti: x.arti || '' }] : []), ...poinBagian(x)]) {
+      const n = (p.isi || '').length;
+      if (kini && !p.ar && kini.n + n <= MUAT) { kini.hal.poin.push(p); kini = null; continue; }
+      const h = { jenis: 'poin', judul, poin: [p] }; hal.push(h); kini = p.ar ? null : { hal: h, n };
+    }
+  });
+  for (let i = 0; i < b.istilah.length; i += ISTILAH) hal.push({ jenis: 'istilah', istilah: b.istilah.slice(i, i + ISTILAH) });
+  return hal;
+};
+
+/* Bab-bab satu materi: [{ judul, bagian: [{ judul, arab, arti, isi, poin }], istilah, soal: [nomor soal] }]. Tiap soal ada di tepat satu bab.
    Materi yang tidak punya bacaan apa-apa → [], dan permainannya berjalan tanpa bab. */
 export const daftarBab = (m, rondeMaks = 12) => {
-  const tulis = BAB_PAKET[m?.id], semua = (m?.soal || []).map((_, i) => i); if (!semua.length) return [];
+  const tulis = BAB_PAKET[m?.id], semua = (m?.soal || []).map((_, i) => i); if (!semua.length || m.sambung) return [];   // Sambung Ayat: soalnya diacak dari seluruh juz, bacaannya di monopoli-quran.js
   let bab;
-  if (tulis) bab = tulis.map(({ soal, ...b }) => ({ bagian: [b], soal: soal.filter(i => semua.includes(i)) }));
+  if (tulis) bab = tulis.map(({ soal, ...b }) => ({ bagian: [{ ...b, isi: b.poin.map(teksPoin).join('\n') }], soal: soal.filter(i => semua.includes(i)) }));
   else {
-    let bagian = (m.ringkas || []).filter(r => r?.heading && r.body).map(r => ({ judul: r.heading, arab: r.arabic || '', isi: r.body }));
+    let bagian = (m.ringkas || []).filter(r => r?.heading && r.body).map(r => ({ judul: r.heading, arab: r.arabic || '', arti: r.arabicTranslation || '', isi: r.body, isiArti: r.bodyTranslation || '', ...(r.points?.length && { poin: r.points }) }));
     if (!bagian.length) { const k = [...(m.istilah || []).map(x => [x.term, x.def]), ...(m.kartu || []).map(x => [x.q, x.a])].filter(x => x[0] && x[1]).map(x => ({ judul: x[0], arab: '', isi: x[1] })); bagian = k; }
     if (!bagian.length) return [];
     bab = bagian.map(b => ({ bagian: [b], soal: [] }));

@@ -127,7 +127,7 @@ test('lewat Mulai dapat kiriman; petak lain memberi hasilnya', () => {
   const kitab = M.ambil(singgah(baru(), cari('kitab')));
   assert.equal(kitab.pemain[0].bantuan, 2); assert.equal(kitab.pemain[0].uang, M.MODAL - M.PETAK[cari('kitab')].harga);
   let k = baru();
-  for (const x of M.KEJUTAN) { const h = ke(k, cari('kejutan')); assert.equal(h.pemain[0].uang, M.MODAL + (x.uang || 0)); assert.equal(h.pemain[0].karneh, x.karneh || 0); assert.equal(h.tiba.pilih ?? null, null, 'belum ada rumah lawan'); k = { ...baru(), kejutan: h.kejutan }; }
+  for (const n of M.kejutanPeta('kairo')) { const x = M.KEJUTAN[n]; if (x.pilihan) { k = { ...baru(), kejutan: k.kejutan + 1 }; continue; } const h = ke(k, cari('kejutan')); assert.equal(h.pemain[0].uang, M.MODAL + (x.uang || 0)); assert.equal(h.pemain[0].karneh, x.karneh || 0); assert.equal(h.tiba.pilih ?? null, null, 'belum ada rumah lawan'); k = { ...baru(), kejutan: h.kejutan }; }
 });
 
 test('permainan penuh selalu selesai, seimbang, uang tidak pernah minus, dan keadaan lama tidak berubah', () => {

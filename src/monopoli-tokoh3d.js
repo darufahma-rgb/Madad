@@ -73,7 +73,7 @@ export class Bidak {
   putarKe(dt) { const k = this.kepala; if (k) k.quaternion.copy(this.sikap); this.putar.update(dt); if (k) { this.sikap.copy(k.quaternion); k.rotateX(-this.dongak); k.rotateY(this.toleh); } }
   // `melangkah`: sedang jalan. `ke`: arah jalannya. `giliran`: sedang gilirannya. `lihat`: arah yang dilihatnya (radian), atau null.
   gerak(dt, { melangkah, ke, giliran, lihat }) {
-    this.jam += dt; this.tuju = melangkah && ke != null ? ke : Math.PI / 4;
+    this.jam += dt; this.tuju = melangkah && ke != null ? ke : this.hadapDiam ?? Math.PI / 4;   // `hadapDiam`: arahnya waktu berdiri, untuk adegan
     const beda = Math.atan2(Math.sin(this.tuju - this.arah), Math.cos(this.tuju - this.arah)); this.arah += this.diam ? beda : beda * (1 - Math.exp(-13 * dt)); this.hadap.rotation.y = this.arah;
     this.gerakWajah(dt); if (this.diam) return;
     if (melangkah) { this.sisa = 0; this.main('jalan', 0.08); } else {

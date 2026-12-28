@@ -27,6 +27,7 @@ import { alasPetak, BendaPetak, tumpukanKartu } from './monopoli-mini.js';
 import { TINGGI_ALAS } from './monopoli-tempat.js';
 import { bahanBangunan, pasangBangunan } from './monopoli-bangunan.js';
 import { le } from './monopoli-uang.js';
+import { Bioskop } from './monopoli-bioskop.js';
 
 const HURUF = '"Rubik", system-ui, sans-serif', TEBAL = '"Lilita One", "Rubik", sans-serif';
 const TINTA = '#07382a', KREM = '#fff6df', EMAS = '#ffc531';
@@ -222,7 +223,7 @@ export class Dunia {
   // Ganti gambar pemain ke-`n` dengan bidak 3D-nya (monopoli-tokoh3d.js) begitu modelnya selesai dimuat.
   pasangModel(n, Bidak, isi) {
     const p = this.pion[n], b = new Bidak(isi, { tajam: this.r.capabilities.getMaxAnisotropy(), diam: this.diam, kilau: this.kilau, cahaya: p.cahaya?.cahaya });
-    p.g.remove(p.badan); b.g.position.y = p.dasar; p.g.add(b.g); this.buang.push(b); Object.assign(p, { model: b, badan: b.g, tinggi: b.tinggi });
+    p.g.remove(p.badan); b.g.position.y = p.dasar; p.g.add(b.g); this.buang.push(b); Object.assign(p, { model: b, badan: b.g, tinggi: b.tinggi, Bidak, isi });
     if (!this.bayangBidak) { this.bayangBidak = new BayangBidak(MATAHARI, this.P.bayang, this.mutu > 1 ? 256 : 192); this.buang.push(this.bayangBidak); }
     p.g.remove(p.bayang); p.g.add(...this.bayangBidak.tambah(p, b.g, 0.185, 0.71)); p.cahaya?.rebah(0.4); p.cahaya?.peluk(b.g);
   }
@@ -286,7 +287,7 @@ export class Dunia {
   }
 
   /* Keadaan permainan → dunia. `awal`: tanpa animasi. */
-  atur({ s, posisi, tuju = {}, pilih = -1, tanda = {}, langkah = {}, fokus = [], sisa, seluruh, kocokan }) {
+  atur({ s, posisi, tuju = {}, pilih = -1, tanda = {}, langkah = {}, fokus = [], sisa, seluruh, kocokan, nonton }) {
     this.aturLangkah(langkah);
     const awal = !this.keadaan, lemparan = s.dadu ? `${s.ronde}-${s.giliran}-${s.ekstra}-${s.dadu}` : ''; if (lemparan && lemparan !== this.lemparan && !awal && !s.jalan?.tramco) this.lemparDadu(s.dadu, kocokan); this.lemparan = lemparan; this.keadaan = { s, posisi, fokus, sisa: { atas: 0, bawah: 0, kiri: 0, kanan: 0, ...sisa }, seluruh };
     this.aturPohon(s, awal);
@@ -323,7 +324,7 @@ export class Dunia {
       this.tanda = Object.entries(tanda).map(([i, x]) => { const q = letak3d(+i), b = this.tulisan(x.teks, { latar: x.latar, huruf: x.huruf }, 1.5); b.position.set(q.x, 0, q.z); b.userData.y = s.milik[i] ? 2.1 + s.milik[i].lantai * 0.4 : 1.35; if (x.naik) b.userData.y += 0.75; b.userData.awas = x.awas; return b; });
     }
     // Pion. Uang yang berubah baru diperlihatkan setelah tokohnya sampai.
-    const berjalan = posisi[s.giliran] !== s.pemain[s.giliran].pos, ubah = [], baruUndi = this.undi && !s.undi; this.undi = s.undi;   // tambahan bekal karena urutan jalan tidak perlu koin
+    const berjalan = posisi[s.giliran] !== s.pemain[s.giliran].pos, tunda = berjalan || !!nonton, ubah = [], baruUndi = this.undi && !s.undi; this.undi = s.undi;   // tambahan bekal karena urutan jalan tidak perlu koin
     this.angkot = berjalan && s.jalan?.tramco ? this.pion[s.giliran] : null;
     this.pion.forEach((p, n) => {
       p.g.visible = !s.pemain[n].keluar; if (!p.g.visible) return;
@@ -339,12 +340,12 @@ export class Dunia {
       const { uang, jawab, benar } = s.pemain[n];
       if (p.jawab != null && jawab > p.jawab && benar === p.benar) { p.salah = this.waktu; this.efek.salah(...this.kepala(n)); p.model?.laku('sedih', 'sedih'); this.semua(n, 'garuk', 'mikir', 0.5); }
       if (p.benar != null && benar > p.benar) { p.senang = this.waktu; p.model?.laku(...SENANG[benar % SENANG.length]); this.semua(n, 'tepuk', 'senang', 0.6); this.hidup.sorak(1.8); const [hx, hz] = this.kepala(n); this.efek.pesta(hx, hz, this.warna[n], benar % 3 === 0 ? 46 : 26); }
-      p.jawab = jawab; p.benar = benar; if (!berjalan) this.aturUang(n, s.pemain[n].keluar ? 0 : uang);
-      if (!berjalan) { if (p.uang != null && uang !== p.uang && !baruUndi) ubah.push([n, uang - p.uang]); p.uang = uang; }
+      p.jawab = jawab; p.benar = benar; if (!tunda) this.aturUang(n, s.pemain[n].keluar ? 0 : uang);
+      if (!tunda) { if (p.uang != null && uang !== p.uang && !baruUndi) ubah.push([n, uang - p.uang]); p.uang = uang; }
     });
     // Kekuatan yang baru aktif: tiang cahaya di kaki pemiliknya, sesudah tokohnya sampai.
     this.pion.forEach((p, n) => { p.siap = !s.pemain[n].keluar && (s.pemain[n].daya || 0) >= DAYA_PENUH; });
-    if (!berjalan) { for (const x of awal ? [] : (s.aktif || []).filter(q => q.n > (this.nAktif || 0))) this.efek.kekuatan(...this.kepala(x.siapa), this.warna[x.siapa]), this.pion[x.siapa].model?.laku('kepal', 'berbinar'); this.nAktif = s.nAktif || 0; }
+    if (!tunda) { for (const x of awal ? [] : (s.aktif || []).filter(q => q.n > (this.nAktif || 0))) this.efek.kekuatan(...this.kepala(x.siapa), this.warna[x.siapa]), this.pion[x.siapa].model?.laku('kepal', 'berbinar'); this.nAktif = s.nAktif || 0; }
     // Koin terbang dari yang membayar ke yang menerima; kalau hanya satu pihak, dari langit atau ke petaknya.
     const keluar = ubah.find(u => u[1] < 0), masuk = ubah.find(u => u[1] > 0), jeda = 0.3;
     for (const [n, beda] of ubah) {
@@ -362,6 +363,10 @@ export class Dunia {
   }
   kepala(n) { const p = this.pion[n]; return p.ke || [p.g.position.x, p.g.position.z]; }
   apung(n, beda, jeda = 0) { const b = this.tulisan(`${beda > 0 ? '+' : '−'}${le(Math.abs(beda))}`, { polos: true, huruf: beda > 0 ? '#0c8a58' : '#d8402f' }, 2.3); b.visible = false; this.apungan.push({ b, n, mulai: this.waktu + (this.diam ? 0 : jeda), besar: b.scale.x }); }
+
+  /* Adegan di tengah papan (monopoli-bioskop.js). `apa`: { tempat } atau { kejutan, pilih }. */
+  adegkan(apa, siapa, selesai, bunyi) { (this.bioskop ||= new Bioskop(this)).putar(apa, siapa, selesai, bunyi); }
+  lewatiAdegan() { this.bioskop?.akhiri(); }
 
   /* Emotikon: balon berisi wajah pemain ke-`n` di atas kepalanya, dan badannya ikut bergerak. `gambar`: kanvas wajahnya. */
   emot(n, gambar, muka, gerak) {
@@ -396,7 +401,7 @@ export class Dunia {
     for (const s of ['x', 'y', 'z']) this.tujuKini[s] = luwes(this.tujuKini[s], this.tuju[s], laju, dt || 0);
     this.jarakKini = luwes(this.jarakKini, d, pembuka ? 2.1 : this.ditarik ? 24 : 7, dt || 0); this.dizum = Math.abs(this.jarakKini - d) > 0.05; this.geserY = luwes(this.geserY, geserY, 6, dt || 0);
     this.kamera.position.copy(this.tujuKini).addScaledVector(this.arah, this.jarakKini); this.kamera.lookAt(this.tujuKini); this.kamera.position.addScaledVector(this.naik, this.efek.goyang);
-    this.kamera.setViewOffset(w, h, (sisa.kanan - sisa.kiri) / 2, this.geserY, w, h);
+    const geserX = (sisa.kanan - sisa.kiri) / 2; if (!this.bioskop?.kamera(this.kamera, this.tujuKini, w, h, geserX, this.geserY)) this.kamera.setViewOffset(w, h, geserX, this.geserY, w, h);
   }
 
   ukur(w, h, dpr = this.mutu) {
@@ -435,6 +440,7 @@ export class Dunia {
     this.apungan = this.apungan.filter(({ b, n, mulai, besar, balon }) => { const t = (w - mulai) / (balon ? 2.6 : 1.5); if (t >= 1) { this.lepas(b); return false; } b.visible = t >= 0; if (t < 0) return true; const u = Math.min(1, t * 7) - 1, k = this.diam ? besar : besar * (1 + 2.7 * u ** 3 + 1.7 * u ** 2); const p = this.pion[n].g.position;
       if (balon) { const g = d ? 0 : Math.sin(w * 9) * 0.05 * (1 - t), tutup = Math.min(1, (1 - t) * 9); b.scale.set(k * tutup * (1 + g), k * tutup * 1.094 * (1 - g), 1); b.position.set(p.x, 2.95 + (d ? 0 : Math.sin(w * 4.5) * 0.08), p.z); return true; }
       b.scale.set(k, k / 2, 1); b.position.set(p.x, 2.35 + t * 1.3, p.z); b.material.opacity = Math.min(1, (1 - t) * 3); return true; });
+    this.bioskop?.gerak(dt); if (this.bioskop?.k > 0.25) { [...this.label, ...(this.tanda || []), ...this.apungan.map(x => x.b)].forEach(b => { b.visible = false; }); this.dadu?.gambar.forEach(({ m, b }) => { m.visible = b.visible = false; }); this.ditutupi = true; } else if (this.ditutupi) { this.ditutupi = false; [...this.label, ...(this.tanda || [])].forEach(b => { b.visible = true; }); }
     const pelaku = this.pion[this.keadaan.s.giliran]; this.hidup.gerak(w, [pelaku.g.position.x, pelaku.g.position.z]); if (!d) this.kilau.u.uJam.value = w;
     this.balon?.forEach(({ m, x, y, z, fase }) => { const t = (d ? 0 : w) * 0.35 + fase; m.position.set(x + Math.sin(t) * 0.7, y + Math.sin(t * 1.7) * 0.4, z); });
   }
@@ -458,7 +464,7 @@ export class Dunia {
     let lalu = performance.now();
     const putar = (kini) => {
       this.rangka = requestAnimationFrame(putar);
-      const gerakCepat = this.pion.some(p => p.mulai != null && this.waktu - p.mulai < 0.6) || this.efek.sibuk || this.dadu?.aktif || this.ditarik || this.dizum || this.tujuKini?.distanceTo(this.tuju) > 0.02;
+      const gerakCepat = this.pion.some(p => p.mulai != null && this.waktu - p.mulai < 0.6) || this.efek.sibuk || this.dadu?.aktif || this.bioskop?.kini || this.bioskop?.k > 0 || this.ditarik || this.dizum || this.tujuKini?.distanceTo(this.tuju) > 0.02;
       if (document.hidden || !waktunya(kini - lalu, gerakCepat)) return;   // saat tenang cukup 30 gambar per detik, hemat baterai
       const dt = Math.min(1, (kini - lalu) / 1000); lalu = kini;
       if (!this.keadaan || !this.w) return;
@@ -490,7 +496,7 @@ export class Dunia {
   }
 
   tutup() {
-    this.ditutup = true;
+    this.ditutup = true; if (this.bioskop?.kini) { this.bioskop.kini.selesai = null; this.bioskop.buang(); }
     cancelAnimationFrame(this.rangka); this.buang.forEach(x => x.dispose()); this.adegan.traverse(o => { o.geometry?.dispose?.(); o.material?.map?.dispose?.(); o.material?.dispose?.(); });
     this.r.dispose(); this.r.forceContextLoss();
   }

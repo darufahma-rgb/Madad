@@ -103,7 +103,7 @@ export const kesaluran = (s, k) => { const x = putar(s, -k); return { ...x, pema
 export const keadaanSah = (s, n) => {
   try {
     const nomor = (i) => Number.isInteger(i) && i >= 0 && i < n;
-    return s?.v === 4 && Array.isArray(s.pemain) && s.pemain.length === n && nomor(s.giliran) && nomor(s.duluan ?? 0) && ['lempar', 'tiba', 'selesai'].includes(s.fase) && (s.fase !== 'tiba' || typeof s.tiba?.jenis === 'string')
+    return s?.v === 4 && Array.isArray(s.pemain) && s.pemain.length === n && nomor(s.giliran) && nomor(s.duluan ?? 0) && ['lempar', 'tiba', 'selesai'].includes(s.fase) && (s.fase !== 'tiba' || typeof s.tiba?.jenis === 'string') && (s.tiba?.jenis !== 'kejutan' || !!M.KEJUTAN[s.tiba.nomor])
       && Number.isInteger(s.ronde) && Number.isInteger(s.rondeMaks) && s.pemain.every(p => p && typeof p.nama === 'string' && typeof p.rupa?.kode === 'string' && M.karakter(p.keahlian) && M.PETAK[p.pos] && Number.isFinite(p.uang))
       && !!s.milik && Object.entries(s.milik).every(([i, m]) => M.PETAK[i]?.kawasan && nomor(m.p) && m.lantai >= 1 && m.lantai <= M.MARKAZ);
   } catch { return false; }
@@ -123,8 +123,8 @@ const petaTeks = (daftar, medan) => (Array.isArray(daftar) ? daftar : []).slice(
 export const bukaMateri = (x, bawaan) => {
   if (x?.bawaan) return bawaan.find(m => m.id === x.id) || null;
   if (!x || typeof x.id !== 'string') return null;
-  const soal = (Array.isArray(x.soal) ? x.soal : []).slice(0, 200).map(q => ({ ...petaTeks([q], ['question', 'questionTranslation', 'explanation', 'hint', 'examTip', 'examTipTranslation', 'type'])[0], options: Array.isArray(q?.options) ? q.options.map(o => teks(o, 1500)) : [], answer: q?.answer, level: Number(q?.level) || 2, ...(Number.isInteger(q?.bab) && { bab: q.bab }) }));
-  const m = M.materiAi({ id: teks(x.id, 80), judul: x.judul, data: { maddah: x.maddah, summary: petaTeks(x.ringkas, ['heading', 'arabic', 'body']), terms: petaTeks(x.istilah, ['term', 'def']), flashcards: petaTeks(x.kartu, ['q', 'a']), quiz: soal } });
+  const soal = (Array.isArray(x.soal) ? x.soal : []).slice(0, 200).map(q => ({ ...petaTeks([q], ['question', 'questionTranslation', 'explanation', 'hint', 'examTip', 'examTipTranslation', 'type', 'quick'])[0], options: Array.isArray(q?.options) ? q.options.map(o => teks(o, 1500)) : [], answer: q?.answer, level: Number(q?.level) || 2, ...(Number.isInteger(q?.bab) && { bab: q.bab }) }));
+  const m = M.materiAi({ id: teks(x.id, 80), judul: x.judul, data: { maddah: x.maddah, summary: petaTeks(x.ringkas, ['heading', 'arabic', 'arabicTranslation', 'body', 'bodyTranslation']).map((r, i) => { const points = petaTeks(x.ringkas[i]?.points, ['nama', 'isi', 'ar', 'arti']); return points.length ? { ...r, points } : r; }), terms: petaTeks(x.istilah, ['term', 'def']), flashcards: petaTeks(x.kartu, ['q', 'a']), quiz: soal } });
   return m.soal.length ? { ...m, pinjam: true } : null;
 };
 
@@ -135,10 +135,11 @@ export const langkahWakil = (s, acak) => (s.fase === 'lempar' ? M.lempar(s, acak
    `saluran({ topik, id, pada })` membuka sambungannya dan mengembalikan { kirim, tandai, segar, tutup }; `pada` = { pesan, hadir,
    status }. `onAwal(game)` dipanggil saat permainan dimulai atau saat HP ini masuk lagi ke permainan yang sedang jalan. */
 export class Ruang {
+  // Nomor di nama salurannya dinaikkan kalau keadaan papannya tidak lagi bisa dibaca versi lama, supaya keduanya tidak bertemu.
   constructor({ kode, id, diri, saluran, bawaan, onAwal, kini = Date.now, otomatis = true }) {
     Object.assign(this, { kode, id, bawaan, onAwal, kini, status: 'sambung', orang: [], hadir: [], kabar: {}, game: null, antre: [], hidup: {}, lagi: {}, pamit: {}, apa: 'belum', pendengar: new Set(), sejak: kini(), coba: 0 });
     this.diri = rapikanOrang({ ...diri, id, v: 1, main: null });
-    this.ch = saluran({ topik: `papan-${kode}`, id, pada: { pesan: (j, x) => this.pesan(j, x), hadir: (x) => this.saatHadir(x), status: (x) => this.saatStatus(x) } });
+    this.ch = saluran({ topik: `papan2-${kode}`, id, pada: { pesan: (j, x) => this.pesan(j, x), hadir: (x) => this.saatHadir(x), status: (x) => this.saatStatus(x) } });
     this.ch.tandai(this.diri);
     if (otomatis) this.jam = [setInterval(() => this.detak(), DETAK), setInterval(() => { if (this.game || !this.orang.length) this.ubah(); }, 2000)];
   }

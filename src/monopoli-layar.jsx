@@ -19,12 +19,27 @@ export const KartuTiba = ({ tiba, ruang }) => {   // ruang: { atas, bawah, kiri,
         <div className="mp-muka depan" style={ilmu ? { '--wk': '#2f86d1' } : { '--wk': '#ffc531', '--tk': '#07382a' }}>
           <div className="atas"><b className="judul">{ilmu ? t('Talaqqi') : t('Kejutan')}</b><IkonPetak nama={IKON_KARTU[k.gambar] || k.gambar} className="gambar"/></div>
           <span className="teks">{t(k.teks)}</span>
-          <b className="jumlah" style={k.uang < 0 ? { color: 'var(--merah)' } : undefined}>{k.karneh ? t('+{n} karneh', { n: k.karneh }) : k.aksi ? t('Pilih rumah lawan') : k.bantuan ? t('+{n} bantuan', { n: k.bantuan }) : `${k.uang > 0 ? '+' : '−'}${le(Math.abs(k.uang))} LE`}</b>
+          <b className="jumlah" style={k.uang < 0 ? { color: 'var(--merah)' } : undefined}>{k.pilihan ? t('Pilih satu') : k.karneh ? t('+{n} karneh', { n: k.karneh }) : k.aksi ? t('Pilih rumah lawan') : k.bantuan ? t('+{n} bantuan', { n: k.bantuan }) : `${k.uang > 0 ? '+' : '−'}${le(Math.abs(k.uang))} LE`}</b>
         </div>
       </div>
     </div>
   );
 };
+
+/* ── Tulisan di atas adegan (monopoli-bioskop.js) ── Diketuk di mana saja: adegannya dilewati. */
+export const LayarAdegan = ({ judul, teks, malam, onLewati }) => (
+  <button type="button" className="mp-adegan" data-adegan data-malam={malam || undefined} onClick={onLewati}>
+    <span className="naskah"><b>{judul}</b><span>{teks}</span></span>
+    <span className="lewat">{t('Lewati')}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg></span>
+  </button>
+);
+
+/* ── Kartu Kejutan yang menyuruh memilih: dua tombol, dan yang didapat dari masing-masing ditulis di bawahnya ── */
+const BEKAL_KABAR = { bantuan: (n) => t('+{n} bantuan', { n }), karneh: (n) => t('+{n} karneh', { n }), izin: (n) => t('+{n} surat izin', { n }), pihak: (n) => t('+{n} ganjil/genap', { n }) };
+export const akibatKabar = (o) => [o.uang ? `${o.uang > 0 ? '+' : '\u2212'}${le(Math.abs(o.uang))} LE` : null, ...Object.keys(BEKAL_KABAR).map(k => o[k] && BEKAL_KABAR[k](o[k]))].filter(Boolean);
+export const PilihKabar = ({ s, onPilih }) => (
+  <div className="mp-dua" role="group" aria-label={t('Pilih satu')}>{M.KEJUTAN[s.tiba.nomor].pilihan.map((o, i) => <button key={i} type="button" data-kabar={i} disabled={!M.bisaKabar(s, i)} onClick={() => onPilih(i)}><b>{t(o.teks)}</b><span>{akibatKabar(o).join(', ') || t('Gratis')}</span></button>)}</div>
+);
 
 /* ── Penjelasan Pohon Talqeeh ── */
 export const TentangPohon = ({ s }) => {

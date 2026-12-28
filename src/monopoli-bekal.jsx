@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { t } from './i18n.js';
 import { IkonPetak, Logo } from './monopoli-art.jsx';
+import { SumberAyat } from './monopoli-baca.jsx';
 import { labelJurusan, labelTingkat } from './talkhis-jenjang.js';
 
 const tanyaBank = async (body) => {
@@ -58,7 +59,7 @@ export const PilihBekal = ({ awal = null, sendiri, bawaan, materi, member, sibuk
       <h2 className="mp-h text-[28px] leading-tight">{t('Mau muraja\'ah pakai apa?')}</h2>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <Sumber gambar={<IkonPetak nama="berkas"/>} judul={t('PDF muqarrarku')} tanda={member ? t('pakai token AI') : t('khusus member')} data-asal="pdf" onClick={() => pergi('pdf')}>{t('Unggah muqarrar, diktat, atau talkhisanmu. AI menyusun ringkasan dan soalnya. Kamu baca dulu, lalu main dengan soal dari bacaan itu.')}</Sumber>
-        <Sumber gambar={<Logo gelap/>} judul={t('Materi dari Talqeeh')} tanda={t('gratis')} data-asal="talqeeh" onClick={() => pergi('talqeeh')}>{t('Nahwu, balaghah, dan ushul fiqh, lengkap dengan ringkasannya. Talkhis dari Bank Talkhis juga bisa dimainkan.')}</Sumber>
+        <Sumber gambar={<Logo gelap/>} judul={t('Materi dari Talqeeh')} tanda={t('gratis')} data-asal="talqeeh" onClick={() => pergi('talqeeh')}>{t('Nahwu, balaghah, ushul fiqh, dan sambung ayat juz 1 dan 30. Talkhis dari Bank Talkhis juga bisa dimainkan.')}</Sumber>
       </div>
     </div>
   );
@@ -70,9 +71,9 @@ export const PilihBekal = ({ awal = null, sendiri, bawaan, materi, member, sibuk
         <p className="mt-2.5 text-sm leading-snug" style={{ color: 'var(--redup)' }}>{member ? t('AI menyusun ringkasan dan soal dari isinya, memakai token AI-mu. Cukup sekali, setelah itu bisa dimainkan berkali-kali. Word dan PowerPoint juga bisa.') : t('Khusus member, karena soalnya disusun AI. Belum member? Pilih Materi dari Talqeeh, gratis tanpa daftar.')}</p>
       </> : null}
       {pesan}
-      {daftar.length > 0 && <><Sub>{asal === 'pdf' ? t('Yang sudah jadi soal') : t('Soal siap main')}</Sub><div role="radiogroup" aria-label={t('Pilih materinya')} className="grid grid-cols-2 gap-2">{daftar.map(baris)}</div></>}
+      {daftar.length > 0 && <><Sub>{asal === 'pdf' ? t('Yang sudah jadi soal') : t('Soal siap main')}</Sub><div role="radiogroup" aria-label={t('Pilih materinya')} className="grid grid-cols-2 gap-2">{daftar.map(baris)}</div>{asal === 'talqeeh' && <p className="mt-2 text-sm underline" style={{ color: 'var(--redup)' }}><SumberAyat/></p>}</>}
       {asal === 'talqeeh' && <DariBank sudah={new Set(dariTalkhis.map(m => m.id))} sibuk={sibuk} onTalkhis={onTalkhis}/>}
-      <div className="mp-aturan-kaki !mt-4 flex gap-2.5">
+      <div className="mp-aturan-kaki mp-kaki-lengket !mt-4 flex gap-2.5">
         <button type="button" className="mp-btn polos" data-bekal-kembali onClick={() => pergi(null)}>{t('Kembali')}</button>
         <button type="button" className="mp-btn hijau flex-1" disabled={!siap || sibuk} data-bekal-mulai onClick={onMulai}>{tombol || t('Baca, lalu main')}</button>
       </div>
