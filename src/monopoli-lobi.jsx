@@ -15,6 +15,7 @@ import { BuatKarakter, KoleksiKekuatan, LencanaKelas, PilihBarang, PilihKarakter
 import { Konfeti } from './monopoli-layar.jsx';
 import { Langit } from './monopoli-langit.jsx';
 import { Lembar, useUkuran } from './monopoli-panggung.jsx';
+import { MasukRuang, RuangTunggu, useRuang } from './monopoli-ruang.jsx';
 import { warnaTim } from './kompetisi-art.jsx';
 import { KEKELUARGAAN } from './kompetisi-config.js';
 
@@ -117,11 +118,13 @@ const Putar = ({ sosok, onSapa, onPutar, ...x }) => {
   return <button type="button" onPointerDown={turun} onPointerMove={gerak} onPointerUp={naik} onPointerCancel={naik} onKeyDown={tombol} onClick={() => { if (jauh.current) { jauh.current = false; return; } onSapa(); }} {...x}/>;
 };
 
-/* ── Lobi ── `tahap`: rumah (karaktermu), pilih (map dan lawan), lalu kamar (ruang persiapan). */
-const JUDUL = () => ({ karakter: t('Pilih karaktermu'), barang: t('Pilih barang bawaanmu'), keluarga: t('Kekeluargaanmu'), buat: t('Buat karaktermu'), kekuatan: t('Koleksi kekuatan'), catatan: t('Catatanku') });
-export const Lobi = ({ nama, atur, setAtur, tabungan, onNaik, materi, simpanan, awal = null, onMulai, onLanjut, onMateri, onAturan, onKeluar, onTampil }) => {
-  const [buka, setBuka] = useState(awal), [tahap, setTahap] = useState('rumah'), peta = petaAda(atur.peta), id = idKarakter(atur.keahlian, tabungan), lv = tabungan.lv?.[id] || 1;
+/* ── Lobi ── `tahap`: rumah (karaktermu), pilih (map dan lawan), lalu kamar (ruang persiapan). Selama ada `ruang` (main bareng online),
+   yang tampil ruang tunggunya. `online`: isi formulir MasukRuang. */
+const JUDUL = () => ({ karakter: t('Pilih karaktermu'), barang: t('Pilih barang bawaanmu'), keluarga: t('Kekeluargaanmu'), buat: t('Buat karaktermu'), kekuatan: t('Koleksi kekuatan'), catatan: t('Catatanku'), online: t('Main online') });
+export const Lobi = ({ nama, atur, setAtur, tabungan, onNaik, materi, simpanan, awal = null, onMulai, onLanjut, onMateri, onAturan, onKeluar, onTampil, ruang, online, onMulaiRuang, onKeluarRuang }) => {
+  const [buka, setBuka] = useState(awal), [tahapku, setTahap] = useState('rumah'), tahap = ruang ? 'ruang' : tahapku, peta = petaAda((ruang && !ruang.akuTuan && ruang.tuan?.aturan.peta) || atur.peta), id = idKarakter(atur.keahlian, tabungan), lv = tabungan.lv?.[id] || 1;
   const p = { keahlian: id, putri: atur.putri, lv, rupa: { kode: atur.kode, putri: atur.putri, sendiri: atur.rupa }, ...(id === 'sendiri' ? { kekuatan: M.pasangan(tabungan, atur.kekuatan) } : {}) }, barang = M.BARANG[atur.barang] ? atur.barang : M.BARANG_AWAL, poin = tabungan.poin || 0, bisaNaik = lv < M.LEVEL_MAKS && poin >= M.biayaNaik(lv);
+  useRuang(ruang); useEffect(() => { if (ruang) { setBuka(null); onTampil?.(); } }, [ruang]);
   const daftarPeta = Object.keys(PETA), sosok = useRef(null), dekat = (n) => daftarPeta[(daftarPeta.indexOf(peta) + n + daftarPeta.length) % daftarPeta.length], namaPeta = t(PETA[peta].nama), namaKu = t(M.namaKarakter(id, atur.putri));
   const menu = [['karakter', 'sendiri', t('Karakter'), bisaNaik], ['materi', 'kitab', t('Materi')], ['barang', M.BARANG[barang].gambar, t('Barang')], ['keluarga', null, t('Keluarga')], ['catatan', 'piala', t('Catatanku')]];
   return (
@@ -156,8 +159,8 @@ export const Lobi = ({ nama, atur, setAtur, tabungan, onNaik, materi, simpanan, 
         <header className="atas" data-peta-kini={peta}><Bulat ikon="balik" data-balik aria-label={t('Kembali')} onClick={() => setTahap('rumah')}/></header>
         <div className="teks" aria-live="polite"><h2 data-panjang={namaPeta.split(' ').some(x => x.length > 9) || undefined}>{namaPeta}</h2><p>{t(PETA[peta].ket)}</p></div>
         <div className="ganti"><Bulat ikon="balik" aria-label={t('Map sebelumnya')} onClick={() => setAtur({ peta: dekat(-1) })}/><Bulat ikon="maju" aria-label={t('Map berikutnya')} onClick={() => setAtur({ peta: dekat(1) })}/><span className="titik" aria-hidden="true">{daftarPeta.map(x => <i key={x} data-kini={x === peta || undefined}/>)}</span></div>
-        <section className="mode">{[[false, 'komputer', t('Lawan komputer'), t('Main sendiri, langsung mulai')], [true, 'teman', t('Main bareng teman'), t('Satu layar, dimainkan bergantian')]].map(([v, k, judul, ket]) => (
-          <button key={k} type="button" data-mode={k} onClick={() => { setAtur({ teman: v }); setTahap('kamar'); }}><IkonPetak nama={v ? 'wajah' : 'komputer'}/><span><b>{judul}</b><small>{ket}</small></span></button>))}</section>
+        <section className="mode">{[[false, 'komputer', t('Lawan komputer'), t('Main sendiri')], [true, 'teman', t('Satu HP'), t('Gantian mainnya')], [null, 'online', t('Main online'), t('HP masing-masing')]].map(([v, k, judul, ket]) => (
+          <button key={k} type="button" data-mode={k} onClick={() => { if (v == null) return setBuka('online'); setAtur({ teman: v }); setTahap('kamar'); }}><span className="gambar"><IkonPetak nama={v === false ? 'komputer' : 'wajah'}/>{v == null && <IkonPetak nama="wajah"/>}</span><span><b>{judul}</b><small>{ket}</small></span></button>))}</section>
       </Skala>}
 
       {tahap === 'kamar' && <Skala className="mp-kamar">
@@ -178,13 +181,17 @@ export const Lobi = ({ nama, atur, setAtur, tabungan, onNaik, materi, simpanan, 
         </section>
       </Skala>}
 
+      {tahap === 'ruang' && <Skala className="mp-kamar mp-ruang">
+        <RuangTunggu ruang={ruang} p={{ ...p, barang }} atur={atur} setAtur={setAtur} Bulat={Bulat} Ruas={Ruas} onGanti={() => setBuka('karakter')} onBarang={() => setBuka('barang')} onMateri={onMateri} onAturan={onAturan} onMulai={onMulaiRuang} onKeluar={onKeluarRuang}/>
+      </Skala>}
+
       {buka === 'karakter' && <div className="mp-pahlawan" role="dialog" aria-modal="true" aria-label={JUDUL().karakter} data-lembar-lobi="karakter"><span className="mp-butir" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ left: `${acak(i, 7) * 100}%`, '--b': 0.5 + acak(i, 8), animationDuration: `${8 + acak(i, 9) * 7}s`, animationDelay: `${-acak(i, 10) * 14}s` }}/>)}</span><Skala><PilihKarakter atur={atur} tabungan={tabungan} onPilih={k => setAtur({ keahlian: k })} onNaik={onNaik} onBuka={setBuka} onTutup={() => setBuka(null)} ruas={<Ruas label="" nilai={!!atur.putri} daftar={[[false, t('Putra')], [true, t('Putri')]]} onPilih={v => setAtur({ putri: v })}/>}/></Skala></div>}
       {buka && buka !== 'karakter' && <Lembar jenis="lebar" label={JUDUL()[buka]} onTutup={() => setBuka(null)}>
         <div data-lembar-lobi={buka}>
           <div className="mp-kepala-lobi"><h2 className="mp-h leading-none">{JUDUL()[buka]}</h2>
             {['keluarga', 'buat'].includes(buka) && <Ruas label="" nilai={!!atur.putri} daftar={[[false, t('Putra')], [true, t('Putri')]]} onPilih={v => setAtur({ putri: v })}/>}
-            <button type="button" className="mp-btn" data-tutup onClick={() => setBuka(['buat', 'kekuatan'].includes(buka) && id === 'sendiri' ? 'karakter' : null)}>{['kekuatan', 'catatan'].includes(buka) ? t('Selesai') : t('Pakai ini')}</button></div>
-          {buka === 'keluarga' ? <Kekeluargaan atur={atur} setAtur={setAtur}/> : buka === 'buat' ? <BuatKarakter atur={atur} setAtur={setAtur}/> : buka === 'kekuatan' ? <KoleksiKekuatan atur={atur} setAtur={setAtur} tabungan={tabungan}/> : buka === 'catatan' ? <Catatan p={p} tabungan={tabungan} onKekuatan={() => setBuka('kekuatan')}/> : <PilihBarang nilai={atur.barang} onPilih={k => setAtur({ barang: k })}/>}
+            <button type="button" className={`mp-btn ${buka === 'online' ? 'polos' : ''}`} data-tutup onClick={() => setBuka(['buat', 'kekuatan'].includes(buka) && id === 'sendiri' ? 'karakter' : null)}>{buka === 'online' ? t('Batal') : ['kekuatan', 'catatan'].includes(buka) ? t('Selesai') : t('Pakai ini')}</button></div>
+          {buka === 'online' ? <MasukRuang {...online}/> : buka === 'keluarga' ? <Kekeluargaan atur={atur} setAtur={setAtur}/> : buka === 'buat' ? <BuatKarakter atur={atur} setAtur={setAtur}/> : buka === 'kekuatan' ? <KoleksiKekuatan atur={atur} setAtur={setAtur} tabungan={tabungan}/> : buka === 'catatan' ? <Catatan p={p} tabungan={tabungan} onKekuatan={() => setBuka('kekuatan')}/> : <PilihBarang nilai={atur.barang} onPilih={k => setAtur({ barang: k })}/>}
         </div>
       </Lembar>}
     </div>

@@ -4,6 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import { PixelSprite, petaTokoh } from './components/heir-sprites.jsx';
 import { KEKELUARGAAN } from './kompetisi-config.js';
+import { WARNA_CADANGAN, kodeAsal } from './warna-cadangan.js';
 
 /* Langit hijau pixel seperti di poster: strip 4 x 190 titik yang diulang ke samping. Induknya harus relative + overflow-hidden.
    `gelap` untuk panel bertulisan putih; tanpa itu langit pembuka yang makin terang ke cakrawala. */
@@ -32,7 +33,7 @@ const TIM = {
   juara2:    ['#2fb886', '#e9c46a', 'kufi'],
   juara3:    ['#e9c46a', '#2fb886', 'tarboush'],
 };
-export const warnaTim = (kode) => (TIM[kode] || ['#6b7a72'])[0];
+export const warnaTim = (kode) => WARNA_CADANGAN[String(kode).split('~')[1] - 1] || (TIM[kodeAsal(kode)] || ['#6b7a72'])[0];
 const rupa = (kode, putri) => {
   const [c, veil, hat, beard] = TIM[kode] || ['#6b7a72', '#a9b5ad', 'kufi'];
   return putri ? { c, woman: true, veil } : { c, hat, face: beard ? 'short' : 'none', beard };

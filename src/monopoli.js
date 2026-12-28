@@ -234,7 +234,7 @@ export const kiriman = (s, siapa) => bulat(BONUS_PUTARAN * (1 + persen(s, siapa,
 export const kekayaan = (s, siapa) => (s.pemain[siapa].keluar ? 0
   : s.pemain[siapa].uang + Object.entries(s.milik).reduce((n, [i, m]) => (m.p === siapa ? n + nilaiLantai(+i, m.lantai) : n), 0));
 export const peringkat = (s) => s.pemain.map((_, i) => i)
-  .sort((a, b) => (s.menang?.siapa === b) - (s.menang?.siapa === a) || kekayaan(s, b) - kekayaan(s, a) || s.pemain[b].benar - s.pemain[a].benar || a - b);
+  .sort((a, b) => (s.menang?.siapa === b) - (s.menang?.siapa === a) || kekayaan(s, b) - kekayaan(s, a) || s.pemain[b].benar - s.pemain[a].benar || (a + (s.geser || 0)) % s.pemain.length - (b + (s.geser || 0)) % s.pemain.length);
 export const butuhRuntun = (s, siapa) => (s.pemain[siapa].keahlian === 'bahits' ? BERUNTUN - 1 : BERUNTUN);
 
 /* ── Menang mendadak ── */

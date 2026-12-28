@@ -10,6 +10,7 @@ import { Dada, GambarPohon, IkonPetak, LambangKeluarga, Wajah } from './monopoli
 import { LencanaKelas, BatangStat, DaftarBekal, KartuKekuatan } from './monopoli-karakter.jsx';
 import { namaLantai } from './monopoli-hud.jsx';
 import { warnaTim } from './kompetisi-art.jsx';
+import { kodeAsal } from './warna-cadangan.js';
 import { KEKELUARGAAN } from './kompetisi-config.js';
 import { le, rupiah } from './monopoli-uang.js';
 
@@ -171,7 +172,7 @@ export const LembarPeringkat = ({ s, onTokoh, ...kepala }) => (
 
 /* ── Info satu pemain ── */
 export const LembarTokoh = ({ s, n, awal = 'ringkas', muka, onLihat, onTutup }) => {
-  const [tab, setTab] = useState(awal), p = s.pemain[n], petak = petakPeta(s.peta), rumah = Object.values(s.milik).filter(m => m.p === n).length, asal = KEKELUARGAAN.find(k => k.kode === p.rupa.kode), persen = p.jawab ? Math.round(p.benar / p.jawab * 100) : 0, ahli = M.karakter(p.keahlian), daya = Math.min(M.DAYA_PENUH, p.daya || 0);
+  const [tab, setTab] = useState(awal), p = s.pemain[n], petak = petakPeta(s.peta), rumah = Object.values(s.milik).filter(m => m.p === n).length, asal = KEKELUARGAAN.find(k => k.kode === kodeAsal(p.rupa.kode)), persen = p.jawab ? Math.round(p.benar / p.jawab * 100) : 0, ahli = M.karakter(p.keahlian), daya = Math.min(M.DAYA_PENUH, p.daya || 0);
   const angka = [[t('Uang di tangan'), `${le(p.uang)} LE`, rupiah(p.uang)], [t('Total kekayaan'), `${le(M.kekayaan(s, n))} LE`, t('urutan {n} dari {m}', { n: M.peringkat(s).indexOf(n) + 1, m: s.pemain.length })], [t('Jawaban benar'), `${persen}%`, t('{b} dari {j} soal', { b: p.benar, j: p.jawab })], [t('Kiriman tiap putaran'), `${le(M.kiriman(s, n))} LE`, t('saat lewat Mulai')]];
   return (
     <>
@@ -180,7 +181,7 @@ export const LembarTokoh = ({ s, n, awal = 'ringkas', muka, onLihat, onTutup }) 
         <div className="kiri" style={{ '--w': warnaTim(p.rupa.kode) }}>
           <span className="foto"><Dada p={p} muka={p.keluar ? 'sedih' : muka} gilir={!p.keluar}/>{ahli && <LencanaKelas p={p}/>}</span>
           {ahli && <b className="nama">{t(M.namaKarakter(p.keahlian, p.rupa?.putri ?? p.putri))}, Lv {p.lv || 1}</b>}
-          {asal && <span className="asal"><LambangKeluarga kode={p.rupa.kode} size={34}/><span>{asal.lengkap}</span></span>}
+          {asal && <span className="asal"><LambangKeluarga kode={asal.kode} size={34}/><span>{asal.lengkap}</span></span>}
           <span className="letak">{p.keluar ? t('Sudah keluar dari permainan.') : p.antre ? t("Lagi antre di Syu'un.") : t('Sekarang di {tempat}.', { tempat: t(petak[p.pos].nama) })}</span>
         </div>
         <div className="kanan">

@@ -24,11 +24,13 @@ import { Lobi, Jumpa, Juara } from '../monopoli-lobi.jsx';
 import * as B from '../monopoli-bab.js';
 import { HalamanBaca, TanyaPaham, kartuBab } from '../monopoli-baca.jsx';
 import { LembarSoal, Teks } from '../monopoli-soal.jsx';
-import { BALASAN, KabarDaya, Semarak, ucapanBot, diumumkan, suaraSemarak } from '../monopoli-semarak.jsx';
+import { BALASAN, EMOT, KabarDaya, Semarak, ucapanBot, diumumkan, suaraSemarak } from '../monopoli-semarak.jsx';
 import { bukaMusik, putarMusik, hentiMusik, redupMusik } from '../monopoli-pemutar.js';
 import { serukan, siapkanSeruan, seruanSemarak, seruanEmot, seruanTiba } from '../monopoli-ucap.js';
 import { PilihBekal, isiTalkhis } from '../monopoli-bekal.jsx';
 import { Proses } from '../monopoli-proses.jsx';
+import * as R from '../monopoli-ruang.js';
+import { MasukRuang, kodeDiAlamat, useRuang } from '../monopoli-ruang.jsx';
 import { majukan } from '../susun-maju.js';
 import { le } from '../monopoli-uang.js';
 import { PETA, petaAda, petakPeta } from '../monopoli-peta.js';
@@ -38,7 +40,7 @@ import { namaPelajar } from '../syahadah.js';
 import { predikat as hitungPredikat, kodeSyahadah, gambarSyahadahPapan, siapkanGambar } from '../syahadah-boardgame.js';
 
 /* ── Simpanan di perangkat (didaftarkan sebagai data akun di src/auth.jsx) ── */
-const KUNCI = { materi: 'talqeeh_monopoli_materi', ingat: 'talqeeh_monopoli_ingat', main: 'talqeeh_monopoli_main', atur: 'talqeeh_monopoli_atur', tokoh: 'talqeeh_monopoli_tokoh' };
+const KUNCI = { materi: 'talqeeh_monopoli_materi', ingat: 'talqeeh_monopoli_ingat', main: 'talqeeh_monopoli_main', atur: 'talqeeh_monopoli_atur', tokoh: 'talqeeh_monopoli_tokoh', ruang: 'talqeeh_monopoli_ruang' };
 const MATERI_MAKS = 6;
 const baca = (k, cadangan) => { try { return JSON.parse(localStorage.getItem(k)) ?? cadangan; } catch { return cadangan; } };
 const tulis = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
@@ -108,16 +110,19 @@ const Kabar = ({ p, judul, children, tengah, aksi }) => (
   </>
 );
 
-/* ── Permainan ── */
-const Permainan = ({ awal, materi, ingatAwal, atur, setAtur, onKeluar, onSelesai }) => {
-  const [s, setS] = useState(awal);
+/* ── Permainan ──
+   `ruang` (monopoli-ruang.js) hanya ada kalau main bareng online: langkah di HP ini dikirim ke yang lain, dan langkah mereka diambil dari
+   antreannya satu per satu sesudah animasi yang sebelumnya selesai. */
+const Permainan = ({ awal, materi, ingatAwal, atur: aturku, setAtur, ruang, onKeluar, onSelesai }) => {
+  const [s, setS] = useState(awal), atur = ruang ? { ...aturku, cepat: false } : aturku; useRuang(ruang);
+  const [undian, setUndian] = useState(() => !!ruang && ruang.game.n === 1), undi = !!s.undi || undian;
   const [posisi, setPosisi] = useState(() => awal.pemain.map(p => p.pos));
   const [soal, setSoal] = useState(null);
   const [lihat, setLihat] = useState(null);
   const layar = useUkuran(), pendek = layar.h < 560;   // `pendek`: HP yang dimiringkan
   const [guling, setGuling] = useState(null);   // dadu yang sedang berguling di papan
   const ingat = useRef(ingatAwal);
-  const p = s.pemain[s.giliran], manusia = p.jenis !== 'bot', jalan = !!guling || posisi[s.giliran] !== p.pos;
+  const p = s.pemain[s.giliran], manusia = !['bot', 'jauh'].includes(p.jenis), jalan = !!guling || posisi[s.giliran] !== p.pos;
   const kunciGiliran = `${s.ronde}-${s.giliran}-${s.ekstra || 0}`;
   const [pesta, setPesta] = useState([]), [daya, setDaya] = useState([]), [ucap, setUcap] = useState(null), [incar, setIncar] = useState(-1);   // antrean pengumuman, kekuatan yang aktif, ucapan bot, dan petak yang sedang dipilih
   // Emotikon yang sedang tampil dan perasaan pemain sesudah kejadian terakhir, menurut nomor pemainnya.
@@ -129,14 +134,18 @@ const Permainan = ({ awal, materi, ingatAwal, atur, setAtur, onKeluar, onSelesai
   useEffect(() => { if (!atur.bisu && atur.seruan !== false) siapkanSeruan(s.pemain); }, [atur.bisu, atur.seruan]);
   const sementara = (atur, i, isi, ms) => { atur(a => ({ ...a, [i]: isi })); nanti(() => atur(a => { if (a[i] !== isi) return a; const { [i]: _, ...b } = a; return b; }), ms); };
   const kirimEmot = (i, e) => { sementara(setEmot, i, { teks: e.teks(), muka: e.muka }, 2400); kendali.current?.emot?.(i, e.muka, e.gerak); bunyi('emot', bisu); const k = seruanEmot(e.kode); if (k) seru(k, i, true); };
-  const emotKu = (e) => { kirimEmot(0, e); window.logFunnel?.('arena', 'emot'); const bot = s.pemain.map((x, i) => i).filter(i => s.pemain[i].jenis === 'bot' && !s.pemain[i].keluar); if (bot.length) nanti(() => kirimEmot(bot[Math.floor(Math.random() * bot.length)], BALASAN[e.balas]), 1100); };
+  const terimaEmot = useRef(null); terimaEmot.current = (i, kode) => { if (Object.hasOwn(EMOT, kode)) kirimEmot(i, EMOT[kode]); }; useEffect(() => { if (ruang) ruang.onEmot = (i, kode) => terimaEmot.current(i, kode); }, []);
+  const emotKu = (e) => { kirimEmot(0, e); window.logFunnel?.('arena', 'emot'); if (ruang) return ruang.emot(e.kode); const bot = s.pemain.map((x, i) => i).filter(i => s.pemain[i].jenis === 'bot' && !s.pemain[i].keluar); if (bot.length) nanti(() => kirimEmot(bot[Math.floor(Math.random() * bot.length)], BALASAN[e.balas]), 1100); };
   const catatRasa = (a, b) => b.pemain.forEach((x, i) => { const y = a.pemain[i], beda = x.uang - y.uang, r = x.benar > y.benar ? 'berbinar' : x.jawab > y.jawab ? 'sedih' : beda >= 1500 ? 'senang' : beda <= -4000 ? 'kaget' : beda <= -1500 ? 'kesal' : null; if (r) sementara(setRasa, i, r, 2800); });
   // Semua perubahan permainan lewat sini, supaya kejadian besarnya ikut diumumkan.
-  const maju = (b) => { if (b === s) return; catatRasa(s, b); const k = M.kejadian(s, b).filter(diumumkan), u = ucapanBot(s, b), d = M.dayaAktif(s, b); if (d.length) setDaya(a => [...a, ...d]); if (k.length) setPesta(a => [...a, ...k]); if (u) setUcap(u); if (b.dadu && b.dadu !== s.dadu && s.fase === 'lempar') { setGuling(b.dadu); if (manusia && s.ronde % 2 === 1 && !s.ekstra) seru('yalla'); if (kocokan) bunyi('kocok', atur.bisu); nanti(() => bunyi('dadu', atur.bisu), kocokan * 1000 + 380); } if (b.tiba?.hadiah && !s.tiba?.hadiah) setTimeout(() => bunyi('hadiah', atur.bisu), 350); setS(b); };
+  const terapkan = (b) => { if (b === s) return; catatRasa(s, b); const k = M.kejadian(s, b).filter(diumumkan), u = ucapanBot(s, b), d = M.dayaAktif(s, b); if (d.length) setDaya(a => [...a, ...d]); if (k.length) setPesta(a => [...a, ...k]); if (u) setUcap(u); if (b.dadu && b.dadu !== s.dadu && s.fase === 'lempar') { setGuling(b.dadu); if (manusia && s.ronde % 2 === 1 && !s.ekstra) seru('yalla'); if (kocokan) bunyi('kocok', atur.bisu); nanti(() => bunyi('dadu', atur.bisu), kocokan * 1000 + 380); } if (b.tiba?.hadiah && !s.tiba?.hadiah) setTimeout(() => bunyi('hadiah', atur.bisu), 350); setS(b); };
+  const maju = (b) => { terapkan(b); if (b !== s) ruang?.langkah(b); };
   const umum = !jalan && pesta[0], kabarDaya = !jalan && !umum && daya[0];
   // Belajarnya per bab: dibaca dulu, lalu tiap ganti putaran ditanya sudah paham atau belum (monopoli-bab.js).
-  const bab = useMemo(() => (awal.belajar ? B.daftarBab(materi, awal.rondeMaks) : []), [materi]), adaBab = bab.length > 0 && !!s.belajar, tenang = !jalan && !umum && !kabarDaya && !s.undi;
-  const membaca = adaBab && tenang && B.harusBaca(s), ditanya = adaBab && tenang && B.harusTanya(s), belajar = adaBab && (B.harusBaca(s) || B.harusTanya(s));
+  const bab = useMemo(() => (awal.belajar ? B.daftarBab(materi, awal.rondeMaks) : []), [materi]), adaBab = bab.length > 0 && !!s.belajar, tenang = !jalan && !umum && !kabarDaya && !undi;
+  // Main online: bacaannya terbuka selagi yang lain jalan, dan tetap terbuka walau papannya berubah di belakangnya.
+  const putaranku = ruang && s.fase !== 'selesai' ? { ...s, fase: 'lempar' } : s, belajar = adaBab && (B.harusBaca(putaranku) || B.harusTanya(putaranku)), buku = useRef(false); buku.current = belajar && (tenang || (!!ruang && buku.current));
+  const membaca = buku.current && B.harusBaca(putaranku), ditanya = buku.current && !membaca;
   const daftar = useMemo(() => (adaBab ? kartuBab(s, bab) : M.daftarKartu(materi)), [materi, s.belajar?.bab, s.belajar?.paham.length]);
   const cepat = atur.cepat ? 0.35 : 1, bisu = atur.bisu, N = M.PETAK.length, petak = petakPeta(s.peta);
   const [tokoh, setTokoh] = useState(null), lihatTokoh = (n, tab) => setTokoh({ n, tab: typeof tab === 'string' ? tab : undefined }), kendali = useRef(null);   // tokoh yang sedang dilihat infonya, dan zoom papannya
@@ -144,7 +153,7 @@ const Permainan = ({ awal, materi, ingatAwal, atur, setAtur, onKeluar, onSelesai
   const [buka, setBuka] = useState(null), [dariMenu, setDariMenu] = useState(false), tutup = () => { setBuka(null); setDariMenu(false); }, penonton = manusia ? s.giliran : 0;
 
   // Tersimpan tiap langkah, jadi permainan bisa dilanjutkan kapan saja.
-  useEffect(() => { tulis(KUNCI.main, s.fase === 'selesai' ? null : s); if (s.fase === 'selesai') onSelesai(s, ingat.current); }, [s]);
+  useEffect(() => { if (ruang) tulis(KUNCI.ruang, { ...baca(KUNCI.ruang, {}), waktu: Date.now(), g: ruang.game?.g, belajar: s.belajar, salah: s.salah }); else tulis(KUNCI.main, s.fase === 'selesai' ? null : s); if (s.fase === 'selesai') onSelesai(s, ingat.current); }, [s]);
 
   useEffect(() => { if (!umum) return; bunyi(suaraSemarak(umum), bisu); const k = seruanSemarak(umum); if (k) seru(k.kata, k.siapa, true); if (!bisu) { try { navigator.vibrate?.(umum.jenis === 'menang' ? [60, 40, 120] : 45); } catch {} } }, [umum]);
   useEffect(() => { if (kabarDaya) { bunyi('daya', bisu); seru('gamid', kabarDaya.siapa); } }, [kabarDaya]);
@@ -161,22 +170,35 @@ const Permainan = ({ awal, materi, ingatAwal, atur, setAtur, onKeluar, onSelesai
   }, [posisi, s, guling, bisu, cepat]);
 
   // Giliran lawan komputer.
+  const peran = !ruang ? (manusia ? 'aku' : 'bot') : jalan || umum || undi ? '' : ruang.jalankan(s);   // online: 'bot' dan 'wakil' hanya di HP pemimpinnya
   useEffect(() => {
-    if (manusia || jalan || umum || belajar || s.undi || s.fase === 'selesai') return;
-    const id = setTimeout(() => { const b = M.langkahBot(s, Math.random); if (Object.values(b.milik).some((m, i) => m !== Object.values(s.milik)[i]) && b.fase === 'tiba') bunyi('beli', bisu); maju(b); }, (s.fase === 'lempar' ? 800 : s.tiba.selesai || !(s.tiba.tanya || s.tiba.pilih) ? 1500 : 1050) * cepat);
+    if (!['bot', 'wakil'].includes(peran) || jalan || umum || (belajar && !ruang) || undi || s.fase === 'selesai') return;
+    const id = setTimeout(() => { const b = peran === 'wakil' ? R.langkahWakil(s, Math.random) : M.langkahBot(s, Math.random); if (Object.values(b.milik).some((m, i) => m !== Object.values(s.milik)[i]) && b.fase === 'tiba') bunyi('beli', bisu); maju(b); }, (s.fase === 'lempar' ? 800 : s.tiba.selesai || !(s.tiba.tanya || s.tiba.pilih) ? 1500 : 1050) * cepat);
     return () => clearTimeout(id);
-  }, [s, jalan, umum, belajar, cepat, bisu]);
+  }, [s, jalan, umum, belajar, undi, cepat, bisu, peran]);
+  // Langkah dari HP lain, satu per satu. Kalau ketinggalan jauh, papannya langsung ke keadaan terakhir tanpa animasi.
+  useEffect(() => {
+    if (!ruang || jalan || umum || undi) return; const x = ruang.ambil(); if (!x) return;
+    const b = { ...x.s, belajar: s.belajar, salah: s.salah }; setSoal(null); if (!x.lompat) return terapkan(b);
+    setGuling(null); setPesta([]); setPosisi(b.pemain.map(q => q.pos)); setS(b);
+  });
+  useEffect(() => { ruang?.kabari(membaca || ditanya ? 'baca' : soal ? 'soal' : 'main'); }, [membaca, ditanya, !!soal]);
+  // Giliranku tidak boleh menahan yang lain terlalu lama: kalau waktunya habis, dilewatkan. Soal yang sudah dijawab tetap dihitung.
+  const terjawab = useRef(null), sisaWaktu = ruang && peran === 'aku' ? Math.ceil(ruang.sisaWaktu / 1000) : null, habis = sisaWaktu != null && sisaWaktu <= 0;
+  useEffect(() => { if (!habis) return; if (soal && terjawab.current != null) return selesaiSoal(terjawab.current); setSoal(null); maju(R.langkahWakil(s, Math.random)); }, [habis]);
+  useEffect(() => { if (ruang && peran === 'aku' && s.fase === 'lempar' && !bisu) { try { navigator.vibrate?.(60); } catch {} } }, [peran, kunciGiliran]);
   useEffect(() => { if (s.fase === 'tiba' && !jalan) { const x = s.tiba, k = seruanTiba(s); if (k) seru(k.kata, k.siapa); if (x.dibayar) bunyi('bayar', bisu); else if (x.uang > 0 && x.benar == null) bunyi('koin', bisu); setIncar(x.pilih ? Math.max(M.botPilih(s), x.pilih.petak[0]) : -1); } }, [s, jalan]);
-  useEffect(() => { if (manusia && s.fase === 'lempar' && !s.undi && !belajar) bunyi('giliran', bisu); }, [kunciGiliran, s.undi, belajar]);
+  useEffect(() => { if (manusia && s.fase === 'lempar' && !undi && !belajar) bunyi('giliran', bisu); }, [kunciGiliran, undi, belajar]);
 
-  const bukaSoal = (lantai) => { const tingkat = M.tingkatSoal(s, lantai), i = M.pilihSoal(materi.soal, ingat.current, tingkat, Math.random, adaBab ? B.soalBab(s, bab) : null); setSoal({ i, tingkat, lantai, untuk: untukApa(s, lantai), q: M.acakPilihan(materi.soal[i]) }); };
+  const bukaSoal = (lantai) => { terjawab.current = null; const tingkat = M.tingkatSoal(s, lantai), i = M.pilihSoal(materi.soal, ingat.current, tingkat, Math.random, adaBab ? B.soalBab(s, bab) : null); setSoal({ i, tingkat, lantai, untuk: untukApa(s, lantai), q: M.acakPilihan(materi.soal[i]) }); };
   const catat = (benar) => {
+    terjawab.current = benar;
     bunyi(benar ? 'benar' : 'salah', bisu); seru(benar ? 'bravo' : 'maalesh', (s.giliran + 1) % s.pemain.length, true);   // yang menyemangati pemain sesudahnya
     const lama = ingat.current[soal.i], baru = M.catatSoal(ingat.current, soal.i, benar);
     // Jawaban teman yang ikut main di HP ini tidak mengubah penguasaan pemilik akun, hanya mencegah soalnya langsung terulang.
     if (s.giliran) baru[soal.i] = { ...baru[soal.i], k: lama?.k ?? 1 };
     ingat.current = baru;
-    tulis(KUNCI.ingat, { ...baca(KUNCI.ingat, {}), [materi.id]: baru });
+    if (!materi.pinjam) tulis(KUNCI.ingat, { ...baca(KUNCI.ingat, {}), [materi.id]: baru });   // materi kiriman teman tidak disimpan
   };
   const selesaiSoal = (benar) => {
     const lanjut = M.jawab(B.catatBelajar(s, soal.i, benar), benar, soal.lantai); if (benar && lanjut.tiba?.selesai) { bunyi('beli', bisu); seru('mabruk', (s.giliran + 1) % s.pemain.length); }
@@ -184,7 +206,7 @@ const Permainan = ({ awal, materi, ingatAwal, atur, setAtur, onKeluar, onSelesai
     setSoal(null);
   };
 
-  const memilih = manusia && s.fase === 'lempar' && !jalan && !s.undi && !belajar, tuju = {}, dapat = s.dadu && jalan && !s.jalan?.tramco ? s.dadu[0] + s.dadu[1] : 0, tujuan = jalan && !guling ? p.pos : -1;
+  const memilih = manusia && s.fase === 'lempar' && !jalan && !undi && !belajar, tuju = {}, dapat = s.dadu && jalan && !s.jalan?.tramco ? s.dadu[0] + s.dadu[1] : 0, tujuan = jalan && !guling ? p.pos : -1;
   if (tujuan >= 0) tuju[tujuan] = '';
   // Memilih tempat: tujuan tramco, tempat daurah, atau rumah lawan yang kena kartu.
   const bidik = manusia && s.fase === 'tiba' && !jalan && !s.tiba.selesai && s.tiba.pilih, diincar = bidik && bidik.petak.includes(incar) ? incar : -1;
@@ -205,23 +227,26 @@ const Permainan = ({ awal, materi, ingatAwal, atur, setAtur, onKeluar, onSelesai
   const kartu = s.fase === 'tiba' && !jalan && ['kartu', 'kejutan'].includes(x.jenis) && !x.selesai && x.benar == null, W = layar.w / 2;
   const ruangKartu = !manusia ? { atas: pendek ? 24 : 120, bawah: pendek ? 24 : 170 } : pendek ? { atas: 60, bawah: 40, kiri: W - 250, kanan: W + 60 } : { atas: 140, bawah: 120, kiri: W - 350, kanan: W + 90 };
   const kepala = { onTutup: tutup, onBalik: dariMenu ? () => setBuka('menu') : undefined };
+  // Yang sedang dilakukan teman yang dapat giliran, di HP-nya sendiri.
+  const tunggu = p.jenis !== 'jauh' || jalan || ruang.beku ? null : ruang.terputus(s.giliran) ? t('Sambungannya putus. Sebentar lagi gilirannya dijalankan komputer.') : { baca: t('Lagi baca materinya…'), belum: t('Lagi baca materinya…'), soal: t('Lagi jawab soal…') }[ruang.sedang(s.giliran)];
   const mode = memilih ? 'lempar' : jalan || !manusia ? 'pita' : 'kartu';
 
   return (
-    <div className="absolute inset-0 select-none overflow-hidden" data-monopoli-main data-peta-main={petaAda(s.peta)} style={{ touchAction: 'manipulation', '--alas': PETA[petaAda(s.peta)].latar, '--tua': PETA[petaAda(s.peta)].tua }} data-undi={s.undi || undefined}>
+    <div className="absolute inset-0 select-none overflow-hidden" data-monopoli-main data-peta-main={petaAda(s.peta)} style={{ touchAction: 'manipulation', '--alas': PETA[petaAda(s.peta)].latar, '--tua': PETA[petaAda(s.peta)].tua }} data-undi={undi || undefined} data-online={ruang?.kode} data-langkah={ruang?.game?.n}>
       <Papan s={s} posisi={posisi} tuju={tuju} pilih={bidik ? diincar : tujuan} tanda={tanda} langkah={langkah} fokus={fokus} seluruh sisa={sisa} kocokan={kocokan || undefined} onPetak={i => (bidik && bidik.petak.includes(i) ? setIncar(i) : setLihat(i))} onTokoh={lihatTokoh} kendali={kendali}/>
       {kartu && <KartuTiba key={kunciGiliran} tiba={x} ruang={ruangKartu}/>}
 
       <header className="mp-atas">
         <Pelat s={s} bab={adaBab ? [(s.belajar.bab ?? bab.length - 1) + 1, bab.length] : null} onBab={() => setBuka('bab')} onPohon={() => setBuka('pohon')} menu={<Bulat data-menu aria-label={t('Menu')} onClick={() => setBuka('menu')}><IkonPetak nama="menu"/></Bulat>}>
-          {s.pemain.some(x => x.jenis === 'bot') && <Bulat data-cepat aria-pressed={!!atur.cepat} aria-label={t('Percepat giliran lawan')} onClick={() => setAtur({ cepat: !atur.cepat })}>{atur.cepat ? '2x' : '1x'}</Bulat>}
+          {!ruang && s.pemain.some(x => x.jenis === 'bot') && <Bulat data-cepat aria-pressed={!!atur.cepat} aria-label={t('Percepat giliran lawan')} onClick={() => setAtur({ cepat: !atur.cepat })}>{atur.cepat ? '2x' : '1x'}</Bulat>}
           <Bulat data-seluruh aria-label={t('Lihat seluruh papan')} onClick={() => kendali.current?.pas()}><IkonPetak nama="peta"/></Bulat>
         </Pelat>
       </header>
-      <PanelPemain s={s} awas={awas} ucap={{ ...(!jalan && ucap ? { [ucap.siapa]: ucap } : {}), ...emot }} rasa={rasa} onTokoh={lihatTokoh} onEmot={s.undi ? null : emotKu}/>
+      <PanelPemain s={s} awas={awas} ucap={{ ...(!jalan && ucap ? { [ucap.siapa]: ucap } : {}), ...emot }} rasa={rasa} putus={ruang && !ruang.beku ? i => ruang.terputus(i) : undefined} onTokoh={lihatTokoh} onEmot={undi ? null : emotKu}/>
+      {ruang && (ruang.beku && s.fase !== 'selesai' ? <p className="mp-sambung" role="status">{t('Sambunganmu putus, lagi nyambung ulang…')}</p> : sisaWaktu != null && sisaWaktu <= 20 && <p className="mp-sambung" role="status" data-sisa={sisaWaktu}>{t('Giliranmu dilewati dalam {n} detik', { n: Math.max(0, sisaWaktu) })}</p>)}
       {!!dapat && !guling && !umum && <div className="mp-angka-dadu" data-dadu={s.dadu.join('+')} role="status"><b>{dapat}</b>{s.dadu[0] === s.dadu[1] && <span>{s.lagi ? t('Kembar, main lagi!') : t('Kembar!')}</span>}</div>}
 
-      {!s.undi && <section className="mp-bawah" data-panel data-mode={mode} data-kartu={kartu || undefined} data-guling={guling ? '' : undefined}>
+      {!undi && <section className="mp-bawah" data-panel data-mode={mode} data-kartu={kartu || undefined} data-guling={guling ? '' : undefined} data-beku={ruang?.beku || undefined}>
         {memilih ? (
           <div className="mp-lempar-luar">{hadiah}<Lempar key={kunciGiliran} s={s} onLempar={(u, pihak) => maju(M.lempar(s, M.tenagaAcak(s, u, Math.random), pihak))} onSoal={() => bukaSoal()} onKocok={kocok}/></div>
         ) : jalan ? <Kabar p={p} judul={guling ? t('{nama} melempar dadu', { nama: p.nama }) : s.jalan?.tramco ? t('Tramco berangkat!') : s.tiba?.ngebut && !s.tiba.kenal ? t("Disuruh antre ke Syu'un!") : t('{nama} maju {n} petak', { nama: p.nama, n: s.jalan?.langkah || 0 })}>{guling ? t('Dapat berapa, ya?') : s.jalan?.tramco ? t('{nama} turun di {tempat}.', { nama: p.nama, tempat: t(petak[p.pos].nama) }) : t('Menuju {tempat}.', { tempat: t(petak[p.pos].nama) })}{s.jalan?.lewatMulai && !guling && <> <b>{t('Lewat Mulai, kiriman dari rumah masuk {n} LE.', { n: le(s.jalan.dikirim ?? M.kiriman(s, s.giliran)) })}</b></>}</Kabar>
@@ -235,15 +260,15 @@ const Permainan = ({ awal, materi, ingatAwal, atur, setAtur, onKeluar, onSelesai
               {!x.selesai && x.rebut?.boleh && <button type="button" className="mp-btn flex-1" data-rebut onClick={() => beli(M.rebut(s))}>{t('Ambil alih, {n} LE', { n: le(x.rebut.harga) })}</button>}
               {bidik && <button type="button" className="mp-btn hijau flex-1" data-bidik disabled={diincar < 0} onClick={() => beli(M.pilihPetak(s, diincar))}>{{ tramco: t('Naik tramco'), daurah: t('Adakan di sini'), padam: t('Matikan listriknya'), bongkar: t('Bongkar lantainya'), bangun: t('Tambah lantai') }[bidik.aksi]}</button>}
               {!utang && <button type="button" className={`mp-btn ${bisaPilih ? 'polos' : 'hijau flex-1'} ${x.tanya?.pilihan ? 'flex-1 rapat' : ''}`} data-lanjut onClick={() => maju(M.lanjut(s))}>{bisaPilih ? t('Lewati') : s.menang ? t('Lihat hasilnya') : s.lagi && !p.keluar && !p.antre ? t('Lempar lagi!') : t('Selesai giliran')}</button>}
-            </>}>{cerita}{hadiah}</Kabar>
-          ) : <Kabar p={p} judul={p.nama}>{p.antre ? t("Lagi antre di Syu'un.") : t('siap-siap melempar dadu…')}</Kabar>}
+            </>}>{cerita}{hadiah}{tunggu && <span className="block" data-tunggu>{tunggu}</span>}</Kabar>
+          ) : <Kabar p={p} judul={p.nama}>{tunggu ? <span data-tunggu>{tunggu}</span> : p.antre ? t("Lagi antre di Syu'un.") : t('siap-siap melempar dadu…')}</Kabar>}
       </section>}
-      {s.undi && <PilihGiliran s={s} bisu={bisu} bunyi={bunyi} onPilih={k => setS(a => M.tentukanGiliran(a, k))}/>}
+      {undi && <PilihGiliran s={s} bisu={bisu} bunyi={bunyi} nomorku={undian ? (s.pemain.length - s.duluan) % s.pemain.length : null} onPilih={k => (undian ? setUndian(false) : setS(a => M.tentukanGiliran(a, k)))}/>}
       {kabarDaya && <KabarDaya key={kabarDaya.n} x={kabarDaya} s={s} cepat={atur.cepat} onSelesai={() => setDaya(a => a.slice(1))}/>}
       {umum && <Semarak key={`${umum.jenis}-${umum.siapa}-${umum.petak}-${pesta.length}`} x={umum} s={s} cepat={atur.cepat} onSelesai={() => setPesta(a => (a[0] === umum ? a.slice(1) : a))}/>}
-      {soal && <Lembar label={t('Soal')} jenis="soal"><LembarSoal key={kunciGiliran} soal={soal.q} pemain={p} tingkat={soal.tingkat} untuk={soal.untuk} onBantuan={() => setS(M.pakaiBantuan(s))} onJawab={catat} onSelesai={selesaiSoal}/></Lembar>}
+      {soal && <Lembar label={t('Soal')} jenis="soal"><LembarSoal key={kunciGiliran} soal={soal.q} pemain={p} tingkat={soal.tingkat} untuk={soal.untuk} onBantuan={() => { const b = M.pakaiBantuan(s); setS(b); if (b !== s) ruang?.langkah(b); }} onJawab={catat} onSelesai={selesaiSoal}/></Lembar>}
       {membaca && <HalamanBaca judul={materi.judul} bab={bab} n={s.belajar.bab} paham={s.belajar.paham} ulang={s.belajar.ulang > 0} onSelesai={() => setS(a => B.sudahBaca(a))} onKeluar={onKeluar}/>}
-      {ditanya && !soal && <Lembar label={t('Sudah paham bab ini?')} jenis="paham"><TanyaPaham p={s.pemain[0]} putaran={s.ronde - 1} bab={bab} belajar={s.belajar} soal={materi.soal} onJawab={(sudah) => { bunyi(sudah ? 'markaz' : 'giliran', bisu); setS(a => B.jawabPaham(a, sudah, bab.length)); }}/></Lembar>}
+      {ditanya && !soal && <Lembar label={t('Sudah paham bab ini?')} jenis="paham"><TanyaPaham p={s.pemain[0]} putaran={s.ronde - 1} bab={bab} belajar={s.belajar} soal={materi.soal} onJawab={(sudah) => { bunyi(sudah ? 'markaz' : 'giliran', bisu); setS(a => ({ ...a, belajar: B.jawabPaham(ruang ? { ...a, fase: 'lempar' } : a, sudah, bab.length).belajar })); }}/></Lembar>}
       {buka === 'bab' && adaBab && !soal && !membaca && !ditanya && <HalamanBaca bebas judul={materi.judul} bab={bab} n={s.belajar.bab ?? 0} paham={s.belajar.paham} onSelesai={tutup} onKeluar={tutup}/>}
       {buka === 'aturan' && !soal && <Lembar label={t('Aturan main')} jenis="lebar" onTutup={tutup}><Aturan peta={petaAda(s.peta)} akhir={t('Lanjut main')} onSelesai={tutup}/></Lembar>}
       {buka && !['aturan', 'bab'].includes(buka) && !soal && <Lembar jenis={['menu', 'pohon'].includes(buka) ? 'rangka-pas' : 'rangka'} label={{ menu: t('Menu'), rumah: t('Rumahku'), harga: t('Daftar harga'), ilmu: t('Ilmuku'), peringkat: t('Peringkat'), pohon: t('Pohon Talqeeh') }[buka]} onTutup={tutup}>
@@ -358,6 +383,39 @@ const MonopoliPage = () => {
   const [aturan, setAturan] = useState(null);   // { materi } = dibuka dari tombol Mulai main, {} = dibaca saja
   const [bekal, setBekal] = useState(null);     // layar pilihan materi sebelum main: { awal: null | 'pdf' | 'talqeeh' }
   const [tabungan, setTabungan] = useState(() => M.rapikanTabungan(baca(KUNCI.tokoh, {}))), simpanTabungan = (x) => { tulis(KUNCI.tokoh, x); setTabungan(x); };
+  /* Main bareng online. Karcisnya disimpan, jadi halaman yang tertutup atau dimuat ulang bisa masuk lagi ke kursi yang sama. */
+  const [ruang, setRuang] = useState(null), [undangan, setUndangan] = useState(kodeDiAlamat), [sambung, setSambung] = useState({});   // sambung: { sibuk, galat }
+  const karcis = () => { const k = baca(KUNCI.ruang, null); return k?.kode && Date.now() - k.waktu < 3 * 3600e3 ? k : null; }, kembali = !undangan && karcis()?.kode;
+  const namaRuang = atur.namaRuang ?? R.rapikanNama(namaku.split(' ')[0]), ruangKini = useRef(null);
+  const diriRuang = () => { const id = idKarakter(atur.keahlian, tabungan); return { nama: namaRuang, kode: atur.kode, putri: !!atur.putri, keahlian: id, ...(id === 'sendiri' && { rupa: rapikanRupa(atur.rupa), kekuatan: M.pasangan(tabungan, atur.kekuatan) }), lv: tabungan.lv?.[id] || 1, barang: atur.barang, aturan: { peta: petaAda(atur.peta), ronde: atur.ronde, bot: atur.botRuang || 0, judul: materi.judul } }; };
+  const kunciDiri = JSON.stringify(diriRuang()); useEffect(() => { if (ruang && !ruang.game) ruang.ubahDiri(diriRuang()); }, [kunciDiri, ruang]);
+  const mulaiRuang = useRef(null); mulaiRuang.current = (r, g) => {
+    const bab = B.daftarBab(g.materi, g.s.rondeMaks), k = karcis(), lama = k?.g === g.g && k.belajar, s = lama ? { ...r.lokal, belajar: k.belajar, salah: k.salah } : B.mulaiBelajar(r.lokal, bab.length);
+    window.logFunnel?.('arena', 'play'); window.markMethod?.('retrieval-practice'); s.pemain.forEach(p => { if (p.keahlian !== 'sendiri') new Image().src = alamatDada(namaKarakter(p)); });
+    setBekal(null); setAturan(null); setHasil(null); setMain({ bab, s, materi: g.materi, ruang: r }); setLayar(s.belajar?.baca ? 'baca' : 'jumpa');
+  };
+  const masukRuang = async (kode) => {
+    masuk(); setSambung({ sibuk: true });
+    try {
+      const client = await window.whenSupabaseReady(), k = karcis(), lama = kode && k?.kode === kode ? k : null, baru = { kode: kode || R.buatKode(), id: lama?.id || R.buatId(), saat: lama?.saat || Date.now(), buat: lama ? !!lama.buat : !kode };
+      ruangKini.current?.tutup(); tulis(KUNCI.ruang, { ...lama, ...baru, waktu: Date.now() }); if (!kode) window.logFunnel?.('arena', 'ruang');
+      const r = new R.Ruang({ kode: baru.kode, id: baru.id, diri: { ...diriRuang(), saat: baru.saat, buat: baru.buat }, saluran: R.saluranSupabase(client), bawaan: BAWAAN, onAwal: (g) => mulaiRuang.current(r, g) });
+      ruangKini.current = r; setRuang(r); setSambung({}); window.history.replaceState(null, '', `#/battle?ruang=${baru.kode}`); if (atur.paham !== 3) setAturan({});
+    } catch (err) { console.warn('Ruang main gagal dibuka:', err); setSambung({ galat: t('Belum bisa menyambung. Cek internetmu, lalu coba lagi.') }); }
+  };
+  const lepasRuang = () => { ruangKini.current?.tutup(); ruangKini.current = null; setRuang(null); setUndangan(null); tulis(KUNCI.ruang, null); window.history.replaceState(null, '', '#/battle'); };
+  const mulaiBareng = () => {
+    const { kursi, pemain } = R.susunKursi(ruang.siap, atur.botRuang || 0, warnaTim); if (kursi.length < 2) return;
+    const s = M.tentukanGiliran(M.mulai({ materi: materi.id, peta: petaAda(atur.peta), undi: true, pemain, rondeMaks: M.RONDE[atur.ronde] || M.RONDE.sedang }), Math.floor(Math.random() * pemain.length));
+    ruang.mulai({ s, kursi, materi });
+  };
+  const tungguLagi = () => { ruang.usai(); setHasil(null); setLayar('lobi'); };
+  useEffect(() => {
+    const segar = () => { if (!document.hidden) ruangKini.current?.segar(); }, alamatBaru = () => { const k = kodeDiAlamat(); if (k && k !== ruangKini.current?.kode) setUndangan(k); };
+    document.addEventListener('visibilitychange', segar); window.addEventListener('online', segar); window.addEventListener('hashchange', alamatBaru);
+    return () => { document.removeEventListener('visibilitychange', segar); window.removeEventListener('online', segar); window.removeEventListener('hashchange', alamatBaru); ruangKini.current?.tutup(); ruangKini.current = null; };
+  }, []);
+  const formulir = { nama: namaRuang, sibuk: sambung.sibuk, galat: sambung.galat, onNama: v => setAtur({ namaRuang: v }), onBikin: () => masukRuang(null), onMasuk: masukRuang };
   // Yang sedang tampil di panggung mendatar: null (halaman biasa), 'muat', 'lobi', 'jumpa', 'main', atau 'juara'.
   const peta = petaAda(atur.peta), input = useRef(null), diriku = namaKarakter({ keahlian: idKarakter(atur.keahlian, tabungan), putri: atur.putri }), kunciMuat = `${peta}-${diriku}`;
   const [layar, setLayar] = useState(null), pintu = () => (sudahMuat(kunciMuat) ? 'lobi' : 'muat'), masuk = (x) => { if (atur.musik) bukaMusik(); setHasil(null); setLayar(pintu()); setBekal(x || null); masukLayar(); };
@@ -470,12 +528,13 @@ const MonopoliPage = () => {
   };
 
   const lanjutkan = () => { setMain({ s: simpanan, materi: materiSimpanan }); setLayar('main'); masukLayar(); };
-  const keLobi = () => { setMain(null); setIngatSemua(baca(KUNCI.ingat, {})); setSimpanan(M.bacaSimpanan(baca(KUNCI.main, null))); setLayar('lobi'); };
+  const keLobi = () => { if (main?.ruang) { if (!window.confirm(t('Keluar dari ruang ini? Giliranmu nanti dijalankan komputer.'))) return; lepasRuang(); } setMain(null); setIngatSemua(baca(KUNCI.ingat, {})); setSimpanan(M.bacaSimpanan(baca(KUNCI.main, null))); setLayar('lobi'); };
 
   return (
     <div className="mp mp-app min-h-screen pb-24 pt-5 lg:pt-12" data-monopoli><div className="container-x">
       <GayaMonopoli/>
-      {hasil && !layar ? <div className="mx-auto max-w-[960px]"><Hasil s={hasil.s} materi={hasil.materi} ingat={hasil.ingat} saat={hasil.saat} nama={atur.namaSyahadah ?? namaku} onNama={v => setAtur({ namaSyahadah: v })} member={member} onLagi={() => { masukLayar(); mulaiMain(hasil.materi); }} onLobi={() => masuk()}/></div> : <>
+      {(undangan || kembali) && !ruang && !layar && <section className="mp-undangan" data-undangan={undangan || kembali}><div><h2>{undangan ? t('Kamu diajak main bareng') : t('Balik ke ruang tadi?')}</h2><p>{t('Ruang {kode}. Pakai HP masing-masing, gratis tanpa daftar.', { kode: undangan || kembali })}</p></div><MasukRuang {...formulir} undangan={undangan || kembali}/></section>}
+      {hasil && !layar ? <div className="mx-auto max-w-[960px]"><Hasil s={hasil.s} materi={hasil.materi} ingat={hasil.ingat} saat={hasil.saat} nama={atur.namaSyahadah ?? namaku} onNama={v => setAtur({ namaSyahadah: v })} member={member} onLagi={() => { masukLayar(); if (ruang) tungguLagi(); else mulaiMain(hasil.materi); }} onLobi={() => { if (ruang) lepasRuang(); masuk(); }}/></div> : <>
         <div className="lg:grid lg:grid-cols-[1.35fr_1fr] lg:items-center lg:gap-10">
           <button type="button" className="block w-full" aria-label={t('Masuk ke lobi')} onClick={() => masuk()}><SampulGame/></button>
           <div>
@@ -488,6 +547,7 @@ const MonopoliPage = () => {
             <p className="mt-3 text-[13px] leading-relaxed text-ink-muted">{t('Soal bawaannya gratis, tanpa daftar.')} {t('Di HP, permainannya tampil miring.')}</p>
           </div>
         </div>
+        {!undangan && !kembali && <section className="mp-undangan mt-10 lg:mt-14"><div><h2>{t('Main online bareng teman')}</h2><p>{t('Bikin ruang, kirim tautannya, lalu main di papan yang sama dari HP masing-masing. Sampai 4 orang.')}</p></div><MasukRuang {...formulir}/></section>}
         <section className="mt-10 lg:mt-14">
           <h2 className="mb-3 text-lg font-semibold text-ink">{t('Baru pertama main?')}</h2>
           <p className="max-w-2xl text-sm leading-relaxed text-ink-muted">{t('Aturannya dijelaskan di {n} halaman pendek bergambar.', { n: JUMLAH_ATURAN })}</p>
@@ -502,16 +562,17 @@ const MonopoliPage = () => {
       {layar && <Panggung>
         {(layar === 'muat' || (layar === 'lobi' && tirai)) && <Muat pudar={tirai === 'pudar'} tugas={bekalLobi({ peta, nama: diriku, lembar: [alamat('ikon'), alamat('tokoh'), alamatWajah(diriku), '/assets/talqeeh-logo.png', '/assets/dauri/logo-tim.webp'], huruf: hurufGame })} onSiap={(paksa) => { tandaiMuat(kunciMuat); setTirai(paksa ? '' : 'tunggu'); setLayar(l => (l === 'muat' ? 'lobi' : l)); }}/>}
         {layar === 'lobi' && <Lobi nama={namaku.split(' ').slice(0, 2).join(' ') || t('Kamu')} atur={atur} setAtur={setAtur} tabungan={tabungan} onNaik={k => simpanTabungan(M.naikLevel(tabungan, k))} materi={materi} simpanan={materiSimpanan ? simpanan : null}
-          onMulai={() => { masukLayar(); setBekal({ awal: null }); }} onLanjut={lanjutkan} onMateri={() => setBekal({ awal: materi.bawaan || materi.id.startsWith('talkhis-') ? 'talqeeh' : 'pdf' })} onAturan={() => setAturan({})} onKeluar={() => { setBekal(null); setLayar(null); }} onTampil={() => setTirai(x => (x ? 'pudar' : x))}/>}
+          onMulai={() => { masukLayar(); setBekal({ awal: null }); }} onLanjut={lanjutkan} onMateri={() => setBekal({ awal: materi.bawaan || materi.id.startsWith('talkhis-') ? 'talqeeh' : 'pdf' })} onAturan={() => setAturan({})} onKeluar={() => { setBekal(null); setLayar(null); }} onTampil={() => setTirai(x => (x ? 'pudar' : x))}
+          ruang={ruang} online={formulir} onMulaiRuang={mulaiBareng} onKeluarRuang={lepasRuang}/>}
         {layar === 'baca' && main && <HalamanBaca judul={main.materi.judul} bab={main.bab} n={0} tombol={t('Mulai main')} onSelesai={() => { setMain(x => ({ ...x, s: B.sudahBaca(x.s) })); setLayar('jumpa'); }} onKeluar={keLobi}/>}
         {layar === 'jumpa' && main && <Jumpa s={main.s} materi={main.materi} onSiap={() => setLayar(l => (l === 'jumpa' ? 'main' : l))}/>}
-        {layar === 'main' && main && <Permainan key={main.s.materi + main.s.ronde} awal={main.s} materi={main.materi} ingatAwal={ingatSemua[main.materi.id] || {}} atur={atur} setAtur={setAtur} onKeluar={keLobi}
+        {layar === 'main' && main && <Permainan key={main.ruang ? main.ruang.game?.g : main.s.materi + main.s.ronde} ruang={main.ruang} awal={main.ruang ? { ...main.ruang.lokal, belajar: main.s.belajar, salah: main.s.salah } : main.s} materi={main.materi} ingatAwal={ingatSemua[main.materi.id] || {}} atur={atur} setAtur={setAtur} onKeluar={keLobi}
           onSelesai={(s, ingat) => { bunyi('menang', atur.bisu); const aku = s.pemain[0], juara = M.peringkat(s)[0] === 0; serukan(juara ? 'kisibna' : 'maalesh', aku, { bisu: atur.bisu || atur.seruan === false, penting: true }); const catatan = M.catatMain(tabungan, { benar: aku.benar, jawab: aku.jawab, juara, riwayat: { materi: main.materi.judul, peta: petaAda(s.peta), urutan: M.peringkat(s).indexOf(0) + 1, pemain: s.pemain.length, saat: Date.now() } }), dulu = M.koleksi(tabungan).filter(k => k.buka).map(k => k.kode); const terbuka = (x) => Object.keys(M.KEAHLIAN).filter(k => M.bukaKarakter(x, k).buka); simpanTabungan(catatan); setHasil({ s, karakter: terbuka(catatan).filter(k => !terbuka(tabungan).includes(k)), materi: main.materi, ingat, baru: M.koleksi(catatan).filter(k => k.buka && !dulu.includes(k.kode)).map(k => k.kode), poin: M.poinMain(aku.benar, juara), saat: Date.now() }); setIngatSemua(baca(KUNCI.ingat, {})); setMain(null); setLayar('juara'); }}/>}
-        {layar === 'juara' && hasil && <Juara s={hasil.s} poin={hasil.poin} baru={hasil.baru} karakter={hasil.karakter} onLagi={() => mulaiMain(hasil.materi)} onLobi={() => masuk()} onSyahadah={() => { setLayar(null); window.scrollTo(0, 0); }}/>}
+        {layar === 'juara' && hasil && <Juara s={hasil.s} poin={hasil.poin} baru={hasil.baru} karakter={hasil.karakter} onLagi={() => (ruang ? tungguLagi() : mulaiMain(hasil.materi))} onLobi={() => { if (ruang) lepasRuang(); masuk(); }} onSyahadah={() => { setLayar(null); window.scrollTo(0, 0); }}/>}
 
         {bekal && <Lembar jenis="lebar" label={t('Pilih materinya')} onTutup={() => setBekal(null)}>
           <PilihBekal key={bekal.awal || 'asal'} awal={bekal.awal} sendiri={sendiri} bawaan={BAWAAN} materi={materi} member={member} sibuk={!!proses} baris={baris} onAsal={(x) => { setGagal(null); setKabar(''); if (x === 'talqeeh' && !materi.bawaan && !materi.id.startsWith('talkhis-')) setPilih(BAWAAN[0].id); if (x === 'pdf' && (materi.bawaan || materi.id.startsWith('talkhis-'))) { const m = sendiri.find(q => !q.id.startsWith('talkhis-')); if (m) setPilih(m.id); } }}
-            onUnggah={() => { if (wajibMember()) input.current?.click(); }} onTalkhis={dariTalkhis} onMulai={() => mulaiMain()} pesan={<>
+            onUnggah={() => { if (wajibMember()) input.current?.click(); }} onTalkhis={dariTalkhis} tombol={ruang ? t('Pakai materi ini') : undefined} onMulai={() => (ruang ? setBekal(null) : mulaiMain())} pesan={<>
               {gagal && <div role="alert" className="mt-3 rounded-[16px] px-4 py-3 text-[15px] leading-snug" style={{ background: 'var(--buruk)' }}>{gagal.pesan}{gagal.slug && <a className="mp-btn polos kecil mt-2.5 w-full" href={`#/bank-talkhis/${gagal.slug}`}>{t('Buka di Bank Talkhis')}</a>}{gagal.ulang && <button type="button" className="mp-btn polos kecil mt-2.5 w-full" onClick={() => susun(gagal.ulang)}>{t('Coba susun lagi')}</button>}</div>}
               {kabar && <p role="status" className="mt-3 rounded-xl p-3 text-[15px] font-semibold leading-snug" style={{ background: 'var(--baik)' }}>{kabar}</p>}</>}/>
         </Lembar>}

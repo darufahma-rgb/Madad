@@ -50,7 +50,7 @@ const DariBank = ({ sudah, sibuk, onTalkhis }) => {
 };
 
 /* `baris(m)` menggambar satu materi yang bisa dipilih; `pesan` kabar atau kegagalan dari halamannya. */
-export const PilihBekal = ({ awal = null, sendiri, bawaan, materi, member, sibuk, baris, pesan, onUnggah, onTalkhis, onMulai, onAsal }) => {
+export const PilihBekal = ({ awal = null, sendiri, bawaan, materi, member, sibuk, baris, pesan, onUnggah, onTalkhis, onMulai, onAsal, tombol }) => {
   const [asal, setAsal] = useState(awal), pergi = (x) => { setAsal(x); onAsal?.(x); }, dariPdf = sendiri.filter(m => !m.id.startsWith('talkhis-')), dariTalkhis = sendiri.filter(m => m.id.startsWith('talkhis-'));
   const daftar = asal === 'pdf' ? dariPdf : [...bawaan, ...dariTalkhis], siap = daftar.some(m => m.id === materi.id);
   if (!asal) return (
@@ -74,7 +74,7 @@ export const PilihBekal = ({ awal = null, sendiri, bawaan, materi, member, sibuk
       {asal === 'talqeeh' && <DariBank sudah={new Set(dariTalkhis.map(m => m.id))} sibuk={sibuk} onTalkhis={onTalkhis}/>}
       <div className="mp-aturan-kaki !mt-4 flex gap-2.5">
         <button type="button" className="mp-btn polos" data-bekal-kembali onClick={() => pergi(null)}>{t('Kembali')}</button>
-        <button type="button" className="mp-btn hijau flex-1" disabled={!siap || sibuk} data-bekal-mulai onClick={onMulai}>{t('Baca, lalu main')}</button>
+        <button type="button" className="mp-btn hijau flex-1" disabled={!siap || sibuk} data-bekal-mulai onClick={onMulai}>{tombol || t('Baca, lalu main')}</button>
       </div>
     </div>
   );

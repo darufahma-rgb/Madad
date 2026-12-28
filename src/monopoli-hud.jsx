@@ -39,16 +39,16 @@ const Emot = ({ p, onKirim }) => {
 };
 
 /* ── Pemain ── Lawan berderet di kiri atas, pemilik akun di kiri bawah. */
-export const PanelPemain = ({ s, awas = [], ucap = {}, rasa = {}, onTokoh, onEmot }) => {   // ucap: { nomor pemain: { teks, muka } }, rasa: { nomor pemain: ekspresi }
+export const PanelPemain = ({ s, awas = [], ucap = {}, rasa = {}, putus, onTokoh, onEmot }) => {   // ucap: { nomor pemain: { teks, muka } }, rasa: { nomor pemain: ekspresi }, putus(i): HP-nya sedang tidak tersambung
   const urut = M.peringkat(s);
   const kartu = (x, i) => {
-    const n = urut.indexOf(i) + 1, u = ucap[i], muka = u?.muka || rasa[i] || (x.keluar ? 'sedih' : x.antre ? 'kesal' : 'biasa');
+    const n = urut.indexOf(i) + 1, u = ucap[i], lepas = !x.keluar && !!putus?.(i), muka = u?.muka || rasa[i] || (x.keluar ? 'sedih' : x.antre ? 'kesal' : 'biasa');
     return (
-      <div key={i} className="mp-panel" data-giliran={i === s.giliran || undefined} style={{ '--w': warnaTim(x.rupa.kode), opacity: x.keluar ? 0.55 : 1 }}>
+      <div key={i} className="mp-panel" data-giliran={i === s.giliran || undefined} style={{ '--w': warnaTim(x.rupa.kode), opacity: x.keluar || lepas ? 0.55 : 1 }} data-putus={lepas || undefined}>
         {u && <span key={u.teks} className="mp-ucap" role="status"><span className="muka"><Wajah p={x} muka={u.muka}/></span>{u.teks}</span>}{awas.some(a => a.siapa === i) && <i className="mp-awas" title={t('Tinggal satu tempat lagi menang')}>!</i>}
         <button type="button" data-pemain={i} data-lihat-tokoh={i} aria-label={`${t('Info {nama}', { nama: x.nama })}. ${t('Uang')} ${le(x.uang)} LE, ${t('Total')} ${le(M.kekayaan(s, i))} LE, ${t('Urutan {n}', { n })}`} onClick={() => onTokoh(i)}>
           <span className="foto"><Wajah key={muka} p={x} dim={x.keluar} muka={muka}/><i className="urut" data-urutan={n}>{n}</i></span>
-          <span className="isi"><b className="nama">{x.nama}</b><b className="uang" data-uang={i ? undefined : ''}>{x.keluar ? t('Keluar') : <Uang n={x.uang}/>}</b>{!x.keluar && <span className="bekal"><Daya p={x}/><span className="total">{t('total {n}', { n: le(M.kekayaan(s, i)) })}</span></span>}</span>
+          <span className="isi"><b className="nama">{x.nama}</b><b className="uang" data-uang={i ? undefined : ''}>{x.keluar ? t('Keluar') : <Uang n={x.uang}/>}</b>{!x.keluar && <span className="bekal">{lepas ? <span className="total">{t('Terputus')}</span> : <><Daya p={x}/><span className="total">{t('total {n}', { n: le(M.kekayaan(s, i)) })}</span></>}</span>}</span>
         </button>
         {!i && !x.keluar && onEmot && <Emot p={x} onKirim={onEmot}/>}
       </div>
@@ -58,8 +58,11 @@ export const PanelPemain = ({ s, awas = [], ucap = {}, rasa = {}, onTokoh, onEmo
 };
 
 /* ── Pilih giliran ── Kartu tertutup di tengah papan; nomor di baliknya urutan jalan. Nomornya sudah diacak sebelum dipilih. */
-export const PilihGiliran = ({ s, bisu, onPilih, bunyi }) => {
-  const n = s.pemain.length, [nomor] = useState(() => Array.from({ length: n }, (_, i) => i).map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1])), [pilih, setPilih] = useState(-1);
+// `nomorku`: urutannya sudah diundi untuk semua HP (main online), jadi kartu mana pun yang diketuk berisi nomor itu.
+export const PilihGiliran = ({ s, bisu, onPilih, bunyi, nomorku }) => {
+  const n = s.pemain.length, [nomor, setNomor] = useState(() => Array.from({ length: n }, (_, i) => i).map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1])), [pilih, setPilih] = useState(-1);
+  const buka = (k) => { if (nomorku != null) setNomor(a => { const b = [...a], j = b.indexOf(nomorku); [b[k], b[j]] = [b[j], b[k]]; return b; }); setPilih(k); };
+  useEffect(() => { if (nomorku == null || pilih >= 0) return; const id = setTimeout(() => buka(0), 7000); return () => clearTimeout(id); }, [pilih]);   // yang lain menunggu
   const urutan = pilih < 0 ? null : M.urutanJalan(n, nomor[pilih]), siapa = (k) => s.pemain[urutan.indexOf(nomor[k])];
   useEffect(() => { if (pilih < 0) return; bunyi('giliran', bisu); const id = setTimeout(() => onPilih(nomor[pilih]), 2300); return () => clearTimeout(id); }, [pilih]);
   const awal = urutan && s.pemain[urutan.indexOf(0)];
@@ -67,7 +70,7 @@ export const PilihGiliran = ({ s, bisu, onPilih, bunyi }) => {
     <div className="mp-giliran" data-pilih-giliran>
       <div className="pita" aria-live="polite"><b>{!awal ? t('Pilih satu kartu') : awal.jenis === 'aku' ? t('Kamu jalan duluan!') : t('{nama} jalan duluan.', { nama: awal.nama })}</b><span>{awal ? t('Nomor di kartu itu urutan jalannya.') : t('Isinya urutan jalanmu.')}</span></div>
       <div className="kartu">{nomor.map((x, k) => (
-        <button key={k} type="button" data-kartu-giliran={k} data-buka={pilih >= 0 || undefined} data-punyaku={pilih === k || undefined} disabled={pilih >= 0} aria-label={pilih < 0 ? t('Kartu {n}', { n: k + 1 }) : t('{nama}, urutan {n}', { nama: siapa(k).nama, n: x + 1 })} onClick={() => setPilih(k)} style={{ animationDelay: `${k * 90}ms` }}>
+        <button key={k} type="button" data-kartu-giliran={k} data-buka={pilih >= 0 || undefined} data-punyaku={pilih === k || undefined} disabled={pilih >= 0} aria-label={pilih < 0 ? t('Kartu {n}', { n: k + 1 }) : t('{nama}, urutan {n}', { nama: siapa(k).nama, n: x + 1 })} onClick={() => buka(k)} style={{ animationDelay: `${k * 90}ms` }}>
           <span className="balik"><span className="belakang"><Logo/></span><span className="depan">{urutan && <><b>{x + 1}</b><span className="wajah" style={{ '--w': warnaTim(siapa(k).rupa.kode) }}><Wajah p={siapa(k)}/></span><i>{siapa(k).nama}</i></>}</span></span>
         </button>))}</div>
     </div>
