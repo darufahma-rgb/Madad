@@ -2,7 +2,8 @@
    Pillow), lalu buka di browser:
    0. karakter.html  potret karakter dari model 3D-nya. Hanya kalau modelnya berubah; lalu salin letak kepalanya ke lembar.html.
    1. lembar.html  lembar karakter. Tunggu "Selesai", lalu naikkan VERSI di src/monopoli-lembar.js.
-   2. index.html   sampul dan gambar tiap map (perlu WebGL). `?peta=malam` satu map saja, `?lihat=malam` hanya melihat. */
+   2. gambar.html  ikon benda 3D dan wajah tiap karakter.
+   3. index.html   sampul dan gambar tiap map (perlu WebGL). `?peta=malam` satu map saja, `?lihat=malam` hanya melihat. */
 import { createServer } from 'vite';
 import { writeFileSync, unlinkSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -12,12 +13,12 @@ import { fileURLToPath } from 'node:url';
 import { PETA } from '../../src/monopoli-peta.js';
 import { LEMBAR, POSE } from '../../src/monopoli-lembar.js';
 
-const TOKOH = LEMBAR.tokoh.isi, BOLEH = new Set([...Object.keys(PETA).flatMap(p => [`sampul-${p}`, `peta-${p}`]), ...TOKOH.flatMap(n => [`bidak-${n}`, ...POSE.map(p => `karakter-${n}-${p}`)])]);
-const tuju = (n) => fileURLToPath(new URL(n.startsWith('bidak-') ? `karakter/${n.slice(6)}.webp` : `../../public/assets/monopoli/${n.replace(/^karakter-/, 'karakter/')}.webp`, import.meta.url));
+const TOKOH = LEMBAR.tokoh.isi, BOLEH = new Set(['ikon', ...TOKOH.map(n => `wajah-${n}`), ...Object.keys(PETA).flatMap(p => [`sampul-${p}`, `peta-${p}`]), ...TOKOH.flatMap(n => [`bidak-${n}`, ...POSE.map(p => `karakter-${n}-${p}`)])]);
+const tuju = (n) => fileURLToPath(new URL(n.startsWith('bidak-') ? `karakter/${n.slice(6)}.webp` : `../../public/assets/monopoli/${n.replace(/^(karakter|wajah)-/, '$1/')}.webp`, import.meta.url));
 const simpan = {
   name: 'simpan-aset', configureServer(s) {
     s.middlewares.use('/__simpan', (q, r) => {
-      const nama = new URL(q.url, 'http://x').searchParams.get('n'), b = [], lembar = Object.hasOwn(LEMBAR, nama || '');
+      const nama = new URL(q.url, 'http://x').searchParams.get('n'), b = [], lembar = nama !== 'ikon' && Object.hasOwn(LEMBAR, nama || '');
       if (q.method !== 'POST' || !(lembar || BOLEH.has(nama))) { r.statusCode = 400; return r.end('ditolak'); }
       q.on('data', x => b.push(x)); q.on('end', () => {
         if (!lembar) { writeFileSync(tuju(nama), Buffer.concat(b)); return r.end('tersimpan'); }

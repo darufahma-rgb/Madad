@@ -7,6 +7,7 @@ import { petakPeta, namaKawasan, WARNA_KAWASAN } from './monopoli-peta.js';
 import { SUDUT_PEMAIN } from './monopoli-letak.js';
 import { GambarPohon, IkonPetak, Logo, Potret, Wajah, tintaDi } from './monopoli-art.jsx';
 import { LencanaKelas, BatangStat, DaftarBekal, KartuKekuatan } from './monopoli-karakter.jsx';
+import { EMOT } from './monopoli-semarak.jsx';
 import { warnaTim } from './kompetisi-art.jsx';
 import { KEKELUARGAAN } from './kompetisi-config.js';
 import { le, rupiah } from './monopoli-uang.js';
@@ -28,18 +29,32 @@ export const namaLantai = (n) => (n >= M.MARKAZ ? t('markaz') : t('{n} lantai', 
 // Ruas daya: terisi tiap jawaban benar, berkedip kalau kekuatannya siap.
 const Daya = ({ p }) => { const n = Math.min(M.DAYA_PENUH, p.daya || 0); return <span className="daya" data-daya={n} data-siap={n >= M.DAYA_PENUH || undefined} aria-hidden="true">{Array.from({ length: M.DAYA_PENUH }, (_, i) => <i key={i} data-isi={i < n || undefined}/>)}</span>; };
 
+/* ── Emotikon ── Wajah karakternya sendiri dengan enam ekspresi; begitu diketuk, tokohnya di papan ikut bergaya. */
+const Emot = ({ p, onKirim }) => {
+  const [buka, setBuka] = useState(false), [tahan, setTahan] = useState(false), ref = useRef(null);
+  useEffect(() => { if (!buka) return; const luar = (e) => { if (!ref.current?.contains(e.target)) setBuka(false); }, esc = (e) => { if (e.key === 'Escape') setBuka(false); }; window.addEventListener('pointerdown', luar); window.addEventListener('keydown', esc); return () => { window.removeEventListener('pointerdown', luar); window.removeEventListener('keydown', esc); }; }, [buka]);
+  useEffect(() => { if (!tahan) return; const id = setTimeout(() => setTahan(false), 1400); return () => clearTimeout(id); }, [tahan]);
+  return (
+    <span className="mp-emot" ref={ref}>
+      <button type="button" className="tombol" data-emot aria-expanded={buka} aria-label={t('Kirim emotikon')} disabled={tahan} onClick={() => setBuka(!buka)}><Wajah p={p} muka="senang"/></button>
+      {buka && <span className="pilihan" role="group" aria-label={t('Kirim emotikon')}>{Object.entries(EMOT).map(([k, e], i) => <button key={k} type="button" data-kirim-emot={k} style={{ animationDelay: `${i * 35}ms` }} onClick={() => { setBuka(false); setTahan(true); onKirim(e); }}><Wajah p={p} muka={e.muka}/><b>{e.teks()}</b></button>)}</span>}
+    </span>
+  );
+};
+
 /* ── Pemain di sudut layar ── Letaknya sejajar dengan tumpukan uangnya di papan. Yang sedang jalan bercincin krem. */
-export const PanelPemain = ({ s, awas = [], ucap, onTokoh }) => {
+export const PanelPemain = ({ s, awas = [], ucap = {}, rasa = {}, onTokoh, onEmot }) => {   // ucap: { nomor pemain: { teks, muka } }, rasa: { nomor pemain: ekspresi }
   const urut = M.peringkat(s);
   return s.pemain.map((x, i) => {
-    const n = urut.indexOf(i) + 1;
+    const n = urut.indexOf(i) + 1, u = ucap[i], muka = u?.muka || rasa[i] || (x.keluar ? 'sedih' : x.antre ? 'kesal' : 'biasa');
     return (
       <div key={i} className="mp-panel" data-sudut={SUDUT_PEMAIN[s.pemain.length][i]} data-giliran={i === s.giliran || undefined} style={{ '--w': warnaTim(x.rupa.kode), opacity: x.keluar ? 0.55 : 1 }}>
-        {ucap && ucap.siapa === i && <span className="mp-ucap" role="status">{ucap.teks}</span>}{awas.some(a => a.siapa === i) && <i className="mp-awas" title={t('Tinggal satu tempat lagi menang')}>!</i>}
+        {u && <span key={u.teks} className="mp-ucap" role="status"><span className="muka"><Wajah p={x} muka={u.muka}/></span>{u.teks}</span>}{awas.some(a => a.siapa === i) && <i className="mp-awas" title={t('Tinggal satu tempat lagi menang')}>!</i>}
         <button type="button" data-pemain={i} data-lihat-tokoh={i} aria-label={`${t('Info {nama}', { nama: x.nama })}. ${t('Uang')} ${le(x.uang)} LE, ${t('Total')} ${le(M.kekayaan(s, i))} LE, ${t('Urutan {n}', { n })}`} onClick={() => onTokoh(i)}>
-          <span className="foto"><Wajah p={x} dim={x.keluar}/><i className="urut" data-urutan={n}>{n}</i></span>
+          <span className="foto"><Wajah key={muka} p={x} dim={x.keluar} muka={muka}/><i className="urut" data-urutan={n}>{n}</i></span>
           <span className="isi"><b className="nama">{x.nama}</b><b className="uang" data-uang={i ? undefined : ''}>{x.keluar ? t('Keluar') : <Uang n={x.uang}/>}</b>{!x.keluar && <span className="bekal"><Daya p={x}/><span className="total">{t('total {n}', { n: le(M.kekayaan(s, i)) })}</span></span>}</span>
         </button>
+        {!i && !x.keluar && onEmot && <Emot p={x} onKirim={onEmot}/>}
       </div>
     );
   });
@@ -56,7 +71,7 @@ export const PilihGiliran = ({ s, bisu, onPilih, bunyi }) => {
       <div className="pita" aria-live="polite"><b>{!awal ? t('Pilih satu kartu') : awal.jenis === 'aku' ? t('Kamu jalan duluan!') : t('{nama} jalan duluan.', { nama: awal.nama })}</b><span>{awal ? t('Nomor di kartu itu urutan jalannya.') : t('Isinya urutan jalanmu.')}</span></div>
       <div className="kartu">{nomor.map((x, k) => (
         <button key={k} type="button" data-kartu-giliran={k} data-buka={pilih >= 0 || undefined} data-punyaku={pilih === k || undefined} disabled={pilih >= 0} aria-label={pilih < 0 ? t('Kartu {n}', { n: k + 1 }) : t('{nama}, urutan {n}', { nama: siapa(k).nama, n: x + 1 })} onClick={() => setPilih(k)} style={{ animationDelay: `${k * 90}ms` }}>
-          <span className="balik"><span className="belakang"><Logo gelap/></span><span className="depan">{urutan && <><b>{x + 1}</b><span className="wajah" style={{ '--w': warnaTim(siapa(k).rupa.kode) }}><Wajah p={siapa(k)}/></span><i>{siapa(k).nama}</i></>}</span></span>
+          <span className="balik"><span className="belakang"><Logo/></span><span className="depan">{urutan && <><b>{x + 1}</b><span className="wajah" style={{ '--w': warnaTim(siapa(k).rupa.kode) }}><Wajah p={siapa(k)}/></span><i>{siapa(k).nama}</i></>}</span></span>
         </button>))}</div>
     </div>
   );
@@ -81,7 +96,7 @@ export const Lempar = ({ s, onLempar, onSoal }) => {
   const p = s.pemain[s.giliran], [jalan, setJalan] = useState(false), [pihak, setPihak] = useState(null), isi = useRef(null), u = useRef(0), tekan = useRef(0);
   useEffect(() => {
     if (!jalan) return; const lama = 1150 * (1 + M.nilaiStat(p, 'dadu') / 60) * (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1.8 : 1), awal = performance.now();
-    let id = requestAnimationFrame(function putar(k) { const x = Math.max(0, k - awal) / lama % 2; u.current = x < 1 ? x : 2 - x; if (isi.current) isi.current.style.transform = `scaleX(${u.current.toFixed(3)})`; id = requestAnimationFrame(putar); });
+    let id = requestAnimationFrame(function putar(k) { const x = Math.max(0, k - awal) / lama % 2; u.current = x < 1 ? x : 2 - x; if (isi.current) isi.current.style.setProperty('--isi', u.current.toFixed(3)); id = requestAnimationFrame(putar); });
     return () => cancelAnimationFrame(id);
   }, [jalan]);
   const lepas = () => { setJalan(false); tekan.current = 0; onLempar(u.current, pihak); };

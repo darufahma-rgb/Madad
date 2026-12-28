@@ -5,7 +5,9 @@ import { BoxGeometry, Color, ConeGeometry, CylinderGeometry, Euler, Float32Buffe
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-export const berwarna = (geo, warna) => { const g = geo.index ? geo.toNonIndexed() : geo, c = new Color(warna), n = g.attributes.position.count, w = new Float32Array(n * 3); for (let i = 0; i < n; i++) w.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new Float32BufferAttribute(w, 3)); g.deleteAttribute('uv'); return g; };
+// Ukiran permukaan menurut warnanya (monopoli-kilau.js): 1 balok batu, 2 serat kayu, 3 urat daun, 4 kaca, 5 emas. Yang lain plester.
+const UKIR = { '#f2c46d': 1, '#e6ad4e': 1, '#f8e2b4': 1, '#a8703c': 2, '#bb8149': 2, '#8a5a30': 2, '#22b378': 3, '#17996a': 3, '#2c7f8f': 4, '#1d4450': 4, '#ffc531': 5 };
+export const berwarna = (geo, warna) => { const g = geo.index ? geo.toNonIndexed() : geo, c = new Color(warna), n = g.attributes.position.count, w = new Float32Array(n * 3); for (let i = 0; i < n; i++) w.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new Float32BufferAttribute(w, 3)); g.setAttribute('aUkir', new Float32BufferAttribute(new Float32Array(n).fill(UKIR[warna] || 0), 1)); g.deleteAttribute('uv'); return g; };
 export const gabung = (daftar) => { const g = mergeGeometries(daftar); daftar.forEach(x => x.dispose()); return g; };
 const kotakBulat = (w, h, d, r, warna, x = 0, y = 0, z = 0) => berwarna(new RoundedBoxGeometry(w, h, d, 2, r), warna).translate(x, y, z);
 
@@ -14,7 +16,9 @@ const ATAS = new Vector3(0, 1, 0);
 
 /* Tempat menyusun satu benda dari beberapa bentuk. `padat`: yang kena cahaya. `nyala`: jendela yang menyala di map malam. */
 export class Rakit {
-  constructor(malam = false) { this.padat = []; this.nyala = []; this.m = new Matrix4(); this.malam = malam; this.no = 0; }
+  constructor(malam = false, model = {}) { this.padat = []; this.nyala = []; this.foto = []; this.model = model; this.m = new Matrix4(); this.malam = malam; this.no = 0; }
+  // Bangunan `jenis`: dicatat di `foto` kalau modelnya sudah dimuat (monopoli-bangunan.js), kalau belum dirakit dari BANGUN.
+  bangun(jenis, ...isi) { if (!this.model[jenis]) { BANGUN[jenis](this, ...isi); return this; } const b = jenis === 'flat' ? 0.72 + (isi[2] || 3.2) * 0.085 : 1; return this.di(0, 0, 0, 0, b, () => this.foto.push({ jenis, m: this.m.clone(), warna: jenis === 'flat' ? isi[0] : null })); }
   // Pindah ke (x, y, z), hadap `putar`, sebesar `besar`, lalu kerjakan `kerja`.
   di(x, y, z, putar, besar, kerja) { const lama = this.m.clone(); this.m.multiply(new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromAxisAngle(ATAS, putar), new Vector3(besar, besar, besar))); kerja(this); this.m = lama; return this; }
   pasang(geo, warna, x = 0, y = 0, z = 0, daftar = this.padat) { daftar.push(berwarna(geo, warna).translate(x, y, z).applyMatrix4(this.m)); return this; }
@@ -22,6 +26,10 @@ export class Rakit {
   tabung(r0, r1, h, warna, x = 0, y = 0, z = 0, n = 24) { return this.pasang(new CylinderGeometry(r0, r1, h, n), warna, x, y + h / 2, z); }
   bola(r, warna, x = 0, y = 0, z = 0) { return this.pasang(new SphereGeometry(r, 16, 12), warna, x, y, z); }
   kubah(r, warna, x = 0, y = 0, z = 0) { return this.pasang(new SphereGeometry(r, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.12, 1), warna, x, y, z).pasang(new ConeGeometry(r * 0.16, r * 0.62, 12), EMAS, x, y + r * 1.36, z); }
+  // Kain dan daun: ujungnya ikut angin (ukiran nomor 3 di monopoli-kilau.js). `lancip`: bendera segitiga.
+  lentur(geo) { geo.attributes.aUkir.array.fill(3); return this; }
+  kain(w, h, d, warna, x, y, z, lancip) { const g = lancip ? new CylinderGeometry(w * 0.58, 0.012, h, 3).rotateY(Math.PI / 6).scale(1, 1, 0.12) : new BoxGeometry(w, h, d); this.pasang(g, warna, x, y + h / 2, z); return this.lentur(this.padat.at(-1)); }
+  daunan(r, warna, x, y, z) { this.pasang(new SphereGeometry(r, 12, 9), warna, x, y, z); return this.lentur(this.padat.at(-1)); }
   // Jendela di dua sisi yang kelihatan dari kamera. Di map malam sebagian besar menyala.
   jendela(w, h, d, kolom, baris, warna = KACA) {
     for (let i = 0; i < kolom; i++) for (let j = 0; j < baris; j++) {
@@ -41,7 +49,40 @@ export class Rakit {
 
 const daun = (r, p, x, y, miring, w) => r.pasang(new RoundedBoxGeometry(p, 0.1, p * 0.38, 2, 0.045).rotateZ(miring), w, x, y, 0);
 export const BANGUN = {
-  flat: (r, warna = TEMBOK, atap = HIJAU, tinggi = 3.2) => { r.kotak(2, tinggi, 2, warna, 0, 0, 0, 0.12).kotak(2.16, 0.24, 2.16, atap, 0, tinggi).jendela(2, tinggi - 0.1, 2, 3, Math.round(tinggi / 0.8)).tabung(0.22, 0.22, 0.5, JINGGA, 0.5, tinggi + 0.22, -0.4); },
+  flat: (r, warna = TEMBOK, atap = HIJAU, tinggi = 3.2) => { r.kotak(2, tinggi, 2, warna, 0, 0, 0, 0.12).kotak(2.16, 0.24, 2.16, atap, 0, tinggi).jendela(2, tinggi - 0.1, 2, 3, Math.round(tinggi / 0.8)).tabung(0.22, 0.22, 0.5, JINGGA, 0.5, tinggi + 0.22, -0.4);
+    // Balkon berjemuran, AC, dan parabola di atap, seperti flat di Kairo.
+    const n = Math.round(tinggi / 0.8), KAIN = ['#e0527f', '#2f86d1', '#ffc531', '#ffffff', '#ef7a35'];
+    for (let j = 1; j < n; j++) { const y = tinggi * j / n - 0.02, k = j % 2 ? 0.5 : -0.5; r.kotak(0.78, 0.09, 0.34, GADING, k, y, 1.12, 0.03).kotak(0.34, 0.09, 0.78, GADING, 1.12, y, -k, 0.03).kotak(0.78, 0.2, 0.05, atap, k, y + 0.06, 1.27, 0.02).kotak(0.05, 0.2, 0.78, atap, 1.27, y + 0.06, -k, 0.02).kotak(0.3, 0.2, 0.16, '#dfe8e4', -k, y + 0.08, 1.06, 0.03); for (let i = 0; i < 3; i++) r.kain(0.17, 0.24, 0.03, KAIN[(i + j * 2) % 5], k - 0.24 + i * 0.24, y - 0.22, 1.32); }
+    r.di(-0.5, tinggi + 0.22, 0.45, 0.6, 1, () => r.tabung(0.03, 0.03, 0.34, TUA, 0, 0, 0, 8).pasang(new SphereGeometry(0.34, 16, 6, 0, Math.PI * 2, 0, 0.9).rotateX(-0.9), '#f4f7f5', 0, 0.26, -0.1)); },
+  // Pohon rindang, semak, dan batu; `no` memilih warnanya.
+  pohon: (r, no = 0) => { const [a, b] = [['#22b378', '#17996a'], ['#4fc46a', '#34a856'], ['#7ccf5b', '#58b548']][no]; r.tabung(0.13, 0.2, 0.9, '#8a5a30', 0, 0, 0, 10).daunan(0.72, b, 0, 1.35, 0).daunan(0.54, a, 0.42, 1.62, 0.3).daunan(0.5, a, -0.4, 1.7, 0.2).daunan(0.46, a, 0.02, 2.02, 0.05); },
+  semak: (r, no = 0) => { const w = ['#22b378', '#4fc46a', '#34a856'][no]; r.daunan(0.36, w, 0, 0.24, 0).daunan(0.28, w, 0.36, 0.18, 0.1).daunan(0.26, w, -0.32, 0.16, 0.12); for (const [x, y, z] of [[0.12, 0.54, 0.2], [-0.24, 0.36, 0.28], [0.42, 0.4, 0.26]]) r.bola(0.06, ['#fff6df', '#e0527f', '#ffc531'][no], x, y, z); },
+  batu: (r, no = 0) => { r.pasang(new SphereGeometry(0.5, 7, 5).scale(1.2, 0.8, 1), ['#c98f4e', '#d7a262', '#b97c3e'][no], 0, 0.2, 0).pasang(new SphereGeometry(0.3, 6, 4), '#d7a262', 0.6, 0.12, 0.3); },
+  // Toko bertenda belang; `hadap`: sisi yang menghadap jalan.
+  toko: (r, warna = '#e0527f', hadap = 'z') => r.di(0, 0, 0, hadap === 'x' ? Math.PI / 2 : 0, 1, () => {
+    r.kotak(2.2, 1.7, 1.5, TEMBOK, 0, 0, 0, 0.1).kotak(2.34, 0.2, 1.64, warna, 0, 1.68).kotak(1.5, 0.36, 0.1, warna, 0, 1.9, 0.5, 0.05).kotak(0.5, 1.05, 0.08, TUA, 0.68, 0.06, 0.74, 0.03).pasang(new BoxGeometry(1.1, 0.72, 0.08), r.malam ? NYALA[0] : KACA, -0.36, 0.84, 0.74, r.malam ? r.nyala : r.padat);
+    for (let i = 0; i < 6; i++) r.pasang(new RoundedBoxGeometry(0.37, 0.07, 0.72, 2, 0.03).rotateX(0.5), i % 2 ? '#ffffff' : warna, -0.93 + i * 0.372, 1.4, 1.02);
+    for (let i = 0; i < 3; i++) { r.kotak(0.42, 0.24, 0.34, '#a8703c', -0.86 + i * 0.5, 0, 1.02, 0.04); for (const [x, z] of [[-0.1, -0.06], [0.1, -0.05], [0, 0.08]]) r.bola(0.095, ['#ef7a35', '#e2483a', '#ffd04a'][i], -0.86 + i * 0.5 + x, 0.28, 1.02 + z); }
+  }),
+  gerobak: (r, warna = JINGGA) => {
+    r.kotak(1.5, 0.52, 0.8, warna, 0, 0.36, 0, 0.1).kotak(1.6, 0.08, 0.9, TEMBOK, 0, 0.88, 0, 0.03); for (const x of [-0.66, 0.66]) r.tabung(0.035, 0.035, 0.95, TUA, x, 0.9, -0.3, 8);
+    for (let i = 0; i < 5; i++) r.pasang(new RoundedBoxGeometry(0.36, 0.07, 1.15, 2, 0.03).rotateX(0.22), i % 2 ? '#ffffff' : warna, -0.72 + i * 0.36, 1.88, 0);
+    for (const x of [-0.5, 0.5]) r.pasang(new CylinderGeometry(0.28, 0.28, 0.1, 18).rotateX(Math.PI / 2), '#20302b', x, 0.28, 0.44); r.tabung(0.2, 0.15, 0.3, EMAS, -0.4, 0.95, 0.05, 16).tabung(0.13, 0.11, 0.2, '#e2483a', 0.1, 0.95, 0.12, 14).tabung(0.13, 0.11, 0.2, '#22b378', 0.42, 0.95, 0.02, 14);
+  },
+  bangku: (r) => { r.kotak(1.2, 0.09, 0.4, '#a8703c', 0, 0.32, 0, 0.03).kotak(1.2, 0.3, 0.07, '#a8703c', 0, 0.48, -0.2, 0.03); for (const x of [-0.45, 0.45]) r.kotak(0.09, 0.34, 0.36, TUA, x, 0, 0, 0.03); },
+  airmancur: (r) => { r.tabung(1.5, 1.6, 0.36, GADING, 0, 0, 0, 32).tabung(1.3, 1.3, 0.06, '#4cc3e0', 0, 0.33, 0, 32).tabung(0.2, 0.3, 0.8, GADING, 0, 0.3, 0, 16).tabung(0.7, 0.34, 0.2, GADING, 0, 1, 0, 24).tabung(0.58, 0.58, 0.05, '#4cc3e0', 0, 1.18, 0, 24).bola(0.2, EMAS, 0, 1.42, 0); },
+  // Kendaraan menghadap +x.
+  roda: (r, jarak, lebar, jari = 0.32) => { for (const x of [-jarak, jarak]) for (const z of [-lebar, lebar]) r.pasang(new CylinderGeometry(jari, jari, 0.24, 18).rotateX(Math.PI / 2), '#20302b', x, jari, z).pasang(new CylinderGeometry(jari * 0.45, jari * 0.45, 0.27, 12).rotateX(Math.PI / 2), '#e8eeea', x, jari, z); },
+  lampuDepan: (r, x, y, z) => { for (const s of [-z, z]) r.pasang(new BoxGeometry(0.09, 0.17, 0.26), '#ffe9a8', x, y, s, r.malam ? r.nyala : r.padat); },
+  taksi: (r) => { r.kotak(2.8, 0.62, 1.42, '#ffffff', 0, 0.28, 0, 0.24).kotak(1.55, 0.6, 1.28, '#ffffff', -0.12, 0.82, 0, 0.24).kotak(1.6, 0.36, 1.32, '#1d4450', -0.12, 0.92, 0, 0.12).kotak(0.5, 0.22, 0.34, EMAS, -0.12, 1.4, 0, 0.06); for (let i = 0; i < 9; i++) for (const s of [-0.715, 0.715]) r.kotak(0.15, 0.15, 0.02, i % 2 ? '#20302b' : EMAS, -1.05 + i * 0.26, 0.56, s, 0); BANGUN.roda(r, 0.88, 0.66, 0.3); BANGUN.lampuDepan(r, 1.4, 0.62, 0.46); },
+  tuktuk: (r) => { r.kotak(1.9, 0.62, 1.16, '#ffc93a', 0, 0.3, 0, 0.2).kotak(1.6, 0.14, 1.24, '#20302b', -0.12, 1.42, 0, 0.06).kotak(0.09, 0.62, 1.05, '#1d4450', 0.62, 0.86, 0, 0.03); for (const z of [-0.52, 0.52]) r.kotak(0.08, 0.6, 0.08, '#20302b', -0.8, 0.88, z, 0.02).kotak(0.6, 0.12, 0.03, '#e0527f', -0.2, 0.62, z * 1.13, 0.01); BANGUN.roda(r, 0.62, 0.52, 0.27); BANGUN.lampuDepan(r, 0.95, 0.66, 0.3); },
+  bus: (r) => { r.kotak(4.3, 1.75, 1.6, '#e2483a', 0, 0.36, 0, 0.24).kotak(4.32, 0.3, 1.62, '#ffffff', 0, 0.86, 0, 0.1).kotak(3.7, 0.62, 1.64, '#1d4450', -0.1, 1.22, 0, 0.1).kotak(0.1, 0.72, 1.3, '#1d4450', 2.12, 1.14, 0, 0.04).kotak(1.4, 0.2, 1, '#ffffff', -0.6, 2.06, 0, 0.08); BANGUN.roda(r, 1.35, 0.74, 0.36); BANGUN.lampuDepan(r, 2.16, 0.66, 0.52); },
+  jip: (r) => { r.kotak(2.5, 0.66, 1.4, '#e8d3a2', 0, 0.42, 0, 0.18).kotak(1.35, 0.66, 1.3, '#f6e7c2', -0.42, 1, 0, 0.14).kotak(1.4, 0.36, 1.34, '#1d4450', -0.42, 1.12, 0, 0.08).kotak(1.1, 0.24, 0.9, '#a8703c', -0.42, 1.68, 0, 0.08).kotak(0.5, 0.2, 0.7, '#2f86d1', -0.6, 1.88, 0, 0.08); BANGUN.roda(r, 0.82, 0.66, 0.38); BANGUN.lampuDepan(r, 1.27, 0.76, 0.42); },
+  // Tali hias di atas jalan: bendera segitiga di siang hari, fanus menyala di malam hari.
+  gantungan: (r, malam, no = 0) => {
+    const W = ['#e0527f', '#ffc531', '#2f86d1', '#ffffff', '#ef7a35', '#22b378'], y = (u) => 2.55 - (1 - u * u) * 0.42; for (const s of [-1.42, 1.42]) r.tabung(0.05, 0.06, 2.7, TUA, s, 0, 0, 8).bola(0.09, EMAS, s, 2.72, 0);
+    for (let i = 0; i < 9; i++) { const u = (i - 4) / 4.4, x = u * 1.42; r.pasang(new BoxGeometry(0.34, 0.02, 0.02), TUA, x, y(u) + 0.02, 0); if (malam && i % 2) r.pasang(new CylinderGeometry(0.1, 0.07, 0.22, 6), NYALA[i % 3], x, y(u) - 0.16, 0, r.nyala).pasang(new ConeGeometry(0.11, 0.1, 6), W[(i + no) % 6], x, y(u), 0); else r.kain(0.25, 0.3, 0.03, W[(i + no) % 6], x, y(u) - 0.3, 0, true); }
+  },
   masjid: (r, warna = TEMBOK, atap = HIJAU) => {
     r.kotak(4.6, 1.9, 4.6, warna, 0, 0, 0, 0.14).kotak(4.8, 0.26, 4.8, GADING, 0, 1.9).tabung(1.5, 1.6, 0.6, warna, 0, 2.1, 0, 36).kubah(1.55, atap, 0, 2.68).pintu(0.72, 1.1, 1.3, 2.3, 3);
     for (const [x, z] of [[-2, 2], [2, -2]]) r.tabung(0.36, 0.42, 4.4, warna, x, 0, z).tabung(0.56, 0.44, 0.24, GADING, x, 4.4, z).tabung(0.26, 0.28, 0.9, warna, x, 4.6, z).kubah(0.34, atap, x, 5.5, z);
@@ -54,7 +95,7 @@ export const BANGUN = {
     for (let i = 0; i < 8; i++) r.di(0.2, 2.6, 0, i * Math.PI / 4, 1, () => { const w = i % 2 ? '#22b378' : '#17996a'; daun(r, 1, 0.5, 0.06, 0.22, w); daun(r, 0.8, 1.22, -0.06, -0.55, w); if (buah && i % 2) for (const [a, b] of [[0.34, -0.2], [0.42, -0.42], [0.28, -0.4]]) r.bola(buah > 1 ? 0.15 : 0.1, buah > 1 ? '#ef7a35' : '#fff1d6', a, b, 0); });
   },
   tramco: (r) => {
-    r.kotak(3, 1.15, 1.5, '#ffffff', 0, 0.36, 0, 0.3).kotak(3.02, 0.42, 1.52, '#17a06b', 0, 0.4, 0, 0.16).kotak(2.5, 0.52, 1.54, '#1d4450', -0.1, 0.9).kotak(0.1, 0.52, 1.2, '#1d4450', 1.46, 0.9, 0, 0.04).kotak(0.08, 0.16, 0.24, EMAS, 1.5, 0.56, 0.46, 0.03).kotak(0.08, 0.16, 0.24, EMAS, 1.5, 0.56, -0.46, 0.03);
+    r.kotak(3, 1.15, 1.5, '#ffffff', 0, 0.36, 0, 0.3).kotak(3.02, 0.42, 1.52, '#17a06b', 0, 0.4, 0, 0.16).kotak(2.5, 0.52, 1.54, '#1d4450', -0.1, 0.9).kotak(0.1, 0.52, 1.2, '#1d4450', 1.46, 0.9, 0, 0.04).kotak(1.5, 0.12, 1, '#a8703c', -0.3, 1.5, 0, 0.05).kotak(0.5, 0.26, 0.6, '#ef7a35', -0.6, 1.6, 0.1, 0.08).kotak(0.4, 0.2, 0.44, '#2f86d1', 0.05, 1.6, -0.12, 0.08); BANGUN.lampuDepan(r, 1.5, 0.66, 0.46);
     for (const x of [-0.95, 0.95]) for (const z of [-0.72, 0.72]) r.pasang(new CylinderGeometry(0.34, 0.34, 0.24, 20).rotateX(Math.PI / 2), '#20302b', x, 0.34, z);
   },
   // Rihlah Gurun
@@ -78,7 +119,7 @@ export const BANGUN = {
   perpusalex: (r) => { r.pasang(new CylinderGeometry(2.6, 2.6, 0.7, 44).rotateZ(-0.3), '#cfe6e4', 0, 1.35, 0).pasang(new CylinderGeometry(2.3, 2.3, 0.12, 44).translate(0, 0.38, 0).rotateZ(-0.3), KACA, 0, 1.35, 0).tabung(2.5, 2.6, 1.1, GADING, 0, 0, 0, 44); },
   payung: (r, warna = '#ef7a35') => { r.tabung(0.05, 0.05, 1.7, TUA, 0, 0, 0, 8).pasang(new ConeGeometry(1.05, 0.5, 8), warna, 0, 1.75, 0).kotak(0.9, 0.16, 0.42, TEMBOK, 0.7, 0.16, 0.7, 0.06); },
   felucca: (r) => { const layar = new BoxGeometry(1.5, 2.6, 0.06), p = layar.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setX(i, -0.62); layar.computeVertexNormals(); r.kotak(2.6, 0.42, 0.92, '#a8703c', 0, 0, 0, 0.2).kotak(2.7, 0.12, 1, TEMBOK, 0, 0.36, 0, 0.05).tabung(0.05, 0.06, 2.9, TUA, -0.2, 0.4, 0, 8).pasang(layar, '#fff6df', 0.55, 1.95, 0); },
-  lampu: (r) => { r.tabung(0.16, 0.2, 0.14, TUA).tabung(0.05, 0.06, 2.1, TUA, 0, 0.1, 0, 10).pasang(new SphereGeometry(0.22, 16, 12), '#ffd45e', 0, 2.36, 0, r.nyala); },
+  lampu: (r) => { r.tabung(0.16, 0.2, 0.14, TUA).tabung(0.05, 0.06, 2.1, TUA, 0, 0.1, 0, 10).kotak(0.5, 0.06, 0.06, TUA, 0, 2.02, 0, 0.02).pasang(new SphereGeometry(0.24, 16, 12), r.malam ? '#ffd45e' : '#fff3d0', 0, 2.36, 0, r.malam ? r.nyala : r.padat); },
 };
 
 // Rumah belajar: satu, dua, tiga lantai, lalu markaz berkubah. Atap dan lisnya warna pemiliknya; `gelap`: lagi mati listrik.
@@ -86,6 +127,17 @@ export const rumahBelajar = (warna, lantai, gelap, malam) => {
   const r = new Rakit(malam && !gelap), n = Math.min(3, lantai), w = gelap ? '#6d7f78' : warna, tembok = gelap ? '#a9b2a6' : TEMBOK;
   for (let i = 0; i < n; i++) { r.kotak(1.16, 0.56, 1.16, tembok, 0, i * 0.6, 0, 0.07); for (const [a, b, x, z] of [[0.26, 0.05, 0, 0.59], [0.05, 0.26, 0.59, 0]]) r.pasang(new BoxGeometry(a, 0.32, b), r.malam ? NYALA[i] : TUA, x, i * 0.6 + 0.26, z, r.malam ? r.nyala : r.padat); r.kotak(1.24, 0.1, 1.24, w, 0, i * 0.6 + 0.53, 0, 0.04); }
   if (lantai > 3) r.kubah(0.5, w, 0, n * 0.6 + 0.02); else r.kotak(0.86, 0.2, 0.86, w, 0, n * 0.6 + 0.02);
+  return r;
+};
+
+// Lantai tambahan di bawah model rumahnya, `n` tingkat.
+export const TINGGI_LANTAI = 0.52;
+export const lantaiRumah = (warna, n, gelap, malam) => {
+  const r = new Rakit(malam && !gelap), w = gelap ? '#6d7f78' : warna, tembok = gelap ? '#a9b2a6' : TEMBOK;
+  for (let i = 0; i < n; i++) {
+    const y = i * TINGGI_LANTAI; r.kotak(1.24, TINGGI_LANTAI, 1.28, tembok, 0, y, 0, 0.06).kotak(1.34, 0.09, 1.38, w, 0, y + TINGGI_LANTAI - 0.09, 0, 0.04);
+    for (const u of [-0.3, 0.3]) for (const [a, b, x, z] of [[0.24, 0.05, u, 0.645], [0.05, 0.24, 0.625, u]]) r.kotak(a + (a > b ? 0.08 : 0), 0.34, b + (b > a ? 0.08 : 0), w, x, y + 0.07, z, 0.02).pasang(new BoxGeometry(a > b ? a : 0.07, 0.25, b > a ? b : 0.07), r.malam ? NYALA[i % 3] : '#ffd76a', x, y + 0.24, z, r.malam ? r.nyala : r.padat);
+  }
   return r;
 };
 

@@ -29,7 +29,7 @@ export const LembarSoal = ({ soal, pemain, tingkat, untuk, onBantuan, onJawab, o
   return (
     <div className="mp-soal" data-soal data-hasil={sudah ? (benar ? 'benar' : 'salah') : undefined} style={{ '--wt': WARNA_TINGKAT[tingkat - 1], '--w': warnaTim(pemain.rupa.kode) }}>
       <header aria-live="polite">
-        <span className="mp-wajah"><Wajah p={pemain}/></span>
+        <span className="mp-wajah"><Wajah key={sudah ? 'hasil' : 'soal'} p={pemain} muka={!sudah ? 'mikir' : benar ? 'berbinar' : 'sedih'}/></span>
         {sudah ? <p className="kabar"><b>{benar ? t('Benar!') : t('Belum tepat')}</b><span>{benar ? untuk.replace(/^[^=]*=\s*/, '').replace(/^./, c => c.toUpperCase()) : t('Soal ini akan muncul lagi.')}</span></p>
           : <p className="kabar"><b>{t('Soal {x}', { x: TINGKAT()[tingkat - 1].toLowerCase() })}</b><span>{untuk}</span></p>}
         <span className="susah" aria-hidden="true">{[1, 2, 3].map(n => <i key={n} data-isi={n <= tingkat || undefined}/>)}</span>

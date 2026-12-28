@@ -16,7 +16,7 @@ import { rapikanRupa } from '../monopoli-rupa.js';
 import { Panggung, Lembar, useUkuran, masukLayar } from '../monopoli-panggung.jsx';
 import { Lobi, Jumpa, Juara } from '../monopoli-lobi.jsx';
 import { LembarSoal, Teks } from '../monopoli-soal.jsx';
-import { KabarDaya, Semarak, ucapanBot, diumumkan, suaraSemarak } from '../monopoli-semarak.jsx';
+import { BALASAN, KabarDaya, Semarak, ucapanBot, diumumkan, suaraSemarak } from '../monopoli-semarak.jsx';
 import { putarMusik, hentiMusik, redupMusik } from '../monopoli-pemutar.js';
 import { PilihBekal, isiTalkhis } from '../monopoli-bekal.jsx';
 import { le, rupiah } from '../monopoli-uang.js';
@@ -35,7 +35,7 @@ const BAWAAN = PRESETS.map(M.materiPaket);
 
 /* ── Bunyi pendek 8-bit ── */
 let ac = null;
-const NADA = { benar: [523, 659, 784], salah: [220, 175], langkah: [440], dadu: [310, 250, 340, 270, 225, 300, 210], hadiah: [784, 988, 1175], beli: [392, 523], menang: [523, 659, 784, 1047], giliran: [587, 698], markaz: [523, 659, 784, 1047, 1319], rebut: [330, 440, 554, 740], awas: [880, 660, 880, 660], lagi: [659, 880, 1175], koin: [988, 1319], bayar: [392, 294], daya: [440, 587, 740, 988, 1319, 1760] };
+const NADA = { benar: [523, 659, 784], salah: [220, 175], langkah: [440], dadu: [310, 250, 340, 270, 225, 300, 210], hadiah: [784, 988, 1175], beli: [392, 523], menang: [523, 659, 784, 1047], giliran: [587, 698], markaz: [523, 659, 784, 1047, 1319], rebut: [330, 440, 554, 740], awas: [880, 660, 880, 660], lagi: [659, 880, 1175], koin: [988, 1319], bayar: [392, 294], daya: [440, 587, 740, 988, 1319, 1760], emot: [880, 1319] };
 const bunyi = (nama, bisu) => {
   if (bisu) return;
   try {
@@ -109,8 +109,14 @@ const Permainan = ({ awal, materi, ingatAwal, atur, setAtur, onKeluar, onSelesai
   const p = s.pemain[s.giliran], manusia = p.jenis !== 'bot', jalan = !!guling || posisi[s.giliran] !== p.pos;
   const kunciGiliran = `${s.ronde}-${s.giliran}-${s.ekstra || 0}`;
   const [pesta, setPesta] = useState([]), [daya, setDaya] = useState([]), [ucap, setUcap] = useState(null), [incar, setIncar] = useState(-1);   // antrean pengumuman, kekuatan yang aktif, ucapan bot, dan petak yang sedang dipilih
+  // Emotikon yang sedang tampil dan perasaan pemain sesudah kejadian terakhir, menurut nomor pemainnya.
+  const [emot, setEmot] = useState({}), [rasa, setRasa] = useState({}), jam = useRef([]), nanti = (f, ms) => jam.current.push(setTimeout(f, ms)); useEffect(() => () => jam.current.forEach(clearTimeout), []);
+  const sementara = (atur, i, isi, ms) => { atur(a => ({ ...a, [i]: isi })); nanti(() => atur(a => { if (a[i] !== isi) return a; const { [i]: _, ...b } = a; return b; }), ms); };
+  const kirimEmot = (i, e) => { sementara(setEmot, i, { teks: e.teks(), muka: e.muka }, 2400); kendali.current?.emot?.(i, e.muka, e.gerak); bunyi('emot', bisu); };
+  const emotKu = (e) => { kirimEmot(0, e); window.logFunnel?.('arena', 'emot'); const bot = s.pemain.map((x, i) => i).filter(i => s.pemain[i].jenis === 'bot' && !s.pemain[i].keluar); if (bot.length) nanti(() => kirimEmot(bot[Math.floor(Math.random() * bot.length)], BALASAN[e.balas]), 1100); };
+  const catatRasa = (a, b) => b.pemain.forEach((x, i) => { const y = a.pemain[i], beda = x.uang - y.uang, r = x.benar > y.benar ? 'berbinar' : x.jawab > y.jawab ? 'sedih' : beda >= 1500 ? 'senang' : beda <= -4000 ? 'kaget' : beda <= -1500 ? 'kesal' : null; if (r) sementara(setRasa, i, r, 2800); });
   // Semua perubahan permainan lewat sini, supaya kejadian besarnya ikut diumumkan.
-  const maju = (b) => { if (b === s) return; const k = M.kejadian(s, b).filter(diumumkan), u = ucapanBot(s, b), d = M.dayaAktif(s, b); if (d.length) setDaya(a => [...a, ...d]); if (k.length) setPesta(a => [...a, ...k]); if (u) setUcap(u); if (b.dadu && b.dadu !== s.dadu && s.fase === 'lempar') { setGuling(b.dadu); bunyi('dadu', atur.bisu); } if (b.tiba?.hadiah && !s.tiba?.hadiah) setTimeout(() => bunyi('hadiah', atur.bisu), 350); setS(b); };
+  const maju = (b) => { if (b === s) return; catatRasa(s, b); const k = M.kejadian(s, b).filter(diumumkan), u = ucapanBot(s, b), d = M.dayaAktif(s, b); if (d.length) setDaya(a => [...a, ...d]); if (k.length) setPesta(a => [...a, ...k]); if (u) setUcap(u); if (b.dadu && b.dadu !== s.dadu && s.fase === 'lempar') { setGuling(b.dadu); bunyi('dadu', atur.bisu); } if (b.tiba?.hadiah && !s.tiba?.hadiah) setTimeout(() => bunyi('hadiah', atur.bisu), 350); setS(b); };
   const umum = !jalan && pesta[0], kabarDaya = !jalan && !umum && daya[0];
   const daftar = useMemo(() => M.daftarKartu(materi), [materi]);
   const cepat = atur.cepat ? 0.35 : 1, bisu = atur.bisu, N = M.PETAK.length, petak = petakPeta(s.peta);
@@ -125,7 +131,7 @@ const Permainan = ({ awal, materi, ingatAwal, atur, setAtur, onKeluar, onSelesai
   // Musik latar: satu lagu per map, lebih cepat di Musim Imtihan.
   const musim = M.musimImtihan(s); useEffect(() => { if (atur.musik) putarMusik(petaAda(s.peta), musim); else hentiMusik(); }, [atur.musik, s.peta, musim]);
   useEffect(() => hentiMusik, []); useEffect(() => redupMusik(!!umum), [!!umum]);
-  useEffect(() => { if (!ucap || jalan) return; const id = setTimeout(() => setUcap(null), 2400); return () => clearTimeout(id); }, [ucap, jalan]);
+  useEffect(() => { if (!ucap || jalan) return; kendali.current?.emot?.(ucap.siapa, ucap.muka); const id = setTimeout(() => setUcap(null), 2400); return () => clearTimeout(id); }, [ucap, jalan]);
   useEffect(() => { if (!guling) return; const id = setTimeout(() => setGuling(null), manusia || !atur.cepat ? 1350 : 1050); return () => clearTimeout(id); }, [guling]);
   // Pion berjalan petak demi petak sesudah dadunya berhenti; kalau naik tramco, jalannya lebih cepat.
   useEffect(() => {
@@ -193,7 +199,7 @@ const Permainan = ({ awal, materi, ingatAwal, atur, setAtur, onKeluar, onSelesai
           {s.pemain.some(x => x.jenis === 'bot') && <Bulat data-cepat aria-pressed={!!atur.cepat} aria-label={t('Percepat giliran lawan')} onClick={() => setAtur({ cepat: !atur.cepat })}>{atur.cepat ? '2x' : '1x'}</Bulat>}
         </div>
       </header>
-      <PanelPemain s={s} awas={awas} ucap={!jalan && ucap} onTokoh={setTokoh}/>
+      <PanelPemain s={s} awas={awas} ucap={{ ...(!jalan && ucap ? { [ucap.siapa]: ucap } : {}), ...emot }} rasa={rasa} onTokoh={setTokoh} onEmot={s.undi ? null : emotKu}/>
       {!!dapat && !guling && !umum && <div className="mp-angka-dadu" data-dadu={s.dadu.join('+')} role="status"><b>{dapat}</b>{s.dadu[0] === s.dadu[1] && <span>{s.lagi ? t('Kembar, main lagi!') : t('Kembar!')}</span>}</div>}
 
       {!s.undi && <section className="mp-bawah" data-panel data-mode={mode} data-kartu={kartu || undefined} data-guling={guling ? '' : undefined}>

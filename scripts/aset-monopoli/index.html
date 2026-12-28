@@ -1,6 +1,6 @@
 <!doctype html>
 <meta charset="utf-8"><title>Cetak sampul Talqeeh Boardgame</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Rubik:wght@500;800&display=block">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@500;800&display=block">
 <style>body { margin: 0; padding: 12px; background: #0d8159; color: #fff; font: 14px system-ui; } img { display: block; max-width: 100%; margin: 8px 0 20px; } .dunia { width: 1px; height: 1px; opacity: 0; position: fixed; }</style>
 <p id="kabar">Mencetak…</p><div id="hasil"></div>
 <script type="module">
@@ -16,20 +16,28 @@
     const berkas = await new Promise(ok => c.toBlob(ok, 'image/webp', mutu)), r = q.has('lihat') ? null : await fetch(`/__simpan?n=${nama}`, { method: 'POST', body: berkas });
     const img = new Image(); img.src = URL.createObjectURL(berkas); hasil.append(`${nama}: ${Math.round(berkas.size / 1024)} kB, ${!r ? 'hanya dilihat' : r.ok ? 'tersimpan' : 'gagal disimpan'}`, img);
   };
-  await Promise.all(['400 40px "Bowlby One"', '500 40px "Rubik"'].map(x => document.fonts.load(x)));
+  await Promise.all(['400 40px "Lilita One"', '500 40px "Rubik"'].map(x => document.fonts.load(x)));
   const muat = async (alamat) => { const x = new Image(); x.src = alamat; await x.decode(); return x; }, logo = await muat('/public/assets/talqeeh-logo.png');
-  // Bagian gambar yang terisi: [x, y, lebar, tinggi].
-  const isian = (d) => { const c = kanvas(d.width, d.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(d, 0, 0); const a = g.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0; for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) if (a[(y * c.width + x) * 4 + 3] > 200) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return [x0, y0, x1 - x0, y1 - y0]; };
+  const TINTA = '#06231a', warnaTeks = (g, teks, x, y, warna, garis = 26) => { g.lineJoin = 'round'; g.lineWidth = garis; g.strokeStyle = TINTA; g.strokeText(teks, x, y + 7); g.strokeText(teks, x, y); g.fillStyle = warna; g.fillText(teks, x, y); };
+  // Kota dan papannya memenuhi gambar, dengan langit map-nya di belakang.
+  const kota = (d, peta, atur, w = 1600, h = 900) => {
+    d.keadaan = { ...d.keadaan, ...atur }; const c = kanvas(w, h), g = c.getContext('2d'), u = g.createLinearGradient(0, 0, 0, h), P = PETA[peta]; u.addColorStop(0, P.udara[0]); u.addColorStop(0.58, P.udara[1]); u.addColorStop(1, P.latar); g.fillStyle = u; g.fillRect(0, 0, w, h); g.drawImage(d.potret(w, h), 0, 0); return [c, g];
+  };
 
-  /* Sampul 16:9: warna map-nya penuh, papannya keluar dari tepi kanan, satu karakter besar di depannya, judul di kiri. */
-  const TUJUAN = { kairo: 'Kairo', malam: 'Kairo waktu malam', gurun: 'Mesir', iskandariyah: 'Iskandariyah' }, JAGOAN = { kairo: 'azhariy-putra', malam: 'maba-putri', gurun: 'thalib-putra', iskandariyah: 'mulazim-putri' };
-  const poster = async (peta, papan) => {
-    const c = kanvas(1600, 900), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = PETA[peta].latar; g.fillRect(0, 0, 1600, 900);
-    const [x, y, w, h] = isian(papan), z = 1190 / w; g.drawImage(papan, x, y, w, h, peta === 'iskandariyah' ? 800 : 712, 450 - h * z / 2, w * z, h * z);
-    const tokoh = await muat(`/public/assets/monopoli/karakter/${JAGOAN[peta]}-biasa.webp`), [a, b, l, t] = isian(tokoh), s = 640 / t; g.fillStyle = 'rgba(3,30,22,.3)'; g.beginPath(); g.ellipse(958, 858, 150, 24, 0, 0, 7); g.fill(); g.drawImage(tokoh, a, b, l, t, 958 - l * s / 2, 866 - 640, l * s, 640);
-    g.textBaseline = 'alphabetic'; g.drawImage(logo, 84, 84, 128 * logo.width / logo.height, 128); g.fillStyle = '#fff6df';
-    g.font = '400 148px "Bowlby One"'; g.letterSpacing = '-2px'; g.fillText('Talqeeh', 76, 446); let px = 148; do { g.font = `400 ${px}px "Bowlby One"`; px -= 2; } while (g.measureText('Board').width > 640); g.fillText('Board', 76, 582); g.fillText('game', 76, 718);
-    g.letterSpacing = '0px'; g.font = '500 34px "Rubik"'; g.fillText(`Lempar dadunya, keliling ${TUJUAN[peta]}.`, 84, 812);
+  /* Sampul 16:9: papan dan kotanya hidup di kanan, tiga karakter besar di depannya, judul di bidang miring sebelah kiri. */
+  const TUJUAN = { kairo: 'Kairo', malam: 'Kairo waktu malam', gurun: 'Mesir', iskandariyah: 'Iskandariyah' };
+  const JAGOAN = { kairo: ['mulazim-putri', 'azhariy-putra', 'maba-putra'], malam: ['syaikh-putra', 'maba-putri', 'bahits-putra'], gurun: ['bahits-putri', 'thalib-putra', 'azhariy-putri'], iskandariyah: ['maba-putra', 'mulazim-putri', 'syaikh-putra'] };
+  const poster = async (peta, d) => {
+    const P = PETA[peta], [c, g] = kota(d, peta, { sisa: { atas: 10, bawah: 150, kiri: 560, kanan: -60 } }); g.imageSmoothingQuality = 'high';
+    const bidang = (x, warna) => { g.fillStyle = warna; g.beginPath(); g.moveTo(0, 0); g.lineTo(x + 170, 0); g.lineTo(x, 900); g.lineTo(0, 900); g.fill(); };
+    bidang(612, TINTA); bidang(602, '#ffc531'); bidang(574, TINTA); bidang(564, P.latar); bidang(420, P.tua);
+    const [kiri, tengah, kanan] = await Promise.all(JAGOAN[peta].map((n, i) => muat(`/public/assets/monopoli/karakter/${n}-${i === 1 ? 'menang' : 'biasa'}.webp`)));
+    for (const [b, x, y, t] of [[kiri, 868, 858, 470], [kanan, 1400, 858, 470], [tengah, 1130, 888, 640]]) { const s = t / b.height, l = b.width * s; g.fillStyle = 'rgba(3,30,22,.36)'; g.beginPath(); g.ellipse(x, y - 12, l * 0.3, 21, 0, 0, 7); g.fill(); g.drawImage(b, x - l / 2, y - t, l, t); }
+    g.drawImage(logo, 70, 62, 118 * logo.width / logo.height, 118);
+    g.save(); g.translate(64, 420); g.rotate(-0.045); g.textBaseline = 'alphabetic';
+    const muatkan = (teks, lebar, px) => { do g.font = `400 ${px--}px "Lilita One"`; while (g.measureText(teks).width > lebar); };
+    muatkan('Talqeeh', 560, 190); warnaTeks(g, 'Talqeeh', 0, 0, '#fff'); muatkan('Boardgame', 560, 190); warnaTeks(g, 'Boardgame', 6, 142, '#ffc531'); g.restore();
+    g.font = '800 31px "Rubik"'; g.fillStyle = '#fff'; g.fillText('Lempar dadunya,', 74, 704); g.fillText(`keliling ${TUJUAN[peta]}.`, 74, 746);
     return c;
   };
 
@@ -37,11 +45,11 @@
   for (const peta of daftar) {
     const d = await siapkanDunia(kanvas(1, 1, 'dunia'), pemain, false, peta); await d.bidakSiap; const s = M.mulai({ materi: 'x', pemain, peta });
     s.milik = { 1: { p: 0, lantai: 2 }, 4: { p: 1, lantai: 1 }, 22: { p: 2, lantai: 2 }, 19: { p: 1, lantai: 4 }, 9: { p: 0, lantai: 4 }, 14: { p: 1, lantai: 2 } }; s.pemain[0].benar = 5;
-    d.waktu = 3.2; d.atur({ s, posisi: [0, 3, 21], fokus: [0], seluruh: true, sisa: { atas: 330, bawah: 190, kiri: 260, kanan: 260 } });
-    d.pion.forEach(p => { p.g.position.set(p.ke[0], 0, p.ke[1]); p.dari = null; }); d.apungan.forEach(x => d.lepas(x.b)); d.apungan = []; d.kiriman = [];
-    // Latarnya bening, jadi menyatu dengan warna layar pilih map.
-    const papan = d.potret(2600, 1700), c = kanvas(1040, 600), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; const [x, y, w, h] = isian(papan), z = Math.min(1040 / w, 600 / h); g.drawImage(papan, x, y, w, h, 520 - w * z / 2, 300 - h * z / 2, w * z, h * z); await simpan(`peta-${peta}`, c, 0.84);
-    await simpan(`sampul-${peta}`, await poster(peta, papan), 0.86); d.tutup();
+    d.waktu = 3.2; d.atur({ s, posisi: [0, 3, 21], fokus: [0], seluruh: true, sisa: { atas: 0, bawah: 0, kiri: 0, kanan: 0 } });
+    d.pion.forEach(p => { p.g.position.set(p.ke[0], 0, p.ke[1]); p.dari = null; }); d.apungan.forEach(x => d.lepas(x.b)); d.apungan = []; d.kiriman = []; for (let i = 0; i < 40; i++) d.gerak(0.05);
+    // Gambar pilihan map: panelnya di kiri dan tombolnya di bawah.
+    await simpan(`peta-${peta}`, kota(d, peta, { sisa: { atas: 20, bawah: 120, kiri: 330, kanan: -40 } })[0], 0.84);
+    d.pion.forEach(p => { p.g.visible = false; }); await simpan(`sampul-${peta}`, await poster(peta, d), 0.86); d.tutup();
   }
   document.getElementById('kabar').textContent = 'Selesai';
 </script>

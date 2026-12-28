@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { t } from './i18n.js';
 import * as M from './monopoli.js';
-import { IkonPetak, Potret, Tokoh3d } from './monopoli-art.jsx';
+import { IkonPetak, Potret, Tokoh3d, Wajah } from './monopoli-art.jsx';
 import { KULIT, PILIHAN, WARNA, rapikanRupa } from './monopoli-rupa.js';
 
 // Karakter yang dipakai. Dengan `tabungan`, yang belum terbuka diganti karakter awal.
@@ -78,33 +78,32 @@ export const BuatKarakter = ({ atur, setAtur }) => {
   );
 };
 
-/* ── Memilih karakter ── */
-export const PilihKarakter = ({ atur, tabungan, onPilih, onNaik, onBuka }) => {
-  const dipakai = idKarakter(atur.keahlian, tabungan), [lihat, setLihat] = useState(dipakai), id = lihat, x = M.karakter(id), kunci = M.bukaKarakter(tabungan, id), lv = tabungan.lv?.[id] || 1, harga = M.biayaNaik(lv), poin = tabungan.poin || 0, penuh = lv >= M.LEVEL_MAKS, sendiri = id === 'sendiri';
-  const daya = sendiri ? M.pasangan(tabungan, atur.kekuatan) : [x.daya];
+/* ── Memilih karakter ── Satu layar penuh. Yang di tengah sedang dilihat, dan baru dipakai setelah tombolnya ditekan. */
+const IKON_STAT = { dadu: 'dadu', sewa: 'kunci', mampir: 'teko', tarif: 'uang', rebut: 'markaz', kiriman: 'paket' };
+export const PilihKarakter = ({ atur, tabungan, onPilih, onNaik, onBuka, onTutup, ruas }) => {
+  const daftar = [...Object.keys(M.KEAHLIAN), 'sendiri'], dipakai = idKarakter(atur.keahlian, tabungan), [id, setLihat] = useState(dipakai), x = M.karakter(id), kunci = M.bukaKarakter(tabungan, id), lv = tabungan.lv?.[id] || 1, harga = M.biayaNaik(lv), poin = tabungan.poin || 0, penuh = lv >= M.LEVEL_MAKS, sendiri = id === 'sendiri';
+  const daya = sendiri ? M.pasangan(tabungan, atur.kekuatan) : [x.daya], tokoh = (k) => ({ keahlian: k, putri: atur.putri, lv: tabungan.lv?.[k] || 1, rupa: { sendiri: atur.rupa } }), dekat = (n) => daftar[(daftar.indexOf(id) + n + daftar.length) % daftar.length], tertutup = (k) => !M.bukaKarakter(tabungan, k).buka || undefined, nama = (k) => t(M.namaKarakter(k, atur.putri));
   return (
-    <div className="mp-pilih-karakter">
-      <div className="grid grid-cols-4 gap-2.5" role="radiogroup" aria-label={t('Pilih karaktermu')}>
-        {[...Object.entries(M.KEAHLIAN), ['sendiri', M.SENDIRI]].map(([k, q]) => { const l = tabungan.lv?.[k] || 1; const p = { keahlian: k, putri: atur.putri, lv: l, rupa: { sendiri: atur.rupa } }, { buka } = M.bukaKarakter(tabungan, k); return (
-          <button key={k} type="button" role="radio" aria-checked={dipakai === k} data-keahlian={k} data-tingkat={M.kelas(p)} data-terkunci={!buka || undefined} data-dilihat={id === k || undefined} className="mp-karakter" onClick={() => { setLihat(k); if (buka) onPilih(k); }}>
-            <LencanaKelas p={p}/>
-            <span className="bingkai"><Potret p={p}/>{buka ? <i className="lv">Lv {l}</i> : <IkonPetak nama="gembok" className="gembok"/>}</span>
-            <b className="nama">{t(M.namaKarakter(k, atur.putri))}</b>
-          </button>); })}
+    <>
+      <header className="atas"><button type="button" className="mp-bulat" data-tutup aria-label={t('Kembali')} onClick={onTutup}><IkonPetak nama="balik"/></button><h2>{t('Karakter')}</h2>{ruas}<span className="mp-poin" data-poin={poin} aria-label={t('Poin ilmumu: {n}', { n: poin })}><IkonPetak nama="buku"/>{poin}</span></header>
+      <div className="pentas">
+        {[-1, 1].map(n => <button key={n} type="button" className="samping" data-arah={n} data-terkunci={tertutup(dekat(n))} aria-label={nama(dekat(n))} onClick={() => setLihat(dekat(n))}><Potret p={tokoh(dekat(n))}/></button>)}
+        <div className="utama absolute bottom-[62px]" data-terkunci={tertutup(id)} data-tingkat={M.kelas(tokoh(id))}><Potret key={id + atur.putri} p={tokoh(id)}/></div>
+        <div className="pilih" role="radiogroup" aria-label={t('Pilih karaktermu')}>{daftar.map(k => <button key={k} type="button" role="radio" aria-checked={dipakai === k} aria-label={nama(k)} data-keahlian={k} data-tingkat={M.kelas(tokoh(k))} data-terkunci={tertutup(k)} data-dilihat={id === k || undefined} onClick={() => setLihat(k)}><Wajah p={tokoh(k)}/>{tertutup(k) && <IkonPetak nama="gembok" className="gembok"/>}</button>)}</div>
       </div>
-      <div className="mp-kartu p-3.5" data-karakter-kini={id} aria-live="polite">
-        <div className="flex items-start gap-3"><LencanaKelas p={{ keahlian: id, lv }} className="besar"/><div className="min-w-0 flex-1"><h3 className="mp-h text-lg leading-tight">{t(M.namaKarakter(id, atur.putri))} <span className="text-sm font-medium" style={{ color: 'var(--redup)' }}>Lv {lv}</span></h3><p className="mt-0.5 text-sm leading-snug" style={{ color: 'var(--redup)' }}>{t(x.ket)}</p></div></div>
-        {!kunci.buka && <p className="mp-syarat" data-syarat={kunci.target}><IkonPetak nama="gembok" className="h-7 w-7"/><span><b>{t('Terbuka sesudah {n} jawaban benar', { n: kunci.target })}</b><span className="batang" aria-hidden="true"><i style={{ width: `${kunci.n / kunci.target * 100}%` }}/></span>{satuan(kunci)}</span></p>}
-        {sendiri && <div className="mt-3 grid grid-cols-2 gap-2"><button type="button" className="mp-btn hijau rapat" data-buka-buat onClick={() => onBuka('buat')}><IkonPetak nama="pensil" className="h-6 w-6"/>{t('Atur tampilan')}</button><button type="button" className="mp-btn rapat" data-buka-koleksi onClick={() => onBuka('kekuatan')}><IkonPetak nama="kekuatan" className="h-6 w-6"/>{t('Atur kekuatan')}</button></div>}
-        <div className="mt-3 grid gap-2">{daya.map(k => <KartuKekuatan key={k} kode={k}/>)}</div>
-        <BatangStat karakter={{ keahlian: id, lv }} nanti={!penuh}/>
-        {kunci.buka && <div className="mt-3 flex flex-wrap items-center gap-3">
-          <button type="button" className="mp-btn kecil" data-naik disabled={penuh || poin < harga} onClick={() => onNaik(id)}>{penuh ? t('Level tertinggi') : t('Naikkan, {n} poin', { n: harga })}</button>
-          <p className="text-sm font-semibold" data-poin={poin}>{t('Poin ilmumu: {n}', { n: poin })}</p>
-        </div>}
-        <p className="mt-2 text-[13px] leading-snug" style={{ color: 'var(--redup)' }}>{t('Tiap jawaban benar dapat 10 poin, juara dapat tambahan 40. Poinnya cuma dari belajar, tidak bisa dibeli.')}</p>
-      </div>
-    </div>
+      <section className="data" data-karakter-kini={id} aria-live="polite">
+        <div className="nama"><LencanaKelas p={tokoh(id)}/><h3>{nama(id)}</h3></div>
+        {kunci.buka ? <div className="level"><b>{lv}</b><span><i style={{ width: `${penuh ? 100 : Math.min(100, poin / harga * 100)}%` }}/><em>{penuh ? t('Level tertinggi') : `${Math.min(poin, harga)}/${harga}`}</em></span><small>{t('Poin ilmu')}</small></div>
+          : <div className="level" data-syarat={kunci.target}><b><span className="sr-only">{t('Terkunci')}</span>?</b><span><i style={{ width: `${kunci.n / kunci.target * 100}%` }}/><em>{kunci.n}/{kunci.target}</em></span><small>{t('soal benar untuk membuka')}</small></div>}
+        <div className="daya">{daya.map(k => <div key={k} data-kekuatan={k}><span className="kotak"><IkonPetak nama={M.KEKUATAN[k].gambar}/></span><p><b>{t(M.KEKUATAN[k].nama)}</b>{daya.length < 2 && t(M.KEKUATAN[k].ket)}</p></div>)}</div>
+        <dl className="angka">{Object.entries(M.STAT).map(([k, judul]) => { const n = M.nilaiStat(tokoh(id), k), b = M.nilaiStat({ ...tokoh(id), lv: lv + 1 }, k); return <div key={k} data-stat={k}><IkonPetak nama={IKON_STAT[k]}/><span><dt>{t(judul)}</dt><dd>{n}%{!penuh && kunci.buka && b > n && <u>+{b - n}</u>}</dd></span></div>; })}</dl>
+        <div className="tombol">
+          {sendiri && <button type="button" className="mp-btn polos" data-buka-buat onClick={() => onBuka('buat')}>{t('Tampilan')}</button>}{sendiri && <button type="button" className="mp-btn polos" data-buka-koleksi onClick={() => onBuka('kekuatan')}>{t('Kekuatan')}</button>}
+          {kunci.buka && <button type="button" className="mp-btn hijau" data-naik disabled={penuh || poin < harga} aria-label={penuh ? t('Level tertinggi') : t('Naikkan, {n} poin', { n: harga })} onClick={() => onNaik(id)}>{penuh ? t('Maksimal') : <>{t('Naikkan')}<IkonPetak nama="buku"/>{harga}</>}</button>}
+          <button type="button" className="mp-btn" data-pakai={id} disabled={!kunci.buka} onClick={() => { onPilih(id); onTutup(); }}>{!kunci.buka ? t('Terkunci') : t('Pakai')}</button>
+        </div>
+      </section>
+    </>
   );
 };
 

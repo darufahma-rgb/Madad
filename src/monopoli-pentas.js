@@ -1,30 +1,50 @@
-/* Karakter 3D yang berdiri di lobi dan layar juara Talqeeh Boardgame: bidak yang sama dengan di papan (monopoli-tokoh3d.js), di atas
-   alas sewarna keluarganya, dengan aura tingkatnya. Dimuat hanya saat lobinya dibuka; sebelum siap yang tampil fotonya. */
-import { Color, CylinderGeometry, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, ShadowMaterial, PlaneGeometry, WebGLRenderer } from 'three';
+/* Panggung 3D di lobi dan layar juara Talqeeh Boardgame: karakternya berdiri di atas alas sewarna keluarganya, di tengah kota map yang
+   dipilih, dengan jalan, warga, dan kendaraan yang sama dengan di papan (monopoli-dunia.js). Dimuat hanya saat lobinya dibuka;
+   sebelum siap yang tampil fotonya. Langitnya dari CSS (--u1, --u2). */
+import { CylinderGeometry, Fog, Group, Mesh, PerspectiveCamera, Scene, PlaneGeometry, WebGLRenderer } from 'three';
 import { pasangCahaya } from './monopoli-3d.js';
 import { Bidak, muatModel } from './monopoli-tokoh3d.js';
 import { SanggarAura } from './monopoli-aura.js';
+import { Kehidupan } from './monopoli-dunia.js';
+import { muatBangunan, pasangBangunan } from './monopoli-bangunan.js';
+import { lapis } from './monopoli-kilau.js';
 import { PETA } from './monopoli-peta.js';
 
-// `rapat`: piksel gambar tiap piksel CSS. `rayakan`: terus bersorak, untuk layar juara. Hasilnya { tutup }.
-export const bukaPentas = async (el, { nama, warna, tingkat, rapat = 2, rayakan, batal }) => {
-  const isi = await muatModel(nama); if (!isi || batal?.()) return null;
-  const r = new WebGLRenderer({ canvas: el, antialias: true, alpha: true }), adegan = new Scene(), kamera = new PerspectiveCamera(19, 1, 1, 60), buang = [];
-  const { lingkung, m } = pasangCahaya(r, adegan, { ...PETA.kairo, lingkungan: 0.5 }, 8, 2048); buang.push(lingkung, m.shadow);
-  const alas = (r0, r1, h, w, y) => { const g = new CylinderGeometry(r0, r1, h, 72), b = new MeshStandardMaterial({ color: new Color(w), roughness: 0.6 }), k = new Mesh(g, b); k.position.y = y; k.castShadow = k.receiveShadow = true; adegan.add(k); buang.push(g, b); };
-  alas(1.32, 1.38, 0.26, warna, -0.13); alas(1.62, 1.68, 0.2, '#fff6df', -0.36);
-  const lantai = new Mesh(new PlaneGeometry(30, 30).rotateX(-Math.PI / 2), new ShadowMaterial({ color: '#033323', opacity: 0.34 })); lantai.position.y = -0.46; lantai.receiveShadow = true; adegan.add(lantai); buang.push(lantai.geometry, lantai.material);
-  const b = new Bidak(isi, { tajam: r.capabilities.getMaxAnisotropy(), tegak: true }), putar = new Group(); putar.add(b.g); adegan.add(putar); buang.push(b);
-  const uPx = { value: 1000 }, sanggar = new SanggarAura(uPx, false), aura = sanggar.buat(tingkat); adegan.add(aura.g); buang.push(sanggar);
-  kamera.position.set(11.6, 3.5, 11.6); kamera.lookAt(0, 1.72, 0);
-  let id, lalu = performance.now(), umur = 0, saat = 0, w = 0, h = 0, hitung = 0;
+const LANTAI = -0.46, SAPA = [['lambai', 'senang'], ['tengok'], ['mikir', 'mikir'], ['lompat', 'berbinar'], ['garuk', 'mikir'], ['tunjuk', 'senang']], RAYA = [['lompat', 'berbinar'], ['tepuk', 'senang'], ['kepal', 'berbinar'], ['syukur', 'senang']];
+
+/* `nama`: karakternya, atau null kalau hanya kotanya. `rapat`: piksel gambar tiap piksel CSS. `geser`: letak karakternya dari tengah,
+   dalam bagian lebar layar. `rayakan`: terus bersorak, untuk layar juara. `ringan`: untuk HP. Hasilnya { sapa, tutup }. */
+export const bukaPentas = async (el, { nama, warna, tingkat, peta, geser = 0, rapat = 2, rayakan, ringan, batal }) => {
+  const [isi, model] = await Promise.all([nama && muatModel(nama), muatBangunan(peta)]); if ((nama && !isi) || batal?.()) return null;
+  const P = PETA[peta], r = new WebGLRenderer({ canvas: el, antialias: true, alpha: true }), adegan = new Scene(), kamera = new PerspectiveCamera(19, 1, 11, 90), buang = [];
+  const { lingkung, m, kilau } = pasangCahaya(r, adegan, P, 22, ringan ? 2048 : 4096, ringan ? 1 : 2), muka = kilau.buatBidang({ y: LANTAI, jangkau: 22, px: ringan ? 768 : 1024, licin: 0.3 }); buang.push(lingkung, m.shadow, kilau); adegan.fog = new Fog(P.udara[1], 26, 62);
+  const bahan = kilau.bahan({ ukir: true, vertexColors: true, roughness: 0.72 }), nyala = kilau.bahanNyala({ vertexColors: true }); buang.push(bahan, nyala);
+  const taruh = (geo, b, bayang) => { const x = lapis(new Mesh(geo, b)); x.castShadow = x.receiveShadow = bayang; adegan.add(x); buang.push(geo); return x; };
+  const tajam = r.capabilities.getMaxAnisotropy(), kota = Kehidupan.kota(peta, !!P.lampu, LANTAI, model), jendela = kota.jadiNyala(); buang.push(...pasangBangunan(adegan, kilau, kota.foto, model, { malam: !!P.lampu, tajam })); taruh(kota.jadi(), bahan, true); if (jendela) taruh(jendela, nyala, false);
+  const hidup = new Kehidupan({ adegan, kilau, bahan, nyala, peta, P, lantai: LANTAI, ramai: ringan ? 0.6 : 0.85, model, tajam }); buang.push(hidup);
+  const lantai = new Mesh(new PlaneGeometry(90, 90).rotateX(-Math.PI / 2), kilau.bahanLantai(muka, { warna: P.bayang, pekat: P.pekat })); lantai.position.y = LANTAI; adegan.add(lantai); buang.push(lantai.geometry, lantai.material);
+  let b = null, aura = null; const putar = new Group(), uPx = { value: 1000 }; adegan.add(putar);
+  if (isi) {
+    for (const [r0, r1, h, w, y] of [[1.32, 1.38, 0.26, warna, -0.13], [1.62, 1.68, 0.2, '#fff6df', -0.36]]) { const g = new CylinderGeometry(r0, r1, h, 72).translate(0, y, 0), k = kilau.bahan({ color: w, roughness: 0.42 }); taruh(g, k, true); buang.push(k); }
+    b = new Bidak(isi, { tajam: r.capabilities.getMaxAnisotropy(), tegak: true, kilau }); putar.add(b.g); buang.push(b);
+    const sanggar = new SanggarAura(uPx, false); aura = sanggar.buat(tingkat); adegan.add(lapis(aura.g, true)); buang.push(sanggar);
+  }
+  kamera.position.set(11.6, 2.7, 11.6); kamera.lookAt(0, 1.98, 0);
+  const daftar = rayakan ? RAYA : SAPA;
+  let id, lalu = performance.now(), umur = 0, saat = 0, jeda = 0.9, ke = 0, w = 0, h = 0, hitung = 0, berat = 0.033, k = rapat;
+  const ukur = () => { r.setPixelRatio(k); r.setSize(w, h, false); kamera.aspect = w / h; kamera.setViewOffset(w, h, -geser * w, 0, w, h); uPx.value = h * k / (2 * Math.tan(kamera.fov * Math.PI / 360)); };
   const maju = (kini) => {
     id = requestAnimationFrame(maju); if (++hitung % 2) return;
-    const dt = Math.min(0.1, (kini - lalu) / 1000), cw = el.clientWidth, ch = el.clientHeight; lalu = kini; if (!cw || !ch) return;
-    if (cw !== w || ch !== h) { w = cw; h = ch; r.setPixelRatio(rapat); r.setSize(w, h, false); kamera.aspect = w / h; kamera.updateProjectionMatrix(); uPx.value = h * rapat / (2 * Math.tan(kamera.fov * Math.PI / 360)); }
-    umur += dt; if (umur - saat > (rayakan ? 3.4 : 9)) saat = umur;
-    const sorak = umur - saat; b.gerak(dt, { sorak }); aura.gerak(dt, { giliran: true, sorak: rayakan ? sorak : null }); putar.rotation.y = Math.sin(umur * 0.6) * 0.22; r.render(adegan, kamera);
+    const dt = Math.min(0.1, (kini - lalu) / 1000), cw = el.clientWidth, ch = el.clientHeight; lalu = kini; if (!cw || !ch) return; if (cw !== w || ch !== h) { w = cw; h = ch; ukur(); }
+    umur += dt; kilau.u.uJam.value = umur; hidup.gerak(umur + 20, [0, 0]);
+    if (b) {
+      if (umur - saat > jeda) { saat = umur; const [g, x] = daftar[ke++ % daftar.length]; jeda = b.laku(g, x) + (rayakan ? 0.35 : 2.6); }
+      b.gerak(dt, {}); aura.gerak(dt, { giliran: true, sorak: rayakan ? umur - saat : null }); putar.rotation.y = Math.sin(umur * 0.6) * 0.2;
+    }
+    kilau.gambar(adegan, kamera, 24);
+    // HP yang tersendat: pantulan dan pijarnya dikurangi, lalu gambarnya diperkecil.
+    berat = berat * 0.94 + dt * 0.06; if (berat > 0.055 && umur > 2) { if (kilau.tingkat) kilau.tingkat--; else if (k > 1) { k = Math.max(1, k - 0.5); ukur(); } berat = 0.033; }
   };
   id = requestAnimationFrame(maju);
-  return { tutup: () => { cancelAnimationFrame(id); buang.forEach(x => x.dispose()); r.dispose(); r.forceContextLoss(); } };
+  return { sapa: () => { if (b) { saat = umur; jeda = b.laku(...(Math.random() < 0.5 ? ['lompat', 'berbinar'] : ['lambai', 'senang'])) + 2.4; } }, tutup: () => { cancelAnimationFrame(id); buang.forEach(x => x.dispose()); r.dispose(); r.forceContextLoss(); } };
 };

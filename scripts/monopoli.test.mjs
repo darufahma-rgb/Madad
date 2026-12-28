@@ -274,7 +274,7 @@ test('map ikut tersimpan, simpanan lama tanpa map tetap bisa dilanjutkan di Kair
 
 test('tiap Kejutan punya ikon kartu, dan potongan lembar tidak meleset', () => {
   for (const k of M.KEJUTAN) assert.ok(IKON[IKON_KARTU[k.gambar] || k.gambar], k.teks);
-  assert.equal(potong('tokoh', LEMBAR.tokoh.isi.at(-1)).backgroundPosition, '100% 100%'); assert.equal(potong('muka', LEMBAR.muka.isi[0]).backgroundPosition, '0% 0%');
+  assert.equal(potong('tokoh', LEMBAR.tokoh.isi.at(-1)).backgroundPosition, '100% 100%'); assert.equal(potong('tokoh', LEMBAR.tokoh.isi[0]).backgroundPosition, '0% 0%');
   for (const l of Object.values(LEMBAR)) assert.equal(new Set(l.isi).size, l.isi.length);
 });
 
@@ -304,7 +304,7 @@ test('lembar gambar: berkasnya ada, ukurannya pas dengan isinya, dan cukup ringa
 
 test('karakter: enam keahlian, masing-masing putra dan putri, punya gambar badan dan kepala', () => {
   assert.equal(LEMBAR.tokoh.isi.length, 12);
-  for (const k of Object.keys(M.KEAHLIAN)) for (const putri of [false, true]) { const n = namaTokoh(k, putri); assert.equal(n, `${k}-${putri ? 'putri' : 'putra'}`); for (const l of ['tokoh', 'muka']) assert.ok(LEMBAR[l].isi.includes(n), `${l}: ${n}`); }
+  for (const k of Object.keys(M.KEAHLIAN)) for (const putri of [false, true]) { const n = namaTokoh(k, putri); assert.equal(n, `${k}-${putri ? 'putri' : 'putra'}`); assert.ok(LEMBAR.tokoh.isi.includes(n), n); assert.ok(fs.existsSync(new URL(`../public/assets/monopoli/wajah/${n}.webp`, import.meta.url)), `wajah ${n}`); }
   assert.equal(namaTokoh(undefined, true), 'maba-putri', 'simpanan lama tanpa keahlian');
 });
 

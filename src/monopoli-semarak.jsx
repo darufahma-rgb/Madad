@@ -31,7 +31,8 @@ export const Semarak = ({ x, s, cepat, onSelesai }) => {
   useEffect(() => { const id = setTimeout(onSelesai, r.lama * (cepat ? 0.7 : 1)); return () => clearTimeout(id); }, [x]);
   return (
     <button type="button" className="mp-semarak" data-semarak={x.jenis} data-warna={r.warna} aria-live="assertive" onClick={onSelesai}>
-      <span className="tokoh" aria-hidden="true">{p ? <Potret p={p} pose={r.pose}/> : <IkonPetak nama={r.ikon}/>}</span>
+      <span className="sinar" aria-hidden="true"/>
+      <span className="tokoh" aria-hidden="true">{p ? <Potret p={p} pose={r.pose}/> : <IkonPetak nama={r.ikon} className="besar-ikon"/>}</span>
       <span className="isi">
         <b className="besar">{(aku && r.judulAku || r.judul)(x)}</b>
         <span className="kecil">{(aku && r.aku || r.isi)(x, n)}</span>
@@ -46,20 +47,30 @@ export const KabarDaya = ({ x, s, cepat, onSelesai }) => {
   useEffect(() => { const id = setTimeout(onSelesai, cepat ? 1500 : 2300); return () => clearTimeout(id); }, [x]);
   return (
     <div className="mp-kabar-daya" data-daya-aktif={x.kode} role="status" style={{ '--w': warnaTim(p.rupa.kode) }}>
-      <span className="foto"><Wajah p={p}/></span><span className="teks"><i>{p.jenis === 'aku' ? t('Kekuatanmu aktif!') : t('Kekuatan {nama}', { nama: p.nama })}</i><b>{t(k.nama)}</b></span><span className="lambang"><IkonPetak nama={k.gambar}/></span>
+      <span className="foto"><Wajah p={p} muka="berbinar"/></span><span className="teks"><i>{p.jenis === 'aku' ? t('Kekuatanmu aktif!') : t('Kekuatan {nama}', { nama: p.nama })}</i><b>{t(k.nama)}</b></span><span className="lambang"><IkonPetak nama={k.gambar}/></span>
     </div>
   );
 };
 
-/* Ucapan bot sesudah satu langkah: { siapa, teks } atau null. Tanpa undian, dipilih dari nomor putaran supaya tidak itu-itu saja. */
+/* Emotikon yang bisa dikirim pemain: ekspresi wajahnya, gerakan badannya di papan, kata-katanya, dan balasan lawan komputer. */
+export const EMOT = {
+  salam: { muka: 'senang', gerak: 'lambai', teks: () => t('Ahlan!'), balas: 'salam' }, mabruk: { muka: 'berbinar', gerak: 'tepuk', teks: () => t('Mabruk!'), balas: 'syukron' }, mikir: { muka: 'mikir', gerak: 'mikir', teks: () => t('Bentar, mikir…'), balas: 'ayo' },
+  kaget: { muka: 'kaget', gerak: 'kaget', teks: () => t('Ya salam!'), balas: 'hehe' }, sedih: { muka: 'sedih', gerak: 'sedih', teks: () => t('Yah…'), balas: 'semangat' }, kesal: { muka: 'kesal', gerak: 'kepal', teks: () => t('Awas, ya!'), balas: 'coba' },
+};
+export const BALASAN = {
+  salam: { muka: 'senang', gerak: 'lambai', teks: () => t('Ahlan bik!') }, syukron: { muka: 'senang', gerak: 'syukur', teks: () => t('Syukron!') }, ayo: { muka: 'kesal', gerak: 'tunjuk', teks: () => t('Yalla, cepetan!') },
+  hehe: { muka: 'senang', gerak: 'tepuk', teks: () => t('Hehe!') }, semangat: { muka: 'berbinar', gerak: 'kepal', teks: () => t('Semangat!') }, coba: { muka: 'mikir', gerak: 'garuk', teks: () => t('Coba aja…') },
+};
+
+/* Ucapan bot sesudah satu langkah: { siapa, teks, muka } atau null. Tanpa undian, dipilih dari nomor putaran supaya tidak itu-itu saja. */
 export const ucapanBot = (a, b) => {
   const bot = (i) => b.pemain[i]?.jenis === 'bot', pilih = (...d) => d[(b.ronde + b.giliran + b.kartu) % d.length], x = b.tiba, g = b.giliran;
   for (const k of M.kejadian(a, b)) {
-    if (k.jenis === 'rebut') return bot(k.siapa) ? { siapa: k.siapa, teks: pilih(t('Afwan, kubeli ya!'), t('Ini jadi punyaku ya, akhi.')) } : bot(k.dari) ? { siapa: k.dari, teks: pilih(t('Loh, rumahku!'), t('Awas, nanti kubalas!')) } : null;
-    if (k.jenis === 'markaz' && bot(k.siapa)) return { siapa: k.siapa, teks: t('Mabruk buat aku!') };
-    if (k.jenis === 'lagi' && bot(k.siapa)) return { siapa: k.siapa, teks: pilih(t('Lanjut lagi!'), t('Semalam habis muraja\'ah nih.')) };
+    if (k.jenis === 'rebut') return bot(k.siapa) ? { siapa: k.siapa, muka: 'berbinar', teks: pilih(t('Afwan, kubeli ya!'), t('Ini jadi punyaku ya, akhi.')) } : bot(k.dari) ? { siapa: k.dari, muka: 'kaget', teks: pilih(t('Loh, rumahku!'), t('Awas, nanti kubalas!')) } : null;
+    if (k.jenis === 'markaz' && bot(k.siapa)) return { siapa: k.siapa, muka: 'berbinar', teks: t('Mabruk buat aku!') };
+    if (k.jenis === 'lagi' && bot(k.siapa)) return { siapa: k.siapa, muka: 'senang', teks: pilih(t('Lanjut lagi!'), t('Semalam habis muraja\'ah nih.')) };
   }
   if (b.fase !== 'tiba') return null;
-  if (x.jenis === 'mampir' && x.dibayar && !a.tiba?.dibayar) return bot(x.pemilik) ? { siapa: x.pemilik, teks: pilih(t('Ahlan wa sahlan!'), t('Syukron, sering-sering ya!')) } : bot(g) && x.dibayar >= 3000 ? { siapa: g, teks: pilih(t('Ya salam, mahal juga…'), t('Uang bulananku…')) } : null;
-  return bot(g) && x.benar === false && a.tiba?.benar == null ? { siapa: g, teks: pilih(t('Yah, salah.'), t('Lupa muraja\'ah bab ini.')) } : null;
+  if (x.jenis === 'mampir' && x.dibayar && !a.tiba?.dibayar) return bot(x.pemilik) ? { siapa: x.pemilik, muka: 'senang', teks: pilih(t('Ahlan wa sahlan!'), t('Syukron, sering-sering ya!')) } : bot(g) && x.dibayar >= 3000 ? { siapa: g, muka: 'kaget', teks: pilih(t('Ya salam, mahal juga…'), t('Uang bulananku…')) } : null;
+  return bot(g) && x.benar === false && a.tiba?.benar == null ? { siapa: g, muka: 'sedih', teks: pilih(t('Yah, salah.'), t('Lupa muraja\'ah bab ini.')) } : null;
 };

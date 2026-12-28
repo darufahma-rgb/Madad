@@ -17,7 +17,7 @@ export const kodeSyahadah = (...bahan) => { let h = 2166136261; for (const c of 
 
 // Huruf terbesar yang muat di `maks` px, lalu ditulis.
 const tulis = (g, teks, x, y, maks, px, huruf) => { let z = px; do { g.font = huruf.replace('#', z); z -= 2; } while (z > 14 && g.measureText(teks).width > maks); g.fillText(teks, x, y); };
-const BADAN = '500 #px "Rubik", sans-serif', TEBAL = '700 #px "Rubik", sans-serif', JUDUL = '400 #px "Bowlby One", "Rubik", sans-serif', KITAB = '700 #px "Noto Naskh Arabic", Amiri, serif', RUQAA = '700 #px "Aref Ruqaa", "Noto Naskh Arabic", serif';
+const BADAN = '500 #px "Rubik", sans-serif', TEBAL = '700 #px "Rubik", sans-serif', JUDUL = '400 #px "Lilita One", "Rubik", sans-serif', KITAB = '700 #px "Noto Naskh Arabic", Amiri, serif', RUQAA = '700 #px "Aref Ruqaa", "Noto Naskh Arabic", serif';
 // Kolom tulisan (kiri) dan bidang hijau (kanan).
 export const KIRI = 96, LEBAR_KOLOM = 910;
 const BATAS = 1090;
@@ -65,7 +65,7 @@ export const gambarSyahadahPapan = (kanvas, { nama, materi, hasil, benar, jawab,
 const muat = (src) => { const g = new Image(); g.src = src; return g.decode().then(() => g, () => null); };
 /* Logo dan karakter pemain, plus huruf-hurufnya. `tokoh`: nama karakter (namaTokoh), atau kanvas karakter buatan sendiri. */
 export const siapkanGambar = async (tokoh) => {
-  const huruf = ['400 60px "Bowlby One"', '700 40px "Rubik"', '500 40px "Rubik"'].map(f => document.fonts?.load(f)), arab = ['700 60px "Aref Ruqaa"', '700 40px "Noto Naskh Arabic"'].map(f => document.fonts?.load(f, 'شهادة'));
+  const huruf = ['400 60px "Lilita One"', '700 40px "Rubik"', '500 40px "Rubik"'].map(f => document.fonts?.load(f)), arab = ['700 60px "Aref Ruqaa"', '700 40px "Noto Naskh Arabic"'].map(f => document.fonts?.load(f, 'شهادة'));
   const [logo, img] = await Promise.all([muat('/assets/talqeeh-hitam.png'), typeof tokoh === 'string' ? muat(alamatKartu(tokoh, 'menang')) : tokoh, Promise.race([Promise.allSettled([...huruf, ...arab]), new Promise(ok => setTimeout(ok, 4000))])]);
   let warna = null;
   if (logo) { warna = document.createElement('canvas'); warna.width = logo.width; warna.height = logo.height; const g = warna.getContext('2d'); g.drawImage(logo, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = TINTA; g.fillRect(0, 0, warna.width, warna.height); }

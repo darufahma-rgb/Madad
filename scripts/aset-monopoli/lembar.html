@@ -18,6 +18,7 @@
     return c;
   };
   for (const [nama, { kolom, sel: s, isi }] of Object.entries(LEMBAR)) {
+    if (nama === 'ikon') continue;   // dicetak gambar.html
     if (q.has('isi') && !q.get('isi').split(',').includes(nama)) continue;
     const [c, g] = kanvas(kolom * s, Math.ceil(isi.length / kolom) * s);
     for (const [i, n] of isi.entries()) g.drawImage(await sel(nama, n, s), i % kolom * s, Math.floor(i / kolom) * s);

@@ -62,16 +62,17 @@ class Aura {
         float isi = (g * 0.75 + riak * 0.8) * uAlas * uKuat; vec3 w1 = mix(uW1, uW2, clamp(riak + g * 0.35, 0.0, 1.0));
         gl_FragColor = vec4(w1 * isi, isi * 0.55);
       }`)), 1);
-    if (pita.length) pasang(new Mesh(jalurPita(pita), sihir(u, `attribute vec4 aLetak; attribute vec4 aPita; attribute float aMulai; uniform float uJam, uHebat; varying vec2 vP; varying float vDua;
+    if (pita.length) pasang(new Mesh(jalurPita(pita), sihir(u, `attribute vec4 aLetak; attribute vec4 aPita; attribute float aMulai; uniform float uJam, uHebat; varying vec2 vP; varying float vDua, vHadap;
       void main() {
         float k = aLetak.x, tipis = pow(sin(k * 3.14159), 0.8), s = aMulai + k * aPita.z * 6.28318 + uJam * aPita.w;
         float r = aPita.x * (1.0 + 0.08 * sin(k * 7.0 + uJam * 1.6) + uHebat * 0.22), y = aPita.y + aLetak.z * k * (1.0 + uHebat * 0.3) + 0.07 * sin(uJam * 1.9 + aMulai) + aLetak.y * aLetak.w * tipis * (0.8 + 0.4 * uHebat);
-        vP = aLetak.xy; vDua = step(10.0, abs(aMulai)); gl_Position = projectionMatrix * modelViewMatrix * vec4(cos(s) * r, y, sin(s) * r, 1.0);
-      }`, `${KEPALA} varying vec2 vP; varying float vDua;
+        vP = aLetak.xy; vDua = step(10.0, abs(aMulai)); vec4 q = modelViewMatrix * vec4(cos(s) * r, y, sin(s) * r, 1.0); vHadap = dot(normalize(mat3(modelViewMatrix) * vec3(cos(s), 0.0, sin(s))), normalize(-q.xyz)); gl_Position = projectionMatrix * q;
+      }`, `${KEPALA} varying vec2 vP; varying float vDua, vHadap;
       void main() {
         float t = abs(vP.y), ujung = smoothstep(0.0, 0.3, vP.x) * smoothstep(1.0, 0.72, vP.x), arus = 0.72 + 0.28 * sin(vP.x * 9.0 - uJam * 5.0);
         float inti = smoothstep(0.42, 0.0, t), luar = smoothstep(1.0, 0.25, t); vec3 dasar = mix(uW1, uW2, vDua);
-        float a = luar * ujung * arus * clamp(uKuat, 0.0, 1.25); gl_FragColor = vec4(mix(dasar, uInti, inti * 0.85) * a, a * 0.8);
+        float a = luar * ujung * arus * clamp(uKuat, 0.0, 1.25) * smoothstep(0.0, 0.42, abs(vHadap));   // tempat pitanya berbelok ke belakang ikut memudar
+        gl_FragColor = vec4(mix(dasar, uInti, inti * 0.85) * a, a * 0.8);
       }`)), 4);
     if (latar) {
       const { ukuran, letak } = LATAR[latar];

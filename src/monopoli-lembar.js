@@ -1,13 +1,16 @@
-/* Lembar gambar karakter Talqeeh Boardgame di public/assets/monopoli/: beberapa gambar persegi dalam satu berkas, berurutan dari
+/* Lembar gambar karakter dan ikon Talqeeh Boardgame di public/assets/monopoli/: beberapa gambar persegi dalam satu berkas, berurutan dari
    kiri atas, dicetak dengan scripts/aset-monopoli/ (lihat cetak.mjs). Kalau gambarnya berubah, naikkan VERSI. */
-export const VERSI = 17;
+export const VERSI = 18;
 // Enam karakter (KEAHLIAN di monopoli.js), masing-masing putra dan putri.
 const TOKOH = ['maba', 'thalib', 'mulazim', 'bahits', 'azhariy', 'syaikh'].flatMap(k => [`${k}-putra`, `${k}-putri`]);
 // Karakter yang tampil sebagai bidak 3D dari public/assets/monopoli/tokoh3d/ (monopoli-tokoh3d.js).
 export const MODEL = TOKOH;
+// Ikon berwarna: potret benda 3D-nya (scripts/aset-monopoli/gambar.html). Yang tidak ada di sini digambar garis (monopoli-ikon.js).
+export const IKON3D = ('mulai kartu kejutan kitab tramco syuun daurah kubah menara pasar flat taman nil museum piramida kampus kuil obelisk gunung balon tenda nubia bendungan payung oasis mercusuar qaitbay abbas perpusalex jembatan sphinx unta wisma kbri '
+  + 'rumah markaz tower benteng perpus fanus uang dadu kantong buku teko kunci toa paket ransel kompas berkas celengan karneh izin pihak bantuan tameng kekuatan gembok piala sendiri pensil wajah topi baju tas komputer padam bongkar panci').split(' ');
 export const LEMBAR = {
+  ikon: { kolom: 10, sel: 128, isi: IKON3D },
   tokoh: { kolom: 4, sel: 400, isi: TOKOH },
-  muka: { kolom: 4, sel: 176, isi: TOKOH },
 };
 export const namaTokoh = (keahlian, putri) => { const n = `${keahlian}-${putri ? 'putri' : 'putra'}`; return TOKOH.includes(n) ? n : `maba-${putri ? 'putri' : 'putra'}`; };
 // Gambar kartu satu karakter, latarnya bening. Pose: 'biasa', 'menang', atau 'sedih'.
@@ -21,3 +24,8 @@ export const potong = (lembar, nama) => {
   const { kolom, isi } = LEMBAR[lembar], n = Math.max(0, isi.indexOf(nama)), baris = Math.ceil(isi.length / kolom);
   return { backgroundImage: `url(${alamat(lembar)})`, backgroundSize: `${kolom * 100}% ${baris * 100}%`, backgroundPosition: `${n % kolom / (kolom - 1) * 100}% ${Math.floor(n / kolom) / (baris - 1) * 100}%` };
 };
+/* Wajah satu karakter dengan semua ekspresinya, urutannya sama dengan MUKA di monopoli-wajah.js, lalu mata terpejam untuk berkedip.
+   Satu berkas tiap karakter, jadi yang dimuat hanya yang ikut main. */
+export const WAJAH = { kolom: 4, sel: 176, isi: ['biasa', 'senang', 'sedih', 'kaget', 'mikir', 'berbinar', 'kesal', 'kedip'] };
+export const alamatWajah = (nama) => `/assets/monopoli/wajah/${nama}.webp?v=${VERSI}`;
+export const letakWajah = (muka) => { const n = Math.max(0, WAJAH.isi.indexOf(muka)); return `${n % WAJAH.kolom / (WAJAH.kolom - 1) * 100}% ${Math.floor(n / WAJAH.kolom) * 100}%`; };
