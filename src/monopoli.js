@@ -221,6 +221,15 @@ export const biayaLantai = (i) => bulat(PETAK[i].harga * 0.6);
 const nilaiLantai = (i, lantai) => (lantai ? PETAK[i].harga + biayaLantai(i) * (Math.min(lantai, LANTAI_MAKS) - 1) + (lantai >= MARKAZ ? PETAK[i].harga : 0) : 0);
 export const hargaBangun = (s, i, siapa, dari, ke) => bulat((nilaiLantai(i, ke) - nilaiLantai(i, dari)) * (1 - persen(s, siapa, 'sewa')) * (siap(s, siapa, 'nego') ? 0.5 : 1));
 export const hargaRebut = (s, i, siapa = s.giliran) => bulat(nilaiLantai(i, s.milik[i].lantai) * (siap(s, siapa, 'lobi') ? 1 : 2) * (1 - persen(s, siapa, 'rebut')));
+/* Harga tiap tinggi rumah di petak `i` untuk pemain `siapa`: `harga` dari tempat kosong, `tambah` dari lantainya yang sekarang (kalau
+   rumahnya sendiri), dan `mampir` yang dibayar orang yang numpang di sana. */
+export const daftarHarga = (s, i, siapa) => {
+  const m = s.milik[i];
+  return Array.from({ length: MARKAZ }, (_, n) => n + 1).map(lantai => ({
+    lantai, harga: hargaBangun(s, i, siapa, 0, lantai), tambah: m?.p === siapa && lantai > m.lantai ? hargaBangun(s, i, siapa, m.lantai, lantai) : null,
+    mampir: biayaMampir({ ...s, milik: { ...s.milik, [i]: { p: m?.p ?? siapa, lantai } } }, i),
+  }));
+};
 export const kiriman = (s, siapa) => bulat(BONUS_PUTARAN * (1 + persen(s, siapa, 'kiriman')));
 export const kekayaan = (s, siapa) => (s.pemain[siapa].keluar ? 0
   : s.pemain[siapa].uang + Object.entries(s.milik).reduce((n, [i, m]) => (m.p === siapa ? n + nilaiLantai(+i, m.lantai) : n), 0));

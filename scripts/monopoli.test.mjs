@@ -7,7 +7,7 @@ import { PRESETS } from '../src/arena-paket.js';
 import * as P from '../src/monopoli-papan.js';
 import * as V from '../src/monopoli-letak.js';
 import * as PT from '../src/monopoli-peta.js';
-import { LEMBAR, POSE, alamatKartu, letakSel, namaTokoh, potong } from '../src/monopoli-lembar.js';
+import { DADA, LEMBAR, POSE, alamatKartu, letakSel, namaTokoh, potong } from '../src/monopoli-lembar.js';
 import { IKON, IKON_KARTU } from '../src/monopoli-ikon.js';
 import { PILIHAN, KULIT, WARNA, rapikanRupa } from '../src/monopoli-rupa.js';
 import { tokohSendiri, KOTAK_BADAN } from '../src/monopoli-gambar/tokoh.js';
@@ -15,6 +15,7 @@ import { svg } from '../src/monopoli-gambar/alat.js';
 import { le, rupiah, KURS } from '../src/monopoli-uang.js';
 import * as UC from '../src/monopoli-ucap.js';
 import { POTONGAN } from '../src/monopoli-ucap-potongan.js';
+import { CERITA } from '../src/monopoli-cerita.js';
 
 const orang = (n, jenis = 'bot') => Array.from({ length: n }, (_, i) => ({ nama: `P${i}`, rupa: { kode: 'kpj' }, jenis: i ? jenis : 'aku' }));
 const baru = (n = 2, x = {}) => ({ ...M.mulai({ materi: 'm', pemain: orang(n), rondeMaks: 12 }), ...x });
@@ -537,4 +538,26 @@ test('seruan amiyah: tiap kata punya potongan yang tidak bertumpuk, dan tiap kej
   assert.deepEqual(UC.seruanTiba({ giliran: 1, tiba: { dibayar: 900, pemilik: 0 } }), { kata: 'nawwartuna', siapa: 0 });
   assert.deepEqual(UC.seruanTiba({ giliran: 1, tiba: { dibayar: UC.MAHAL, pemilik: 0 } }), { kata: 'ghali', siapa: 1 });
   assert.equal(UC.seruanTiba({ giliran: 1, tiba: {} }), null); assert.equal(UC.seruanTiba({ tiba: null }), null);
+});
+
+test('potret dekat: tiap karakter punya, ukurannya pas, dan ringan', () => {
+  for (const n of LEMBAR.tokoh.isi) {
+    const b = fs.readFileSync(new URL(`../public/assets/monopoli/dada/${n}.webp`, import.meta.url));
+    assert.deepEqual(ukuranWebp(b), [DADA.kolom * DADA.sel, Math.ceil(DADA.isi.length / DADA.kolom) * DADA.sel], n); assert.ok(b.length < 170 * 1024, `${n} ${Math.round(b.length / 1024)} KB`);
+  }
+});
+
+test('cerita: semua petak di semua map punya, singkat, dan dalam tiga bahasa', () => {
+  const nama = new Set(Object.keys(PT.PETA).flatMap(p => PT.petakPeta(p).map(x => x.nama)));
+  for (const n of nama) { assert.equal(CERITA[n]?.length, 3, n); for (const x of CERITA[n]) assert.ok(x.length > 20 && x.length < 175, `${n}: ${x.length} huruf`); }
+  assert.deepEqual(Object.keys(CERITA).filter(n => !nama.has(n)), [], 'cerita tanpa petak');
+});
+
+test('daftar harga: sama dengan yang dibayar di permainan', () => {
+  const i = M.PETAK.findIndex(p => p.kawasan), s = baru(2), kosong = M.daftarHarga(s, i, 0);
+  assert.deepEqual(kosong.map(x => x.lantai), [1, 2, 3, M.MARKAZ]);
+  for (const [n, x] of kosong.entries()) { assert.equal(x.harga, M.hargaBangun(s, i, 0, 0, x.lantai)); assert.equal(x.tambah, null); if (n) { assert.ok(x.harga > kosong[n - 1].harga); assert.ok(x.mampir > kosong[n - 1].mampir); } }
+  const punya = { ...s, milik: { [i]: { p: 0, lantai: 2 } } }, d = M.daftarHarga(punya, i, 0);
+  assert.equal(d[1].mampir, M.biayaMampir(punya, i)); assert.deepEqual(d.map(x => x.tambah), [null, null, M.hargaBangun(punya, i, 0, 2, 3), M.hargaBangun(punya, i, 0, 2, M.MARKAZ)]);
+  assert.ok(M.daftarHarga(punya, i, 1).every(x => x.tambah === null), 'bukan pemiliknya'); assert.deepEqual(Object.keys(s.milik), [], 'simpanannya tidak berubah');
 });

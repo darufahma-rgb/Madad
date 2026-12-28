@@ -1,15 +1,12 @@
 /* Tampilan selama bermain di Talqeeh Boardgame: pemain di kiri, putaran, bab, Pohon Talqeeh, dan menu di kanan atas, tombol Lempar yang sekaligus
-   meteran tenaganya, dan isi lembar menunya. Gayanya di monopoli-gaya.js. */
+   meteran tenaganya. Lembar menunya di monopoli-menu.jsx, gayanya di monopoli-gaya.js. */
 import React, { useEffect, useRef, useState } from 'react';
 import { t } from './i18n.js';
 import * as M from './monopoli.js';
-import { petakPeta, namaKawasan, WARNA_KAWASAN } from './monopoli-peta.js';
-import { GambarPohon, IkonPetak, Logo, Potret, Wajah, tintaDi } from './monopoli-art.jsx';
-import { LencanaKelas, BatangStat, DaftarBekal, KartuKekuatan } from './monopoli-karakter.jsx';
+import { GambarPohon, IkonPetak, Logo, Wajah } from './monopoli-art.jsx';
 import { EMOT } from './monopoli-semarak.jsx';
 import { warnaTim } from './kompetisi-art.jsx';
-import { KEKELUARGAAN } from './kompetisi-config.js';
-import { le, rupiah } from './monopoli-uang.js';
+import { le } from './monopoli-uang.js';
 
 // Angka uang berjalan ke nilai barunya.
 const useAngka = (n) => {
@@ -130,110 +127,3 @@ export const PilihTempat = ({ s, bidik, incar, petak, onIncar }) => {
     </div>
   );
 };
-
-/* ── Isi lembar menu ── */
-const Judul = ({ children }) => <h2 className="mp-h text-[24px] leading-tight">{children}</h2>;
-export const LembarRumah = ({ s, siapa }) => {
-  const petak = petakPeta(s.peta), punya = Object.entries(s.milik).filter(([, m]) => m.p === siapa);
-  return (
-    <div data-lembar="rumah">
-      <Judul>{t('Rumahku')}</Judul>
-      <p className="mt-1 text-[15px] leading-snug">{punya.length ? t('{n} rumah belajar, {l} lantai seluruhnya.', { n: punya.length, l: punya.reduce((a, [, m]) => a + m.lantai, 0) }) : t('Belum ada rumah belajar. Jawab benar dan berhenti di tempat kosong untuk membukanya.')} {t('Punya tiga tempat dalam satu kawasan membuat biaya singgahnya dua kali lipat.')}</p>
-      <div className="mt-3 rounded-[18px] px-4 py-3.5" style={{ background: 'var(--lunak)' }} data-jalan-menang>
-        <h3 className="text-[15px] font-bold leading-snug">{t('Menang mendadak: kuasai satu sisi papan, atau tiga kawasan')}</h3>
-        <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm leading-tight">{M.SISI_PAPAN.map((b, n) => { const k = b.filter(i => s.milik[i]?.p === siapa).length; return <li key={n}><span className="flex justify-between gap-2"><span className="truncate">{t(petak[n * 6].nama)}–{t(petak[(n * 6 + 6) % 24].nama)}</span><b>{k}/{b.length}</b></span><span className="mp-bar mt-1 !h-1.5 !bg-[#ffffff]"><i style={{ width: `${k / b.length * 100}%`, background: k >= b.length - 1 ? 'var(--merah)' : undefined }}/></span></li>; })}</ul>
-        <p className="mt-2 text-sm font-semibold">{t('Kawasan lengkap: {n} dari {m}', { n: Object.keys(M.KAWASAN).filter(k => M.lengkap(s, k, siapa)).length, m: M.KAWASAN_MENANG })}</p>
-      </div>
-      <div className="mt-4 grid gap-3">
-        {Object.keys(M.KAWASAN).map(k => { const warna = WARNA_KAWASAN[k];
-          const isi = M.PETAK.map((p, i) => i).filter(i => M.PETAK[i].kawasan === k), n = isi.filter(i => s.milik[i]?.p === siapa).length;
-          return (
-            <section key={k} className="overflow-hidden rounded-[18px] bg-[#ffffff]">
-              <h3 className="flex items-center justify-between gap-2 px-4 pb-1 pt-3 text-[15px] font-extrabold"><i className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ background: warna }} aria-hidden="true"/><span className="min-w-0 flex-1">{t(namaKawasan(s.peta, k))}</span><span className="whitespace-nowrap">{n}/{isi.length}</span></h3>
-              <ul className="px-4 pb-2">
-                {isi.map(i => { const m = s.milik[i]; return (
-                  <li key={i} className="flex items-center gap-2.5 py-1 text-[15px] leading-tight" style={{ opacity: !m || m.p === siapa ? 1 : 0.72 }}>
-                    <IkonPetak nama={petak[i].gambar} className="h-8 w-8 shrink-0"/><b className="min-w-0 flex-1">{t(petak[i].nama)}</b>
-                    <span className="text-right text-sm font-semibold">{!m ? t('kosong, {n} LE', { n: le(M.PETAK[i].harga) }) : m.p === siapa ? t('{l}, dibayar {b} LE', { l: namaLantai(m.lantai), b: le(M.biayaMampir(s, i)) }) : t('milik {nama}', { nama: s.pemain[m.p].nama })}</span>
-                  </li>
-                ); })}
-              </ul>
-            </section>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
-
-export const LembarIlmu = ({ materi, ingat, daftar, Teks }) => {
-  const n = M.dikuasai(materi.soal, ingat), ulang = materi.soal.filter((_, i) => ingat[i]?.k === 0);
-  return (
-    <div data-lembar="ilmu">
-      <Judul>{t('Ilmuku')}</Judul>
-      <p className="mt-1 text-[15px] leading-snug">{t('{n} dari {m} soal materi ini sudah kamu kuasai.', { n, m: materi.soal.length })}</p>
-      <div className="mp-bar mt-2.5"><i style={{ width: `${n / materi.soal.length * 100}%` }}/></div>
-      {ulang.length > 0 && <><h3 className="mp-h mt-5 text-lg">{t('Akan muncul lagi')}</h3><ul className="mt-1 divide-y divide-[#05271a]/10">{ulang.map((q, i) => <li key={i} className="py-2 text-[15px] leading-snug"><Teks>{q.question}</Teks></li>)}</ul></>}
-      {daftar.length > 0 && <><h3 className="mp-h mt-5 text-lg">{t('Kartu dari materimu')}</h3>
-        <div className="mt-2 grid gap-2">{daftar.slice(0, 40).map((k, i) => (
-          <details key={i} className="rounded-[18px] bg-[#ffffff] px-4 text-[15px] leading-snug">
-            <summary className="cursor-pointer py-3 font-bold"><Teks>{k.judul}</Teks></summary><div className="pb-3">{k.arab && <Teks>{k.arab}</Teks>}<Teks>{k.isi}</Teks></div>
-          </details>))}</div></>}
-    </div>
-  );
-};
-
-export const LembarPeringkat = ({ s }) => (
-  <div data-lembar="peringkat">
-    <Judul>{t('Peringkat')}</Judul>
-    <p className="mt-1 text-[15px] leading-snug">{t('Dihitung dari uang ditambah nilai rumah belajar.')}</p>
-    <ol className="mt-3 grid gap-2">
-      {M.peringkat(s).map((i, n) => { const p = s.pemain[i], r = Object.values(s.milik).filter(m => m.p === i).length; return (
-        <li key={i} className="flex items-center gap-3 rounded-[18px] px-4 py-2.5" style={{ background: n ? '#fff' : 'var(--kuning)' }}>
-          <b className="mp-h w-6 text-center text-2xl">{n + 1}</b><span className="mp-wajah mp-wajah-besar" style={{ '--w': warnaTim(p.rupa.kode) }}><Wajah p={p} dim={p.keluar}/></span>
-          <span className="min-w-0 flex-1 text-sm leading-snug"><b className="block truncate text-base">{p.nama}</b>{p.keluar ? t('Keluar') : <>{t('{n} rumah belajar', { n: r })}<br/>{t('{b} dari {j} soal benar', { b: p.benar, j: p.jawab })}</>}</span>
-          <b className="mp-h whitespace-nowrap text-xl">{le(M.kekayaan(s, i))} LE</b>
-        </li>
-      ); })}
-    </ol>
-  </div>
-);
-
-/* Info satu tokoh: asal kekeluargaan, uang, jawaban, dan rumah belajarnya. */
-export const LembarTokoh = ({ s, n }) => {
-  const p = s.pemain[n], petak = petakPeta(s.peta), rumah = Object.entries(s.milik).filter(([, m]) => m.p === n), asal = KEKELUARGAAN.find(k => k.kode === p.rupa.kode), persen = p.jawab ? Math.round(p.benar / p.jawab * 100) : 0;
-  const angka = [[t('Uang di tangan'), `${le(p.uang)} LE`, rupiah(p.uang)], [t('Total kekayaan'), `${le(M.kekayaan(s, n))} LE`, t('urutan {n} dari {m}', { n: M.peringkat(s).indexOf(n) + 1, m: s.pemain.length })], [t('Jawaban benar'), `${persen}%`, t('{b} dari {j} soal', { b: p.benar, j: p.jawab })], [t('Kiriman tiap putaran'), `${le(M.kiriman(s, n))} LE`, t('saat lewat Mulai')]], ahli = M.karakter(p.keahlian), daya = Math.min(M.DAYA_PENUH, p.daya || 0);
-  return (
-    <div data-lembar="tokoh" data-tokoh-info={n}>
-      <div className="mp-kartu-tokoh" style={{ '--w': warnaTim(p.rupa.kode), color: tintaDi(warnaTim(p.rupa.kode)) }}><Potret p={p} pose={p.keluar ? 'sedih' : 'biasa'}/>
-        <div className="min-w-0 flex-1"><h2 className="mp-h truncate text-[26px] leading-tight">{p.nama}</h2><p className="text-[15px] font-bold leading-snug">{asal?.lengkap}</p>
-          <p className="mt-1.5 text-[15px] leading-snug">{p.keluar ? t('Sudah keluar dari permainan.') : p.antre ? t("Lagi antre di Syu'un.") : t('Sekarang di {tempat}.', { tempat: t(petak[p.pos].nama) })}</p></div></div>
-      <dl className="mt-3 grid grid-cols-2 gap-2">{angka.map(([k, v, x]) => <div key={k} className="mp-angka"><dt>{k}</dt><dd className="mp-h">{v}</dd><dd>{x}</dd></div>)}</dl>
-      {ahli && <><h3 className="mp-h mt-4 flex items-baseline justify-between gap-3 text-lg">{t('Kekuatan karakter')}<span className="text-sm">{daya >= M.DAYA_PENUH ? t('Siap dipakai!') : t('{n} jawaban benar lagi', { n: M.DAYA_PENUH - daya })}</span></h3><div className="mt-1.5 grid gap-2">{M.kekuatanDari(p).map(k => <KartuKekuatan key={k} kode={k}/>)}</div></>}
-      {ahli && <section className="mt-3 rounded-[18px] px-4 py-3.5" style={{ background: 'var(--lunak)' }}><div className="flex items-center gap-3"><IkonPetak nama={ahli.gambar} className="h-11 w-11 shrink-0"/><p className="min-w-0 flex-1 text-[15px] leading-snug"><b className="block">{t(M.namaKarakter(p.keahlian, p.rupa?.putri ?? p.putri))}, Lv {p.lv || 1}</b>{t(ahli.ket)}</p><LencanaKelas p={p} className="besar"/></div><BatangStat karakter={p}/></section>}
-      <h3 className="mp-h mt-4 text-lg">{t('Bekal')}</h3><DaftarBekal p={p}/>
-      <h3 className="mp-h mt-4 text-lg">{t('Rumah belajar')} ({rumah.length})</h3>
-      {rumah.length ? <ul className="mt-1.5 grid gap-1.5">{rumah.map(([i, m]) => <li key={i} className="flex items-center gap-2.5 rounded-[16px] bg-[#ffffff] px-4 py-2 text-[15px] leading-tight"><IkonPetak nama={petak[i].gambar} className="h-8 w-8 shrink-0"/><b className="min-w-0 flex-1">{t(petak[i].nama)}</b><span className="text-right text-sm font-semibold">{t('{l}, dibayar {b} LE', { l: namaLantai(m.lantai), b: le(M.biayaMampir(s, +i)) })}</span></li>)}</ul>
-        : <p className="mt-1 text-[15px]">{t('Belum punya rumah belajar.')}</p>}
-    </div>
-  );
-};
-
-const ISI_MENU = [['rumah', 'rumah', () => t('Rumahku')], ['ilmu', 'kitab', () => t('Ilmuku')], ['peringkat', 'piala', () => t('Peringkat')]];
-export const LembarMenu = ({ atur, setAtur, onBuka, onAturan, onKeluar, onZum }) => (
-  <div data-lembar="menu">
-    <Judul>{t('Menu')}</Judul>
-    <div className="mt-3.5 grid grid-cols-3 gap-2">{ISI_MENU.map(([k, ikon, nama]) => <button key={k} type="button" className="mp-btn polos !flex-col !gap-1.5 !rounded-[20px] !px-2 !py-3" data-buka={k} onClick={() => onBuka(k)}><IkonPetak nama={ikon} className="h-8 w-8"/>{nama()}</button>)}</div>
-    <div className="mt-2 grid grid-cols-2 gap-2">
-      <button type="button" className="mp-btn polos !justify-start" aria-pressed={!atur.bisu} onClick={() => setAtur({ bisu: !atur.bisu })}><IkonPetak nama={atur.bisu ? 'bisu' : 'suara'} className="h-6 w-6"/>{atur.bisu ? t('Suara mati') : t('Suara nyala')}</button>
-      <button type="button" className="mp-btn polos !justify-start" data-musik aria-pressed={!!atur.musik} onClick={() => setAtur({ musik: !atur.musik })}><IkonPetak nama={atur.musik ? 'musik' : 'senyap'} className="h-6 w-6"/>{atur.musik ? t('Musik nyala') : t('Musik mati')}</button>
-      <button type="button" className="mp-btn polos !justify-start" data-seruan aria-pressed={atur.seruan !== false && !atur.bisu} disabled={!!atur.bisu} onClick={() => setAtur({ seruan: atur.seruan === false })}><IkonPetak nama={atur.seruan === false || atur.bisu ? 'bisu' : 'toa'} className="h-6 w-6"/>{atur.seruan === false || atur.bisu ? t('Seruan Mesir mati') : t('Seruan Mesir nyala')}</button>
-      <button type="button" className="mp-btn polos !justify-start" data-lihat-aturan onClick={onAturan}><IkonPetak nama="kartu" className="h-6 w-6"/>{t('Cara main')}</button>
-      <div className="col-span-2 flex items-center justify-between gap-1 rounded-full pl-5" style={{ background: 'var(--lunak)' }} role="group" aria-label={t('Zoom papan')}><b className="text-[15px]">{t('Papan')}</b><span className="flex">
-        <button type="button" className="mp-bulat !h-12 !w-12 !bg-transparent !text-inherit" data-zoom="jauh" aria-label={t('Perkecil papan')} onClick={() => onZum(1 / 1.3)}><IkonPetak nama="kurang"/></button>
-        <button type="button" className="mp-bulat !h-12 !w-12 !bg-transparent !text-inherit" data-zoom="dekat" aria-label={t('Perbesar papan')} onClick={() => onZum(1.3)}><IkonPetak nama="tambah"/></button></span></div>
-    </div>
-    <button type="button" className="mp-btn hijau mt-2 w-full" data-keluar onClick={onKeluar}>{t('Simpan dan keluar')}</button>
-    <p className="mt-3 text-[14px] leading-snug" style={{ color: 'var(--redup)' }}>{t('Permainannya tersimpan di perangkat ini dan bisa dilanjutkan nanti.')}</p>
-  </div>
-);

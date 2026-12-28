@@ -1,6 +1,6 @@
 /* Lembar gambar karakter dan ikon Talqeeh Boardgame di public/assets/monopoli/: beberapa gambar persegi dalam satu berkas, berurutan dari
    kiri atas, dicetak dengan scripts/aset-monopoli/ (lihat cetak.mjs). Kalau gambarnya berubah, naikkan VERSI. */
-export const VERSI = 24;
+export const VERSI = 25;
 // Enam karakter (KEAHLIAN di monopoli.js), masing-masing putra dan putri.
 const TOKOH = ['maba', 'thalib', 'mulazim', 'bahits', 'azhariy', 'syaikh'].flatMap(k => [`${k}-putra`, `${k}-putri`]);
 // Karakter yang tampil sebagai bidak 3D dari public/assets/monopoli/tokoh3d/ (monopoli-tokoh3d.js).
@@ -28,4 +28,7 @@ export const potong = (lembar, nama) => {
    Satu berkas tiap karakter, jadi yang dimuat hanya yang ikut main. */
 export const WAJAH = { kolom: 4, sel: 176, isi: ['biasa', 'senang', 'sedih', 'kaget', 'mikir', 'berbinar', 'kesal', 'kedip'] };
 export const alamatWajah = (nama) => `/assets/monopoli/wajah/${nama}.webp?v=${VERSI}`;
+/* Potret dekat, kepala sampai dada, dengan ekspresi yang sama dan sel yang lebih besar: untuk kartu karakter. */
+export const DADA = { ...WAJAH, sel: 360 };
+export const alamatDada = (nama) => `/assets/monopoli/dada/${nama}.webp?v=${VERSI}`;
 export const letakWajah = (muka) => { const n = Math.max(0, WAJAH.isi.indexOf(muka)); return `${n % WAJAH.kolom / (WAJAH.kolom - 1) * 100}% ${Math.floor(n / WAJAH.kolom) * 100}%`; };

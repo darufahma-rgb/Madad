@@ -30,11 +30,10 @@ export const KartuTiba = ({ tiba, ruang }) => {   // ruang: { atas, bawah, kiri,
 export const TentangPohon = ({ s }) => {
   const n = M.tahapPohon(s), sisa = n === M.TAHAP_BUAH ? M.TAHAP_BUAH : M.TAHAP_BUAH - n;
   return (
-    <div className="flex gap-4">
+    <div className="flex items-center gap-4">
       <GambarPohon tahap={n} className="h-28 w-28 shrink-0"/>
       <div className="min-w-0">
-        <h2 className="mp-h text-[22px] leading-tight">{t('Pohon Talqeeh')}</h2>
-        <p className="mt-2 text-[15px] leading-relaxed">{t('Tumbuh setahap tiap ada pemain yang menjawab benar.')} <b>{sisa === 1 ? t('Jawaban benar berikutnya memanen {u} LE.', { u: le(M.PANEN) }) : t('{n} jawaban benar lagi berbuah, dan yang menjawabnya dapat {u} LE.', { n: sisa, u: le(M.PANEN) })}</b></p>
+        <p className="text-[15px] leading-relaxed">{t('Tumbuh setahap tiap ada pemain yang menjawab benar.')} <b>{sisa === 1 ? t('Jawaban benar berikutnya memanen {u} LE.', { u: le(M.PANEN) }) : t('{n} jawaban benar lagi berbuah, dan yang menjawabnya dapat {u} LE.', { n: sisa, u: le(M.PANEN) })}</b></p>
       </div>
     </div>
   );

@@ -4,13 +4,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { t } from './i18n.js';
 import * as M from './monopoli.js';
 import { PETA, petaAda } from './monopoli-peta.js';
-import { VERSI, alamatWajah } from './monopoli-lembar.js';
+import { VERSI, alamatDada, alamatWajah } from './monopoli-lembar.js';
 import { bekalPapan, muatSemua } from './monopoli-muat.js';
 import { TIP } from './monopoli-muat.jsx';
 import { acak, besarLobi, besarRumah } from './monopoli-letak.js';
 import { le } from './monopoli-uang.js';
 import { rapatAwal } from './monopoli-mutu.js';
-import { IkonPetak, LambangKeluarga, Logo, Potret, Tokoh3d, Wajah, namaKarakter, siapkanDunia } from './monopoli-art.jsx';
+import { Dada, IkonPetak, LambangKeluarga, Logo, Potret, Tokoh3d, Wajah, namaKarakter, siapkanDunia } from './monopoli-art.jsx';
 import { BuatKarakter, KoleksiKekuatan, LencanaKelas, PilihBarang, PilihKarakter, idKarakter, namaKekuatan } from './monopoli-karakter.jsx';
 import { Konfeti } from './monopoli-layar.jsx';
 import { Langit } from './monopoli-langit.jsx';
@@ -197,7 +197,7 @@ export const Jumpa = ({ s, materi, onSiap }) => {
   // Papannya dimuat selama perkenalan ini, jadi begitu dibuka langsung bisa dimainkan.
   useEffect(() => {
     let usai = false; const awal = performance.now(), buka = () => { if (!usai) { usai = true; onSiap(); } }, orang = s.pemain.filter(p => p.keahlian !== 'sendiri').map(namaKarakter);
-    muatSemua(bekalPapan({ peta, nama: orang, lembar: orang.map(alamatWajah) }), (x) => { if (!usai) setN(x); }).then(() => setTimeout(buka, Math.max(300, 2400 - performance.now() + awal)));
+    muatSemua(bekalPapan({ peta, nama: orang, lembar: [...orang.map(alamatWajah), ...orang.map(alamatDada)] }), (x) => { if (!usai) setN(x); }).then(() => setTimeout(buka, Math.max(300, 2400 - performance.now() + awal)));
     const id = setTimeout(buka, 15000); return () => { usai = true; clearTimeout(id); };
   }, []);
   return (
@@ -206,7 +206,7 @@ export const Jumpa = ({ s, materi, onSiap }) => {
       <Skala>
         <b className="judul">{t(PETA[peta].nama)}</b>
         <span className="sub">{t('{n} putaran', { n: s.rondeMaks })}, {materi.judul}</span>
-        <span className="deret">{s.pemain.map((p, i) => <span key={i} className="lawan" style={{ '--w': warnaTim(p.rupa.kode), animationDelay: `${i * 90}ms` }}><span className="foto"><Potret p={p}/></span><b>{p.nama}</b><small>{t(M.namaKarakter(p.keahlian, p.rupa?.putri ?? p.putri) || '')}</small><small>{namaKekuatan(p)}</small></span>)}</span>
+        <span className="deret">{s.pemain.map((p, i) => <span key={i} className="lawan" style={{ '--w': warnaTim(p.rupa.kode), animationDelay: `${i * 90}ms` }}><span className="foto"><Dada p={p} gilir awal={i * 3}/></span><b>{p.nama}</b><small>{t(M.namaKarakter(p.keahlian, p.rupa?.putri ?? p.putri) || '')}</small><small>{namaKekuatan(p)}</small></span>)}</span>
         <span className="muat"><i style={{ width: `${Math.round(n * 100)}%` }}/></span>
         <span className="tip">{tip}</span>
       </Skala>

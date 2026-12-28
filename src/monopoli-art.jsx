@@ -5,7 +5,7 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { t } from './i18n.js';
 import { Lambang, warnaTim } from './kompetisi-art.jsx';
 import { kelas } from './monopoli.js';
-import { VERSI, IKON3D, MODEL, WAJAH, alamat, alamatKartu, alamatWajah, letakWajah, namaTokoh, potong } from './monopoli-lembar.js';
+import { VERSI, IKON3D, MODEL, WAJAH, alamat, alamatDada, alamatKartu, alamatWajah, letakWajah, namaTokoh, potong } from './monopoli-lembar.js';
 import { GAYA } from './monopoli-gaya.js';
 import { PETA, petaAda, petakPeta } from './monopoli-peta.js';
 import { le } from './monopoli-uang.js';
@@ -41,6 +41,14 @@ export const Wajah = ({ p, dim, muka = 'biasa' }) => {
   const [rupa, g] = useSendiri(p), nama = namaKarakter(p), tunda = (nama.length * 37 + (p.nama || '').length * 53) % 40 / 10;
   return <span aria-hidden="true" className="mp-muka-foto" data-muka={muka} data-hidup={(!rupa && !dim && muka === 'biasa') || undefined} style={{ ...(!rupa ? { backgroundImage: `url(${alamatWajah(nama)})`, backgroundSize: `${WAJAH.kolom * 100}% 200%`, '--a': letakWajah(muka), '--b': letakWajah('kedip'), animationDelay: `-${tunda}s` } : g ? { backgroundImage: `url(${g.muka})`, backgroundSize: '100% 100%' } : {}), ...gayaRedup(dim) }}/>;
 };
+/* Potret dekat, kepala sampai dada. `gilir`: ekspresinya berganti sendiri, mulai dari urutan `awal` supaya beberapa kartu tidak
+   seragam. `muka`: ekspresi yang tetap. */
+const GILIR = ['senang', 'biasa', 'mikir', 'berbinar', 'biasa', 'kaget', 'senang', 'kesal', 'biasa'];
+export const Dada = ({ p, muka, gilir, awal = 0, dim, className = '' }) => {
+  const [rupa, g] = useSendiri(p), [n, setN] = useState(awal), jalan = !!gilir && !muka && !rupa, kini = muka || (gilir ? GILIR[n % GILIR.length] : 'biasa'), nama = namaKarakter(p);
+  useEffect(() => { if (!jalan || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; const id = setInterval(() => setN(x => x + 1), 1350 + awal % 4 * 130); return () => clearInterval(id); }, [jalan]);
+  return <span aria-hidden="true" className={`mp-dada ${className}`} data-muka={kini} data-ganti={jalan ? n % 2 : undefined} data-hidup={(!rupa && !dim && kini === 'biasa') || undefined} style={{ ...(!rupa ? { backgroundImage: `url(${alamatDada(nama)})`, backgroundSize: `${WAJAH.kolom * 100}% 200%`, '--a': letakWajah(kini), '--b': letakWajah('kedip') } : g ? { backgroundImage: `url(${g.badan})`, backgroundSize: '168%', '--a': '50% 6%' } : {}), ...gayaRedup(dim) }}/>;
+};
 // Wajah pemain `p` sebagai gambar persegi, untuk balon emotikon di papan 3D.
 const potongWajah = async (p, muka) => {
   const r = rupaSendiri(p), g = new Image(); g.src = r ? (await lukisSendiri(r)).muka : alamatWajah(namaKarakter(p)); await g.decode(); if (r) return g;
@@ -56,7 +64,7 @@ export const Potret = ({ p, pose = 'biasa', className = '' }) => {
 export const tintaDi = (hex) => { const [r, g, b] = [1, 3, 5].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.24 ? '#07382a' : '#fff6df'; };
 // Logo asli kekeluargaannya (dari Piala Talqeeh) sebagai kepingan game: berbingkai warna yang dipakainya di papan. Bingkai pixel di
 // lembar logonya dipotong. Tanpa `size`, ukurannya dari CSS.
-export const LambangKeluarga = ({ kode, size }) => <span aria-hidden="true" className="mp-lambang" style={{ '--w': warnaTim(kode), width: size, height: size }}><span><Lambang kode={kode} size="118%" style={{ margin: '-9%' }}/></span></span>;
+export const LambangKeluarga = ({ kode, size }) => <span aria-hidden="true" className="mp-lambang" style={{ '--w': warnaTim(kode), width: size, height: size, padding: size && size * 0.065 }}><span><Lambang kode={kode} size="118%" style={{ margin: '-9%' }}/></span></span>;
 export const GayaMonopoli = () => <style>{GAYA}</style>;
 
 const muat = (nama) => { const g = new Image(); g.src = alamat(nama); return g.decode().then(() => g); };

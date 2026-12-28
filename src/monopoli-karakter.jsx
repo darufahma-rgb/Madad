@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { t } from './i18n.js';
 import * as M from './monopoli.js';
-import { IkonPetak, Potret, Tokoh3d, Wajah } from './monopoli-art.jsx';
+import { Dada, IkonPetak, Tokoh3d, Wajah } from './monopoli-art.jsx';
 import { KULIT, PILIHAN, WARNA, rapikanRupa } from './monopoli-rupa.js';
 
 // Karakter yang dipakai. Dengan `tabungan`, yang belum terbuka diganti karakter awal.
@@ -87,8 +87,8 @@ export const PilihKarakter = ({ atur, tabungan, onPilih, onNaik, onBuka, onTutup
     <>
       <header className="atas"><button type="button" className="mp-bulat" data-tutup aria-label={t('Kembali')} onClick={onTutup}><IkonPetak nama="balik"/></button><h2>{t('Karakter')}</h2>{ruas}<span className="mp-poin" data-poin={poin} aria-label={t('Poin ilmumu: {n}', { n: poin })}><IkonPetak nama="buku"/>{poin}</span></header>
       <div className="pentas">
-        {[-1, 1].map(n => <button key={n} type="button" className="samping" data-arah={n} data-terkunci={tertutup(dekat(n))} aria-label={nama(dekat(n))} onClick={() => setLihat(dekat(n))}><Potret p={tokoh(dekat(n))}/></button>)}
-        <div className="utama absolute bottom-[62px]" data-terkunci={tertutup(id)} data-tingkat={M.kelas(tokoh(id))}><Potret key={id + atur.putri} p={tokoh(id)}/></div>
+        {[-1, 1].map(n => <button key={n} type="button" className="samping" data-arah={n} data-terkunci={tertutup(dekat(n))} aria-label={nama(dekat(n))} data-tingkat={M.kelas(tokoh(dekat(n)))} onClick={() => setLihat(dekat(n))}><Dada p={tokoh(dekat(n))}/></button>)}
+        <div key={id + atur.putri} className="utama" data-terkunci={tertutup(id)} data-tingkat={M.kelas(tokoh(id))}><Dada p={tokoh(id)} gilir={kunci.buka}/></div>
         <div className="pilih" role="radiogroup" aria-label={t('Pilih karaktermu')}>{daftar.map(k => <button key={k} type="button" role="radio" aria-checked={dipakai === k} aria-label={nama(k)} data-keahlian={k} data-tingkat={M.kelas(tokoh(k))} data-terkunci={tertutup(k)} data-dilihat={id === k || undefined} onClick={() => setLihat(k)}><Wajah p={tokoh(k)}/>{tertutup(k) && <IkonPetak nama="gembok" className="gembok"/>}</button>)}</div>
       </div>
       <section className="data" data-karakter-kini={id} aria-live="polite">
