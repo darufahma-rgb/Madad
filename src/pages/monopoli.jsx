@@ -37,7 +37,7 @@ const BAWAAN = PRESETS.map(M.materiPaket);
 
 /* ── Bunyi pendek 8-bit ── */
 let ac = null;
-const NADA = { benar: [523, 659, 784], salah: [220, 175], langkah: [440], dadu: [310, 250, 340, 270, 225, 300, 210], hadiah: [784, 988, 1175], beli: [392, 523], menang: [523, 659, 784, 1047], giliran: [587, 698], markaz: [523, 659, 784, 1047, 1319], rebut: [330, 440, 554, 740], awas: [880, 660, 880, 660], lagi: [659, 880, 1175], koin: [988, 1319], bayar: [392, 294], daya: [440, 587, 740, 988, 1319, 1760], emot: [880, 1319] };
+const NADA = { benar: [523, 659, 784], salah: [220, 175], langkah: [440], dadu: [310, 250, 340, 270, 225, 300, 210], kocok: [205, 260, 190, 245], hadiah: [784, 988, 1175], beli: [392, 523], menang: [523, 659, 784, 1047], giliran: [587, 698], markaz: [523, 659, 784, 1047, 1319], rebut: [330, 440, 554, 740], awas: [880, 660, 880, 660], lagi: [659, 880, 1175], koin: [988, 1319], bayar: [392, 294], daya: [440, 587, 740, 988, 1319, 1760], emot: [880, 1319] };
 const bunyi = (nama, bisu) => {
   if (bisu) return;
   try {
@@ -46,7 +46,7 @@ const bunyi = (nama, bisu) => {
     NADA[nama].forEach((f, i) => {
       const o = ac.createOscillator(), g = ac.createGain(), mulai = ac.currentTime + i * 0.09;
       o.type = 'square'; o.frequency.value = f;
-      g.gain.setValueAtTime(['langkah', 'dadu'].includes(nama) ? 0.022 : 0.045, mulai); g.gain.exponentialRampToValueAtTime(0.0001, mulai + 0.13);
+      g.gain.setValueAtTime(['langkah', 'dadu', 'kocok'].includes(nama) ? 0.022 : 0.045, mulai); g.gain.exponentialRampToValueAtTime(0.0001, mulai + 0.13);
       o.connect(g).connect(ac.destination); o.start(mulai); o.stop(mulai + 0.14);
     });
   } catch {}
@@ -113,12 +113,14 @@ const Permainan = ({ awal, materi, ingatAwal, atur, setAtur, onKeluar, onSelesai
   const [pesta, setPesta] = useState([]), [daya, setDaya] = useState([]), [ucap, setUcap] = useState(null), [incar, setIncar] = useState(-1);   // antrean pengumuman, kekuatan yang aktif, ucapan bot, dan petak yang sedang dipilih
   // Emotikon yang sedang tampil dan perasaan pemain sesudah kejadian terakhir, menurut nomor pemainnya.
   const [emot, setEmot] = useState({}), [rasa, setRasa] = useState({}), jam = useRef([]), nanti = (f, ms) => jam.current.push(setTimeout(f, ms)); useEffect(() => () => jam.current.forEach(clearTimeout), []);
+  // Dadu dikocok di tengah papan: pemain selama menahan tombolnya, lawan komputer sebentar sebelum melempar.
+  const kocokan = manusia ? 0 : atur.cepat ? 0.3 : 0.55, gemeretak = useRef(0), kocok = (mulai) => { clearInterval(gemeretak.current); kendali.current?.kocok?.(mulai); if (mulai) { bunyi('kocok', atur.bisu); gemeretak.current = setInterval(() => bunyi('kocok', atur.bisu), 380); } }; useEffect(() => () => clearInterval(gemeretak.current), []);
   const sementara = (atur, i, isi, ms) => { atur(a => ({ ...a, [i]: isi })); nanti(() => atur(a => { if (a[i] !== isi) return a; const { [i]: _, ...b } = a; return b; }), ms); };
   const kirimEmot = (i, e) => { sementara(setEmot, i, { teks: e.teks(), muka: e.muka }, 2400); kendali.current?.emot?.(i, e.muka, e.gerak); bunyi('emot', bisu); };
   const emotKu = (e) => { kirimEmot(0, e); window.logFunnel?.('arena', 'emot'); const bot = s.pemain.map((x, i) => i).filter(i => s.pemain[i].jenis === 'bot' && !s.pemain[i].keluar); if (bot.length) nanti(() => kirimEmot(bot[Math.floor(Math.random() * bot.length)], BALASAN[e.balas]), 1100); };
   const catatRasa = (a, b) => b.pemain.forEach((x, i) => { const y = a.pemain[i], beda = x.uang - y.uang, r = x.benar > y.benar ? 'berbinar' : x.jawab > y.jawab ? 'sedih' : beda >= 1500 ? 'senang' : beda <= -4000 ? 'kaget' : beda <= -1500 ? 'kesal' : null; if (r) sementara(setRasa, i, r, 2800); });
   // Semua perubahan permainan lewat sini, supaya kejadian besarnya ikut diumumkan.
-  const maju = (b) => { if (b === s) return; catatRasa(s, b); const k = M.kejadian(s, b).filter(diumumkan), u = ucapanBot(s, b), d = M.dayaAktif(s, b); if (d.length) setDaya(a => [...a, ...d]); if (k.length) setPesta(a => [...a, ...k]); if (u) setUcap(u); if (b.dadu && b.dadu !== s.dadu && s.fase === 'lempar') { setGuling(b.dadu); bunyi('dadu', atur.bisu); } if (b.tiba?.hadiah && !s.tiba?.hadiah) setTimeout(() => bunyi('hadiah', atur.bisu), 350); setS(b); };
+  const maju = (b) => { if (b === s) return; catatRasa(s, b); const k = M.kejadian(s, b).filter(diumumkan), u = ucapanBot(s, b), d = M.dayaAktif(s, b); if (d.length) setDaya(a => [...a, ...d]); if (k.length) setPesta(a => [...a, ...k]); if (u) setUcap(u); if (b.dadu && b.dadu !== s.dadu && s.fase === 'lempar') { setGuling(b.dadu); if (kocokan) bunyi('kocok', atur.bisu); nanti(() => bunyi('dadu', atur.bisu), kocokan * 1000 + 380); } if (b.tiba?.hadiah && !s.tiba?.hadiah) setTimeout(() => bunyi('hadiah', atur.bisu), 350); setS(b); };
   const umum = !jalan && pesta[0], kabarDaya = !jalan && !umum && daya[0];
   // Belajarnya per bab: dibaca dulu, lalu tiap ganti putaran ditanya sudah paham atau belum (monopoli-bab.js).
   const bab = useMemo(() => (awal.belajar ? B.daftarBab(materi, awal.rondeMaks) : []), [materi]), adaBab = bab.length > 0 && !!s.belajar, tenang = !jalan && !umum && !kabarDaya && !s.undi;
@@ -137,7 +139,7 @@ const Permainan = ({ awal, materi, ingatAwal, atur, setAtur, onKeluar, onSelesai
   const musim = M.musimImtihan(s); useEffect(() => { if (atur.musik) putarMusik(petaAda(s.peta), musim); else hentiMusik(); }, [atur.musik, s.peta, musim]);
   useEffect(() => hentiMusik, []); useEffect(() => redupMusik(!!umum), [!!umum]);
   useEffect(() => { if (!ucap || jalan) return; kendali.current?.emot?.(ucap.siapa, ucap.muka); const id = setTimeout(() => setUcap(null), 2400); return () => clearTimeout(id); }, [ucap, jalan]);
-  useEffect(() => { if (!guling) return; const id = setTimeout(() => setGuling(null), manusia || !atur.cepat ? 1350 : 1050); return () => clearTimeout(id); }, [guling]);
+  useEffect(() => { if (!guling) return; const id = setTimeout(() => setGuling(null), 1350 + kocokan * 1000); return () => clearTimeout(id); }, [guling]);
   // Pion berjalan petak demi petak sesudah dadunya berhenti; kalau naik tramco, jalannya lebih cepat.
   useEffect(() => {
     if (!jalan || guling) return;
@@ -193,7 +195,7 @@ const Permainan = ({ awal, materi, ingatAwal, atur, setAtur, onKeluar, onSelesai
 
   return (
     <div className="absolute inset-0 select-none overflow-hidden" data-monopoli-main data-peta-main={petaAda(s.peta)} style={{ touchAction: 'manipulation', '--alas': PETA[petaAda(s.peta)].latar, '--tua': PETA[petaAda(s.peta)].tua }} data-undi={s.undi || undefined}>
-      <Papan s={s} posisi={posisi} tuju={tuju} pilih={bidik ? diincar : tujuan} tanda={tanda} langkah={langkah} fokus={fokus} seluruh sisa={sisa} onPetak={i => (bidik && bidik.petak.includes(i) ? setIncar(i) : setLihat(i))} onTokoh={setTokoh} kendali={kendali}/>
+      <Papan s={s} posisi={posisi} tuju={tuju} pilih={bidik ? diincar : tujuan} tanda={tanda} langkah={langkah} fokus={fokus} seluruh sisa={sisa} kocokan={kocokan || undefined} onPetak={i => (bidik && bidik.petak.includes(i) ? setIncar(i) : setLihat(i))} onTokoh={setTokoh} kendali={kendali}/>
       {kartu && <KartuTiba key={kunciGiliran} tiba={x} ruang={ruangKartu}/>}
 
       <header className="mp-atas">
@@ -207,7 +209,7 @@ const Permainan = ({ awal, materi, ingatAwal, atur, setAtur, onKeluar, onSelesai
 
       {!s.undi && <section className="mp-bawah" data-panel data-mode={mode} data-kartu={kartu || undefined} data-guling={guling ? '' : undefined}>
         {memilih ? (
-          <div className="mp-lempar-luar">{hadiah}<Lempar key={kunciGiliran} s={s} onLempar={(u, pihak) => maju(M.lempar(s, M.tenagaAcak(s, u, Math.random), pihak))} onSoal={() => bukaSoal()}/></div>
+          <div className="mp-lempar-luar">{hadiah}<Lempar key={kunciGiliran} s={s} onLempar={(u, pihak) => maju(M.lempar(s, M.tenagaAcak(s, u, Math.random), pihak))} onSoal={() => bukaSoal()} onKocok={kocok}/></div>
         ) : jalan ? <Kabar p={p} judul={guling ? t('{nama} melempar dadu', { nama: p.nama }) : s.jalan?.tramco ? t('Tramco berangkat!') : s.tiba?.ngebut && !s.tiba.kenal ? t("Disuruh antre ke Syu'un!") : t('{nama} maju {n} petak', { nama: p.nama, n: s.jalan?.langkah || 0 })}>{guling ? t('Dapat berapa, ya?') : s.jalan?.tramco ? t('{nama} turun di {tempat}.', { nama: p.nama, tempat: t(petak[p.pos].nama) }) : t('Menuju {tempat}.', { tempat: t(petak[p.pos].nama) })}{s.jalan?.lewatMulai && !guling && <> <b>{t('Lewat Mulai, kiriman dari rumah masuk {n} LE.', { n: le(s.jalan.dikirim ?? M.kiriman(s, s.giliran)) })}</b></>}</Kabar>
           : s.fase === 'tiba' ? (
             <Kabar p={p} judul={judul} tengah={<>{bidik && <PilihTempat s={s} bidik={bidik} incar={diincar} petak={petak} onIncar={setIncar}/>}

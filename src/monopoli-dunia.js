@@ -5,6 +5,7 @@
 import { AdditiveBlending, CanvasTexture, Color, Euler, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, OctahedronGeometry, PlaneGeometry, Quaternion, ShaderMaterial, SRGBColorSpace, Vector3 } from 'three';
 import { acak } from './monopoli-letak.js';
 import { BANGUN, Rakit } from './monopoli-mainan.js';
+import { RUPA } from './monopoli-tekstur.js';
 import { lapis } from './monopoli-kilau.js';
 import { bahanBangunan } from './monopoli-bangunan.js';
 
@@ -22,17 +23,18 @@ export const bahanTanah = (T, malam) => new ShaderMaterial({
     float h2(vec2 q) { q = fract(q * vec2(0.1031, 0.1130)); q += dot(q, q.yx + 33.33); return fract((q.x + q.y) * q.x * 7.13); }
     float bisik(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + 1.0), f.x), f.y); }
     float kotak(vec2 q, float s, float r) { vec2 d = abs(q) - s + r; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r; }
-    float px; float isi(float d) { return smoothstep(px, -px, d); }
+    float px; float butir(vec2 q, float s) { return (h2(floor(q * s)) - 0.5) * smoothstep(0.9, 0.3, px * s); } float isi(float d) { return smoothstep(px, -px, d); }
     void main() {
       px = max(length(vec2(dFdx(p.x), dFdy(p.x))), length(vec2(dFdx(p.y), dFdy(p.y)))) * 0.75;
       float n = bisik(p * 0.42) * 0.65 + bisik(p * 1.3 + 7.0) * 0.35, halus = bisik(p * 0.55 + 3.0);
       // Rumput bernada dua, atau pasir beralur angin.
       vec3 w = mix(w_a, w_b, smoothstep(0.5 - px, 0.5 + px, n));
-      if (uGaya.x > 1.5) { vec2 q = mat2(0.7071, -0.7071, 0.7071, 0.7071) * p * 0.62, u = fract(q) - 0.5; float nat = 0.5 - max(abs(u.x), abs(u.y)); w = mix(w_a, w_b, smoothstep(0.42, 0.6, n) * 0.7) * (0.955 + 0.07 * h2(floor(q))); w = mix(w, w_tepian, smoothstep(0.02 + px, 0.02, nat) * 0.6); }
+      if (uGaya.x > 1.5) { vec2 q = mat2(0.7071, -0.7071, 0.7071, 0.7071) * p * 0.62, u = fract(q) - 0.5; float nat = 0.5 - max(abs(u.x), abs(u.y)); w = mix(w_a, w_b, smoothstep(0.42, 0.6, n) * 0.7) * (0.93 + 0.11 * h2(floor(q))) * (1.0 + 0.1 * (bisik(p * 2.3) - 0.5)); { float rP = abs(bisik(p * 0.8 + 17.0) - 0.5); w *= 1.0 - 0.18 * smoothstep(0.012 + px, 0.0, rP) * smoothstep(0.5, 0.65, bisik(p * 0.3 + 4.0)); } w = mix(w, w_tepian, smoothstep(0.02 + px, 0.02, nat) * 0.6); }
       else if (uGaya.x > 0.5) { float alur = abs(fract(p.y * 0.55 + p.x * 0.22 + n * 1.5) - 0.5); w = mix(w, w_tepian, isi((alur - 0.035) * 1.6) * 0.38 * smoothstep(0.3, 0.6, halus)); }
       else { vec2 s = floor(p * 1.15), g = fract(p * 1.15) - 0.5; float r = h2(s), r2 = h2(s + 41.0); vec2 o = g - (vec2(r, r2) - 0.5) * 0.7;
         if (r2 > 0.72) { float t = min(length((o - vec2(0.07, 0.0)) * vec2(2.6, 1.0)), length((o + vec2(0.05, 0.02)) * vec2(2.6, 1.0))) - 0.11; w = mix(w, w * vec3(0.84, 0.9, 0.84), isi(t / 1.15)); }
         else if (r2 < 0.16) { vec3 b = r < 0.35 ? vec3(1.0, 0.97, 0.9) : r < 0.7 ? vec3(1.0, 0.8, 0.25) : vec3(0.98, 0.55, 0.62); float a = atan(o.y, o.x); w = mix(w, b * (1.0 - uGaya.w * 0.55), isi((length(o) - 0.075 - 0.022 * cos(a * 5.0)) / 1.15)); w = mix(w, vec3(1.0, 0.72, 0.18) * (1.0 - uGaya.w * 0.5), isi((length(o) - 0.03) / 1.15)); } }
+      w *= 1.0 + 0.09 * butir(p, 9.0) + 0.12 * (bisik(p * vec2(4.6, 1.9) + n * 3.0) - 0.5);
       // Air: makin jauh dari tepi makin tua, dengan buih yang datang dan pergi.
       float goyang = (bisik(p * 0.3 + 20.0) - 0.5) * 0.85, d = max(p.y - uAir.x + goyang, p.x - uAir.y + goyang);
       if (uKolam.z > 0.0) { vec2 k = (p - uKolam.xy) / uKolam.zw; d = max(d, (1.0 - length(k)) * min(uKolam.z, uKolam.w) + goyang * 0.5); }
@@ -47,9 +49,9 @@ export const bahanTanah = (T, malam) => new ShaderMaterial({
       // Trotoar dan jalan yang mengelilingi papannya.
       float luar = kotak(p, 12.4, 2.6), jl = abs(kotak(p, 10.85, 2.0)) - 0.95, dalam = kotak(p, 9.9, 1.05);
       if (luar < px) {
-        vec2 u = fract(p * 1.25) - 0.5; float nat = 0.5 - max(abs(u.x), abs(u.y)); vec3 t = dalam < 0.0 ? w_plaza : w_trotoar; vec2 sel = floor(p * 1.25); t *= 0.965 + 0.05 * h2(sel); t = mix(t, t * 0.88, smoothstep(0.022 + px, 0.022, nat));
+        vec2 u = fract(p * 1.25) - 0.5; float nat = 0.5 - max(abs(u.x), abs(u.y)); vec3 t = dalam < 0.0 ? w_plaza : w_trotoar; vec2 sel = floor(p * 1.25); t *= 0.93 + 0.1 * h2(sel); t *= 1.0 + 0.1 * (bisik(p * 3.1 + 5.0) - 0.5) + 0.07 * butir(p, 14.0); t = mix(t, t * 0.8, smoothstep(0.022 + px, 0.022, nat + 0.05 * (bisik(p * 7.0) - 0.5))); { float rT = abs(bisik(p * 0.9 + 31.0) - 0.5); t *= 1.0 - 0.2 * smoothstep(0.012 + px, 0.0, rT) * smoothstep(0.55, 0.7, bisik(p * 0.35 + 9.0)); }
         w = mix(w, t, isi(luar)); w = mix(w, w_trotoar * 1.06, isi(abs(jl - 0.05) - 0.055));
-        vec3 a = w_jalan * (0.97 + 0.05 * bisik(p * 6.0)); float tengah = abs(kotak(p, 10.85, 2.0)), sepanjang = abs(p.x) > abs(p.y) ? p.y : p.x, lurus = isi(abs(sepanjang) - 7.6);
+        vec3 a = w_jalan * (0.9 + 0.2 * bisik(p * 1.7) + 0.2 * butir(p, 17.0)); a = mix(a, a * 0.84, smoothstep(0.66, 0.68, bisik(p * 0.7 + 40.0))); { float rJ = abs(bisik(p * 1.1 + 60.0) - 0.5); a *= 1.0 - 0.3 * smoothstep(0.014 + px, 0.0, rJ) * smoothstep(0.45, 0.6, bisik(p * 0.4)); } float tengah = abs(kotak(p, 10.85, 2.0)), sepanjang = abs(p.x) > abs(p.y) ? p.y : p.x, lurus = isi(abs(sepanjang) - 7.6);
         if (uGaya.y > 0.5) {
           a = mix(a, vec3(1.0, 0.93, 0.72) * (1.0 - uGaya.w * 0.35), isi(tengah - 0.04) * smoothstep(0.24 + px, 0.24, abs(fract(sepanjang * 0.8) - 0.5)) * lurus * step(1.35, abs(sepanjang)));
           a = mix(a, vec3(1.0, 0.98, 0.93) * (1.0 - uGaya.w * 0.35), isi(abs(sepanjang) - 0.95) * smoothstep(0.27 + px, 0.27, abs(fract((abs(p.x) > abs(p.y) ? abs(p.x) : abs(p.y)) * 2.6) - 0.5)) * isi(jl + 0.1));
@@ -100,7 +102,7 @@ const lingkar = (L, r, u) => {
 const BAJU = ['#ffffff', '#fff1d6', '#8fd6b4', '#7fb4ea', '#f4a1bb', '#ffc56b', '#c9e7f2', '#ef9a6a', '#5fb98f', '#f7dfa0'], BULU = ['#f0a04b', '#4a4a52', '#ffffff', '#c9b79c', '#8b8f98'];
 
 const orang = (putri) => {
-  const b = new Rakit(), k = new Rakit(), kulit = '#e9a873';
+  const b = new Rakit(), k = new Rakit(), kulit = '#e9a873'; b.rupa = RUPA.TENDA; k.rupa = RUPA.POLOS;
   b.tabung(0.15, 0.25, 0.52, '#ffffff', 0, 0.05, 0, 14).bola(0.155, '#ffffff', 0, 0.57); for (const s of [-1, 1]) b.kotak(0.09, 0.3, 0.1, '#e8e8e8', s * 0.21, 0.26, 0.02, 0.045);
   if (putri) { b.pasang(bulat(0.235, 1.04), '#ffffff', 0, 0.83, -0.02).tabung(0.2, 0.25, 0.14, '#f2f2f2', 0, 0.56, 0, 14); k.pasang(bulat(0.19), kulit, 0, 0.82, 0.07); }
   else { k.pasang(bulat(0.21), kulit, 0, 0.83, 0).tabung(0.185, 0.205, 0.13, '#fff9ec', 0, 0.93, 0, 16); }
@@ -108,10 +110,10 @@ const orang = (putri) => {
   return [b.jadi(), k.jadi()];
 };
 function bulat(r, y = 1) { return new Rakit().bola(r, '#ffffff').padat[0].scale(1, y, 1); }
-const kucing = () => { const r = new Rakit(); r.kotak(0.2, 0.2, 0.42, '#ffffff', 0, 0.12, 0, 0.09).kotak(0.25, 0.22, 0.22, '#ffffff', 0, 0.26, 0.24, 0.09); for (const s of [-1, 1]) { r.kotak(0.07, 0.1, 0.05, '#ffffff', s * 0.08, 0.44, 0.24, 0.02).bola(0.022, '#20302b', s * 0.06, 0.38, 0.35); for (const z of [-0.14, 0.14]) r.kotak(0.06, 0.15, 0.06, '#f2f2f2', s * 0.06, 0, z, 0.02); } r.di(0, 0.28, -0.2, 0, 1, () => r.kotak(0.055, 0.34, 0.055, '#ffffff', 0, 0, -0.02, 0.025)); return r.jadi(); };
+const kucing = () => { const r = new Rakit(); r.rupa = RUPA.BULU; r.kotak(0.2, 0.2, 0.42, '#ffffff', 0, 0.12, 0, 0.09).kotak(0.25, 0.22, 0.22, '#ffffff', 0, 0.26, 0.24, 0.09); for (const s of [-1, 1]) { r.kotak(0.07, 0.1, 0.05, '#ffffff', s * 0.08, 0.44, 0.24, 0.02).bola(0.022, '#20302b', s * 0.06, 0.38, 0.35); for (const z of [-0.14, 0.14]) r.kotak(0.06, 0.15, 0.06, '#f2f2f2', s * 0.06, 0, z, 0.02); } r.di(0, 0.28, -0.2, 0, 1, () => r.kotak(0.055, 0.34, 0.055, '#ffffff', 0, 0, -0.02, 0.025)); return r.jadi(); };
 // Sayapnya melengkung ke belakang seperti huruf V, ujungnya abu-abu, supaya dari atas pun terbaca sebagai burung.
-const burung = () => { const r = new Rakit(); r.pasang(bulat(0.1).scale(0.8, 0.75, 1.5), '#ffffff', 0, 0, 0.05).pasang(bulat(0.065), '#ffffff', 0, 0.03, 0.2).kotak(0.05, 0.04, 0.09, '#ef9a3a', 0, 0.005, 0.25, 0.02); for (const s of [-1, 1]) for (const [w, d, x, putar, warna] of [[0.26, 0.15, 0.13, 0.35, '#ffffff'], [0.26, 0.1, 0.33, 0.85, '#aebbb8']]) r.padat.push(new Rakit().kotak(w, 0.03, d, warna, 0, 0, 0, 0.012).padat[0].rotateY(s * putar).translate(s * x, 0, x > 0.2 ? -0.11 : 0.02).rotateZ(s * 0.4)); return r.jadi(); };
-const awan = () => { const r = new Rakit(); for (const [x, y, z, b] of [[0, 0, 0, 1.25], [1.3, -0.15, 0.2, 0.95], [-1.3, -0.1, -0.1, 1], [0.6, 0.35, -0.5, 0.95], [-0.5, 0.2, 0.6, 0.9], [2.1, -0.35, 0, 0.6], [-2.1, -0.35, 0.1, 0.65]]) r.bola(b, '#ffffff', x, y, z); return r.jadi().scale(1, 0.72, 1); };
+const burung = () => { const r = new Rakit(); r.rupa = RUPA.POLOS; r.pasang(bulat(0.1).scale(0.8, 0.75, 1.5), '#ffffff', 0, 0, 0.05).pasang(bulat(0.065), '#ffffff', 0, 0.03, 0.2).kotak(0.05, 0.04, 0.09, '#ef9a3a', 0, 0.005, 0.25, 0.02); for (const s of [-1, 1]) for (const [w, d, x, putar, warna] of [[0.26, 0.15, 0.13, 0.35, '#ffffff'], [0.26, 0.1, 0.33, 0.85, '#aebbb8']]) r.padat.push(new Rakit().pakai(RUPA.POLOS, q => q.kotak(w, 0.03, d, warna, 0, 0, 0, 0.012)).padat[0].rotateY(s * putar).translate(s * x, 0, x > 0.2 ? -0.11 : 0.02).rotateZ(s * 0.4)); return r.jadi(); };
+const awan = () => { const r = new Rakit(); r.rupa = RUPA.POLOS; for (const [x, y, z, b] of [[0, 0, 0, 1.25], [1.3, -0.15, 0.2, 0.95], [-1.3, -0.1, -0.1, 1], [0.6, 0.35, -0.5, 0.95], [-0.5, 0.2, 0.6, 0.9], [2.1, -0.35, 0, 0.6], [-2.1, -0.35, 0.1, 0.65]]) r.bola(b, '#ffffff', x, y, z); return r.jadi().scale(1, 0.72, 1); };
 const teksBulat = () => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 128; const a = g.createRadialGradient(64, 64, 0, 64, 64, 64); a.addColorStop(0, 'rgba(255,255,255,1)'); a.addColorStop(0.45, 'rgba(255,255,255,.62)'); a.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = a; g.fillRect(0, 0, 128, 128); const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t; };
 
 export class Kehidupan {
@@ -145,7 +147,7 @@ export class Kehidupan {
     // Air mancur, merpati yang makan lalu terbang serentak, dan layang-layang di tepi air.
     this.mancur = (alun?.kota || KOTA[peta]).filter(k => k[0] === 'airmancur'); if (this.mancur.length) { const b = new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9 }); this.buang.push(b); this.mAir = this.banyak(new Rakit().bola(0.085, this.malam ? '#9fd6e6' : '#e6faff').jadi(), this.mancur.length * 30, b); }
     this.merpati = peta === 'gurun' ? [] : (alun?.merpati || [[13.6, 9.6, 0], [-9.6, 13.4, 7]]).flatMap(([x, z, f], k) => Array.from({ length: n(8) }, (_, i) => ({ x: x + (acak(i + k * 9, 91) - 0.5) * 2.2, z: z + (acak(i + k * 9, 92) - 0.5) * 1.8, f, i, arah: acak(i + k * 9, 93) * 6.3 }))); if (this.merpati.length) this.mMerpati = this.banyak(burung(), this.merpati.length);
-    this.layang = (LAYANG[peta] || []).map(([x, y, z, w], i) => { const r = new Rakit(); r.pasang(new OctahedronGeometry(0.72).scale(1, 1.25, 0.12), w).pasang(new OctahedronGeometry(0.4).scale(1, 1.25, 0.24), '#fff6df'); for (let j = 1; j < 5; j++) r.pasang(new OctahedronGeometry(0.13).scale(1.8, 0.8, 0.5), j % 2 ? '#fff6df' : w, Math.sin(j) * 0.16, -0.85 - j * 0.34, 0); r.tabung(0.014, 0.014, 2.1, '#06231a', 0, -2.9, 0, 5); const g = r.jadi(), m = lapis(new Mesh(g, bahan)); adegan.add(m); this.buang.push(g); return { m, x, y, z, f: i * 2.1 }; });
+    this.layang = (LAYANG[peta] || []).map(([x, y, z, w], i) => { const r = new Rakit(); r.rupa = RUPA.TENDA; r.pasang(new OctahedronGeometry(0.72).scale(1, 1.25, 0.12), w).pasang(new OctahedronGeometry(0.4).scale(1, 1.25, 0.24), '#fff6df'); for (let j = 1; j < 5; j++) r.pasang(new OctahedronGeometry(0.13).scale(1.8, 0.8, 0.5), j % 2 ? '#fff6df' : w, Math.sin(j) * 0.16, -0.85 - j * 0.34, 0); r.tabung(0.014, 0.014, 2.1, '#06231a', 0, -2.9, 0, 5); const g = r.jadi(), m = lapis(new Mesh(g, bahan)); adegan.add(m); this.buang.push(g); return { m, x, y, z, f: i * 2.1 }; });
     if (this.malam) this.genangan();
   }
 

@@ -5,6 +5,7 @@ import { BufferGeometry, Color, Float32BufferAttribute, InstancedMesh, Matrix4 }
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VERSI } from './monopoli-lembar.js';
 import { lapis } from './monopoli-kilau.js';
+import { RUPA } from './monopoli-tekstur.js';
 
 // Tinggi tiap bangunan, dan putarannya supaya mukanya ke +z (kendaraan dan sphinx ke +x), seperti di BANGUN.
 export const UKURAN = {
@@ -38,7 +39,7 @@ export const muatBangunan = async (peta, tunggu = 9000) => {
 export const bahanBangunan = (kilau, { map, nama }, { tajam = 4, malam, cat, gelap, garis, awal, kunci = '' } = {}) => {
   map.anisotropy = tajam; const uCat = { value: new Color(cat || '#ffffff') }, nyala = malam && !gelap && NYALA[nama];
   return kilau.bahan({
-    map, roughness: 0.6, tepi: 0.9, garis, kunci: `bangunan-${!!cat}-${!!gelap}-${nyala || ''}${kunci}`, awal: (s) => {
+    map, roughness: 0.6, tepi: 0.9, garis, rupa: TEKSTUR[nama] ?? RUPA.PLESTER, kuatRupa: 0.7, kunci: `bangunan-${!!cat}-${!!gelap}-${nyala || ''}${kunci}`, awal: (s) => {
       awal?.(s); if (cat) s.uniforms.uCat = uCat;
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${cat ? 'uniform vec3 uCat;' : ''}`).replace('#include <map_fragment>', `#include <map_fragment>
         vec3 asli = sqrt(max(diffuseColor.rgb, 0.0)); diffuseColor.rgb = max(vec3(0.0), mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), diffuseColor.rgb, 1.14));
@@ -48,6 +49,8 @@ export const bahanBangunan = (kilau, { map, nama }, { tajam = 4, malam, cat, gel
     },
   });
 };
+// Tekstur di atas gambar modelnya; yang tidak disebut plester.
+const TEKSTUR = { masjid: RUPA.BALOK, piramida: RUPA.BALOK, kuil: RUPA.BALOK, qaitbay: RUPA.BALOK, gapura: RUPA.BALOK, sphinx: RUPA.ALAM, perpusalex: RUPA.ALAM, tramco: RUPA.LOGAM };
 // Seterang apa warna jendela di gambarnya; yang lebih gelap dari ini menyala di malam hari.
 const NYALA = { flat: '0.34', masjid: '0.36', rumah: '0.36', markaz: '0.36' };
 

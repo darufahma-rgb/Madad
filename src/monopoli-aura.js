@@ -221,6 +221,8 @@ export class BayangBidak {
   constructor([mx, my, mz], warna, px = 256) {
     const datar = Math.hypot(mx, mz); this.condong = Math.min(1.05, datar / my); this.arah = new Vector2(-mx / datar, -mz / datar); this.panjang = this.condong * 3.1 + TEPI * 2;
     this.lembar = new WebGLRenderTarget(px * 2, px * BARIS, { depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter }); this.adegan = new Scene(); this.kamera = new OrthographicCamera(); this.isi = []; this.warna = new Color(warna).convertLinearToSRGB(); this.buang = [this.lembar];
+    // Pinggirnya mengambil warna pemainnya, dituakan.
+    this.pinggir = (w) => { if (!w) return this.warna; const c = new Color(w), h = c.getHSL({}); return c.setHSL(h.h, Math.min(1, h.s * 1.1), Math.min(0.26, h.l * 0.55)).convertLinearToSRGB(); };
     this.geo = new PlaneGeometry(this.panjang, TEPI * 2).translate(this.panjang / 2 - TEPI, 0, 0).rotateX(-Math.PI / 2).rotateY(Math.atan2(-this.arah.y, this.arah.x)); this.buang.push(this.geo);
   }
   // Bayangan untuk pion `p` yang badannya `model`: di lantai, dan sedikit di atas alasnya sendiri (tingginya `alas`, jari-jarinya `jari`).
@@ -238,16 +240,16 @@ export class BayangBidak {
         gl_Position = vec4(vS.x * 2.0 - 1.0, (uUkur.w + vS.y) / ${BARIS}.0 * 2.0 - 1.0, 0.0, 1.0);
       }`, fragmentShader: 'varying vec2 vS; void main() { if (vS.y < 0.03 || vS.y > 0.97) discard; gl_FragColor = vec4(1.0); }' });
     model.traverse(o => { if (!o.isSkinnedMesh) return; const m = new SkinnedMesh(o.geometry, bahan); m.bind(o.skeleton, o.bindMatrix); m.frustumCulled = false; this.adegan.add(m); });
-    const lembar = (tinggi, batas) => { const b = new ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, fog: false, uniforms: { uUkur: u.uUkur, uLembar: { value: this.lembar.texture }, uWarna: { value: this.warna }, uAlas: { value: new Vector2(tinggi, batas) } },
+    const lembar = (tinggi, batas) => { const b = new ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, fog: false, uniforms: { uUkur: u.uUkur, uLembar: { value: this.lembar.texture }, uWarna: { value: this.warna }, uPinggir: { value: this.pinggir(p.warna) }, uAlas: { value: new Vector2(tinggi, batas) } },
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform sampler2D uLembar; uniform vec4 uUkur; uniform vec3 uWarna; uniform vec2 uAlas; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D uLembar; uniform vec4 uUkur; uniform vec3 uWarna, uPinggir; uniform vec2 uAlas; varying vec2 vUv;
       void main() {
         vec2 p = vec2(vUv.x * uUkur.y - uUkur.z, (vUv.y - 0.5) * uUkur.z * 2.0); if (uAlas.y > 0.0 && length(p) > uAlas.y) discard;
-        vec2 uv = vUv + vec2(uAlas.x * uUkur.x / uUkur.y, 0.0); float jauh = clamp(p.x / (uUkur.y - uUkur.z * 2.0), 0.0, 1.0), lebar = mix(0.025, 0.15, jauh), isi = 0.0;
-        for (int i = 0; i < 14; i++) { float r = sqrt((float(i) + 0.5) / 14.0) * lebar, s = float(i) * 2.399963; vec2 q = uv + vec2(cos(s) * r / uUkur.y, sin(s) * r / (uUkur.z * 2.0)); isi += textureLod(uLembar, vec2(q.x, (uUkur.w + clamp(q.y, 0.02, 0.98)) / ${BARIS}.0), 0.6 + jauh * 1.6).r; }
+        vec2 uv = vUv + vec2(uAlas.x * uUkur.x / uUkur.y, 0.0); float jauh = clamp(p.x / (uUkur.y - uUkur.z * 2.0), 0.0, 1.0), lebar = mix(0.05, 0.27, jauh), isi = 0.0;
+        for (int i = 0; i < 14; i++) { float r = sqrt((float(i) + 0.5) / 14.0) * lebar, s = float(i) * 2.399963; vec2 q = uv + vec2(cos(s) * r / uUkur.y, sin(s) * r / (uUkur.z * 2.0)); isi += textureLod(uLembar, vec2(q.x, (uUkur.w + clamp(q.y, 0.02, 0.98)) / ${BARIS}.0), 1.0 + jauh * 2.0).r; }
         isi /= 14.0; float badan = isi * mix(0.8, 0.42, jauh) * smoothstep(1.0, 0.93, vUv.x);
         vec2 k = vec2(p.x - 0.12, p.y); float kaki = smoothstep(1.18, 0.62, length(k)); kaki *= uAlas.y > 0.0 ? 0.0 : kaki * 0.62;
-        gl_FragColor = vec4(uWarna, 1.0 - (1.0 - badan) * (1.0 - kaki));
+        float a = 1.0 - (1.0 - badan) * (1.0 - kaki); gl_FragColor = vec4(mix(uPinggir, uWarna, smoothstep(0.3, 0.8, a) * 0.8), a);
       }` }), m = new Mesh(this.geo, b); m.position.y = tinggi || 0.026; m.renderOrder = 1.5; this.buang.push(b); return m; };
     this.isi.push({ p, uKaki }); this.buang.push(bahan); return [lembar(0, 0), lembar(alas, jari)];
   }

@@ -94,12 +94,12 @@ export const Bulat = ({ children, ...x }) => <button type="button" className="mp
 /* ── Tombol Lempar ──
    Ditahan lalu dilepas, atau diketuk dua kali. Kuningnya cuma tenaga: pelan, sedang, kencang. Angka dadunya acak (tenagaAcak di
    monopoli.js), jadi tidak ada angka yang ditulis di sini. */
-export const Lempar = ({ s, onLempar, onSoal }) => {
+export const Lempar = ({ s, onLempar, onSoal, onKocok }) => {
   const p = s.pemain[s.giliran], [jalan, setJalan] = useState(false), [pihak, setPihak] = useState(null), isi = useRef(null), u = useRef(0), tekan = useRef(0);
   useEffect(() => {
     if (!jalan) return; const lama = 1150 * (1 + M.nilaiStat(p, 'dadu') / 60) * (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1.8 : 1), awal = performance.now();
     let id = requestAnimationFrame(function putar(k) { const x = Math.max(0, k - awal) / lama % 2; u.current = x < 1 ? x : 2 - x; if (isi.current) isi.current.style.setProperty('--isi', u.current.toFixed(3)); id = requestAnimationFrame(putar); });
-    return () => cancelAnimationFrame(id);
+    onKocok?.(true); return () => { cancelAnimationFrame(id); onKocok?.(false); };
   }, [jalan]);
   const lepas = () => { setJalan(false); tekan.current = 0; onLempar(u.current, pihak); };
   const pilih = (x) => <button type="button" className="mp-pihak" data-pihak={x} aria-pressed={pihak === x} disabled={p.pihak < 1} onClick={() => setPihak(pihak === x ? null : x)}><b>{x === 'ganjil' ? t('Ganjil') : t('Genap')}</b><i>{p.pihak}</i></button>;

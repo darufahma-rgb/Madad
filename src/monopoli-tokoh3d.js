@@ -9,6 +9,7 @@ import { VERSI, MODEL } from './monopoli-lembar.js';
 import { lapis } from './monopoli-kilau.js';
 import { CAHAYA_BADAN } from './monopoli-aura.js';
 import { MUKA, pasangWajah, siapkanWajah } from './monopoli-wajah.js';
+import { RUPA } from './monopoli-tekstur.js';
 import { SEKALI, buatGerakan } from './monopoli-gerak.js';
 
 const TINGGI = 3.6, KEPALA = 1.32;   // tinggi bidaknya di papan, dan kepalanya dibesarkan supaya wajahnya terbaca dari jauh
@@ -17,10 +18,12 @@ const TINGGI = 3.6, KEPALA = 1.32;   // tinggi bidaknya di papan, dan kepalanya 
 const REBAH = 0.4, DONGAK = 0.2;
 // Teksturnya sedikit diterangkan dan dijenuhkan supaya sewarna dengan mainan di sekitarnya.
 // `cahaya`: cahaya auranya (Aura.cahaya di monopoli-aura.js) yang jatuh ke badannya.
+// Tenunan bajunya. Kulit (jingga muda), rambut, dan mukanya dibiarkan polos.
+const TENUN = (wajah) => `0.5 * (1.0 - smoothstep(0.1, 0.2, diffuseColor.r - diffuseColor.b) * smoothstep(0.42, 0.55, diffuseColor.r)) * smoothstep(0.03, 0.09, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)))${wajah ? ' * (1.0 - rataMuka)' : ''}`;
 export const bahanBidak = (map, kilau, wajah, cahaya) => {
   const awal = (s) => { if (wajah) pasangWajah(s, wajah); if (kilau && cahaya) { Object.assign(s.uniforms, cahaya); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${CAHAYA_BADAN.kepala}`); } s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = pow(diffuseColor.rgb, vec3(0.8)); diffuseColor.rgb = clamp(mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), diffuseColor.rgb, 1.0), 0.0, 1.0);'); };
   // Gaya kartun: garis tepinya paling tegas supaya karakternya yang paling dulu kelihatan, dan mukanya jarang masuk teduh.
-  if (kilau) return kilau.bahan({ map, normalMap: kilau.timbul(map, 1024, 1.1), roughness: 0.62, tepi: 1.2, garis: 1, batas: -0.16, awal, cerah: wajah ? 'rataMuka' : '', akhir: cahaya ? CAHAYA_BADAN.isi : '', kunci: `bidak-${!!wajah}-${!!cahaya}` });
+  if (kilau) return kilau.bahan({ map, normalMap: kilau.timbul(map, 1024, 1.1), roughness: 0.62, rupa: RUPA.TENDA, kuatRupa: TENUN(wajah), tepi: 1.2, garis: 1, batas: -0.16, awal, cerah: wajah ? 'rataMuka' : '', akhir: cahaya ? CAHAYA_BADAN.isi : '', kunci: `bidak-${!!wajah}-${!!cahaya}` });
   const m = new MeshStandardMaterial({ map, roughness: 0.7 }); m.onBeforeCompile = awal; m.customProgramCacheKey = () => `bidak-${!!wajah}`; return m;
 };
 const siap = {};

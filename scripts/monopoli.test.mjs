@@ -471,3 +471,32 @@ test('lobi: menunya tidak membesar penuh di layar lebar, dan alun-alunnya tidak 
     const j = Math.max(Math.abs(x), Math.abs(z)); assert.ok(j < 9.4 || j > 12.4, `${peta}: ${jenis} di jalan (${j.toFixed(1)})`);
   }
 });
+
+test('tekstur prosedural: tiap bahan punya lembar sendiri, dan warnanya rata-rata tidak bergeser', async () => {
+  const { RUPA, lembarRupa } = await import('../src/monopoli-tekstur.js'), { Rakit, BANGUN } = await import('../src/monopoli-mainan.js'), t = lembarRupa(), { data, width: n, depth } = t.image;
+  assert.equal(depth, Math.max(...Object.values(RUPA)) + 1);
+  for (let l = 0; l < depth; l++) { let a = 0, lo = 255, hi = 0; for (let i = 0; i < n * n; i++) { const w = data[(l * n * n + i) * 4 + 3]; a += w; lo = Math.min(lo, w); hi = Math.max(hi, w); } a /= n * n * 255; assert.ok(a > 0.6 && a < 0.92, `lembar ${l}: ${a.toFixed(2)}`); assert.ok(hi - lo > ([RUPA.HALUS, RUPA.EMAS].includes(l) ? 12 : 40), `lembar ${l} polos`); }
+  const nomor = (jenis) => { const r = new Rakit(); BANGUN[jenis](r); return new Set([...r.jadi().attributes.aUkir.array].map(Math.round)); };
+  assert.ok(nomor('taksi').has(RUPA.LOGAM) && !nomor('taksi').has(RUPA.PLESTER)); assert.ok(nomor('kurma').has(RUPA.KAYU) && nomor('kurma').has(RUPA.DAUN)); assert.deepEqual([...nomor('unta')].filter(x => x === RUPA.PLESTER), []);
+});
+
+test('dadu dikocok lalu berhenti di tengah papan dengan mata yang benar, tanpa menembus papan atau saling menembus', async () => {
+  const { GerakDadu, SISI_DADU, LAMA_LEMPAR, LAMA_DIAM, kakiDadu } = await import('../src/monopoli-dadu.js'), { HADAP_DADU } = await import('../src/monopoli-mainan.js'), { Vector3, Euler, Matrix4 } = await import('three');
+  const muka = Object.entries(HADAP_DADU).map(([n, [x, z]]) => [Number(n), new Vector3(0, 1, 0).applyMatrix4(new Matrix4().makeRotationFromEuler(new Euler(x, 0, z)).invert())]);
+  for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) for (const lama of [0.02, 0.31, 0.77, 1.4]) {
+    const D = new GerakDadu(); let berhenti = 0, tapak = 0, x; D.kocok(0); D.hitung(lama); D.lempar(lama, [a, b]);
+    for (let w = lama; w < lama + LAMA_LEMPAR + 0.1; w += 1 / 60) {
+      x = D.hitung(w); berhenti += x.berhenti; tapak += x.tapak.length;
+      for (const d of D.dadu) { assert.ok(d.p.y >= kakiDadu(d.q) - 1e-6); assert.ok(Math.hypot(d.p.x, d.p.z) < 4.2); }
+      assert.ok(D.dadu[0].p.distanceTo(D.dadu[1].p) > SISI_DADU, `${a}-${b} ${w - lama}`);
+    }
+    assert.equal(berhenti, 1); assert.equal(tapak, 4);
+    [a, b].forEach((n, i) => assert.equal(muka.map(([m, v]) => [m, v.clone().applyQuaternion(D.dadu[i].q).y]).sort((p, q) => q[1] - p[1])[0][0], n));
+    assert.equal(D.hitung(lama + LAMA_LEMPAR + LAMA_DIAM + 0.1), null); assert.equal(D.aktif, false);
+  }
+  // Lawan komputer: dikocok sendiri dulu. Tombol yang dilepas tanpa melempar membatalkannya.
+  const L = new GerakDadu(); L.lempar(5, [3, 3], 0.55); L.hitung(5.4); assert.equal(L.terbang, false); L.hitung(5.6); assert.equal(L.terbang, true);
+  const B = new GerakDadu(); B.kocok(0); B.berhenti(1); assert.ok(B.hitung(1.1)); assert.equal(B.hitung(1.3), null);
+  // Gerakan dikurangi: langsung hasilnya.
+  const H = new GerakDadu(); H.lempar(0, [6, 2], 0); assert.ok(H.hitung(0.01, true)); assert.ok(H.dadu.every(d => d.tinggi === 0));
+});

@@ -11,6 +11,7 @@
   import { Rakit } from '/src/monopoli-mainan.js';
   import { Bidak, muatModel } from '/src/monopoli-tokoh3d.js';
   import { Kilau, lapis } from '/src/monopoli-kilau.js';
+  import { RUPA } from '/src/monopoli-tekstur.js';
   import { BANGUNAN_PETA, bahanBangunan, muatBangunan } from '/src/monopoli-bangunan.js';
   import { modelIkon } from './benda.js';
 
@@ -28,7 +29,7 @@
     const { kolom, sel, isi: nama } = LEMBAR.ikon, [c, g] = kanvas(kolom * sel, Math.ceil(nama.length / kolom) * sel), bahan = kilau.bahan({ ukir: true, vertexColors: true, roughness: 0.42, garis: 1 });
     BANGUNAN_PETA.ikon = ['rumah', 'markaz']; const bangunan = await muatBangunan('ikon');
     for (const [i, n] of nama.entries()) {
-      const x = new Rakit(), f = modelIkon(n), b = bangunan[n]; if (!f) { console.error('ikon tanpa model:', n); continue; } f(x); const m = b ? new T.Mesh(b.besar.clone(), bahanBangunan(kilau, b, { cat: n === 'rumah' ? '#17a06b' : '#e2483a', garis: 1, tajam: 16 })) : new T.Mesh(x.jadi(), bahan); lapis(m); m.castShadow = m.receiveShadow = true; adegan.add(m);
+      const x = new Rakit(), f = modelIkon(n), b = bangunan[n]; if (!f) { console.error('ikon tanpa model:', n); continue; } x.rupa = RUPA.HALUS; f(x); const m = b ? new T.Mesh(b.besar.clone(), bahanBangunan(kilau, b, { cat: n === 'rumah' ? '#17a06b' : '#e2483a', garis: 1, tajam: 16 })) : new T.Mesh(x.jadi(), bahan); lapis(m); m.castShadow = m.receiveShadow = true; adegan.add(m);
       // Diukur dari titik-titiknya di layar supaya semua ikon sama besar.
       kamera.position.copy(arah(0, 9, 22)); kamera.lookAt(0, 0, 0); kamera.zoom = 1; kamera.updateProjectionMatrix(); kamera.updateMatrixWorld(); const p = m.geometry.attributes.position, v = new T.Vector3(); let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
       for (let k = 0; k < p.count; k++) { v.fromBufferAttribute(p, k).project(kamera); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }

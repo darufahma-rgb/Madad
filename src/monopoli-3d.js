@@ -14,12 +14,14 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { acak, letak3d, dalamPetak, petakDi3d, SISI, SUDUT_PEMAIN } from './monopoli-letak.js';
 import { PETA, WARNA_KAWASAN, petaAda, petakPeta } from './monopoli-peta.js';
 import { LEMBAR } from './monopoli-lembar.js';
-import { BANGUN, HADAP_DADU, Rakit, TINGGI_POHON, berwarna, dadu3d, gabung, gepok, lantaiRumah, pohonTalqeeh, rumahBelajar, TINGGI_LANTAI } from './monopoli-mainan.js';
+import { BANGUN, Rakit, TINGGI_POHON, berupa, berwarna, dadu3d, gabung, gepok, lantaiRumah, pohonTalqeeh, rumahBelajar, TINGGI_LANTAI } from './monopoli-mainan.js';
 import { tahapPohon, TAHAP_BUAH, DAYA_PENUH, padam, MARKAZ, biayaMampir } from './monopoli.js';
 import { Efek } from './monopoli-efek.js';
 import { Kilau, lapis } from './monopoli-kilau.js';
 import { BayangBidak, SanggarAura, bayangGambar, bayangTokoh } from './monopoli-aura.js';
 import { Kehidupan } from './monopoli-dunia.js';
+import { RUPA } from './monopoli-tekstur.js';
+import { GerakDadu, SISI_DADU, TITIK_HENTI, kakiDadu } from './monopoli-dadu.js';
 import { BendaPetak, tumpukanKartu } from './monopoli-mini.js';
 import { bahanBangunan, pasangBangunan } from './monopoli-bangunan.js';
 import { le } from './monopoli-uang.js';
@@ -145,7 +147,7 @@ export class Dunia {
     const lantai = this.jejaring(new PlaneGeometry(220, 220).rotateX(-Math.PI / 2), this.kilau.bahanLantai(this.lantai, { warna: P.bayang, pekat: P.pekat }), false); lantai.position.y = LANTAI; a.add(lantai);
     // Papan, alas tengah, dan petak yang timbul sedikit.
     const S = SISI + 0.76, kotak = (w, h, d, r, warna, x, y, z) => berwarna(new RoundedBoxGeometry(w, h, d, 3, r), warna).translate(x, y, z);
-    const badan = this.jejaring(gabung([kotak(S, 1.05, S, 0.32, W.badan, 0, -0.625, 0), kotak(S + 0.07, 0.1, S + 0.07, 0.05, EMAS, 0, -0.36, 0), kotak(S + 0.05, 0.05, S + 0.05, 0.02, EMAS, 0, -0.92, 0), kotak(9.78, 0.3, 9.78, 0.12, W.tengah, 0, -0.15, 0), ...Array.from({ length: 24 }, (_, i) => { const q = letak3d(i), l = q.pojok ? 2.88 : 1.88; return kotak(q.samping && !q.pojok ? 2.88 : l, 0.3, q.samping && !q.pojok ? l : 2.88, 0.11, KERTAS, q.x, -0.15, q.z); })]), this.kilau.bahan({ ukir: true, teduh: this.muka, alas: true, tepi: 0.3, vertexColors: true, roughness: 0.6 })); badan.receiveShadow = false; this.buang.push(badan.material); a.add(badan);
+    const badan = this.jejaring(gabung([berupa(kotak(S, 1.05, S, 0.32, W.badan, 0, -0.625, 0), RUPA.KAYU), kotak(S + 0.07, 0.1, S + 0.07, 0.05, EMAS, 0, -0.36, 0), kotak(S + 0.05, 0.05, S + 0.05, 0.02, EMAS, 0, -0.92, 0), berupa(kotak(9.78, 0.3, 9.78, 0.12, W.tengah, 0, -0.15, 0), RUPA.TENDA), ...Array.from({ length: 24 }, (_, i) => { const q = letak3d(i), l = q.pojok ? 2.88 : 1.88; return kotak(q.samping && !q.pojok ? 2.88 : l, 0.3, q.samping && !q.pojok ? l : 2.88, 0.11, KERTAS, q.x, -0.15, q.z); })]), this.kilau.bahan({ ukir: true, teduh: this.muka, alas: true, tepi: 0.3, vertexColors: true, roughness: 0.6 })); badan.receiveShadow = false; this.buang.push(badan.material); a.add(badan);
     const map = gambarPapan(N, t, this.peta, logo); map.anisotropy = this.r.capabilities.getMaxAnisotropy(); const muka = this.jejaring(new PlaneGeometry(SISI, SISI).rotateX(-Math.PI / 2), this.kilau.bahan({ cetak: this.muka, teduh: this.muka, map, normalMap: this.kilau.timbul(map, Math.min(N, 2048), 1.1), transparent: true, depthWrite: false, roughness: 0.5 }), false); muka.position.y = 0.006; this.buang.push(map, muka.material); a.add(muka);
     a.add(this.benda(tumpukanKartu())); this.mini = new BendaPetak(petakPeta(this.peta), this.kilau, this.diam, { model: this.model, malam: this.malam, tajam: this.r.capabilities.getMaxAnisotropy() }); a.add(this.mini.m); this.buang.push(this.mini); this.kilasan = [];
     const kota = Kehidupan.kota(this.peta, this.malam, LANTAI, this.model), tajam = this.r.capabilities.getMaxAnisotropy(); a.add(this.benda(kota)); this.buang.push(...pasangBangunan(a, this.kilau, kota.foto, this.model, { malam: this.malam, tajam })); this.hidup = new Kehidupan({ adegan: a, kilau: this.kilau, bahan: this.bahan, nyala: this.nyala, peta: this.peta, P, lantai: LANTAI, diam: this.diam, ramai: this.titik > 40 ? 1 : 0.7, model: this.model, tajam }); this.buang.push(this.hidup);
@@ -197,12 +199,12 @@ export class Dunia {
     const g = new Group(), sendiri = typeof nama !== 'string', badan = this.gambarDiri(lembar, sendiri ? '' : nama, besar); if (sendiri) { badan.geometry = this.potongan(1, 1, 0, 0); badan.material = this.bahanGambar(this.keTekstur(nama)); }
     let aura = null; const jari = warna ? 0.74 : besar * 0.27, bayang = this.bayangan(jari); badan.rotation.order = 'YXZ'; g.add(badan, bayang);
     if (warna) {
-      const alas = new Mesh(this.geoAlas ||= new CylinderGeometry(0.72, 0.77, 0.18, 48), this.kilau.bahan({ color: warna, roughness: 0.4 })); alas.receiveShadow = true; lapis(alas);
+      const alas = new Mesh(this.geoAlas ||= new CylinderGeometry(0.72, 0.77, 0.18, 48), this.kilau.bahan({ color: warna, roughness: 0.4, rupa: RUPA.ALAM, kuatRupa: 0.6 })); alas.receiveShadow = true; lapis(alas);
       alas.position.y = 0.09; g.add(alas); badan.position.y = 0.18; this.buang.push(this.geoAlas, alas.material);
       // Lingkar di kaki tokoh yang kekuatannya siap dipakai.
       aura = new Mesh(this.geoAura ||= new PlaneGeometry(2.7, 2.7).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: this.efek.tex, color: '#ffc531', transparent: true, depthWrite: false, toneMapped: false })); aura.position.y = 0.05; aura.renderOrder = 2; aura.visible = false; g.add(lapis(aura, true)); this.buang.push(this.geoAura, aura.material);
     }
-    this.adegan.add(g); return { g, badan, besar, tinggi: besar * TEGAK, dasar: badan.position.y, bayang, jari, aura };
+    this.adegan.add(g); return { g, badan, besar, tinggi: besar * TEGAK, dasar: badan.position.y, bayang, jari, aura, warna };
   }
   // Aura karakter pemain ke-`n` menurut tingkatnya ('B' sampai 'SS'), dan bayangan yang mengikuti gambarnya.
   pasangAura(n, tingkat) {
@@ -232,23 +234,21 @@ export class Dunia {
   }
   lepas(m) { this.adegan.remove(m); m.material.dispose(); if (m.userData.map) m.userData.map.dispose(); }
 
-  /* ── Dadu ── Dilempar di depan kamera, jadi selalu kelihatan di map dan jarak mana pun. */
-  lemparDadu([a, b]) {
-    if (!this.dadu) { const geo = dadu3d().scale(0.62, 0.62, 0.62); this.dadu = { m: [0, 1].map(() => { const m = this.jejaring(geo, this.bahan, false); m.renderOrder = 6; this.adegan.add(m); return m; }) }; }
-    const putar = (n, y) => { const [x, z] = HADAP_DADU[n]; return new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), y).multiply(new Quaternion().setFromEuler(new Euler(x, 0, z))); };
-    this.pion[this.keadaan?.s.giliran]?.model?.laku('tunjuk', 'senang'); Object.assign(this.dadu, { mulai: this.waktu, akhir: [putar(a, JEDA + 0.32), putar(b, JEDA - 0.42)], kembar: a === b, jatuh: false });
+  /* ── Dadu ── Dikocok dan jatuh di tengah papan (monopoli-dadu.js). Selama itu kameranya kembali ke seluruh papan. */
+  siapkanDadu() {
+    if (this.dadu) return this.dadu; const geo = dadu3d(), pekat = this.bahanBayang.clone(); pekat.opacity = 0.9; this.buang.push(pekat); const buat = () => { const m = this.jejaring(geo, this.bahan, false), b = this.bayangan(1); b.material = pekat; m.visible = b.visible = false; this.adegan.add(m, b); return { m, b }; };
+    return (this.dadu = Object.assign(new GerakDadu(), { gambar: [buat(), buat()] }));
   }
+  kocok(mulai) { if (this.diam) return; const D = this.siapkanDadu(); if (mulai) { D.kocok(this.waktu); this.pion[this.keadaan?.s.giliran]?.model?.laku('tunjuk', 'senang'); } else D.berhenti(this.waktu); }
+  lemparDadu(hasil, tunda) { const D = this.siapkanDadu(); if (!D.aktif || D.lepas != null) this.pion[this.keadaan?.s.giliran]?.model?.laku('tunjuk', 'senang'); D.lempar(this.waktu, hasil, tunda); }
   gerakDadu(w) {
-    const D = this.dadu; if (!D) return; const umur = w - D.mulai, tampil = D.mulai != null && umur < 2.15; D.m.forEach(m => { m.visible = tampil; }); if (!tampil || !this.jarakKini) return;
-    if (!D.jatuh && umur > 0.95 && !this.diam) { D.jatuh = true; const [p, q] = D.m.map(m => m.position); this.efek.dadu([(p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2], D.kembar, D.m[0].scale.x); }
-    const jarak = Math.min(9 * JAUH, this.jarakKini * 0.62), k = jarak / 9 / JAUH * (this.w < 760 ? 0.86 : 1), q = new Quaternion(), poros = new Vector3();
-    D.m.forEach((m, i) => {
-      const u = this.diam ? 1 : Math.min(1, Math.max(0, (umur - i * 0.07) / 0.92)), e = 1 - (1 - u) ** 2.3, sisi = i ? 1 : -1;
-      const x = sisi * 0.41 + (1 - e) * (2.3 + i * 0.5), y = -0.12 - (1 - e) * 2.7 + Math.abs(Math.sin(u * Math.PI * 2.5)) * (1 - u) * 1.15 + (i ? 0.05 : -0.05);
-      m.position.copy(this.tujuKini).addScaledVector(this.arah, this.jarakKini - jarak).addScaledVector(this.kanan, x * k).addScaledVector(this.naik, y * k);
-      m.quaternion.copy(q.setFromAxisAngle(poros.set(0.6 * sisi, 0.35, -0.72).normalize(), (1 - e) * (12 + i * 3))).multiply(D.akhir[i]);
-      const gembira = D.kembar && umur > 1 ? 1 + Math.max(0, Math.sin((umur - 1) * 11)) * 0.13 * Math.max(0, 1.6 - umur) : 1, pergi = Math.min(1, Math.max(0, (2.15 - umur) / 0.22)); m.scale.setScalar(k * gembira * pergi);
+    const D = this.dadu; if (!D) return; const x = D.hitung(w, this.diam); D.gambar.forEach(({ m, b }) => { m.visible = b.visible = !!x; }); if (!x) return;
+    const kembar = !!D.hasil && D.hasil[0] === D.hasil[1], gembira = kembar && x.umur > 0 && !this.diam ? 1 + Math.max(0, Math.sin(x.umur * 11)) * 0.13 * Math.max(0, 1 - x.umur) : 1, k = Math.max(0.001, x.besar * gembira), { arah, condong } = this.siluet;
+    D.dadu.forEach(({ p, q, tinggi }, i) => {
+      const { m, b } = D.gambar[i]; m.position.copy(p); m.position.y += kakiDadu(q) * (k - 1); m.quaternion.copy(q); m.scale.setScalar(SISI_DADU * k);
+      b.scale.setScalar(1.95 * k * (1 + tinggi * 0.06)); b.position.set(p.x + arah.x * tinggi * condong * 0.6, 0.03, p.z + arah.z * tinggi * condong * 0.6);
     });
+    x.tapak.forEach(i => { const d = D.dadu[i]; this.efek.tapakDadu(d.p.x, d.p.z, d.pantul === 1); }); if (x.berhenti) this.efek.dadu(TITIK_HENTI.x, TITIK_HENTI.z, kembar);
   }
 
   /* ── Tumpukan uang di pinggir papan ── */
@@ -280,9 +280,9 @@ export class Dunia {
   }
 
   /* Keadaan permainan → dunia. `awal`: tanpa animasi. */
-  atur({ s, posisi, tuju = {}, pilih = -1, tanda = {}, langkah = {}, fokus = [], sisa, seluruh }) {
+  atur({ s, posisi, tuju = {}, pilih = -1, tanda = {}, langkah = {}, fokus = [], sisa, seluruh, kocokan }) {
     this.aturLangkah(langkah);
-    const awal = !this.keadaan, lemparan = s.dadu ? `${s.ronde}-${s.giliran}-${s.ekstra}-${s.dadu}` : ''; if (lemparan && lemparan !== this.lemparan && !awal && !s.jalan?.tramco) this.lemparDadu(s.dadu); this.lemparan = lemparan; this.keadaan = { s, posisi, fokus, sisa: { atas: 0, bawah: 0, kiri: 0, kanan: 0, ...sisa }, seluruh };
+    const awal = !this.keadaan, lemparan = s.dadu ? `${s.ronde}-${s.giliran}-${s.ekstra}-${s.dadu}` : ''; if (lemparan && lemparan !== this.lemparan && !awal && !s.jalan?.tramco) this.lemparDadu(s.dadu, kocokan); this.lemparan = lemparan; this.keadaan = { s, posisi, fokus, sisa: { atas: 0, bawah: 0, kiri: 0, kanan: 0, ...sisa }, seluruh };
     this.aturPohon(s, awal);
     // Rumah belajar.
     for (let i = 0; i < 24; i++) {
@@ -369,7 +369,7 @@ export class Dunia {
      pelan ke kiri dan kanan (radian), untuk latar pilihan map. */
   aturKamera(dt) {
     if (this.ayun) { const a = Math.sin(this.waktu * 0.24) * this.ayun; this.arah.copy(ARAH).applyAxisAngle(TEGAK_LURUS, a); this.kanan.set(1, 0, -1).normalize().applyAxisAngle(TEGAK_LURUS, a); this.naik.crossVectors(this.arah, this.kanan).normalize(); }
-    const { fokus, sisa, seluruh } = this.keadaan, w = this.w, h = this.h, bebas = Math.max(140, h - sisa.atas - sisa.bawah);
+    const { fokus, sisa, seluruh } = this.keadaan, zum = this.dadu?.aktif ? 1 : this.zum, w = this.w, h = this.h, bebas = Math.max(140, h - sisa.atas - sisa.bawah);
     const titik = seluruh ? [[-8.7, 2.7, -8.7], [8.7, 0, -8.7], [8.7, -0.5, 8.7], [-8.7, 0, 8.7]].map(x => new Vector3(...x)) : fokus.flatMap(i => { const q = letak3d(i); return [new Vector3(q.x, 0, q.z), new Vector3(q.x, 2.7, q.z)]; });
     const tv = Math.tan(this.kamera.fov * Math.PI / 360), tx = tv * (w - sisa.kiri - sisa.kanan) / h, ty = tv * bebas / h, lega = seluruh ? 0.35 : 1.75, atas = seluruh ? 0.1 : 0.9;
     const cukup = (pusat, d) => { for (const p of titik) { const v = p.clone().sub(pusat), maju = v.dot(this.arah); d = Math.max(d, (Math.abs(v.dot(this.kanan)) + lega) / tx + maju, (Math.abs(v.dot(this.naik)) + atas) / ty + maju); } return d; };
@@ -378,11 +378,11 @@ export class Dunia {
       // Sisi dekat tampak lebih besar daripada sisi jauh, jadi dicari titik tengah yang membuat papannya paling besar.
       const kunci = `${tx}|${ty}`; if (this.pas?.kunci !== kunci) { this.pas = { kunci, d: Infinity, c: 0 }; for (let c = -1; c <= 4; c += 0.25) { const x = cukup(new Vector3(c, 0, c), 10 * JAUH); if (x < this.pas.d) Object.assign(this.pas, { d: x, c }); } }
       d = this.pas.d; tengah.set(this.pas.c, 0, this.pas.c);
-      if (this.zum > 1 && fokus.length) { const q = letak3d(fokus[0]); tengah.lerp(new Vector3(q.x, 0, q.z), Math.min(1, (this.zum - 1) / 0.7)); }
+      if (zum > 1 && fokus.length) { const q = letak3d(fokus[0]); tengah.lerp(new Vector3(q.x, 0, q.z), Math.min(1, (zum - 1) / 0.7)); }
     } else { titik.forEach(p => tengah.add(p)); tengah.divideScalar(titik.length).lerp(new Vector3(), w > 760 ? 0.3 : 0.2); d = cukup(tengah, (w > 760 ? 17 : 14.5) * JAUH); }   // sedikit condong ke tengah papan
     // Zoom dari pemain. Makin jauh, makin ke tengah papan, jadi seluruh kotanya kelihatan.
-    d = Math.min(Math.max(d, 58 * JAUH), Math.max(7 * JAUH, d / this.zum)); if (this.zum < 1) tengah.multiplyScalar(Math.max(0, 1 - (1 - this.zum) * 2));
-    this.tuju.copy(tengah).add(this.geser);
+    d = Math.min(Math.max(d, 58 * JAUH), Math.max(7 * JAUH, d / zum)); if (zum < 1) tengah.multiplyScalar(Math.max(0, 1 - (1 - zum) * 2));
+    this.tuju.copy(tengah); if (!this.dadu?.aktif) this.tuju.add(this.geser);
     const geserY = (sisa.bawah - sisa.atas) / 2;
     if (!this.tujuKini || dt == null) { this.tujuKini = this.tuju.clone(); this.jarakKini = d; this.geserY = geserY; if (dt != null && !this.diam) { this.tujuKini.multiplyScalar(0.2); this.jarakKini = d * 1.9; this.masuk = this.waktu; } }
     // Papan dibuka dari jauh, lalu kameranya mendekat pelan.
@@ -444,7 +444,7 @@ export class Dunia {
     let lalu = performance.now(), hitung = 0, rangka = 0;
     const putar = (kini) => {
       this.rangka = requestAnimationFrame(putar);
-      const gerakCepat = this.pion.some(p => p.mulai != null && this.waktu - p.mulai < 0.6) || this.efek.sibuk || (this.dadu && this.waktu - this.dadu.mulai < 2.2) || this.ditarik || this.dizum || this.tujuKini?.distanceTo(this.tuju) > 0.02;
+      const gerakCepat = this.pion.some(p => p.mulai != null && this.waktu - p.mulai < 0.6) || this.efek.sibuk || this.dadu?.aktif || this.ditarik || this.dizum || this.tujuKini?.distanceTo(this.tuju) > 0.02;
       if (!gerakCepat && ++hitung % 2) return;   // saat tenang cukup 30 gambar per detik, hemat baterai
       const dt = Math.min(1, (kini - lalu) / 1000); lalu = kini;
       if (!this.keadaan || !this.w) return;

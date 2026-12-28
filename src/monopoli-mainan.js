@@ -4,9 +4,14 @@
 import { BoxGeometry, Color, ConeGeometry, CylinderGeometry, Euler, Float32BufferAttribute, Matrix4, Quaternion, SphereGeometry, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RUPA } from './monopoli-tekstur.js';
 
-// Ukiran permukaan menurut warnanya (monopoli-kilau.js): 1 balok batu, 2 serat kayu, 3 urat daun, 4 kaca, 5 emas. Yang lain plester.
-const UKIR = { '#f2c46d': 1, '#e6ad4e': 1, '#f8e2b4': 1, '#a8703c': 2, '#bb8149': 2, '#8a5a30': 2, '#22b378': 3, '#17996a': 3, '#2c7f8f': 4, '#1d4450': 4, '#ffc531': 5 };
+// Tekstur permukaan menurut warnanya (nomornya di monopoli-tekstur.js). Yang lain plester, kecuali sedang di dalam Rakit.pakai.
+const UKIR = { '#f2c46d': 1, '#e6ad4e': 1, '#f8e2b4': 1, '#a8703c': 2, '#bb8149': 2, '#8a5a30': 2, '#22b378': 3, '#17996a': 3, '#2c7f8f': 4, '#1d4450': 4, '#ffc531': 5,
+  '#b0743c': 2, '#8a5a31': 2, '#1f9e63': 3, '#2fb873': 3, '#178a56': 3, '#4fc46a': 3, '#34a856': 3, '#7ccf5b': 3, '#58b548': 3, '#e2a55a': 8, '#eebb74': 8, '#c98f4e': 10, '#d7a262': 10, '#b97c3e': 10, '#c97f3c': 10, '#b86d2f': 10, '#dcb27c': 10,
+  '#d99868': 9, '#d8a071': 9, '#f6dfb0': 1, '#dfa06c': 1, '#d9ae74': 1, '#4f93b8': 7, '#e9a873': -1 };
+// Beri satu tekstur ke seluruh bentuk itu.
+export const berupa = (geo, nomor) => { geo.attributes.aUkir.array.fill(nomor); return geo; };
 export const berwarna = (geo, warna) => { const g = geo.index ? geo.toNonIndexed() : geo, c = new Color(warna), n = g.attributes.position.count, w = new Float32Array(n * 3); for (let i = 0; i < n; i++) w.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new Float32BufferAttribute(w, 3)); g.setAttribute('aUkir', new Float32BufferAttribute(new Float32Array(n).fill(UKIR[warna] || 0), 1)); g.deleteAttribute('uv'); return g; };
 export const gabung = (daftar) => { const g = mergeGeometries(daftar); daftar.forEach(x => x.dispose()); return g; };
 const kotakBulat = (w, h, d, r, warna, x = 0, y = 0, z = 0) => berwarna(new RoundedBoxGeometry(w, h, d, 2, r), warna).translate(x, y, z);
@@ -16,19 +21,21 @@ const ATAS = new Vector3(0, 1, 0);
 
 /* Tempat menyusun satu benda dari beberapa bentuk. `padat`: yang kena cahaya. `nyala`: jendela yang menyala di map malam. */
 export class Rakit {
-  constructor(malam = false, model = {}) { this.padat = []; this.nyala = []; this.foto = []; this.model = model; this.m = new Matrix4(); this.malam = malam; this.no = 0; }
+  constructor(malam = false, model = {}) { this.padat = []; this.nyala = []; this.foto = []; this.model = model; this.m = new Matrix4(); this.malam = malam; this.no = 0; this.rupa = null; }
+  // Selama `kerja`, bentuk yang warnanya tidak punya tekstur sendiri memakai tekstur `nomor`.
+  pakai(nomor, kerja) { const lama = this.rupa; this.rupa = nomor; kerja(this); this.rupa = lama; return this; }
   // Bangunan `jenis`: dicatat di `foto` kalau modelnya sudah dimuat (monopoli-bangunan.js), kalau belum dirakit dari BANGUN.
   bangun(jenis, ...isi) { if (!this.model[jenis]) { BANGUN[jenis](this, ...isi); return this; } const b = jenis === 'flat' ? 0.72 + (isi[2] || 3.2) * 0.085 : 1; return this.di(0, 0, 0, 0, b, () => this.foto.push({ jenis, m: this.m.clone(), warna: jenis === 'flat' ? isi[0] : null })); }
   // Pindah ke (x, y, z), hadap `putar`, sebesar `besar`, lalu kerjakan `kerja`.
   di(x, y, z, putar, besar, kerja) { const lama = this.m.clone(); this.m.multiply(new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromAxisAngle(ATAS, putar), new Vector3(besar, besar, besar))); kerja(this); this.m = lama; return this; }
-  pasang(geo, warna, x = 0, y = 0, z = 0, daftar = this.padat) { daftar.push(berwarna(geo, warna).translate(x, y, z).applyMatrix4(this.m)); return this; }
+  pasang(geo, warna, x = 0, y = 0, z = 0, daftar = this.padat) { const g = berwarna(geo, warna); if (this.rupa != null && UKIR[warna] == null) berupa(g, this.rupa); daftar.push(g.translate(x, y, z).applyMatrix4(this.m)); return this; }
   kotak(w, h, d, warna, x = 0, y = 0, z = 0, r = 0.08) { return this.pasang(r ? new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1)) : new BoxGeometry(w, h, d), warna, x, y + h / 2, z); }
   tabung(r0, r1, h, warna, x = 0, y = 0, z = 0, n = 24) { return this.pasang(new CylinderGeometry(r0, r1, h, n), warna, x, y + h / 2, z); }
   bola(r, warna, x = 0, y = 0, z = 0) { return this.pasang(new SphereGeometry(r, 16, 12), warna, x, y, z); }
   kubah(r, warna, x = 0, y = 0, z = 0) { return this.pasang(new SphereGeometry(r, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.12, 1), warna, x, y, z).pasang(new ConeGeometry(r * 0.16, r * 0.62, 12), EMAS, x, y + r * 1.36, z); }
-  // Kain dan daun: ujungnya ikut angin (ukiran nomor 3 di monopoli-kilau.js). `lancip`: bendera segitiga.
-  lentur(geo) { geo.attributes.aUkir.array.fill(3); return this; }
-  kain(w, h, d, warna, x, y, z, lancip) { const g = lancip ? new CylinderGeometry(w * 0.58, 0.012, h, 3).rotateY(Math.PI / 6).scale(1, 1, 0.12) : new BoxGeometry(w, h, d); this.pasang(g, warna, x, y + h / 2, z); return this.lentur(this.padat.at(-1)); }
+  // Kain dan daun: ujungnya ikut angin. `lancip`: bendera segitiga.
+  lentur(geo, nomor = RUPA.DAUN) { berupa(geo, nomor); return this; }
+  kain(w, h, d, warna, x, y, z, lancip) { const g = lancip ? new CylinderGeometry(w * 0.58, 0.012, h, 3).rotateY(Math.PI / 6).scale(1, 1, 0.12) : new BoxGeometry(w, h, d); this.pasang(g, warna, x, y + h / 2, z); return this.lentur(this.padat.at(-1), RUPA.KAIN); }
   daunan(r, warna, x, y, z) { this.pasang(new SphereGeometry(r, 12, 9), warna, x, y, z); return this.lentur(this.padat.at(-1)); }
   // Jendela di dua sisi yang kelihatan dari kamera. Di map malam sebagian besar menyala.
   jendela(w, h, d, kolom, baris, warna = KACA) {
@@ -61,12 +68,12 @@ export const BANGUN = {
   // Toko bertenda belang; `hadap`: sisi yang menghadap jalan.
   toko: (r, warna = '#e0527f', hadap = 'z') => r.di(0, 0, 0, hadap === 'x' ? Math.PI / 2 : 0, 1, () => {
     r.kotak(2.2, 1.7, 1.5, TEMBOK, 0, 0, 0, 0.1).kotak(2.34, 0.2, 1.64, warna, 0, 1.68).kotak(1.5, 0.36, 0.1, warna, 0, 1.9, 0.5, 0.05).kotak(0.5, 1.05, 0.08, TUA, 0.68, 0.06, 0.74, 0.03).pasang(new BoxGeometry(1.1, 0.72, 0.08), r.malam ? NYALA[0] : KACA, -0.36, 0.84, 0.74, r.malam ? r.nyala : r.padat);
-    for (let i = 0; i < 6; i++) r.pasang(new RoundedBoxGeometry(0.37, 0.07, 0.72, 2, 0.03).rotateX(0.5), i % 2 ? '#ffffff' : warna, -0.93 + i * 0.372, 1.4, 1.02);
+    r.pakai(RUPA.TENDA, () => { for (let i = 0; i < 6; i++) r.pasang(new RoundedBoxGeometry(0.37, 0.07, 0.72, 2, 0.03).rotateX(0.5), i % 2 ? '#ffffff' : warna, -0.93 + i * 0.372, 1.4, 1.02); });
     for (let i = 0; i < 3; i++) { r.kotak(0.42, 0.24, 0.34, '#a8703c', -0.86 + i * 0.5, 0, 1.02, 0.04); for (const [x, z] of [[-0.1, -0.06], [0.1, -0.05], [0, 0.08]]) r.bola(0.095, ['#ef7a35', '#e2483a', '#ffd04a'][i], -0.86 + i * 0.5 + x, 0.28, 1.02 + z); }
   }),
   gerobak: (r, warna = JINGGA) => {
     r.kotak(1.5, 0.52, 0.8, warna, 0, 0.36, 0, 0.1).kotak(1.6, 0.08, 0.9, TEMBOK, 0, 0.88, 0, 0.03); for (const x of [-0.66, 0.66]) r.tabung(0.035, 0.035, 0.95, TUA, x, 0.9, -0.3, 8);
-    for (let i = 0; i < 5; i++) r.pasang(new RoundedBoxGeometry(0.36, 0.07, 1.15, 2, 0.03).rotateX(0.22), i % 2 ? '#ffffff' : warna, -0.72 + i * 0.36, 1.88, 0);
+    r.pakai(RUPA.TENDA, () => { for (let i = 0; i < 5; i++) r.pasang(new RoundedBoxGeometry(0.36, 0.07, 1.15, 2, 0.03).rotateX(0.22), i % 2 ? '#ffffff' : warna, -0.72 + i * 0.36, 1.88, 0); });
     for (const x of [-0.5, 0.5]) r.pasang(new CylinderGeometry(0.28, 0.28, 0.1, 18).rotateX(Math.PI / 2), '#20302b', x, 0.28, 0.44); r.tabung(0.2, 0.15, 0.3, EMAS, -0.4, 0.95, 0.05, 16).tabung(0.13, 0.11, 0.2, '#e2483a', 0.1, 0.95, 0.12, 14).tabung(0.13, 0.11, 0.2, '#22b378', 0.42, 0.95, 0.02, 14);
   },
   bangku: (r) => { r.kotak(1.2, 0.09, 0.4, '#a8703c', 0, 0.32, 0, 0.03).kotak(1.2, 0.3, 0.07, '#a8703c', 0, 0.48, -0.2, 0.03); for (const x of [-0.45, 0.45]) r.kotak(0.09, 0.34, 0.36, TUA, x, 0, 0, 0.03); },
@@ -122,6 +129,9 @@ export const BANGUN = {
   lampu: (r) => { r.tabung(0.16, 0.2, 0.14, TUA).tabung(0.05, 0.06, 2.1, TUA, 0, 0.1, 0, 10).kotak(0.5, 0.06, 0.06, TUA, 0, 2.02, 0, 0.02).pasang(new SphereGeometry(0.24, 16, 12), r.malam ? '#ffd45e' : '#fff3d0', 0, 2.36, 0, r.malam ? r.nyala : r.padat); },
 };
 
+// Bahan benda yang warnanya bebas: kendaraan dari logam bercat, tenda dan layar dari kain.
+for (const [nomor, daftar] of [[RUPA.LOGAM, ['taksi', 'tuktuk', 'bus', 'jip', 'tramco', 'gerobak', 'lampu', 'bangku']], [RUPA.TENDA, ['tenda', 'payung', 'balon', 'felucca']], [RUPA.BULU, ['unta']]]) for (const n of daftar) { const buat = BANGUN[n]; BANGUN[n] = (r, ...isi) => r.pakai(nomor, () => buat(r, ...isi)); }
+
 // Rumah belajar: satu, dua, tiga lantai, lalu markaz berkubah. Atap dan lisnya warna pemiliknya; `gelap`: lagi mati listrik.
 export const rumahBelajar = (warna, lantai, gelap, malam) => {
   const r = new Rakit(malam && !gelap), n = Math.min(3, lantai), w = gelap ? '#6d7f78' : warna, tembok = gelap ? '#a9b2a6' : TEMBOK;
@@ -153,9 +163,9 @@ export const pohonTalqeeh = (tahap) => {
 // Dadu: atas 1, depan 2, kanan 3, kiri 4, belakang 5, bawah 6. Sisinya 1, titik tengahnya di pusat dadu.
 const TITIK = { 1: [[0, 0]], 2: [[-1, 1], [1, -1]], 3: [[-1, 1], [0, 0], [1, -1]], 4: [[-1, -1], [-1, 1], [1, -1], [1, 1]], 5: [[-1, -1], [-1, 1], [0, 0], [1, -1], [1, 1]], 6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]] };
 export const HADAP_DADU = { 1: [0, 0], 6: [Math.PI, 0], 2: [-Math.PI / 2, 0], 5: [Math.PI / 2, 0], 3: [0, Math.PI / 2], 4: [0, -Math.PI / 2] };   // putaran [x, z] supaya mata itu di atas
-export const dadu3d = () => gabung([kotakBulat(1, 1, 1, 0.17, '#fffaf0'), ...Object.entries(HADAP_DADU).flatMap(([mata, [x, z]]) => {
+export const dadu3d = () => gabung([berupa(kotakBulat(1, 1, 1, 0.17, '#fffaf0'), RUPA.HALUS), ...Object.entries(HADAP_DADU).flatMap(([mata, [x, z]]) => {
   const balik = new Matrix4().makeRotationFromEuler(new Euler(x, 0, z)).invert();
   return TITIK[mata].map(([a, b]) => berwarna(new CylinderGeometry(mata === '1' ? 0.17 : 0.095, mata === '1' ? 0.17 : 0.095, 0.014, 24), mata === '1' || mata === '6' ? '#e2483a' : TUA).translate(a * 0.25, 0.497, b * 0.25).applyMatrix4(balik));
 })]);
 // Segepok uang berpita warna pemiliknya.
-export const gepok = (pita) => [kotakBulat(0.62, 0.13, 0.35, 0.02, '#8fdcb0'), kotakBulat(0.17, 0.138, 0.36, 0.012, pita)];
+export const gepok = (pita) => [kotakBulat(0.62, 0.13, 0.35, 0.02, '#8fdcb0'), kotakBulat(0.17, 0.138, 0.36, 0.012, pita)].map(g => berupa(g, RUPA.HALUS));

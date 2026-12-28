@@ -59,8 +59,9 @@ export class Efek {
   /* ── Kejadian ── */
   // Jawaban benar.
   pesta(x, z, warna, n = 26) { this.tebar(x, 1.6, z, n, PESTA); this.cincin(x, z, '#ffc531', { dari: 0.6, ke: 2.7, lama: 0.6 }); this.nanti(0.12, () => this.cincin(x, z, warna, { dari: 0.6, ke: 3.4, lama: 0.75 })); this.sembur(x, 1.5, z, { n: 14, warna: EMAS, laju: 1.9, atas: 2.2, besar: 1, umur: 0.8 }); }
-  // Dadunya berhenti di depan kamera, di titik `p`; `k`: besarnya.
-  dadu([x, y, z], kembar, k) { this.sembur(x, y, z, { n: kembar ? 34 : 14, warna: kembar ? PESTA : EMAS, laju: 2.4 * k, atas: 1.2 * k, berat: -3 * k, besar: (kembar ? 0.95 : 0.7) * k, umur: 0.6, bulat: true }); if (!kembar) this.getar = this.w; }
+  // Dadu menyentuh papan, `keras` di pantulan pertama; lalu keduanya berhenti di tengah papan.
+  tapakDadu(x, z, keras) { this.cincin(x, z, '#fff6df', keras ? { dari: 0.9, ke: 2.5, lama: 0.42, kuat: 0.85 } : { dari: 0.8, ke: 1.7, lama: 0.3, kuat: 0.5 }); this.sembur(x, 0.12, z, { n: keras ? 16 : 6, warna: DEBU, laju: keras ? 3 : 1.8, atas: keras ? 1.5 : 0.8, besar: keras ? 1.3 : 0.9, umur: 0.5 }); if (keras && !this.diam) this.getar = this.w; }
+  dadu(x, z, kembar) { this.cincin(x, z, '#ffc531', { dari: 1.6, ke: kembar ? 5.2 : 3.8, lama: kembar ? 0.75 : 0.5 }); this.sembur(x, 1.4, z, { n: kembar ? 34 : 16, warna: kembar ? PESTA : EMAS, laju: 3.6, atas: 2.8, besar: kembar ? 1.6 : 1.25, umur: 0.7 }); if (kembar) this.tebar(x, 1.6, z, 24, PESTA); }
   jejak(x, z, warna) { this.cincin(x, z, warna, { dari: 0.55, ke: 1.35, lama: 0.42, kuat: 0.75 }); this.sembur(x, 0.08, z, { n: 6, warna: DEBU, laju: 1.3, atas: 0.9, besar: 0.7, umur: 0.45 }); }
   salah(x, z) { this.sembur(x, 1.5, z, { n: 9, warna: ['#aeb8c4', '#8693a3', '#d3dae1'], laju: 0.9, atas: 1.1, berat: -3.4, besar: 0.85, umur: 0.7 }); }
   // `dari` dan `ke`: titik [x, y, z] atau fungsi yang mengembalikannya, untuk tokoh yang mungkin masih bergerak.

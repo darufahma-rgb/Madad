@@ -9,6 +9,7 @@ import { Kehidupan } from './monopoli-dunia.js';
 import { muatBangunan, pasangBangunan } from './monopoli-bangunan.js';
 import { lapis } from './monopoli-kilau.js';
 import { PETA } from './monopoli-peta.js';
+import { RUPA } from './monopoli-tekstur.js';
 import { ALUN, TANAH_ALUN } from './monopoli-kairo.js';
 
 const LANTAI = -0.46, SAPA = [['lambai', 'senang'], ['tengok'], ['mikir', 'mikir'], ['lompat', 'berbinar'], ['garuk', 'mikir'], ['tunjuk', 'senang']], RAYA = [['lompat', 'berbinar'], ['tepuk', 'senang'], ['kepal', 'berbinar'], ['syukur', 'senang']];
@@ -17,17 +18,17 @@ const LANTAI = -0.46, SAPA = [['lambai', 'senang'], ['tengok'], ['mikir', 'mikir
    dalam bagian lebar layar; `naik`: diangkat, dalam bagian tingginya. `rayakan`: terus bersorak, untuk layar juara. `ringan`: untuk HP. Hasilnya { sapa, tutup }. */
 export const bukaPentas = async (el, { nama, warna, tingkat, peta, geser = 0, naik = 0, rapat = 2, rayakan, ringan, batal }) => {
   const [isi, model] = await Promise.all([nama && muatModel(nama), muatBangunan(peta)]); if ((nama && !isi) || batal?.()) return null;
-  const asal = PETA[peta], alun = ALUN[peta], P = { ...asal, tanah: { ...asal.tanah, air: null, perahu: [], ...TANAH_ALUN[peta], jauh: [44, 74], kabut: asal.udara[1] } };
+  const asal = PETA[peta], alun = ALUN[peta], P = { ...asal, bayang: TANAH_ALUN[peta].bayang || asal.bayang, tanah: { ...asal.tanah, air: null, perahu: [], ...TANAH_ALUN[peta], jauh: [44, 74], kabut: asal.udara[1] } };
   const r = new WebGLRenderer({ canvas: el, antialias: true, alpha: true }), adegan = new Scene(), kamera = new PerspectiveCamera(30, 1, 5, 90), buang = [];
   const { lingkung, m, kilau } = pasangCahaya(r, adegan, P, 22, ringan ? 2048 : 4096, ringan ? 1 : 2), muka = kilau.buatBidang({ y: LANTAI, jangkau: 22, px: ringan ? 768 : 1024, licin: 0.3 }); buang.push(lingkung, m.shadow, kilau); adegan.fog = new Fog(P.udara[1], 24, 66);
   const bahan = kilau.bahan({ ukir: true, vertexColors: true, roughness: 0.72 }), nyala = kilau.bahanNyala({ vertexColors: true }); buang.push(bahan, nyala);
   const taruh = (geo, b, bayang) => { const x = lapis(new Mesh(geo, b)); x.castShadow = x.receiveShadow = bayang; adegan.add(x); buang.push(geo); return x; };
   const tajam = r.capabilities.getMaxAnisotropy(), kota = Kehidupan.kota(peta, !!P.lampu, LANTAI, model, alun.kota), jendela = kota.jadiNyala(); buang.push(...pasangBangunan(adegan, kilau, kota.foto, model, { malam: !!P.lampu, tajam })); taruh(kota.jadi(), bahan, true); if (jendela) taruh(jendela, nyala, false);
   const hidup = new Kehidupan({ adegan, kilau, bahan, nyala, peta, P, lantai: LANTAI, ramai: ringan ? 0.6 : 0.85, model, tajam, alun }); buang.push(hidup);
-  const lantai = new Mesh(new PlaneGeometry(150, 150).rotateX(-Math.PI / 2), kilau.bahanLantai(muka, { warna: P.bayang, pekat: P.pekat })); lantai.position.y = LANTAI; adegan.add(lantai); buang.push(lantai.geometry, lantai.material);
+  const lantai = new Mesh(new PlaneGeometry(150, 150).rotateX(-Math.PI / 2), kilau.bahanLantai(muka, { warna: P.bayang, pekat: Math.min(0.74, P.pekat + 0.14) })); lantai.position.y = LANTAI; adegan.add(lantai); buang.push(lantai.geometry, lantai.material);
   let b = null, aura = null; const putar = new Group(), uPx = { value: 1000 }; adegan.add(putar);
   if (isi) {
-    for (const [r0, r1, h, w, y] of [[1.32, 1.38, 0.26, warna, -0.13], [1.62, 1.68, 0.2, '#fff6df', -0.36]]) { const g = new CylinderGeometry(r0, r1, h, 72).translate(0, y, 0), k = kilau.bahan({ color: w, roughness: 0.42 }); taruh(g, k, true); buang.push(k); }
+    for (const [r0, r1, h, w, y] of [[1.32, 1.38, 0.26, warna, -0.13], [1.62, 1.68, 0.2, '#fff6df', -0.36]]) { const g = new CylinderGeometry(r0, r1, h, 72).translate(0, y, 0), k = kilau.bahan({ color: w, roughness: 0.42, rupa: RUPA.ALAM, kuatRupa: 0.6 }); taruh(g, k, true); buang.push(k); }
     const sanggar = new SanggarAura(uPx, false, { uCara: kilau.u.uCara, pantul: true }); aura = sanggar.buat(tingkat); adegan.add(lapis(aura.g, true)); buang.push(sanggar);
     b = new Bidak(isi, { tajam: r.capabilities.getMaxAnisotropy(), tegak: true, kilau, cahaya: aura.cahaya }); putar.add(b.g); buang.push(b); aura.peluk(b.g);
   }

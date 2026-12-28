@@ -22,7 +22,7 @@
   const arah = (kanan, naik, depan) => new T.Vector3((depan + kanan) * Math.SQRT1_2, naik, (depan - kanan) * Math.SQRT1_2);   // terhadap kamera
   const pasangKamera = (naik) => { kamera.position.copy(arah(0, naik, 15)); kamera.lookAt(0, 1.95, 0); kamera.updateMatrixWorld(); };
   const lampu = (warna, terang, ...letak) => { const l = new T.DirectionalLight(warna, terang); l.position.copy(arah(...letak)); adegan.add(l); return l; };
-  const utama = lampu('#fff8ee', 1.75, -5, 7, 7);
+  const utama = lampu('#fff8ee', 1.75, -8, 9, 4);
   utama.castShadow = true; utama.layers.enableAll(); utama.shadow.mapSize.set(2048, 2048); Object.assign(utama.shadow.camera, { left: -3, right: 3, top: 4, bottom: -3 }); utama.shadow.bias = -0.0006; utama.shadow.normalBias = 0.03; utama.shadow.radius = 5; utama.shadow.intensity = 0.62;
 
   const putar = (x = 0, y = 0, z = 0) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z, 'YXZ'));

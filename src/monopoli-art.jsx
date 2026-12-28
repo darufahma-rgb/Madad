@@ -97,7 +97,7 @@ export const useGerakPapan = (luar, aksi) => {
 };
 
 /* `fokus`: petak yang harus kelihatan. `sisa`: bagian layar yang tertutup: atas, bawah, kiri, kanan.
-   `kendali.current.zum(kali)` diisi papan ini, dipakai tombol zoom. `onTokoh(nomor)`: tokohnya diketuk. */
+   `kendali.current.zum(kali)` diisi papan ini, dipakai tombol zoom; `kocok(bool)` selama tombol Lempar ditahan. `kocokan`: detik dadu lawan dikocok. `onTokoh(nomor)`: tokohnya diketuk. */
 export const Papan = (props) => {
   const { s, onPetak } = props, luar = useRef(null), kanvas = useRef(null), dunia = useRef(null), kini = useRef(props);
   const [keadaan, setKeadaan] = useState('muat');   // muat → siap, atau datar kalau perangkatnya tidak bisa 3D
@@ -117,7 +117,7 @@ export const Papan = (props) => {
   }, []);
   useEffect(() => { dunia.current?.atur(props); });
   const zum = (k) => dunia.current?.perbesar(k);
-  useEffect(() => { if (props.kendali) props.kendali.current = { zum, pas: () => dunia.current?.pulang(true), emot: (n, muka, gerak) => potongWajah(kini.current.s.pemain[n], muka).then(g => dunia.current?.emot(n, g, muka, gerak)).catch(() => {}) }; }, []);
+  useEffect(() => { if (props.kendali) props.kendali.current = { zum, pas: () => dunia.current?.pulang(true), kocok: (mulai) => dunia.current?.kocok(mulai), emot: (n, muka, gerak) => potongWajah(kini.current.s.pemain[n], muka).then(g => dunia.current?.emot(n, g, muka, gerak)).catch(() => {}) }; }, []);
   useGerakPapan(luar, { zum, geser: (...x) => dunia.current?.tarik(...x), tahan: (v) => { if (dunia.current) dunia.current.ditarik = v; }, ketuk: (x, y) => {
     const d = dunia.current; if (!d) return; const n = d.tokohDi(x, y); if (n !== -1 && kini.current.onTokoh) return kini.current.onTokoh(n);
     const i = d.petakDi(x, y); if (i >= 0) kini.current.onPetak(i);

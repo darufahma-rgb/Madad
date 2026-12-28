@@ -3,6 +3,7 @@
    di sekitar papan disusun di monopoli-dunia.js. Dirakit dengan Rakit seperti benda lainnya: kakinya di y = 0, mukanya ke +z. */
 import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry } from 'three';
 import { BANGUN } from './monopoli-mainan.js';
+import { RUPA } from './monopoli-tekstur.js';
 
 const { PI, SQRT1_2 } = Math;
 const KRIM = '#f6dfb0', PASIR = '#eac58b', BATA = '#c97c50', KAYU = '#8a5a30', KAYU2 = '#b0743c', GELAP = '#3b2a1e', EMAS = '#ffc531', DAUN = '#0f8a5f', LAMPU = '#ffd45e', REMANG = '#c9822c';
@@ -52,7 +53,7 @@ const RAKIT = {
     const d = 2.4, t = 1.75, s = 1.42, h = t + lantai * s, f = d / 2, toko = w > 3 ? 2 : 1;
     ablaq(r, w, t, d, 5, KRIM, no % 2 ? '#dfa06c' : '#d9ae74').kotak(w, h - t, d, tembok, 0, t, 0, 0.03).kotak(w + 0.18, 0.14, d + 0.18, KRIM, 0, t - 0.06, 0, 0.02);
     for (let i = 0; i < toko; i++) { const x = (i - (toko - 1) / 2) * w * 0.46; bingkai(r, 0.86, 1.32, x, 0.02, f + 0.02, KRIM); lengkung(r, 0.86, 1.32, x, 0.02, f + 0.03); }
-    for (let i = 0; i < 8; i++) r.pasang(new BoxGeometry(w * 0.94 / 8, 0.05, 0.86).rotateX(0.42), i % 2 ? '#fff6df' : tenda, (i - 3.5) * w * 0.94 / 8, 1.5, f + 0.42);
+    r.pakai(RUPA.TENDA, () => { for (let i = 0; i < 8; i++) r.pasang(new BoxGeometry(w * 0.94 / 8, 0.05, 0.86).rotateX(0.42), i % 2 ? '#fff6df' : tenda, (i - 3.5) * w * 0.94 / 8, 1.5, f + 0.42); });
     for (let j = 0; j < lantai; j++) {
       const y = t + j * s + 0.36, tengah = (j + no) % 2 === 0; if (j) r.kotak(w + 0.08, 0.07, d + 0.08, KRIM, 0, t + j * s, 0, 0);
       if (tengah) { mashrabiya(r, 0, y - 0.08, f, 1.08, 1.1); for (const x of [-1, 1]) if (w > 2.8) jendela(r, x * w * 0.36, y, f); } else { for (const x of w > 3 ? [-0.34, 0, 0.34] : [-0.25, 0.25]) jendela(r, x * w, y, f); r.kotak(w * 0.5, 0.07, 0.42, KRIM, 0, y - 0.12, f + 0.18, 0).kotak(w * 0.5, 0.26, 0.04, KAYU, 0, y - 0.06, f + 0.38, 0); for (let i = 0; i < 4; i++) r.kain(0.2, 0.3, 0.03, JEMUR[(i + j + no) % 5], (i - 1.5) * w * 0.11, y - 0.24, f + 0.45); }
@@ -80,7 +81,7 @@ const RAKIT = {
   ahwah: (r, warna = DAUN) => {
     const kursi = (x, z, a) => r.di(x, 0, z, a, 1, () => { r.kotak(0.5, 0.07, 0.5, EMAS, 0, 0.46, 0, 0.02).kotak(0.5, 0.56, 0.06, KAYU2, 0, 0.52, -0.24, 0.02); for (const [a1, b1] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) r.kotak(0.06, 0.48, 0.06, KAYU, a1, 0, b1, 0); });
     kursi(-0.95, 0.05, PI / 2); kursi(0.95, 0.05, -PI / 2); kursi(0, -0.9, 0); r.tabung(0.06, 0.26, 0.72, GELAP, 0, 0, 0, 12).tabung(0.56, 0.56, 0.06, EMAS, 0, 0.7, 0, 24);
-    for (const [x, z] of [[-0.24, 0.12], [0.22, 0.16]]) r.tabung(0.075, 0.06, 0.18, '#b4481e', x, 0.77, z, 10).tabung(0.12, 0.12, 0.02, '#ffffff', x, 0.76, z, 12); r.tabung(0.13, 0.16, 0.22, '#dfe8e4', 0, 0.76, -0.2, 12).tabung(0.03, 0.03, 2.2, KAYU, 0, 0.7, 0, 6); for (let i = 0; i < 8; i++) r.pasang(new ConeGeometry(1.55, 0.6, 3, 1, true, i * PI / 4, PI / 4), i % 2 ? '#fff6df' : warna, 0, 2.75, 0);
+    for (const [x, z] of [[-0.24, 0.12], [0.22, 0.16]]) r.tabung(0.075, 0.06, 0.18, '#b4481e', x, 0.77, z, 10).tabung(0.12, 0.12, 0.02, '#ffffff', x, 0.76, z, 12); r.tabung(0.13, 0.16, 0.22, '#dfe8e4', 0, 0.76, -0.2, 12).tabung(0.03, 0.03, 2.2, KAYU, 0, 0.7, 0, 6); r.pakai(RUPA.TENDA, () => { for (let i = 0; i < 8; i++) r.pasang(new ConeGeometry(1.55, 0.6, 3, 1, true, i * PI / 4, PI / 4), i % 2 ? '#fff6df' : warna, 0, 2.75, 0); });
   },
   // Rak roti 'aisy dari pelepah kurma.
   roti: (r) => { for (let j = 0; j < 3; j++) r.di(0, 0.35 + j * 0.46, -j * 0.2, 0, 1, () => { r.kotak(1.7, 0.06, 0.8, KAYU2, 0, 0, 0, 0); for (let i = 0; i < 4; i++) for (const z of [-0.18, 0.18]) r.pasang(new SphereGeometry(0.19, 14, 8).scale(1, 0.42, 1), (i + j) % 2 ? '#e2a55a' : '#eebb74', -0.6 + i * 0.4, 0.11, z); }); for (const x of [-0.82, 0.82]) r.kotak(0.08, 1.6, 0.08, KAYU, x, 0, -0.35, 0).kotak(0.08, 0.5, 0.08, KAYU, x, 0, 0.3, 0); },
@@ -94,7 +95,7 @@ const RAKIT = {
   // Kurma rimbun: pelepahnya melengkung turun dan berbuah.
   kurmaRimbun: (r, no = 0) => {
     for (let i = 0; i < 9; i++) r.tabung(0.15, 0.21, 0.42, i % 2 ? '#a8703c' : '#bb8149', Math.sin(i * 0.2 + no) * 0.16, i * 0.38, 0, 10);
-    const x0 = Math.sin(1.7 + no) * 0.16; for (let i = 0; i < 13; i++) r.di(x0, 3.5 + (i % 3) * 0.07, 0, i * PI * 2 / 13 + no, 1, () => { const w = ['#1f9e63', '#2fb873', '#178a56'][i % 3], n = i % 3 ? 0.16 : 0.42; let x = 0, y = 0; for (let j = 0; j < 4; j++) { const a = n + 0.42 - j * 0.55, p = 0.5; r.pasang(new BoxGeometry(p + 0.08, 0.05, [0.26, 0.42, 0.34, 0.16][j]).rotateZ(a), w, x + Math.cos(a) * p / 2, y + Math.sin(a) * p / 2, 0); r.lentur(r.padat.at(-1)); x += Math.cos(a) * p; y += Math.sin(a) * p; } });
+    const x0 = Math.sin(1.7 + no) * 0.16; for (let i = 0; i < 13; i++) r.di(x0, 3.5 + (i % 3) * 0.07, 0, i * PI * 2 / 13 + no, 1, () => { const w = ['#1f9e63', '#2fb873', '#178a56'][i % 3], n = i % 3 ? 0.16 : 0.42; let x = 0, y = 0; for (let j = 0; j < 4; j++) { const a = n + 0.42 - j * 0.55, p = 0.5; r.pasang(new BoxGeometry(p + 0.08, 0.05, [0.26, 0.42, 0.34, 0.16][j]).rotateZ(a), w, x + Math.cos(a) * p / 2, y + Math.sin(a) * p / 2, 0); x += Math.cos(a) * p; y += Math.sin(a) * p; } });
     for (let i = 0; i < 4; i++) r.pasang(new SphereGeometry(0.16, 10, 8).scale(1, 1.5, 1), '#d9662a', x0 + Math.cos(i * 1.6 + 0.4) * 0.3, 3.22, Math.sin(i * 1.6 + 0.4) * 0.3);
   },
   // Kain khayamiyah dan fanus yang digantung melintang di atas alun-alun.
@@ -127,7 +128,7 @@ const MERPATI = [[...letak(3.6, 4.6), 0], [...letak(-3.4, 8), 7]], LAUT = letak(
 export const ALUN = { kairo: { kota: KAIRO, merpati: MERPATI, mobil: [['sepeda', 3]] }, gurun: { kota: GURUN }, iskandariyah: { kota: PESISIR, merpati: MERPATI, mobil: [['bus', 1]] } }; ALUN.malam = ALUN.kairo;
 // Tanah kotanya: paving batu berdebu, bukan rumput, dan tidak ada sungai di dekatnya.
 export const TANAH_ALUN = {
-  kairo: { paving: true, warna: { a: '#ecd2a0', b: '#e3c48e', jalan: '#6a7074', trotoar: '#f6e3b8', plaza: '#f5e0b2', air1: '#45c4e0', air2: '#1f9ccb', buih: '#effcff', tepian: '#d2ab74' } },
+  kairo: { bayang: '#421a05', paving: true, warna: { a: '#ecd2a0', b: '#e3c48e', jalan: '#6a7074', trotoar: '#f6e3b8', plaza: '#f5e0b2', air1: '#45c4e0', air2: '#1f9ccb', buih: '#effcff', tepian: '#d2ab74' } },
   malam: { paving: true, warna: { a: '#4a6f66', b: '#41635e', jalan: '#2a3a46', trotoar: '#5c8073', plaza: '#547a6c', air1: '#17758c', air2: '#0b4a68', buih: '#8fe0ea', tepian: '#34544f' } },
   gurun: { kolam: null },
   iskandariyah: { kolam: [...LAUT, 27, 27], perahu: [[0, -24, 0.009, 0.3], [1, -24, -0.008, 0.5], [0, -28, -0.006, 0.7]] },
