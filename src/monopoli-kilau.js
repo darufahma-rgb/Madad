@@ -8,10 +8,12 @@
    - Pantulan: dunianya digambar sekali lagi dari balik bidangnya, memudar menurut tingginya.
    - Cahaya tepi (fresnel) di pinggir benda yang melengkung.
    - Garis tepi: jarak tiap benda dari kamera digambar dulu, lalu garisnya ditarik di mana jaraknya melompat.
+   - Cahaya awan, berkas sinar, lampu jalan, dan cahaya aura (monopoli-cahaya.js), dinyalakan lewat `terangi`.
    - Pijar (bloom): hanya dari benda yang memang menyala, jadi warna krem dan hijau di sekitarnya tetap bersih.
    `tingkat` 2: lengkap. 1: pantulan di papan saja, lebih kecil. 0: tanpa pantulan dan pijar, untuk perangkat yang tersendat. */
-import { AddEquation, CustomBlending, Color, HalfFloatType, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, NearestFilter, MeshStandardMaterial, NoBlending, OneFactor, OneMinusSrcAlphaFactor, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, ShaderMaterial, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderTarget } from 'three';
+import { AddEquation, CustomBlending, Color, HalfFloatType, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, NearestFilter, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, ShaderMaterial, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderTarget } from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import { BACA_CAHAYA, Berkas, layar, petaLampu, uCahaya } from './monopoli-cahaya.js';
 import { BACA_RUPA, lembarRupa } from './monopoli-tekstur.js';
 
 export const PADAT = 1;
@@ -21,7 +23,6 @@ const f = (x) => x.toFixed(4);
 export const lapis = (o, pijar) => { o.traverse(c => { const l = c.material?.userData.lapis; l?.forEach(x => c.layers.enable(x)); if (pijar) c.layers.enable(PIJAR); }); return o; };
 
 const LAYAR = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-const layar = (uniforms, fragmentShader, lain) => new ShaderMaterial({ uniforms, vertexShader: LAYAR, fragmentShader, depthTest: false, depthWrite: false, blending: NoBlending, toneMapped: false, ...lain });
 const MENIMPA = { transparent: true, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor };
 // Pantulan di titik `p`, digeser `geser`, dilembutkan lima titik. Warnanya sudah dikali kepekatannya.
 const BACA_PANTUL = `uniform sampler2D uPantul; uniform mat4 uCermin; uniform vec2 uHalus; uniform float uLicin; varying vec3 vDunia;
@@ -41,20 +42,30 @@ export class Kilau {
   constructor(r, { matahari, jangkau, tingkat = 2, tepi, pijar = 1, kartun = {}, tinta = '#06231a' }) {
     this.r = r; this.m = matahari; this.jangkau = jangkau; this.tingkat = tingkat; this.buang = []; this.bidang = []; this.ukuran = new Vector2();
     matahari.shadow.camera.layers.enable(PADAT); this.kosong = new PerspectiveCamera(); this.kosong.layers.set(KOSONG);
-    const t = lembarRupa(); this.buang.push(t);
-    this.u = { uCara: { value: 0 }, uBidang: { value: 0 }, uUkir: { value: t }, uJam: { value: 0 }, uTepi: { value: new Color(tepi[0]).multiplyScalar(tepi[1]) }, uTengah: { value: 0 }, uSela: { value: null }, uLayar: { value: this.ukuran }, uNada1: { value: new Color(kartun.terang || '#ffffff').multiplyScalar(kartun.kuat || 1) }, uNada2: { value: new Color(kartun.teduh || '#a9bcc4') } };
+    const t = lembarRupa(), c = uCahaya(); this.buang.push(t, c.hitam); c.u.uSurya.value.copy(matahari.position).normalize();
+    this.u = { ...c.u, uCara: { value: 0 }, uBidang: { value: 0 }, uUkir: { value: t }, uJam: { value: 0 }, uTepi: { value: new Color(tepi[0]).multiplyScalar(tepi[1]) }, uTengah: { value: 0 }, uSela: { value: null }, uLayar: { value: this.ukuran }, uNada1: { value: new Color(kartun.terang || '#ffffff').multiplyScalar(kartun.kuat || 1) }, uNada2: { value: new Color(kartun.teduh || '#a9bcc4') } };
     this.halus = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float') ? HalfFloatType : UnsignedByteType;
     this.quad = new FullScreenQuad(); this.buang.push(this.quad);
-    this.uP = { uT: { value: null }, uPx: { value: new Vector2() }, uKuat: { value: pijar }, uTopeng: { value: null } };
+    this.uP = { uT: { value: null }, uPx: { value: new Vector2() }, uKuat: { value: pijar }, uTopeng: { value: null }, uBerkas: { value: c.hitam }, uWarnaB: { value: new Vector3() } };
     // Dikecilkan bertahap lalu dibesarkan lagi, jadi pendarnya lebar tapi murah.
     this.turun = layar(this.uP, 'uniform sampler2D uT; uniform vec2 uPx; varying vec2 vUv; void main() { vec3 w = texture2D(uT, vUv).rgb * 4.0; w += texture2D(uT, vUv + uPx).rgb + texture2D(uT, vUv - uPx).rgb + texture2D(uT, vUv + vec2(uPx.x, -uPx.y)).rgb + texture2D(uT, vUv + vec2(-uPx.x, uPx.y)).rgb; gl_FragColor = vec4(w / 8.0, 1.0); }');
     const NAIK = 'uniform sampler2D uT; uniform vec2 uPx; uniform float uKuat; varying vec2 vUv; vec3 naik() { vec2 p = uPx; return (texture2D(uT, vUv + vec2(-p.x * 2.0, 0.0)).rgb + texture2D(uT, vUv + vec2(p.x * 2.0, 0.0)).rgb + texture2D(uT, vUv + vec2(0.0, p.y * 2.0)).rgb + texture2D(uT, vUv - vec2(0.0, p.y * 2.0)).rgb + (texture2D(uT, vUv + p).rgb + texture2D(uT, vUv - p).rgb + texture2D(uT, vUv + vec2(p.x, -p.y)).rgb + texture2D(uT, vUv + vec2(-p.x, p.y)).rgb) * 2.0) / 12.0; }';
     this.naik = layar(this.uP, `${NAIK} void main() { gl_FragColor = vec4(naik() * 0.85, 1.0); }`, { transparent: true, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor });
     // Terangnya sekaligus jadi kepekatannya, jadi di atas halaman yang terang pun warnanya tidak jadi putih. Di badan karakternya (alfa 0
     // di lembar pertama) pendarnya ditipiskan, jadi yang menyala sekelilingnya dan wajahnya tetap jelas.
-    this.tempel = layar(this.uP, `${NAIK} uniform sampler2D uTopeng; void main() { vec3 w = naik() * uKuat * mix(0.2, 1.0, texture2D(uTopeng, vUv).a); w = 1.0 - exp(-w); w = max(vec3(0.0), w + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0); gl_FragColor = vec4(w, max(w.r, max(w.g, w.b))); }`, MENIMPA);
+    this.tempel = layar(this.uP, `${NAIK} uniform sampler2D uTopeng, uBerkas; uniform vec3 uWarnaB; void main() { float luarT = texture2D(uTopeng, vUv).a; vec3 w = naik() * uKuat * mix(0.2, 1.0, luarT) + texture2D(uBerkas, vUv).r * uWarnaB * mix(0.4, 1.0, luarT); w = 1.0 - exp(-w); w = max(vec3(0.0), w + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0); gl_FragColor = vec4(w, max(w.r, max(w.g, w.b))); }`, MENIMPA);
     this.buang.push(this.turun, this.naik, this.tempel); if (this.halus === HalfFloatType) this.siapkanGaris(tinta);
   }
+
+  /* Nyalakan efek cahayanya. `awan`: sekuat apa teduh awannya. `langit`, `tanah`: warna pantulan ke sisi yang teduh. `lampu`: { titik, kaki,
+     warna, kuat }. `sinar`: [warna, kuat], dengan `surya`, `lantai`, dan `atas` untuk Berkas. */
+  terangi({ awan = 0, langit = '#ffffff', tanah = '#ffffff', lampu, sinar, ...lain }) {
+    const { u, uP } = this, warna = (v, w, k) => { const c = new Color(w); v.set(c.r, c.g, c.b).multiplyScalar(k); }; u.uAwan.value.x = awan; warna(u.uPantulA.value, langit, 1.12); warna(u.uPantulB.value, tanah, 1.12);
+    if (lampu) { const t = petaLampu(lampu.titik); this.buang.push(t); u.uLampu.value = t; u.uKakiLampu.value = lampu.kaki; warna(u.uWarnaLampu.value, lampu.warna, lampu.kuat); }
+    if (sinar && this.jarak) { this.berkas = new Berkas(this, lain); this.buang.push(this.berkas); warna(uP.uWarnaB.value, ...sinar); }
+  }
+  // Lampu bergerak nomor `i` (0 atau 1) di `p`, sejauh `jari`. `warna`: Color.
+  sinari(i, p, jari, warna, kuat) { this.u.uTitikL.value[i].set(p.x, p.y, p.z, kuat > 0.004 ? jari : 0); this.u.uWarnaL.value[i].set(warna.r, warna.g, warna.b).multiplyScalar(kuat); }
 
   /* ── Garis tepi ── Selembar kaca di depan kamera, digambar sesudah benda dan bayangannya tapi sebelum tulisan yang melayang. Garisnya
      selalu jatuh di luar benda yang lebih dekat, jadi gambarnya sendiri tidak tertutup. */
@@ -117,7 +128,7 @@ export class Kilau {
         .replace('#include <begin_vertex>', ukir ? '#include <begin_vertex>\nif ((aUkir > 2.5 && aUkir < 3.5) || (aUkir > 5.9 && aUkir < 6.1)) { float tG = clamp((position.y + 1.15) * 0.4, 0.15, 1.3), fG = uJam * 1.7 + position.x * 0.55 + position.z * 0.45; transformed += vec3(sin(fG) + 0.4 * sin(fG * 2.7 + position.y * 3.0), 0.35 * sin(fG * 1.9 + position.x * 5.0), cos(fG * 0.83)) * 0.055 * tG; }' : '#include <begin_vertex>')
         .replace('#include <project_vertex>', `#include <project_vertex>\nvec4 dK = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\ndK = instanceMatrix * dK;\n#endif\nvDunia = (modelMatrix * dK).xyz;${ukir ? ' vUkir = aUkir;' : ''}${berupa ? ' vAsal = position; vArah = normal;' : ''}`);
       s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_fragment>', 'float cerahK = 1.0;\n#include <clipping_planes_fragment>').replace('#include <common>', `#include <common>
-        uniform float uCara, uBidang, uTengah; uniform vec3 uTepi, uNada1, uNada2; uniform sampler2D uSela; uniform vec2 uLayar;
+        uniform float uCara, uBidang, uTengah; uniform vec3 uTepi, uNada1, uNada2; uniform sampler2D uSela; uniform vec2 uLayar; uniform vec3 uPantulA, uPantulB; ${BACA_CAHAYA}
         // Warna turunan: warna yang sama, lebih jenuh.
         vec3 turunan(vec3 c) { float m = max(max(c.r, c.g), max(c.b, 0.001)), j = 1.0 - min(c.r, min(c.g, c.b)) / m; return m * pow(max(c / m, vec3(0.0001)), vec3(mix(1.12, 1.5, smoothstep(0.35, 0.75, j)))); }
         ${cetak ? BACA_PANTUL : 'varying vec3 vDunia;'} ${teduh ? 'uniform sampler2D uBayang;' : ''}
@@ -141,10 +152,15 @@ export class Kilau {
         // paling kuat, seperti cahaya yang merembes di pinggir bayangan.
         { vec3 L = directionalLights[0].direction; float rata = dot(nonPerturbedNormal, L), timbulK = dot(normal, L), sinar = mix(1.0, dot(reflectedLight.directDiffuse, vec3(1.0)) / max(1e-4, dot(material.diffuseColor * directionalLights[0].color, vec3(0.3183099)) * max(timbulK, 0.04)), smoothstep(0.04, 0.16, timbulK)), kena = smoothstep(${garis === 1 ? f(batas - 0.12) : f(batas - 0.1)}, ${garis === 1 ? f(batas + 0.62) : f(batas + 0.27)}, rata) * smoothstep(0.04, 0.92, sinar) * cerahK;${cerah ? ` kena = max(kena, ${cerah});` : ''}
           vec2 selaK = vec2(0.0); ${cetak ? '' : `if (uCara < 0.5) selaK = texture2D(uSela, gl_FragCoord.xy / uLayar).rg${cerah ? ` * (1.0 - 0.7 * ${cerah})` : ''};`} kena *= 1.0 - selaK.x * 0.9;
+          vec3 nD = inverseTransformDirection(normal, viewMatrix); float awanK = uAwan.x > 0.0 ? awan(jatuh(vDunia)) : 0.0; kena *= 1.0 - uAwan.x * (1.0 - awanK) * ${cetak || teduh || garis === 1 ? '0.5' : '1.0'};
           vec3 wK = max(vec3(0.0), mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), diffuseColor.rgb, 1.1));
           vec3 wT = turunan(wK), n2 = mix(uNada2, vec3(dot(uNada2, vec3(0.3333))), 0.35) * 1.16, terangK = wK * uNada1, teduhK = wT * n2; ${garis === 1 ? 'terangK = mix(terangK, wK * vec3(1.0, 0.95, 0.88), 0.4); teduhK = mix(teduhK, wT * vec3(0.5, 0.44, 0.46), 0.55);' : ''}
+          teduhK *= mix(uPantulB, uPantulA, nD.y * 0.5 + 0.5); terangK *= 1.0 + vec3(0.3, 0.23, 0.12) * uAwan.x * awanK;
           vec3 warnaK = mix(teduhK, terangK, kena); warnaK = mix(warnaK, wT * uNada1, kena * (1.0 - kena) * 1.5); warnaK *= mix(vec3(1.0), turunan(max(wK, vec3(0.02))) / max(max(wK.r, wK.g), max(wK.b, 0.02)) * 0.45 + 0.27, selaK.y * ${garis === 1 ? '0.85' : '0.62'});
-          outgoingLight = warnaK * (1.0 + clamp(timbulK - rata, -0.4, 0.4) * 0.32) + (reflectedLight.directSpecular + reflectedLight.indirectSpecular) * ${ukir ? '(vUkir > 3.5 && vUkir < 5.5 ? 0.55 : 0.0)' : cetak ? '0.12' : '0.0'} + totalEmissiveRadiance; }
+          outgoingLight = warnaK * (1.0 + clamp(timbulK - rata, -0.4, 0.4) * 0.32) + (reflectedLight.directSpecular + reflectedLight.indirectSpecular) * ${ukir ? '(vUkir > 3.5 && vUkir < 5.5 ? 0.55 : 0.0)' : cetak ? '0.12' : '0.0'} + totalEmissiveRadiance;
+          outgoingLight += wK * sinarDekat(vDunia, nD) * ${garis === 1 ? '0.45' : '1.0'};
+          // Kilap matahari di yang melengkung: kubah, mobil, dadu.
+          outgoingLight += uNada1 * pow(max(0.0, dot(normal, normalize(L + normalize(vViewPosition)))), 36.0) * kena * ${garis === 1 ? '0.05' : cetak ? '0.0' : ukir ? '(vUkir > 11.5 ? 0.3 : 0.13)' : '0.1'}; }
         outgoingLight += uTepi * ${f(tepi)} * tepiK * (0.3 + diffuseColor.rgb);
         ${akhir}
         #include <opaque_fragment>
@@ -173,14 +189,15 @@ export class Kilau {
   }
   // Lantai yang warnanya dari halamannya: isinya hanya bayangan dan pantulan.
   bahanLantai(b, { warna, pekat }) {
-    const m = new ShaderMaterial({ ...MENIMPA, depthWrite: false, toneMapped: false, uniforms: { ...b.uTeduh, ...b.uPantulan, uWarna: { value: new Color(warna).convertLinearToSRGB() }, uPinggir: { value: pinggiran(warna) }, uPekat: { value: pekat } },
+    const m = new ShaderMaterial({ ...MENIMPA, depthWrite: false, toneMapped: false, uniforms: { ...this.u, ...b.uTeduh, ...b.uPantulan, uWarna: { value: new Color(warna).convertLinearToSRGB() }, uPinggir: { value: pinggiran(warna) }, uPekat: { value: pekat } },
       vertexShader: 'varying vec3 vDunia; void main() { vec4 p = modelMatrix * vec4(position, 1.0); vDunia = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
-      fragmentShader: `uniform sampler2D uBayang; uniform vec3 uWarna, uPinggir; uniform float uPekat; ${BACA_PANTUL}
+      fragmentShader: `uniform sampler2D uBayang; uniform vec3 uWarna, uPinggir; uniform float uPekat; ${BACA_PANTUL} ${BACA_CAHAYA}
         void main() {
           vec2 k = vDunia.xz / ${f(b.jangkau * 2)} + 0.5; vec2 luar = step(vec2(0.0), k) * step(k, vec2(1.0));
-          float g = smoothstep(0.03, 0.97, 1.0 - texture2D(uBayang, k).r) * luar.x * luar.y, a = g * uPekat; vec3 wB = mix(uPinggir, uWarna, smoothstep(0.15, 0.85, g)); vec4 c = bacaPantul(vDunia, vec2(0.0));
+          float g = smoothstep(0.03, 0.97, 1.0 - texture2D(uBayang, k).r) * luar.x * luar.y, awanK = uAwan.x > 0.0 ? 1.0 - awan(jatuh(vDunia)) : 0.0, a = max(g, awanK * uAwan.x * 0.62) * uPekat; vec3 wB = mix(uPinggir, uWarna, smoothstep(0.15, 0.85, g)); vec4 c = bacaPantul(vDunia, vec2(0.0));
           vec3 w = c.a > 0.001 ? sRGBTransferOETF(vec4(c.rgb / c.a, 1.0)).rgb * c.a : vec3(0.0);
-          gl_FragColor = vec4(w * (1.0 - a * 0.6) + wB * a * (1.0 - c.a * 0.4), c.a + a * (1.0 - c.a));
+          vec3 dekatK = sinarDekat(vDunia, vec3(0.0, 1.0, 0.0)) * 0.34 + vec3(0.075, 0.06, 0.028) * uAwan.x * (1.0 - awanK) * (1.0 - g);
+          gl_FragColor = vec4(w * (1.0 - a * 0.6) + wB * a * (1.0 - c.a * 0.4) + dekatK, c.a + a * (1.0 - c.a));
         }` });
     this.buang.push(m); return m;
   }
@@ -235,7 +252,7 @@ export class Kilau {
   // `urut`: nomor gambar di permainan yang berjalan. Pantulannya bergantian satu bidang tiap gambar; matriksnya ikut tersimpan, jadi tetap pas.
   gambar(adegan, kamera, titik = 48, urut = 0) {
     const { r, u } = this; r.getDrawingBufferSize(this.ukuran); this.sesuaikan(this.ukuran.x, this.ukuran.y);
-    r.setClearColor(0, 0);
+    r.setClearColor(0, 0); u.uAwan.value.y = u.uJam.value;
     if (r.shadowMap.needsUpdate || r.shadowMap.autoUpdate || !this.sudah) {
       this.sudah = true; r.setRenderTarget(this.bidang[0].kasar); r.render(adegan, this.kosong); this.bidang.forEach(b => this.hitungTeduh(b, titik));   // tidak menggambar apa-apa, hanya memperbarui peta bayangannya
     }
@@ -243,6 +260,7 @@ export class Kilau {
     const aktif = this.bidang.filter(b => this.tingkat >= b.perlu); for (const [i, b] of aktif.entries()) { if (urut > 2 && aktif.length > 1 && i !== urut % aktif.length) continue; this.cerminkan(b, kamera); u.uCara.value = 1; u.uBidang.value = b.y; r.setRenderTarget(b.pantul); r.clear(); r.render(adegan, b.kamera); }
     this.gambarGaris(adegan, kamera); u.uCara.value = 0; r.setRenderTarget(null); r.render(adegan, kamera);
     if (this.pendar?.length > 1) {
+      if (this.berkas) this.uP.uBerkas.value = this.berkas.hitung(kamera);
       const L = kamera.layers.mask, P = this.pendar, uP = this.uP; kamera.layers.set(PADAT); kamera.layers.enable(PIJAR); u.uCara.value = 2; r.setRenderTarget(P[0]); r.setClearColor(0, 1); r.clear(); r.setClearColor(0, 0); uP.uTopeng.value = P[0].texture; r.render(adegan, kamera); kamera.layers.mask = L; u.uCara.value = 0;
       const pakai = (t) => { uP.uT.value = t.texture; uP.uPx.value.set(0.5 / t.width, 0.5 / t.height); }, bersih = r.autoClear;
       for (let i = 1; i < P.length; i++) { pakai(P[i - 1]); this.lukis(this.turun, P[i]); }

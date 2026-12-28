@@ -2,7 +2,7 @@
    dipilih, dengan jalan, warga, dan kendaraan yang sama dengan di papan (monopoli-dunia.js). Dimuat hanya saat lobinya dibuka;
    sebelum siap yang tampil fotonya. Langitnya dari CSS (--u1, --u2). */
 import { CylinderGeometry, Fog, Group, Mesh, PerspectiveCamera, Scene, PlaneGeometry, WebGLRenderer } from 'three';
-import { pasangCahaya } from './monopoli-3d.js';
+import { nyalaLampu, pasangCahaya } from './monopoli-3d.js';
 import { Bidak, muatModel } from './monopoli-tokoh3d.js';
 import { SanggarAura } from './monopoli-aura.js';
 import { Kehidupan } from './monopoli-dunia.js';
@@ -20,7 +20,9 @@ export const bukaPentas = async (el, { nama, warna, tingkat, peta, geser = 0, na
   const [isi, model] = await Promise.all([nama && muatModel(nama), muatBangunan(peta)]); if ((nama && !isi) || batal?.()) return null;
   const asal = PETA[peta], alun = ALUN[peta], P = { ...asal, bayang: TANAH_ALUN[peta].bayang || asal.bayang, tanah: { ...asal.tanah, air: null, perahu: [], ...TANAH_ALUN[peta], jauh: [44, 74], kabut: asal.udara[1] } };
   const r = new WebGLRenderer({ canvas: el, antialias: true, alpha: true }), adegan = new Scene(), kamera = new PerspectiveCamera(30, 1, 5, 90), buang = [];
-  const { lingkung, m, kilau } = pasangCahaya(r, adegan, P, 22, ringan ? 2048 : 4096, ringan ? 1 : 2), muka = kilau.buatBidang({ y: LANTAI, jangkau: 22, px: ringan ? 768 : 1024, licin: 0.3 }); buang.push(lingkung, m.shadow, kilau); adegan.fog = new Fog(P.udara[1], 24, 66);
+  const { lingkung, m, kilau } = pasangCahaya(r, adegan, P, 22, ringan ? 2048 : 4096, ringan ? 1 : 2), muka = kilau.buatBidang({ y: LANTAI, jangkau: 22, px: ringan ? 768 : 1024, licin: 0.3 }); buang.push(lingkung, m.shadow, kilau); 
+  // Letak matahari dan bulan di langitnya: .surya dan .bulan di monopoli-gaya.js.
+  kilau.terangi({ ...P.cahaya, lampu: nyalaLampu(P, LANTAI), sinar: [P.cahaya.sinar[0], P.lampu ? 2.8 : 3.6], surya: P.lampu ? (rasio) => [0.68 + 0.105 / rasio, 0.82] : () => [0.66, 0.83] }); adegan.fog = new Fog(P.udara[1], 24, 66);
   const bahan = kilau.bahan({ ukir: true, vertexColors: true, roughness: 0.72 }), nyala = kilau.bahanNyala({ vertexColors: true }); buang.push(bahan, nyala);
   const taruh = (geo, b, bayang) => { const x = lapis(new Mesh(geo, b)); x.castShadow = x.receiveShadow = bayang; adegan.add(x); buang.push(geo); return x; };
   const tajam = r.capabilities.getMaxAnisotropy(), kota = Kehidupan.kota(peta, !!P.lampu, LANTAI, model, alun.kota), jendela = kota.jadiNyala(); buang.push(...pasangBangunan(adegan, kilau, kota.foto, model, { malam: !!P.lampu, tajam })); taruh(kota.jadi(), bahan, true); if (jendela) taruh(jendela, nyala, false);
@@ -42,7 +44,7 @@ export const bukaPentas = async (el, { nama, warna, tingkat, peta, geser = 0, na
     umur += dt; kilau.u.uJam.value = umur; hidup.gerak(umur + 20, [0, 0]);
     if (b) {
       if (umur - saat > jeda) { saat = umur; const [g, x] = daftar[ke++ % daftar.length]; jeda = b.laku(g, x) + (rayakan ? 0.35 : 2.6); }
-      b.gerak(dt, {}); aura.gerak(dt, { giliran: true, sorak: rayakan ? umur - saat : null }); putar.rotation.y = Math.sin(umur * 0.6) * 0.2;
+      b.gerak(dt, {}); aura.gerak(dt, { giliran: true, sorak: rayakan ? umur - saat : null }); putar.rotation.y = Math.sin(umur * 0.6) * 0.2; kilau.sinari(0, { x: 0, y: 0.7, z: 0 }, 5.2, aura.cahaya.uA1.value, (P.lampu ? 0.9 : 0.45) * (0.88 + 0.12 * Math.sin(umur * 2.6)));
     }
     kilau.gambar(adegan, kamera, 24);
     // HP yang tersendat: pantulan dan pijarnya dikurangi, lalu gambarnya diperkecil.

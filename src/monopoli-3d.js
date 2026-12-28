@@ -19,7 +19,7 @@ import { tahapPohon, TAHAP_BUAH, DAYA_PENUH, padam, MARKAZ, biayaMampir } from '
 import { Efek } from './monopoli-efek.js';
 import { Kilau, lapis } from './monopoli-kilau.js';
 import { BayangBidak, SanggarAura, bayangGambar, bayangTokoh } from './monopoli-aura.js';
-import { Kehidupan } from './monopoli-dunia.js';
+import { Kehidupan, LAMPU } from './monopoli-dunia.js';
 import { RUPA } from './monopoli-tekstur.js';
 import { GerakDadu, SISI_DADU, TITIK_HENTI, kakiDadu } from './monopoli-dadu.js';
 import { BendaPetak, tumpukanKartu } from './monopoli-mini.js';
@@ -44,6 +44,7 @@ export const pasangCahaya = (r, adegan, P, jangkau, px, tingkat) => {
   const kilau = new Kilau(r, { matahari: m, jangkau, tingkat, tepi: P.tepi, pijar: P.lampu ? 1.4 : 0.6, kartun: P.kartun }); return { m, lingkung, kilau };
 };
 const MATAHARI = [-9, 19, 10];
+export const nyalaLampu = (P, kaki) => P.cahaya.lampu && { titik: LAMPU, kaki, warna: P.cahaya.lampu[0], kuat: P.cahaya.lampu[1] };
 
 /* ── Gambar datar ── */
 const kanvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
@@ -107,6 +108,7 @@ export class Dunia {
     this.adegan = new Scene(); this.kamera = new PerspectiveCamera(PANDANG, 1, 5, 260);
     // HP mulai dari yang lebih ringan, kecuali memorinya besar (atau tidak disebut, seperti di iPhone).
     const besar = Math.min(window.innerWidth, window.innerHeight) > 600, kuat = besar || (navigator.deviceMemory || 8) >= 8, { m, lingkung, kilau } = pasangCahaya(r, this.adegan, P, 24, besar ? 4096 : 2048, kuat ? 2 : 1); this.kilau = kilau; this.titik = besar ? 48 : 28; r.shadowMap.autoUpdate = false; this.buang.push(lingkung, m.shadow, kilau);
+    kilau.terangi({ ...P.cahaya, lampu: nyalaLampu(P, LANTAI), lantai: LANTAI, atas: 7 });
     this.lantai = kilau.buatBidang({ y: LANTAI, jangkau: 24, px: besar ? 2048 : 1024, licin: P.licin[0], perlu: 2 }); this.muka = kilau.buatBidang({ y: 0, jangkau: 9, px: 1024, licin: P.licin[1] });
     this.bahan = kilau.bahan({ ukir: true, vertexColors: true, roughness: 0.72 }); this.nyala = kilau.bahanNyala({ vertexColors: true }); this.buang.push(this.bahan, this.nyala);
     const tajam = r.capabilities.getMaxAnisotropy(), keTekstur = (x) => { const q = x instanceof HTMLCanvasElement ? new CanvasTexture(x) : new Texture(x); q.colorSpace = SRGBColorSpace; q.minFilter = LinearMipmapLinearFilter; q.anisotropy = tajam; q.needsUpdate = true; this.buang.push(q); return q; }; this.keTekstur = keTekstur;
@@ -419,7 +421,7 @@ export class Dunia {
     if (this.pohon) { const t = d ? 1 : Math.min(1, (w - this.pohon.mulai) / 0.7), k = t < 1 ? 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2 : 1; this.pohon.m.scale.set(0.9 + 0.1 * k, 0.5 + 0.5 * k, 0.9 + 0.1 * k); if (t < 1) this.pohon.gerak = true; else if (this.pohon.gerak) { this.pohon.gerak = false; this.r.shadowMap.needsUpdate = true; } }
     if (this.mini.gerak(w, dt)) this.r.shadowMap.needsUpdate = true;
     this.kilasan = this.kilasan.filter(x => { const u = (w - x.mulai) / 0.6; if (u >= 1) { this.lepas(x.m); return false; } x.m.material.opacity = 0.85 * (1 - u) ** 1.5; return true; });
-    this.gerakSerbuk(d ? 2.4 : w); this.efek.gerak(w); this.gerakDadu(w);
+    this.gerakSerbuk(d ? 2.4 : w); this.efek.gerak(w); this.gerakDadu(w); this.gerakCahaya(w);
     const denyut = d ? 1 : 0.72 + 0.28 * Math.sin(w * 5);
     this.sorot.petak.forEach(m => { if (m.userData.pilih) m.material.opacity = denyut; });
     this.label.forEach(b => { b.position.y = b.userData.y + (b.userData.pilih && !d ? Math.sin(w * 5) * 0.1 : 0); }); (this.tanda || []).forEach(b => { b.position.y = b.userData.y + (d ? 0 : Math.sin(w * (b.userData.awas ? 7 : 2.4)) * (b.userData.awas ? 0.13 : 0.05)); });
@@ -431,6 +433,13 @@ export class Dunia {
       b.scale.set(k, k / 2, 1); b.position.set(p.x, 2.75 + t * 1.3, p.z); b.material.opacity = Math.min(1, (1 - t) * 3); return true; });
     const pelaku = this.pion[this.keadaan.s.giliran]; this.hidup.gerak(w, [pelaku.g.position.x, pelaku.g.position.z]); if (!d) this.kilau.u.uJam.value = w;
     this.balon?.forEach(({ m, x, y, z, fase }) => { const t = (d ? 0 : w) * 0.35 + fase; m.position.set(x + Math.sin(t) * 0.7, y + Math.sin(t * 1.7) * 0.4, z); });
+  }
+
+  // Aura pemain yang jalan menerangi petak dan orang di sekitarnya; kejadian besar menyala sebentar.
+  gerakCahaya(w) {
+    const n = this.keadaan.s.giliran, p = this.pion[n], c = this.warnaSinar ||= this.warna.map(x => new Color(x)), k = this.efek.kilatan, letak = this.letakSinar ||= new Vector3();
+    this.kilau.sinari(0, letak.copy(p.g.position).setY(0.9), 4.6, p.cahaya?.cahaya.uA1.value || c[n], (this.malam ? 0.85 : 0.42) * (this.diam ? 1 : 0.88 + 0.12 * Math.sin(w * 2.6)));
+    const u = k ? (w - k.mulai) / k.lama : 1; this.kilau.sinari(1, k || letak, k?.jari || 1, k?.warna || c[n], u < 1 ? k.kuat * Math.min(1, u * 9) * (1 - u) ** 1.6 : 0);
   }
 
   // Tokoh menapak di petak baru.

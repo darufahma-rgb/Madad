@@ -49,6 +49,9 @@ export class Efek {
     const b = this.bintang.reduce((a, c) => (c.mulai < a.mulai ? c : a)); Object.assign(b, { mulai: this.w, lama, dari, ke, kuat }); b.m.position.set(x, y, z); b.m.material.color.set(warna);
   }
 
+  // Cahaya sekejap yang menerangi sekitarnya (Dunia.gerakCahaya).
+  kilat(x, y, z, warna, { kuat = 0.9, lama = 0.7, jari = 6.5 } = {}) { if (!this.diam) this.kilatan = { x, y, z, warna: new Color(warna), kuat, lama, jari, mulai: this.w }; }
+
   // Kertas warna-warni: melesat ke atas, lalu turun pelan sambil berputar.
   tebar(x, y, z, n, warna, { laju = 1.7, atas = 5.2, besar = 1 } = {}) {
     if (this.diam) return;
@@ -58,10 +61,10 @@ export class Efek {
 
   /* ── Kejadian ── */
   // Jawaban benar.
-  pesta(x, z, warna, n = 26) { this.tebar(x, 1.6, z, n, PESTA); this.cincin(x, z, '#ffc531', { dari: 0.6, ke: 2.7, lama: 0.6 }); this.nanti(0.12, () => this.cincin(x, z, warna, { dari: 0.6, ke: 3.4, lama: 0.75 })); this.sembur(x, 1.5, z, { n: 14, warna: EMAS, laju: 1.9, atas: 2.2, besar: 1, umur: 0.8 }); }
+  pesta(x, z, warna, n = 26) { this.kilat(x, 1.8, z, '#ffd24a'); this.tebar(x, 1.6, z, n, PESTA); this.cincin(x, z, '#ffc531', { dari: 0.6, ke: 2.7, lama: 0.6 }); this.nanti(0.12, () => this.cincin(x, z, warna, { dari: 0.6, ke: 3.4, lama: 0.75 })); this.sembur(x, 1.5, z, { n: 14, warna: EMAS, laju: 1.9, atas: 2.2, besar: 1, umur: 0.8 }); }
   // Dadu menyentuh papan, `keras` di pantulan pertama; lalu keduanya berhenti di tengah papan.
   tapakDadu(x, z, keras) { this.cincin(x, z, '#fff6df', keras ? { dari: 0.9, ke: 2.5, lama: 0.42, kuat: 0.85 } : { dari: 0.8, ke: 1.7, lama: 0.3, kuat: 0.5 }); this.sembur(x, 0.12, z, { n: keras ? 16 : 6, warna: DEBU, laju: keras ? 3 : 1.8, atas: keras ? 1.5 : 0.8, besar: keras ? 1.3 : 0.9, umur: 0.5 }); if (keras && !this.diam) this.getar = this.w; }
-  dadu(x, z, kembar) { this.cincin(x, z, '#ffc531', { dari: 1.6, ke: kembar ? 5.2 : 3.8, lama: kembar ? 0.75 : 0.5 }); this.sembur(x, 1.4, z, { n: kembar ? 34 : 16, warna: kembar ? PESTA : EMAS, laju: 3.6, atas: 2.8, besar: kembar ? 1.6 : 1.25, umur: 0.7 }); if (kembar) this.tebar(x, 1.6, z, 24, PESTA); }
+  dadu(x, z, kembar) { this.kilat(x, 2, z, '#ffd76b', kembar ? { kuat: 1.3, lama: 1.1, jari: 10 } : { kuat: 0.7, lama: 0.6, jari: 7 }); this.cincin(x, z, '#ffc531', { dari: 1.6, ke: kembar ? 5.2 : 3.8, lama: kembar ? 0.75 : 0.5 }); this.sembur(x, 1.4, z, { n: kembar ? 34 : 16, warna: kembar ? PESTA : EMAS, laju: 3.6, atas: 2.8, besar: kembar ? 1.6 : 1.25, umur: 0.7 }); if (kembar) this.tebar(x, 1.6, z, 24, PESTA); }
   jejak(x, z, warna) { this.cincin(x, z, warna, { dari: 0.55, ke: 1.35, lama: 0.42, kuat: 0.75 }); this.sembur(x, 0.08, z, { n: 6, warna: DEBU, laju: 1.3, atas: 0.9, besar: 0.7, umur: 0.45 }); }
   salah(x, z) { this.sembur(x, 1.5, z, { n: 9, warna: ['#aeb8c4', '#8693a3', '#d3dae1'], laju: 0.9, atas: 1.1, berat: -3.4, besar: 0.85, umur: 0.7 }); }
   // `dari` dan `ke`: titik [x, y, z] atau fungsi yang mengembalikannya, untuk tokoh yang mungkin masih bergerak.
@@ -73,17 +76,17 @@ export class Efek {
   }
   bangun(x, z, warna) {
     this.sembur(x, 0.1, z, { n: 26, warna: DEBU, laju: 2.6, atas: 0.9, besar: 1.15, umur: 0.7 }); this.cincin(x, z, '#fff6df', { dari: 0.6, ke: 2.1, lama: 0.5 });
-    this.nanti(0.3, () => { this.getar = this.w; this.cincin(x, z, warna, { dari: 0.8, ke: 2.9, lama: 0.7 }); this.sembur(x, 1.0, z, { n: 24, warna: [warna, ...EMAS], laju: 1.5, atas: 3.4, besar: 1, umur: 1.1 }); this.tebar(x, 1, z, 18, [warna, ...PESTA], { atas: 4.4 }); });
+    this.nanti(0.3, () => { this.getar = this.w; this.kilat(x, 1.6, z, warna, { kuat: 1.1, lama: 0.9 }); this.cincin(x, z, warna, { dari: 0.8, ke: 2.9, lama: 0.7 }); this.sembur(x, 1.0, z, { n: 24, warna: [warna, ...EMAS], laju: 1.5, atas: 3.4, besar: 1, umur: 1.1 }); this.tebar(x, 1, z, 18, [warna, ...PESTA], { atas: 4.4 }); });
   }
-  mulai(x, z) { this.cincin(x, z, '#ffc531', { dari: 0.6, ke: 3, lama: 0.8 }); this.sembur(x, 1.2, z, { n: 34, warna: EMAS, laju: 1.3, atas: 4.4, besar: 1.05, umur: 1.2 }); }
+  mulai(x, z) { this.kilat(x, 1.6, z, '#ffc531', { kuat: 1.1, lama: 0.9 }); this.cincin(x, z, '#ffc531', { dari: 0.6, ke: 3, lama: 0.8 }); this.sembur(x, 1.2, z, { n: 34, warna: EMAS, laju: 1.3, atas: 4.4, besar: 1.05, umur: 1.2 }); }
   // Kekuatan karakter aktif: tiang cahaya, tiga lingkar susul-menyusul, dan butir emas yang naik berputar.
   kekuatan(x, z, warna) {
-    if (this.diam) return; this.tiangMulai = this.w; this.tiang.position.set(x, 0.05, z); this.tiang.material.color.set('#ffdf7a'); this.tiang.visible = true;
+    if (this.diam) return; this.kilat(x, 2, z, '#ffdf7a', { kuat: 1.5, lama: 1.5, jari: 9 }); this.tiangMulai = this.w; this.tiang.position.set(x, 0.05, z); this.tiang.material.color.set('#ffdf7a'); this.tiang.visible = true;
     [0, 0.16, 0.34].forEach((j, i) => this.nanti(j, () => this.cincin(x, z, i === 1 ? warna : '#ffd24a', { dari: 0.5, ke: 2.6 + i * 0.7, lama: 0.85, kuat: 1, y: 0.05 + i * 0.01 })));
     for (let i = 0; i < 14; i++) this.nanti(i * 0.05, () => { const a = i * 0.9; this.sembur(x + Math.cos(a) * 0.85, 0.15 + i * 0.09, z + Math.sin(a) * 0.85, { n: 4, warna: [warna, ...EMAS, '#ffffff'], laju: 0.35, atas: 3.2, berat: -1.6, besar: 1.15, umur: 1 }); });
   }
   kembangApi(jeda, [px, pz]) {
-    [[0.7, 2.6, -0.5], [-0.9, 2.9, 0.7], [1.3, 2.3, -1.1], [-0.2, 3.1, 0.2], [0.6, 2.5, 0.8]].forEach(([x, y, z], i) => this.nanti(jeda + i * 0.34, () => this.sembur(px + x, y, pz + z, { n: 40, warna: i % 2 ? PESTA : EMAS, laju: 2.5, atas: 0.5, berat: -2.3, besar: 1.35, umur: 1.35, bulat: true })));
+    [[0.7, 2.6, -0.5], [-0.9, 2.9, 0.7], [1.3, 2.3, -1.1], [-0.2, 3.1, 0.2], [0.6, 2.5, 0.8]].forEach(([x, y, z], i) => this.nanti(jeda + i * 0.34, () => { this.kilat(px + x, y, pz + z, i % 2 ? '#ff9a5c' : '#ffd24a', { kuat: 1, lama: 0.6, jari: 8 }); this.sembur(px + x, y, pz + z, { n: 40, warna: i % 2 ? PESTA : EMAS, laju: 2.5, atas: 0.5, berat: -2.3, besar: 1.35, umur: 1.35, bulat: true }); }));
   }
   get goyang() { const t = this.w - this.getar; return this.getar && t < 0.32 ? Math.sin(t * 62) * (1 - t / 0.32) * 0.07 : 0; }
 
