@@ -105,8 +105,8 @@ class Aura {
   gerak(dt, { giliran, sorak }) {
     const u = this.u, hebat = sorak != null && sorak < 2.2 ? Math.min(1, sorak * 5, (2.2 - sorak) * 1.6) : 0, laju = this.diam ? 1 : 1 - Math.exp(-7 * dt), ke = (x, y) => { x.value += (y - x.value) * laju; };
     if (!this.diam) u.uJam.value += dt * (1 + hebat * 0.8);
-    ke(u.uHebat, hebat); ke(u.uKuat, hebat ? 1.25 : giliran ? 0.95 : 0.62);
-    if (this.latar) { ke(this.uTampil, Math.max(hebat, this.redup * (giliran ? 1 : 0.55))); this.latar.visible = this.uTampil.value > 0.01; if (this.redup < 0.61) this.latar.scale.setScalar(0.86 + 0.24 * u.uHebat.value); }
+    ke(u.uHebat, hebat); ke(u.uKuat, hebat ? 1.25 : giliran ? 0.95 : 0.22);
+    if (this.latar) { ke(this.uTampil, Math.max(hebat, giliran ? this.redup : 0)); this.latar.visible = this.uTampil.value > 0.01; if (this.redup < 0.61) this.latar.scale.setScalar(0.86 + 0.24 * u.uHebat.value); }
   }
   dispose() { this.buang.forEach(x => x.dispose()); }
 }
@@ -181,3 +181,17 @@ export class BayangBidak {
   }
   dispose() { this.buang.forEach(x => x.dispose()); }
 }
+
+/* ── Bayangan lembut di bawah tokoh ──
+   Tokoh selalu bergerak, jadi bayangannya selembar gambar yang memanjang menjauhi matahari. Ukurannya dalam kelipatan
+   lebar badan: `scale` 1 berarti badannya berjari-jari 1. */
+export const bayangTokoh = ([mx, my, mz]) => {
+  const panjang = Math.min(1.5, Math.hypot(mx, mz) / my) * 1.35, c = document.createElement('canvas'), g = c.getContext('2d'), k = 48; c.width = 256; c.height = 128;
+  for (let i = 0; i < 16; i++) {
+    const u = i / 15, x = 64 + u * panjang * k, r = (1.18 - u * 0.12) * k, w = g.createRadialGradient(x, 64, 0, x, 64, r), a = 0.16 * (1 - u * 0.72);
+    w.addColorStop(0, `rgba(255,255,255,${a})`); w.addColorStop(0.5, `rgba(255,255,255,${a * 0.72})`); w.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = w; g.fillRect(0, 0, 256, 128);
+  }
+  const map = new CanvasTexture(c), p = Math.hypot(mx, mz), arah = new Vector3(-mx / p, 0, -mz / p);
+  const geo = new PlaneGeometry(256 / k, 128 / k).translate(64 / k, 0, 0).rotateX(-Math.PI / 2).rotateY(Math.atan2(-arah.z, arah.x));
+  return { map, geo, arah, condong: Math.min(1.5, p / my) };
+};

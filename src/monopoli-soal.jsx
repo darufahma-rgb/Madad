@@ -5,6 +5,7 @@ import { t } from './i18n.js';
 import * as M from './monopoli.js';
 import { IkonPetak, Wajah } from './monopoli-art.jsx';
 import { TINGKAT, WARNA_TINGKAT } from './monopoli-layar.jsx';
+import { warnaTim } from './kompetisi-art.jsx';
 
 const ARAB = /[\u0600-\u06FF]/;
 // "Tahrir madzhab: «النص»" → judul Latin dan isi Arabnya, supaya keduanya tidak saling mengacak urutan.
@@ -26,12 +27,12 @@ export const LembarSoal = ({ soal, pemain, tingkat, untuk, onBantuan, onJawab, o
   const bagian = soal.options.map(pisahArti), adaArti = bagian.every(x => x[1]);
   const pertanyaan = <><h2><Teks besar={!sudah}>{soal.question}</Teks></h2>{soal.questionTranslation && <p className="arti">{soal.questionTranslation}</p>}</>;
   return (
-    <div className="mp-soal" data-soal data-hasil={sudah ? (benar ? 'benar' : 'salah') : undefined} style={{ '--tk': WARNA_TINGKAT[tingkat - 1] }}>
+    <div className="mp-soal" data-soal data-hasil={sudah ? (benar ? 'benar' : 'salah') : undefined} style={{ '--wt': WARNA_TINGKAT[tingkat - 1], '--w': warnaTim(pemain.rupa.kode) }}>
       <header aria-live="polite">
         <span className="mp-wajah"><Wajah p={pemain}/></span>
         {sudah ? <p className="kabar"><b>{benar ? t('Benar!') : t('Belum tepat')}</b><span>{benar ? untuk.replace(/^[^=]*=\s*/, '').replace(/^./, c => c.toUpperCase()) : t('Soal ini akan muncul lagi.')}</span></p>
           : <p className="kabar"><b>{t('Soal {x}', { x: TINGKAT()[tingkat - 1].toLowerCase() })}</b><span>{untuk}</span></p>}
-        <span className="bintang" aria-hidden="true">{[1, 2, 3].map(n => <i key={n} data-isi={n <= tingkat || undefined}/>)}</span>
+        <span className="susah" aria-hidden="true">{[1, 2, 3].map(n => <i key={n} data-isi={n <= tingkat || undefined}/>)}</span>
       </header>
       <section className="tanya">
         <div className="gulung" tabIndex={0} key={sudah ? 'hasil' : 'soal'}>

@@ -79,6 +79,9 @@ export const IKON = {
   topi: 'M4.500 15C4.500 9 7.500 6 12 6s7.500 3 7.500 9M3 15h18v3.500H3zM12 6V4.500',
   baju: 'M8 3.500L3 7l2 4 2-1v10.500h10V10l2 1 2-4-5-3.500c-1 2.300-7 2.300-8 0z',
   tas: 'M5 8h14l1 13H4zM8.500 11V7a3.500 3.500 0 0 1 7 0v4',
+  tambah: 'M12 5v14M5 12h14', kurang: 'M5 12h14', menu: 'M4 7h16M4 12h16M4 17h16', komputer: 'M4 5h16v11H4zM2.500 20h19M9.500 16v4M14.500 16v4',
+  // Kartu Kejutan
+  padam: 'M9.500 18h5M10.500 21h3M8.200 14.200a6 6 0 1 1 7.600 0c-.9.8-1.300 1.700-1.300 2.800h-5c0-1.100-.4-2-1.300-2.800zM3.500 3.500l17 17', bongkar: 'M14 9.500L4 19.500M10 5.500l3.500-3 7.500 7.500-3 3.500z', panci: 'M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 12.500h2M20 12.500h2M9.500 7c-1.300-1.500 1.300-2 0-3.500M14.500 7c-1.300-1.500 1.300-2 0-3.500',
   silang: 'M6 6l12 12M18 6L6 18', balik: 'M14.500 5l-7 7 7 7', maju: 'M9.500 5l7 7-7 7', centang: 'M5 12.500l4.700 5L19 7',
 };
 
@@ -89,23 +92,5 @@ export const goresIkon = (g, nama, x, y, s, warna) => {
   const p = (jalur[nama] ||= new Path2D(IKON[nama] || IKON.mulai)), k = s / 24;
   g.save(); g.translate(x - s / 2, y - s / 2); g.scale(k, k); g.lineCap = g.lineJoin = 'round'; for (const [tebal, w] of warna) { g.lineWidth = tebal; g.strokeStyle = w; g.stroke(p); } g.restore();
 };
-
-/* Lembar tanda yang berdiri di petak istimewa: koin mengilap dengan ikon garis putih, dan fanus untuk Kairo Malam. */
-const KOIN = { kartu: ['#58b7e8', '#1f78c6'], kejutan: ['#ff8fbe', '#d8437f'], kitab: ['#ffcf4a', '#e2940f'], tramco: ['#5fd39a', '#0f8a5a'], daurah: ['#ffab5c', '#e2641c'], syuun: ['#ff8a74', '#cf3a26'] };
-export const TANDA = { kolom: 4, sel: 256, isi: [...Object.keys(KOIN), 'fanus'] };
-export const lembarTanda = () => {
-  const { kolom, sel: s, isi } = TANDA, c = document.createElement('canvas'); c.width = kolom * s; c.height = Math.ceil(isi.length / kolom) * s;
-  const g = c.getContext('2d'), bulat = (y, r, w) => { g.fillStyle = w; g.beginPath(); g.arc(s / 2, y, r, 0, 7); g.fill(); };
-  isi.forEach((n, i) => {
-    g.save(); g.translate(i % kolom * s, Math.floor(i / kolom) * s);
-    if (n === 'fanus') { const w = g.createRadialGradient(s / 2, s * 0.55, 6, s / 2, s * 0.55, s * 0.42); w.addColorStop(0, '#fff3b0'); w.addColorStop(1, '#ff9a2c'); g.fillStyle = w; g.beginPath(); g.moveTo(s * 0.3, s * 0.34); g.lineTo(s * 0.7, s * 0.34); g.lineTo(s * 0.66, s * 0.75); g.lineTo(s * 0.34, s * 0.75); g.fill(); goresIkon(g, n, s / 2, s / 2, s * 0.92, [[2.900, '#7a3d06'], [1.500, '#ffe08a']]); }
-    else {
-      const [a, b] = KOIN[n], w = g.createLinearGradient(0, 20, 0, s - 20); w.addColorStop(0, a); w.addColorStop(1, b);
-      bulat(s / 2 + 10, 112, '#8a5a08'); bulat(s / 2, 112, '#ffffff'); bulat(s / 2, 104, '#f2bd45'); bulat(s / 2, 93, w);
-      g.save(); g.beginPath(); g.arc(s / 2, s / 2, 93, 0, 7); g.clip(); g.fillStyle = 'rgba(255,255,255,.24)'; g.beginPath(); g.ellipse(s / 2, s * 0.26, 88, 54, 0, 0, 7); g.fill(); g.restore();
-      goresIkon(g, n, s / 2, s / 2, 124, [[4.600, 'rgba(6,28,20,.35)'], [2.300, '#ffffff']]);
-    }
-    g.restore();
-  });
-  return c;
-};
+// Ikon kartu Talaqqi dan Kejutan (KEJUTAN di monopoli.js) yang namanya tidak sama dengan ikonnya.
+export const IKON_KARTU = { ilmu: 'kartu', beasiswa: 'kampus', iuran: 'uang', catatan: 'buku', macet: 'tramco', menang: 'piala', rendang: 'panci', laptop: 'komputer' };

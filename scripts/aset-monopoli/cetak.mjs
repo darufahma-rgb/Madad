@@ -1,7 +1,7 @@
-/* Mencetak gambar Talqeeh Boardgame ke public/assets/monopoli/. Bahannya gambar jadi: lukisan/ (bangunan, benda, dan duktur, latarnya
-   bening), karakter/ (bidak enam karakter), dan latar.webp (pemandangan kota). Latar lobi: `python -I scripts/aset-monopoli/latar.py`. Jalankan `node scripts/aset-monopoli/cetak.mjs` (perlu Python dengan Pillow dan numpy), lalu buka di browser:
+/* Mencetak gambar Talqeeh Boardgame ke public/assets/monopoli/. Jalankan `node scripts/aset-monopoli/cetak.mjs` (perlu Python dengan
+   Pillow), lalu buka di browser:
    0. karakter.html  potret karakter dari model 3D-nya. Hanya kalau modelnya berubah; lalu salin letak kepalanya ke lembar.html.
-   1. lembar.html  karakter, bangunan, kartu. Tunggu "Selesai", lalu naikkan VERSI di src/monopoli-lembar.js.
+   1. lembar.html  lembar karakter. Tunggu "Selesai", lalu naikkan VERSI di src/monopoli-lembar.js.
    2. index.html   sampul dan gambar tiap map (perlu WebGL). `?peta=malam` satu map saja, `?lihat=malam` hanya melihat. */
 import { createServer } from 'vite';
 import { writeFileSync, unlinkSync } from 'node:fs';

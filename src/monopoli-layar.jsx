@@ -4,19 +4,20 @@ import React, { useEffect, useRef, useState } from 'react';
 import { t } from './i18n.js';
 import * as M from './monopoli.js';
 import { PETA, petakPeta, namaKawasan } from './monopoli-peta.js';
-import { VERSI, potong } from './monopoli-lembar.js';
+import { VERSI } from './monopoli-lembar.js';
+import { IKON_KARTU } from './monopoli-ikon.js';
 import { KURS, le, rupiah } from './monopoli-uang.js';
-import { IkonPetak, Merek } from './monopoli-art.jsx';
+import { GambarPohon, IkonPetak, Logo } from './monopoli-art.jsx';
 import { KartuKekuatan, LencanaKelas } from './monopoli-karakter.jsx';
 
-export const WARNA_TINGKAT = ['#c4f5d3', '#fbd56f', '#ffc0ab'];
+export const WARNA_TINGKAT = ['#a9e3c1', '#ffc531', '#ffa98c'];
 export const TINGKAT = () => [t('Mudah'), t('Sedang'), t('Sulit')];
 export const sampul = (peta) => `/assets/monopoli/sampul-${peta}.webp?v=${VERSI}`;
 
 /* ── Aturan main ── */
-const PANGGUNG = { pohon: 'linear-gradient(#e9f7c9, #bfe58f)', adil: 'linear-gradient(#ffeab0, #ffd772)', jalan: 'linear-gradient(#cdeeff, #9edcff)', rumah: 'linear-gradient(#cff5dc, #9ce6b8)', petak: 'linear-gradient(#ffdbe8, #ffbdd4)', uang: 'linear-gradient(#faf3e1, #f6e8c6)' };
+const PANGGUNG = { pohon: '#0a6b49', adil: '#ffc531', jalan: '#2f86d1', rumah: '#17a06b', petak: '#e0527f', uang: '#ef7a35' };
 const Baris = ({ gambar, judul, children }) => (
-  <li className="flex items-center gap-3 py-2"><IkonPetak nama={gambar} className="h-11 w-11 shrink-0"/><p className="min-w-0 text-[15px] leading-snug"><b>{judul}.</b> {children}</p></li>
+  <li className="flex items-start gap-3.5 py-2"><IkonPetak nama={gambar} className="mt-0.5 h-7 w-7 shrink-0"/><p className="min-w-0 text-[15px] leading-snug"><b>{judul}.</b> {children}</p></li>
 );
 const contohBiaya = (i, lantai, lengkap) => {
   const milik = { [i]: { p: 0, lantai } };
@@ -40,7 +41,7 @@ const HALAMAN = [
       <li>{t('Dadu kembar, kamu melempar lagi. Kembar tiga kali berturut-turut, kamu antre di Syu\'un.')}</li>
       <li>{t('Tombol Ganjil dan Genap membuat hasilnya pasti ganjil atau pasti genap. Jatahnya terbatas.')}</li>
     </ul>
-    <p className="mt-2.5 rounded-xl p-3 text-[14px]" style={{ background: 'var(--baik)' }}>{t('Permainan ini tanpa taruhan dan tanpa uang sungguhan. Yang menentukan rumahmu tetap jawaban soalnya.')}</p>
+    <p className="mt-2.5 rounded-[16px] px-4 py-3 text-[14px]" style={{ background: 'var(--baik)' }}>{t('Permainan ini tanpa taruhan dan tanpa uang sungguhan. Yang menentukan rumahmu tetap jawaban soalnya.')}</p>
   </> },
   { warna: 'rumah', gambar: ['rumah', 'markaz'], judul: () => t('Jawab benar, rumahnya jadi milikmu'), Isi: ({ peta }) => { const p = petakPeta(peta)[1]; return <>
     <p>{t('Berhenti di tempat kosong, pilih tinggi rumahnya, lalu jawab soalnya. 1 lantai soal mudah, 2 lantai sedang, 3 lantai sulit. Salah? Coba lagi waktu singgah berikutnya.')}</p>
@@ -54,7 +55,7 @@ const HALAMAN = [
     <p>{t('Berhenti di rumah lawan, kamu harus patungan. Jawab benar, cukup bayar separuh, dan rumahnya boleh kamu ambil alih kalau uangmu cukup. Pemiliknya dibayar dua kali nilainya.')}</p>
     <p className="mt-2">{t('Cuma markaz yang tidak bisa diambil alih. Jadi kalau ada lawan yang tinggal butuh satu tempat lagi, tempat itu bertanda seru di papan. Buru-buru rebut!')}</p>
   </> },
-  { warna: 'petak', gambar: ['tramco', 'daurah', 'kejutan'], judul: () => t('Kenali petak istimewa'), Isi: () => <ul className="divide-y divide-[color:var(--tepi)]">
+  { warna: 'petak', gambar: ['tramco', 'daurah', 'kejutan'], judul: () => t('Kenali petak istimewa'), Isi: () => <ul>
     <Baris gambar="mulai" judul={t('Mulai')}>{t('Lewat sini dapat kiriman {n} LE. Berhenti pas di sini, tambah satu lantai di rumahmu.', { n: le(M.BONUS_PUTARAN) })}</Baris>
     <Baris gambar="tramco" judul={t('Mahattah')}>{t('Naik tramco ke petak mana saja, ongkosnya {n} LE.', { n: le(M.ONGKOS_TRAMCO) })}</Baris>
     <Baris gambar="daurah" judul={t('Daurah')}>{t('Adakan daurah di rumahmu, biaya mampirnya berlipat sampai 5 kali.')}</Baris>
@@ -70,8 +71,8 @@ const HALAMAN = [
   </> },
   { warna: 'adil', gambar: ['kantong', 'kunci', 'toa'], judul: () => t('Karakter dan bekal'), Isi: () => <>
     <p>{t('Tingkat karakter mulai B sampai SS. Yang lebih tinggi terbuka dari jumlah soal yang kamu jawab benar, dan levelnya naik dengan poin ilmu.')}</p>
-    <ul className="mp-tingkat">{Object.entries(M.KEAHLIAN).map(([k, x]) => <li key={k}><LencanaKelas p={{ keahlian: k }}/><b>{t(x.nama)}</b><span>{x.syarat ? t('{n} jawaban benar', { n: x.syarat }) : t('dari awal')}</span></li>)}</ul>
-    <ul className="mt-1.5 divide-y divide-[color:var(--tepi)]">
+    <ul className="mp-daftar-tingkat">{Object.entries(M.KEAHLIAN).map(([k, x]) => <li key={k}><LencanaKelas p={{ keahlian: k }}/><b>{t(x.nama)}</b><span>{x.syarat ? t('{n} jawaban benar', { n: x.syarat }) : t('dari awal')}</span></li>)}</ul>
+    <ul className="mt-1.5">
       <Baris gambar="bantuan" judul={t('Bantuan')}>{t('Membuang 2 pilihan yang salah.')}</Baris>
       <Baris gambar="karneh" judul={t('Karneh')}>{t('Numpang gratis di rumah lawan, sekali pakai.')}</Baris>
       <Baris gambar="izin" judul={t('Surat izin')}>{t('Menolak satu gangguan: mati listrik atau bongkar lantai.')}</Baris>
@@ -92,8 +93,8 @@ export const Aturan = ({ peta, akhir, onSelesai }) => {
   const [n, setN] = useState(0), { warna, gambar, judul, Isi } = HALAMAN[n], habis = n === HALAMAN.length - 1;
   return (
     <div className="mp-aturan" data-aturan={n + 1}>
-      <div className="mp-panggung" style={{ background: PANGGUNG[warna] }} aria-hidden="true">{gambar.map((x, i) => { const Gambar = x[0] === '#' ? Merek : IkonPetak; return <Gambar key={`${n}-${x}`} nama={x.replace('#', '')} className="mp-loncat" style={{ animationDelay: `${i * 70}ms` }}/>; })}</div>
-      <div className="mp-aturan-isi" aria-live="polite"><div className="mb-3 flex items-center gap-3"><Merek nama="wajah" className="mp-duktur h-14 w-14"/><h2 className="mp-h min-w-0 flex-1 text-2xl leading-tight">{judul()}</h2></div><Isi peta={peta}/></div>
+      <div className="mp-panggung" style={{ background: PANGGUNG[warna], color: warna === 'adil' ? '#07382a' : '#fff6df' }} aria-hidden="true">{gambar.map((x, i) => (x[0] === '#' ? <GambarPohon key={x} tahap={+x.slice(-1)} className="mp-loncat"/> : <IkonPetak key={`${n}-${x}`} nama={x} className="mp-loncat" style={{ animationDelay: `${i * 70}ms` }}/>))}</div>
+      <div className="mp-aturan-isi" aria-live="polite"><h2 className="mp-h mb-3 text-[26px] leading-tight">{judul()}</h2><Isi peta={peta}/></div>
       <div className="mp-aturan-kaki flex items-center gap-2.5">
         {n > 0 ? <button type="button" className="mp-btn polos" onClick={() => setN(n - 1)}>{t('Kembali')}</button> : <button type="button" className="mp-btn polos" data-lewati-aturan onClick={onSelesai}>{t('Lewati')}</button>}
         <p className="flex-1 text-center text-sm font-bold" style={{ color: 'var(--redup)' }}>{t('{n} dari {m}', { n: n + 1, m: HALAMAN.length })}</p>
@@ -103,32 +104,29 @@ export const Aturan = ({ peta, akhir, onSelesai }) => {
   );
 };
 
-/* ── Kartu Ilmu dan Kejutan: berbalik di tengah papan saat baru disinggahi ── */
+/* ── Kartu Talaqqi dan Kejutan: berbalik di tengah papan saat baru disinggahi ── */
 export const KartuTiba = ({ tiba, ruang }) => {   // ruang: { atas, bawah, kiri, kanan } yang tertutup panel
   const ilmu = tiba.jenis === 'kartu', k = ilmu ? { gambar: 'ilmu', teks: 'Satu ilmu dari materimu.', uang: tiba.uang } : M.KEJUTAN[tiba.nomor];
   return (
     <div className="mp-kartu-ruang" aria-hidden="true" style={{ top: ruang.atas + 6, bottom: ruang.bawah + 6, left: ruang.kiri || 0, right: ruang.kanan || 0 }}>
       <div className="mp-balik" data-kartu-tiba={tiba.jenis}>
-        <div className="mp-muka belakang" ><Merek nama="lambang" className="h-[58%] aspect-square"/></div>
-        <div className="mp-muka depan">
-          <b className="judul" style={{ background: ilmu ? '#1f78c6' : '#cc3a70' }}>{ilmu ? t('Talaqqi') : t('Kejutan')}</b>
-          <span className="gambar" style={potong('kartu', k.gambar)}/>
+        <div className="mp-muka belakang"><Logo gelap/></div>
+        <div className="mp-muka depan" style={ilmu ? { '--wk': '#2f86d1' } : { '--wk': '#ffc531', '--tk': '#07382a' }}>
+          <div className="atas"><b className="judul">{ilmu ? t('Talaqqi') : t('Kejutan')}</b><IkonPetak nama={IKON_KARTU[k.gambar] || k.gambar} className="gambar"/></div>
           <span className="teks">{t(k.teks)}</span>
-          <b className="jumlah" style={k.uang < 0 ? { background: '#ffd9d2', color: '#8a1f16' } : undefined}>{k.karneh ? t('+{n} karneh', { n: k.karneh }) : k.aksi ? t('Pilih rumah lawan') : k.bantuan ? t('+{n} bantuan', { n: k.bantuan }) : `${k.uang > 0 ? '+' : '−'}${le(Math.abs(k.uang))} LE`}</b>
+          <b className="jumlah" style={k.uang < 0 ? { color: 'var(--merah)' } : undefined}>{k.karneh ? t('+{n} karneh', { n: k.karneh }) : k.aksi ? t('Pilih rumah lawan') : k.bantuan ? t('+{n} bantuan', { n: k.bantuan }) : `${k.uang > 0 ? '+' : '−'}${le(Math.abs(k.uang))} LE`}</b>
         </div>
       </div>
     </div>
   );
 };
-// Lembar gambarnya diambil saat permainan dibuka, jadi kartu pertama langsung lengkap.
-export const siapkanKartu = () => { new Image().src = potong('kartu', 'ilmu').backgroundImage.slice(4, -1); };
 
 /* ── Penjelasan Pohon Talqeeh ── */
 export const TentangPohon = ({ s }) => {
   const n = M.tahapPohon(s), sisa = n === M.TAHAP_BUAH ? M.TAHAP_BUAH : M.TAHAP_BUAH - n;
   return (
     <div className="flex gap-4">
-      <Merek nama={`pohon${n}`} className="h-28 w-28 shrink-0"/>
+      <GambarPohon tahap={n} className="h-28 w-28 shrink-0"/>
       <div className="min-w-0">
         <h2 className="mp-h text-[22px] leading-tight">{t('Pohon Talqeeh')}</h2>
         <p className="mt-2 text-[15px] leading-relaxed">{t('Tumbuh setahap tiap ada pemain yang menjawab benar.')} <b>{sisa === 1 ? t('Jawaban benar berikutnya memanen {u} LE.', { u: le(M.PANEN) }) : t('{n} jawaban benar lagi berbuah, dan yang menjawabnya dapat {u} LE.', { n: sisa, u: le(M.PANEN) })}</b></p>
@@ -144,7 +142,7 @@ export const Konfeti = () => {
     const el = ref.current, g = el.getContext('2d');
     if (!g || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = el.clientWidth, h = el.clientHeight; el.width = w * dpr; el.height = h * dpr; g.scale(dpr, dpr);
-    const WARNA = ['#f2bd45', '#2db682', '#fbd56f', '#0f704b', '#f0861a', '#ffffff'], r = Math.random;
+    const WARNA = ['#0a6b49', '#fff6df', '#ef7a35', '#17a06b', '#2f86d1', '#e0527f'], r = Math.random;
     const isi = Array.from({ length: w < 700 ? 120 : 200 }, (_, i) => { const kiri = i % 2; return { x: kiri ? -10 : w + 10, y: h * (0.35 + r() * 0.2), vx: (kiri ? 1 : -1) * (w * 0.25 + r() * w * 0.75), vy: -h * (0.45 + r() * 0.75), u: 6 + r() * 7, p: r() * 6, vp: (r() - 0.5) * 14, c: WARNA[i % 6], bulat: i % 5 === 0 }; });
     let id, lalu = performance.now(), umur = 0;
     const gerak = (kini) => {

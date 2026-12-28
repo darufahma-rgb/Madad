@@ -2,32 +2,30 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { t } from './i18n.js';
 import { warnaTim } from './kompetisi-art.jsx';
-import { petakPeta } from './monopoli-peta.js';
-import { useGerakPapan, muatLembar, Merek, Tokoh3d } from './monopoli-art.jsx';
+import { PETA, petaAda, petakPeta } from './monopoli-peta.js';
+import { useGerakPapan, Logo, Tokoh3d } from './monopoli-art.jsx';
 import { le } from './monopoli-uang.js';
 import { tahapPohon } from './monopoli.js';
-import { SKALA, W, D, S, LEBAR, TINGGI, LATAR, SUDUT, titik, kotak, diPetak, lukisPapan, kamera } from './monopoli-papan.js';
+import { SKALA, W, D, S, LEBAR, TINGGI, SUDUT, titik, kotak, diPetak, lukisPapan, kamera } from './monopoli-papan.js';
 
 const GayaDatar = () => <style>{`
-.mp-datar-judul { --garis: #062c1d; font-weight: 800; font-style: italic; text-transform: uppercase; line-height: .92; -webkit-text-stroke: .16em var(--garis); paint-order: stroke fill; }
 .mp-dunia { position: absolute; left: 0; top: 0; transform-origin: 0 0; transition: transform .55s cubic-bezier(.3,.7,.3,1); }
 .mp-dunia[data-tahan] { transition: none; }
-.mp-nama { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; font-family: var(--huruf); font-size: 82px; line-height: .86; letter-spacing: .01em; color: #fff; text-transform: uppercase; text-align: center; white-space: nowrap; pointer-events: none; -webkit-text-stroke: 14px #083a27; paint-order: stroke fill; text-shadow: 0 4px 0 #083a27, 0 8px 0 #083a27, 0 12px 0 #083a27, 0 16px 0 #062c1d; }
-.mp-nama b { display: block; margin-top: 12px; font-weight: 400; font-size: 52px; color: #f2bd45; } .mp-nama .lambang { width: 140px; height: 140px; margin-bottom: -14px; }
-.mp-label { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: flex; flex-direction: column; align-items: center; padding: 5px 3px; color: #05271a; line-height: 1; text-align: center; cursor: pointer; }
+.mp-tengah { position: absolute; height: 300px; transform: translate(-50%, -50%); opacity: .92; pointer-events: none; }
+.mp-label { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: flex; flex-direction: column; align-items: center; padding: 5px 3px; color: #07382a; line-height: 1; text-align: center; cursor: pointer; }
 .mp-label span { font-weight: 700; text-transform: uppercase; font-size: 11.8px; letter-spacing: -.03em; max-width: 100%; }
 .mp-label b { font-size: 17px; font-weight: 800; }
 .mp-label:not([data-depan]) { flex-direction: column-reverse; justify-content: flex-end; gap: 3px; }
 .mp-label[data-depan] { justify-content: flex-end; gap: 3px; }
 .mp-label[data-pojok] span { font-size: 17px; font-weight: 800; }
-.mp-label:focus-visible { outline: 5px solid #3ecf8e; outline-offset: -5px; }
+.mp-label:focus-visible { outline: 5px solid #ffc531; outline-offset: -5px; }
 .mp-pion { position: absolute; left: 0; top: 0; cursor: pointer; transition: transform .2s linear; }
-.mp-pion[data-giliran] { filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 7px #fff6cf); }
+.mp-pion[data-giliran] { filter: drop-shadow(0 0 3px #fff6df) drop-shadow(0 0 3px #fff6df); }
 .mp-lompat { display: block; animation: mp-lompat .22s ease-out; }
 .mp-lompat > span { transform: translate(-50%, -96%); }
 .mp-lompat > span { position: absolute; width: max-content; }
-.mp-tuju { position: absolute; transform: translate(-50%, -100%); min-width: 46px; padding: 5px 8px; border: 3px solid #062c1d; border-radius: 10px; background: #fdfaf2; color: #05271a; font-size: 24px; line-height: 1; font-weight: 800; text-align: center; pointer-events: none; z-index: 5000; }
-.mp-tuju[data-pilih] { background: #fbd56f; font-size: 34px; padding: 7px 12px; animation: mp-apung 1s ease-in-out infinite alternate; }
+.mp-tuju { position: absolute; transform: translate(-50%, -100%); min-width: 46px; padding: 7px 13px; border-radius: 24px; background: #fff6df; color: #07382a; font-size: 24px; line-height: 1; font-weight: 800; text-align: center; pointer-events: none; z-index: 5000; }
+.mp-tuju[data-pilih] { background: #ffc531; font-size: 34px; padding: 9px 18px; animation: mp-apung 1s ease-in-out infinite alternate; }
 
 @keyframes mp-lompat { 0%, 100% { transform: none; } 50% { transform: translateY(-34px); } }
 @keyframes mp-apung { to { transform: translate(-50%, calc(-100% - 12px)); } }
@@ -52,21 +50,21 @@ const PapanDatar = ({ s, posisi, tuju = {}, pilih = -1, tanda = {}, fokus: fokus
     return () => ro.disconnect();
   }, []);
   const warna = useMemo(() => s.pemain.map(p => warnaTim(p.rupa.kode)), [s.materi]);
-  const kanvas = useRef(null), [gambar, setGambar] = useState(null);
-  useEffect(() => { let batal = false; muatLembar('kota', 'merek').then(g => !batal && setGambar(g), () => {}); return () => { batal = true; }; }, []);
-  useLayoutEffect(() => { if (gambar && kanvas.current) lukisPapan(kanvas.current, gambar, { milik: s.milik, warna, tuju, pilih, petak: PETAK, pohon: tahapPohon(s) }); }, [gambar, JSON.stringify([s.milik, tuju, pilih, tahapPohon(s)])]);
+  const kanvas = useRef(null);
+  useLayoutEffect(() => { if (kanvas.current) lukisPapan(kanvas.current, { milik: s.milik, warna, tuju, pilih, petak: PETAK, pohon: tahapPohon(s), peta: petaAda(s.peta) }); }, [JSON.stringify([s.milik, tuju, pilih, tahapPohon(s)])]);
   const kunciFokus = JSON.stringify([fokus, seluruh]);
   useEffect(() => setGeser([0, 0]), [kunciFokus]);
-  const k = u.w ? kamera(seluruh ? SUDUT : fokus, { ...u, ...sisa }, seluruh ? { min: 0.1, maks: 0.8, lega: 60 } : { min: 0.42, maks: u.w > 700 ? 1.15 : 0.92, lega: 210 }) : { x: 0, y: 0, z: 0.6 };
+  const kiri = seluruh ? (sisa.kiri || 0) + 24 : 0, kanan = seluruh ? (sisa.kanan || 0) + 24 : 0;
+  const k = u.w ? kamera(seluruh ? SUDUT : fokus, { ...u, ...sisa, w: u.w - kiri - kanan }, seluruh ? { min: 0.1, maks: 0.8, lega: 60 } : { min: 0.42, maks: u.w > 700 ? 1.15 : 0.92, lega: 210 }) : { x: 0, y: 0, z: 0.6 };
   // Zoom berpusat di tengah ruang yang tidak tertutup panel.
-  const px = u.w / 2, py = (sisa.atas + u.h - sisa.bawah) / 2, z = k.z * zum, kx = px + (k.x - px) * zum + geser[0], ky = py + (k.y - py) * zum + geser[1];
+  const px = u.w / 2, py = (sisa.atas + u.h - sisa.bawah) / 2, z = k.z * zum, kx = px + (k.x + kiri - px) * zum + geser[0], ky = py + (k.y - py) * zum + geser[1];
   return (
-    <div ref={ref} className="mp-dunia-luar" data-datar style={{ background: LATAR }}
+    <div ref={ref} className="mp-dunia-luar" data-datar style={{ background: PETA[petaAda(s.peta)].latar }}
       onClickCapture={e => { if (jauh.current) { e.stopPropagation(); e.preventDefault(); } }}>
       <GayaDatar/>
       <div className="mp-dunia" data-tahan={geser[0] || geser[1] ? 1 : undefined} style={{ width: LEBAR * SKALA, height: TINGGI * SKALA, transform: `translate(${kx}px, ${ky}px) scale(${z})` }}>
         <canvas ref={kanvas} aria-hidden="true" style={{ width: LEBAR * SKALA, height: TINGGI * SKALA, display: 'block', maxWidth: 'none' }}/>
-        <span className="mp-nama" aria-hidden="true" style={{ left: kePx([S / 2, S / 2])[0], top: kePx([S / 2, S / 2])[1] + 14, zIndex: 40 }}><Merek nama="lambang" className="lambang"/><span>Talqeeh<b>Boardgame</b></span></span>
+        <span className="mp-tengah" aria-hidden="true" style={{ left: kePx([S / 2, S / 2])[0], top: kePx([S / 2, S / 2])[1], zIndex: 40 }}><Logo className="h-full"/></span>
         {PETAK.map((p, i) => {
           const q = kotak(i), datar = q.sisi % 2 === 0, m = s.milik[i], depan = q.sisi === 0 || q.sisi === 3;
           const [x, y] = kePx(datar ? [q.u, q.v] : [q.u, q.v + q.h]);

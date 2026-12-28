@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { namaPelajar, muatkan, gambarSyahadah } from '../src/syahadah.js';
-import { predikat, kodeSyahadah, gambarSyahadahPapan, LEBAR } from '../src/syahadah-boardgame.js';
+import { predikat, kodeSyahadah, gambarSyahadahPapan, KIRI, LEBAR_KOLOM } from '../src/syahadah-boardgame.js';
 
 // Kanvas tiruan: lebar huruf = 0,6 x ukurannya. Semua yang digambar dicatat.
 const kanvas = () => {
@@ -67,6 +67,6 @@ test('Boardgame: syahadah memuat nama, materi, hasil, dan penegasan bukan ijazah
     const ada = (q) => k.teks.find(x => x.s.includes(q));
     for (const q of [nama, "Bab Fa'il", `${benar} dari ${jawab}`, 'Urutan 1', '27 Desember 2026', 'TBG-0000001', 'bukan ijazah']) assert.ok(ada(q), `${q} tidak tertulis`);
     assert.ok(ada(hasil.nama || 'SYAHADAH KEIKUTSERTAAN'));
-    const n = ada(nama); k.ctx.font = n.font; assert.ok(k.ctx.measureText(nama).width <= 1120, 'nama keluar bingkai'); assert.equal(n.x, LEBAR / 2);
+    const n = ada(nama); k.ctx.font = n.font; assert.ok(k.ctx.measureText(nama).width <= LEBAR_KOLOM, 'nama keluar kolom'); assert.equal(n.x, KIRI);
   }
 });

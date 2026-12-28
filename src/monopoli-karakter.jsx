@@ -23,7 +23,7 @@ export const BatangStat = ({ karakter, nanti }) => {
 };
 
 /* ── Kekuatan ── */
-export const KartuKekuatan = ({ kode }) => { const k = M.KEKUATAN[kode]; return <div className="mp-daya" data-kekuatan={kode}><IkonPetak nama={k.gambar} className="h-9 w-9"/><p><b>{t(k.nama)}</b>{t(k.ket)}</p></div>; };
+export const KartuKekuatan = ({ kode }) => { const k = M.KEKUATAN[kode]; return <div className="mp-daya" data-kekuatan={kode}><IkonPetak nama={k.gambar} className="h-8 w-8"/><p><b>{t(k.nama)}</b>{t(k.ket)}</p></div>; };
 const satuan = (x) => ({ benar: t('{n} dari {m} soal benar', { n: x.n, m: x.target }), main: t('{n} dari {m} kali main', { n: x.n, m: x.target }), menang: t('{n} dari {m} kali juara', { n: x.n, m: x.target }) })[x.apa];
 export const namaKekuatan = (p) => M.kekuatanDari(p).map(k => t(M.KEKUATAN[k].nama)).join(', ');
 
@@ -63,7 +63,7 @@ export const BuatKarakter = ({ atur, setAtur }) => {
   const r = rapikanRupa(atur.rupa), n = NAMA(), putri = !!atur.putri, ubah = (k, v) => setAtur({ rupa: { ...r, [k]: v } }), baju = putri ? n.bajuPutri : n.baju, bajuKini = baju[r.baju] ? r.baju : 'koko';
   const acak = () => setAtur({ rupa: Object.fromEntries(Object.entries(PILIHAN).map(([k, isi]) => [k, isi[Math.floor(Math.random() * isi.length)]])) });
   const teks = (k, daftar, kini = r[k]) => Object.entries(daftar).map(([v, nama]) => <button key={v} type="button" role="radio" aria-checked={kini === v} data-rupa={`${k}-${v}`} onClick={() => ubah(k, v)}>{nama}</button>);
-  const warna = (k, daftar, nama) => PILIHAN[k].map(v => <button key={v} type="button" role="radio" className="warna" aria-checked={r[k] === v} aria-label={nama[v]} data-rupa={`${k}-${v}`} style={{ background: `linear-gradient(135deg, ${daftar[v].join(', ')})` }} onClick={() => ubah(k, v)}/>);
+  const warna = (k, daftar, nama) => PILIHAN[k].map(v => <button key={v} type="button" role="radio" className="warna" aria-checked={r[k] === v} aria-label={nama[v]} data-rupa={`${k}-${v}`} style={{ background: daftar[v][0] }} onClick={() => ubah(k, v)}/>);
   const saklar = (k, nama) => <button type="button" role="switch" aria-checked={r[k]} data-rupa={k} onClick={() => ubah(k, !r[k])}>{nama}</button>;
   return (
     <div className="mp-buat" data-buat-karakter>
@@ -84,7 +84,7 @@ export const PilihKarakter = ({ atur, tabungan, onPilih, onNaik, onBuka }) => {
   const daya = sendiri ? M.pasangan(tabungan, atur.kekuatan) : [x.daya];
   return (
     <div className="mp-pilih-karakter">
-      <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label={t('Pilih karaktermu')}>
+      <div className="grid grid-cols-4 gap-2.5" role="radiogroup" aria-label={t('Pilih karaktermu')}>
         {[...Object.entries(M.KEAHLIAN), ['sendiri', M.SENDIRI]].map(([k, q]) => { const l = tabungan.lv?.[k] || 1; const p = { keahlian: k, putri: atur.putri, lv: l, rupa: { sendiri: atur.rupa } }, { buka } = M.bukaKarakter(tabungan, k); return (
           <button key={k} type="button" role="radio" aria-checked={dipakai === k} data-keahlian={k} data-tingkat={M.kelas(p)} data-terkunci={!buka || undefined} data-dilihat={id === k || undefined} className="mp-karakter" onClick={() => { setLihat(k); if (buka) onPilih(k); }}>
             <LencanaKelas p={p}/>
@@ -93,7 +93,7 @@ export const PilihKarakter = ({ atur, tabungan, onPilih, onNaik, onBuka }) => {
           </button>); })}
       </div>
       <div className="mp-kartu p-3.5" data-karakter-kini={id} aria-live="polite">
-        <div className="flex items-start gap-3"><LencanaKelas p={{ keahlian: id, lv }} className="besar"/><div className="min-w-0 flex-1"><h3 className="text-lg font-semibold leading-tight">{t(M.namaKarakter(id, atur.putri))} <span className="text-sm font-medium" style={{ color: 'var(--redup)' }}>Lv {lv}</span></h3><p className="mt-0.5 text-sm leading-snug" style={{ color: 'var(--redup)' }}>{t(x.ket)}</p></div></div>
+        <div className="flex items-start gap-3"><LencanaKelas p={{ keahlian: id, lv }} className="besar"/><div className="min-w-0 flex-1"><h3 className="mp-h text-lg leading-tight">{t(M.namaKarakter(id, atur.putri))} <span className="text-sm font-medium" style={{ color: 'var(--redup)' }}>Lv {lv}</span></h3><p className="mt-0.5 text-sm leading-snug" style={{ color: 'var(--redup)' }}>{t(x.ket)}</p></div></div>
         {!kunci.buka && <p className="mp-syarat" data-syarat={kunci.target}><IkonPetak nama="gembok" className="h-7 w-7"/><span><b>{t('Terbuka sesudah {n} jawaban benar', { n: kunci.target })}</b><span className="batang" aria-hidden="true"><i style={{ width: `${kunci.n / kunci.target * 100}%` }}/></span>{satuan(kunci)}</span></p>}
         {sendiri && <div className="mt-3 grid grid-cols-2 gap-2"><button type="button" className="mp-btn hijau rapat" data-buka-buat onClick={() => onBuka('buat')}><IkonPetak nama="pensil" className="h-6 w-6"/>{t('Atur tampilan')}</button><button type="button" className="mp-btn rapat" data-buka-koleksi onClick={() => onBuka('kekuatan')}><IkonPetak nama="kekuatan" className="h-6 w-6"/>{t('Atur kekuatan')}</button></div>}
         <div className="mt-3 grid gap-2">{daya.map(k => <KartuKekuatan key={k} kode={k}/>)}</div>
@@ -111,8 +111,8 @@ export const PilihKarakter = ({ atur, tabungan, onPilih, onNaik, onBuka }) => {
 export const PilihBarang = ({ nilai, onPilih }) => (
   <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label={t('Pilih barang bawaanmu')}>
     {Object.entries(M.BARANG).map(([k, x]) => (
-      <button key={k} type="button" role="radio" aria-checked={(M.BARANG[nilai] ? nilai : M.BARANG_AWAL) === k} data-barang={k} className="mp-pilih !flex-col !gap-1.5 !px-2.5 !py-3 !text-center" onClick={() => onPilih(k)}>
-        <IkonPetak nama={x.gambar} className="h-12 w-12"/><b className="text-[15px] font-semibold leading-tight">{t(x.nama)}</b><span className="text-[13px] leading-snug" style={{ color: 'var(--redup)' }}>{t(x.ket)}</span>
+      <button key={k} type="button" role="radio" aria-checked={(M.BARANG[nilai] ? nilai : M.BARANG_AWAL) === k} data-barang={k} className="mp-pilih !flex-col !gap-1.5 !px-3 !py-5 !text-center" onClick={() => onPilih(k)}>
+        <IkonPetak nama={x.gambar} className="h-10 w-10"/><b className="text-[15px] font-extrabold leading-tight">{t(x.nama)}</b><span className="text-[13px] leading-snug" style={{ color: 'var(--redup)' }}>{t(x.ket)}</span>
       </button>
     ))}
   </div>
@@ -121,5 +121,5 @@ export const PilihBarang = ({ nilai, onPilih }) => (
 // Bekal yang sedang dipegang satu pemain.
 export const BEKAL = { bantuan: ['bantuan', () => t('Buang 2 pilihan')], karneh: ['karneh', () => t('Numpang gratis')], pihak: ['pihak', () => t('Ganjil atau genap')], izin: ['izin', () => t('Tolak gangguan')] };
 export const DaftarBekal = ({ p }) => (
-  <ul className="mp-bekal">{Object.entries(BEKAL).map(([k, [ikon, nama]]) => <li key={k} data-bekal={k} data-kosong={!p[k] || undefined}><IkonPetak nama={ikon} className="h-9 w-9"/><b>{p[k] || 0}</b><span>{nama()}</span></li>)}</ul>
+  <ul className="mp-bekal">{Object.entries(BEKAL).map(([k, [ikon, nama]]) => <li key={k} data-bekal={k} data-kosong={!p[k] || undefined}><IkonPetak nama={ikon} className="h-8 w-8"/><b>{p[k] || 0}</b><span>{nama()}</span></li>)}</ul>
 );

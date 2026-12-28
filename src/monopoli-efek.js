@@ -1,4 +1,4 @@
-/* Efek gerak di papan 3D Talqeeh Boardgame: jejak bintang tiap langkah, koin yang berpindah tangan, debu saat rumah belajar
+/* Efek gerak di papan 3D Talqeeh Boardgame: lingkar di kaki tiap langkah, koin yang berpindah tangan, debu saat rumah belajar
    berdiri, semburan emas di petak Mulai, tiang cahaya saat kekuatan karakter aktif, dan kembang api saat Pohon Talqeeh berbuah.
    Dipakai monopoli-3d.js.
    Semua butirnya digambar dalam tiga kali gambar saja (butir, koin, bintang), dan letaknya dihitung dari waktu. */
@@ -6,13 +6,13 @@ import { InstancedMesh, IcosahedronGeometry, CylinderGeometry, PlaneGeometry, Me
 import { acak } from './monopoli-letak.js';
 
 const BUTIR = 260, KOIN = 40, BINTANG = 8;
-const EMAS = ['#f2bd45', '#fbd56f', '#f7a81a'], PESTA = ['#f2bd45', '#2db682', '#fdfaf2', '#e5cc8c', '#fbd56f'], DEBU = ['#fcf8ef', '#f7ebcf', '#ffffff'];
+const EMAS = ['#ffc531', '#ffd76b', '#ffb21a'], PESTA = ['#ffc531', '#2fc98a', '#fff6df', '#ef7a35', '#e0527f'], DEBU = ['#fff6df', '#f8e2b4', '#ffffff'];
 
 // Sisi atas paling terang supaya butirnya kelihatan bulat.
 const berteduh = (g) => { const n = g.attributes.normal, w = []; for (let i = 0; i < n.count; i++) { const t = 0.86 + n.getY(i) * 0.14; w.push(t, t, t); } g.setAttribute('color', new Float32BufferAttribute(w, 3)); return g; };
-const gambarBintang = () => {
+const gambarCincin = () => {
   const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 256;
-  for (const [r, tebal, a] of [[104, 26, 0.28], [104, 12, 1], [80, 4, 0.6]]) { g.beginPath(); for (let i = 0; i < 16; i++) { const s = i * Math.PI / 8, q = i % 2 ? r * 0.8 : r; g[i ? 'lineTo' : 'moveTo'](128 + Math.cos(s) * q, 128 + Math.sin(s) * q); } g.closePath(); g.lineJoin = 'round'; g.lineWidth = tebal; g.strokeStyle = `rgba(255,255,255,${a})`; g.stroke(); }
+  g.lineWidth = 20; g.strokeStyle = '#fff'; g.beginPath(); g.arc(128, 128, 104, 0, 7); g.stroke();
   const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t;
 };
 
@@ -20,7 +20,7 @@ export class Efek {
   constructor(adegan, diam) {
     this.diam = diam; this.w = 0; this.no = 0; this.butir = []; this.koinan = []; this.antre = []; this.getar = 0;
     this.m = new Matrix4(); this.p = new Vector3(); this.q = new Quaternion(); this.k = new Vector3(); this.e = new Euler();
-    const tex = gambarBintang(), geo = new PlaneGeometry(2, 2).rotateX(-Math.PI / 2); this.buang = [tex, geo]; this.tex = tex;
+    const tex = gambarCincin(), geo = new PlaneGeometry(2, 2).rotateX(-Math.PI / 2); this.buang = [tex, geo]; this.tex = tex;
     const banyak = (g, n, w) => { const b = new MeshBasicMaterial({ vertexColors: true, color: w }), m = new InstancedMesh(berteduh(g), b, n); m.frustumCulled = false; m.count = 0; m.visible = false; adegan.add(m); this.buang.push(g, b, m); return m; };
     this.mB = banyak(new IcosahedronGeometry(0.062, 1), BUTIR, '#ffffff'); this.mK = banyak(new CylinderGeometry(0.17, 0.17, 0.05, 24), KOIN, '#ffc93a');
     for (let i = 0; i < BUTIR; i++) this.mB.setColorAt(i, new Color('#ffffff'));
@@ -58,11 +58,11 @@ export class Efek {
     });
   }
   bangun(x, z, warna) {
-    this.sembur(x, 0.1, z, { n: 26, warna: DEBU, laju: 2.6, atas: 0.9, besar: 1.15, umur: 0.7 }); this.cincin(x, z, '#fdfaf2', { dari: 0.6, ke: 2.1, lama: 0.5 });
+    this.sembur(x, 0.1, z, { n: 26, warna: DEBU, laju: 2.6, atas: 0.9, besar: 1.15, umur: 0.7 }); this.cincin(x, z, '#fff6df', { dari: 0.6, ke: 2.1, lama: 0.5 });
     this.nanti(0.3, () => { this.getar = this.w; this.cincin(x, z, warna, { dari: 0.8, ke: 2.9, lama: 0.7 }); this.sembur(x, 1.0, z, { n: 24, warna: [warna, ...EMAS], laju: 1.5, atas: 3.4, besar: 1, umur: 1.1 }); });
   }
-  mulai(x, z) { this.cincin(x, z, '#f2bd45', { dari: 0.6, ke: 3, lama: 0.8 }); this.sembur(x, 1.2, z, { n: 34, warna: EMAS, laju: 1.3, atas: 4.4, besar: 1.05, umur: 1.2 }); }
-  // Kekuatan karakter aktif: tiang cahaya, tiga lingkar bintang susul-menyusul, dan butir emas yang naik berputar.
+  mulai(x, z) { this.cincin(x, z, '#ffc531', { dari: 0.6, ke: 3, lama: 0.8 }); this.sembur(x, 1.2, z, { n: 34, warna: EMAS, laju: 1.3, atas: 4.4, besar: 1.05, umur: 1.2 }); }
+  // Kekuatan karakter aktif: tiang cahaya, tiga lingkar susul-menyusul, dan butir emas yang naik berputar.
   kekuatan(x, z, warna) {
     if (this.diam) return; this.tiangMulai = this.w; this.tiang.position.set(x, 0.05, z); this.tiang.material.color.set('#ffdf7a'); this.tiang.visible = true;
     [0, 0.16, 0.34].forEach((j, i) => this.nanti(j, () => this.cincin(x, z, i === 1 ? warna : '#ffd24a', { dari: 0.5, ke: 2.6 + i * 0.7, lama: 0.85, kuat: 1, y: 0.05 + i * 0.01 })));

@@ -5,7 +5,7 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { t } from './i18n.js';
 import { warnaTim } from './kompetisi-art.jsx';
 import { kelas } from './monopoli.js';
-import { LEMBAR, MODEL, alamat, alamatKartu, namaTokoh, potong } from './monopoli-lembar.js';
+import { MODEL, alamat, alamatKartu, namaTokoh, potong } from './monopoli-lembar.js';
 import { GAYA } from './monopoli-gaya.js';
 import { PETA, petaAda, petakPeta } from './monopoli-peta.js';
 import { le } from './monopoli-uang.js';
@@ -17,8 +17,16 @@ const PapanDatar = lazy(() => import('./monopoli-datar.jsx'));
 
 // Ikon garis (monopoli-ikon.js). Elemennya persegi, misalnya "h-8 w-8"; warnanya ikut --ikon atau warna teks di sekitarnya.
 export const IkonPetak = ({ nama, className = '', style }) => <span aria-hidden="true" className={`mp-ikon ${className}`} style={style}><svg viewBox="0 0 24 24"><path d={IKON[nama] || IKON.mulai}/></svg></span>;
-// Gambar khas Talqeeh: 'duktur', 'wajah' (wajah duktur), 'lambang', 'panen', 'pohon0'..'pohon5'.
-export const Merek = ({ nama, className = '', style }) => <span aria-hidden="true" className={`block bg-no-repeat ${className}`} style={{ ...potong('merek', nama), ...style }}/>;
+// Logo Talqeeh apa adanya: putih, atau `gelap` untuk di atas krem.
+export const Logo = ({ gelap, className = '' }) => <img src={`/assets/talqeeh-${gelap ? 'hitam' : 'logo'}.png`} alt="" draggable="false" className={`mp-logo ${className}`}/>;
+/* Pohon Talqeeh, tahap 0 (baru tunas) sampai 5 (berbuah). */
+const TAJUK = [[], [[32, 40, 9]], [[32, 34, 13]], [[24, 34, 12], [40, 32, 12]], [[22, 34, 13], [42, 34, 13], [32, 22, 14]], [[20, 35, 14], [44, 35, 14], [32, 21, 16]]], BUAH = [[20, 32], [31, 17], [44, 31], [33, 37], [39, 21]];
+export const GambarPohon = ({ tahap, className = '' }) => (
+  <svg viewBox="0 0 64 64" aria-hidden="true" className={className}>
+    <path d="M10 56a22 7 0 0 1 44 0z" fill="#b9772f"/>{tahap ? <path d={`M32 ${TAJUK[tahap][0][1]}V52`} stroke="#8a5420" strokeWidth={3 + tahap} strokeLinecap="round"/> : <path d="M32 51V40M32 44c-7 0-9-4-9-8 6 0 9 3 9 8zM32 42c6 0 8-4 8-7-5 0-8 3-8 7z" fill="#5fc48b" stroke="#5fc48b" strokeWidth="2.500" strokeLinejoin="round"/>}
+    {TAJUK[tahap].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill={i % 3 === 2 ? '#7fd6a2' : i ? '#3fb27b' : '#5fc48b'}/>)}{tahap === 5 && BUAH.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="4" fill="#ffc531"/>)}
+  </svg>
+);
 // Karakter pemain `p` (punya `keahlian` dan `putri` atau `rupa.putri`), seluruh badan atau kepalanya saja. Karakter buatan
 // sendiri digambar dari pilihannya (`rupa.sendiri`), yang lain potongan lembar.
 const gayaRedup = (dim) => ({ filter: dim ? 'grayscale(1)' : undefined, opacity: dim ? 0.6 : 1 });
@@ -32,28 +40,21 @@ export const Potret = ({ p, pose = 'biasa', className = '' }) => {
   const sendiri = p.keahlian === 'sendiri';
   return <span aria-hidden="true" className={`mp-potret ${className}`} data-tingkat={kelas(p)} data-pose={pose} style={sendiri ? undefined : { '--foto': `url(${alamatKartu(namaKarakter(p), pose)})` }}>{sendiri && <Tokoh3d p={p} size="100%" className="aspect-square"/>}</span>;
 };
-// Lambang kekeluargaan: bintang segi delapan dengan warna yang dipakai rumah belajarnya di papan.
-export const LambangKeluarga = ({ kode, size = 56 }) => {
-  const w = warnaTim(kode), id = `lk-${kode}`, bintang = (r) => Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8, q = i % 2 ? r * 0.765 : r; return `${(32 + Math.cos(a) * q).toFixed(1)},${(32 + Math.sin(a) * q).toFixed(1)}`; }).join(' ');
-  return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 64 64">
-      <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".42"/><stop offset=".55" stopColor="#fff" stopOpacity="0"/><stop offset="1" stopColor="#000" stopOpacity=".22"/></linearGradient></defs>
-      <polygon points={bintang(31)} fill="#a86f08"/><polygon points={bintang(29.5)} fill="#f2bd45"/><polygon points={bintang(24.5)} fill={w}/><polygon points={bintang(24.5)} fill={`url(#${id})`}/>
-      <path d="M32 19 46 30.5 43 34l-1-.8V45H22V33.2l-1 .8-3-3.5z" fill="#fff"/><path d="M29 45v-7a3 3 0 0 1 6 0v7z" fill={w}/>
-    </svg>
-  );
-};
+// Warna tulisan yang terbaca di atas `hex`: gelap di warna terang, krem di warna gelap.
+export const tintaDi = (hex) => { const [r, g, b] = [1, 3, 5].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.24 ? '#07382a' : '#fff6df'; };
+// Lambang kekeluargaan: rumah belajar di atas warna yang dipakainya di papan.
+export const LambangKeluarga = ({ kode, size = 56 }) => <svg aria-hidden="true" width={size} height={size} viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill={warnaTim(kode)}/><path d="M32 16 49 30.500 46 34l-1.500-1.200V46h-25V32.800L18 34l-3-3.500z" fill={tintaDi(warnaTim(kode))}/><path d="M28 46v-7a4 4 0 0 1 8 0v7z" fill={warnaTim(kode)}/></svg>;
 export const GayaMonopoli = () => <style>{GAYA}</style>;
 
-// Teman-teman yang menonton di tengah papan, dekat pohon dan Duktur: [x, z]. Yang tampil karakter yang tidak sedang dimainkan.
-const WARGA = [[-4.25, 2.35], [-2.35, 4.25], [4.25, -2.35], [2.35, -4.25]];
 const muat = (nama) => { const g = new Image(); g.src = alamat(nama); return g.decode().then(() => g); };
 // Beberapa lembar gambar sekaligus: { kota: Image, ... }
 export const muatLembar = async (...nama) => Object.fromEntries((await Promise.all(nama.map(muat))).map((g, i) => [nama[i], g]));
+const muatLogo = () => { const g = new Image(); g.src = '/assets/talqeeh-logo.png'; return g.decode().then(() => g, () => null); };
+export const hurufGame = () => Promise.all(['400 40px "Bowlby One"', '800 40px "Rubik"'].map(x => document.fonts?.load(x))).catch(() => {});
 export const siapkanDunia = async (kanvas, pemain, diam, peta) => {
-  const [{ Dunia }, gambar] = await Promise.all([import('./monopoli-3d.js'), muatLembar('tokoh', 'kota', 'merek'), Promise.all(['700 40px "Baloo 2"', '400 40px "Lilita One"'].map(x => document.fonts?.load(x))).catch(() => {})]);
-  const tokoh = await Promise.all(pemain.map(p => { const r = rupaSendiri(p); return r ? lukisSendiri(r).then(g => g.kanvas, () => namaKarakter(p)) : namaKarakter(p); })), sisa = LEMBAR.tokoh.isi.filter(n => !tokoh.includes(n));
-  const d = new Dunia(kanvas, { t, diam, peta, gambar, tokoh, warna: pemain.map(p => warnaTim(p.rupa.kode)), warga: WARGA.map(([x, z], i) => [sisa[i * 3 % sisa.length], x, z]) });
+  const [{ Dunia }, gambar, logo] = await Promise.all([import('./monopoli-3d.js'), muatLembar('tokoh'), muatLogo(), hurufGame()]);
+  const tokoh = await Promise.all(pemain.map(p => { const r = rupaSendiri(p); return r ? lukisSendiri(r).then(g => g.kanvas, () => namaKarakter(p)) : namaKarakter(p); }));
+  const d = new Dunia(kanvas, { t, diam, peta, gambar: { ...gambar, logo }, tokoh, warna: pemain.map(p => warnaTim(p.rupa.kode)) });
   pemain.forEach((p, i) => d.pasangAura(i, kelas(p)));
   // Bidak 3D menyusul sesudah papannya bisa dimainkan; sementara itu, dan kalau gagal, dipakai gambarnya.
   d.bidakSiap = tokoh.some(n => MODEL.includes(n)) ? import('./monopoli-tokoh3d.js').then(({ Bidak, muatModel }) => Promise.all(tokoh.map((n, i) => muatModel(n).then(isi => { if (isi && !d.ditutup) d.pasangModel(i, Bidak, isi); })))).catch(e => console.warn('Bidak 3D tidak bisa dimuat:', e)) : Promise.resolve();
@@ -84,7 +85,7 @@ export const useGerakPapan = (luar, aksi) => {
 };
 
 /* `fokus`: petak yang harus kelihatan. `sisa`: bagian layar yang tertutup: atas, bawah, kiri, kanan.
-   `kendali.current.zum(kali)` diisi papan ini, dipakai tombol zoom. `onTokoh(nomor atau 'duktur')`: tokohnya diketuk. */
+   `kendali.current.zum(kali)` diisi papan ini, dipakai tombol zoom. `onTokoh(nomor)`: tokohnya diketuk. */
 export const Papan = (props) => {
   const { s, onPetak } = props, luar = useRef(null), kanvas = useRef(null), dunia = useRef(null), kini = useRef(props);
   const [keadaan, setKeadaan] = useState('muat');   // muat → siap, atau datar kalau perangkatnya tidak bisa 3D

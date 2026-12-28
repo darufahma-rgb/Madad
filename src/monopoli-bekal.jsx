@@ -2,7 +2,7 @@
    main, atau talkhis di Bank Talkhis yang sudah terbuka di akunnya dan dijadikan soal oleh AI). */
 import React, { useEffect, useState } from 'react';
 import { t } from './i18n.js';
-import { IkonPetak, Merek } from './monopoli-art.jsx';
+import { IkonPetak, Logo } from './monopoli-art.jsx';
 import { labelJurusan, labelTingkat } from './talkhis-jenjang.js';
 
 const tanyaBank = async (body) => {
@@ -55,10 +55,10 @@ export const PilihBekal = ({ awal = null, sendiri, bawaan, materi, member, sibuk
   const daftar = asal === 'pdf' ? dariPdf : [...bawaan, ...dariTalkhis], siap = daftar.some(m => m.id === materi.id);
   if (!asal) return (
     <div data-bekal="asal">
-      <div className="flex items-center gap-3"><Merek nama="wajah" className="mp-duktur h-14 w-14"/><h2 className="mp-h min-w-0 flex-1 text-2xl leading-tight">{t('Mau muraja\'ah pakai apa?')}</h2></div>
+      <h2 className="mp-h text-[28px] leading-tight">{t('Mau muraja\'ah pakai apa?')}</h2>
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <Sumber gambar={<IkonPetak nama="kitab" className="h-16 w-16 shrink-0"/>} judul={t('PDF muqarrarku')} tanda={member ? t('pakai token AI') : t('khusus member')} data-asal="pdf" onClick={() => pergi('pdf')}>{t('Unggah muqarrar, diktat, atau talkhisanmu. AI menyusun soal imtihannya, lalu langsung bisa dimainkan.')}</Sumber>
-        <Sumber gambar={<Merek nama="lambang" className="h-16 w-16 shrink-0"/>} judul={t('Materi dari Talqeeh')} tanda={t('gratis')} data-asal="talqeeh" onClick={() => pergi('talqeeh')}>{t('Soal nahwu, balaghah, dan ushul fiqh yang siap main. Talkhis dari Bank Talkhis juga bisa dijadikan soal.')}</Sumber>
+        <Sumber gambar={<IkonPetak nama="berkas"/>} judul={t('PDF muqarrarku')} tanda={member ? t('pakai token AI') : t('khusus member')} data-asal="pdf" onClick={() => pergi('pdf')}>{t('Unggah muqarrar, diktat, atau talkhisanmu. AI menyusun soal imtihannya, lalu langsung bisa dimainkan.')}</Sumber>
+        <Sumber gambar={<Logo gelap/>} judul={t('Materi dari Talqeeh')} tanda={t('gratis')} data-asal="talqeeh" onClick={() => pergi('talqeeh')}>{t('Soal nahwu, balaghah, dan ushul fiqh yang siap main. Talkhis dari Bank Talkhis juga bisa dijadikan soal.')}</Sumber>
       </div>
     </div>
   );
@@ -66,7 +66,7 @@ export const PilihBekal = ({ awal = null, sendiri, bawaan, materi, member, sibuk
     <div data-bekal={asal}>
       <h2 className="mp-h text-2xl leading-tight">{asal === 'pdf' ? t('PDF muqarrarku') : t('Materi dari Talqeeh')}</h2>
       {asal === 'pdf' ? <>
-        <button type="button" className="mp-btn mt-3.5 w-full" disabled={sibuk} data-unggah onClick={onUnggah}><IkonPetak nama="kitab" className="h-8 w-8 shrink-0"/>{dariPdf.length ? t('Unggah PDF lain') : t('Unggah PDF')}</button>
+        <button type="button" className="mp-btn mt-3.5 w-full" disabled={sibuk} data-unggah onClick={onUnggah}><IkonPetak nama="kitab" className="h-6 w-6 shrink-0"/>{dariPdf.length ? t('Unggah PDF lain') : t('Unggah PDF')}</button>
         <p className="mt-2.5 text-sm leading-snug" style={{ color: 'var(--redup)' }}>{member ? t('AI menyusun soal dari isinya, memakai token AI-mu. Cukup sekali, setelah itu bisa dimainkan berkali-kali. Word dan PowerPoint juga bisa.') : t('Khusus member, karena soalnya disusun AI. Belum member? Pilih Materi dari Talqeeh, gratis tanpa daftar.')}</p>
       </> : null}
       {pesan}

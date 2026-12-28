@@ -8,7 +8,7 @@ import * as P from '../src/monopoli-papan.js';
 import * as V from '../src/monopoli-letak.js';
 import * as PT from '../src/monopoli-peta.js';
 import { LEMBAR, POSE, alamatKartu, letakSel, namaTokoh, potong } from '../src/monopoli-lembar.js';
-import { IKON, TANDA } from '../src/monopoli-ikon.js';
+import { IKON, IKON_KARTU } from '../src/monopoli-ikon.js';
 import { PILIHAN, KULIT, WARNA, rapikanRupa } from '../src/monopoli-rupa.js';
 import { tokohSendiri, KOTAK_BADAN } from '../src/monopoli-gambar/tokoh.js';
 import { svg } from '../src/monopoli-gambar/alat.js';
@@ -257,7 +257,7 @@ test('semua map: petaknya sama harga dan kawasannya, tiap tempat punya nama dan 
     const petak = PT.petakPeta(id); assert.equal(petak.length, 24);
     petak.forEach((p, i) => {
       const a = M.PETAK[i]; assert.deepEqual([p.jenis, p.harga, p.kawasan], [a.jenis, a.harga, a.kawasan], `${id} ${i}`);
-      assert.ok(IKON[p.gambar], `${id}: ikon ${p.gambar} belum ada`); if (!p.kawasan && p.jenis !== 'mulai') assert.ok(TANDA.isi.includes(p.jenis), p.jenis);
+      assert.ok(IKON[p.gambar], `${id}: ikon ${p.gambar} belum ada`); 
     });
     assert.equal(new Set(petak.filter(p => p.kawasan).map(p => p.nama)).size, 15, `${id}: nama tempat kembar`);
     for (const k of Object.keys(M.KAWASAN)) assert.ok(PT.namaKawasan(id, k));
@@ -272,9 +272,9 @@ test('map ikut tersimpan, simpanan lama tanpa map tetap bisa dilanjutkan di Kair
   const { peta, ...lama } = s; assert.equal(PT.petaAda(M.bacaSimpanan(JSON.stringify(lama)).peta), 'kairo');
 });
 
-test('tiap Kejutan punya gambar kartu, dan potongan lembar tidak meleset', () => {
-  for (const k of M.KEJUTAN) assert.ok(LEMBAR.kartu.isi.includes(k.gambar), k.teks);
-  assert.equal(potong('kartu', 'ilmu').backgroundPosition, '100% 100%'); assert.equal(potong('kartu', 'beasiswa').backgroundPosition, '0% 0%');
+test('tiap Kejutan punya ikon kartu, dan potongan lembar tidak meleset', () => {
+  for (const k of M.KEJUTAN) assert.ok(IKON[IKON_KARTU[k.gambar] || k.gambar], k.teks);
+  assert.equal(potong('tokoh', LEMBAR.tokoh.isi.at(-1)).backgroundPosition, '100% 100%'); assert.equal(potong('muka', LEMBAR.muka.isi[0]).backgroundPosition, '0% 0%');
   for (const l of Object.values(LEMBAR)) assert.equal(new Set(l.isi).size, l.isi.length);
 });
 
@@ -299,7 +299,7 @@ test('lembar gambar: berkasnya ada, ukurannya pas dengan isinya, dan cukup ringa
     assert.deepEqual(ukuranWebp(b), [l.kolom * l.sel, Math.ceil(l.isi.length / l.kolom) * l.sel], n);
   }
   assert.ok(berat < 1.6e6, `${Math.round(berat / 1024)} KB`);
-  assert.deepEqual(letakSel('kota', 'rumah1'), [0, 0, LEMBAR.kota.sel]); assert.deepEqual(letakSel('kota', 'masjid'), [4 * LEMBAR.kota.sel, 0, LEMBAR.kota.sel]);
+  assert.deepEqual(letakSel('tokoh', 'maba-putra'), [0, 0, LEMBAR.tokoh.sel]); assert.deepEqual(letakSel('tokoh', 'mulazim-putra'), [0, LEMBAR.tokoh.sel, LEMBAR.tokoh.sel]);
 });
 
 test('karakter: enam keahlian, masing-masing putra dan putri, punya gambar badan dan kepala', () => {
@@ -308,10 +308,8 @@ test('karakter: enam keahlian, masing-masing putra dan putri, punya gambar badan
   assert.equal(namaTokoh(undefined, true), 'maba-putri', 'simpanan lama tanpa keahlian');
 });
 
-test('ciri khas Talqeeh: duktur, logo, pohon tiap tahap, dan panen ada di lembarnya', () => {
-  for (const n of ['duktur', 'wajah', 'lambang', 'panen', ...Array.from({ length: M.TAHAP_BUAH + 1 }, (_, i) => `pohon${i}`)]) assert.ok(LEMBAR.merek.isi.includes(n), n);
+test('keahlian, barang, dan kekuatan semuanya punya ikon', () => {
   for (const x of [...Object.values(M.KEAHLIAN), M.SENDIRI, ...Object.values(M.BARANG), ...Object.values(M.KEKUATAN)]) assert.ok(IKON[x.gambar], x.nama);
-  for (const n of ['rumah1', 'rumah2', 'rumah3', 'markaz']) assert.ok(LEMBAR.kota.isi.includes(n), n);
 });
 
 test('simpanan versi lama dinaikkan ke aturan dadu dan tetap bisa dilanjutkan', () => {
@@ -448,7 +446,6 @@ test('karakter sendiri: semua pilihan bisa digambar, dan simpanan yang aneh dira
 
 test('ikon: semuanya garis di kotak 24, tanpa isian warna', () => {
   for (const [n, d] of Object.entries(IKON)) { assert.match(d, /^[MmLlHhVvCcSsQqTtAaZz0-9 .,\-]+$/, n); assert.ok(d.length > 5, n); }
-  assert.ok(!('ikon' in LEMBAR)); assert.equal(new Set(TANDA.isi).size, TANDA.isi.length);
 });
 
 test('tingkat karakter: terbuka dari jawaban benar, dan simpanan bernama lama tetap dikenal', () => {
