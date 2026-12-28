@@ -500,7 +500,8 @@ export const JEDA_ULANG = 3;
 export const kelompokTingkat = (q) => Math.min(3, Math.max(1, Math.round(Number(q?.level) || 2)));   // level 3 dan 4 = Sulit
 const urutan = (ingat) => Math.max(0, ...Object.values(ingat || {}).map(x => x.t || 0));
 
-export const pilihSoal = (soal, ingat, tingkat, acak = Math.random) => {
+// `bab`: { utama, boleh } dari soalBab (monopoli-bab.js), jadi yang keluar cuma soal dari bab yang sudah dibaca. null = semua soal.
+export const pilihSoal = (soal, ingat, tingkat, acak = Math.random, bab = null) => {
   const kini = urutan(ingat) + 1;
   const calon = soal.map((q, i) => {
     const r = ingat?.[i], jarak = r ? kini - r.t : Infinity;
@@ -508,8 +509,9 @@ export const pilihSoal = (soal, ingat, tingkat, acak = Math.random) => {
     if (!r) nilai += 50;
     else if (r.k === 0) nilai += jarak > JEDA_ULANG ? 70 : -400;
     else nilai += Math.min(jarak, 60) - r.k * 25 - (jarak <= JEDA_ULANG ? 400 : 0);
+    if (bab?.utama.has(i)) nilai += 130;
     return { i, nilai: nilai + acak() * 8 };
-  });
+  }).filter(x => !bab || bab.boleh.has(x.i));
   return calon.reduce((a, b) => (b.nilai > a.nilai ? b : a)).i;
 };
 export const catatSoal = (ingat, i, benar) => ({

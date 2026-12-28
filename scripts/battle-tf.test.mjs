@@ -37,3 +37,10 @@ test('soal tf jadi dua pilihan tetap dengan kunci yang benar', () => {
     assert.match(q.options[q.answer], /^جواب ج/);
   }
 });
+
+test('nomor bab ikut ringkasan yang tersisa, dan yang tidak cocok dikosongkan', () => {
+  const quiz = Array.from({ length: 8 }, (_, i) => ({ ...mcq(i), bab: [1, 2, 3, 9, undefined, '3', 1, 3][i] }));
+  const out = cleanBattleQuiz({ summary: [{ heading: 'A', body: 'a' }, { heading: '', body: 'rusak' }, { heading: 'C', body: 'c' }], quiz });
+  assert.equal(out.summary.length, 2); assert.ok(!('asal' in out.summary[0]));
+  assert.deepEqual(out.quiz.map(q => q.bab), [1, undefined, 2, undefined, undefined, 2, 1, 2]);
+});

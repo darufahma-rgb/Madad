@@ -2,7 +2,7 @@
    (kendaraan, warga, kucing, burung, perahu, kafilah, kunang-kunang). Dipakai monopoli-3d.js. Papannya selebar 16 di tengah; jalan
    lingkarnya di antara 9.9 dan 11.8 dari pusat, trotoarnya sampai 12.4, lalu bangunannya. Kamera melihat dari (+x, +z), jadi yang
    tinggi berdiri di sisi -x dan -z, dan yang rendah di depan. Yang sejenis digambar sekaligus (InstancedMesh). */
-import { AdditiveBlending, CanvasTexture, Color, Euler, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, ShaderMaterial, SRGBColorSpace, Vector3 } from 'three';
+import { AdditiveBlending, CanvasTexture, Color, Euler, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, OctahedronGeometry, PlaneGeometry, Quaternion, ShaderMaterial, SRGBColorSpace, Vector3 } from 'three';
 import { acak } from './monopoli-letak.js';
 import { BANGUN, Rakit } from './monopoli-mainan.js';
 import { lapis } from './monopoli-kilau.js';
@@ -84,6 +84,8 @@ export const KOTA = {
     ...pohonan([[-13.4, 3.2, 0.8], [-13.6, 12.6], [-17, 11, 1.1]]),
   ],
 };
+// Layang-layang: [x, tinggi, z, warna].
+const LAYANG = { kairo: [[-18.5, 5, 14.5, '#e0527f'], [17.5, 5, 6.5, '#ffbd1c']], iskandariyah: [[-9.5, 5, 17, '#e0527f'], [16.5, 5.2, 5, '#ffbd1c'], [16, 4.6, -7, '#2f86d1']] };
 // Bendera segitiga dan fanus yang digantung melintang di atas jalan.
 const GANTUNG = [[-1, 3.2], [-1, -4.6], [0, 3.4], [0, -4.4]];
 
@@ -139,6 +141,10 @@ export class Kehidupan {
     if (peta === 'gurun') { const r = new Rakit(); BANGUN.unta(r); this.mUnta = this.banyak(r.jadi(), 5); }
     // Butir yang melayang: kunang-kunang di malam hari, serbuk bunga atau debu di siang hari.
     if (!P.hujan) { const g = new Rakit().bola(0.045, '#ffffff').jadi(), b = this.malam ? nyala : new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85 }); if (!this.malam) this.buang.push(b); this.mButir = this.banyak(g, n(44), b, this.malam); const W = this.malam ? ['#ffe27a', '#ffd04a', '#c9ffb0'] : peta === 'gurun' ? ['#fff0c9', '#ffe2a4'] : ['#ffffff', '#ffd9e4', '#fff3b8']; for (let i = 0; i < this.mButir.count; i++) this.mButir.setColorAt(i, new Color(W[i % W.length])); }
+    // Air mancur, merpati yang makan lalu terbang serentak, dan layang-layang di tepi air.
+    this.mancur = KOTA[peta].filter(k => k[0] === 'airmancur'); if (this.mancur.length) { const b = new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9 }); this.buang.push(b); this.mAir = this.banyak(new Rakit().bola(0.085, this.malam ? '#9fd6e6' : '#e6faff').jadi(), this.mancur.length * 30, b); }
+    this.merpati = peta === 'gurun' ? [] : [[13.6, 9.6, 0], [-9.6, 13.4, 7]].flatMap(([x, z, f], k) => Array.from({ length: n(8) }, (_, i) => ({ x: x + (acak(i + k * 9, 91) - 0.5) * 2.2, z: z + (acak(i + k * 9, 92) - 0.5) * 1.8, f, i, arah: acak(i + k * 9, 93) * 6.3 }))); if (this.merpati.length) this.mMerpati = this.banyak(burung(), this.merpati.length);
+    this.layang = (LAYANG[peta] || []).map(([x, y, z, w], i) => { const r = new Rakit(); r.pasang(new OctahedronGeometry(0.72).scale(1, 1.25, 0.12), w).pasang(new OctahedronGeometry(0.4).scale(1, 1.25, 0.24), '#fff6df'); for (let j = 1; j < 5; j++) r.pasang(new OctahedronGeometry(0.13).scale(1.8, 0.8, 0.5), j % 2 ? '#fff6df' : w, Math.sin(j) * 0.16, -0.85 - j * 0.34, 0); r.tabung(0.014, 0.014, 2.1, '#06231a', 0, -2.9, 0, 5); const g = r.jadi(), m = lapis(new Mesh(g, bahan)); adegan.add(m); this.buang.push(g); return { m, x, y, z, f: i * 2.1 }; });
     if (this.malam) this.genangan();
   }
 
@@ -184,6 +190,13 @@ export class Kehidupan {
     this.perahu.forEach(([sisi, jalur, laju, geser], i) => { const u = (((t * laju + geser) % 1) + 1) % 1, a = (u - 0.5) * 46, x = sisi ? jalur : a, z = sisi ? -a : jalur, b = sin(t * 1.6 + i * 2); this.taruh(this.mPerahu, i, x, y0 - 0.1 + b * 0.05, z, sisi ? PI / 2 : 0, 0.92, 0.92, 0.92, b * 0.05, sin(t * 1.2 + i) * 0.05); teduh(x, z, sisi ? 1.6 : 3.4, sisi ? 3.4 : 1.6); });
     if (this.mUnta) for (let i = 0; i < 5; i++) { const u = ((t * 0.011 + i * 0.062) % 1), z = 20 - u * 42, x = 15.4 + sin(z * 0.25) * 1.1, l = t * 4 + i; this.taruh(this.mUnta, i, x, y0 + abs(sin(l)) * 0.05, z, PI / 2, 0.68, 0.68, 0.68, 0, sin(l) * 0.05); teduh(x, z, 1, 1.9); }
     if (this.mButir) for (let i = 0; i < this.mButir.count; i++) { const f = i * 2.4, a = acak(i, 81) * 40 - 20 + sin(t * 0.3 + f) * 1.4 + (this.malam ? 0 : t * 0.25), x = ((a + 20) % 40 + 40) % 40 - 20, z = acak(i, 82) * 40 - 20 + cos(t * 0.26 + f) * 1.4, y = 0.4 + acak(i, 83) * 2.6 + sin(t * 0.7 + f) * 0.4, s = this.malam ? 0.45 + 0.75 * max(0, sin(t * 1.4 + f * 3)) : 0.9; this.taruh(this.mButir, i, x, y, z, 0, s); }
+    if (this.mAir) this.mancur.forEach(([, x, z], k) => { for (let i = 0; i < 30; i++) { const u = (t * 0.95 + i / 30 + acak(i, 95) * 0.03) % 1, a = i * 2.4, r = 0.08 + u * (i % 3 ? 1.1 : 0.55); this.taruh(this.mAir, k * 30 + i, x + cos(a) * r, y0 + 1.5 + (i % 3 ? 1.9 : 2.7) * u - 3.1 * u * u, z + sin(a) * r, 0, 1.1 - u * 0.4); } });
+    this.merpati.forEach((c, i) => {
+      const u = (t + c.f) % 15 - 10.5 - c.i * 0.07, l = u > 0 ? Math.min(1, u / 3.6) : 0;   // 10 detik di tanah, lalu satu putaran terbang
+      if (!l || l >= 1) { const s = t * 0.6 + c.arah, x = c.x + sin(s) * 0.3, z = c.z + cos(s * 0.8) * 0.3; this.taruh(this.mMerpati, i, x, y0 + 0.12 + max(0, sin(t * 9 + c.i * 2)) * 0.03, z, s * 1.4, 0.42, 0.5, 1, max(0, sin(t * 5 + c.i * 1.7)) * 0.7); teduh(x, z, 0.4); return; }
+      const a = l * PI * 2, R = sin(l * PI) * 3.4, x = c.x + sin(a) * R, z = c.z - (1 - cos(a)) * R * 0.5; this.taruh(this.mMerpati, i, x, y0 + 0.15 + sin(l * PI) * 3.6, z, a + PI / 2, 0.85, sin(t * 24 + c.i) * 1.3 + 0.2, 0.85); teduh(x, z, 0.45);
+    });
+    this.layang.forEach(({ m, x, y, z, f }) => { const a = t * 0.8 + f; m.position.set(x + sin(a) * 0.9, y + sin(a * 1.7) * 0.5, z + cos(a * 0.7) * 0.6); m.rotation.set(-0.35, PI / 4 + sin(a * 0.9) * 0.3, sin(a * 1.3) * 0.32); });
     this.bayang.count = nb; this.bayang.instanceMatrix.needsUpdate = true; this.kawanan.forEach(m => { m.instanceMatrix.needsUpdate = true; });
   }
   dispose() { this.buang.forEach(x => x.dispose()); }

@@ -23,11 +23,13 @@ Kamu menerima cuplikan merata dari satu muqarrar (bisa berisi sisa sampul, muqad
 Langkah:
 1. Kenali maddah dan bab-bab inti muqarrar. ABAIKAN sampul, identitas penulis/kampus, muqaddimah umum, daftar isi, ucapan terima kasih, dan nomor halaman.
 2. Tulis intisari pembahasan: poin-poin inti yang benar-benar diajarkan (ta'rif, pembagian/taqsimat, syarat & rukun, hukum dan dalilnya, khilaf & tarjih, contoh/tathbiq, kaidah).
+   Intisari ini DIBACA mahasiswa sebagai bab-bab sebelum soalnya keluar, jadi isinya harus memuat semua fakta yang ditanyakan di soal.
 3. Susun soal yang biasa keluar di imtihan Al-Azhar untuk bab-bab itu: ta'rif istilah, menyebut aqsam/syarat, membedakan dua istilah (al-farq), menentukan hukum/kaidah pada contoh, siapa yang berpendapat apa dan alasannya, tathbiq kaidah pada contoh baru, dan (untuk nahwu/sharf/balaghah) menentukan i'rab atau jenis uslub pada contoh.
 
 Aturan soal (format seperti lembar soal imtihan Al-Azhar di bank soal):
 - Soal ditulis dalam bahasa Arab fushah ala lembar ujian (mis. «ما تعريفُ الفاعلِ اصطلاحًا؟»، «بِمَ يُعرَبُ ما تحته خطٌّ في قوله...؟»، «ما الفرقُ بين...؟»), kalimat pendek dan jelas, harakat pada istilah kunci, contoh, ayat, dan kata yang rawan salah baca. "questionTranslation" = terjemah Indonesia yang natural (bukan kata per kata).
 - Tiap pilihan berupa objek {"ar":"...","id":"..."}: "ar" bahasa Arab singkat (maks 120 karakter), "id" artinya dalam bahasa Indonesia singkat TANPA tanda kurung.
+- "bab": nomor poin summary (mulai dari 1) yang memuat jawaban soal itu. Setiap poin summary punya minimal 3 soal dengan level yang beragam, dan setiap soal bisa dijawab oleh orang yang baru membaca poin itu.
 - Setiap soal HARUS bisa dijawab dari isi materi; jangan menanyakan hal di luar materi atau info sampul/halaman.
 - Jangan membuat soal "apa poin utama paragraf ini" atau menyalin kalimat materi mentah-mentah sebagai soal.
 - Panjang dan tingkat rincian keempat pilihan (juga terjemahnya) harus setara — jangan membuat jawaban benar paling panjang atau paling lengkap.
@@ -54,9 +56,9 @@ Balas HANYA JSON valid:
 {"maddah":"...","summary":[{"heading":"...","arabic":"...","body":"..."}],
  "terms":[{"term":"...","def":"..."}],
  "flashcards":[{"q":"...","a":"..."}],
- "quiz":[{"level":1,"question":"(Arab)","questionTranslation":"...","options":[{"ar":"...","id":"..."},{"ar":"...","id":"..."},{"ar":"...","id":"..."},{"ar":"...","id":"..."}],"answer":0,"explanation":"...","hint":"...","examTip":"(Arab)","examTipTranslation":"..."},
-  {"level":2,"type":"tf","statement":"(Arab)","questionTranslation":"...","answer":false,"explanation":"...","hint":"...","examTip":"(tashwib Arab)","examTipTranslation":"..."}]}
-Jumlah: summary 5–6 poin (body maks 450 karakter, arabic boleh kosong), terms 6–8, flashcards 6–8, quiz 22–26 dengan 5–7 soal untuk SETIAP level 1, 2, 3, dan 4 (termasuk 6–8 soal benar/salah).`;
+ "quiz":[{"level":1,"bab":1,"question":"(Arab)","questionTranslation":"...","options":[{"ar":"...","id":"..."},{"ar":"...","id":"..."},{"ar":"...","id":"..."},{"ar":"...","id":"..."}],"answer":0,"explanation":"...","hint":"...","examTip":"(Arab)","examTipTranslation":"..."},
+  {"level":2,"bab":1,"type":"tf","statement":"(Arab)","questionTranslation":"...","answer":false,"explanation":"...","hint":"...","examTip":"(tashwib Arab)","examTipTranslation":"..."}]}
+Jumlah: summary 5–6 poin (body 350–700 karakter, satu fakta per baris dipisah \\n, arabic boleh kosong), terms 6–8, flashcards 6–8, quiz 22–26 dengan 5–7 soal untuk SETIAP level 1, 2, 3, dan 4 (termasuk 6–8 soal benar/salah).`;
 
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
@@ -107,9 +109,12 @@ const optionText = (o) => {
 
 export const cleanBattleQuiz = (raw) => {
   if (!raw || typeof raw !== 'object') return null;
-  const summary = (Array.isArray(raw.summary) ? raw.summary : [])
-    .map(s => ({ heading: str(s?.heading, 120), arabic: str(s?.arabic, 300), body: str(s?.body, 600) }))
+  const poin = (Array.isArray(raw.summary) ? raw.summary : [])
+    .map((s, i) => ({ asal: i + 1, heading: str(s?.heading, 120), arabic: str(s?.arabic, 300), body: str(s?.body, 1000) }))
     .filter(s => s.heading && s.body).slice(0, 8);
+  const summary = poin.map(({ asal, ...s }) => s);
+  // Nomor babnya mengikuti poin yang tersisa; yang tidak cocok dikosongkan dan dipasangkan sendiri oleh gamenya.
+  const nomorBab = (n) => { const k = poin.findIndex(s => s.asal === Math.round(Number(n))); return k < 0 ? {} : { bab: k + 1 }; };
   const terms = (Array.isArray(raw.terms) ? raw.terms : [])
     .map(t => ({ term: str(t?.term, 80), def: str(t?.def, 260) }))
     .filter(t => t.term && t.def).slice(0, 10);
@@ -119,6 +124,7 @@ export const cleanBattleQuiz = (raw) => {
   const items = Array.isArray(raw.quiz) ? raw.quiz : [];
   const extras = (q) => ({
     level: Math.min(4, Math.max(1, Math.round(Number(q.level)) || 2)),
+    ...nomorBab(q.bab),
     questionTranslation: str(q.questionTranslation, 700),
     explanation: str(q.explanation, 600),
     hint: str(q.hint, 220),

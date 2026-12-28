@@ -20,7 +20,7 @@
   const arah = (kanan, naik, depan) => new T.Vector3((depan + kanan) * Math.SQRT1_2, naik, (depan - kanan) * Math.SQRT1_2), lampu = (w, k, ...l) => { const x = new T.DirectionalLight(w, k); x.position.copy(arah(...l)); adegan.add(x); return x; };
   const utama = lampu('#fff6e6', 2, -5, 9, 7);
   utama.castShadow = true; utama.layers.enableAll(); utama.shadow.mapSize.set(2048, 2048); Object.assign(utama.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 }); utama.shadow.bias = -0.0006; utama.shadow.normalBias = 0.03; utama.shadow.radius = 4; utama.shadow.intensity = 0.6;
-  const kilau = new Kilau(r, { matahari: utama, jangkau: 5, tingkat: 0, tepi: ['#fff1cf', 0.4], kartun: { terang: '#fffdf8', teduh: '#a9bacb', kuat: 1.04 } }); kilau.cetakan = 0.05; kilau.buatBidang({ y: -9, jangkau: 4, px: 64, licin: 0, perlu: 9 }); const potret = () => { r.shadowMap.needsUpdate = true; kilau.gambar(adegan, kamera, 8); };
+  const kilau = new Kilau(r, { matahari: utama, jangkau: 5, tingkat: 0, tepi: ['#fff1cf', 0.4], kartun: { terang: '#fffdf8', teduh: '#a9bacb', kuat: 1.04 } }); kilau.cetakan = 0.027; kilau.buatBidang({ y: -9, jangkau: 4, px: 64, licin: 0, perlu: 9 }); const potret = () => { r.shadowMap.needsUpdate = true; kilau.gambar(adegan, kamera, 8); };
   const kanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; return [c, g]; };
   const simpan = async (n, c, mutu) => { let k = 'hanya dilihat'; const b = await new Promise(ok => c.toBlob(ok, 'image/webp', mutu)); if (!q.has('lihat')) k = await (await fetch(`/__simpan?n=${n}`, { method: 'POST', body: b })).text(); document.body.append(`${n} ${Math.round(b.size / 1024)} kB ${k}`, c); };
 

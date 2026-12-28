@@ -7,6 +7,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { VERSI, MODEL } from './monopoli-lembar.js';
 import { lapis } from './monopoli-kilau.js';
+import { CAHAYA_BADAN } from './monopoli-aura.js';
 import { MUKA, pasangWajah, siapkanWajah } from './monopoli-wajah.js';
 import { SEKALI, buatGerakan } from './monopoli-gerak.js';
 
@@ -15,10 +16,11 @@ const TINGGI = 3.6, KEPALA = 1.32;   // tinggi bidaknya di papan, dan kepalanya 
    atau kerudung. */
 const REBAH = 0.4, DONGAK = 0.2;
 // Teksturnya sedikit diterangkan dan dijenuhkan supaya sewarna dengan mainan di sekitarnya.
-export const bahanBidak = (map, kilau, wajah) => {
-  const awal = (s) => { if (wajah) pasangWajah(s, wajah); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = pow(diffuseColor.rgb, vec3(0.8)); diffuseColor.rgb = clamp(mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), diffuseColor.rgb, 1.0), 0.0, 1.0);'); };
-  // Gaya kartun: garis tepinya paling tebal supaya karakternya yang paling dulu kelihatan, dan mukanya jarang masuk teduh.
-  if (kilau) return kilau.bahan({ map, normalMap: kilau.timbul(map, 1024, 1.1), roughness: 0.62, tepi: 1.2, garis: 1, batas: -0.16, awal, kunci: `bidak-${!!wajah}` });
+// `cahaya`: cahaya auranya (Aura.cahaya di monopoli-aura.js) yang jatuh ke badannya.
+export const bahanBidak = (map, kilau, wajah, cahaya) => {
+  const awal = (s) => { if (wajah) pasangWajah(s, wajah); if (kilau && cahaya) { Object.assign(s.uniforms, cahaya); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${CAHAYA_BADAN.kepala}`); } s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = pow(diffuseColor.rgb, vec3(0.8)); diffuseColor.rgb = clamp(mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), diffuseColor.rgb, 1.0), 0.0, 1.0);'); };
+  // Gaya kartun: garis tepinya paling tegas supaya karakternya yang paling dulu kelihatan, dan mukanya jarang masuk teduh.
+  if (kilau) return kilau.bahan({ map, normalMap: kilau.timbul(map, 1024, 1.1), roughness: 0.62, tepi: 1.2, garis: 1, batas: -0.16, awal, cerah: wajah ? 'rataMuka' : '', akhir: cahaya ? CAHAYA_BADAN.isi : '', kunci: `bidak-${!!wajah}-${!!cahaya}` });
   const m = new MeshStandardMaterial({ map, roughness: 0.7 }); m.onBeforeCompile = awal; m.customProgramCacheKey = () => `bidak-${!!wajah}`; return m;
 };
 const siap = {};
@@ -30,13 +32,13 @@ const MENUNGGU = [['tengok'], ['tengok'], ['garuk', 'mikir'], ['mikir', 'mikir']
 
 export class Bidak {
   // `tegak`: badannya tidak direbahkan, untuk panggung di lobi yang kameranya setinggi mata. `kilau`: monopoli-kilau.js.
-  constructor({ scene, nama }, { tajam, diam, tegak, kilau }) {
+  constructor({ scene, nama }, { tajam, diam, tegak, kilau, cahaya }) {
     this.g = new Group(); this.diam = diam; this.dongak = tegak ? 0 : DONGAK; this.arah = this.tuju = Math.PI / 4; this.buang = [];
     const m = this.badan = clone(scene), hadap = this.hadap = new Group(); hadap.rotation.y = this.arah; hadap.add(m); this.g.add(hadap);
     this.kepala = m.getObjectByName('Head'); this.sikap = this.kepala?.quaternion.clone(); this.kepala?.scale.setScalar(tegak ? 1.24 : KEPALA); m.updateMatrixWorld(true);
     m.traverse(o => {
       if (!o.isMesh) return; const map = o.material.map; map.anisotropy = tajam; this.wajah = siapkanWajah(nama, o);
-      o.material = bahanBidak(map, kilau, this.wajah); if (kilau) lapis(o); o.frustumCulled = false; o.receiveShadow = true; o.castShadow = !!tegak;
+      o.material = bahanBidak(map, kilau, this.wajah, cahaya); if (kilau) lapis(o); o.frustumCulled = false; o.receiveShadow = false; o.castShadow = !!tegak;   // tidak dibayangi badannya sendiri, supaya mukanya bersih
       this.buang.push(o.material, o.skeleton);
     });
     this.putar = new AnimationMixer(m); this.klip = buatGerakan(m.getObjectByName('Hips').position); this.aksi = {};

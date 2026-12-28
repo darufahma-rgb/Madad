@@ -13,8 +13,8 @@ import { PETA } from './monopoli-peta.js';
 const LANTAI = -0.46, SAPA = [['lambai', 'senang'], ['tengok'], ['mikir', 'mikir'], ['lompat', 'berbinar'], ['garuk', 'mikir'], ['tunjuk', 'senang']], RAYA = [['lompat', 'berbinar'], ['tepuk', 'senang'], ['kepal', 'berbinar'], ['syukur', 'senang']];
 
 /* `nama`: karakternya, atau null kalau hanya kotanya. `rapat`: piksel gambar tiap piksel CSS. `geser`: letak karakternya dari tengah,
-   dalam bagian lebar layar. `rayakan`: terus bersorak, untuk layar juara. `ringan`: untuk HP. Hasilnya { sapa, tutup }. */
-export const bukaPentas = async (el, { nama, warna, tingkat, peta, geser = 0, rapat = 2, rayakan, ringan, batal }) => {
+   dalam bagian lebar layar; `naik`: diangkat, dalam bagian tingginya. `rayakan`: terus bersorak, untuk layar juara. `ringan`: untuk HP. Hasilnya { sapa, tutup }. */
+export const bukaPentas = async (el, { nama, warna, tingkat, peta, geser = 0, naik = 0, rapat = 2, rayakan, ringan, batal }) => {
   const [isi, model] = await Promise.all([nama && muatModel(nama), muatBangunan(peta)]); if ((nama && !isi) || batal?.()) return null;
   const P = PETA[peta], r = new WebGLRenderer({ canvas: el, antialias: true, alpha: true }), adegan = new Scene(), kamera = new PerspectiveCamera(19, 1, 11, 90), buang = [];
   const { lingkung, m, kilau } = pasangCahaya(r, adegan, P, 22, ringan ? 2048 : 4096, ringan ? 1 : 2), muka = kilau.buatBidang({ y: LANTAI, jangkau: 22, px: ringan ? 768 : 1024, licin: 0.3 }); buang.push(lingkung, m.shadow, kilau); adegan.fog = new Fog(P.udara[1], 26, 62);
@@ -26,13 +26,13 @@ export const bukaPentas = async (el, { nama, warna, tingkat, peta, geser = 0, ra
   let b = null, aura = null; const putar = new Group(), uPx = { value: 1000 }; adegan.add(putar);
   if (isi) {
     for (const [r0, r1, h, w, y] of [[1.32, 1.38, 0.26, warna, -0.13], [1.62, 1.68, 0.2, '#fff6df', -0.36]]) { const g = new CylinderGeometry(r0, r1, h, 72).translate(0, y, 0), k = kilau.bahan({ color: w, roughness: 0.42 }); taruh(g, k, true); buang.push(k); }
-    b = new Bidak(isi, { tajam: r.capabilities.getMaxAnisotropy(), tegak: true, kilau }); putar.add(b.g); buang.push(b);
-    const sanggar = new SanggarAura(uPx, false); aura = sanggar.buat(tingkat); adegan.add(lapis(aura.g, true)); buang.push(sanggar);
+    const sanggar = new SanggarAura(uPx, false, { uCara: kilau.u.uCara, pantul: true }); aura = sanggar.buat(tingkat); adegan.add(lapis(aura.g, true)); buang.push(sanggar);
+    b = new Bidak(isi, { tajam: r.capabilities.getMaxAnisotropy(), tegak: true, kilau, cahaya: aura.cahaya }); putar.add(b.g); buang.push(b); aura.peluk(b.g);
   }
   kamera.position.set(11.6, 2.7, 11.6); kamera.lookAt(0, 1.98, 0);
   const daftar = rayakan ? RAYA : SAPA;
   let id, lalu = performance.now(), umur = 0, saat = 0, jeda = 0.9, ke = 0, w = 0, h = 0, hitung = 0, berat = 0.033, k = rapat;
-  const ukur = () => { r.setPixelRatio(k); r.setSize(w, h, false); kamera.aspect = w / h; kamera.setViewOffset(w, h, -geser * w, 0, w, h); uPx.value = h * k / (2 * Math.tan(kamera.fov * Math.PI / 360)); };
+  const ukur = () => { r.setPixelRatio(k); r.setSize(w, h, false); kamera.aspect = w / h; kamera.setViewOffset(w, h, -geser * w, naik * h, w, h); uPx.value = h * k / (2 * Math.tan(kamera.fov * Math.PI / 360)); };
   const maju = (kini) => {
     id = requestAnimationFrame(maju); if (++hitung % 2) return;
     const dt = Math.min(0.1, (kini - lalu) / 1000), cw = el.clientWidth, ch = el.clientHeight; lalu = kini; if (!cw || !ch) return; if (cw !== w || ch !== h) { w = cw; h = ch; ukur(); }

@@ -1,10 +1,9 @@
-/* Tampilan selama bermain di Talqeeh Boardgame: pemain di empat sudut, putaran dan Pohon Talqeeh, tombol Lempar yang sekaligus
+/* Tampilan selama bermain di Talqeeh Boardgame: pemain di kiri, putaran, bab, Pohon Talqeeh, dan menu di kanan atas, tombol Lempar yang sekaligus
    meteran tenaganya, dan isi lembar menunya. Gayanya di monopoli-gaya.js. */
 import React, { useEffect, useRef, useState } from 'react';
 import { t } from './i18n.js';
 import * as M from './monopoli.js';
 import { petakPeta, namaKawasan, WARNA_KAWASAN } from './monopoli-peta.js';
-import { SUDUT_PEMAIN } from './monopoli-letak.js';
 import { GambarPohon, IkonPetak, Logo, Potret, Wajah, tintaDi } from './monopoli-art.jsx';
 import { LencanaKelas, BatangStat, DaftarBekal, KartuKekuatan } from './monopoli-karakter.jsx';
 import { EMOT } from './monopoli-semarak.jsx';
@@ -42,13 +41,13 @@ const Emot = ({ p, onKirim }) => {
   );
 };
 
-/* ── Pemain di sudut layar ── Letaknya sejajar dengan tumpukan uangnya di papan. Yang sedang jalan bercincin krem. */
+/* ── Pemain ── Lawan berderet di kiri atas, pemilik akun di kiri bawah. */
 export const PanelPemain = ({ s, awas = [], ucap = {}, rasa = {}, onTokoh, onEmot }) => {   // ucap: { nomor pemain: { teks, muka } }, rasa: { nomor pemain: ekspresi }
   const urut = M.peringkat(s);
-  return s.pemain.map((x, i) => {
+  const kartu = (x, i) => {
     const n = urut.indexOf(i) + 1, u = ucap[i], muka = u?.muka || rasa[i] || (x.keluar ? 'sedih' : x.antre ? 'kesal' : 'biasa');
     return (
-      <div key={i} className="mp-panel" data-sudut={SUDUT_PEMAIN[s.pemain.length][i]} data-giliran={i === s.giliran || undefined} style={{ '--w': warnaTim(x.rupa.kode), opacity: x.keluar ? 0.55 : 1 }}>
+      <div key={i} className="mp-panel" data-giliran={i === s.giliran || undefined} style={{ '--w': warnaTim(x.rupa.kode), opacity: x.keluar ? 0.55 : 1 }}>
         {u && <span key={u.teks} className="mp-ucap" role="status"><span className="muka"><Wajah p={x} muka={u.muka}/></span>{u.teks}</span>}{awas.some(a => a.siapa === i) && <i className="mp-awas" title={t('Tinggal satu tempat lagi menang')}>!</i>}
         <button type="button" data-pemain={i} data-lihat-tokoh={i} aria-label={`${t('Info {nama}', { nama: x.nama })}. ${t('Uang')} ${le(x.uang)} LE, ${t('Total')} ${le(M.kekayaan(s, i))} LE, ${t('Urutan {n}', { n })}`} onClick={() => onTokoh(i)}>
           <span className="foto"><Wajah key={muka} p={x} dim={x.keluar} muka={muka}/><i className="urut" data-urutan={n}>{n}</i></span>
@@ -57,7 +56,8 @@ export const PanelPemain = ({ s, awas = [], ucap = {}, rasa = {}, onTokoh, onEmo
         {!i && !x.keluar && onEmot && <Emot p={x} onKirim={onEmot}/>}
       </div>
     );
-  });
+  };
+  return <><div className="mp-lawan">{s.pemain.map((x, i) => i > 0 && kartu(x, i))}</div><div className="mp-aku">{kartu(s.pemain[0], 0)}</div></>;
 };
 
 /* ── Pilih giliran ── Kartu tertutup di tengah papan; nomor di baliknya urutan jalan. Nomornya sudah diacak sebelum dipilih. */
@@ -77,13 +77,15 @@ export const PilihGiliran = ({ s, bisu, onPilih, bunyi }) => {
   );
 };
 
-/* ── Putaran dan Pohon Talqeeh ── */
-export const Pelat = ({ s, onBuka }) => {
+/* ── Kendali di kanan atas ── `bab`: [bab ke berapa, jumlahnya], kosong kalau materinya tidak punya bacaan. `children`: tombol lain. */
+export const Pelat = ({ s, bab, menu, onPohon, onBab, children }) => {
   const n = M.tahapPohon(s), musim = M.musimImtihan(s);
   return (
-    <div className="mp-pelat" data-musim={musim || undefined}>
-      <p>{t('Putaran')} {s.ronde}/{s.rondeMaks}{musim && <strong>{t('Biaya 2x')}</strong>}</p>
-      <button type="button" data-pohon={n} onClick={onBuka} aria-label={t('Pohon Talqeeh, tahap {n} dari {m}', { n, m: M.TAHAP_BUAH })}><GambarPohon key={n} tahap={n} className="mp-loncat"/>{n}/{M.TAHAP_BUAH}</button>
+    <div className="mp-kendali" data-musim={musim || undefined}>
+      <div><p>{musim && <strong>{t('Biaya 2x')}</strong>}{t('Putaran')}<b>{s.ronde}/{s.rondeMaks}</b><i aria-hidden="true"><u style={{ width: `${s.ronde / s.rondeMaks * 100}%` }}/></i></p>{menu}</div>
+      <div>{bab && <button type="button" className="pil" data-buka-bab onClick={onBab} aria-label={t('Baca lagi bab {n} dari {m}', { n: bab[0], m: bab[1] })}><IkonPetak nama="kitab"/>{t('Bab')} {bab[0]}/{bab[1]}</button>}
+        <button type="button" className="pil" data-pohon={n} onClick={onPohon} aria-label={t('Pohon Talqeeh, tahap {n} dari {m}', { n, m: M.TAHAP_BUAH })}><GambarPohon key={n} tahap={n} className="mp-loncat"/>{n}/{M.TAHAP_BUAH}</button></div>
+      <div>{children}</div>
     </div>
   );
 };

@@ -9,7 +9,7 @@
 
   const q = new URLSearchParams(location.search), kanvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; return [c, g]; };
   // KEPALA: letak kepala di potretnya, [x, y, sisi].
-  const KEPALA = {'maba-putra': [22, -16, 377], 'maba-putri': [30, -16, 381], 'thalib-putra': [25, -16, 377], 'thalib-putri': [21, -16, 383], 'mulazim-putra': [53, -16, 377], 'mulazim-putri': [77, -16, 381], 'bahits-putra': [80, -16, 378], 'bahits-putri': [65, -16, 382], 'azhariy-putra': [98, -16, 381], 'azhariy-putri': [84, -16, 383], 'syaikh-putra': [102, -16, 381], 'syaikh-putri': [127, -16, 385]};
+  const KEPALA = {'maba-putra': [26, -16, 373], 'maba-putri': [34, -16, 377], 'thalib-putra': [30, -16, 373], 'thalib-putri': [26, -16, 379], 'mulazim-putra': [57, -16, 373], 'mulazim-putri': [81, -16, 377], 'bahits-putra': [84, -16, 375], 'bahits-putri': [69, -16, 378], 'azhariy-putra': [101, -16, 377], 'azhariy-putri': [88, -16, 379], 'syaikh-putra': [106, -16, 377], 'syaikh-putri': [131, -16, 381]};
   const bidak = async (n) => { const i = new Image(); i.src = new URL(`./karakter/${n}.webp`, location.href).href; await i.decode(); return i; };
   const sel = async (lembar, n, s) => {
     const [c, g] = kanvas(s), b = await bidak(n);

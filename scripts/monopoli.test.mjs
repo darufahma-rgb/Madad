@@ -179,8 +179,8 @@ test('lobi: riwayat main disimpan paling banyak lima, bintang capaian dihitung d
   assert.deepEqual(M.capaian({}).map(x => x.bintang), [0, 0, 0]); assert.equal(M.capaian({ main: 999 })[0].bintang, 3);
 });
 
-test('panel pemain: tiap jumlah pemain punya sudut sendiri-sendiri, pemilik HP selalu di kanan bawah', () => {
-  for (const n of [1, 2, 3, 4]) { const x = V.SUDUT_PEMAIN[n]; assert.equal(x.length, n); assert.equal(new Set(x).size, n); assert.equal(x[0], 'kanan-bawah'); }
+test('uang di papan: tiap jumlah pemain punya sisi sendiri-sendiri, pemilik HP selalu di kiri bawah, dekat kartunya', () => {
+  for (const n of [1, 2, 3, 4]) { const x = V.SUDUT_PEMAIN[n]; assert.equal(x.length, n); assert.equal(new Set(x).size, n); assert.equal(x[0], 'kiri-bawah'); }
 });
 
 test('barang bawaan mengisi bekal awal, dan surat izin menolak satu gangguan', () => {

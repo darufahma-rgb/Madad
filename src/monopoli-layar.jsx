@@ -25,6 +25,10 @@ const contohBiaya = (i, lantai, lengkap) => {
   return M.biayaMampir({ milik }, i);
 };
 const HALAMAN = [
+  { warna: 'pohon', gambar: ['kitab', 'dadu', 'piala'], judul: () => t('Baca dulu, baru main'), Isi: () => <>
+    <p>{t('Materimu dibagi jadi beberapa bab. Sebelum papannya dibuka, kamu membaca ringkasan bab pertama.')}</p>
+    <p className="mt-2.5">{t('Soal untuk menyewa rumah dan mendapat bekal diambil dari bab yang baru kamu baca.')}</p>
+    <p className="mt-2.5">{t('Tiap ganti putaran kamu ditanya: sudah paham? Kalau sudah, bab berikutnya dibuka. Kalau belum, babnya dibaca lagi.')}</p></> },
   { warna: 'adil', gambar: ['piala', 'markaz', 'uang'], judul: () => t('Tiga jalan jadi juara'), Isi: () => <>
     <p>{t('Semua pemain berangkat dengan bekal {n} LE ({rp}). Yang jalan belakangan dapat sedikit lebih banyak.', { n: le(M.MODAL), rp: rupiah(M.MODAL) })}</p>
     <ol className="mt-2 grid list-decimal gap-1.5 pl-5">

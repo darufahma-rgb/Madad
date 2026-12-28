@@ -8,18 +8,18 @@ export const MUKA = { biasa: 0, senang: 1, sedih: 2, kaget: 3, mikir: 4, berbina
 /* `mata`: [tengah wajah, jarak ke mata, tinggi mata, letak bola mata], `lebar`: setengah lebar dan tinggi matanya, `mulut`: [x, y, setengah
    lebar]. `kulit`: warna di sekitar matanya. `jenggot`: mulutnya dikelilingi janggut, jadi tidak ditutup kulit dulu. `lentik`: bulu mata. */
 const WAJAH = {
-  'maba-putra': { mata: [0, 0.185, 0.3, 0.151], lebar: [0.095, 0.085], mulut: [0, 0.142, 0.085], kulit: '#fba162' },
-  'maba-putri': { mata: [0.014, 0.195, 0.39, 0.155], lebar: [0.108, 0.088], mulut: [0.014, 0.217, 0.078], kulit: '#f2ac61', lentik: 1 },
-  'thalib-putra': { mata: [-0.011, 0.184, 0.268, 0.142], lebar: [0.1, 0.07], mulut: [-0.008, 0.098, 0.065], kulit: '#f8a568' },
-  'thalib-putri': { mata: [0, 0.205, 0.352, 0.157], lebar: [0.122, 0.085], mulut: [0, 0.167, 0.08], kulit: '#fbad69', lentik: 1 },
-  'mulazim-putra': { mata: [-0.01, 0.168, 0.305, 0.136], lebar: [0.09, 0.082], mulut: [-0.006, 0.162, 0.068], kulit: '#dfa879' },
-  'mulazim-putri': { mata: [0.008, 0.19, 0.409, 0.146], lebar: [0.112, 0.088], mulut: [0, 0.241, 0.078], kulit: '#f6a362', lentik: 1 },
-  'bahits-putra': { mata: [0.002, 0.183, 0.296, 0.15], lebar: [0.095, 0.082], mulut: [0, 0.112, 0.06], kulit: '#f3a26a', jenggot: 1 },
-  'bahits-putri': { mata: [0.01, 0.205, 0.25, 0.17], lebar: [0.108, 0.078], mulut: [0.014, 0.054, 0.085], kulit: '#f89d66', lentik: 1 },
-  'azhariy-putra': { mata: [0.003, 0.155, 0.206, 0.13], lebar: [0.088, 0.062], mulut: [-0.01, 0.027, 0.058], kulit: '#e09157', jenggot: 1 },
-  'azhariy-putri': { mata: [0.003, 0.205, 0.405, 0.15], lebar: [0.125, 0.098], mulut: [0.003, 0.197, 0.09], kulit: '#f59a54', lentik: 1 },
-  'syaikh-putra': { mata: [0, 0.132, 0.263, 0.112], lebar: [0.085, 0.056], mulut: [0, 0.096, 0.06], kulit: '#d38957', jenggot: 1 },
-  'syaikh-putri': { mata: [0.003, 0.21, 0.312, 0.155], lebar: [0.14, 0.092], mulut: [0.003, 0.107, 0.095], kulit: '#ea8e52', lentik: 1 },
+  'maba-putra': { mata: [0, 0.185, 0.3, 0.151], lebar: [0.095, 0.085], mulut: [0, 0.142, 0.085], kulit: '#fbaa74' },
+  'maba-putri': { mata: [0.014, 0.195, 0.39, 0.155], lebar: [0.108, 0.088], mulut: [0.014, 0.217, 0.078], kulit: '#efb276', lentik: 1 },
+  'thalib-putra': { mata: [-0.011, 0.184, 0.268, 0.142], lebar: [0.1, 0.07], mulut: [-0.008, 0.098, 0.065], kulit: '#f4b082' },
+  'thalib-putri': { mata: [0, 0.205, 0.352, 0.157], lebar: [0.122, 0.085], mulut: [0, 0.167, 0.08], kulit: '#fab480', lentik: 1 },
+  'mulazim-putra': { mata: [-0.01, 0.168, 0.305, 0.136], lebar: [0.09, 0.082], mulut: [-0.006, 0.162, 0.068], kulit: '#e1af86' },
+  'mulazim-putri': { mata: [0.008, 0.19, 0.409, 0.146], lebar: [0.112, 0.088], mulut: [0, 0.241, 0.078], kulit: '#f4aa73', lentik: 1 },
+  'bahits-putra': { mata: [0.002, 0.183, 0.296, 0.15], lebar: [0.095, 0.082], mulut: [0, 0.112, 0.06], kulit: '#f4ab7c', jenggot: 1 },
+  'bahits-putri': { mata: [0.01, 0.205, 0.25, 0.17], lebar: [0.108, 0.078], mulut: [0.014, 0.054, 0.085], kulit: '#f4a87f', lentik: 1 },
+  'azhariy-putra': { mata: [0.003, 0.155, 0.206, 0.13], lebar: [0.088, 0.062], mulut: [-0.01, 0.027, 0.058], kulit: '#e09866', jenggot: 1 },
+  'azhariy-putri': { mata: [0.003, 0.205, 0.405, 0.15], lebar: [0.125, 0.098], mulut: [0.003, 0.197, 0.09], kulit: '#f0a26a', lentik: 1 },
+  'syaikh-putra': { mata: [0, 0.132, 0.263, 0.112], lebar: [0.085, 0.056], mulut: [0, 0.096, 0.06], kulit: '#d2936e', jenggot: 1 },
+  'syaikh-putri': { mata: [0.003, 0.21, 0.312, 0.155], lebar: [0.14, 0.092], mulut: [0.003, 0.107, 0.095], kulit: '#eb9966', lentik: 1 },
 };
 export const adaWajah = (nama) => Object.hasOwn(WAJAH, nama || '');
 
@@ -34,19 +34,20 @@ export const siapkanWajah = (nama, mesh) => {
   };
 };
 
-const PUSAT = `uniform vec4 uMata, uMulut, uWajah; uniform vec2 uLebar; uniform vec3 uKulit; uniform float uLentik; varying vec3 vMuka; varying float vDepan; float tutupMuka = 0.0;
-  float halusM; float isiM(float d) { return smoothstep(halusM, -halusM, d); }
+const PUSAT = `uniform vec4 uMata, uMulut, uWajah; uniform vec2 uLebar; uniform vec3 uKulit; uniform float uLentik; varying vec3 vMuka; varying float vDepan; float tutupMuka = 0.0, rataMuka = 0.0;
+  float halusM; float tutupM(float d) { return smoothstep(0.012, -0.008, d); } float isiM(float d) { return smoothstep(halusM, -halusM, d); }
   float lonjong(vec2 p, vec2 r) { return (length(p / r) - 1.0) * min(r.x, r.y); }
   float lengkungM(vec2 p, float l, float a, float b, float tebal) { float x = clamp(p.x, -l, l); return length(vec2(p.x - x, (p.y - (a - b * x * x)) / sqrt(1.0 + 4.0 * b * b * x * x))) - tebal; }
   float bintangM(vec2 p, float r) { float s = atan(p.x, p.y), k = mod(s + 0.6283185, 1.2566371) - 0.6283185; vec2 q = length(p) * vec2(cos(k), abs(sin(k))), a = vec2(r, 0.0), b = r * 0.5 * vec2(cos(0.6283185), sin(0.6283185)), e = b - a; return (e.y * (q.x - a.x) - e.x * (q.y - a.y)) / length(e); }
   vec3 wM(float r, float g, float b) { return pow(vec3(r, g, b), vec3(2.2)); }
   vec3 lukisWajah(vec3 w) {
     if (vDepan < 0.12 || vMuka.y < -0.12 || vMuka.y > 0.75) return w;
+    rataMuka = 0.88 * smoothstep(0.12, 0.4, vDepan) * smoothstep(1.0, 0.8, length((vMuka.xy - vec2(uMata.x, 0.27)) / vec2(0.46, 0.44)));   // mukanya terang rata, tanpa bercak bayangan hidung dan pipi
     float e = uWajah.x, kedip = uWajah.y, jam = uWajah.z; vec2 p = vMuka.xy, r = uLebar; halusM = max(fwidth(p.x), 0.0012);
     float sisi = p.x < uMata.x ? -1.0 : 1.0; vec2 q = vec2(abs(p.x - uMata.x) - uMata.y, p.y - uMata.z), k = q; k.x += (uMata.y - uMata.w) * 0.7;
-    vec3 tinta = wM(0.13, 0.08, 0.06), putih = wM(1.0, 0.97, 0.92), kulit = uKulit; float mata = lonjong(q, r * vec2(1.06, 1.12));
+    vec3 tinta = wM(0.13, 0.08, 0.06), putih = wM(1.0, 0.97, 0.92), kulit = uKulit; float mata = lonjong(q, r * vec2(1.06, 1.12)); if (uLentik > 0.5 && vDepan > 0.4) mata = min(mata, lonjong(q - r * vec2(0.78, 0.55), r * vec2(0.46, 0.42)));   // bulu mata aslinya ikut tertutup
     if (e > 0.5) {
-      float tutup = isiM(mata);
+      float tutup = tutupM(mata);
       if (e < 1.5) { w = mix(w, kulit, tutup); w = mix(w, tinta, isiM(lengkungM(k, r.x * 0.72, r.y * 0.42, r.y * 1.5 / (r.x * r.x), 0.0165))); }
       else if (e < 2.5) {
         // Kelopaknya turun ke luar, matanya berkaca-kaca.

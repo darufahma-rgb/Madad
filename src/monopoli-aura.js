@@ -1,24 +1,28 @@
 /* Aura dan bayangan karakter di papan 3D Talqeeh Boardgame. Dipakai monopoli-3d.js.
    Aura mengikuti tingkat karakternya dan gambar aslinya: bintang (B, A), pita cahaya (A sampai SS), roset di belakang kepala (A+, S),
-   dan mihrab bercahaya (S+, SS). Menguat saat gilirannya, dan paling terang saat jawabannya benar.
+   dan mihrab bercahaya (S+, SS). Semua tingkat punya cahaya yang memeluk badannya, kobaran di belakangnya, dan kelopak cahaya yang mekar
+   di kakinya (talqih: penyerbukan bunga); makin tinggi tingkatnya makin banyak. Menguat saat gilirannya, dan paling terang saat
+   jawabannya benar. Cahayanya ikut jatuh ke badan karakternya lewat CAHAYA_BADAN.
    Bayangannya bentuk karakter itu sendiri: siluetnya digambar kecil dari arah matahari, lalu dilembutkan makin jauh dari kaki. */
-import { BufferGeometry, CanvasTexture, Color, CustomBlending, DoubleSide, Float32BufferAttribute, Group, LinearMipmapLinearFilter, Mesh, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera, PlaneGeometry, Points, Scene, ShaderMaterial, SkinnedMesh, Vector2, Vector3, Vector4, WebGLRenderTarget } from 'three';
+import { BackSide, BufferGeometry, CanvasTexture, Color, CustomBlending, DoubleSide, Float32BufferAttribute, Group, LinearMipmapLinearFilter, Mesh, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera, PlaneGeometry, Points, Scene, ShaderMaterial, SkinnedMesh, Vector2, Vector3, Vector4, WebGLRenderTarget } from 'three';
 import { acak } from './monopoli-letak.js';
+import { PADAT, lapis } from './monopoli-kilau.js';
 
 /* `warna`: utama, kedua, dan inti yang paling terang. `pita`: [jari-jari, tinggi awal, naik, putaran, lebar, laju, mulai, warna kedua?].
    `latar`: gambar di belakang badan. `bintang`: banyaknya. */
 const AURA = {
-  B: { warna: ['#2fb878', '#f2c94f', '#eafff2'], bintang: 9, pita: [], alas: 0.8 },
-  A: { warna: ['#2f7df0', '#7cc4ff', '#eaf6ff'], bintang: 11, pita: [[1.0, 0.5, 1.0, 0.62, 0.2, 1.1, 0, 0]], alas: 0.9 },
-  'A+': { warna: ['#f0a818', '#ffd95e', '#fffbe0'], bintang: 12, pita: [[1.08, 0.3, 0.75, 0.95, 0.2, 1.3, 0, 0], [0.98, 0.75, 1.25, 0.85, 0.2, 1.3, 3.1, 1]], alas: 1, latar: 'roset', redup: 0 },
-  S: { warna: ['#d8213f', '#ff9a5c', '#fff0e2'], bintang: 13, pita: [[1.12, 0.3, 0.95, 1.05, 0.23, -1.4, 0, 0], [1.0, 0.7, 1.7, 0.95, 0.22, -1.4, 3.1, 0]], alas: 1, latar: 'roset', redup: 0.6 },
-  'S+': { warna: ['#22a946', '#c9e84a', '#fbffd8'], bintang: 15, pita: [[1.16, 0.3, 1.05, 1.05, 0.23, 1.4, 0, 0], [1.04, 0.7, 1.8, 1.0, 0.22, 1.4, 3.1, 1]], alas: 1.1, latar: 'mihrab', redup: 0.62 },
-  SS: { warna: ['#2b86e8', '#ffc83c', '#ffffff'], bintang: 20, pita: [[1.2, 0.25, 1.0, 1.1, 0.24, 1.5, 0, 0], [1.08, 0.6, 1.75, 1.05, 0.24, 1.5, 2.1, 1], [1.0, 1.0, 1.7, 0.8, 0.17, 1.5, 4.2, 0]], alas: 1.25, latar: 'mihrab', redup: 0.75 },
+  B: { warna: ['#2fb878', '#f2c94f', '#eafff2'], bintang: 9, pita: [], alas: 0.8, kobar: 0.62, kelopak: [8] },
+  A: { warna: ['#2f7df0', '#7cc4ff', '#eaf6ff'], bintang: 11, pita: [[1.0, 0.5, 1.0, 0.62, 0.2, 1.1, 0, 0]], alas: 0.9, kobar: 0.72, kelopak: [10] },
+  'A+': { warna: ['#f0a818', '#ffd95e', '#fffbe0'], bintang: 12, pita: [[1.08, 0.3, 0.75, 0.95, 0.2, 1.3, 0, 0], [0.98, 0.75, 1.25, 0.85, 0.2, 1.3, 3.1, 1]], alas: 1, latar: 'roset', redup: 0, kobar: 0.82, kelopak: [8, 8] },
+  S: { warna: ['#d8213f', '#ff9a5c', '#fff0e2'], bintang: 13, pita: [[1.12, 0.3, 0.95, 1.05, 0.23, -1.4, 0, 0], [1.0, 0.7, 1.7, 0.95, 0.22, -1.4, 3.1, 0]], alas: 1, latar: 'roset', redup: 0.6, kobar: 0.92, kelopak: [10, 10] },
+  'S+': { warna: ['#22a946', '#c9e84a', '#fbffd8'], bintang: 15, pita: [[1.16, 0.3, 1.05, 1.05, 0.23, 1.4, 0, 0], [1.04, 0.7, 1.8, 1.0, 0.22, 1.4, 3.1, 1]], alas: 1.1, latar: 'mihrab', redup: 0.62, kobar: 0.95, kelopak: [10, 10] },
+  SS: { warna: ['#2b86e8', '#ffc83c', '#ffffff'], bintang: 20, pita: [[1.2, 0.25, 1.0, 1.1, 0.24, 1.5, 0, 0], [1.08, 0.6, 1.75, 1.05, 0.24, 1.5, 2.1, 1], [1.0, 1.0, 1.7, 0.8, 0.17, 1.5, 4.2, 0]], alas: 1.25, latar: 'mihrab', redup: 0.75, kobar: 1.08, kelopak: [12, 12, 8] },
 };
 
 /* Warna dicampur setengah menimpa dan setengah menambah terang, jadi tetap kelihatan di papan siang yang krem dan di map malam. */
-const sihir = (uniforms, vertexShader, fragmentShader, lain) => new ShaderMaterial({ uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, side: DoubleSide, toneMapped: false, fog: false, ...lain });
-const KEPALA = 'uniform float uJam, uKuat, uHebat; uniform vec3 uW1, uW2, uInti;';
+// Waktu pijarnya digambar (uCara 2) warnanya jauh lebih terang, jadi pendarnya melebar seperti cahaya sungguhan. Di gambar jarak (3) tidak ikut.
+const sihir = (uniforms, vertexShader, fragmentShader, lain) => new ShaderMaterial({ uniforms, vertexShader, fragmentShader: fragmentShader.replace(/\}\s*$/, 'if (uCara > 2.5) discard; if (uCara > 1.5) gl_FragColor.rgb *= uTerang; else if (uCara > 0.5) gl_FragColor *= 0.7; }'), transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, side: DoubleSide, toneMapped: false, fog: false, ...lain });
+const KEPALA = 'uniform float uJam, uKuat, uHebat, uCara, uTerang; uniform vec3 uW1, uW2, uInti;';
 
 // Gambar latar: merah untuk garis tepi, hijau untuk ukirannya, biru untuk cahaya yang mengisi.
 const lukis = (kerja, w, h) => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = w; c.height = h; g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter'; g.lineJoin = g.lineCap = 'round'; kerja(g); const t = new CanvasTexture(c); t.minFilter = LinearMipmapLinearFilter; t.anisotropy = 4; return t; };
@@ -42,18 +46,21 @@ const LATAR = {
 };
 
 // Bahan bersama semua aura di satu papan. `uPx`: piksel per satuan dunia, supaya bintangnya tetap sebesar itu di layar mana pun.
+// `uCara`: dari monopoli-kilau.js. `pantul`: auranya ikut terpantul di lantai (lobi).
 export class SanggarAura {
-  constructor(uPx, diam) { this.uPx = uPx; this.diam = diam; this.gambar = {}; this.buang = []; }
+  constructor(uPx, diam, { uCara = { value: 0 }, pantul } = {}) { this.uPx = uPx; this.diam = diam; this.uCara = uCara; this.pantul = pantul; this.gambar = {}; this.buang = []; }
   latar(nama) { return (this.gambar[nama] ||= (() => { const t = LATAR[nama].gambar(); this.buang.push(t); return t; })()); }
   buat(tingkat) { const a = new Aura(AURA[tingkat] || AURA.B, this); this.buang.push(a); return a; }
   dispose() { this.buang.forEach(x => x.dispose()); }
 }
 
 class Aura {
-  constructor({ warna, bintang: banyak, pita, alas, latar, redup }, sanggar) {
-    this.g = new Group(); this.buang = []; this.redup = redup; this.diam = sanggar.diam;
-    const [uW1, uW2, uInti] = warna.map(w => ({ value: new Color(w).convertLinearToSRGB() })), u = this.u = { uJam: { value: 2.1 }, uKuat: { value: 0.6 }, uHebat: { value: 0 }, uW1, uW2, uInti };
-    const pasang = (m, urut) => { m.renderOrder = urut; m.frustumCulled = false; this.g.add(m); this.buang.push(m.geometry, m.material); return m; };
+  constructor({ warna, bintang: banyak, pita, alas, latar, redup, kobar, kelopak }, sanggar) {
+    this.g = new Group(); this.buang = []; this.redup = redup; this.diam = sanggar.diam; this.pantul = sanggar.pantul;
+    const [uW1, uW2, uInti] = warna.map(w => ({ value: new Color(w).convertLinearToSRGB() })), u = this.u = { uJam: { value: 2.1 }, uKuat: { value: 0.6 }, uHebat: { value: 0 }, uW1, uW2, uInti, uCara: sanggar.uCara, uTerang: { value: 1.5 } }; this.ramai = [];
+    const [uA1, uA2, uA3] = warna.map(w => ({ value: new Color(w) })); this.cahaya = { uA1, uA2, uA3, uAKuat: u.uKuat, uAJam: u.uJam };
+    const pasang = (m, urut) => { m.renderOrder = urut; m.frustumCulled = false; if (sanggar.pantul) m.material.userData.lapis = [PADAT]; this.g.add(m); this.buang.push(m.geometry, m.material); return m; };
+    this.sandar = new Group(); this.g.add(this.sandar);
     // Cahaya di lantai sekeliling kaki, dengan riak yang melebar.
     pasang(new Mesh(new PlaneGeometry(4.4, 4.4).rotateX(-Math.PI / 2).translate(0, 0.04, 0), sihir({ ...u, uAlas: { value: alas } }, 'varying vec2 vP; void main() { vP = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', `${KEPALA} uniform float uAlas; varying vec2 vP;
       void main() {
@@ -74,6 +81,30 @@ class Aura {
         float a = luar * ujung * arus * clamp(uKuat, 0.0, 1.25) * smoothstep(0.0, 0.42, abs(vHadap));   // tempat pitanya berbelok ke belakang ikut memudar
         gl_FragColor = vec4(mix(dasar, uInti, inti * 0.85) * a, a * 0.8);
       }`)), 4);
+    // Kelopak cahaya yang mekar dari kakinya.
+    this.ramai.push(pasang(new Mesh(jalurKelopak(kelopak), sihir({ ...u, uMekar: this.uMekar = { value: sanggar.diam ? 1 : 0 } }, `attribute vec4 aIsi, aBentuk; uniform float uJam, uMekar, uHebat; varying vec2 vP; varying float vLapis;
+      void main() {
+        float k = aIsi.x, napas = uMekar * (0.94 + 0.06 * sin(uJam * 1.5 + aBentuk.w * 1.7)), a = mix(1.5, aBentuk.x, napas) * (1.0 - k * 0.38), p = aBentuk.y * (0.35 + 0.65 * uMekar) * (1.0 + uHebat * 0.22);
+        float lebar = sin(3.14159 * pow(k, 0.72)) * aBentuk.z * (0.5 + 0.5 * uMekar), s = aIsi.z + uJam * (mod(aBentuk.w, 2.0) < 0.5 ? 0.09 : -0.07);
+        vec3 q = vec3(0.66 + p * k * cos(a), 0.05 + p * k * sin(a) + aIsi.y * aIsi.y * lebar * 0.34, aIsi.y * lebar); vP = aIsi.xy; vLapis = aBentuk.w;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(cos(s) * q.x - sin(s) * q.z, q.y, sin(s) * q.x + cos(s) * q.z, 1.0);
+      }`, `${KEPALA} uniform float uMekar; varying vec2 vP; varying float vLapis;
+      void main() {
+        float t = abs(vP.y), tepi = smoothstep(0.7, 0.96, t) + smoothstep(0.86, 1.0, vP.x) * 0.6, urat = smoothstep(0.12, 0.0, t) * (1.0 - vP.x) * 0.7, arus = 0.8 + 0.2 * sin(vP.x * 7.0 - uJam * 3.2 + vLapis);
+        vec3 w = mix(uInti, mix(uW1, uW2, mod(vLapis, 2.0) * 0.6), smoothstep(0.0, 0.6, vP.x)); w = mix(w, uInti, clamp(tepi * 0.75 + urat, 0.0, 1.0));
+        float a = (0.5 + 0.5 * clamp(tepi + urat, 0.0, 1.0)) * smoothstep(0.0, 0.1, vP.x) * arus * clamp(uKuat, 0.0, 1.15) * uMekar * 0.86; gl_FragColor = vec4(w * a, a * 0.72);
+      }`)), 4));
+    // Kobaran di belakang badan: dua nada yang bentuknya dimakan bisikan, naik terus.
+    const api = pasang(new Mesh(new PlaneGeometry(4.3, 5.4), sihir({ ...u, uKobar: { value: kobar } }, 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', `${KEPALA} uniform float uKobar; varying vec2 vUv;
+      float acakA(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float bisik(vec2 p) { vec2 i = floor(p), k = fract(p); k = k * k * (3.0 - 2.0 * k); return mix(mix(acakA(i), acakA(i + vec2(1.0, 0.0)), k.x), mix(acakA(i + vec2(0.0, 1.0)), acakA(i + vec2(1.0, 1.0)), k.x), k.y); }
+      void main() {
+        float y = vUv.y, x = (vUv.x - 0.5) * 2.0, naik = uJam * (1.15 + uHebat * 0.5), n = bisik(vec2(x * 2.6, y * 3.4 - naik * 1.5)) * 0.62 + bisik(vec2(x * 5.6 + 7.0, y * 7.0 - naik * 2.6)) * 0.38;
+        float lebar = mix(0.62, 0.42, smoothstep(0.1, 0.9, y)) * (0.9 + uHebat * 0.2), d = abs(x + (n - 0.5) * 0.5 * y) / lebar, isi = 1.0 - d + (n - 0.55) * 1.7 * (0.25 + y);
+        isi *= smoothstep(0.0, 0.12, y); isi -= smoothstep(0.38, 0.92, y) * 1.25 + smoothstep(0.55, 0.96, abs(x)) * 2.2 + smoothstep(0.72, 0.97, y) * 1.4;   // padam sebelum sampai pinggir bidangnya
+        float luar = smoothstep(0.04, 0.2, isi), dalam = smoothstep(0.42, 0.56, isi), halo = smoothstep(1.0, 0.0, length(vec2(x * 1.05, (y - 0.42) * 2.0))); halo *= halo;
+        float a = (halo * 0.5 + luar * 0.34 + dalam * 0.26) * clamp(uKuat, 0.0, 1.25) * uKobar; vec3 w = mix(uW1, mix(uW2, uInti, 0.35), dalam * 0.85); gl_FragColor = vec4(w * a, a * 0.62);
+      }`)), 2.1); this.sandar.add(api); this.ramai.push(api); api.rotation.y = Math.PI / 4; api.position.set(-0.34, 2.42, -0.34);
     if (latar) {
       const { ukuran, letak } = LATAR[latar];
       this.latar = pasang(new Mesh(new PlaneGeometry(...ukuran), sihir({ ...u, uGambar: { value: sanggar.latar(latar) }, uTampil: this.uTampil = { value: redup }, uPutar: { value: latar === 'roset' ? 1 : 0 } }, 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', `${KEPALA} uniform sampler2D uGambar; uniform float uTampil, uPutar; varying vec2 vUv;
@@ -84,7 +115,7 @@ class Aura {
           vec3 w = uW1 * g.b * 0.75 + mix(uW1, uInti, 0.45) * g.g * (0.5 + 0.5 * sapu) + mix(uW2, uInti, 0.3) * g.r * 1.1 + uInti * sinar * 0.55;
           float a = clamp(g.b * 0.55 + g.g * 0.4 + g.r, 0.0, 1.0) * kaki * uTampil; gl_FragColor = vec4(min(w, vec3(1.2)) * kaki * uTampil, a * 0.85);
         }`)), 2);
-      this.sandar = new Group(); this.g.add(this.sandar); this.sandar.add(this.latar);
+      this.sandar.add(this.latar);
       this.latar.rotation.y = Math.PI / 4; this.latar.position.set(-letak[0] * Math.SQRT1_2, letak[1], -letak[0] * Math.SQRT1_2);
     }
     // Bintang bersudut empat yang naik memutar lalu padam.
@@ -100,13 +131,36 @@ class Aura {
         gl_FragColor = vec4(mix(mix(uW1, uW2, vDua), uInti, smoothstep(0.25, 0.8, s)) * a, a * 0.8);
       }`)), 5);
   }
+  /* Cahaya yang memeluk badan bidak 3D-nya: badannya sekali lagi, digelembungkan dan dilihat dari baliknya, jadi yang kelihatan hanya
+     pinggirannya. Digambar sebelum garis tepinya. */
+  peluk(badan) {
+    const m = sihir(this.u, `#include <common>
+      #include <skinning_pars_vertex>
+      uniform float uJam, uKuat, uHebat; varying vec3 vN, vV; varying float vY;
+      void main() {
+        #include <beginnormal_vertex>
+        #include <skinbase_vertex>
+        #include <skinnormal_vertex>
+        #include <begin_vertex>
+        #include <skinning_vertex>
+        vec4 w = modelMatrix * vec4(transformed, 1.0); vec3 n = normalize(mat3(modelMatrix) * objectNormal + vec3(1e-5)); float g = 0.5 + 0.5 * sin(w.y * 5.2 - uJam * 4.6 + w.x * 3.1 - w.z * 2.3);
+        w.xyz += n * (0.13 + 0.07 * g + 0.09 * uHebat) + vec3(0.0, 0.03 + 0.09 * g * max(0.0, n.y + 0.4), 0.0); vec4 q = viewMatrix * w; vN = mat3(viewMatrix) * n; vV = -q.xyz; vY = w.y; gl_Position = projectionMatrix * q;
+        vec4 b = projectionMatrix * vec4(q.xy, q.z - 1.1, 1.0); gl_Position.z = b.z / b.w * gl_Position.w;   // dianggap lebih jauh, jadi tidak pernah menembus ke depan badannya
+      }`, `${KEPALA} varying vec3 vN, vV; varying float vY;
+      void main() {
+        float h = abs(dot(normalize(vN + vec3(1e-5)), normalize(vV))), a = smoothstep(0.02, 0.72, h), arus = 0.78 + 0.22 * sin(vY * 6.0 - uJam * 5.2); a *= a * clamp(uKuat, 0.0, 1.2) * arus;
+        gl_FragColor = vec4(mix(mix(uW1, uW2, 0.35 + 0.35 * sin(vY * 2.4 - uJam * 1.8)), uInti, smoothstep(0.55, 1.0, h) * 0.7) * a, a * 0.7);
+      }`, { side: BackSide }); if (this.pantul) m.userData.lapis = [PADAT]; this.buang.push(m);
+    badan.traverse(o => { if (!o.isSkinnedMesh || o.userData.peluk) return; const s = new SkinnedMesh(o.geometry, m); s.userData.peluk = true; s.bind(o.skeleton, o.bindMatrix); s.frustumCulled = false; s.renderOrder = 2.2; this.ramai.push(s); queueMicrotask(() => { o.parent.add(s); s.position.copy(o.position); s.quaternion.copy(o.quaternion); s.scale.copy(o.scale); lapis(s, true); }); });
+  }
   // Bidak 3D badannya rebah sekian radian (REBAH di monopoli-tokoh3d.js); gambar latarnya ikut rebah supaya tetap di belakang kepala.
-  rebah(a) { this.sandar?.quaternion.setFromAxisAngle(new Vector3(1, 0, -1).normalize(), -a); }
+  rebah(a) { this.sandar.quaternion.setFromAxisAngle(new Vector3(1, 0, -1).normalize(), -a); }
   // `giliran`: sedang gilirannya. `sorak`: detik sejak jawabannya benar, atau null.
   gerak(dt, { giliran, sorak }) {
     const u = this.u, hebat = sorak != null && sorak < 2.2 ? Math.min(1, sorak * 5, (2.2 - sorak) * 1.6) : 0, laju = this.diam ? 1 : 1 - Math.exp(-7 * dt), ke = (x, y) => { x.value += (y - x.value) * laju; };
     if (!this.diam) u.uJam.value += dt * (1 + hebat * 0.8);
-    ke(u.uHebat, hebat); ke(u.uKuat, hebat ? 1.25 : giliran ? 0.95 : 0.22);
+    ke(u.uHebat, hebat); ke(u.uKuat, hebat ? 1.25 : giliran ? 0.95 : 0.22); const nyala = giliran || hebat > 0; if (this.diam) this.uMekar.value = nyala ? 1 : 0; else this.uMekar.value += ((nyala ? 1 : 0) - this.uMekar.value) * (1 - Math.exp(-(nyala ? 2.6 : 6) * dt));
+    for (const m of this.ramai) m.visible = this.uMekar.value > 0.03;   // yang berat hanya digambar saat menyala
     if (this.latar) { ke(this.uTampil, Math.max(hebat, giliran ? this.redup : 0)); this.latar.visible = this.uTampil.value > 0.01; if (this.redup < 0.61) this.latar.scale.setScalar(0.86 + 0.24 * u.uHebat.value); }
   }
   dispose() { this.buang.forEach(x => x.dispose()); }
@@ -121,6 +175,27 @@ const jalurPita = (daftar) => {
     for (let i = 0; i < n; i++) { const a = awal + i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   }
   const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(new Float32Array(S.length * 3), 3)); g.setAttribute('aLetak', new Float32BufferAttribute(L, 4)); g.setAttribute('aPita', new Float32BufferAttribute(P, 4)); g.setAttribute('aMulai', new Float32BufferAttribute(S, 1)); g.setIndex(I); return g;
+};
+
+// Kelopak tiap lapis: aIsi [sepanjang, melintang, arah], aBentuk [sudut mekarnya, panjang, lebar, lapisnya].
+const jalurKelopak = (banyak) => {
+  const A = [], B = [], I = [], n = 9;
+  banyak.forEach((jumlah, l) => { for (let k = 0; k < jumlah; k++) { const arah = (k + (l % 2) * 0.5) / jumlah * Math.PI * 2, bentuk = [0.3 + l * 0.42, 1.22 - l * 0.17, 0.4 - l * 0.05, l];
+    const awal = A.length / 4; for (let i = 0; i <= n; i++) for (const v of [-1, 0, 1]) { A.push(i / n, v, arah, 0); B.push(...bentuk); }
+    for (let i = 0; i < n; i++) for (const j of [0, 1]) { const p = awal + i * 3 + j; I.push(p, p + 1, p + 3, p + 1, p + 4, p + 3); } } });
+  const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(new Float32Array(A.length / 4 * 3), 3)); g.setAttribute('aIsi', new Float32BufferAttribute(A, 4)); g.setAttribute('aBentuk', new Float32BufferAttribute(B, 4)); g.setIndex(I); return g;
+};
+
+/* Cahaya auranya yang jatuh ke badan karakternya (bahanBidak): dari lantai ke atas, dari pinggir, dari pita yang mengitarinya, dan kilap
+   yang menyapu naik. Mukanya, yang menghadap kamera, paling sedikit kena supaya ekspresinya tetap terbaca. */
+export const CAHAYA_BADAN = {
+  kepala: 'uniform vec3 uA1, uA2, uA3; uniform float uAKuat, uAJam;',
+  isi: `{ vec3 nA = normalize(nonPerturbedNormal), vA = normalize(vViewPosition), atasA = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); float muka = saturate(dot(nA, vA)), pinggir = 1.0 - muka, kuatA = clamp(uAKuat, 0.0, 1.25);
+    float bawah = smoothstep(2.5, 0.1, vDunia.y) * smoothstep(0.25, -0.55, dot(nA, atasA)), sisiA = smoothstep(0.5, 0.62, pinggir), jalanA = uAJam * 1.4;
+    vec3 kitar = normalize((viewMatrix * vec4(cos(jalanA), 0.15, sin(jalanA), 0.0)).xyz), balik = normalize((viewMatrix * vec4(-cos(jalanA), 0.3, -sin(jalanA), 0.0)).xyz);
+    float k1 = smoothstep(0.42, 0.52, dot(nA, kitar)) * (0.25 + 0.75 * pinggir), k2 = smoothstep(0.5, 0.6, dot(nA, balik)) * pinggir;
+    float sapu = fract(uAJam * 0.17) * 7.0 - 1.2, kilat = smoothstep(0.24, 0.19, abs(vDunia.y + (vDunia.x - vDunia.z) * 0.35 - sapu)) * (0.2 + 0.8 * pinggir), licin = smoothstep(0.9, 0.93, dot(nA, normalize(vA + atasA * 0.75 + normalize(directionalLights[0].direction) * 0.5)));
+    outgoingLight += (uA1 * (bawah * 0.6 + sisiA * 0.75) + uA2 * (k1 * 0.42 + k2 * 0.4) + uA3 * (kilat * 0.3 + sisiA * pinggir * 0.35)) * kuatA * (0.35 + diffuseColor.rgb * 0.9) + uA3 * licin * 0.16 * (0.4 + 0.6 * kuatA); }`,
 };
 
 /* ── Bayangan karakter gambar ──

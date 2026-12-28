@@ -29,6 +29,7 @@ const TINTA = '#07382a', KREM = '#fff6df', EMAS = '#ffc531';
 const JEDA = Math.PI / 4;   // menghadap kamera
 // Arah kamera tetap. Gambar yang berdiri tegak dipanjangkan `TEGAK` kali supaya dari arah itu terlihat seperti aslinya.
 const ARAH = new Vector3(1, 1.3, 1).normalize(), TEGAK = 1 / Math.hypot(ARAH.x, ARAH.z);
+const TEGAK_LURUS = new Vector3(0, 1, 0);
 const PANDANG = 21, JAUH = Math.tan(Math.PI / 12) / Math.tan(PANDANG * Math.PI / 360);   // sudut pandang sempit supaya papannya tampak seperti mainan; JAUH: jaraknya dibanding sudut 30 derajat
 const LANTAI = -1.15;
 
@@ -90,6 +91,9 @@ const gelapkan = (w, n = 0.5) => `#${new Color(w).multiplyScalar(n).getHexString
 const SENANG = [['lompat', 'berbinar'], ['kepal', 'senang'], ['syukur', 'senang'], ['lompat', 'senang'], ['tepuk', 'berbinar']];   // gerakan pemain yang jawabannya benar
 const SELA = { 1: [[0, 0.32]], 2: [[-0.46, 0.32], [0.46, 0.32]], 3: [[-0.52, 0], [0, 0.6], [0.52, 0]], 4: [[-0.5, -0.1], [0.5, -0.1], [-0.5, 0.7], [0.5, 0.7]] };
 
+// Balon udara di sekeliling papan: [x, y, z, besar, warna].
+const BALON = { gurun: [[-16.5, 4.6, -4.5, 0.86, '#e0527f'], [-19, 3.2, 13, 0.7, '#17a06b'], [11, 3.8, -18, 0.8, '#2f86d1']], kairo: [[-19.5, 3.4, 9.5, 0.72, '#ffbd1c'], [16.5, 3.6, -15.5, 0.72, '#e0527f']] };
+
 export class Dunia {
   /* `gambar`: { tokoh: lembarnya, logo }. `tokoh`: nama gambar tiap pemain di lembar tokoh, atau kanvasnya untuk karakter buatan
      sendiri. `model`: bangunan 3D map itu (monopoli-bangunan.js). */
@@ -145,7 +149,7 @@ export class Dunia {
     const map = gambarPapan(N, t, this.peta, logo); map.anisotropy = this.r.capabilities.getMaxAnisotropy(); const muka = this.jejaring(new PlaneGeometry(SISI, SISI).rotateX(-Math.PI / 2), this.kilau.bahan({ cetak: this.muka, teduh: this.muka, map, normalMap: this.kilau.timbul(map, Math.min(N, 2048), 1.1), transparent: true, depthWrite: false, roughness: 0.5 }), false); muka.position.y = 0.006; this.buang.push(map, muka.material); a.add(muka);
     a.add(this.benda(tumpukanKartu())); this.mini = new BendaPetak(petakPeta(this.peta), this.kilau, this.diam, { model: this.model, malam: this.malam, tajam: this.r.capabilities.getMaxAnisotropy() }); a.add(this.mini.m); this.buang.push(this.mini); this.kilasan = [];
     const kota = Kehidupan.kota(this.peta, this.malam, LANTAI, this.model), tajam = this.r.capabilities.getMaxAnisotropy(); a.add(this.benda(kota)); this.buang.push(...pasangBangunan(a, this.kilau, kota.foto, this.model, { malam: this.malam, tajam })); this.hidup = new Kehidupan({ adegan: a, kilau: this.kilau, bahan: this.bahan, nyala: this.nyala, peta: this.peta, P, lantai: LANTAI, diam: this.diam, ramai: this.titik > 40 ? 1 : 0.7, model: this.model, tajam }); this.buang.push(this.hidup);
-    if (this.peta === 'gurun') this.balon = [[-16.5, 4.6, -4.5, 0.86, '#e0527f'], [-19, 3.2, 13, 0.7, '#17a06b'], [11, 3.8, -18, 0.8, '#2f86d1']].map(([x, y, z, b, w], i) => { const r = new Rakit(this.malam); BANGUN.balon(r, w); const m = this.benda(r, false); m.scale.setScalar(b); a.add(m); return { m, x, y, z, fase: i * 1.7 }; });
+    this.balon = (BALON[this.peta] || []).map(([x, y, z, b, w], i) => { const r = new Rakit(this.malam); BANGUN.balon(r, w); const m = this.benda(r, false); m.scale.setScalar(b); a.add(m); return { m, x, y, z, fase: i * 1.7 }; });
     if (P.hujan) this.turunkanHujan();
   }
   turunkanHujan() {
@@ -202,17 +206,17 @@ export class Dunia {
   }
   // Aura karakter pemain ke-`n` menurut tingkatnya ('B' sampai 'SS'), dan bayangan yang mengikuti gambarnya.
   pasangAura(n, tingkat) {
-    if (!this.sanggar) { this.sanggar = new SanggarAura(this.uPx, this.diam); this.buang.push(this.sanggar); }
+    if (!this.sanggar) { this.sanggar = new SanggarAura(this.uPx, this.diam, { uCara: this.kilau.u.uCara }); this.buang.push(this.sanggar); }
     const p = this.pion[n]; p.cahaya = this.sanggar.buat(tingkat); p.g.add(lapis(p.cahaya.g, true));
     const uv = p.badan.geometry.attributes.uv, x = [0, 1, 2, 3].map(i => uv.getX(i)), y = [0, 1, 2, 3].map(i => uv.getY(i)), kiri = Math.min(...x), bawah = Math.min(...y);
     p.g.remove(p.bayang); p.bayang = bayangGambar(MATAHARI, this.P.bayang, p.badan.material.map, [kiri, bawah, Math.max(...x) - kiri, Math.max(...y) - bawah], p.besar, p.tinggi); p.jari = 1; p.g.add(p.bayang); this.buang.push(p.bayang.geometry, p.bayang.material);
   }
   // Ganti gambar pemain ke-`n` dengan bidak 3D-nya (monopoli-tokoh3d.js) begitu modelnya selesai dimuat.
   pasangModel(n, Bidak, isi) {
-    const p = this.pion[n], b = new Bidak(isi, { tajam: this.r.capabilities.getMaxAnisotropy(), diam: this.diam, kilau: this.kilau });
+    const p = this.pion[n], b = new Bidak(isi, { tajam: this.r.capabilities.getMaxAnisotropy(), diam: this.diam, kilau: this.kilau, cahaya: p.cahaya?.cahaya });
     p.g.remove(p.badan); b.g.position.y = p.dasar; p.g.add(b.g); this.buang.push(b); Object.assign(p, { model: b, badan: b.g, tinggi: b.tinggi });
     if (!this.bayangBidak) { this.bayangBidak = new BayangBidak(MATAHARI, this.P.bayang, this.mutu > 1 ? 256 : 192); this.buang.push(this.bayangBidak); }
-    p.g.remove(p.bayang); p.g.add(...this.bayangBidak.tambah(p, b.g, 0.185, 0.71)); p.cahaya?.rebah(0.4);
+    p.g.remove(p.bayang); p.g.add(...this.bayangBidak.tambah(p, b.g, 0.185, 0.71)); p.cahaya?.rebah(0.4); p.cahaya?.peluk(b.g);
   }
 
   buatSorot() {
@@ -317,8 +321,9 @@ export class Dunia {
     this.angkot = berjalan && s.jalan?.tramco ? this.pion[s.giliran] : null;
     this.pion.forEach((p, n) => {
       p.g.visible = !s.pemain[n].keluar; if (!p.g.visible) return;
-      const serumah = s.pemain.map((_, j) => j).filter(j => !s.pemain[j].keluar && posisi[j] === posisi[n]), [a, b] = SELA[serumah.length][serumah.indexOf(n)];
-      const maju = posisi[n] % 6 ? 0 : 0.36, [x, z] = dalamPetak(posisi[n], a, b).map(u => u + maju), giliran = n === s.giliran;   // di petak pojok berdiri di depan bendanya
+      // Yang berbagi petak: yang sedang jalan berdiri paling depan, jadi tidak tertutup pemain lain. Di petak pojok semuanya di depan bendanya.
+      const serumah = s.pemain.map((_, j) => j).filter(j => !s.pemain[j].keluar && posisi[j] === posisi[n]).sort((i, j) => (j === s.giliran) - (i === s.giliran)), tempat = SELA[serumah.length].map(([a, b]) => dalamPetak(posisi[n], a, b)).sort((i, j) => j[0] + j[1] - i[0] - i[1]);
+      const maju = posisi[n] % 6 ? 0 : 0.36, [x, z] = tempat[serumah.indexOf(n)].map(u => u + maju), giliran = n === s.giliran;
       if (!p.ke) { p.ke = [x, z]; p.g.position.set(x, 0, z); } else if (p.ke[0] !== x || p.ke[1] !== z) {
         const pindah = p.petak !== posisi[n];
         Object.assign(p, { dari: [p.g.position.x, p.g.position.z], ke: [x, z], mulai: this.waktu, lompat: pindah ? 0.75 : 0.15 });
@@ -360,8 +365,10 @@ export class Dunia {
     const map = tekstur(c), b = new Sprite(new SpriteMaterial({ map, transparent: true, depthTest: false, toneMapped: false, fog: false })); b.center.set(0.5, 0.08); b.renderOrder = 7; b.visible = false; b.userData.map = map; this.adegan.add(b); this.apungan.push({ b, n, mulai: this.waktu, besar: 2.5, balon: true });
   }
 
-  /* Kamera: jarak terkecil yang memuat semua titik fokus di ruang yang tidak tertutup panel. */
+  /* Kamera: jarak terkecil yang memuat semua titik fokus di ruang yang tidak tertutup panel. `ayun`: sejauh apa kameranya berayun
+     pelan ke kiri dan kanan (radian), untuk latar pilihan map. */
   aturKamera(dt) {
+    if (this.ayun) { const a = Math.sin(this.waktu * 0.24) * this.ayun; this.arah.copy(ARAH).applyAxisAngle(TEGAK_LURUS, a); this.kanan.set(1, 0, -1).normalize().applyAxisAngle(TEGAK_LURUS, a); this.naik.crossVectors(this.arah, this.kanan).normalize(); }
     const { fokus, sisa, seluruh } = this.keadaan, w = this.w, h = this.h, bebas = Math.max(140, h - sisa.atas - sisa.bawah);
     const titik = seluruh ? [[-8.7, 2.7, -8.7], [8.7, 0, -8.7], [8.7, -0.5, 8.7], [-8.7, 0, 8.7]].map(x => new Vector3(...x)) : fokus.flatMap(i => { const q = letak3d(i); return [new Vector3(q.x, 0, q.z), new Vector3(q.x, 2.7, q.z)]; });
     const tv = Math.tan(this.kamera.fov * Math.PI / 360), tx = tv * (w - sisa.kiri - sisa.kanan) / h, ty = tv * bebas / h, lega = seluruh ? 0.35 : 1.75, atas = seluruh ? 0.1 : 0.9;
