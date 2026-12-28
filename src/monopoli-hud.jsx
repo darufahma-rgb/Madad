@@ -77,15 +77,15 @@ export const PilihGiliran = ({ s, bisu, onPilih, bunyi, nomorku }) => {
   );
 };
 
-/* ── Kendali di kanan atas ── `bab`: [bab ke berapa, jumlahnya], kosong kalau materinya tidak punya bacaan. `children`: tombol lain. */
-export const Pelat = ({ s, bab, menu, onPohon, onBab, children }) => {
+/* ── Kendali di kanan atas ── `bab`: [bab ke berapa, jumlahnya], kosong kalau materinya tidak punya bacaan. `misi`: [yang selesai, jumlahnya], hanya di petualangan. `children`: tombol lain. */
+export const Pelat = ({ s, bab, misi, menu, onPohon, onBab, onMisi, children }) => {
   const n = M.tahapPohon(s), musim = M.musimImtihan(s);
   return (
     <div className="mp-kendali" data-musim={musim || undefined}>
       <div><p>{musim && <strong>{t('Biaya 2x')}</strong>}{t('Putaran')}<b>{s.ronde}/{s.rondeMaks}</b><i aria-hidden="true"><u style={{ width: `${s.ronde / s.rondeMaks * 100}%` }}/></i></p>{menu}</div>
       <div>{bab && <button type="button" className="pil" data-buka-bab onClick={onBab} aria-label={t('Baca lagi bab {n} dari {m}', { n: bab[0], m: bab[1] })}><IkonPetak nama="kitab"/>{t('Bab')} {bab[0]}/{bab[1]}</button>}
         <button type="button" className="pil" data-pohon={n} onClick={onPohon} aria-label={t('Pohon Talqeeh, tahap {n} dari {m}', { n, m: M.TAHAP_BUAH })}><GambarPohon key={n} tahap={n} className="mp-loncat"/>{n}/{M.TAHAP_BUAH}</button></div>
-      <div>{children}</div>
+      <div>{misi && <button type="button" className="pil" data-buka-misi={misi[0]} onClick={onMisi} aria-label={t('Misi, {n} dari {m} selesai', { n: misi[0], m: misi[1] })}><IkonPetak nama="bintang"/>{misi[0]}/{misi[1]}</button>}{children}</div>
     </div>
   );
 };

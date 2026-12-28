@@ -18,7 +18,18 @@ const PapanDatar = lazy(() => import('./monopoli-datar.jsx'));
 // Ikon: benda 3D berwarna (IKON3D), atau garis untuk tombol kendali (monopoli-ikon.js) yang warnanya ikut --ikon atau warna teks di
 // sekitarnya. Elemennya harus persegi, misalnya "h-8 w-8".
 const BERWARNA = new Set(IKON3D);
+// Peta Rihlah, bekal terakhir petualangan: peta lipat berwarna dengan jalur dan tujuannya.
+const PetaLipat = () => (
+  <svg viewBox="0 0 48 48" strokeLinejoin="round" strokeLinecap="round">
+    <path d="M5 12l12-5v30L5 42z" fill="#fff1c9"/><path d="M17 7l14 5v30l-14-5z" fill="#f2d48c"/><path d="M31 12l12-5v30l-12 5z" fill="#fff1c9"/>
+    <path d="M5 31c5-3 8 1 12-1v7L5 42z" fill="#4fb8e8"/><path d="M31 12l12-5v9c-5 1-7 5-12 3z" fill="#5fc48b"/>
+    <path d="M10 25c6-7 9 5 14 0s4-6 9-5" fill="none" stroke="#e2574c" strokeWidth="2.800" strokeDasharray=".1 5"/>
+    <path d="M5 12l12-5 14 5 12-5v30l-12 5-14-5-12 5zM17 7v30M31 12v30" fill="none" stroke="#06231a" strokeWidth="2.400"/>
+    <path d="M36 31c-5-6-6.500-8-6.500-11a6.500 6.500 0 0 1 13 0c0 3-1.500 5-6.500 11z" fill="#e2574c" stroke="#06231a" strokeWidth="2.200"/><circle cx="36" cy="20" r="2.300" fill="#fff"/>
+  </svg>
+);
 export const IkonPetak = ({ nama, className = '', style }) => (BERWARNA.has(nama) ? <span aria-hidden="true" className={`mp-ikon mp-ikon3d ${className}`} style={{ ...potong('ikon', nama), ...style }}/>
+  : nama === 'petarihlah' ? <span aria-hidden="true" className={`mp-ikon mp-ikon-peta ${className}`} style={style}><PetaLipat/></span>
   : <span aria-hidden="true" className={`mp-ikon ${className}`} style={style}><svg viewBox="0 0 24 24"><path d={IKON[nama] || IKON.mulai}/></svg></span>);
 // Logo Talqeeh apa adanya: putih, atau `gelap` untuk di atas krem.
 export const Logo = ({ gelap, className = '' }) => <img src={`/assets/talqeeh-${gelap ? 'hitam' : 'logo'}.png`} alt="" draggable="false" className={`mp-logo ${className}`}/>;

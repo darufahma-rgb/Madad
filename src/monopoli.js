@@ -115,7 +115,7 @@ export const LEVEL_MAKS = 25;
 // Tingkat karakter `p`. Karakter buatan sendiri tidak punya tingkat tetap: tingkatnya ikut levelnya.
 export const KELAS = [[22, 'SS'], [18, 'S+'], [13, 'S'], [9, 'A+'], [5, 'A'], [1, 'B']];
 export const kelas = (p) => KEAHLIAN[p?.keahlian]?.tingkat || KELAS.find(([n]) => (p?.lv || 1) >= n)[1];
-export const nilaiStat = (p, k) => Math.round((karakter(p?.keahlian)?.stat[k] || 0) * (1 + ((p?.lv || 1) - 1) * 0.03));
+export const nilaiStat = (p, k) => Math.round((karakter(p?.keahlian)?.stat[k] || 0) * (1 + ((p?.lv || 1) - 1) * 0.03)) + (BARANG[p?.barang]?.stat?.[k] || 0);
 export const biayaNaik = (lv) => 30 + lv * 10;
 export const poinMain = (benar, juara) => benar * 10 + (juara ? 40 : 0);
 // `t` = { poin, lv: { [karakter]: level } }. Menaikkan satu level, atau `t` yang sama kalau poinnya belum cukup.
@@ -129,13 +129,23 @@ export const CAPAIAN = [['main', [1, 5, 20]], ['menang', [1, 5, 15]], ['benar', 
 export const capaian = (t) => CAPAIAN.map(([kode, batas]) => { const n = t[kode] || 0, bintang = batas.filter(b => n >= b).length; return { kode, n, bintang, target: batas[Math.min(bintang, batas.length - 1)] }; });
 
 /* Barang bawaan: satu dipilih sebelum main. Bekal yang dipakai saat main: bantuan (buang 2 pilihan), karneh (numpang gratis),
-   pihak (menentukan ganjil atau genap), izin (menolak satu gangguan lawan). */
+   pihak (menentukan ganjil atau genap), izin (menolak satu gangguan lawan). `rihlah`: hanya didapat dari mode petualangan
+   (monopoli-petualangan.js); `stat`: menambah angka karakternya, dalam persen. */
 export const BARANG = {
   ransel: { nama: 'Ransel', ket: 'Isinya diktat: 2 bantuan tambahan.', gambar: 'ransel', isi: { bantuan: 2 } },
   kompas: { nama: 'Kompas', ket: '2 kali tambahan memilih ganjil atau genap.', gambar: 'kompas', isi: { pihak: 2 } },
   berkas: { nama: 'Map Berkas', ket: 'Berisi 1 karneh dan 1 surat izin.', gambar: 'berkas', isi: { karneh: 1, izin: 1 } },
   celengan: { nama: 'Celengan', ket: 'Bekal awal bertambah 3.000 LE.', gambar: 'celengan', isi: { uang: 3000 } },
+  termos: { rihlah: true, nama: 'Termos Teh', ket: '1 bantuan, 1 karneh, dan 1.000 LE.', gambar: 'teko', isi: { bantuan: 1, karneh: 1, uang: 1000 } },
+  stempel: { rihlah: true, nama: "Stempel Syu'un", ket: '2 surat izin, 1 karneh, dan 1 ganjil atau genap.', gambar: 'izin', isi: { izin: 2, karneh: 1, pihak: 1 } },
+  fanus: { rihlah: true, nama: 'Fanus', ket: 'Kekuatanmu sudah penuh dari awal, ditambah 1 bantuan.', gambar: 'fanus', isi: { daya: 2, bantuan: 1 } },
+  kunciwisma: { rihlah: true, nama: 'Kunci Wisma', ket: 'Sewa 10% lebih murah, dan bekal awal bertambah 2.000 LE.', gambar: 'kunci', isi: { uang: 2000 }, stat: { sewa: 10 } },
+  jaket: { rihlah: true, nama: 'Jaket Tebal', ket: 'Numpang 15% lebih murah, ditambah 1 karneh.', gambar: 'baju', isi: { karneh: 1 }, stat: { mampir: 15 } },
+  suar: { rihlah: true, nama: 'Lampu Mercusuar', ket: 'Kendali dadu bertambah 12%, dan 3 kali memilih ganjil atau genap.', gambar: 'mercusuar', isi: { pihak: 3 }, stat: { dadu: 12 } },
+  pelana: { rihlah: true, nama: 'Pelana Unta', ket: 'Kiriman di Mulai bertambah 40%, ditambah 1.000 LE.', gambar: 'unta', isi: { uang: 1000 }, stat: { kiriman: 40 } },
+  petarihlah: { rihlah: true, nama: 'Peta Rihlah', ket: 'Kekuatan penuh dari awal, 2 bantuan, 1 karneh, dan 1 surat izin.', gambar: 'petarihlah', isi: { daya: 2, bantuan: 2, karneh: 1, izin: 1 } },
 };
+export const BARANG_BIASA = Object.keys(BARANG).filter(k => !BARANG[k].rihlah);   // terbuka dari awal; komputer juga cuma membawa ini
 export const BARANG_AWAL = 'ransel';
 export const HADIAH = ['pihak', 'karneh', 'bantuan', 'izin'];   // bergiliran, tidak diundi
 
@@ -177,7 +187,7 @@ export const tenagaAcak = (s, tenaga, acak) => {
 
 export const mulai = ({ materi, pemain, rondeMaks = RONDE.sedang, peta = 'kairo', undi = false }) => ({
   v: 4, ...(undi ? { undi: true } : {}), materi, peta, ronde: 1, rondeMaks, giliran: 0, ekstra: 0, kembar: 0, fase: 'lempar', milik: {}, kejutan: 0, kartu: 0, hadiah: 0, panen: 0, dadu: null, jalan: null, tiba: null, daurah: null,
-  pemain: pemain.map((p, i) => { const x = BARANG[p.barang]?.isi || {}; return { nama: p.nama, rupa: p.rupa, jenis: p.jenis, keahlian: p.keahlian, ...(p.kekuatan ? { kekuatan: p.kekuatan } : {}), daya: 0, lv: p.lv || 1, barang: p.barang, uang: MODAL + i * BEKAL_BELAKANG + (x.uang || 0), pos: 0, antre: false, tunggu: 0, bantuan: 1 + (x.bantuan || 0), karneh: x.karneh || 0, pihak: 1 + (x.pihak || 0), izin: x.izin || 0, runtun: 0, keluar: false, benar: 0, jawab: 0 }; }),
+  pemain: pemain.map((p, i) => { const x = BARANG[p.barang]?.isi || {}; return { nama: p.nama, rupa: p.rupa, jenis: p.jenis, keahlian: p.keahlian, ...(p.kekuatan ? { kekuatan: p.kekuatan } : {}), daya: Math.min(DAYA_PENUH, x.daya || 0), lv: p.lv || 1, barang: p.barang, uang: MODAL + i * BEKAL_BELAKANG + (x.uang || 0), pos: 0, antre: false, tunggu: 0, bantuan: 1 + (x.bantuan || 0), karneh: x.karneh || 0, pihak: 1 + (x.pihak || 0), izin: x.izin || 0, runtun: 0, keluar: false, benar: 0, jawab: 0 }; }),
 });
 
 /* Pilih giliran: tiap pemain memegang kartu bernomor urutan jalannya. `kartuku`: nomor (0 = paling dulu) milik pemain pertama; yang

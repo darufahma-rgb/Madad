@@ -78,7 +78,7 @@ export const susunKursi = (orang, bot, warnaTim, acak = Math.random) => {
   for (const o of isi) { let n = o.nama; for (let i = 2; nama.some(x => x.toLowerCase() === n.toLowerCase()); i++) n = `${o.nama} ${i}`; nama.push(n); }
   const ahli = Object.keys(M.KEAHLIAN).filter(k => !isi.some(o => o.keahlian === k)).map(k => [acak(), k]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   const tim = KEKELUARGAAN.map(k => k.kode).filter(k => !isi.some(o => o.kode === k)).map(k => [acak(), k]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-  const barang = Object.keys(M.BARANG), lv = Math.round(isi.reduce((a, o) => a + o.lv, 0) / isi.length);
+  const barang = M.BARANG_BIASA, lv = Math.round(isi.reduce((a, o) => a + o.lv, 0) / isi.length);
   const semua = [
     ...isi.map((o, i) => ({ id: o.id, kode: o.kode, p: { nama: nama[i], jenis: 'orang', keahlian: o.keahlian, lv: o.lv, barang: o.barang, rupa: { putri: o.putri, ...(o.keahlian === 'sendiri' && { sendiri: o.rupa }) }, ...(o.keahlian === 'sendiri' && { kekuatan: o.kekuatan }) } })),
     ...Array.from({ length: nBot }, (_, i) => ({ id: null, kode: tim[i], p: { nama: `Komputer ${i + 1}`, jenis: 'bot', keahlian: ahli[i], lv, barang: barang[i % barang.length], rupa: { putri: i % 2 === 1 } } })),

@@ -4,6 +4,7 @@
 import React, { useState } from 'react';
 import { t } from './i18n.js';
 import * as M from './monopoli.js';
+import * as P from './monopoli-petualangan.js';
 import { Dada, IkonPetak, Tokoh3d, Wajah } from './monopoli-art.jsx';
 import { KULIT, PILIHAN, WARNA, rapikanRupa } from './monopoli-rupa.js';
 
@@ -107,13 +108,13 @@ export const PilihKarakter = ({ atur, tabungan, onPilih, onNaik, onBuka, onTutup
   );
 };
 
-export const PilihBarang = ({ nilai, onPilih }) => (
-  <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label={t('Pilih barang bawaanmu')}>
-    {Object.entries(M.BARANG).map(([k, x]) => (
-      <button key={k} type="button" role="radio" aria-checked={(M.BARANG[nilai] ? nilai : M.BARANG_AWAL) === k} data-barang={k} className="mp-pilih !flex-col !gap-1.5 !px-3 !py-5 !text-center" onClick={() => onPilih(k)}>
-        <IkonPetak nama={x.gambar} className="h-10 w-10"/><b className="text-[15px] font-extrabold leading-tight">{t(x.nama)}</b><span className="text-[13px] leading-snug" style={{ color: 'var(--redup)' }}>{t(x.ket)}</span>
-      </button>
-    ))}
+// Barang bawaan. Yang belum didapat dari mode petualangan terkunci, dan tahap yang memberikannya ditulis di situ.
+export const PilihBarang = ({ nilai, tabungan, onPilih }) => (
+  <div className="mp-koleksi-barang" role="radiogroup" aria-label={t('Pilih barang bawaanmu')}>
+    {Object.entries(M.BARANG).map(([k, x]) => { const punya = P.punyaBarang(tabungan, k), a = P.asalBarang(k); return (
+      <button key={k} type="button" role="radio" aria-checked={P.barangKu(tabungan, nilai) === k} data-barang={k} data-terkunci={!punya || undefined} disabled={!punya} onClick={() => onPilih(k)}>
+        <IkonPetak nama={x.gambar}/><span><b>{t(x.nama)}</b><small>{punya ? t(x.ket) : t('Petualangan {kota}, tahap {n}', { kota: t(P.WILAYAH[a.wilayah].nama), n: a.nomor })}</small></span>
+      </button>); })}
   </div>
 );
 
