@@ -22,7 +22,8 @@ import { BayangBidak, SanggarAura, bayangGambar, bayangTokoh } from './monopoli-
 import { Kehidupan, LAMPU } from './monopoli-dunia.js';
 import { RUPA } from './monopoli-tekstur.js';
 import { GerakDadu, SISI_DADU, TITIK_HENTI, kakiDadu } from './monopoli-dadu.js';
-import { BendaPetak, tumpukanKartu } from './monopoli-mini.js';
+import { alasPetak, BendaPetak, tumpukanKartu } from './monopoli-mini.js';
+import { TINGGI_ALAS } from './monopoli-tempat.js';
 import { bahanBangunan, pasangBangunan } from './monopoli-bangunan.js';
 import { le } from './monopoli-uang.js';
 
@@ -41,10 +42,10 @@ export const pasangCahaya = (r, adegan, P, jangkau, px, tingkat) => {
   const langit = new HemisphereLight(...P.langit), m = new DirectionalLight(...P.matahari); m.position.set(...MATAHARI); m.castShadow = true; m.shadow.mapSize.setScalar(px);
   Object.assign(m.shadow.camera, { left: -jangkau, right: jangkau, top: jangkau, bottom: -jangkau, near: 1, far: 60 }); m.shadow.radius = 5; m.shadow.bias = -0.0004; m.shadow.normalBias = 0.03; adegan.add(langit, m); [langit, m].forEach(x => x.layers.enableAll());   // semua lapis disinari sama, jadi shadernya cukup satu
   Object.assign(r, { toneMapping: NoToneMapping }); r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap;
-  const kilau = new Kilau(r, { matahari: m, jangkau, tingkat, tepi: P.tepi, pijar: P.lampu ? 1.4 : 0.6, kartun: P.kartun }); return { m, lingkung, kilau };
+  const kilau = new Kilau(r, { matahari: m, jangkau, tingkat, tepi: P.tepi, pijar: P.lampu ? 1.6 : 0.8, kartun: P.kartun }); return { m, lingkung, kilau };
 };
 const MATAHARI = [-9, 19, 10];
-export const nyalaLampu = (P, kaki) => P.cahaya.lampu && { titik: LAMPU, kaki, warna: P.cahaya.lampu[0], kuat: P.cahaya.lampu[1] };
+export const nyalaLampu = (P, kaki) => P.cahaya.lampu && { titik: LAMPU, kaki, warna: P.cahaya.lampu[0], kuat: P.cahaya.lampu[1], bola: 1.94 };
 
 /* ── Gambar datar ── */
 const kanvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
@@ -97,6 +98,8 @@ const SELA = { 1: [[0, 0.32]], 2: [[-0.46, 0.32], [0.46, 0.32]], 3: [[-0.52, 0],
 // Balon udara di sekeliling papan: [x, y, z, besar, warna].
 const BALON = { gurun: [[-16.5, 4.6, -4.5, 0.86, '#e0527f'], [-19, 3.2, 13, 0.7, '#17a06b'], [11, 3.8, -18, 0.8, '#2f86d1']], kairo: [[-19.5, 3.4, 9.5, 0.72, '#ffbd1c'], [16.5, 3.6, -15.5, 0.72, '#e0527f']] };
 
+// Besar bidak karakter di papan; auranya, alasnya, dan bayangannya ikut.
+const BIDAK = 0.76;
 export class Dunia {
   /* `gambar`: { tokoh: lembarnya, logo }. `tokoh`: nama gambar tiap pemain di lembar tokoh, atau kanvasnya untuk karakter buatan
      sendiri. `model`: bangunan 3D map itu (monopoli-bangunan.js). */
@@ -151,7 +154,7 @@ export class Dunia {
     const S = SISI + 0.76, kotak = (w, h, d, r, warna, x, y, z) => berwarna(new RoundedBoxGeometry(w, h, d, 3, r), warna).translate(x, y, z);
     const badan = this.jejaring(gabung([berupa(kotak(S, 1.05, S, 0.32, W.badan, 0, -0.625, 0), RUPA.KAYU), kotak(S + 0.07, 0.1, S + 0.07, 0.05, EMAS, 0, -0.36, 0), kotak(S + 0.05, 0.05, S + 0.05, 0.02, EMAS, 0, -0.92, 0), berupa(kotak(9.78, 0.3, 9.78, 0.12, W.tengah, 0, -0.15, 0), RUPA.TENDA), ...Array.from({ length: 24 }, (_, i) => { const q = letak3d(i), l = q.pojok ? 2.88 : 1.88; return kotak(q.samping && !q.pojok ? 2.88 : l, 0.3, q.samping && !q.pojok ? l : 2.88, 0.11, KERTAS, q.x, -0.15, q.z); })]), this.kilau.bahan({ ukir: true, teduh: this.muka, alas: true, tepi: 0.3, vertexColors: true, roughness: 0.6 })); badan.receiveShadow = false; this.buang.push(badan.material); a.add(badan);
     const map = gambarPapan(N, t, this.peta, logo); map.anisotropy = this.r.capabilities.getMaxAnisotropy(); const muka = this.jejaring(new PlaneGeometry(SISI, SISI).rotateX(-Math.PI / 2), this.kilau.bahan({ cetak: this.muka, teduh: this.muka, map, normalMap: this.kilau.timbul(map, Math.min(N, 2048), 1.1), transparent: true, depthWrite: false, roughness: 0.5 }), false); muka.position.y = 0.006; this.buang.push(map, muka.material); a.add(muka);
-    a.add(this.benda(tumpukanKartu())); this.mini = new BendaPetak(petakPeta(this.peta), this.kilau, this.diam, { model: this.model, malam: this.malam, tajam: this.r.capabilities.getMaxAnisotropy() }); a.add(this.mini.m); this.buang.push(this.mini); this.kilasan = [];
+    a.add(this.benda(tumpukanKartu()), this.benda(alasPetak(petakPeta(this.peta)))); this.mini = new BendaPetak(petakPeta(this.peta), this.kilau, this.diam, { model: this.model, malam: this.malam, tajam: this.r.capabilities.getMaxAnisotropy() }); a.add(this.mini.m); this.buang.push(this.mini); this.kilasan = [];
     const kota = Kehidupan.kota(this.peta, this.malam, LANTAI, this.model), tajam = this.r.capabilities.getMaxAnisotropy(); a.add(this.benda(kota)); this.buang.push(...pasangBangunan(a, this.kilau, kota.foto, this.model, { malam: this.malam, tajam })); this.hidup = new Kehidupan({ adegan: a, kilau: this.kilau, bahan: this.bahan, nyala: this.nyala, peta: this.peta, P, lantai: LANTAI, diam: this.diam, ramai: this.titik > 40 ? 1 : 0.7, model: this.model, tajam }); this.buang.push(this.hidup);
     this.balon = (BALON[this.peta] || []).map(([x, y, z, b, w], i) => { const r = new Rakit(this.malam); BANGUN.balon(r, w); const m = this.benda(r, false); m.scale.setScalar(b); a.add(m); return { m, x, y, z, fase: i * 1.7 }; });
     if (P.hujan) this.turunkanHujan();
@@ -206,7 +209,7 @@ export class Dunia {
       // Lingkar di kaki tokoh yang kekuatannya siap dipakai.
       aura = new Mesh(this.geoAura ||= new PlaneGeometry(2.7, 2.7).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: this.efek.tex, color: '#ffc531', transparent: true, depthWrite: false, toneMapped: false })); aura.position.y = 0.05; aura.renderOrder = 2; aura.visible = false; g.add(lapis(aura, true)); this.buang.push(this.geoAura, aura.material);
     }
-    this.adegan.add(g); return { g, badan, besar, tinggi: besar * TEGAK, dasar: badan.position.y, bayang, jari, aura, warna };
+    if (warna) g.scale.setScalar(BIDAK); this.adegan.add(g); return { g, badan, besar, tinggi: besar * TEGAK, dasar: badan.position.y, bayang, jari, aura, warna };
   }
   // Aura karakter pemain ke-`n` menurut tingkatnya ('B' sampai 'SS'), dan bayangan yang mengikuti gambarnya.
   pasangAura(n, tingkat) {
@@ -293,7 +296,7 @@ export class Dunia {
       if (ada) { this.adegan.remove(ada.m); ada.m.traverse(o => { if (o.geometry && !Object.values(this.model).some(x => x.besar === o.geometry)) o.geometry.dispose(); }); this.lepas(ada.lapis); this.lepas(ada.papan); delete this.rumah[i]; }
       if (m) {
         const q = letak3d(i), tinggi = m.lantai === MARKAZ, [x, z] = dalamPetak(i, 0, -0.76), g = this.rumahBelajar(m, gelap); g.children.forEach(o => o.scale.setScalar(0.9));
-        g.position.set(x, 0.01, z); this.adegan.add(g); if (!awal && ada?.kunci.slice(0, 3) !== kunci.slice(0, 3)) { this.efek.bangun(x, z, this.warna[m.p]); this.pion[m.p].model?.laku(tinggi ? 'lompat' : 'kepal', tinggi ? 'berbinar' : 'senang'); if (tinggi) { this.efek.kembangApi(0.5, [x, z]); this.semua(m.p, 'kaget', 'kaget', 1); } this.hidup.sorak(tinggi ? 3.4 : 1.6); }
+        g.position.set(x, TINGGI_ALAS, z); this.adegan.add(g); if (!awal && ada?.kunci.slice(0, 3) !== kunci.slice(0, 3)) { this.efek.bangun(x, z, this.warna[m.p]); this.pion[m.p].model?.laku(tinggi ? 'lompat' : 'kepal', tinggi ? 'berbinar' : 'senang'); if (tinggi) { this.efek.kembangApi(0.5, [x, z]); this.semua(m.p, 'kaget', 'kaget', 1); } this.hidup.sorak(tinggi ? 3.4 : 1.6); }
         const teks = gambarBiaya(le(biaya), gelap ? '#4f615a' : gelapkan(this.warna[m.p], 0.8)), papan = new Mesh(this.geoPetak, new MeshBasicMaterial({ map: teks, transparent: true, depthWrite: false, toneMapped: false })), [px, pz] = dalamPetak(i, 0, 1.06);
         papan.scale.set(1.66, 1, 0.467); papan.position.set(px, 0.034, pz); papan.rotation.y = q.samping ? Math.PI / 2 : 0; papan.renderOrder = 2; papan.userData.map = teks; this.adegan.add(papan);
         this.rumah[i] = { kunci, m: g, papan, lapis: this.lapisPetak(i, gelap ? '#0b2a20' : this.warna[m.p], 0.02, gelap ? null : this.teksBingkai, gelap ? 0.5 : 1), mulai: awal || ada?.kunci.slice(0, 3) === kunci.slice(0, 3) ? -9 : this.waktu };
@@ -429,8 +432,8 @@ export class Dunia {
     if (this.angkot || this.tramco) { if (!this.tramco) { if (this.model.tramco) { this.tramco = lapis(new Mesh(this.model.tramco.besar, bahanBangunan(this.kilau, this.model.tramco))); this.buang.push(this.tramco.material); this.tramco.scale.setScalar(0.56); } else { const r = new Rakit(); BANGUN.tramco(r); this.tramco = this.benda(r, false); this.tramco.scale.setScalar(0.62); } this.adegan.add(this.tramco); } const p = this.angkot; this.tramco.visible = !!p; if (p) { this.tramco.position.set(p.g.position.x, 0.02, p.g.position.z); this.tramco.rotation.y = (p.arah ?? 0) - Math.PI / 2; p.badan.position.y = p.dasar + 0.9; } }
     this.sorot.panah.position.y = 0.72 + (d ? 0 : Math.sin(w * 5) * 0.12);
     this.apungan = this.apungan.filter(({ b, n, mulai, besar, balon }) => { const t = (w - mulai) / (balon ? 2.6 : 1.5); if (t >= 1) { this.lepas(b); return false; } b.visible = t >= 0; if (t < 0) return true; const u = Math.min(1, t * 7) - 1, k = this.diam ? besar : besar * (1 + 2.7 * u ** 3 + 1.7 * u ** 2); const p = this.pion[n].g.position;
-      if (balon) { const g = d ? 0 : Math.sin(w * 9) * 0.05 * (1 - t), tutup = Math.min(1, (1 - t) * 9); b.scale.set(k * tutup * (1 + g), k * tutup * 1.094 * (1 - g), 1); b.position.set(p.x, 3.5 + (d ? 0 : Math.sin(w * 4.5) * 0.08), p.z); return true; }
-      b.scale.set(k, k / 2, 1); b.position.set(p.x, 2.75 + t * 1.3, p.z); b.material.opacity = Math.min(1, (1 - t) * 3); return true; });
+      if (balon) { const g = d ? 0 : Math.sin(w * 9) * 0.05 * (1 - t), tutup = Math.min(1, (1 - t) * 9); b.scale.set(k * tutup * (1 + g), k * tutup * 1.094 * (1 - g), 1); b.position.set(p.x, 2.95 + (d ? 0 : Math.sin(w * 4.5) * 0.08), p.z); return true; }
+      b.scale.set(k, k / 2, 1); b.position.set(p.x, 2.35 + t * 1.3, p.z); b.material.opacity = Math.min(1, (1 - t) * 3); return true; });
     const pelaku = this.pion[this.keadaan.s.giliran]; this.hidup.gerak(w, [pelaku.g.position.x, pelaku.g.position.z]); if (!d) this.kilau.u.uJam.value = w;
     this.balon?.forEach(({ m, x, y, z, fase }) => { const t = (d ? 0 : w) * 0.35 + fase; m.position.set(x + Math.sin(t) * 0.7, y + Math.sin(t * 1.7) * 0.4, z); });
   }
@@ -477,7 +480,7 @@ export class Dunia {
     const ke = (q, y) => { const v = new Vector3(q.x, y, q.z).project(this.kamera); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h]; };
     let hasil = -1, dekat = Infinity;
     this.pion.forEach((p, n) => {
-      if (!p?.g.visible) return; const [x, bawah] = ke(p.g.position, 0), [, atas] = ke(p.g.position, p.tinggi), t = bawah - atas, r = Math.max(t * 0.4, 18), jauh = Math.abs(px - x);
+      if (!p?.g.visible) return; const [x, bawah] = ke(p.g.position, 0), [, atas] = ke(p.g.position, p.tinggi * BIDAK), t = bawah - atas, r = Math.max(t * 0.4, 18), jauh = Math.abs(px - x);
       if (jauh < r && py < bawah + t * 0.1 && py > atas - 6 && jauh < dekat) { dekat = jauh; hasil = n; }
     });
     return hasil;

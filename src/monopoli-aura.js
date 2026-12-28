@@ -235,7 +235,7 @@ export class BayangBidak {
         #include <begin_vertex>
         #include <skinbase_vertex>
         #include <skinning_vertex>
-        vec3 d = (modelMatrix * vec4(transformed, 1.0)).xyz - uKaki;
+        vec3 d = ((modelMatrix * vec4(transformed, 1.0)).xyz - uKaki) / ${p.g.scale.x.toFixed(4)};
         vS = vec2((dot(d.xz, uArah) + max(d.y, 0.0) * uUkur.x + uUkur.z) / uUkur.y, dot(d.xz, vec2(uArah.y, -uArah.x)) / (uUkur.z * 2.0) + 0.5);
         gl_Position = vec4(vS.x * 2.0 - 1.0, (uUkur.w + vS.y) / ${BARIS}.0 * 2.0 - 1.0, 0.0, 1.0);
       }`, fragmentShader: 'varying vec2 vS; void main() { if (vS.y < 0.03 || vS.y > 0.97) discard; gl_FragColor = vec4(1.0); }' });

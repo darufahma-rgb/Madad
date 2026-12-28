@@ -2,6 +2,8 @@
    - Cahaya awan: terang dan teduh yang lebar, bergeser pelan di atas kota.
    - Berkas sinar: udara di sela bangunan diterangi matahari, dihitung menembus peta bayangannya, jadi gedung yang menghalangi
      memotong berkasnya. Di lobi, mataharinya kelihatan, jadi berkasnya memancar dari sana dan terhalang menara dan kubah.
+   - Cahaya di udara: lampu jalan, aura pemain, dan kilatan menerangi udara di sekitarnya, dihitung sepanjang garis pandang tiap titik
+     sampai benda di belakangnya, jadi yang berdiri di depan lampu tetap memotong cahayanya.
    - Lampu jalan: menerangi tembok, orang, dan mobil di dekatnya waktu malam.
    - Cahaya dekat: dua lampu yang bergerak, untuk aura pemain yang jalan dan kilatan kejadian besar.
    - Pantulan warna: sisi yang teduh kena warna langit dari atas dan warna tanah dari bawah. */
@@ -25,8 +27,8 @@ export const BACA_CAHAYA = `${AWAN} uniform vec4 uTitikL[2]; uniform vec3 uWarna
   }`;
 
 export const uCahaya = () => {
-  const hitam = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); hitam.needsUpdate = true;
-  return { hitam, u: { uAwan: { value: new Vector2() }, uSurya: { value: new Vector3(0, 1, 0) }, uTitikL: { value: [new Vector4(), new Vector4()] }, uWarnaL: { value: [new Vector3(), new Vector3()] }, uWarnaLampu: { value: new Vector3() }, uLampu: { value: hitam }, uKakiLampu: { value: 0 }, uPantulA: { value: new Vector3(1, 1, 1) }, uPantulB: { value: new Vector3(1, 1, 1) } } };
+  const hitam = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); hitam.needsUpdate = true; const kosong = new DataTexture(new Uint8Array(4), 1, 1); kosong.needsUpdate = true;
+  return { hitam, kosong, u: { uAwan: { value: new Vector2() }, uSurya: { value: new Vector3(0, 1, 0) }, uTitikL: { value: [new Vector4(), new Vector4()] }, uWarnaL: { value: [new Vector3(), new Vector3()] }, uWarnaLampu: { value: new Vector3() }, uLampu: { value: hitam }, uKakiLampu: { value: 0 }, uPantulA: { value: new Vector3(1, 1, 1) }, uPantulB: { value: new Vector3(1, 1, 1) } } };
 };
 
 // Peta terang lampu jalan dilihat dari atas. `titik`: [x, z] tiap lampu.
@@ -36,35 +38,49 @@ export const petaLampu = (titik, jari = 4.4) => {
   const t = new CanvasTexture(c); t.flipY = false; t.generateMipmaps = false; t.minFilter = LinearFilter; return t;
 };
 
-/* Berkas sinar, digambar kecil lalu diratakan. `surya`: letak matahari di layar [0..1, 0..1 dari bawah] kalau kelihatan; tanpa itu
+// Terang udara di sepanjang garis pandang dari o ke arah d sejauh J, kena lampu di p. Yang jauh dari lampunya dipotong jadi nol.
+const HALO = `uniform vec4 uTitikL[2]; uniform vec3 uLampuU[12]; uniform float uAdaLampu;
+  float udara(vec3 o, vec3 d, float J, vec3 p, float inti, float batas) { vec3 q = p - o; float b = dot(q, d), h = sqrt(max(0.0, dot(q, q) - b * b) + inti); return max(0.0, (atan((J - b) / h) + atan(b / h)) / h - batas); }
+  vec3 halo(vec3 o, vec3 d, float J) {
+    vec3 w = vec3(0.0); if (uAdaLampu > 0.0) for (int i = 0; i < 12; i++) w.x += udara(o, d, J, uLampuU[i], 0.1, 0.95);
+    if (uTitikL[0].w > 0.0) w.y = udara(o, d, J, uTitikL[0].xyz, 0.5, 3.6 / uTitikL[0].w); if (uTitikL[1].w > 0.0) w.z = udara(o, d, J, uTitikL[1].xyz, 0.4, 5.0 / uTitikL[1].w);
+    return w * vec3(0.13, 0.14, 0.26);
+  }`;
+
+/* Berkas sinar dan cahaya di udara, digambar kecil lalu diratakan. Hasilnya: matahari (r), lampu jalan (g), aura (b), kilatan (a). `surya`: letak matahari di layar [0..1, 0..1 dari bawah] kalau kelihatan; tanpa itu
    berkasnya dihitung menembus udara setinggi `lantai` sampai `atas`. */
 export class Berkas {
-  constructor(kilau, { surya, lantai = 0, atas = 7 }) {
+  constructor(kilau, { surya, lantai = 0, atas = 7, bola = [] }) {
     this.k = kilau; this.surya = surya; this.t = [0, 1].map(() => new WebGLRenderTarget(8, 8, { type: kilau.halus, depthBuffer: false })); const { u } = kilau, uT = { value: kilau.jarak.texture };
+    const uUdara = this.uUdara = { uP: { value: new Vector4() }, uMata: { value: new Matrix4() }, uTengah: u.uTengah, uTitikL: u.uTitikL, uAdaLampu: { value: bola.length ? 1 : 0 }, uLampuU: { value: Array.from({ length: 12 }, (_, i) => new Vector3(...(bola[i] || [0, -99, 0]))) } };
+    const MATA = `uniform mat4 uMata; uniform vec4 uP; uniform float uTengah; varying vec2 vUv; ${HALO} vec3 pandang() { return mat3(uMata) * vec3((vUv * 2.0 - 1.0 + uP.zw) / uP.xy, -1.0); }`;
     const ACAK = 'float acakB = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));';
-    this.cari = surya ? layar({ uT, uSurya2: { value: new Vector2() }, uRasio: { value: 1 } }, `uniform sampler2D uT; uniform vec2 uSurya2; uniform float uRasio; varying vec2 vUv;
+    this.cari = surya ? layar({ uT, uSurya2: { value: new Vector2() }, uRasio: { value: 1 }, ...uUdara }, `uniform sampler2D uT; uniform vec2 uSurya2; uniform float uRasio; ${MATA}
       void main() {
         ${ACAK} vec2 g = uSurya2 - vUv; float w = 0.0;
         for (int i = 0; i < 20; i++) { vec2 k = vUv + g * (float(i) + acakB) / 20.0; float langit = texture2D(uT, k).a < 0.5 ? 1.0 : 0.0; w += langit * exp(-length((k - uSurya2) * vec2(uRasio, 1.0)) * 4.2); }
-        float a = atan(g.y, g.x * uRasio), garis = 0.72 + 0.28 * sin(a * 23.0) * sin(a * 9.0 + 1.0); gl_FragColor = vec4(vec3(w / 20.0 * exp(-length(g * vec2(uRasio, 1.0)) * 0.9) * garis), 1.0);
-      }`) : layar({ uT, uTengah: u.uTengah, uAwan: u.uAwan, uSurya: u.uSurya, uPeta: { value: null }, uMatriks: { value: new Matrix4() }, uP: { value: new Vector4() }, uMata: { value: new Matrix4() }, uLapis: { value: new Vector2(lantai, atas) }, uSisi: { value: new Vector2(1, 0) } }, `uniform sampler2D uT; uniform highp sampler2DShadow uPeta; uniform mat4 uMatriks, uMata; uniform vec4 uP; uniform vec2 uLapis, uSisi; uniform float uTengah; varying vec2 vUv; ${AWAN}
+        float a = atan(g.y, g.x * uRasio), garis = 0.72 + 0.28 * sin(a * 23.0) * sin(a * 9.0 + 1.0); vec4 c = texture2D(uT, vUv); vec3 v = pandang(); float n = length(v);
+        gl_FragColor = vec4(w / 20.0 * exp(-length(g * vec2(uRasio, 1.0)) * 0.9) * garis, halo(uMata[3].xyz, v / n, (c.a < 0.5 ? uTengah * 4.0 : c.r + uTengah) * n));
+      }`) : layar({ uT, ...uUdara, uAwan: u.uAwan, uSurya: u.uSurya, uPeta: { value: null }, uMatriks: { value: new Matrix4() }, uLapis: { value: new Vector2(lantai, atas) }, uSisi: { value: new Vector2(1, 0) } }, `uniform sampler2D uT; uniform highp sampler2DShadow uPeta; uniform mat4 uMatriks; uniform vec2 uLapis, uSisi; ${MATA} ${AWAN}
       void main() {
         ${ACAK} vec4 c = texture2D(uT, vUv); float jauh = c.a < 0.5 ? uTengah * 1.6 : c.r + uTengah;
-        vec3 o = uMata[3].xyz, v = mat3(uMata) * vec3((vUv * 2.0 - 1.0 + uP.zw) / uP.xy, -1.0); float dekat = (uLapis.y - o.y) / min(v.y, -0.001); jauh = min(jauh, (uLapis.x - o.y) / min(v.y, -0.001));
-        if (jauh <= dekat) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
-        float w = 0.0, n = 0.0; for (int i = 0; i < 14; i++) {
-          vec3 p = o + v * mix(dekat, jauh, (float(i) + acakB) / 14.0); vec3 s = (uMatriks * vec4(p, 1.0)).xyz; vec2 q = jatuh(p); float tebal = exp(-(p.y - uLapis.x) * 0.16), kena = s.x < 0.0 || s.x > 1.0 || s.y < 0.0 || s.y > 1.0 ? 1.0 : texture(uPeta, vec3(s.xy, s.z - 0.001));
-          float a = dot(q, uSisi), t = uAwan.y, lajur = smoothstep(0.3, 0.95, sin(a * 1.15 + t * 0.09) * 0.6 + sin(a * 2.7 - t * 0.06 + 1.0) * 0.32 + sin(a * 0.47 + 2.0) * 0.4); w += tebal * kena * lajur * (0.65 + 0.35 * awan(q)); n += tebal;
+        vec3 o = uMata[3].xyz, v = pandang(); float nV = length(v); vec3 dekatU = halo(o, v / nV, jauh * nV); float dekat = (uLapis.y - o.y) / min(v.y, -0.001); jauh = min(jauh, (uLapis.x - o.y) / min(v.y, -0.001));
+        if (jauh <= dekat) { gl_FragColor = vec4(0.0, dekatU); return; }
+        float w = 0.0, n = 0.0; for (int i = 0; i < 16; i++) {
+          vec3 p = o + v * mix(dekat, jauh, (float(i) + acakB) / 16.0); vec3 s = (uMatriks * vec4(p, 1.0)).xyz; vec2 q = jatuh(p); float tebal = exp(-(p.y - uLapis.x) * 0.16), kena = s.x < 0.0 || s.x > 1.0 || s.y < 0.0 || s.y > 1.0 ? 1.0 : texture(uPeta, vec3(s.xy, s.z - 0.001));
+          float a = dot(q, uSisi), t = uAwan.y, lajur = smoothstep(0.3, 0.95, sin(a * 1.15 + t * 0.09) * 0.6 + sin(a * 2.7 - t * 0.06 + 1.0) * 0.32 + sin(a * 0.47 + 2.0) * 0.4); // Debu yang melayang di dalam berkasnya.
+          float debu = 0.84 + 0.16 * sin(p.x * 1.5 + t * 0.32 + 1.5 * sin(p.y * 1.9 + p.z * 1.2 - t * 0.24)); w += tebal * kena * lajur * debu * (0.65 + 0.35 * awan(q)); n += tebal;
         }
-        float isi = 1.0 - exp(-(jauh - dekat) * length(v) * 0.16); gl_FragColor = vec4(vec3(w / n * isi * mix(1.0, 0.45, smoothstep(0.35, 1.5, vUv.x + 1.0 - vUv.y))), 1.0);
+        float isi = 1.0 - exp(-(jauh - dekat) * length(v) * 0.16); gl_FragColor = vec4(w / n * isi * mix(1.0, 0.45, smoothstep(0.35, 1.5, vUv.x + 1.0 - vUv.y)), dekatU);
       }`);
-    this.rata = layar({ uT: { value: null }, uG: { value: new Vector2() } }, 'uniform sampler2D uT; uniform vec2 uG; varying vec2 vUv; void main() { float w = texture2D(uT, vUv).r * 0.24; for (int i = 1; i < 4; i++) { float b = 0.2 - float(i) * 0.04; w += (texture2D(uT, vUv + uG * float(i)).r + texture2D(uT, vUv - uG * float(i)).r) * b; } gl_FragColor = vec4(vec3(w), 1.0); }');
+    this.rata = layar({ uT: { value: null }, uG: { value: new Vector2() } }, 'uniform sampler2D uT; uniform vec2 uG; varying vec2 vUv; void main() { vec4 w = texture2D(uT, vUv) * 0.24; for (int i = 1; i < 4; i++) { float b = 0.2 - float(i) * 0.04; w += (texture2D(uT, vUv + uG * float(i)) + texture2D(uT, vUv - uG * float(i))) * b; } gl_FragColor = w; }');
   }
   hitung(kamera) {
     const { k, t: [a, b] } = this, u = this.cari.uniforms, s = k.m.shadow, bagi = k.tingkat > 1 ? 3 : 4, x = Math.max(8, Math.round(k.ukuran.x / bagi)), y = Math.max(8, Math.round(k.ukuran.y / bagi)); if (a.width !== x || a.height !== y) this.t.forEach(q => q.setSize(x, y));
+    const P = kamera.projectionMatrix.elements; this.uUdara.uP.value.set(P[0], P[5], P[8], P[9]); this.uUdara.uMata.value.copy(kamera.matrixWorld);
     if (this.surya) { u.uSurya2.value.set(...this.surya(x / y)); u.uRasio.value = x / y; }
     else {
-      const P = kamera.projectionMatrix.elements, L = k.u.uSurya.value, v = this.v ||= new Vector3(); kamera.getWorldDirection(v); u.uP.value.set(P[0], P[5], P[8], P[9]); u.uMata.value.copy(kamera.matrixWorld); u.uPeta.value = s.map.depthTexture; u.uMatriks.value.copy(s.matrix);
+      const L = k.u.uSurya.value, v = this.v ||= new Vector3(); kamera.getWorldDirection(v); u.uPeta.value = s.map.depthTexture; u.uMatriks.value.copy(s.matrix);
       // Lajurnya sejajar bidang antara arah pandang dan arah sinar, jadi dari kamera ini tampak sebagai berkas yang utuh.
       u.uSisi.value.set(v.z - L.z / L.y * v.y, -(v.x - L.x / L.y * v.y)).normalize();
     }

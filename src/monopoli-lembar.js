@@ -1,6 +1,6 @@
 /* Lembar gambar karakter dan ikon Talqeeh Boardgame di public/assets/monopoli/: beberapa gambar persegi dalam satu berkas, berurutan dari
    kiri atas, dicetak dengan scripts/aset-monopoli/ (lihat cetak.mjs). Kalau gambarnya berubah, naikkan VERSI. */
-export const VERSI = 21;
+export const VERSI = 22;
 // Enam karakter (KEAHLIAN di monopoli.js), masing-masing putra dan putri.
 const TOKOH = ['maba', 'thalib', 'mulazim', 'bahits', 'azhariy', 'syaikh'].flatMap(k => [`${k}-putra`, `${k}-putri`]);
 // Karakter yang tampil sebagai bidak 3D dari public/assets/monopoli/tokoh3d/ (monopoli-tokoh3d.js).

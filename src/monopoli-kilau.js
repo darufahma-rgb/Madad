@@ -9,9 +9,12 @@
    - Cahaya tepi (fresnel) di pinggir benda yang melengkung.
    - Garis tepi: jarak tiap benda dari kamera digambar dulu, lalu garisnya ditarik di mana jaraknya melompat.
    - Cahaya awan, berkas sinar, lampu jalan, dan cahaya aura (monopoli-cahaya.js), dinyalakan lewat `terangi`.
-   - Pijar (bloom): hanya dari benda yang memang menyala, jadi warna krem dan hijau di sekitarnya tetap bersih.
+   - Pijar (bloom): hanya dari benda yang memang menyala (jendela, lampu, emas, aura, efek, serta logo dan garis emas di papan), jadi
+     warna krem dan hijau di sekitarnya tetap bersih. Intinya tajam, pendarnya lebar.
+   - Olahan warna (color grading): gambar yang sudah jadi disalin, lalu warnanya diolah menurut map-nya (`nada` di monopoli-peta.js):
+     warna di bagian gelap dan terang, kontras, kejenuhan, dan pinggir layar yang sedikit lebih gelap.
    `tingkat` 2: lengkap. 1: pantulan di papan saja, lebih kecil. 0: tanpa pantulan dan pijar, untuk perangkat yang tersendat. */
-import { AddEquation, CustomBlending, Color, HalfFloatType, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, NearestFilter, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, ShaderMaterial, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderTarget } from 'three';
+import { AddEquation, CustomBlending, Color, FramebufferTexture, HalfFloatType, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, NearestFilter, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, ShaderMaterial, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderTarget } from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { BACA_CAHAYA, Berkas, layar, petaLampu, uCahaya } from './monopoli-cahaya.js';
 import { BACA_RUPA, lembarRupa } from './monopoli-tekstur.js';
@@ -42,27 +45,43 @@ export class Kilau {
   constructor(r, { matahari, jangkau, tingkat = 2, tepi, pijar = 1, kartun = {}, tinta = '#06231a' }) {
     this.r = r; this.m = matahari; this.jangkau = jangkau; this.tingkat = tingkat; this.buang = []; this.bidang = []; this.ukuran = new Vector2();
     matahari.shadow.camera.layers.enable(PADAT); this.kosong = new PerspectiveCamera(); this.kosong.layers.set(KOSONG);
-    const t = lembarRupa(), c = uCahaya(); this.buang.push(t, c.hitam); c.u.uSurya.value.copy(matahari.position).normalize();
-    this.u = { ...c.u, uCara: { value: 0 }, uBidang: { value: 0 }, uUkir: { value: t }, uJam: { value: 0 }, uTepi: { value: new Color(tepi[0]).multiplyScalar(tepi[1]) }, uTengah: { value: 0 }, uSela: { value: null }, uLayar: { value: this.ukuran }, uNada1: { value: new Color(kartun.terang || '#ffffff').multiplyScalar(kartun.kuat || 1) }, uNada2: { value: new Color(kartun.teduh || '#a9bcc4') } };
+    const t = lembarRupa(), c = uCahaya(); this.buang.push(t, c.hitam, c.kosong); c.u.uSurya.value.copy(matahari.position).normalize();
+    this.u = { ...c.u, uCara: { value: 0 }, uBidang: { value: 0 }, uUkir: { value: t }, uJam: { value: 0 }, uPijarC: { value: pijar }, uTepi: { value: new Color(tepi[0]).multiplyScalar(tepi[1]) }, uTengah: { value: 0 }, uSela: { value: null }, uLayar: { value: this.ukuran }, uNada1: { value: new Color(kartun.terang || '#ffffff').multiplyScalar(kartun.kuat || 1) }, uNada2: { value: new Color(kartun.teduh || '#a9bcc4') } };
     this.halus = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float') ? HalfFloatType : UnsignedByteType;
     this.quad = new FullScreenQuad(); this.buang.push(this.quad);
-    this.uP = { uT: { value: null }, uPx: { value: new Vector2() }, uKuat: { value: pijar }, uTopeng: { value: null }, uBerkas: { value: c.hitam }, uWarnaB: { value: new Vector3() } };
+    this.uP = { uT: { value: null }, uPx: { value: new Vector2() }, uKuat: { value: pijar }, uTopeng: { value: null }, uBerkas: { value: c.kosong }, uWarnaB: { value: new Vector3() }, uWarnaU: { value: new Vector3() }, uWarnaL: c.u.uWarnaL, uG: { value: null }, uGelap: { value: new Vector3(1, 1, 1) }, uTerang: { value: new Vector3(1, 1, 1) }, uNada: { value: new Vector3() }, uSudut: { value: new Color('#04251b').convertLinearToSRGB() } };
     // Dikecilkan bertahap lalu dibesarkan lagi, jadi pendarnya lebar tapi murah.
     this.turun = layar(this.uP, 'uniform sampler2D uT; uniform vec2 uPx; varying vec2 vUv; void main() { vec3 w = texture2D(uT, vUv).rgb * 4.0; w += texture2D(uT, vUv + uPx).rgb + texture2D(uT, vUv - uPx).rgb + texture2D(uT, vUv + vec2(uPx.x, -uPx.y)).rgb + texture2D(uT, vUv + vec2(-uPx.x, uPx.y)).rgb; gl_FragColor = vec4(w / 8.0, 1.0); }');
     const NAIK = 'uniform sampler2D uT; uniform vec2 uPx; uniform float uKuat; varying vec2 vUv; vec3 naik() { vec2 p = uPx; return (texture2D(uT, vUv + vec2(-p.x * 2.0, 0.0)).rgb + texture2D(uT, vUv + vec2(p.x * 2.0, 0.0)).rgb + texture2D(uT, vUv + vec2(0.0, p.y * 2.0)).rgb + texture2D(uT, vUv - vec2(0.0, p.y * 2.0)).rgb + (texture2D(uT, vUv + p).rgb + texture2D(uT, vUv - p).rgb + texture2D(uT, vUv + vec2(p.x, -p.y)).rgb + texture2D(uT, vUv + vec2(-p.x, p.y)).rgb) * 2.0) / 12.0; }';
     this.naik = layar(this.uP, `${NAIK} void main() { gl_FragColor = vec4(naik() * 0.85, 1.0); }`, { transparent: true, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor });
     // Terangnya sekaligus jadi kepekatannya, jadi di atas halaman yang terang pun warnanya tidak jadi putih. Di badan karakternya (alfa 0
     // di lembar pertama) pendarnya ditipiskan, jadi yang menyala sekelilingnya dan wajahnya tetap jelas.
-    this.tempel = layar(this.uP, `${NAIK} uniform sampler2D uTopeng, uBerkas; uniform vec3 uWarnaB; void main() { float luarT = texture2D(uTopeng, vUv).a; vec3 w = naik() * uKuat * mix(0.2, 1.0, luarT) + texture2D(uBerkas, vUv).r * uWarnaB * mix(0.4, 1.0, luarT); w = 1.0 - exp(-w); w = max(vec3(0.0), w + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0); gl_FragColor = vec4(w, max(w.r, max(w.g, w.b))); }`, MENIMPA);
+    this.tempel = layar(this.uP, `${NAIK} uniform sampler2D uTopeng, uBerkas, uG; uniform vec3 uWarnaB, uWarnaU, uWarnaL[2], uGelap, uTerang, uNada, uSudut;
+      const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+      // uNada: kontras, kejenuhan (yang sudah jenuh hampir tidak ditambah), dan gelapnya pinggir layar.
+      vec3 olah(vec3 c) {
+        c *= mix(uGelap, uTerang, smoothstep(0.08, 0.82, dot(c, LUMA))); c = clamp(c, 0.0, 1.0); c = mix(c, c * c * (3.0 - 2.0 * c), uNada.x);
+        float jenuh = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)); return clamp(mix(vec3(dot(c, LUMA)), c, 1.0 + uNada.y * (1.0 - jenuh)), 0.0, 1.0);
+      }
+      void main() {
+        vec4 g = texture2D(uG, vUv), inti = texture2D(uTopeng, vUv), b = texture2D(uBerkas, vUv);
+        vec3 w = (naik() + inti.rgb * 0.16) * uKuat * mix(0.2, 1.0, inti.a) + (b.r * uWarnaB + b.g * uWarnaU + b.a * uWarnaL[1]) * mix(0.4, 1.0, inti.a) + b.b * uWarnaL[0] * mix(0.08, 1.0, inti.a);
+        w = 1.0 - exp(-w); float k = max(w.r, max(w.g, w.b)); vec4 c = vec4(w + g.rgb * (1.0 - k), k + g.a * (1.0 - k)); if (c.a > 0.004) c.rgb = olah(c.rgb / c.a) * c.a;
+        float s = smoothstep(0.42, 0.98, length((vUv - 0.5) * vec2(1.16, 1.06))) * uNada.z; c = vec4(c.rgb * (1.0 - s) + uSudut * s, c.a + (1.0 - c.a) * s);
+        gl_FragColor = vec4(clamp(c.rgb + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0, 0.0, c.a), c.a);
+      }`);
     this.buang.push(this.turun, this.naik, this.tempel); if (this.halus === HalfFloatType) this.siapkanGaris(tinta);
   }
 
   /* Nyalakan efek cahayanya. `awan`: sekuat apa teduh awannya. `langit`, `tanah`: warna pantulan ke sisi yang teduh. `lampu`: { titik, kaki,
-     warna, kuat }. `sinar`: [warna, kuat], dengan `surya`, `lantai`, dan `atas` untuk Berkas. */
-  terangi({ awan = 0, langit = '#ffffff', tanah = '#ffffff', lampu, sinar, ...lain }) {
+     warna, kuat, bola: tinggi lampunya dari kaki }. `sinar`: [warna, kuat], dengan `surya`, `lantai`, dan `atas` untuk Berkas. `nada`: olahan
+     warnanya { gelap, terang, kontras, jenuh, sudut }. */
+  terangi({ awan = 0, langit = '#ffffff', tanah = '#ffffff', lampu, sinar, nada, ...lain }) {
     const { u, uP } = this, warna = (v, w, k) => { const c = new Color(w); v.set(c.r, c.g, c.b).multiplyScalar(k); }; u.uAwan.value.x = awan; warna(u.uPantulA.value, langit, 1.12); warna(u.uPantulB.value, tanah, 1.12);
     if (lampu) { const t = petaLampu(lampu.titik); this.buang.push(t); u.uLampu.value = t; u.uKakiLampu.value = lampu.kaki; warna(u.uWarnaLampu.value, lampu.warna, lampu.kuat); }
-    if (sinar && this.jarak) { this.berkas = new Berkas(this, lain); this.buang.push(this.berkas); warna(uP.uWarnaB.value, ...sinar); }
+    if (nada) { uP.uGelap.value.set(...nada.gelap); uP.uTerang.value.set(...nada.terang); uP.uNada.value.set(nada.kontras, nada.jenuh, nada.sudut); uP.uSudut.value.set(nada.tinta || '#04251b').convertLinearToSRGB(); }
+    if (lampu) uP.uWarnaU.value.copy(u.uWarnaLampu.value);
+    if (sinar && this.jarak) { this.berkas = new Berkas(this, { ...lain, bola: lampu?.titik.map(([x, z]) => [x, lampu.kaki + lampu.bola, z]) }); this.buang.push(this.berkas); warna(uP.uWarnaB.value, ...sinar); }
   }
   // Lampu bergerak nomor `i` (0 atau 1) di `p`, sejauh `jari`. `warna`: Color.
   sinari(i, p, jari, warna, kuat) { this.u.uTitikL.value[i].set(p.x, p.y, p.z, kuat > 0.004 ? jari : 0); this.u.uWarnaL.value[i].set(warna.r, warna.g, warna.b).multiplyScalar(kuat); }
@@ -120,7 +139,7 @@ export class Kilau {
      menambah cahaya di ujungnya. `cerah`: GLSL, 0 sampai 1, bagian yang selalu kena terang. `rupa`: nomor tekstur (monopoli-tekstur.js) untuk
      benda yang bahannya satu, sekuat `kuatRupa` (angka atau GLSL). */
   bahan({ ukir, teduh, cetak, alas, tepi = 1, garis = 0, batas = 0.1, awal, cerah = '', akhir = '', kunci = '', rupa, kuatRupa = 1, ...isi }) {
-    const m = new MeshStandardMaterial(isi), u = this.u, berupa = ukir || rupa != null, kuatR = typeof kuatRupa === 'number' ? f(kuatRupa) : kuatRupa; if (!cetak) m.userData.lapis = [alas ? ALAS : PADAT];
+    const m = new MeshStandardMaterial(isi), u = this.u, berupa = ukir || rupa != null, kuatR = typeof kuatRupa === 'number' ? f(kuatRupa) : kuatRupa; m.userData.lapis = [cetak ? PIJAR : alas ? ALAS : PADAT];
     m.onBeforeCompile = (s) => {
       awal?.(s); Object.assign(s.uniforms, u, teduh?.uTeduh, cetak?.uPantulan);
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vDunia;${ukir ? ' attribute float aUkir; uniform float uJam; varying float vUkir;' : ''}${berupa ? ' varying vec3 vAsal, vArah;' : ''}`)
@@ -132,9 +151,11 @@ export class Kilau {
         // Warna turunan: warna yang sama, lebih jenuh.
         vec3 turunan(vec3 c) { float m = max(max(c.r, c.g), max(c.b, 0.001)), j = 1.0 - min(c.r, min(c.g, c.b)) / m; return m * pow(max(c / m, vec3(0.0001)), vec3(mix(1.12, 1.5, smoothstep(0.35, 0.75, j)))); }
         ${cetak ? BACA_PANTUL : 'varying vec3 vDunia;'} ${teduh ? 'uniform sampler2D uBayang;' : ''}
-        ${ukir ? 'varying float vUkir;' : ''} ${berupa ? `uniform mat3 normalMatrix; varying vec3 vAsal, vArah; ${BACA_RUPA}` : ''}`)
+        ${cetak ? 'uniform float uPijarC;' : ''} ${ukir || cetak ? 'uniform float uJam;' : ''} ${ukir ? 'varying float vUkir;' : ''} ${berupa ? `uniform mat3 normalMatrix; varying vec3 vAsal, vArah; ${BACA_RUPA}` : ''}`)
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-        ${cetak ? '' : `if (uCara > 2.5) { gl_FragColor = vec4(1.0 / gl_FragCoord.w - uTengah, ${f(garis)}, 0.0, 1.0); return; } if (uCara > 1.5) { gl_FragColor = vec4(${ukir ? 'vUkir > 4.5 && vUkir < 5.5 ? vColor.rgb * 0.55 : vec3(0.0)' : 'vec3(0.0)'}, ${garis === 1 ? '0.0' : '1.0'}); return; }`}`);
+        ${cetak ? `if (uCara > 1.5) {   // Logo dan garis emas di tengah papan ikut berpijar, naik turun pelan.
+          vec4 g = texture2D(map, vMapUv); float n = smoothstep(0.3, 0.62, dot(g.rgb, vec3(0.2126, 0.7152, 0.0722))) * g.a * step(max(abs(vDunia.x), abs(vDunia.z)), 4.88); if (n < 0.02) discard;
+          gl_FragColor = vec4(g.rgb * n * uPijarC * (0.3 + 0.07 * sin(uJam * 1.15 + vDunia.x * 0.5 - vDunia.z * 0.5)), 1.0); return; }` : `if (uCara > 2.5) { gl_FragColor = vec4(1.0 / gl_FragCoord.w - uTengah, ${f(garis)}, 0.0, 1.0); return; } if (uCara > 1.5) { gl_FragColor = vec4(${ukir ? 'vUkir > 4.5 && vUkir < 5.5 ? vColor.rgb * (0.5 + 0.3 * pow(0.5 + 0.5 * sin((vDunia.x - vDunia.z) * 0.8 + vDunia.y * 1.4 - uJam * 1.5), 4.0)) : vec3(0.0)' : 'vec3(0.0)'}, ${garis === 1 ? '0.0' : '1.0'}); return; }`}`);
       // Kaca dan emas lebih licin daripada tembok.
       if (ukir) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (vUkir > 4.5 && vUkir < 5.5) roughnessFactor = 0.26; else if (vUkir > 3.5 && vUkir < 4.5) roughnessFactor = 0.12;')
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif (vUkir > 4.5 && vUkir < 5.5) metalnessFactor = 0.35;');
@@ -170,13 +191,13 @@ export class Kilau {
     m.customProgramCacheKey = () => `kilau-${!!ukir}-${teduh ? teduh.jangkau : 0}-${!!cetak}-${tepi}-${garis}-${batas}-${rupa ?? ''}-${berupa ? kuatR : ''}-${kunci}`; return m;
   }
   // Jendela dan lampu yang menyala.
-  bahanNyala(isi) {
+  bahanNyala({ awal, kunci = '', ...isi }) {
     const m = new MeshBasicMaterial(isi); m.userData.lapis = [PADAT, PIJAR];
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, this.u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDunia;').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 dK = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\ndK = instanceMatrix * dK;\n#endif\nvDunia = (modelMatrix * dK).xyz;');
+      awal?.(s); Object.assign(s.uniforms, this.u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDunia;').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 dK = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\ndK = instanceMatrix * dK;\n#endif\nvDunia = (modelMatrix * dK).xyz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCara, uBidang, uTengah; varying vec3 vDunia;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uCara > 2.5) { gl_FragColor = vec4(1.0 / gl_FragCoord.w - uTengah, 0.0, 0.0, 1.0); return; }').replace('#include <opaque_fragment>', '#include <opaque_fragment>\nif (uCara > 0.5 && uCara < 1.5) { float a = exp(-max(vDunia.y - uBidang, 0.0) * 0.42); gl_FragColor = vec4(gl_FragColor.rgb * a * 1.6, a); }');
     };
-    m.customProgramCacheKey = () => 'kilau-nyala'; return m;
+    m.customProgramCacheKey = () => `kilau-nyala${kunci}`; return m;
   }
 
   /* ── Bidang ── Lantai atau muka papan setinggi `y`, selebar `jangkau` × 2: tempat bayangan dan pantulannya.
@@ -244,9 +265,10 @@ export class Kilau {
   sesuaikan(w, h) {
     const t = this.tingkat, kunci = `${w}x${h}x${t}`; if (kunci === this.kunci) return; this.kunci = kunci;
     const k = t > 1 ? 0.5 : 0.36; for (const b of this.bidang) { const hidup = t >= b.perlu; b.uPantulan.uLicin.value = hidup ? b.licin : 0; if (hidup) { const x = Math.round(w * k), y = Math.round(h * k); b.pantul.setSize(x, y); b.uPantulan.uHalus.value.set(1.1 / x, 1.1 / y); } }
-    this.pendar?.forEach(x => x.dispose()); this.pendar = null; if (!t) return;
+    this.pendar?.forEach(x => x.dispose()); this.pendar = null; this.salinan?.dispose(); this.salinan = null; if (!t) return;
+    this.uP.uG.value = this.salinan = new FramebufferTexture(w, h);
     // Lembar pertama memakai kedalaman supaya lampu di balik bangunan tidak ikut berpijar.
-    let x = Math.round(w / (t > 1 ? 2 : 3)), y = Math.round(h / (t > 1 ? 2 : 3)); this.pendar = []; for (let i = 0; i < 5 && x > 7 && y > 7; i++) { this.pendar.push(new WebGLRenderTarget(x, y, { type: this.halus, depthBuffer: !i })); x = x >> 1; y = y >> 1; }
+    let x = Math.round(w / (t > 1 ? 2 : 3)), y = Math.round(h / (t > 1 ? 2 : 3)); this.pendar = []; for (let i = 0; i < 6 && x > 7 && y > 7; i++) { this.pendar.push(new WebGLRenderTarget(x, y, { type: this.halus, depthBuffer: !i })); x = x >> 1; y = y >> 1; }
   }
 
   // `urut`: nomor gambar di permainan yang berjalan. Pantulannya bergantian satu bidang tiap gambar; matriksnya ikut tersimpan, jadi tetap pas.
@@ -265,9 +287,10 @@ export class Kilau {
       const pakai = (t) => { uP.uT.value = t.texture; uP.uPx.value.set(0.5 / t.width, 0.5 / t.height); }, bersih = r.autoClear;
       for (let i = 1; i < P.length; i++) { pakai(P[i - 1]); this.lukis(this.turun, P[i]); }
       r.autoClear = false; for (let i = P.length - 1; i > 1; i--) { pakai(P[i]); this.lukis(this.naik, P[i - 1]); }
-      pakai(P[1]); this.lukis(this.tempel, null); r.autoClear = bersih;
+      // Gambar yang sudah jadi disalin dulu, lalu ditulis ulang dengan pijar, cahaya di udara, dan olahan warnanya.
+      r.setRenderTarget(null); r.copyFramebufferToTexture(this.salinan); pakai(P[1]); this.lukis(this.tempel, null); r.autoClear = bersih;
     }
     r.shadowMap.autoUpdate = otomatis;
   }
-  dispose() { this.buang.forEach(x => x.dispose()); this.pendar?.forEach(x => x.dispose()); }
+  dispose() { this.buang.forEach(x => x.dispose()); this.pendar?.forEach(x => x.dispose()); this.salinan?.dispose(); }
 }

@@ -61,6 +61,7 @@ export const BALASAN = {
   salam: { muka: 'senang', gerak: 'lambai', teks: () => t('Ahlan bik!') }, syukron: { muka: 'senang', gerak: 'syukur', teks: () => t('Syukron!') }, ayo: { muka: 'kesal', gerak: 'tunjuk', teks: () => t('Yalla, cepetan!') },
   hehe: { muka: 'senang', gerak: 'tepuk', teks: () => t('Hehe!') }, semangat: { muka: 'berbinar', gerak: 'kepal', teks: () => t('Semangat!') }, coba: { muka: 'mikir', gerak: 'garuk', teks: () => t('Coba aja…') },
 };
+for (const daftar of [EMOT, BALASAN]) for (const k of Object.keys(daftar)) daftar[k].kode = k;   // untuk seruannya di monopoli-ucap.js
 
 /* Ucapan bot sesudah satu langkah: { siapa, teks, muka } atau null. Tanpa undian, dipilih dari nomor putaran supaya tidak itu-itu saja. */
 export const ucapanBot = (a, b) => {

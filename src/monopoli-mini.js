@@ -1,4 +1,5 @@
-/* Benda kecil di atas tiap petak Talqeeh Boardgame: tiruan mungil tempatnya, hadiah, kitab, jam pasir, dan kawan-kawannya. Semuanya
+/* Benda kecil di atas tiap petak Talqeeh Boardgame: diorama tempatnya (monopoli-tempat.js), hadiah, kitab, jam pasir, dan kawan-kawannya.
+   Bentuk tempat di MINI yang lebih sederhana dipakai untuk ikonnya (scripts/aset-monopoli/benda.js). Semuanya
    satu benda saja di kartu grafis, tapi tiap petak punya pegas sendiri: memantul waktu diinjak, menciut waktu rumah belajar berdiri di
    situ, dan bergantian melonjak pelan supaya papannya tidak pernah diam. Dipakai monopoli-3d.js. */
 import { BoxGeometry, ConeGeometry, CylinderGeometry, Float32BufferAttribute, MeshDepthMaterial, Mesh, SphereGeometry, Vector4 } from 'three';
@@ -8,6 +9,8 @@ import { BANGUN, Rakit, gabung } from './monopoli-mainan.js';
 import { dalamPetak, letak3d } from './monopoli-letak.js';
 import { lapis } from './monopoli-kilau.js';
 import { bahanBangunan } from './monopoli-bangunan.js';
+import { alasTempat, TEMPAT, TINGGI_ALAS } from './monopoli-tempat.js';
+import { WARNA_KAWASAN } from './monopoli-peta.js';
 
 const KREM = '#fff1d6', PUTIH = '#ffffff', TUA = '#0b4a38', EMAS = '#ffc531', KACA = '#2c7f8f', KAYU = '#a8703c', JINGGA = '#ef7a35', MERAH = '#e2483a', BIRU = '#2f86d1', HIJAU = '#17a06b', MUDA = '#e0527f';
 const tiru = (jenis, besar, ...isi) => (r) => r.di(0, 0, 0, 0, besar, () => r.bangun(jenis, ...isi));
@@ -44,13 +47,15 @@ export class BendaPetak {
   constructor(petak, kilau, diam, { model = {}, malam, tajam } = {}) {
     this.diam = diam; this.nilai = Array.from({ length: 24 }, () => new Vector4(1, 1, 0, 0)); this.isi = petak.map(p => ({ kawasan: !!p.kawasan, b: 1, vb: 0, g: 0, vg: 0, ada: true }));
     const pusat = (g, x, z, i) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let k = 0; k < n; k++) a.set([x, z, i], k * 3); g.setAttribute('aPusat', new Float32BufferAttribute(a, 3)); return g; };
-    const foto = {}, u = { uPetak: { value: this.nilai } }, semua = petak.map((p, i) => {
-      const r = new Rakit(false, model), q = letak3d(i), [x, z] = q.pojok ? (p.gambar === 'mulai' ? [q.x - 1.02, q.z - 1.02] : [q.x - 0.56, q.z - 0.56]) : dalamPetak(i, 0, p.kawasan ? -0.76 : -0.42), jenis = MINI[p.gambar] || MINI.flat;
-      r.di(x, 0.01, z, q.pojok ? Math.PI / 4 : 0, q.pojok ? 0.82 : p.kawasan ? 0.94 : 1, () => jenis(r)); r.foto.forEach(q => (foto[q.jenis] ||= []).push(pusat(model[q.jenis].kecil.clone().applyMatrix4(q.m), x, z, i))); return r.padat.length ? pusat(r.jadi(), x, z, i) : null;
+    const foto = {}, terang = [], u = { uPetak: { value: this.nilai } }, semua = petak.map((p, i) => {
+      const r = new Rakit(malam, model), q = letak3d(i), [x, z] = q.pojok ? (p.gambar === 'mulai' ? [q.x - 1.02, q.z - 1.02] : [q.x - 0.56, q.z - 0.56]) : dalamPetak(i, 0, p.kawasan ? -0.76 : -0.42), jenis = MINI[p.gambar] || MINI.flat;
+      if (p.kawasan && TEMPAT[p.nama]) r.di(x, TINGGI_ALAS, z, q.samping ? Math.PI / 2 : 0, 1, () => TEMPAT[p.nama][1](r)); else r.di(x, 0.01, z, q.pojok ? Math.PI / 4 : 0, q.pojok ? 0.82 : p.kawasan ? 0.94 : 1, () => jenis(r)); if (r.nyala.length) terang.push(pusat(r.jadiNyala(), x, z, i)); r.foto.forEach(q => (foto[q.jenis] ||= []).push(pusat(model[q.jenis].kecil.clone().applyMatrix4(q.m), x, z, i))); return r.padat.length ? pusat(r.jadi(), x, z, i) : null;
     }).filter(Boolean);
     const pasang = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aPusat; uniform vec4 uPetak[24];').replace('#include <begin_vertex>', `#include <begin_vertex>\n${GERAK}`); };
     this.bahan = kilau.bahan({ ukir: true, vertexColors: true, roughness: 0.55, awal: pasang, kunci: 'mini' }); this.gelap = new MeshDepthMaterial(); this.gelap.onBeforeCompile = pasang; this.gelap.customProgramCacheKey = () => 'mini-bayang';
     const geo = gabung(semua); this.m = new Mesh(geo, this.bahan); this.m.customDepthMaterial = this.gelap; this.m.castShadow = this.m.receiveShadow = true; this.m.frustumCulled = false; lapis(this.m);
+    // Jendela dan lampu yang menyala di map malam.
+    this.terang = terang.length ? [new Mesh(gabung(terang), kilau.bahanNyala({ vertexColors: true, awal: pasang, kunci: '-mini' }))] : []; this.terang.forEach(m => { m.frustumCulled = false; this.m.add(lapis(m)); });
     // Yang bangunannya dari model: satu benda tiap jenis, ikut pegas yang sama.
     this.lain = Object.entries(foto).map(([jenis, d]) => { const m = new Mesh(mergeGeometries(d), bahanBangunan(kilau, model[jenis], { malam, tajam, awal: pasang, kunci: '-mini' })); m.customDepthMaterial = this.gelap; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; d.forEach(g => g.dispose()); this.m.add(lapis(m)); return m; });
   }
@@ -68,8 +73,14 @@ export class BendaPetak {
     });
     if (this.gerakBayang && selesai) { this.gerakBayang = false; return true; } return false;
   }
-  dispose() { [this.m, ...this.lain].forEach(m => { m.geometry.dispose(); m.material.dispose(); }); this.gelap.dispose(); }
+  dispose() { [this.m, ...this.lain, ...this.terang].forEach(m => { m.geometry.dispose(); m.material.dispose(); }); this.gelap.dispose(); }
 }
+
+// Alas timbul di petak yang bisa dimiliki, tetap ada waktu tempatnya diganti rumah belajar.
+export const alasPetak = (petak) => {
+  const r = new Rakit(); petak.forEach((p, i) => { if (!p.kawasan) return; const [x, z] = dalamPetak(i, 0, -0.76); r.di(x, 0, z, letak3d(i).samping ? Math.PI / 2 : 0, 1, () => alasTempat(r, p, WARNA_KAWASAN[p.kawasan])); });
+  return r;
+};
 
 // Dua tumpuk kartu di tengah papan, dan pinggiran emasnya.
 export const tumpukanKartu = () => {

@@ -227,8 +227,9 @@ export const LembarMenu = ({ atur, setAtur, onBuka, onAturan, onKeluar, onZum })
     <div className="mt-2 grid grid-cols-2 gap-2">
       <button type="button" className="mp-btn polos !justify-start" aria-pressed={!atur.bisu} onClick={() => setAtur({ bisu: !atur.bisu })}><IkonPetak nama={atur.bisu ? 'bisu' : 'suara'} className="h-6 w-6"/>{atur.bisu ? t('Suara mati') : t('Suara nyala')}</button>
       <button type="button" className="mp-btn polos !justify-start" data-musik aria-pressed={!!atur.musik} onClick={() => setAtur({ musik: !atur.musik })}><IkonPetak nama={atur.musik ? 'musik' : 'senyap'} className="h-6 w-6"/>{atur.musik ? t('Musik nyala') : t('Musik mati')}</button>
+      <button type="button" className="mp-btn polos !justify-start" data-seruan aria-pressed={atur.seruan !== false && !atur.bisu} disabled={!!atur.bisu} onClick={() => setAtur({ seruan: atur.seruan === false })}><IkonPetak nama={atur.seruan === false || atur.bisu ? 'bisu' : 'toa'} className="h-6 w-6"/>{atur.seruan === false || atur.bisu ? t('Seruan Mesir mati') : t('Seruan Mesir nyala')}</button>
       <button type="button" className="mp-btn polos !justify-start" data-lihat-aturan onClick={onAturan}><IkonPetak nama="kartu" className="h-6 w-6"/>{t('Cara main')}</button>
-      <div className="flex items-center justify-between gap-1 rounded-full pl-5" style={{ background: 'var(--lunak)' }} role="group" aria-label={t('Zoom papan')}><b className="text-[15px]">{t('Papan')}</b><span className="flex">
+      <div className="col-span-2 flex items-center justify-between gap-1 rounded-full pl-5" style={{ background: 'var(--lunak)' }} role="group" aria-label={t('Zoom papan')}><b className="text-[15px]">{t('Papan')}</b><span className="flex">
         <button type="button" className="mp-bulat !h-12 !w-12 !bg-transparent !text-inherit" data-zoom="jauh" aria-label={t('Perkecil papan')} onClick={() => onZum(1 / 1.3)}><IkonPetak nama="kurang"/></button>
         <button type="button" className="mp-bulat !h-12 !w-12 !bg-transparent !text-inherit" data-zoom="dekat" aria-label={t('Perbesar papan')} onClick={() => onZum(1.3)}><IkonPetak nama="tambah"/></button></span></div>
     </div>

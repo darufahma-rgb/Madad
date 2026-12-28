@@ -13,6 +13,8 @@ import { PILIHAN, KULIT, WARNA, rapikanRupa } from '../src/monopoli-rupa.js';
 import { tokohSendiri, KOTAK_BADAN } from '../src/monopoli-gambar/tokoh.js';
 import { svg } from '../src/monopoli-gambar/alat.js';
 import { le, rupiah, KURS } from '../src/monopoli-uang.js';
+import * as UC from '../src/monopoli-ucap.js';
+import { POTONGAN } from '../src/monopoli-ucap-potongan.js';
 
 const orang = (n, jenis = 'bot') => Array.from({ length: n }, (_, i) => ({ nama: `P${i}`, rupa: { kode: 'kpj' }, jenis: i ? jenis : 'aku' }));
 const baru = (n = 2, x = {}) => ({ ...M.mulai({ materi: 'm', pemain: orang(n), rondeMaks: 12 }), ...x });
@@ -266,6 +268,17 @@ test('semua map: petaknya sama harga dan kawasannya, tiap tempat punya nama dan 
   assert.equal(PT.petaAda(undefined), 'kairo'); assert.equal(PT.petaAda('toString'), 'kairo');
 });
 
+test('tiap tempat di semua map punya dioramanya sendiri dan muat di petaknya', async () => {
+  const { TEMPAT } = await import('../src/monopoli-tempat.js'), { Rakit } = await import('../src/monopoli-mainan.js');
+  const nama = new Set(Object.keys(PT.PETA).flatMap(id => PT.petakPeta(id).filter(p => p.kawasan).map(p => p.nama)));
+  assert.deepEqual([...nama].filter(n => !TEMPAT[n]), []); assert.deepEqual(Object.keys(TEMPAT).filter(n => !nama.has(n)), []);
+  for (const n of nama) for (const malam of [false, true]) {
+    const r = new Rakit(malam); TEMPAT[n][1](r); const g = r.jadi(); g.computeBoundingBox(); const { min, max } = g.boundingBox;
+    assert.ok(min.x > -1.25 && max.x < 1.25 && min.z > -0.95 && max.z < 0.95 && max.y < 2, `${n}: keluar dari petaknya`);
+    assert.ok(g.attributes.position.count / 3 < 16000, `${n}: terlalu berat`);
+  }
+});
+
 test('map ikut tersimpan, simpanan lama tanpa map tetap bisa dilanjutkan di Kairo', () => {
   const s = M.mulai({ materi: 'x', peta: 'gurun', pemain: [{ nama: 'A', jenis: 'aku' }, { nama: 'B', jenis: 'bot' }] });
   assert.equal(M.bacaSimpanan(JSON.stringify(M.lanjut(M.lempar(s, 0.3)))).peta, 'gurun');
@@ -499,4 +512,28 @@ test('dadu dikocok lalu berhenti di tengah papan dengan mata yang benar, tanpa m
   const B = new GerakDadu(); B.kocok(0); B.berhenti(1); assert.ok(B.hitung(1.1)); assert.equal(B.hitung(1.3), null);
   // Gerakan dikurangi: langsung hasilnya.
   const H = new GerakDadu(); H.lempar(0, [6, 2], 0); assert.ok(H.hitung(0.01, true)); assert.ok(H.dadu.every(d => d.tinggi === 0));
+});
+
+test('seruan amiyah: tiap kata punya potongan yang tidak bertumpuk, dan tiap kejadian besar punya seruannya', () => {
+  for (const [jenis, isi] of Object.entries(POTONGAN)) {
+    const berat = fs.statSync(new URL(`../public/assets/monopoli/suara/${jenis}.mp3`, import.meta.url)).size, lama = berat * 8 / 64000;
+    assert.ok(berat < 200000, `${jenis}.mp3 terlalu berat`);
+    let akhir = 0;
+    for (const [kata, [mulai, panjang]] of Object.entries(isi)) {
+      assert.ok(UC.SERUAN[kata], `${kata} tidak ada tulisannya`); assert.ok(mulai > akhir, `${jenis}/${kata} bertumpuk`); assert.ok(panjang > 0.35 && panjang < 1.4, `${jenis}/${kata} panjangnya ${panjang}`);
+      akhir = mulai + panjang;
+    }
+    assert.ok(akhir <= lama + 0.1, `${jenis}: potongan terakhir melewati ujung berkas`);
+  }
+  for (const kata of Object.keys(UC.SERUAN)) for (const j of ['putra', 'putri']) assert.ok(UC.cariPotongan(kata, j), `${kata} tidak punya suara`);
+  assert.equal(UC.cariPotongan('yalla', 'putri').jenis, 'putri');
+  assert.equal(UC.cariPotongan('imtihan', 'putri').jenis, 'putra');   // cuma ada suara putranya
+  const semarak = fs.readFileSync(new URL('../src/monopoli-semarak.jsx', import.meta.url), 'utf8'), ragam = [...semarak.matchAll(/^  (\w+): \{ warna: /gm)].map(m => m[1]);
+  assert.ok(ragam.length >= 12);
+  for (const jenis of ragam) assert.ok(UC.SERUAN[UC.seruanSemarak({ jenis, siapa: 0, dari: 1 })?.kata], `${jenis} belum punya seruan`);
+  assert.equal(UC.seruanSemarak({ jenis: 'rebut', siapa: 0, dari: 2 }).siapa, 2);
+  assert.equal(UC.jenisSuara({ rupa: { putri: true } }), 'putri'); assert.equal(UC.jenisSuara({ rupa: { kode: 'kpj' } }), 'putra'); assert.equal(UC.jenisSuara(null), 'putra');
+  assert.deepEqual(UC.seruanTiba({ giliran: 1, tiba: { dibayar: 900, pemilik: 0 } }), { kata: 'nawwartuna', siapa: 0 });
+  assert.deepEqual(UC.seruanTiba({ giliran: 1, tiba: { dibayar: UC.MAHAL, pemilik: 0 } }), { kata: 'ghali', siapa: 1 });
+  assert.equal(UC.seruanTiba({ giliran: 1, tiba: {} }), null); assert.equal(UC.seruanTiba({ tiba: null }), null);
 });

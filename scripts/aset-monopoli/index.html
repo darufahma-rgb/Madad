@@ -44,7 +44,7 @@
   const pemain = ['thalib', 'mulazim', 'bahits'].map((keahlian, i) => ({ nama: `P${i}`, jenis: 'aku', keahlian, rupa: { kode: ['kpj', 'kmb', 'gamajatim'][i], putri: i === 1 } }));
   for (const peta of daftar) {
     const d = await siapkanDunia(kanvas(1, 1, 'dunia'), pemain, false, peta); await d.bidakSiap; const s = M.mulai({ materi: 'x', pemain, peta });
-    s.milik = { 1: { p: 0, lantai: 2 }, 4: { p: 1, lantai: 1 }, 22: { p: 2, lantai: 2 }, 19: { p: 1, lantai: 4 }, 9: { p: 0, lantai: 4 }, 14: { p: 1, lantai: 2 } }; s.pemain[0].benar = 5;
+    s.milik = { 9: { p: 0, lantai: 4 }, 19: { p: 1, lantai: 2 } }; s.pemain[0].benar = 5;
     d.waktu = 3.2; d.atur({ s, posisi: [0, 3, 21], fokus: [0], seluruh: true, sisa: { atas: 0, bawah: 0, kiri: 0, kanan: 0 } });
     d.pion.forEach(p => { p.g.position.set(p.ke[0], 0, p.ke[1]); p.dari = null; }); d.apungan.forEach(x => d.lepas(x.b)); d.apungan = []; d.kiriman = []; for (let i = 0; i < 40; i++) d.gerak(0.05);
     // Gambar pilihan map: panelnya di kiri dan tombolnya di bawah.
