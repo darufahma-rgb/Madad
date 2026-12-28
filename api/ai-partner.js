@@ -493,6 +493,7 @@ const openStream = (res) => {
   const send = (obj) => res.write(JSON.stringify(obj) + '\n');
   return {
     delta: (d) => send({ t: 'delta', d }),
+    maju: (x) => send({ t: 'maju', ...x }),   // hitungan kemajuan, tanpa teksnya
     done: (data) => { send({ t: 'done', ...data }); res.end(); },
     fail: (error, detail) => { send({ t: 'error', ok: false, error, ...(detail ? { detail } : {}) }); res.end(); },
   };
@@ -2122,7 +2123,7 @@ async function handleAiPartner(req, res) {
       case 'feedback':      return await handleFeedback(ctx, body, res);
       case 'battle-story':  return await handleBattleStory(ctx, body, res, { upgradeRequired });
       case 'battle-halaqah': return await handleBattleHalaqah(ctx, body, res, { upgradeRequired });
-      case 'battle-quiz':   return await handleBattleQuiz(ctx, body, res, { upgradeRequired });
+      case 'battle-quiz':   return await handleBattleQuiz(ctx, body, res, { upgradeRequired, openStream });
       case 'talkhis':       return await handleTalkhis(ctx, body, res, {
         getOwnedSet, saveTalkhis, takeQuota, quotaExceeded, upgradeRequired, getTrialSetId, trialGateOpen, trialGateClosed,
         consumeQuota, resolveModels, requestAI, callAIJson, runAI, sendResult,

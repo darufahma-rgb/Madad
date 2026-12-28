@@ -337,10 +337,10 @@ const readPdfRange = async (pdf, from, to, onPage) => {
 };
 
 // Semua halaman beserta statusnya; pages === null berarti PDF melebihi maxPages dan tidak diekstrak.
-const readPdfPages = async (file, maxPages = 120) => {
+const readPdfPages = async (file, maxPages = 120, onPage) => {
   const pdf = await openPdf(file);
   if (pdf.numPages > maxPages) return { pdf, numPages: pdf.numPages, pages: null };
-  return { pdf, numPages: pdf.numPages, pages: await readPdfRange(pdf, 1, pdf.numPages) };
+  return { pdf, numPages: pdf.numPages, pages: await readPdfRange(pdf, 1, pdf.numPages, onPage) };
 };
 
 /* Daftar isi (bookmark) PDF, dua tingkat teratas: [{ title, page, end, depth }] urut halaman, end = halaman

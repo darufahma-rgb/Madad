@@ -5,7 +5,7 @@ import { t } from './i18n.js';
 /* Baca halaman PDF scan dengan OCR AI Partner. Halaman awal (sampul, muqaddimah, daftar isi) dilewati dan
    halaman yang dibaca disebar di sepanjang materi supaya soalnya beragam; jumlahnya dibatasi sisa jatah baca. */
 const OCR_SCAN_PAGES = 5;
-const ocrScanPages = async (pdf, pageNums, catat) => {
+const ocrScanPages = async (pdf, pageNums, catat, maju) => {
   const body = pageNums.length > OCR_SCAN_PAGES * 2 ? pageNums.filter(n => n > 4) : pageNums;
   const spread = (list, count) => [...new Set(Array.from({ length: count }, (_, k) => list[Math.floor((k * list.length) / count)]))];
   // Halaman yang sudah pernah dibaca AI (cache OCR bersama per muqarrar) dipakai dulu — gratis, tanpa jatah baca.
@@ -32,6 +32,7 @@ const ocrScanPages = async (pdf, pageNums, catat) => {
   let reason = '';
   for (let k = 0; k < picks.length; k++) {
     catat(t('PDF ini hasil scan — AI membaca halaman {page} ({i} dari {n})…', { page: picks[k], i: k + 1, n: picks.length }));
+    maju({ tahap: 'scan', n: k + 1, total: picks.length });
     const img = await window.renderPdfPage(pdf, picks[k]);
     const compressed = await window.compressImage(img);
     const d = await window.aiCall('ocr', {
@@ -44,8 +45,8 @@ const ocrScanPages = async (pdf, pageNums, catat) => {
   return { text: texts.join('\n\n'), reason: reason || t('Halaman scan di PDF ini tidak berisi teks yang bisa dibaca.') };
 };
 
-/* Isi teks satu berkas. `catat(pesan)` memberi kabar kemajuan ke layar. Gagal → melempar Error dengan pesan siap tampil. */
-export const bacaBerkas = async (file, catat = () => {}) => {
+/* Isi teks satu berkas. `catat(pesan)` memberi kabar kemajuan ke layar, `maju({ tahap, n, total })` hitungan halamannya. Gagal → melempar Error dengan pesan siap tampil. */
+export const bacaBerkas = async (file, catat = () => {}, maju = () => {}) => {
   const ext = (file.name.split('.').pop() || '').toLowerCase();
   let extracted = '';
   if (ext === 'pdf') {
@@ -57,8 +58,9 @@ export const bacaBerkas = async (file, catat = () => {}) => {
     // readPdfPages sengaja mengembalikan pages: null bila PDF melebihi batas; dulu itu dianggap "tidak terbaca"
     // sehingga muqarrar > 40 halaman selalu gagal. Soal AI dicuplik merata dari seluruh materi, jadi baca sampai 200 halaman.
     const MAX_PAGES = 200;
-    const res = await window.readPdfPages(file, MAX_PAGES);
-    const pages = res.pages || await window.readPdfRange(res.pdf, 1, Math.min(MAX_PAGES, res.numPages));
+    const halaman = (n, total) => maju({ tahap: 'baca', n, total });
+    const res = await window.readPdfPages(file, MAX_PAGES, halaman);
+    const pages = res.pages || await window.readPdfRange(res.pdf, 1, Math.min(MAX_PAGES, res.numPages), halaman);
     const usable = pages.filter(p => (p.status === 'ok' || p.status === 'fixed') && p.text?.trim());
     extracted = usable.map(p => p.text).join('\n\n');
     // Muqarrar hasil scan (atau huruf Arabnya rusak): tidak ada teks yang bisa diambil, jadi beberapa halaman
@@ -66,7 +68,7 @@ export const bacaBerkas = async (file, catat = () => {}) => {
     if (extracted.trim().length < 600) {
       const needOcr = pages.filter(p => p.status === 'empty' || p.status === 'garbled').map(p => p.n);
       if (needOcr.length) {
-        const ocr = await ocrScanPages(res.pdf, needOcr, catat);
+        const ocr = await ocrScanPages(res.pdf, needOcr, catat, maju);
         if (ocr.text) extracted = [extracted, ocr.text].filter(s => s.trim()).join('\n\n');
         else if (extracted.trim().length < 40) throw new Error(ocr.reason);
       }
@@ -93,11 +95,11 @@ export const bacaBerkas = async (file, catat = () => {}) => {
 };
 
 /* Soal imtihan & intisari dari isi muqarrar, disusun AI (aksi 'battle-quiz'). Gagal → { data: null, error }
-   dan game memakai soal sederhana dari teks. */
-export const generateAiQuiz = async (title, text) => {
+   dan game memakai soal sederhana dari teks. `maju({ ringkasan, kartu, soal })`: yang sudah ditulis AI sejauh ini. */
+export const generateAiQuiz = async (title, text, maju) => {
   if (window.looksSymbolGarbage?.(String(text || '').slice(0, 30000))) return { data: null, error: t('teks materinya rusak (huruf Arab tidak terbaca dari PDF), unggah ulang PDF-nya.') };
   try {
-    const res = await window.aiCall('battle-quiz', { title, text: text.slice(0, 200000) });
+    const isi = { title, text: text.slice(0, 200000) }, res = maju && window.aiStream ? await window.aiStream('battle-quiz', isi, null, maju) : await window.aiCall('battle-quiz', isi);
     if (res?.ok && res.data?.quiz?.length) return { data: res.data };
     return { data: null, error: res?.error || t('AI belum bisa menyusun soal dari materi ini.') };
   } catch {

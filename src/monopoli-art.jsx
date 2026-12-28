@@ -3,7 +3,7 @@
 import '@fontsource/poppins/latin-700.css';
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { t } from './i18n.js';
-import { warnaTim } from './kompetisi-art.jsx';
+import { Lambang, warnaTim } from './kompetisi-art.jsx';
 import { kelas } from './monopoli.js';
 import { VERSI, IKON3D, MODEL, WAJAH, alamat, alamatKartu, alamatWajah, letakWajah, namaTokoh, potong } from './monopoli-lembar.js';
 import { GAYA } from './monopoli-gaya.js';
@@ -54,8 +54,9 @@ export const Potret = ({ p, pose = 'biasa', className = '' }) => {
 };
 // Warna tulisan yang terbaca di atas `hex`: gelap di warna terang, krem di warna gelap.
 export const tintaDi = (hex) => { const [r, g, b] = [1, 3, 5].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.24 ? '#07382a' : '#fff6df'; };
-// Lambang kekeluargaan: rumah belajar di atas warna yang dipakainya di papan.
-export const LambangKeluarga = ({ kode, size = 56 }) => <svg aria-hidden="true" width={size} height={size} viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill={warnaTim(kode)}/><path d="M32 16 49 30.500 46 34l-1.500-1.200V46h-25V32.800L18 34l-3-3.500z" fill={tintaDi(warnaTim(kode))}/><path d="M28 46v-7a4 4 0 0 1 8 0v7z" fill={warnaTim(kode)}/></svg>;
+// Logo asli kekeluargaannya (dari Piala Talqeeh) sebagai kepingan game: berbingkai warna yang dipakainya di papan. Bingkai pixel di
+// lembar logonya dipotong. Tanpa `size`, ukurannya dari CSS.
+export const LambangKeluarga = ({ kode, size }) => <span aria-hidden="true" className="mp-lambang" style={{ '--w': warnaTim(kode), width: size, height: size }}><span><Lambang kode={kode} size="118%" style={{ margin: '-9%' }}/></span></span>;
 export const GayaMonopoli = () => <style>{GAYA}</style>;
 
 const muat = (nama) => { const g = new Image(); g.src = alamat(nama); return g.decode().then(() => g); };

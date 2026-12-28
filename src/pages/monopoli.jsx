@@ -9,7 +9,7 @@ import { PRESETS } from '../arena-paket.js';
 import { bacaBerkas, generateAiQuiz } from '../arena-materi.js';
 import { Papan, Wajah, namaKarakter, GayaMonopoli, hurufGame, IkonPetak, Logo } from '../monopoli-art.jsx';
 import { Aturan, JUMLAH_ATURAN } from '../monopoli-aturan.jsx';
-import { Muat } from '../monopoli-muat.jsx';
+import { LAPIS_MUAT, Muat } from '../monopoli-muat.jsx';
 import { SampulGame, sampul } from '../sampul-game.jsx';
 import { bekalLobi, sudahMuat, tandaiMuat } from '../monopoli-muat.js';
 import { alamat, alamatWajah } from '../monopoli-lembar.js';
@@ -24,9 +24,11 @@ import * as B from '../monopoli-bab.js';
 import { HalamanBaca, TanyaPaham, kartuBab } from '../monopoli-baca.jsx';
 import { LembarSoal, Teks } from '../monopoli-soal.jsx';
 import { BALASAN, KabarDaya, Semarak, ucapanBot, diumumkan, suaraSemarak } from '../monopoli-semarak.jsx';
-import { putarMusik, hentiMusik, redupMusik } from '../monopoli-pemutar.js';
+import { bukaMusik, putarMusik, hentiMusik, redupMusik } from '../monopoli-pemutar.js';
 import { serukan, siapkanSeruan, seruanSemarak, seruanEmot, seruanTiba } from '../monopoli-ucap.js';
 import { PilihBekal, isiTalkhis } from '../monopoli-bekal.jsx';
+import { Proses } from '../monopoli-proses.jsx';
+import { majukan } from '../susun-maju.js';
 import { le, rupiah } from '../monopoli-uang.js';
 import { PETA, WARNA_KAWASAN, petaAda, petakPeta, namaKawasan } from '../monopoli-peta.js';
 import { petaTim, warnaTim } from '../kompetisi-art.jsx';
@@ -359,7 +361,7 @@ const MonopoliPage = () => {
   const member = !!session && !isFree, namaku = namaPelajar(session, profile);
   const [sendiri, setSendiri] = useState(() => baca(KUNCI.materi, []).filter(m => m?.soal?.length));
   const [ingatSemua, setIngatSemua] = useState(() => baca(KUNCI.ingat, {}));
-  const [atur, setAturMentah] = useState(() => ({ kode: 'kpj', putri: false, lawan: 2, teman: false, ronde: 'sedang', ...baca(KUNCI.atur, {}) }));
+  const [atur, setAturMentah] = useState(() => ({ kode: 'kpj', putri: false, lawan: 2, teman: false, ronde: 'sedang', musik: true, ...baca(KUNCI.atur, {}) }));
   const setAtur = (x) => setAturMentah(a => { const b = { ...a, ...x }; tulis(KUNCI.atur, b); return b; });
   const semua = [...sendiri, ...BAWAAN];
   const [pilih, setPilih] = useState(() => semua[0].id);
@@ -367,7 +369,8 @@ const MonopoliPage = () => {
   const [main, setMain] = useState(null);       // permainan yang sedang dibuka
   const [hasil, setHasil] = useState(null);
   const [simpanan, setSimpanan] = useState(() => M.bacaSimpanan(baca(KUNCI.main, null)));
-  const [proses, setProses] = useState(null);   // { judul, pesan }
+  const [proses, setProses] = useState(null);   // kemajuan menyusun materi (susun-maju.js)
+  const mulaiProses = (judul, x = {}) => setProses(majukan({ judul, persen: 0, tahap: 'baca' }, x)), maju = (x) => setProses(p => p && majukan(p, x));
   const [gagal, setGagal] = useState(null);     // { pesan, ulang: { id, judul, teks } | null }
   const [kabar, setKabar] = useState('');
   const [aturan, setAturan] = useState(null);   // { materi } = dibuka dari tombol Mulai main, {} = dibaca saja
@@ -375,9 +378,15 @@ const MonopoliPage = () => {
   const [tabungan, setTabungan] = useState(() => M.rapikanTabungan(baca(KUNCI.tokoh, {}))), simpanTabungan = (x) => { tulis(KUNCI.tokoh, x); setTabungan(x); };
   // Yang sedang tampil di panggung mendatar: null (halaman biasa), 'muat', 'lobi', 'jumpa', 'main', atau 'juara'.
   const peta = petaAda(atur.peta), input = useRef(null), diriku = namaKarakter({ keahlian: idKarakter(atur.keahlian, tabungan), putri: atur.putri }), kunciMuat = `${peta}-${diriku}`;
-  const [layar, setLayar] = useState(null), pintu = () => (sudahMuat(kunciMuat) ? 'lobi' : 'muat'), masuk = (x) => { setHasil(null); setLayar(pintu()); setBekal(x || null); masukLayar(); };
+  const [layar, setLayar] = useState(null), pintu = () => (sudahMuat(kunciMuat) ? 'lobi' : 'muat'), masuk = (x) => { if (atur.musik) bukaMusik(); setHasil(null); setLayar(pintu()); setBekal(x || null); masukLayar(); };
+  // Halaman loadingnya tetap menutupi lobi sampai panggung 3D-nya kelihatan: '' (tidak ada), 'tunggu', lalu 'pudar'.
+  const [tirai, setTirai] = useState('');
+  useEffect(() => { if (!tirai) return; const id = setTimeout(() => setTirai(tirai === 'tunggu' ? 'pudar' : ''), tirai === 'tunggu' ? 6000 : 420); return () => clearTimeout(id); }, [tirai]);
+  // Lagu lobi untuk semua layar di luar papan; di halaman baca dikecilkan. Papannya punya lagu sendiri (Permainan).
+  useEffect(() => { if (layar === 'main') return; if (layar && atur.musik) { putarMusik('lobi'); redupMusik(layar === 'baca'); } else hentiMusik(); }, [layar, atur.musik]);
+  useEffect(() => hentiMusik, []);
   // Gambar halaman loadingnya disiapkan selagi pengunjung masih membaca halaman ini.
-  useEffect(() => { const id = setTimeout(() => { new Image().src = sampul('muat'); }, 2500); return () => clearTimeout(id); }, []);
+  useEffect(() => { const id = setTimeout(() => { LAPIS_MUAT.forEach(x => { new Image().src = sampul(x); }); }, 2500); return () => clearTimeout(id); }, []);
 
   const wajibMember = () => {
     if (member) return true;
@@ -398,8 +407,9 @@ const MonopoliPage = () => {
   // `kuis`: soal yang sudah ada di AI Partner, dipakai kalau AI gagal menyusun soal baru.
   const susun = async ({ id, judul, teks, kuis = [], campur }) => {
     setLayar(l => l || pintu()); setGagal(null); setKabar('');
-    setProses({ judul, pesan: t('Menyusun ringkasan dan soal imtihan dari isi materimu. Biasanya 1–2 menit.') });
-    const ai = await generateAiQuiz(judul, teks);
+    setProses(p => majukan(p || { judul, persen: 0 }, { tahap: 'ai', n: 0, total: 0 }));
+    const ai = await generateAiQuiz(judul, teks, maju);
+    if (ai.data) { maju({ tahap: 'usai' }); await new Promise(r => setTimeout(r, 700)); }
     setProses(null);
     const data = ai.data || (M.soalSah(kuis).length >= 8 ? { quiz: kuis } : null);
     const m = data && M.materiAi({ id, judul, data, tanggal: Date.now() });
@@ -410,9 +420,9 @@ const MonopoliPage = () => {
     const file = e.target.files?.[0]; e.target.value = '';
     if (!file || !wajibMember()) return;
     const judul = file.name.replace(/\.[^/.]+$/, '');
-    setGagal(null); setKabar(''); setProses({ judul, pesan: t('Membaca isi berkasmu.') });
+    setGagal(null); setKabar(''); mulaiProses(judul);
     try {
-      const teks = await bacaBerkas(file, (pesan) => setProses({ judul, pesan }));
+      const teks = await bacaBerkas(file, undefined, maju);
       await susun({ id: `pdf-${Date.now()}`, judul, teks });
     } catch (err) {
       console.warn('Unggah materi monopoli gagal:', err);
@@ -423,7 +433,7 @@ const MonopoliPage = () => {
   // Talkhis dari Bank Talkhis yang sudah terbuka di akunnya dijadikan soal.
   const dariTalkhis = async (x) => {
     if (!wajibMember()) return;
-    setGagal(null); setKabar(''); setProses({ judul: x.maddah, pesan: t('Membuka talkhisnya.') });
+    setGagal(null); setKabar(''); mulaiProses(x.maddah);
     try {
       const isi = await isiTalkhis(x.slug);
       if (isi.terkunci) { setProses(null); setGagal({ pesan: t('Talkhis {nama} belum terbuka di akunmu. Buka dulu di Bank Talkhis, lalu balik ke sini.', { nama: x.maddah }), slug: x.slug }); return; }
@@ -508,9 +518,9 @@ const MonopoliPage = () => {
       <input ref={input} type="file" accept=".pdf,.docx,.pptx,.txt,.md,application/pdf" className="hidden" onChange={unggah} aria-label={t('Unggah PDF')}/>
 
       {layar && <Panggung>
-        {layar === 'muat' && <Muat tugas={bekalLobi({ peta, nama: diriku, lembar: [alamat('ikon'), alamat('tokoh'), alamatWajah(diriku), '/assets/talqeeh-logo.png'], huruf: hurufGame })} onSiap={() => { tandaiMuat(kunciMuat); setLayar(l => (l === 'muat' ? 'lobi' : l)); }}/>}
+        {(layar === 'muat' || (layar === 'lobi' && tirai)) && <Muat pudar={tirai === 'pudar'} tugas={bekalLobi({ peta, nama: diriku, lembar: [alamat('ikon'), alamat('tokoh'), alamatWajah(diriku), '/assets/talqeeh-logo.png', '/assets/dauri/logo-tim.webp'], huruf: hurufGame })} onSiap={(paksa) => { tandaiMuat(kunciMuat); setTirai(paksa ? '' : 'tunggu'); setLayar(l => (l === 'muat' ? 'lobi' : l)); }}/>}
         {layar === 'lobi' && <Lobi nama={namaku.split(' ').slice(0, 2).join(' ') || t('Kamu')} atur={atur} setAtur={setAtur} tabungan={tabungan} onNaik={k => simpanTabungan(M.naikLevel(tabungan, k))} materi={materi} simpanan={materiSimpanan ? simpanan : null}
-          onMulai={() => { masukLayar(); setBekal({ awal: null }); }} onLanjut={lanjutkan} onMateri={() => setBekal({ awal: materi.bawaan || materi.id.startsWith('talkhis-') ? 'talqeeh' : 'pdf' })} onAturan={() => setAturan({})} onKeluar={() => { setBekal(null); setLayar(null); }}/>}
+          onMulai={() => { masukLayar(); setBekal({ awal: null }); }} onLanjut={lanjutkan} onMateri={() => setBekal({ awal: materi.bawaan || materi.id.startsWith('talkhis-') ? 'talqeeh' : 'pdf' })} onAturan={() => setAturan({})} onKeluar={() => { setBekal(null); setLayar(null); }} onTampil={() => setTirai(x => (x ? 'pudar' : x))}/>}
         {layar === 'baca' && main && <HalamanBaca judul={main.materi.judul} bab={main.bab} n={0} tombol={t('Mulai main')} onSelesai={() => { setMain(x => ({ ...x, s: B.sudahBaca(x.s) })); setLayar('jumpa'); }} onKeluar={keLobi}/>}
         {layar === 'jumpa' && main && <Jumpa s={main.s} materi={main.materi} onSiap={() => setLayar(l => (l === 'jumpa' ? 'main' : l))}/>}
         {layar === 'main' && main && <Permainan key={main.s.materi + main.s.ronde} awal={main.s} materi={main.materi} ingatAwal={ingatSemua[main.materi.id] || {}} atur={atur} setAtur={setAtur} onKeluar={keLobi}
@@ -524,11 +534,7 @@ const MonopoliPage = () => {
               {kabar && <p role="status" className="mt-3 rounded-xl p-3 text-[15px] font-semibold leading-snug" style={{ background: 'var(--baik)' }}>{kabar}</p>}</>}/>
         </Lembar>}
         {aturan && <Lembar jenis="aturan" label={t('Aturan main')} onTutup={() => setAturan(null)}><Aturan peta={peta} akhir={aturan.materi ? t('Mulai main') : t('Sudah paham')} onSelesai={tutupAturan}/></Lembar>}
-        {proses && <Lembar label={t('Materimu sedang dibaca')}>
-          <div className="flex items-center gap-4"><Logo gelap className="h-16"/><div className="min-w-0"><h2 className="mp-h text-[22px] leading-tight">{t('Materimu sedang dibaca')}</h2><p className="mt-1 truncate text-[15px]" style={{ color: 'var(--redup)' }}>{proses.judul}</p></div></div>
-          <div className="mp-bar mt-4"><div className="h-full w-1/3 rounded-full" style={{ background: 'var(--hijau)', animation: 'mp-jalan 1.6s ease-in-out infinite' }}/></div>
-          <p role="status" className="mt-3 text-[15px] leading-relaxed">{proses.pesan} {t('Jangan tutup halaman ini dulu, ya.')}</p>
-        </Lembar>}
+        {proses && <Lembar label={t('Materimu sedang dibaca')}><Proses p={proses}/></Lembar>}
       </Panggung>}
     </div></div>
   );

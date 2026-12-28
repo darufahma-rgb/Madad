@@ -13,10 +13,11 @@ import { PETA } from './monopoli-peta.js';
 import { RUPA } from './monopoli-tekstur.js';
 import { ALUN, TANAH_ALUN } from './monopoli-kairo.js';
 
-const LANTAI = -0.46, SAPA = [['lambai', 'senang'], ['tengok'], ['mikir', 'mikir'], ['lompat', 'berbinar'], ['garuk', 'mikir'], ['tunjuk', 'senang']], RAYA = [['lompat', 'berbinar'], ['tepuk', 'senang'], ['kepal', 'berbinar'], ['syukur', 'senang']];
+const TAU = Math.PI * 2, LANTAI = -0.46, SAPA = [['lambai', 'senang'], ['tengok'], ['mikir', 'mikir'], ['lompat', 'berbinar'], ['garuk', 'mikir'], ['tunjuk', 'senang']], RAYA = [['lompat', 'berbinar'], ['tepuk', 'senang'], ['kepal', 'berbinar'], ['syukur', 'senang']];
 
 /* `nama`: karakternya, atau null kalau hanya kotanya. `rapat`: piksel gambar tiap piksel CSS. `geser`: letak karakternya dari tengah,
-   dalam bagian lebar layar; `naik`: diangkat, dalam bagian tingginya. `rayakan`: terus bersorak, untuk layar juara. `ringan`: untuk HP. Hasilnya { sapa, tutup }. */
+   dalam bagian lebar layar; `naik`: diangkat, dalam bagian tingginya. `rayakan`: terus bersorak, untuk layar juara. `ringan`: untuk HP. Hasilnya { sapa, putar, lepas, tutup }: `putar(sudut)`
+   memutar karakternya selama ditarik, `lepas(laju)` membiarkannya berputar sendiri lalu pelan-pelan kembali menghadap depan. */
 export const bukaPentas = async (el, { nama, warna, tingkat, peta, geser = 0, naik = 0, rapat = 2, rayakan, ringan, batal }) => {
   const [isi, model] = await Promise.all([nama && muatModel(nama), muatBangunan(peta)]); if ((nama && !isi) || batal?.()) return null;
   const asal = PETA[peta], alun = ALUN[peta], P = { ...asal, bayang: TANAH_ALUN[peta].bayang || asal.bayang, tanah: { ...asal.tanah, air: null, perahu: [], ...TANAH_ALUN[peta], jauh: [44, 74], kabut: asal.udara[1] } };
@@ -37,7 +38,7 @@ export const bukaPentas = async (el, { nama, warna, tingkat, peta, geser = 0, na
   }
   kamera.position.set(7.3, 2.35, 7.3); kamera.lookAt(0, 1.98, 0);
   const daftar = rayakan ? RAYA : SAPA;
-  let id, lalu = performance.now(), umur = 0, saat = 0, jeda = 0.9, ke = 0, w = 0, h = 0, k = rapat, urut = 0; const jaga = new PenjagaMutu({ tingkat: kilau.tingkat, rapat, dasar: ringan ? 1.75 : 1.25, halus: false });
+  let id, lalu = performance.now(), umur = 0, saat = 0, jeda = 0.9, ke = 0, sudut = rayakan ? 0 : -2.4, laju = 0, pegang = false, dilepas = -9, ayun = 1, w = 0, h = 0, k = rapat, urut = 0; const jaga = new PenjagaMutu({ tingkat: kilau.tingkat, rapat, dasar: ringan ? 1.75 : 1.25, halus: false });
   const ukur = () => { r.setPixelRatio(k); r.setSize(w, h, false); kamera.aspect = w / h; kamera.setViewOffset(w, h, -geser * w, naik * h, w, h); uPx.value = h * k / (2 * Math.tan(kamera.fov * Math.PI / 360)); };
   const maju = (kini) => {
     id = requestAnimationFrame(maju); if (document.hidden || !waktunya(kini - lalu)) return;
@@ -45,12 +46,14 @@ export const bukaPentas = async (el, { nama, warna, tingkat, peta, geser = 0, na
     umur += dt; kilau.u.uJam.value = umur; hidup.gerak(umur + 20, [0, 0]);
     if (b) {
       if (umur - saat > jeda) { saat = umur; const [g, x] = daftar[ke++ % daftar.length]; jeda = b.laku(g, x) + (rayakan ? 0.35 : 2.6); }
-      b.gerak(dt, {}); aura.gerak(dt, { giliran: true, sorak: rayakan ? umur - saat : null }); putar.rotation.y = Math.sin(umur * 0.6) * 0.2; kilau.sinari(0, { x: 0, y: 0.7, z: 0 }, 5.2, aura.cahaya.uA1.value, (P.lampu ? 0.9 : 0.45) * (0.88 + 0.12 * Math.sin(umur * 2.6)));
+      b.gerak(dt, {}); aura.gerak(dt, { giliran: true, sorak: rayakan ? umur - saat : null }); 
+      if (!pegang) { sudut += laju * dt; laju *= Math.exp(-2.2 * dt); if (umur - dilepas > 5) sudut += (Math.round(sudut / TAU) * TAU - sudut) * (1 - Math.exp(-3.2 * dt)); }
+      ayun += ((pegang || umur - dilepas < 5 ? 0 : 1) - ayun) * (1 - Math.exp(-4 * dt)); putar.rotation.y = sudut + Math.sin(umur * 0.6) * 0.2 * ayun; kilau.sinari(0, { x: 0, y: 0.7, z: 0 }, 5.2, aura.cahaya.uA1.value, (P.lampu ? 0.9 : 0.45) * (0.88 + 0.12 * Math.sin(umur * 2.6)));
     }
     kilau.gambar(adegan, kamera, 24, urut++);
     // HP yang tersendat: lihat monopoli-mutu.js.
     if (umur > 1 && jaga.catat(dt)) { kilau.tingkat = jaga.tingkat; if (jaga.rapat !== k) { k = jaga.rapat; ukur(); } }
   };
   id = requestAnimationFrame(maju);
-  return { sapa: () => { if (b) { saat = umur; jeda = b.laku(...(Math.random() < 0.5 ? ['lompat', 'berbinar'] : ['lambai', 'senang'])) + 2.4; } }, tutup: () => { cancelAnimationFrame(id); buang.forEach(x => x.dispose()); r.dispose(); r.forceContextLoss(); } };
+  return { putar: (n) => { pegang = true; sudut += n; }, lepas: (n = 0) => { pegang = false; laju = Math.max(-14, Math.min(14, n)); dilepas = umur; }, sapa: () => { if (b) { dilepas = -9; laju = 0; saat = umur; jeda = b.laku(...(Math.random() < 0.5 ? ['lompat', 'berbinar'] : ['lambai', 'senang'])) + 2.4; } }, tutup: () => { cancelAnimationFrame(id); buang.forEach(x => x.dispose()); r.dispose(); r.forceContextLoss(); } };
 };

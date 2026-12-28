@@ -395,8 +395,9 @@ export const salvageJson = (text) => {
   return null;
 };
 
-export const callAIJson = async (opts) => {
-  const first = await requestAI(opts);
+// `onDelta(potongan)`: jawabannya dibaca bertahap, untuk layar yang menampilkan kemajuannya. Hasil akhirnya sama.
+export const callAIJson = async (opts, onDelta) => {
+  const first = onDelta ? await streamAI(opts, onDelta) : await requestAI(opts);
   try {
     return parseJsonReply(first.text);
   } catch {

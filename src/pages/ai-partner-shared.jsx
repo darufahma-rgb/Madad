@@ -95,9 +95,9 @@ const normalizeAiError = (data) => {
   return data;
 };
 
-/* Seperti aiCall, tapi teks AI datang bertahap: onDelta(potongan, teksSejauhIni).
+/* Seperti aiCall, tapi teks AI datang bertahap: onDelta(potongan, teksSejauhIni). onMaju(hitungan): kabar kemajuan tanpa teks.
    Server membalas NDJSON; kalau ada penolakan (kuota, upgrade) balasannya JSON biasa. */
-const aiStream = async (action, payload = {}, onDelta) => {
+const aiStream = async (action, payload = {}, onDelta, onMaju) => {
   try {
     const body = withAnswerLang({ ...(PERSONALIZED_ACTIONS.includes(action) ? { ...payload, learner: learnerPayload() } : payload), stream: true });
     const res = await window.authFetch(`/api/ai-partner?action=${action}`, { method: 'POST', body: JSON.stringify(body) });
@@ -111,6 +111,7 @@ const aiStream = async (action, payload = {}, onDelta) => {
       let msg;
       try { msg = JSON.parse(line); } catch { return; }
       if (msg.t === 'delta') { text += msg.d; onDelta?.(msg.d, text); }
+      else if (msg.t === 'maju') { const { t, ...x } = msg; onMaju?.(x); }
       else if (msg.t === 'done') { const { t, ...rest } = msg; result = rest; }
       else if (msg.t === 'error') result = { ok: false, error: msg.error };
     };

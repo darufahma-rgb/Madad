@@ -151,7 +151,12 @@ export const cleanBattleQuiz = (raw) => {
   return { maddah: str(raw.maddah, 120), summary, terms, flashcards, quiz: quiz.map(q => (q.type === 'tf' ? q : mcq[m++])) };
 };
 
-export async function handleBattleQuiz(ctx, body, res, { upgradeRequired }) {
+/* Yang sudah ditulis AI sejauh ini, dari JSON yang belum lengkap: bab ringkasan, istilah dan kartu, lalu soal. Untuk batang kemajuan
+   di browser (src/susun-maju.js). */
+export const hitungMaju = (teks) => { const n = (re) => (teks.match(re) || []).length; return { ringkasan: n(/"heading"\s*:/g), kartu: n(/"(?:term|q)"\s*:/g), soal: n(/"level"\s*:/g) }; };
+
+// Browser yang mengirim `stream: true` menerima kabar kemajuannya selama soalnya disusun, lalu hasil yang sama.
+export async function handleBattleQuiz(ctx, body, res, { upgradeRequired, openStream }) {
   if (ctx.memberTier === 'free') {
     return upgradeRequired(res, 'battle_quiz', 'Soal AI dari muqarrar sendiri khusus member paket Library ke atas.');
   }
@@ -169,13 +174,19 @@ export async function handleBattleQuiz(ctx, body, res, { upgradeRequired }) {
     ? `CONTOH LEMBAR SOAL IMTIHAN ASLI (bank soal Talqeeh) — untuk gaya soal & bab yang sering keluar:\n${refs.map((r, i) => `[${i + 1}] ${r.maddah}${r.tahun ? ` (${r.tahun})` : ''}:\n${r.soal}`).join('\n\n')}\n\n`
     : '';
   const model = (await resolveModels()).study;
+  const stream = body?.stream === true ? openStream(res) : null; let teks = '', dihitung = 0, kabar = '';
+  const catat = stream && ((potongan) => {
+    teks += potongan; if (teks.length - dihitung < 160) return; dihitung = teks.length;
+    const x = hitungMaju(teks), k = JSON.stringify(x); if (k !== kabar) { kabar = k; stream.maju(x); }
+  });
   const data = cleanBattleQuiz(await callAIJson({
     system: SYSTEM,
     messages: [{ role: 'user', content: `${title ? `Judul file: ${title}\n\n` : ''}${refBlock}MATERI (cuplikan merata; bagian yang dilewati ditandai […]):\n${spreadSample(text, SAMPLE_CHARS, 4000)}` }],
     maxTokens: 16000,
     temperature: 0.4,
     model,
-  }));
+  }, catat));
   if (!data) throw new Error('AI gagal menyusun soal dari materi ini');
-  return res.status(200).json({ ok: true, data: { ...data, bankRefs: refs.length }, model });
+  const hasil = { ok: true, data: { ...data, bankRefs: refs.length }, model };
+  return stream ? stream.done(hasil) : res.status(200).json(hasil);
 }

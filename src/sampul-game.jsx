@@ -1,13 +1,13 @@
-/* Sampul Talqeeh Boardgame untuk web, dicetak dengan scripts/aset-monopoli/poster.html. Berkas ini sengaja kecil supaya halaman depan tidak
+/* Sampul Talqeeh Boardgame untuk web, disiapkan dengan scripts/aset-monopoli/sampul.py. Berkas ini sengaja kecil supaya halaman depan tidak
    ikut memuat permainannya. */
 import React from 'react';
 import { t } from './i18n.js';
 import { VERSI } from './monopoli-lembar.js';
 
-// 'lebar', 'tegak' untuk HP, dan 'muat' untuk halaman loading.
+// 'lebar', 'tegak' untuk HP, dan untuk halaman loading: 'muat', 'dadu', 'jalur', 'lampu'.
 export const sampul = (bentuk) => `/assets/monopoli/sampul-${bentuk}.webp?v=${VERSI}`;
 export const SampulGame = ({ malas, className = '' }) => (
-  <picture><source media="(max-width: 640px)" srcSet={sampul('tegak')} width="1080" height="1350"/><img src={sampul('lebar')} alt="Talqeeh Boardgame" width="1600" height="900" {...(malas ? { loading: 'lazy' } : { fetchpriority: 'high' })} className={`h-auto w-full rounded-2xl ${className}`}/></picture>
+  <picture><source media="(max-width: 640px)" srcSet={sampul('tegak')} width="1122" height="1402"/><img src={sampul('lebar')} alt="Talqeeh Boardgame" width="1672" height="941" {...(malas ? { loading: 'lazy' } : { fetchpriority: 'high' })} className={`h-auto w-full rounded-2xl ${className}`}/></picture>
 );
 // Di halaman depan: sampulnya sendiri yang diketuk.
 export const BannerGame = () => (

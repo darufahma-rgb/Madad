@@ -22,7 +22,7 @@ const siapkan = () => {
   if (!ac) {
     ac = new (window.AudioContext || window.webkitAudioContext)();
     utama = ac.createGain(); utama.gain.value = KERAS; utama.connect(ac.destination);
-    document.addEventListener('visibilitychange', lihat); document.addEventListener('pointerdown', bangun, true); document.addEventListener('keydown', bangun, true);
+    document.addEventListener('visibilitychange', lihat); for (const x of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(x, bangun, true);   // iPhone baru mengizinkan di touchend atau click
   }
   bangun();
 };
@@ -32,6 +32,8 @@ const lepas = (x, detik) => {
   x.sumber.onended = () => { x.sumber.disconnect(); x.gain.disconnect(); }; x.sumber.stop(t + detik + 0.05);
 };
 
+// Dipanggil dari ketukan yang membuka lobi, supaya lagunya boleh berbunyi begitu selesai disusun.
+export const bukaMusik = () => { try { siapkan(); ac.resume().catch(() => {}); } catch {} };
 export const putarMusik = async (id, musim = false) => {
   const kunci = `${id}/${musim}`; if (mau === kunci) return; mau = kunci;
   try {

@@ -4,7 +4,7 @@
    1. lembar.html  lembar karakter. Tunggu "Selesai", lalu naikkan VERSI di src/monopoli-lembar.js.
    2. gambar.html  ikon benda 3D dan wajah tiap karakter.
    3. index.html   gambar tiap map (perlu WebGL). `?peta=malam` satu map saja, `?lihat=malam` hanya melihat.
-   4. poster.html  sampulnya, untuk laptop dan HP (perlu WebGL). `?lihat` hanya melihat. */
+   Sampulnya bukan dari sini, tapi dari sampul.py. */
 import { createServer } from 'vite';
 import { writeFileSync, unlinkSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { PETA } from '../../src/monopoli-peta.js';
 import { LEMBAR, POSE } from '../../src/monopoli-lembar.js';
 
-const TOKOH = LEMBAR.tokoh.isi, BOLEH = new Set(['ikon', 'sampul-lebar', 'sampul-tegak', 'sampul-muat', ...TOKOH.map(n => `wajah-${n}`), ...Object.keys(PETA).map(p => `peta-${p}`), ...TOKOH.flatMap(n => [`bidak-${n}`, ...POSE.map(p => `karakter-${n}-${p}`)])]);
+const TOKOH = LEMBAR.tokoh.isi, BOLEH = new Set(['ikon', ...TOKOH.map(n => `wajah-${n}`), ...Object.keys(PETA).map(p => `peta-${p}`), ...TOKOH.flatMap(n => [`bidak-${n}`, ...POSE.map(p => `karakter-${n}-${p}`)])]);
 const tuju = (n) => fileURLToPath(new URL(n.startsWith('bidak-') ? `karakter/${n.slice(6)}.webp` : `../../public/assets/monopoli/${n.replace(/^(karakter|wajah)-/, '$1/')}.webp`, import.meta.url));
 const simpan = {
   name: 'simpan-aset', configureServer(s) {

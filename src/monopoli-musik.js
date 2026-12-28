@@ -1,5 +1,5 @@
 /* Musik latar Talqeeh Boardgame: gubahan sendiri, dibunyikan dari rumus (tanpa berkas audio), jadi tidak ada unduhan dan tidak
-   ada lisensi. Satu lagu per map, ditambah versi Musim Imtihan yang lebih cepat dan dua nada lebih tinggi.
+   ada lisensi. Satu lagu per map, satu untuk lobi, ditambah versi Musim Imtihan yang lebih cepat dan dua nada lebih tinggi.
 
    Tidak menyentuh DOM atau Web Audio: susun(id, musim) menghasilkan dua larik Float32 yang bisa diputar berulang tanpa jeda.
    Dipanggil dari monopoli-musik-pekerja.js supaya papan 3D tidak tersendat, dan diuji di scripts/monopoli-musik.test.mjs.
@@ -37,6 +37,13 @@ export const LAGU = {
     B: ['Em C G D', 'b5:2 b5:1 g5:2 e5:1 | c6:2 b5:1 g5:3 | b5:2 a5:1 g5:2 d5:1 | fs5:2 e5:1 d5:3'],
     B2: ['Em C Am D', 'e5:1 fs5:1 g5:1 b5:2 g5:1 | c6:2 g5:1 e5:3 | c5:1 e5:1 a5:1 c6:2 a5:1 | b5:1 a5:1 g5:1 fs5:3'],
     C: ['C G Am D', 'g5:2 e5:1 c5:2 e5:1 | d5:2 g5:1 b4:3 | c5:1 b4:1 c5:1 e5:2 a5:1 | g5:2 fs5:1 d5:3'] },
+  // Lobi: hangat dan mengajak main, G mayor dengan selipan hijaz di bagian C.
+  lobi: { ketuk: 106, birama: 8, irama: 'malfuf', urut: ['A', 'A2', 'B', 'A2', 'C', 'B2', 'A2'], alat: ['oud', 'oud+marimba', 'akordeon', 'marimba+oud', 'nay+oud', 'akordeon+marimba', 'oud+akordeon'], iring: 'lompat',
+    A: ['G C G D', 'd5:1 b4:1 d5:1 g5:1 fs5:1 g5:1 d5:2 | e5:1 g5:1 c6:1 g5:1 e5:2 g5:2 | d5:1 g5:1 b5:1 a5:1 g5:1 fs5:1 g5:2 | a5:1.5 g5:.5 fs5:1 e5:1 d5:2 -:2'],
+    A2: ['G C D G', 'd5:1 b4:1 d5:1 g5:1 b5:1 a5:1 g5:2 | e5:1 g5:1 c6:2 b5:1 a5:1 g5:2 | fs5:1 a5:1 d5:1 fs5:1 a5:1 g5:1 fs5:1 e5:1 | g5:3 d5:1 g5:2 -:2'],
+    B: ['Em C G D', 'b5:1.5 a5:.5 g5:1 e5:1 g5:2 e5:2 | c6:1.5 b5:.5 a5:1 g5:1 e5:2 g5:2 | b5:1 d5:1 g5:1 b5:1 a5:1 g5:1 d5:2 | fs5:1 g5:1 a5:1 b5:1 a5:2 d5:2'],
+    B2: ['Em C Am D', 'b5:1 g5:1 e5:2 b5:1 a5:1 g5:2 | c6:1 a5:1 g5:2 e5:1 g5:1 c6:2 | a5:1 c6:1 b5:1 a5:1 e5:2 a5:2 | fs5:1 e5:1 fs5:1 g5:1 a5:2 d5:2'],
+    C: ['D D Cm D', 'a5:1 g5:1 fs5:1 es5:1 d5:2 fs5:2 | g5:1 a5:1 bes5:1 a5:1 g5:1 fs5:1 d5:2 | es5:1 g5:1 c6:1 bes5:1 g5:2 es5:2 | fs5:1 es5:1 c5:1 es5:1 d5:4'] },
 };
 
 // Pola tabuhan per birama, dua langkah per seperdelapan: D = dum, T = tek, k = ka.
