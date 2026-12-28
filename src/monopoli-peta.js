@@ -9,7 +9,7 @@ import { PETAK, KAWASAN } from './monopoli.js';
 export const PETA = {
   kairo: {
     nama: 'Kairo Siang', ket: "Rute harian Masisir: Darrasah, Hay 'Asyir, Madinat Nasr, sampai kuliah.",
-    kartun: { terang: '#fffaf0', teduh: '#a3b8c9', kuat: 1.06 }, matahari: ['#fff4e0', 2.15], langit: ['#ffffff', '#7fc3a4', 0.95], lingkungan: 0.42, tepi: ['#fff1cf', 0.5], licin: [0.3, 0.3], udara: ['#63c7ec', '#e4f8e6'], latar: '#0d8159', tua: '#07543b', bayang: '#033323', pekat: 0.36,
+    kartun: { terang: '#fffaf0', teduh: '#a3b8c9', kuat: 1.06 }, matahari: ['#fff4e0', 2.15], langit: ['#ffffff', '#7fc3a4', 0.95], lingkungan: 0.42, tepi: ['#fff1cf', 0.5], licin: [0.3, 0.3], udara: ['#57b8e6', '#fdeecb'], latar: '#0d8159', tua: '#07543b', bayang: '#033323', pekat: 0.36,
     papan: { badan: '#07543b', tengah: '#0b6e4c', tulisan: '#fff6df' },
     tanah: { air: [13.95, null], perahu: [[0, 15.7, 0.011, 0.1], [0, 17.2, -0.008, 0.45], [0, 15.6, 0.011, 0.62]], warna: { a: '#5fc56d', b: '#74d07c', jalan: '#5d6f78', trotoar: '#f0dfb6', plaza: '#f8ecca', air1: '#45c4e0', air2: '#1f9ccb', buih: '#effcff', tepian: '#e8d3a0' } },
   },

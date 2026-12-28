@@ -33,6 +33,8 @@ export const susunPanggung = (w, h, jari) => {
 export const titikDiPanggung = (x, y, r, putar) => (putar ? [y - r.top, r.right - x] : [x - r.left, y - r.top]);
 // Lobi disusun di ukuran acuan 740 x 360, lalu dibesarkan.
 export const besarLobi = (w, h) => Math.min(1.8, w / 740, h / 360);
+// Lobi utamanya lebih hemat di layar besar, supaya kotanya yang luas dan bukan tombolnya.
+export const besarRumah = (w, h) => { const k = besarLobi(w, h); return k > 1.1 ? 1.1 + (k - 1.1) * 0.45 : k; };
 
 /* Sisi papan tempat tumpukan uang tiap pemain, dari pemain pertama. Pemilik akun di kiri bawah, dekat kartunya (monopoli-hud.jsx). */
 export const SUDUT_PEMAIN = { 1: ['kiri-bawah'], 2: ['kiri-bawah', 'kiri-atas'], 3: ['kiri-bawah', 'kiri-atas', 'kanan-atas'], 4: ['kiri-bawah', 'kiri-atas', 'kanan-atas', 'kanan-bawah'] };

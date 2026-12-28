@@ -462,3 +462,12 @@ test('kartu karakter: tiap karakter punya tiga pose, putra dan putri', () => {
   assert.equal(M.namaKarakter('sendiri', true), M.SENDIRI.nama);
   for (const n of LEMBAR.tokoh.isi) for (const pose of POSE) assert.ok(fs.existsSync(new URL(`../public${alamatKartu(n, pose).split('?')[0]}`, import.meta.url)), `${n} ${pose}`);
 });
+
+test('lobi: menunya tidak membesar penuh di layar lebar, dan alun-alunnya tidak menutup jalan', async () => {
+  for (const [w, h] of [[640, 360], [844, 390], [1000, 565], [1366, 768], [1920, 1080]]) { const k = V.besarRumah(w, h); assert.ok(k <= V.besarLobi(w, h) && k <= 1.5 && w / k >= 739.9 && h / k >= 359.9, `${w}x${h}`); }
+  const { ALUN } = await import('../src/monopoli-kairo.js'), { BANGUN } = await import('../src/monopoli-mainan.js'), { PETA } = await import('../src/monopoli-peta.js');
+  for (const peta of Object.keys(PETA)) for (const [jenis, x, z] of ALUN[peta].kota) {
+    assert.ok(BANGUN[jenis], `${peta}: ${jenis}`); if (jenis === 'untaian') continue;
+    const j = Math.max(Math.abs(x), Math.abs(z)); assert.ok(j < 9.4 || j > 12.4, `${peta}: ${jenis} di jalan (${j.toFixed(1)})`);
+  }
+});

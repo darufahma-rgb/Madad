@@ -14,11 +14,11 @@ const { sin, cos, abs, PI, floor, max } = Math;
 export const bahanTanah = (T, malam) => new ShaderMaterial({
   transparent: true, depthWrite: false, toneMapped: false,
   uniforms: {
-    uJam: { value: 0 }, uAir: { value: [T.air?.[0] ?? 99, T.air?.[1] ?? 99] }, uKolam: { value: T.kolam || [0, 0, 0, 0] }, uGaya: { value: [T.pasir ? 1 : 0, T.garis === false ? 0 : 1, T.pantai ? 1 : 0, malam ? 1 : 0] },
+    uJam: { value: 0 }, uAir: { value: [T.air?.[0] ?? 99, T.air?.[1] ?? 99] }, uKolam: { value: T.kolam || [0, 0, 0, 0] }, uJauh: { value: T.jauh || [25, 38] }, uKabut: { value: new Color().setStyle(T.kabut || '#ffffff', 'srgb-linear') }, uTebal: { value: T.kabut ? 1 : 0 }, uGaya: { value: [T.pasir ? 1 : T.paving ? 2 : 0, T.garis === false ? 0 : 1, T.pantai ? 1 : 0, malam ? 1 : 0] },
     ...Object.fromEntries(['a', 'b', 'jalan', 'trotoar', 'plaza', 'air1', 'air2', 'buih', 'tepian'].map(k => [`w_${k}`, { value: new Color().setStyle(T.warna[k], 'srgb-linear') }])),
   },
   vertexShader: 'varying vec2 p; void main() { vec4 q = modelMatrix * vec4(position, 1.0); p = q.xz; gl_Position = projectionMatrix * viewMatrix * q; }',
-  fragmentShader: `varying vec2 p; uniform float uJam; uniform vec2 uAir; uniform vec4 uKolam, uGaya; uniform vec3 w_a, w_b, w_jalan, w_trotoar, w_plaza, w_air1, w_air2, w_buih, w_tepian;
+  fragmentShader: `varying vec2 p; uniform float uJam, uTebal; uniform vec2 uAir, uJauh; uniform vec3 uKabut; uniform vec4 uKolam, uGaya; uniform vec3 w_a, w_b, w_jalan, w_trotoar, w_plaza, w_air1, w_air2, w_buih, w_tepian;
     float h2(vec2 q) { q = fract(q * vec2(0.1031, 0.1130)); q += dot(q, q.yx + 33.33); return fract((q.x + q.y) * q.x * 7.13); }
     float bisik(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + 1.0), f.x), f.y); }
     float kotak(vec2 q, float s, float r) { vec2 d = abs(q) - s + r; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r; }
@@ -28,7 +28,8 @@ export const bahanTanah = (T, malam) => new ShaderMaterial({
       float n = bisik(p * 0.42) * 0.65 + bisik(p * 1.3 + 7.0) * 0.35, halus = bisik(p * 0.55 + 3.0);
       // Rumput bernada dua, atau pasir beralur angin.
       vec3 w = mix(w_a, w_b, smoothstep(0.5 - px, 0.5 + px, n));
-      if (uGaya.x > 0.5) { float alur = abs(fract(p.y * 0.55 + p.x * 0.22 + n * 1.5) - 0.5); w = mix(w, w_tepian, isi((alur - 0.035) * 1.6) * 0.38 * smoothstep(0.3, 0.6, halus)); }
+      if (uGaya.x > 1.5) { vec2 q = mat2(0.7071, -0.7071, 0.7071, 0.7071) * p * 0.62, u = fract(q) - 0.5; float nat = 0.5 - max(abs(u.x), abs(u.y)); w = mix(w_a, w_b, smoothstep(0.42, 0.6, n) * 0.7) * (0.955 + 0.07 * h2(floor(q))); w = mix(w, w_tepian, smoothstep(0.02 + px, 0.02, nat) * 0.6); }
+      else if (uGaya.x > 0.5) { float alur = abs(fract(p.y * 0.55 + p.x * 0.22 + n * 1.5) - 0.5); w = mix(w, w_tepian, isi((alur - 0.035) * 1.6) * 0.38 * smoothstep(0.3, 0.6, halus)); }
       else { vec2 s = floor(p * 1.15), g = fract(p * 1.15) - 0.5; float r = h2(s), r2 = h2(s + 41.0); vec2 o = g - (vec2(r, r2) - 0.5) * 0.7;
         if (r2 > 0.72) { float t = min(length((o - vec2(0.07, 0.0)) * vec2(2.6, 1.0)), length((o + vec2(0.05, 0.02)) * vec2(2.6, 1.0))) - 0.11; w = mix(w, w * vec3(0.84, 0.9, 0.84), isi(t / 1.15)); }
         else if (r2 < 0.16) { vec3 b = r < 0.35 ? vec3(1.0, 0.97, 0.9) : r < 0.7 ? vec3(1.0, 0.8, 0.25) : vec3(0.98, 0.55, 0.62); float a = atan(o.y, o.x); w = mix(w, b * (1.0 - uGaya.w * 0.55), isi((length(o) - 0.075 - 0.022 * cos(a * 5.0)) / 1.15)); w = mix(w, vec3(1.0, 0.72, 0.18) * (1.0 - uGaya.w * 0.5), isi((length(o) - 0.03) / 1.15)); } }
@@ -57,7 +58,7 @@ export const bahanTanah = (T, malam) => new ShaderMaterial({
       }
       // Bayangan awan yang lewat pelan.
       w *= 1.0 - 0.13 * smoothstep(0.56, 0.68, bisik(p * 0.13 + vec2(uJam * 0.035, uJam * 0.02)));
-      gl_FragColor = vec4(w, 1.0 - smoothstep(25.0, 38.0, length(p)));
+      w = mix(w, uKabut, uTebal * smoothstep(uJauh.x * 0.5, uJauh.y, length(p))); gl_FragColor = vec4(w, 1.0 - smoothstep(uJauh.x, uJauh.y, length(p)));
     }`,
 });
 
@@ -115,17 +116,17 @@ const teksBulat = () => { const c = document.createElement('canvas'), g = c.getC
 
 export class Kehidupan {
   /* `bahan`, `nyala`: bahan dari Kilau. `P`: map di PETA. `lantai`: tinggi tanahnya. `ramai`: 1 lengkap, kurang dari itu untuk HP.
-     `model`: bangunan 3D yang sudah dimuat. */
-  constructor({ adegan, kilau, bahan, nyala, peta, P, lantai, diam, ramai = 1, model = {}, tajam }) {
+     `model`: bangunan 3D yang sudah dimuat. `alun`: susunan alun-alun di lobi ({ kota, merpati, mobil }), bukan kota di sekitar papan. */
+  constructor({ adegan, kilau, bahan, nyala, peta, P, lantai, diam, ramai = 1, model = {}, tajam, alun }) {
     Object.assign(this, { adegan, kilau, bahan, nyala, lantai, diam, malam: !!P.lampu, peta }); this.buang = []; this.kawanan = []; this.gembira = -9; this.sorakN = 0;
     this.m = new Matrix4(); this.p = new Vector3(); this.q = new Quaternion(); this.k = new Vector3(); this.e = new Euler();
     const n = (x) => Math.round(x * ramai), T = P.tanah;
-    const tanah = new Mesh(new PlaneGeometry(90, 90).rotateX(-PI / 2), this.tanah = bahanTanah(T, this.malam)); tanah.position.y = lantai - 0.01; tanah.renderOrder = -3; adegan.add(tanah); this.buang.push(tanah.geometry, this.tanah);
+    const tanah = new Mesh(new PlaneGeometry(alun || T.jauh ? 150 : 90, alun || T.jauh ? 150 : 90).rotateX(-PI / 2), this.tanah = bahanTanah(T, this.malam)); tanah.position.y = lantai - 0.01; tanah.renderOrder = -3; adegan.add(tanah); this.buang.push(tanah.geometry, this.tanah);
     this.teks = teksBulat(); this.buang.push(this.teks);
     // Bayangan kecil di kaki semua yang bergerak.
     const gb = new PlaneGeometry(1, 1).rotateX(-PI / 2), mb = new MeshBasicMaterial({ map: this.teks, color: P.bayang, transparent: true, opacity: 0.5, depthWrite: false }); this.bayang = new InstancedMesh(gb, mb, 120); this.bayang.frustumCulled = false; this.bayang.renderOrder = -1; adegan.add(this.bayang); this.buang.push(gb, mb, this.bayang);
     // Kendaraan: jalur dalam dan jalur luar berlawanan arah.
-    const jenis = peta === 'gurun' ? [['jip', 3], ['unta', 0]] : [['tramco', 3], ['taksi', 4], ['tuktuk', 2], ['bus', 1]], antre = jenis.flatMap(([j, b]) => Array.from({ length: Math.max(b ? 1 : 0, n(b)) }, () => j)); antre.sort((a, b) => acak(antre.indexOf(a), a.length) - acak(antre.indexOf(b), b.length));
+    const jenis = peta === 'gurun' ? [['jip', 3], ['unta', 0]] : [['tramco', 3], ['taksi', 4], ['tuktuk', 2], ...(alun?.mobil || [['bus', 1]])], antre = jenis.flatMap(([j, b]) => Array.from({ length: Math.max(b ? 1 : 0, n(b)) }, () => j)); antre.sort((a, b) => acak(antre.indexOf(a), a.length) - acak(antre.indexOf(b), b.length));
     const jalur = [[], []]; antre.forEach((j, i) => jalur[i % 2].push(j)); this.mobil = jalur.flatMap((d, s) => d.map((j, i) => ({ j, s, u: i / d.length + s * 0.13, fase: i * 2.1 + s })));
     this.jenisMobil = Object.fromEntries([...new Set(antre)].map(j => { const c = antre.filter(x => x === j).length; if (model[j]) { const b = bahanBangunan(kilau, model[j], { tajam }); this.buang.push(b); return [j, [this.banyak(model[j].besar, c, b), null]]; } const r = new Rakit(this.malam); BANGUN[j](r); return [j, [this.banyak(r.jadi(), c), r.nyala.length ? this.banyak(r.jadiNyala(), c, this.nyala) : null]]; }));
     // Warga: yang jalan di trotoar luar, dan yang menonton di pinggir papan.
@@ -135,15 +136,15 @@ export class Kehidupan {
     this.warga.forEach((w, i) => { w.putri = acak(i, 41) > 0.5; }); this.badan = [false, true].map(p => { const [b, k] = orang(p), c = this.warga.filter(w => w.putri === p); const a = this.banyak(b, c.length), d = this.banyak(k, c.length); c.forEach((_, i) => a.setColorAt(i, new Color(BAJU[floor(acak(i, p ? 51 : 52) * BAJU.length)]))); return [a, d]; });
     // Kucing: ada yang duduk, ada yang jalan-jalan.
     this.kucing = [[-8.9, 8.9, 0.8], [8.95, 2.1, 1.2], [2.2, 9.3, 0.3], null, null].slice(0, max(3, n(5))); this.mKucing = this.banyak(kucing(), this.kucing.length); this.kucing.forEach((_, i) => this.mKucing.setColorAt(i, new Color(BULU[i % BULU.length])));
-    this.mBurung = this.banyak(burung(), this.nBurung = n(16)); this.mAwan = this.banyak(awan(), 6);
+    this.mBurung = this.banyak(burung(), this.nBurung = n(16)); this.nAwan = alun ? 0 : 6; this.mAwan = this.banyak(awan(), this.nAwan);
     // Perahu di sungai atau laut, atau kafilah di gurun.
     this.perahu = P.tanah.perahu || []; if (this.perahu.length) { const r = new Rakit(this.malam); BANGUN.felucca(r); this.mPerahu = this.banyak(r.jadi(), this.perahu.length); }
     if (peta === 'gurun') { const r = new Rakit(); BANGUN.unta(r); this.mUnta = this.banyak(r.jadi(), 5); }
     // Butir yang melayang: kunang-kunang di malam hari, serbuk bunga atau debu di siang hari.
     if (!P.hujan) { const g = new Rakit().bola(0.045, '#ffffff').jadi(), b = this.malam ? nyala : new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85 }); if (!this.malam) this.buang.push(b); this.mButir = this.banyak(g, n(44), b, this.malam); const W = this.malam ? ['#ffe27a', '#ffd04a', '#c9ffb0'] : peta === 'gurun' ? ['#fff0c9', '#ffe2a4'] : ['#ffffff', '#ffd9e4', '#fff3b8']; for (let i = 0; i < this.mButir.count; i++) this.mButir.setColorAt(i, new Color(W[i % W.length])); }
     // Air mancur, merpati yang makan lalu terbang serentak, dan layang-layang di tepi air.
-    this.mancur = KOTA[peta].filter(k => k[0] === 'airmancur'); if (this.mancur.length) { const b = new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9 }); this.buang.push(b); this.mAir = this.banyak(new Rakit().bola(0.085, this.malam ? '#9fd6e6' : '#e6faff').jadi(), this.mancur.length * 30, b); }
-    this.merpati = peta === 'gurun' ? [] : [[13.6, 9.6, 0], [-9.6, 13.4, 7]].flatMap(([x, z, f], k) => Array.from({ length: n(8) }, (_, i) => ({ x: x + (acak(i + k * 9, 91) - 0.5) * 2.2, z: z + (acak(i + k * 9, 92) - 0.5) * 1.8, f, i, arah: acak(i + k * 9, 93) * 6.3 }))); if (this.merpati.length) this.mMerpati = this.banyak(burung(), this.merpati.length);
+    this.mancur = (alun?.kota || KOTA[peta]).filter(k => k[0] === 'airmancur'); if (this.mancur.length) { const b = new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9 }); this.buang.push(b); this.mAir = this.banyak(new Rakit().bola(0.085, this.malam ? '#9fd6e6' : '#e6faff').jadi(), this.mancur.length * 30, b); }
+    this.merpati = peta === 'gurun' ? [] : (alun?.merpati || [[13.6, 9.6, 0], [-9.6, 13.4, 7]]).flatMap(([x, z, f], k) => Array.from({ length: n(8) }, (_, i) => ({ x: x + (acak(i + k * 9, 91) - 0.5) * 2.2, z: z + (acak(i + k * 9, 92) - 0.5) * 1.8, f, i, arah: acak(i + k * 9, 93) * 6.3 }))); if (this.merpati.length) this.mMerpati = this.banyak(burung(), this.merpati.length);
     this.layang = (LAYANG[peta] || []).map(([x, y, z, w], i) => { const r = new Rakit(); r.pasang(new OctahedronGeometry(0.72).scale(1, 1.25, 0.12), w).pasang(new OctahedronGeometry(0.4).scale(1, 1.25, 0.24), '#fff6df'); for (let j = 1; j < 5; j++) r.pasang(new OctahedronGeometry(0.13).scale(1.8, 0.8, 0.5), j % 2 ? '#fff6df' : w, Math.sin(j) * 0.16, -0.85 - j * 0.34, 0); r.tabung(0.014, 0.014, 2.1, '#06231a', 0, -2.9, 0, 5); const g = r.jadi(), m = lapis(new Mesh(g, bahan)); adegan.add(m); this.buang.push(g); return { m, x, y, z, f: i * 2.1 }; });
     if (this.malam) this.genangan();
   }
@@ -152,8 +153,8 @@ export class Kehidupan {
   taruh(m, i, x, y, z, putar, bx = 1, by = bx, bz = bx, rx = 0, rz = 0) { m.setMatrixAt(i, this.m.compose(this.p.set(x, y, z), this.q.setFromEuler(this.e.set(rx, putar, rz, 'YXZ')), this.k.set(bx, by, bz))); }
 
   // Bangunan dan perabot jalan yang diam: satu benda, ditambah bangunan yang ada modelnya di `foto`. Flat menghadap jalannya.
-  static kota(peta, malam, lantai, model) {
-    const r = new Rakit(malam, model); KOTA[peta].forEach(([jenis, x, z, putar, besar, ...isi]) => r.di(x, lantai, z, jenis === 'flat' && x < -12 ? PI / 2 : putar, besar, () => r.bangun(jenis, ...isi)));
+  static kota(peta, malam, lantai, model, susunan = KOTA[peta]) {
+    const r = new Rakit(malam, model); susunan.forEach(([jenis, x, z, putar, besar, ...isi]) => r.di(x, lantai, z, jenis === 'flat' && x < -12 ? PI / 2 : putar, besar, () => r.bangun(jenis, ...isi)));
     for (const [x, z] of LAMPU) r.di(x, lantai, z, 0, 0.82, () => BANGUN.lampu(r));
     if (peta !== 'gurun') for (const [i, [sisi, a]] of GANTUNG.entries()) r.di(sisi ? -10.85 : a, lantai, sisi ? a : -10.85, sisi ? 0 : PI / 2, 1, () => BANGUN.gantungan(r, malam, i));
     return r;
@@ -186,7 +187,7 @@ export class Kehidupan {
     this.kucing.forEach((c, i) => { if (c) { this.taruh(this.mKucing, i, c[0], y0, c[1], c[2] + sin(t * 0.5 + i) * 0.35, 1.15, 1.15 + sin(t * 2.2 + i) * 0.03); teduh(c[0], c[1], 0.7); return; } const L = 12.55, u = i * 0.37 + (t * 0.004 + max(0, sin(t * 0.25 + i)) * 0.004) * (i % 2 ? 1 : -1), [x, z, dx, dz] = lingkar(L, 3.2, u), s = i % 2 ? 1 : -1; this.taruh(this.mKucing, i, x, y0 + abs(sin(t * 9 + i)) * 0.03, z, Math.atan2(dx * s, dz * s), 1.15); teduh(x, z, 0.7); });
     // Dua kawanan burung yang berputar, sayapnya mengepak lalu melayang.
     for (let i = 0; i < this.nBurung; i++) { const r = i % 2, a = t * (r ? 0.2 : -0.16) + (i >> 1) * 0.13 + r * 2 + acak(i, 61) * 0.12, R = 12.5 + acak(i, 62) * 2.6 + r * 2, x = cos(a) * R - 6, z = sin(a) * R - 6, kepak = sin(t * 13 + i * 1.9) * (sin(t * 0.7 + i) > -0.3 ? 1 : 0.25) * 1.2 + 0.25, s = r ? -1 : 1; this.taruh(this.mBurung, i, x, 3.4 + acak(i, 63) * 1.6 + sin(t * 0.9 + i) * 0.3, z, Math.atan2(sin(a) * s, -cos(a) * s), 0.95, kepak, 0.95, 0, 0.3 * s); }
-    for (let i = 0; i < 6; i++) { const a = i * PI / 3 + 0.3 + t * 0.006, R = 25 + acak(i, 71) * 3, k = 0.9 + acak(i, 72) * 0.5; this.taruh(this.mAwan, i, cos(a) * R, 3.6 + sin(t * 0.3 + i) * 0.25, sin(a) * R, i, k); }
+    for (let i = 0; i < this.nAwan; i++) { const a = i * PI / 3 + 0.3 + t * 0.006, R = 25 + acak(i, 71) * 3, k = 0.9 + acak(i, 72) * 0.5; this.taruh(this.mAwan, i, cos(a) * R, 3.6 + sin(t * 0.3 + i) * 0.25, sin(a) * R, i, k); }
     this.perahu.forEach(([sisi, jalur, laju, geser], i) => { const u = (((t * laju + geser) % 1) + 1) % 1, a = (u - 0.5) * 46, x = sisi ? jalur : a, z = sisi ? -a : jalur, b = sin(t * 1.6 + i * 2); this.taruh(this.mPerahu, i, x, y0 - 0.1 + b * 0.05, z, sisi ? PI / 2 : 0, 0.92, 0.92, 0.92, b * 0.05, sin(t * 1.2 + i) * 0.05); teduh(x, z, sisi ? 1.6 : 3.4, sisi ? 3.4 : 1.6); });
     if (this.mUnta) for (let i = 0; i < 5; i++) { const u = ((t * 0.011 + i * 0.062) % 1), z = 20 - u * 42, x = 15.4 + sin(z * 0.25) * 1.1, l = t * 4 + i; this.taruh(this.mUnta, i, x, y0 + abs(sin(l)) * 0.05, z, PI / 2, 0.68, 0.68, 0.68, 0, sin(l) * 0.05); teduh(x, z, 1, 1.9); }
     if (this.mButir) for (let i = 0; i < this.mButir.count; i++) { const f = i * 2.4, a = acak(i, 81) * 40 - 20 + sin(t * 0.3 + f) * 1.4 + (this.malam ? 0 : t * 0.25), x = ((a + 20) % 40 + 40) % 40 - 20, z = acak(i, 82) * 40 - 20 + cos(t * 0.26 + f) * 1.4, y = 0.4 + acak(i, 83) * 2.6 + sin(t * 0.7 + f) * 0.4, s = this.malam ? 0.45 + 0.75 * max(0, sin(t * 1.4 + f * 3)) : 0.9; this.taruh(this.mButir, i, x, y, z, 0, s); }

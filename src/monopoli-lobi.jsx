@@ -5,7 +5,7 @@ import { t } from './i18n.js';
 import * as M from './monopoli.js';
 import { PETA, petaAda } from './monopoli-peta.js';
 import { VERSI } from './monopoli-lembar.js';
-import { acak, besarLobi } from './monopoli-letak.js';
+import { acak, besarLobi, besarRumah } from './monopoli-letak.js';
 import { le } from './monopoli-uang.js';
 import { IkonPetak, LambangKeluarga, Logo, Potret, Tokoh3d, Wajah, namaKarakter, siapkanDunia } from './monopoli-art.jsx';
 import { BuatKarakter, KoleksiKekuatan, LencanaKelas, PilihBarang, PilihKarakter, idKarakter, namaKekuatan } from './monopoli-karakter.jsx';
@@ -16,8 +16,8 @@ import { warnaTim } from './kompetisi-art.jsx';
 import { KEKELUARGAAN } from './kompetisi-config.js';
 
 // Isinya digambar di ukuran acuan lalu dibesarkan utuh, jadi susunannya sama di HP dan laptop.
-const useSkala = () => { const { w, h } = useUkuran(), k = besarLobi(w, h); return { k, lebar: w / k, tinggi: h / k }; };
-const Skala = ({ children, className = '', ...x }) => { const { k, lebar, tinggi } = useSkala(); return <div className={`mp-skala ${className}`} style={{ width: lebar, height: tinggi, transform: `scale(${k})` }} {...x}>{children}</div>; };
+const useSkala = (rumah) => { const { w, h } = useUkuran(), k = (rumah ? besarRumah : besarLobi)(w, h); return { k, lebar: w / k, tinggi: h / k }; };
+const Skala = ({ children, className = '', rumah, ...x }) => { const { k, lebar, tinggi } = useSkala(rumah); return <div className={`mp-skala ${className}`} style={{ width: lebar, height: tinggi, transform: `scale(${k})` }} {...x}>{children}</div>; };
 // Langit dan warna map-nya, dan gambar map itu sebagai latar layar yang tidak berpanggung 3D.
 const alas = (peta) => ({ '--alas': PETA[peta].latar, '--tua': PETA[peta].tua, '--u1': PETA[peta].udara[0], '--u2': PETA[peta].udara[1] });
 const Latar = ({ peta }) => <img key={peta} className="mp-latar" src={`/assets/monopoli/peta-${peta}.webp?v=${VERSI}`} alt="" width="1600" height="900"/>;
@@ -104,25 +104,29 @@ export const Lobi = ({ nama, atur, setAtur, tabungan, onNaik, materi, simpanan, 
   const menu = [['karakter', 'sendiri', t('Karakter'), bisaNaik], ['materi', 'kitab', t('Materi')], ['barang', M.BARANG[barang].gambar, t('Barang')], ['keluarga', 'wisma', t('Keluarga')], ['catatan', 'piala', t('Catatanku')]];
   return (
     <div className="mp-lobi" data-lobi data-tahap={tahap} style={alas(peta)}>
-      {tahap === 'rumah' ? <Pentas key={`${id}${atur.putri}${atur.kode}${peta}`} p={p} peta={peta} geser={-0.13} naik={0.09} kendali={sosok}/> : <><Latar peta={peta}/><PapanHidup key={peta} peta={peta}/></>}
-      {tahap === 'rumah' && <Skala className="mp-rumah">
+      {tahap === 'rumah' ? <Pentas key={`${id}${atur.putri}${atur.kode}${peta}`} p={p} peta={peta} geser={-0.07} naik={0.055} kendali={sosok}/> : <><Latar peta={peta}/><PapanHidup key={peta} peta={peta}/></>}
+      {tahap === 'rumah' && <Skala className="mp-rumah" rumah>
         <Logo className="mp-logo"/>
         <button type="button" className="tengah" data-profil data-tokoh-lobi={id} aria-label={t('Sapa {nama}', { nama: namaKu })} onClick={() => { if (sosok.current?.sapa) sosok.current.sapa(); else setBuka('karakter'); }}/>
         <button type="button" className="diri" data-diri style={{ '--w': warnaTim(atur.kode) }} aria-label={`${nama}, Lv ${lv}`} onClick={() => setBuka('karakter')}><span className="foto"><Wajah p={p} muka="senang"/></span><span className="isi"><b>{nama}</b><span className="naik">Lv {lv}<span><u style={{ width: `${lv >= M.LEVEL_MAKS ? 100 : Math.min(100, poin / M.biayaNaik(lv) * 100)}%` }}/></span></span></span></button>
         <aside>
           <span className="mp-poin" data-poin={poin} aria-label={t('Poin ilmumu: {n}', { n: poin })}><IkonPetak nama="buku"/>{le(poin)}</span>
-          <Bulat ikon={atur.bisu ? 'bisu' : 'suara'} aria-pressed={!atur.bisu} aria-label={atur.bisu ? t('Suara mati') : t('Suara nyala')} onClick={() => setAtur({ bisu: !atur.bisu })}/>
-          <Bulat ikon={atur.musik ? 'musik' : 'senyap'} aria-pressed={!!atur.musik} aria-label={t('Musik latar')} onClick={() => setAtur({ musik: !atur.musik })}/>
-          <button type="button" className="mp-bulat" data-lobi-buka="aturan" aria-label={t('Cara main')} onClick={onAturan}><b>?</b></button>
+          <span className="alat"><Bulat ikon={atur.bisu ? 'bisu' : 'suara'} aria-pressed={!atur.bisu} aria-label={atur.bisu ? t('Suara mati') : t('Suara nyala')} onClick={() => setAtur({ bisu: !atur.bisu })}/>
+            <Bulat ikon={atur.musik ? 'musik' : 'senyap'} aria-pressed={!!atur.musik} aria-label={t('Musik latar')} onClick={() => setAtur({ musik: !atur.musik })}/>
+            <button type="button" className="mp-bulat" data-lobi-buka="aturan" aria-label={t('Cara main')} onClick={onAturan}><b>?</b></button></span>
           <Bulat ikon="silang" data-keluar-lobi aria-label={t('Keluar dari permainan')} onClick={onKeluar}/></aside>
         <div className="sosokku"><LencanaKelas p={p}/><h2>{namaKu}</h2><p><IkonPetak nama={M.KEKUATAN[M.kekuatanDari(p)[0]]?.gambar || 'kekuatan'}/>{namaKekuatan(p)}</p></div>
-        <section className="kanan">
-          <div className="peta" data-peta-lobi={peta}><button type="button" className="gambar" aria-label={t('Pilih map')} onClick={() => setTahap('pilih')}><img src={`/assets/monopoli/peta-${peta}.webp?v=${VERSI}`} alt="" width="1600" height="900"/><b>{namaPeta}</b></button><Bulat ikon="balik" aria-label={t('Map sebelumnya')} onClick={() => setAtur({ peta: dekat(-1) })}/><Bulat ikon="maju" aria-label={t('Map berikutnya')} onClick={() => setAtur({ peta: dekat(1) })}/></div>
-          <button type="button" className="bacaan" data-bacaan={materi.id} onClick={onMateri}><IkonPetak nama="kitab"/><span><i>{t('Yang kamu pelajari')}</i><b>{materi.judul}</b></span></button>
-          {simpanan && <button type="button" className="mp-lagi" data-lanjutkan onClick={onLanjut}>{t('Lanjutkan putaran {n} dari {m}', { n: simpanan.ronde, m: simpanan.rondeMaks })}</button>}
+        <nav className="dok">{menu.map(([k, ikon, teks, tanda]) => <button key={k} type="button" data-lobi-buka={k} onClick={() => (k === 'materi' ? onMateri() : setBuka(k))}><IkonPetak nama={ikon}/>{teks}{tanda && <i role="img" aria-label={t('Bisa naik level')}/>}</button>)}</nav>
+        <section className="siap">
+          <div className="pilihan">
+            <button type="button" data-peta-lobi={peta} onClick={() => setTahap('pilih')}><img src={`/assets/monopoli/peta-${peta}.webp?v=${VERSI}`} alt="" width="1600" height="900"/><span><i>{t('Pilih map')}</i><b>{namaPeta}</b></span></button>
+            <button type="button" data-bacaan={materi.id} onClick={onMateri}><IkonPetak nama="kitab"/><span><i>{t('Yang kamu pelajari')}</i><b>{materi.judul}</b></span></button>
+          </div>
+          <div className="mulai">
+            {simpanan && <button type="button" className="mp-lagi" data-lanjutkan onClick={onLanjut}>{t('Lanjutkan putaran {n} dari {m}', { n: simpanan.ronde, m: simpanan.rondeMaks })}</button>}
+            <button type="button" className="mp-utama" data-masuk onClick={() => setTahap('pilih')}>{t('Ayo main')}</button>
+          </div>
         </section>
-        <footer className="dok"><nav>{menu.map(([k, ikon, teks, tanda]) => <button key={k} type="button" data-lobi-buka={k} onClick={() => (k === 'materi' ? onMateri() : setBuka(k))}><IkonPetak nama={ikon}/>{teks}{tanda && <i role="img" aria-label={t('Bisa naik level')}/>}</button>)}</nav>
-          <button type="button" className="mp-utama" data-masuk onClick={() => setTahap('pilih')}>{t('Ayo main')}</button></footer>
       </Skala>}
 
       {tahap === 'pilih' && <Skala className="mp-pilih-mode">
