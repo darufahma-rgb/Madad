@@ -8,6 +8,7 @@ import { petakPeta, namaKawasan, WARNA_KAWASAN } from './monopoli-peta.js';
 import { cerita } from './monopoli-cerita.js';
 import { Dada, GambarPohon, IkonPetak, LambangKeluarga, Wajah } from './monopoli-art.jsx';
 import { LencanaKelas, BatangStat, DaftarBekal, KartuKekuatan } from './monopoli-karakter.jsx';
+import { DaftarPegangan } from './monopoli-liontin.jsx';
 import { namaLantai } from './monopoli-hud.jsx';
 import { warnaTim } from './kompetisi-art.jsx';
 import { kodeAsal } from './warna-cadangan.js';
@@ -64,8 +65,8 @@ export const LembarMenu = ({ s, siapa, bab, murajaah, ilmu, atur, setAtur, onBuk
 /* ── Info satu tempat: ceritanya, pemiliknya, dan harga semua tinggi rumahnya untuk pemain `siapa` ── */
 const KET = {
   mulai: () => `${t('Tiap lewat sini, kiriman dari rumah masuk {n} LE.', { n: le(M.BONUS_PUTARAN) })} ${t('Berhenti pas di sini sesudah jawab benar, kamu boleh menambah satu lantai di rumahmu yang mana saja.')}`, kartu: () => t('Ikut talaqqi: dapat uang saku {n} LE. Jawab benar, dapat satu bekal.', { n: le(M.HADIAH_KARTU) }),
-  kitab: () => t('Fotokopi diktat {n} LE, dapat 1 bantuan.', { n: le(M.PETAK.find(p => p.jenis === 'kitab').harga) }), kejutan: () => t('Kabar khas Masisir. Bisa dapat uang, bisa juga keluar uang.'),
-  tramco: () => t('Jawab benar, lalu naik tramco ke petak mana saja. Ongkosnya {n} LE.', { n: le(M.ONGKOS_TRAMCO) }), daurah: () => t('Jawab benar, lalu adakan daurah di salah satu rumahmu. Biaya mampirnya berlipat, makin sering makin ramai, sampai 5 kali.'), syuun: () => t('Antre berkas. Keluar kalau jawab benar atau dadunya kembar, paling lama {n} giliran.', { n: M.ANTRE_MAKS }),
+  kitab: () => t('Fotokopi diktat {n} LE, dapat 1 bantuan.', { n: le(M.PETAK.find(p => p.jenis === 'kitab').harga) }), kejutan: () => t('Ambil satu dari tiga kartu tertutup: bisa kartu khusus, bisa kabar dadakan khas Masisir.'),
+  tramco: () => t('Jawab benar, lalu naik tramco ke petak mana saja. Ongkosnya {n} LE.', { n: le(M.ONGKOS_TRAMCO) }), daurah: () => t('Jawab benar, lalu adakan daurah di salah satu rumahmu. Biaya mampirnya berlipat, makin sering makin ramai, sampai 5 kali.'), syuun: () => t('Penjaranya para Masisir. Keluar kalau jawab benar, dadunya kembar, atau bayar {u} LE. Paling lama {n} giliran.', { n: M.ANTRE_MAKS, u: le(M.TEBUS) }),
 };
 const Pemilik = ({ s, i, siapa }) => {
   const m = s.milik[i]; if (!m) return <div className="mp-pemilik" data-pemilik=""><span className="foto kosong"><IkonPetak nama="rumah"/></span><p><b>{t('Belum ada yang punya')}</b>{t('Berhenti di sini dan jawab benar untuk menyewanya.')}</p></div>;
@@ -190,7 +191,7 @@ export const LembarTokoh = ({ s, n, awal = 'ringkas', muka, onLihat, onTutup }) 
           {tab === 'ringkas' ? <><dl className="angka">{angka.map(([k, v, x]) => <div key={k} className="mp-angka"><dt>{k}</dt><dd className="mp-h">{v}</dd><dd>{x}</dd></div>)}</dl>
             {ahli && <><h3>{t('Kekuatan karakter')}<span>{daya >= M.DAYA_PENUH ? t('Siap dipakai!') : t('{n} jawaban benar lagi', { n: M.DAYA_PENUH - daya })}</span></h3>{M.kekuatanDari(p).map(k => <KartuKekuatan key={k} kode={k}/>)}</>}</>
           : tab === 'mampu' ? ahli && <><p className="ket">{t(ahli.ket)}</p><BatangStat karakter={p}/></>
-          : tab === 'bekal' ? <><p className="ket">{t('Bekal didapat dari Talaqqi dan jawaban benar beruntun, lalu dipakai saat dibutuhkan.')}</p><DaftarBekal p={p}/></>
+          : tab === 'bekal' ? <><p className="ket">{t('Bekal didapat dari Talaqqi dan jawaban benar beruntun, lalu dipakai saat dibutuhkan.')}</p><DaftarBekal p={p}/><DaftarPegangan p={p}/></>
           : rumah ? <DaftarRumah s={s} siapa={n} onLihat={onLihat}/> : <div className="mp-kosong"><IkonPetak nama="rumah"/><p>{t('Belum punya rumah belajar.')}</p></div>}
         </div>
       </div>

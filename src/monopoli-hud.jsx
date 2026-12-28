@@ -5,6 +5,7 @@ import { t } from './i18n.js';
 import * as M from './monopoli.js';
 import { GambarPohon, IkonPetak, Logo, Wajah } from './monopoli-art.jsx';
 import { EMOT } from './monopoli-semarak.jsx';
+import { DeretPegangan } from './monopoli-liontin.jsx';
 import { warnaTim } from './kompetisi-art.jsx';
 import { le } from './monopoli-uang.js';
 
@@ -50,6 +51,7 @@ export const PanelPemain = ({ s, awas = [], ucap = {}, rasa = {}, putus, onTokoh
           <span className="foto"><Wajah key={muka} p={x} dim={x.keluar} muka={muka}/><i className="urut" data-urutan={n}>{n}</i></span>
           <span className="isi"><b className="nama">{x.nama}</b><b className="uang" data-uang={i ? undefined : ''}>{x.keluar ? t('Keluar') : <Uang n={x.uang}/>}</b>{!x.keluar && <span className="bekal">{lepas ? <span className="total">{t('Terputus')}</span> : <><Daya p={x}/><span className="total">{t('total {n}', { n: le(M.kekayaan(s, i)) })}</span></>}</span>}</span>
         </button>
+        {!i && !x.keluar && onEmot && <DeretPegangan p={x} onBuka={() => onTokoh(0, 'bekal')}/>}
         {!i && !x.keluar && onEmot && <Emot p={x} onKirim={onEmot}/>}
       </div>
     );
@@ -94,7 +96,7 @@ export const Bulat = ({ children, ...x }) => <button type="button" className="mp
 /* ── Tombol Lempar ──
    Ditahan lalu dilepas, atau diketuk dua kali. Kuningnya cuma tenaga: pelan, sedang, kencang. Angka dadunya acak (tenagaAcak di
    monopoli.js), jadi tidak ada angka yang ditulis di sini. */
-export const Lempar = ({ s, onLempar, onSoal, onKocok }) => {
+export const Lempar = ({ s, onLempar, onSoal, onTebus, onKocok }) => {
   const p = s.pemain[s.giliran], [jalan, setJalan] = useState(false), [pihak, setPihak] = useState(null), isi = useRef(null), u = useRef(0), tekan = useRef(0);
   useEffect(() => {
     if (!jalan) return; const lama = 1150 * (1 + M.nilaiStat(p, 'dadu') / 60) * (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1.8 : 1), awal = performance.now();
@@ -106,8 +108,8 @@ export const Lempar = ({ s, onLempar, onSoal, onKocok }) => {
   return (
     <div className="mp-lempar" data-lempar-panel data-jalan={jalan || undefined}>
       {/* Cara melemparnya cukup ditulis di putaran pertama; sesudah itu hanya untuk pembaca layar. */}
-      <p className={`mp-petunjuk ${s.ronde > 1 && p.jenis === 'aku' && !p.antre && !s.lagiDaya && !s.ekstra ? 'sr-only' : ''}`} aria-live="polite">{p.jenis !== 'aku' && <b>{t('Giliran {nama}', { nama: p.nama })}. </b>}{p.antre ? t("Antre di Syu'un: jawab soal atau lempar kembar.") : jalan ? t('Lepas!') : (s.lagiDaya ? t('Begadang Bahts: lempar sekali lagi!') : s.ekstra ? t('Dadu kembar, lempar lagi!') : t('Tahan, lalu lepas dadunya'))}</p>
-      {p.antre ? !jalan && <button type="button" className="mp-btn mp-jawab-antre" data-tanya onClick={onSoal}>{t('Jawab soal dulu')}</button> : <div className="pihak">{pilih('ganjil')}{pilih('genap')}</div>}
+      <p className={`mp-petunjuk ${s.ronde > 1 && p.jenis === 'aku' && !p.antre && !s.lagiDaya && !s.ekstra ? 'sr-only' : ''}`} aria-live="polite">{p.jenis !== 'aku' && <b>{t('Giliran {nama}', { nama: p.nama })}. </b>}{p.antre ? t("Ditahan di Syu'un. Jawab soal, bayar, atau lempar kembar.") : jalan ? t('Lepas!') : (s.lagiDaya ? t('Begadang Bahts: lempar sekali lagi!') : s.ekstra ? t('Dadu kembar, lempar lagi!') : t('Tahan, lalu lepas dadunya'))}</p>
+      {p.antre ? !jalan && <div className="pihak"><button type="button" className="mp-pihak bebas" data-tanya onClick={onSoal}><b>{t('Jawab soal')}</b><IkonPetak nama="kitab"/></button><button type="button" className="mp-pihak bebas" data-tebus disabled={!M.bisaTebus(s)} onClick={onTebus}><b>{t('Bayar {n} LE', { n: le(M.TEBUS) })}</b><IkonPetak nama="uang"/></button></div> : <div className="pihak">{pilih('ganjil')}{pilih('genap')}</div>}
       <button type="button" className="mp-tombol-lempar" data-lempar aria-label={jalan ? t('Lepas dadunya') : t('Lempar dadu')}
         onPointerDown={e => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} if (jalan) lepas(); else { tekan.current = performance.now(); setJalan(true); } }}
         onPointerUp={() => { if (tekan.current && performance.now() - tekan.current > 260) lepas(); else tekan.current = 0; }} onContextMenu={e => e.preventDefault()}
@@ -125,7 +127,7 @@ export const PilihTempat = ({ s, bidik, incar, petak, onIncar }) => {
       {bidik.petak.map(i => { const m = s.milik[i], x = petak[i]; return (
         <button key={i} type="button" role="radio" aria-checked={incar === i} data-tempat={i} onClick={() => onIncar(i)}>
           <IkonPetak nama={x.gambar} className="h-9 w-9"/><b>{t(x.nama)}</b>
-          <span>{!x.kawasan ? '\u00a0' : !m ? `${le(x.harga)} LE` : bidik.aksi === 'tramco' ? (m.p === s.giliran ? t('punyamu') : t('bayar {n} LE', { n: le(M.biayaMampir(s, i)) })) : bidik.aksi === 'bangun' ? `${le(M.hargaBangun(s, i, s.giliran, m.lantai, m.lantai + 1))} LE` : namaLantai(m.lantai)}</span>
+          <span>{!x.kawasan ? '\u00a0' : !m ? `${le(x.harga)} LE` : bidik.aksi === 'tramco' ? (m.p === s.giliran ? t('punyamu') : t('bayar {n} LE', { n: le(M.biayaMampir(s, i)) })) : bidik.aksi === 'tukang' ? t('jadi {l}', { l: namaLantai(m.lantai + 1) }) : bidik.aksi === 'bangun' ? `${le(M.hargaBangun(s, i, s.giliran, m.lantai, m.lantai + 1))} LE` : namaLantai(m.lantai)}</span>
         </button>); })}
     </div>
   );

@@ -6,6 +6,7 @@ import { t } from './i18n.js';
 import * as M from './monopoli.js';
 import * as P from './monopoli-petualangan.js';
 import { HARGA, dibeli, hargaToko } from './monopoli-harga.js';
+import { LIONTIN, gambarLiontin, koleksiLiontin } from './monopoli-liontin.js';
 import { Dada, IkonPetak } from './monopoli-art.jsx';
 import { Lembar } from './monopoli-panggung.jsx';
 import { le } from './monopoli-uang.js';
@@ -43,12 +44,13 @@ export const useToko = ({ akun, aktif, daftar = [], simpan }) => {
 };
 
 /* ── Yang dijual ── */
-const punya = (jenis, kode, tb) => ({ karakter: () => M.bukaKarakter(tb, kode).buka, kekuatan: () => !!M.koleksi(tb).find(x => x.kode === kode)?.buka, barang: () => P.punyaBarang(tb, kode) })[jenis]();
-const isiJual = (jenis, kode, putri) => (jenis === 'karakter' ? { nama: t(M.namaKarakter(kode, putri)), ket: t(M.KEAHLIAN[kode].ket), daya: M.KEKUATAN[M.KEAHLIAN[kode].daya] } : { nama: t((jenis === 'kekuatan' ? M.KEKUATAN : M.BARANG)[kode].nama), ket: t((jenis === 'kekuatan' ? M.KEKUATAN : M.BARANG)[kode].ket), gambar: (jenis === 'kekuatan' ? M.KEKUATAN : M.BARANG)[kode].gambar });
+const ISI = { kekuatan: M.KEKUATAN, barang: M.BARANG, liontin: LIONTIN };
+const punya = (jenis, kode, tb) => ({ liontin: () => !!koleksiLiontin(tb).find(x => x.kode === kode)?.buka, karakter: () => M.bukaKarakter(tb, kode).buka, kekuatan: () => !!M.koleksi(tb).find(x => x.kode === kode)?.buka, barang: () => P.punyaBarang(tb, kode) })[jenis]();
+const isiJual = (jenis, kode, putri) => (jenis === 'karakter' ? { nama: t(M.namaKarakter(kode, putri)), ket: t(M.KEAHLIAN[kode].ket), daya: M.KEKUATAN[M.KEAHLIAN[kode].daya] } : { nama: t(ISI[jenis][kode].nama), ket: t(ISI[jenis][kode].ket), gambar: ISI[jenis][kode].gambar || gambarLiontin(kode) });
 // Cara mendapatkannya tanpa token.
 const gratisnya = (jenis, kode, tb) => {
   if (jenis === 'barang') { const a = P.asalBarang(kode); return t('Gratis: lolos {kota}, tahap {n}', { kota: t(P.WILAYAH[a.wilayah].nama), n: a.nomor }); }
-  const x = jenis === 'karakter' ? M.bukaKarakter(tb, kode) : M.koleksi(tb).find(k => k.kode === kode), n = x.target - x.n;
+  const x = jenis === 'karakter' ? M.bukaKarakter(tb, kode) : (jenis === 'liontin' ? koleksiLiontin : M.koleksi)(tb).find(k => k.kode === kode), n = x.target - x.n;
   return { benar: t('Gratis: jawab {n} soal benar lagi', { n }), main: t('Gratis: main {n} kali lagi', { n }), menang: t('Gratis: juara {n} kali lagi', { n }) }[x.apa];
 };
 export const HargaToken = ({ n }) => <span className="mp-token"><IkonPetak nama="token"/>{le(n)}<span className="sr-only"> {t('token')}</span></span>;
@@ -59,7 +61,7 @@ export const Toko = ({ toko, tabungan, putri, onTawar, onIsi, onMasuk }) => {
   return (
     <div className="mp-toko" data-toko={toko.status}>
       <div className="bilah">
-        <div className="tab" role="tablist" aria-label={t('Isi toko')}>{[['karakter', t('Karakter')], ['kekuatan', t('Kekuatan')], ['barang', t('Barang')]].map(([k, teks]) => <button key={k} type="button" role="tab" aria-selected={jenis === k} data-tab-toko={k} onClick={() => setJenis(k)}>{teks}</button>)}</div>
+        <div className="tab" role="tablist" aria-label={t('Isi toko')}>{[['karakter', t('Karakter')], ['kekuatan', t('Kekuatan')], ['barang', t('Barang')], ['liontin', t('Liontin')]].map(([k, teks]) => <button key={k} type="button" role="tab" aria-selected={jenis === k} data-tab-toko={k} onClick={() => setJenis(k)}>{teks}</button>)}</div>
         {toko.status === 'tamu' ? <button type="button" className="mp-btn hijau kecil" data-masuk-akun onClick={onMasuk}>{t('Masuk akun')}</button>
           : <p className="saldo" data-saldo={toko.saldo}><IkonPetak nama="token"/><b>{le(toko.saldo || 0)}</b><button type="button" className="mp-btn hijau kecil" data-isi-token onClick={onIsi}>{t('Isi token')}</button></p>}
       </div>

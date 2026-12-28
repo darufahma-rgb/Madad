@@ -6,11 +6,16 @@ import * as M from './monopoli.js';
 import { petakPeta, namaKawasan } from './monopoli-peta.js';
 import { IkonPetak, Potret, Wajah } from './monopoli-art.jsx';
 import { warnaTim } from './kompetisi-art.jsx';
+import { KARTU, LIONTIN, gambarLiontin } from './monopoli-liontin.js';
+import { BEKAL } from './monopoli-karakter.jsx';
+import { le } from './monopoli-uang.js';
 
 // `lama`: berapa milidetik tampil. `suara`: nama bunyinya di pages/monopoli.jsx. `pose`: gaya karakternya; tanpa pemain, yang tampil `ikon`.
 const RAGAM = {
   markaz: { warna: 'emas', lama: 1900, suara: 'markaz', pose: 'menang', judul: () => t('Markaz!'), isi: (x, n) => t('{nama} mendirikan markaz di {tempat}. Tidak bisa diambil alih lagi.', n) },
   rebut: { warna: 'merah', lama: 1900, suara: 'rebut', pose: 'menang', judul: () => t('Ambil alih!'), isi: (x, n) => t('{nama} mengambil alih {tempat} dari {dari}.', n) },
+  tukar: { warna: 'merah', lama: 1900, suara: 'rebut', pose: 'menang', judul: () => t('Tukar rumah!'), isi: (x, n) => t('{nama} menukar rumahnya dengan {tempat} punya {dari}.', n) },
+  jemput: { warna: 'merah', lama: 2000, suara: 'awas', pose: 'sedih', judul: () => t('Ditahan!'), isi: (x, n) => t("{nama} dipanggil ke Syu'un.", n), aku: () => t("Kamu dipanggil ke Syu'un. Jawab soal atau bayar buat keluar.") },
   kawasan: { warna: 'emas', lama: 1700, suara: 'markaz', pose: 'menang', judul: () => t('Satu kawasan!'), isi: (x, n) => t('{nama} menguasai {kawasan}. Biaya mampirnya dua kali lipat.', n) },
   daurah: { warna: 'hijau', lama: 1600, suara: 'koin', judul: (x) => t('Daurah {n}x!', { n: x.kali }), isi: (x, n) => t('{tempat} ramai. Biaya mampirnya {kali} kali lipat.', n) },
   awas: { warna: 'merah', lama: 2000, suara: 'awas', judul: () => t('Awas!'), isi: (x, n) => (x.cara === 'baris' ? t('{nama} tinggal butuh {tempat} untuk menguasai satu sisi papan dan menang.', n) : t('{nama} tinggal butuh {tempat} untuk menguasai tiga kawasan dan menang.', n)), aku: (x, n) => t('Kamu tinggal butuh {tempat} untuk menang!', n), judulAku: () => t('Satu lagi!') },
@@ -43,11 +48,12 @@ export const Semarak = ({ x, s, cepat, onSelesai }) => {
 
 /* Lencana kecil di atas papan saat kekuatan satu karakter aktif. `x`: { siapa, kode } dari M.dayaAktif. Permainannya tidak berhenti. */
 export const KabarDaya = ({ x, s, cepat, onSelesai }) => {
-  const p = s.pemain[x.siapa], k = M.KEKUATAN[x.kode];
-  useEffect(() => { const id = setTimeout(onSelesai, cepat ? 1500 : 2300); return () => clearTimeout(id); }, [x]);
+  const p = s.pemain[x.siapa], kartu = x.pegang && KARTU[x.kode], k = kartu || (x.pegang ? { ...LIONTIN[x.kode], gambar: gambarLiontin(x.kode) } : M.KEKUATAN[x.kode]), aku = p.jenis === 'aku';
+  const dapat = x.uang ? `+${le(x.uang)}` : x.bekal ? `+1 ${BEKAL[x.bekal][1]()}` : '';
+  useEffect(() => { const id = setTimeout(onSelesai, (cepat ? 1500 : 2300) * (x.pegang ? 0.7 : 1)); return () => clearTimeout(id); }, [x]);
   return (
-    <div className="mp-kabar-daya" data-daya-aktif={x.kode} role="status" style={{ '--w': warnaTim(p.rupa.kode) }}>
-      <span className="foto"><Wajah p={p} muka="berbinar"/></span><span className="teks"><i>{p.jenis === 'aku' ? t('Kekuatanmu aktif!') : t('Kekuatan {nama}', { nama: p.nama })}</i><b>{t(k.nama)}</b></span><span className="lambang"><IkonPetak nama={k.gambar}/></span>
+    <div className="mp-kabar-daya" data-daya-aktif={x.kode} data-pegang={x.pegang || undefined} role="status" style={{ '--w': warnaTim(p.rupa.kode) }}>
+      <span className="foto"><Wajah p={p} muka="berbinar"/></span><span className="teks"><i>{kartu ? (aku ? t('Kartumu terpakai') : t('Kartu {nama}', { nama: p.nama })) : x.pegang ? (aku ? t('Liontinmu menyala') : t('Liontin {nama}', { nama: p.nama })) : aku ? t('Kekuatanmu aktif!') : t('Kekuatan {nama}', { nama: p.nama })}</i><b>{t(k.nama)}{dapat && <u>{dapat}</u>}</b></span><span className="lambang"><IkonPetak nama={k.gambar}/></span>
     </div>
   );
 };
@@ -68,6 +74,8 @@ export const ucapanBot = (a, b) => {
   const bot = (i) => b.pemain[i]?.jenis === 'bot', pilih = (...d) => d[(b.ronde + b.giliran + b.kartu) % d.length], x = b.tiba, g = b.giliran;
   for (const k of M.kejadian(a, b)) {
     if (k.jenis === 'rebut') return bot(k.siapa) ? { siapa: k.siapa, muka: 'berbinar', teks: pilih(t('Afwan, kubeli ya!'), t('Ini jadi punyaku ya, akhi.')) } : bot(k.dari) ? { siapa: k.dari, muka: 'kaget', teks: pilih(t('Loh, rumahku!'), t('Awas, nanti kubalas!')) } : null;
+    if (k.jenis === 'tukar') return bot(k.siapa) ? { siapa: k.siapa, muka: 'berbinar', teks: t('Tukeran ya, akhi!') } : bot(k.dari) ? { siapa: k.dari, muka: 'kaget', teks: t('Loh, rumahku!') } : null;
+    if (k.jenis === 'jemput') return bot(k.siapa) ? { siapa: k.siapa, muka: 'kesal', teks: t('Aduh, kok aku…') } : null;
     if (k.jenis === 'markaz' && bot(k.siapa)) return { siapa: k.siapa, muka: 'berbinar', teks: t('Mabruk buat aku!') };
     if (k.jenis === 'lagi' && bot(k.siapa)) return { siapa: k.siapa, muka: 'senang', teks: pilih(t('Lanjut lagi!'), t('Semalam habis muraja\'ah nih.')) };
   }

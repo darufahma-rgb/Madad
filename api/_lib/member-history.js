@@ -17,7 +17,7 @@ export const MANUAL_PLANS = ['imtihan', 'library', 'library_ai', 'ai', 'token'];
 export const classifyLedger = (reason, delta = 0, ref = '') => {
   const r = String(reason || '');
   const note = (r.split(':').slice(2).join(':') || '').trim();
-  if (r === 'spend:boardgame') return { group: 'spend', label: `Belanja di Boardgame · ${String(ref || '').replace(/^game:/, '').replace(':', ' ')}` };
+  if (r === 'spend:boardgame') return { group: 'spend', label: `Belanja di Boardgame · ${String(ref || '').replace(/^game:/, '').replace('barang:liontin', 'liontin ').replace(':', ' ')}` };
   if (delta < 0 || r.startsWith('spend')) return { group: 'spend', label: 'Dipakai' + (r.includes(':') ? ` · ${r.split(':')[1]}` : '') };
   if (r.startsWith('admin')) {
     const kind = r.split(':')[1];

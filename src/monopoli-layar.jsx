@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { t } from './i18n.js';
 import * as M from './monopoli.js';
 import { IKON_KARTU } from './monopoli-ikon.js';
+import { KARTU, TANTANGAN } from './monopoli-liontin.js';
 import { le } from './monopoli-uang.js';
 import { GambarPohon, IkonPetak, Logo } from './monopoli-art.jsx';
 
@@ -10,16 +11,17 @@ export const WARNA_TINGKAT = ['#a9e3c1', '#ffc531', '#ffa98c'];
 export const TINGKAT = () => [t('Mudah'), t('Sedang'), t('Sulit')];
 
 /* ── Kartu Talaqqi dan Kejutan: berbalik di tengah papan saat baru disinggahi ── */
+const HASIL_KARTU = { terbang: () => t('Gratis'), tukang: () => t('+1 lantai'), tukar: () => t('Pilih rumah lawan'), jemput: () => t("Ke Syu'un"), tantang: () => `+${le(TANTANGAN)} LE` };
 export const KartuTiba = ({ tiba, ruang }) => {   // ruang: { atas, bawah, kiri, kanan } yang tertutup panel
-  const ilmu = tiba.jenis === 'kartu', k = ilmu ? { gambar: 'ilmu', teks: 'Satu ilmu dari materimu.', uang: tiba.uang } : M.KEJUTAN[tiba.nomor];
+  const khusus = KARTU[tiba.sakti], ilmu = tiba.jenis === 'kartu', k = khusus ? { ...khusus, teks: khusus.ket } : ilmu ? { gambar: 'ilmu', teks: 'Satu ilmu dari materimu.', uang: tiba.uang } : M.KEJUTAN[tiba.nomor];
   return (
     <div className="mp-kartu-ruang" aria-hidden="true" style={{ top: ruang.atas + 6, bottom: ruang.bawah + 6, left: ruang.kiri || 0, right: ruang.kanan || 0 }}>
-      <div className="mp-balik" data-kartu-tiba={tiba.jenis}>
+      <div className="mp-balik" data-kartu-tiba={tiba.jenis} data-sakti={tiba.sakti}>
         <div className="mp-muka belakang"><Logo gelap/></div>
-        <div className="mp-muka depan" style={ilmu ? { '--wk': '#2f86d1' } : { '--wk': '#ffc531', '--tk': '#07382a' }}>
-          <div className="atas"><b className="judul">{ilmu ? t('Talaqqi') : t('Kejutan')}</b><IkonPetak nama={IKON_KARTU[k.gambar] || k.gambar} className="gambar"/></div>
+        <div className="mp-muka depan" style={khusus ? { '--wk': '#0f8a5f' } : ilmu ? { '--wk': '#2f86d1' } : { '--wk': '#ffc531', '--tk': '#07382a' }}>
+          <div className="atas"><b className="judul">{khusus ? t(khusus.nama) : ilmu ? t('Talaqqi') : t('Kejutan')}</b><IkonPetak nama={IKON_KARTU[k.gambar] || k.gambar} className="gambar"/></div>
           <span className="teks">{t(k.teks)}</span>
-          <b className="jumlah" style={k.uang < 0 ? { color: 'var(--merah)' } : undefined}>{k.pilihan ? t('Pilih satu') : k.karneh ? t('+{n} karneh', { n: k.karneh }) : k.aksi ? t('Pilih rumah lawan') : k.bantuan ? t('+{n} bantuan', { n: k.bantuan }) : `${k.uang > 0 ? '+' : '−'}${le(Math.abs(k.uang))} LE`}</b>
+          <b className="jumlah" style={k.uang < 0 ? { color: 'var(--merah)' } : undefined}>{khusus ? (khusus.simpan ? t('Disimpan') : HASIL_KARTU[tiba.sakti]()) : k.pilihan ? t('Pilih satu') : k.karneh ? t('+{n} karneh', { n: k.karneh }) : k.aksi ? t('Pilih rumah lawan') : k.bantuan ? t('+{n} bantuan', { n: k.bantuan }) : `${k.uang > 0 ? '+' : '−'}${le(Math.abs(k.uang))} LE`}</b>
         </div>
       </div>
     </div>

@@ -8,6 +8,7 @@ import * as P from './monopoli-petualangan.js';
 import { Dada, IkonPetak, Tokoh3d, Wajah } from './monopoli-art.jsx';
 import { KULIT, PILIHAN, WARNA, rapikanRupa } from './monopoli-rupa.js';
 import { hargaToko } from './monopoli-harga.js';
+import { LIONTIN, SLOT_LIONTIN, gambarLiontin, koleksiLiontin, liontinKu } from './monopoli-liontin.js';
 import { HargaToken } from './monopoli-toko.jsx';
 
 // Karakter yang dipakai. Dengan `tabungan`, yang belum terbuka diganti karakter awal.
@@ -27,7 +28,7 @@ export const BatangStat = ({ karakter, nanti }) => {
 
 /* ── Kekuatan ── */
 export const KartuKekuatan = ({ kode }) => { const k = M.KEKUATAN[kode]; return <div className="mp-daya" data-kekuatan={kode}><IkonPetak nama={k.gambar} className="h-8 w-8"/><p><b>{t(k.nama)}</b>{t(k.ket)}</p></div>; };
-const satuan = (x) => ({ benar: t('{n} dari {m} soal benar', { n: x.n, m: x.target }), main: t('{n} dari {m} kali main', { n: x.n, m: x.target }), menang: t('{n} dari {m} kali juara', { n: x.n, m: x.target }) })[x.apa];
+export const satuan = (x) => ({ benar: t('{n} dari {m} soal benar', { n: x.n, m: x.target }), main: t('{n} dari {m} kali main', { n: x.n, m: x.target }), menang: t('{n} dari {m} kali juara', { n: x.n, m: x.target }) })[x.apa];
 export const namaKekuatan = (p) => M.kekuatanDari(p).map(k => t(M.KEKUATAN[k].nama)).join(', ');
 
 export const KoleksiKekuatan = ({ atur, setAtur, tabungan, onTawar }) => {
@@ -119,6 +120,20 @@ export const PilihBarang = ({ nilai, tabungan, onPilih, onTawar }) => (
       </button>); })}
   </div>
 );
+
+// Liontin yang dipakai, paling banyak SLOT_LIONTIN. Yang ketiga menggantikan yang paling lama dipasang.
+export const gantiLiontin = (pilih, k) => (pilih.includes(k) ? pilih.filter(x => x !== k) : [...pilih, k].slice(-SLOT_LIONTIN));
+export const PilihLiontin = ({ nilai, tabungan, onPilih, onTawar }) => { const pilih = liontinKu(tabungan, nilai); return (
+  <>
+    <p className="mp-liontin-antar">{t('Pakai {n} liontin tiap main. Masing-masing menyala sendiri di kesempatannya.', { n: SLOT_LIONTIN })}</p>
+    <div className="mp-koleksi-barang mp-koleksi-liontin" role="group" aria-label={t('Pilih liontinmu')}>
+      {koleksiLiontin(tabungan).map(x => { const l = LIONTIN[x.kode]; return (
+        <button key={x.kode} type="button" role="checkbox" aria-checked={pilih.includes(x.kode)} data-liontin={x.kode} data-terkunci={!x.buka || undefined} disabled={!x.buka && !onTawar} onClick={() => (x.buka ? onPilih(gantiLiontin(pilih, x.kode)) : onTawar({ jenis: 'liontin', kode: x.kode }))}>
+          <IkonPetak nama={gambarLiontin(x.kode)}/><span><b>{t(l.nama)}</b><small>{t(l.ket)}</small><small className="kali">{x.buka ? t('{n} kali tiap main', { n: l.kali }) : satuan(x)}</small>{!x.buka && onTawar && <HargaToken n={hargaToko('liontin', x.kode)}/>}</span>
+        </button>); })}
+    </div>
+  </>
+); };
 
 // Bekal yang sedang dipegang satu pemain.
 export const BEKAL = { bantuan: ['bantuan', () => t('Buang 2 pilihan')], karneh: ['karneh', () => t('Numpang gratis')], pihak: ['pihak', () => t('Ganjil atau genap')], izin: ['izin', () => t('Tolak gangguan')] };

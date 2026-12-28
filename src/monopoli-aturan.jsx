@@ -6,6 +6,7 @@ import * as M from './monopoli.js';
 import { petakPeta } from './monopoli-peta.js';
 import { alamatKartu, namaTokoh } from './monopoli-lembar.js';
 import { le, rupiah } from './monopoli-uang.js';
+import { KARTU, LIONTIN, SLOT_LIONTIN, gambarLiontin } from './monopoli-liontin.js';
 import { GambarPohon, IkonPetak } from './monopoli-art.jsx';
 import { LencanaKelas } from './monopoli-karakter.jsx';
 
@@ -49,11 +50,21 @@ const HALAMAN = [
     ['mulai', t('Mulai'), t('Lewat dapat {n} LE. Berhenti pas di sini, tambah satu lantai.', { n: le(M.BONUS_PUTARAN) })],
     ['tramco', t('Mahattah'), t('Naik ke petak mana saja, {n} LE.', { n: le(M.ONGKOS_TRAMCO) })],
     ['daurah', t('Daurah'), t('Biaya mampir rumahmu berlipat.')],
-    ['syuun', t("Syu'un"), t('Keluar lewat jawaban benar atau dadu kembar.')],
-    ['kejutan', t('Kejutan'), t('Kabar khas Masisir, bisa untung bisa rugi.')],
+    ['syuun', t("Syu'un"), t('Ditahan di sini sampai bebas.')],
+    ['kejutan', t('Kejutan'), t('Ambil satu dari tiga kartu.')],
     ['kartu', t('Talaqqi'), t('Dapat {n} LE. Jawab benar, dapat bekal.', { n: le(M.HADIAH_KARTU) })],
     ['kitab', t('Maktabah'), t('Bayar {n} LE, dapat 1 bantuan.', { n: le(M.PETAK.find(p => p.jenis === 'kitab').harga) })],
   ].map(([gambar, judul, teks]) => <li key={gambar}><IkonPetak nama={gambar}/><p><b>{judul}</b><span>{teks}</span></p></li>)}</ul> },
+  { warna: '#b23a2c', pemandu: ['bahits', false], benda: ['kejutan', 'syuun'], judul: () => t("Kartu tertutup dan Syu'un"), Isi: () => <Poin isi={[
+    ['kejutan', t('Ambil satu dari tiga kartu'), t('Isinya kartu khusus atau kabar: tukar rumah, tramco gratis, sampai menahan lawan.')],
+    [KARTU.bebas.gambar, t('Ada kartu yang disimpan'), t('Bebas Antre, Gembok Baja, dan Kupon Sewa terpakai sendiri saat dibutuhkan.')],
+    ['syuun', t("Syu'un itu penjaranya"), t('Keluar dengan jawaban benar, dadu kembar, atau bayar {n} LE.', { n: le(M.TEBUS) })],
+  ]}/> },
+  { warna: '#c98a12', pemandu: ['azhariy', true], benda: ['liontin-sabit', 'liontin-pena'], judul: () => t('Liontin sebelum main'), Isi: () => <Poin isi={[
+    [gambarLiontin('sabit'), t('Pilih {n} liontin', { n: SLOT_LIONTIN }), t('Dipilih sebelum papannya dibuka, jadi sesuaikan dengan caramu main.')],
+    [gambarLiontin('pena'), t('Menyala sendiri'), t('Contohnya {nama}: {ket}', { nama: t(LIONTIN.pena.nama), ket: t(LIONTIN.pena.ket) })],
+    [gambarLiontin('bintang'), t('Sepuluh macam'), t('Tiga terbuka dari awal, sisanya dari catatan belajarmu.')],
+  ]}/> },
   { warna: '#12805a', pemandu: ['azhariy', false], benda: ['kekuatan', 'tameng'], judul: () => t('Kekuatan karakter'), Isi: () => { const k = M.KEKUATAN.tameng; return <Poin isi={[
     ['kekuatan', t('Terisi dari jawaban benar'), t('Sesudah {n} jawaban benar, kekuatan khas karaktermu aktif sendiri.', { n: M.DAYA_PENUH })],
     [k.gambar, t('Contohnya {nama}', { nama: t(k.nama) }), t(k.ket)],

@@ -15,6 +15,7 @@
    HP yang terputus melihat semua temannya hilang. Ia tidak boleh mengira dirinya pemimpin lalu jalan sendirian, jadi selama terasing
    ia diam (`beku`), dan sesudah tersambung lagi ia memakai keadaan teman-temannya, berapa pun nomornya. */
 import * as M from './monopoli.js';
+import { KARTU, SLOT_LIONTIN, adaLiontin, liontinLawan } from './monopoli-liontin.js';
 import { rapikanRupa } from './monopoli-rupa.js';
 import { petaAda } from './monopoli-peta.js';
 import { KEKELUARGAAN } from './kompetisi-config.js';
@@ -50,7 +51,7 @@ export const rapikanOrang = (x) => {
     id: x.id, v: angka(x.v, 0, 1e9, 0), buat: x.buat === true, saat: Number.isFinite(x.saat) ? x.saat : 0, main: teks(x.main, 16) || null, nama: rapikanNama(x.nama) || 'Pemain',
     kode: KEKELUARGAAN.some(k => k.kode === x.kode) ? x.kode : KEKELUARGAAN[0].kode, putri: x.putri === true, keahlian: sendiri || Object.hasOwn(M.KEAHLIAN, x.keahlian || '') ? x.keahlian : M.KEAHLIAN_AWAL,
     ...(sendiri && { rupa: rapikanRupa(x.rupa), kekuatan: (Array.isArray(x.kekuatan) ? x.kekuatan : []).filter(k => Object.hasOwn(M.KEKUATAN, k)).slice(0, M.SLOT) }),
-    lv: angka(x.lv, 1, M.LEVEL_MAKS, 1), barang: Object.hasOwn(M.BARANG, x.barang || '') ? x.barang : M.BARANG_AWAL,
+    lv: angka(x.lv, 1, M.LEVEL_MAKS, 1), barang: Object.hasOwn(M.BARANG, x.barang || '') ? x.barang : M.BARANG_AWAL, liontin: [...new Set((Array.isArray(x.liontin) ? x.liontin : []).filter(adaLiontin))].slice(0, SLOT_LIONTIN),
     aturan: { peta: petaAda(a.peta), ronde: Object.hasOwn(M.RONDE, a.ronde || '') ? a.ronde : 'sedang', bot: angka(a.bot, 0, KURSI_MAKS - 1, 0), judul: teks(a.judul, 160) },
   };
 };
@@ -80,8 +81,8 @@ export const susunKursi = (orang, bot, warnaTim, acak = Math.random) => {
   const tim = KEKELUARGAAN.map(k => k.kode).filter(k => !isi.some(o => o.kode === k)).map(k => [acak(), k]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   const barang = M.BARANG_BIASA, lv = Math.round(isi.reduce((a, o) => a + o.lv, 0) / isi.length);
   const semua = [
-    ...isi.map((o, i) => ({ id: o.id, kode: o.kode, p: { nama: nama[i], jenis: 'orang', keahlian: o.keahlian, lv: o.lv, barang: o.barang, rupa: { putri: o.putri, ...(o.keahlian === 'sendiri' && { sendiri: o.rupa }) }, ...(o.keahlian === 'sendiri' && { kekuatan: o.kekuatan }) } })),
-    ...Array.from({ length: nBot }, (_, i) => ({ id: null, kode: tim[i], p: { nama: `Komputer ${i + 1}`, jenis: 'bot', keahlian: ahli[i], lv, barang: barang[i % barang.length], rupa: { putri: i % 2 === 1 } } })),
+    ...isi.map((o, i) => ({ id: o.id, kode: o.kode, p: { nama: nama[i], jenis: 'orang', keahlian: o.keahlian, lv: o.lv, barang: o.barang, liontin: o.liontin, rupa: { putri: o.putri, ...(o.keahlian === 'sendiri' && { sendiri: o.rupa }) }, ...(o.keahlian === 'sendiri' && { kekuatan: o.kekuatan }) } })),
+    ...Array.from({ length: nBot }, (_, i) => ({ id: null, kode: tim[i], p: { nama: `Komputer ${i + 1}`, jenis: 'bot', keahlian: ahli[i], lv, barang: barang[i % barang.length], liontin: liontinLawan(i), rupa: { putri: i % 2 === 1 } } })),
   ];
   const kode = bedakanWarna(semua.map(x => x.kode), warnaTim);
   return { kursi: semua.map(x => x.id), pemain: semua.map((x, i) => ({ ...x.p, rupa: { kode: kode[i], ...x.p.rupa } })) };
@@ -93,7 +94,7 @@ const putar = (s, k) => {
   return {
     ...x, giliran: f(s.giliran), duluan: f(s.duluan || 0), pemain: s.pemain.map((_, i) => s.pemain[(i + k + n) % n]),
     milik: Object.fromEntries(Object.entries(s.milik).map(([i, m]) => [i, { ...m, p: f(m.p) }])),
-    ...(s.tiba && { tiba: s.tiba.pemilik == null ? s.tiba : { ...s.tiba, pemilik: f(s.tiba.pemilik) } }), ...(s.menang && { menang: { ...s.menang, siapa: f(s.menang.siapa) } }), ...(s.aktif && { aktif: s.aktif.map(a => ({ ...a, siapa: f(a.siapa) })) }),
+    ...(s.tiba && { tiba: { ...s.tiba, ...(s.tiba.pemilik != null && { pemilik: f(s.tiba.pemilik) }), ...(s.tiba.sasaran != null && { sasaran: f(s.tiba.sasaran) }) } }), ...(s.menang && { menang: { ...s.menang, siapa: f(s.menang.siapa) } }), ...(s.aktif && { aktif: s.aktif.map(a => ({ ...a, siapa: f(a.siapa) })) }), ...(s.nyala && { nyala: s.nyala.map(a => ({ ...a, siapa: f(a.siapa) })) }),
   };
 };
 // Dari saluran ke HP yang duduk di kursi `k`, dan sebaliknya. `geser` dipakai peringkat() supaya nilai seri urut sama di semua HP.
@@ -103,7 +104,8 @@ export const kesaluran = (s, k) => { const x = putar(s, -k); return { ...x, pema
 export const keadaanSah = (s, n) => {
   try {
     const nomor = (i) => Number.isInteger(i) && i >= 0 && i < n;
-    return s?.v === 4 && Array.isArray(s.pemain) && s.pemain.length === n && nomor(s.giliran) && nomor(s.duluan ?? 0) && ['lempar', 'tiba', 'selesai'].includes(s.fase) && (s.fase !== 'tiba' || typeof s.tiba?.jenis === 'string') && (s.tiba?.jenis !== 'kejutan' || !!M.KEJUTAN[s.tiba.nomor])
+    return s?.v === 4 && Array.isArray(s.pemain) && s.pemain.length === n && nomor(s.giliran) && nomor(s.duluan ?? 0) && ['lempar', 'tiba', 'selesai'].includes(s.fase) && (s.fase !== 'tiba' || typeof s.tiba?.jenis === 'string') && (s.tiba?.jenis !== 'kejutan' || !!M.KEJUTAN[s.tiba.nomor] || Object.hasOwn(KARTU, s.tiba.sakti || ''))
+      && [...(s.nyala || []), ...(s.aktif || [])].every(a => nomor(a?.siapa))
       && Number.isInteger(s.ronde) && Number.isInteger(s.rondeMaks) && s.pemain.every(p => p && typeof p.nama === 'string' && typeof p.rupa?.kode === 'string' && M.karakter(p.keahlian) && M.PETAK[p.pos] && Number.isFinite(p.uang))
       && !!s.milik && Object.entries(s.milik).every(([i, m]) => M.PETAK[i]?.kawasan && nomor(m.p) && m.lantai >= 1 && m.lantai <= M.MARKAZ);
   } catch { return false; }
@@ -139,7 +141,7 @@ export class Ruang {
   constructor({ kode, id, diri, saluran, bawaan, onAwal, kini = Date.now, otomatis = true }) {
     Object.assign(this, { kode, id, bawaan, onAwal, kini, status: 'sambung', orang: [], hadir: [], kabar: {}, game: null, antre: [], hidup: {}, lagi: {}, pamit: {}, apa: 'belum', pendengar: new Set(), sejak: kini(), coba: 0 });
     this.diri = rapikanOrang({ ...diri, id, v: 1, main: null });
-    this.ch = saluran({ topik: `papan2-${kode}`, id, pada: { pesan: (j, x) => this.pesan(j, x), hadir: (x) => this.saatHadir(x), status: (x) => this.saatStatus(x) } });
+    this.ch = saluran({ topik: `papan3-${kode}`, id, pada: { pesan: (j, x) => this.pesan(j, x), hadir: (x) => this.saatHadir(x), status: (x) => this.saatStatus(x) } });
     this.ch.tandai(this.diri);
     if (otomatis) this.jam = [setInterval(() => this.detak(), DETAK), setInterval(() => { if (this.game || !this.orang.length) this.ubah(); }, 2000)];
   }

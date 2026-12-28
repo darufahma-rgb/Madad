@@ -11,6 +11,7 @@ import { PETA, petaAda, petakPeta } from './monopoli-peta.js';
 import { le } from './monopoli-uang.js';
 import { titikDiPanggung } from './monopoli-letak.js';
 import { IKON } from './monopoli-ikon.js';
+import { LUKISAN_LIONTIN } from './monopoli-liontin-art.jsx';
 import { lukisSendiri, rupaSendiri, useSendiri } from './monopoli-sendiri.js';
 
 const PapanDatar = lazy(() => import('./monopoli-datar.jsx'));
@@ -36,7 +37,7 @@ const KepingToken = () => (
     <path d="M24 10.500l3.500 4.500 5.700-.8-.8 5.700 4.500 3.500-4.500 3.500.8 5.700-5.700-.8-3.500 4.500-3.500-4.500-5.700.8.8-5.700-4.500-3.500 4.500-3.500-.8-5.700 5.700.8z" fill="#ffd34d" stroke="#06231a" strokeWidth="2.200" transform="translate(0 -.5)"/>
   </svg>
 );
-const LUKISAN = { petarihlah: PetaLipat, token: KepingToken };
+const LUKISAN = { petarihlah: PetaLipat, token: KepingToken, ...LUKISAN_LIONTIN };
 export const IkonPetak = ({ nama, className = '', style }) => (BERWARNA.has(nama) ? <span aria-hidden="true" className={`mp-ikon mp-ikon3d ${className}`} style={{ ...potong('ikon', nama), ...style }}/>
   : LUKISAN[nama] ? <span aria-hidden="true" className={`mp-ikon mp-ikon-peta ${className}`} style={style}>{React.createElement(LUKISAN[nama])}</span>
   : <span aria-hidden="true" className={`mp-ikon ${className}`} style={style}><svg viewBox="0 0 24 24"><path d={IKON[nama] || IKON.mulai}/></svg></span>);

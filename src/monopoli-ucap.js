@@ -7,11 +7,11 @@ export const SERUAN = {
   yalla: 'يلا بينا!', kaman: 'كمان مرة!', bravo: 'برافو!', maalesh: 'معلش!', mabruk: 'مبروك!', nawwartuna: 'نورتونا!', ghali: 'غالي أوي!', ehda: 'إيه ده؟!',
   balak: 'خلي بالك!', khusara: 'يا خسارة!', kisibna: 'كسبنا!', imtihan: 'الامتحانات جت!', salam: 'يا سلام!', gamid: 'جامد!', ahlan: 'أهلا وسهلا!', istanna: 'استنى شوية!',
 };
-const SEMARAK = { markaz: 'salam', rebut: 'ehda', kawasan: 'gamid', daurah: 'salam', awas: 'balak', lagi: 'kaman', panen: 'salam', ngebut: 'khusara', musim: 'imtihan', talang: 'maalesh', bangkrut: 'khusara', menang: 'kisibna' };
+const SEMARAK = { markaz: 'salam', rebut: 'ehda', tukar: 'ehda', jemput: 'balak', kawasan: 'gamid', daurah: 'salam', awas: 'balak', lagi: 'kaman', panen: 'salam', ngebut: 'khusara', musim: 'imtihan', talang: 'maalesh', bangkrut: 'khusara', menang: 'kisibna' };
 const EMOT = { salam: 'ahlan', mabruk: 'mabruk', mikir: 'istanna', kaget: 'salam', sedih: 'khusara', kesal: 'balak', ayo: 'yalla', semangat: 'yalla' };   // yang tidak ada di sini tidak bersuara
 export const seruanEmot = (kode) => EMOT[kode] || null;
 // Siapa yang berseru untuk satu pengumuman: { kata, siapa }. Waktu rumahnya diambil alih, yang kaget pemilik lamanya.
-export const seruanSemarak = (x) => (SEMARAK[x.jenis] ? { kata: SEMARAK[x.jenis], siapa: x.jenis === 'rebut' ? x.dari : x.siapa } : null);
+export const seruanSemarak = (x) => (SEMARAK[x.jenis] ? { kata: SEMARAK[x.jenis], siapa: ['rebut', 'tukar'].includes(x.jenis) ? x.dari : x.siapa } : null);
 // Sesudah membayar mampir: yang numpang mengeluh kalau mahal, selain itu pemilik rumahnya yang menyambut.
 export const MAHAL = 3000;
 export const seruanTiba = (s) => { const x = s.tiba; return !x?.dibayar ? null : x.dibayar >= MAHAL ? { kata: 'ghali', siapa: s.giliran } : { kata: 'nawwartuna', siapa: x.pemilik }; };

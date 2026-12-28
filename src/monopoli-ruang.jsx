@@ -7,6 +7,7 @@ import { PETA, petaAda } from './monopoli-peta.js';
 import { IkonPetak, Wajah } from './monopoli-art.jsx';
 import { namaKekuatan } from './monopoli-karakter.jsx';
 import { warnaTim } from './kompetisi-art.jsx';
+import { LIONTIN, gambarLiontin } from './monopoli-liontin.js';
 import { rapikanKode, rapikanNama, tautanRuang } from './monopoli-ruang.js';
 
 export const kodeDiAlamat = () => rapikanKode((window.location.hash.match(/[?&]ruang=[^&]*/) || [''])[0]);
@@ -41,7 +42,7 @@ const Bagikan = ({ kode }) => {
 };
 
 /* Ruang tunggu. Hanya tuan ruangnya yang mengatur materi, putaran, dan lawan komputer; yang lain melihatnya. */
-export const RuangTunggu = ({ ruang, p, atur, setAtur, Bulat, Ruas, onGanti, onBarang, onMateri, onAturan, onMulai, onKeluar }) => {
+export const RuangTunggu = ({ ruang, p, atur, setAtur, Bulat, Ruas, liontin = [], onLiontin, onGanti, onBarang, onMateri, onAturan, onMulai, onKeluar }) => {
   useRuang(ruang);
   const { orang, tuan, akuTuan, penuh, ketinggalan, siap, status } = ruang, pasti = orang.length > 0, aturan = (akuTuan ? ruang.diri : tuan)?.aturan || ruang.diri.aturan, peta = petaAda(aturan.peta);
   const isi = siap.length ? siap : [ruang.diri], bot = Math.min(aturan.bot, 4 - isi.length), sisa = orang.length - siap.length, barang = M.BARANG[p.barang], cukup = siap.length >= 2;
@@ -55,8 +56,9 @@ export const RuangTunggu = ({ ruang, p, atur, setAtur, Bulat, Ruas, onGanti, onB
         <p className="huruf" data-kode-ruang={ruang.kode} aria-label={[...ruang.kode].join(' ')}>{[...ruang.kode].map((h, i) => <b key={i} aria-hidden="true">{h}</b>)}</p>
         <Bagikan kode={ruang.kode}/>
         <div className="punyaku">
-          <button type="button" className="dipakai" style={{ '--w': warnaTim(atur.kode) }} onClick={onGanti}><span className="foto"><Wajah p={p}/></span><span className="data"><b>{t(M.namaKarakter(p.keahlian, p.putri))}</b><small>{namaKekuatan(p)}</small></span><i>{t('Ganti')}</i></button>
+          <button type="button" className="dipakai" aria-label={`${t('Ganti')}: ${t(M.namaKarakter(p.keahlian, p.putri))}`} style={{ '--w': warnaTim(atur.kode) }} onClick={onGanti}><span className="foto"><Wajah p={p}/></span><span className="data"><b>{t(M.namaKarakter(p.keahlian, p.putri))}</b><small>{namaKekuatan(p)}</small></span></button>
           <button type="button" className="tas" data-ganti-barang aria-label={`${t('Barang bawaan')}: ${t(barang.nama)}`} onClick={onBarang}><IkonPetak nama={barang.gambar}/></button>
+          <button type="button" className="tas" data-ganti-liontin data-dua={liontin.length > 1 || undefined} aria-label={`${t('Liontin')}: ${liontin.map(k => t(LIONTIN[k].nama)).join(', ')}`} onClick={onLiontin}>{(liontin.length ? liontin : ['sabit']).map(k => <IkonPetak key={k} nama={gambarLiontin(k)}/>)}</button>
         </div>
       </section>
       <section className="peserta">
