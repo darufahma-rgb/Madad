@@ -207,6 +207,7 @@ const FAQ = [
   ['Apa bedanya poin peserta dan poin kekeluargaan?', 'Poin dari temanmu yang belajar masuk ke dua-duanya. Di kekeluargaan, poin semua peserta dijumlahkan untuk menentukan juara umum. Poin pesertamu cuma dari ajakanmu sendiri ditambah misi, dan menentukan tiga peserta terbaik.'],
   ['Siapa yang menerima hadiah juara umum?', `${teamWinners} peserta yang menyumbang poin terbanyak di kekeluargaan juara, dibagi rata. Peserta lain di tim itu yang ${token.teman} temannya nyobain dapat ${hadiahToken}.`],
   ['Temanku cuma sedikit, tetap dapat hadiah?', `Tetap. Begitu ${token.teman} temanmu nyobain, kamu langsung dapat ${hadiahToken}. Kalau kekeluargaanmu juara, kamu dapat ${hadiahToken} lagi.`],
+  ['Temanku sudah nyobain, kok belum dihitung?', 'Yang dihitung hasil pertama dari AI Talqeeh, misalnya ringkasan, kuis, atau jawaban di AI Partner. Latihan contoh 4 soal dan membaca talkhis belum dihitung. Pastikan dia daftar dengan akun baru lewat linkmu selama lomba. Setelah hasilnya keluar, poinmu masuk sekitar 5 menit kemudian.'],
   ['Temanku harus bayar?', 'Tidak. Temanmu bisa daftar dan nyobain gratis, dan kamu tetap dapat poin. Jatah gratisnya terbatas, jadi sarankan dia langsung memakai materi yang memang sedang dipelajari.'],
   ['Kalau temanku membeli paket?', `Kamu dan kekeluargaanmu dapat ${points.bought} poin kalau dia membeli Paket Imtihan dan pembayarannya lunas selama lomba. Link lomba tidak memberi komisi uang, hadiahnya dari lomba ini.`],
   ['Kekeluargaanku kecil, bisa menang?', 'Bisa. Yang dihitung teman yang benar-benar belajar, bukan jumlah anggotanya. Tim kecil yang aktif bisa mengalahkan tim besar yang diam.'],
@@ -312,7 +313,7 @@ const AgentPanel = ({ me, misiSiap, bonusLeft, onChanged, pilihan, onPilih }) =>
         {me && <div className="mt-4 space-y-1.5 text-sm text-ink-muted" data-kompetisi-saran>
           {me.poinTim > 0 && me.teamRank > 0 && <p>{me.kekeluargaan} sekarang di peringkat <b className="text-ink">#{me.teamRank}</b>.{me.urutTim ? ` Kamu penyumbang poin ke-${me.urutTim} di ${me.kekeluargaan}${me.urutTim <= teamWinners ? ', masuk penerima hadiah kalau timmu juara' : ''}.` : ''}</p>}
           {me.poin > 0 && me.rank > 1 && <p>{me.gap > 0 ? `Peserta di atasmu unggul ${me.gap} poin.` : "Poinmu sama dengan peserta di atasmu. Tambah teman yang nyobain untuk menyalip."}</p>}
-          {me.daftar > me.nyobain && <p>{me.daftar - me.nyobain} temanmu sudah daftar tapi belum nyobain. Temani mereka mencoba, poinnya masuk ke kamu dan kekeluargaanmu.</p>}
+          {me.daftar > me.nyobain && <p>{me.daftar - me.nyobain} temanmu sudah daftar tapi belum dihitung nyobain. Latihan contoh 4 soal belum memberi poin. Minta dia buka AI Partner dan pakai AI-nya sampai hasilnya keluar, gratis.</p>}
         </div>}
         {!inTeam && <p className="text-xs text-amber-300 mt-3">Kamu terdaftar di Program Mitra, jadi linkmu belum masuk papan skor. Mau ikut lomba? Hubungi admin Talqeeh.</p>}
         </div>

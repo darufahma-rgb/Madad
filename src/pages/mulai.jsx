@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { pickStarter, starterPlainText, readStarter, writeStarter } from '../starter-content.js';
 import { t } from '../i18n.js';
-import { pesertaPiala } from '../kompetisi-config.js';
+import { pesertaPiala, phaseAt } from '../kompetisi-config.js';
 import { claimPopup } from '../popup-gate.js';
 /* Talqeeh — "Coba dalam 1 menit" (/mulai). Pengalaman pertama untuk akun baru yang belum punya materi sendiri.
    Gratis dan tanpa token: matan contoh, ringkasan siap pakai, dan empat soal latihan semuanya sudah disiapkan.
@@ -64,6 +64,9 @@ const StarterPage = () => {
   const done = answered === total;
   const hasLibrary = !!session && !canUpgrade;
   const offer = done && affiliate && (!hasLibrary || affiliate.discount > 0);
+
+  // Teman peserta Piala: latihan contoh tidak memakai AI, jadi belum dihitung "nyobain" di papan skor.
+  const piala = done && phaseAt(Date.now()).phase === 'live' && pesertaPiala(affiliate?.slug || window.readAffiliateRef?.());
 
   useEffect(() => { writeStarter({ seen: true }); window.logFunnel?.('starter', 'view'); }, []);
   // Diajak "gratis buat nyobain": pop-up promo otomatis tidak menutupi latihannya.
@@ -198,6 +201,7 @@ const StarterPage = () => {
             <p className="text-sm text-ink-muted mt-2 leading-relaxed">
               {t("AI Partner bisa membuat soal baru dari matan ini, dan dari")} <b className="text-ink">{t("muqarrarmu sendiri")}</b> {t("nanti: kuis, flashcard, i'rab, sampai tutor yang memberi petunjuk, bukan jawaban jadi.")}
             </p>
+            {piala && <p className="mt-3 rounded-xl border border-gold-500/40 bg-gold-500/10 px-3.5 py-3 text-sm text-ink leading-relaxed" data-piala-nyobain>{t("Kamu diajak peserta Piala Talqeeh. Latihan contoh ini belum dihitung jadi poin. Supaya temanmu dapat poin, pakai AI-nya sekali sampai hasilnya keluar. Gratis.")}</p>}
             <div className="mt-4 flex flex-wrap gap-2.5 items-center">
               <button onClick={startAi} disabled={busy} className={`btn ${offer ? 'btn-ghost' : 'btn-primary'} px-6 py-3 text-sm disabled:opacity-60`} data-ai>
                 {busy ? t('Menyiapkan…') : t('Uji aku dengan AI')} <Icon name="arrowRight" className="w-4 h-4"/>
