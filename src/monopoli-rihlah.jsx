@@ -23,8 +23,8 @@ export const Bintang = ({ n }) => <span className="mp-bintang" role="img" aria-l
 export const DaftarMisi = ({ misi, angka, usai }) => (
   <ol className="mp-misi">{misi.map((m, i) => <li key={i} data-misi={m.jenis} data-selesai={m.selesai || undefined}><i aria-hidden="true"/><span>{namaMisi(m)}{i === 0 && <em>{t('wajib')}</em>}</span>{angka ? <b>{kemajuan(m, usai)}</b> : m.selesai && <span className="sr-only">{t('Tercapai')}</span>}</li>)}</ol>
 );
-const Hadiah = ({ x, sudah }) => { const b = x.hadiah.barang && M.BARANG[x.hadiah.barang]; return (
-  <p className="hadiah" data-hadiah-tahap={x.hadiah.barang || 'poin'} data-sudah={sudah || undefined}><IkonPetak nama={b ? b.gambar : 'buku'}/><span><b>{b ? t(b.nama) : t('{n} poin ilmu', { n: x.hadiah.poin })}</b><small>{sudah ? t('Sudah kamu dapat') : b ? t(b.ket) : t('Buat menaikkan level karaktermu')}</small></span></p>); };
+const Hadiah = ({ x, sudah, ganti }) => { const b = !ganti && x.hadiah.barang && M.BARANG[x.hadiah.barang]; return (
+  <p className="hadiah" data-hadiah-tahap={x.hadiah.barang || 'poin'} data-sudah={sudah || undefined}><IkonPetak nama={b ? b.gambar : 'buku'}/><span><b>{b ? t(b.nama) : t('{n} poin ilmu', { n: ganti ? P.POIN_GANTI : x.hadiah.poin })}</b><small>{sudah ? t('Sudah kamu dapat') : ganti ? t('Bekalnya sudah kamu beli di toko') : b ? t(b.ket) : t('Buat menaikkan level karaktermu')}</small></span></p>); };
 
 /* ── Peta perjalanan ── Lima tahap satu kota di atas gambar kotanya. Titik jalannya dalam persen bidang petanya. */
 const TITIK = [[8, 66], [29, 34], [50, 64], [71, 30], [92, 58]];
@@ -53,14 +53,14 @@ export const PetaRihlah = ({ p, tabungan, awal, simpanan, onMulai, onBalik, Bula
           <h3><small>{t('Tahap {n}', { n: x.nomor })}</small>{t(x.nama)}</h3>
           <p className="cerita">{t(x.cerita)}</p>
           <DaftarMisi misi={ubahMisi(x).map((m, i) => ({ ...m, selesai: pernah[i] }))}/>
-          <Hadiah x={x} sudah={lolos}/>
+          <Hadiah x={x} sudah={lolos} ganti={P.bekalGanti(tabungan, id)}/>
           <div className="bawah"><span className="lawan" aria-label={t('Lawanmu')}>{x.lawan.map((k, i) => <Wajah key={i} p={{ keahlian: k, putri: i % 2 === 0, rupa: { putri: i % 2 === 0 } }}/>)}</span><small>{t('{n} putaran', { n: x.ronde })}</small>
             <button type="button" className="mp-utama" data-berangkat disabled={!buka} onClick={() => onMulai(id)}>{!buka ? t('Terkunci') : lolos ? t('Main lagi') : t('Berangkat')}</button></div>
           {simpanan && buka && <p className="catatan">{t('Permainan yang belum selesai akan diganti.')}</p>}
         </section>
         <section className="rak" data-bekal-rihlah={P.bekalTerkumpul(tabungan)}>
           <p><b>{P.bekalTerkumpul(tabungan)}/{P.BEKAL_RIHLAH.length}</b>{P.tamat(tabungan) ? t('Kamu sudah jadi Rahhalah!') : t('Kumpulkan semua bekalnya, jadi Rahhalah')}</p>
-          <div>{P.BEKAL_RIHLAH.map(b => { const punya = P.punyaBarang(tabungan, b.kode), a = P.tahapDari(b.tahap); return <button key={b.kode} type="button" data-bekal-rak={b.kode} data-punya={punya || undefined} aria-pressed={b.tahap === id} aria-label={`${t(M.BARANG[b.kode].nama)}, ${punya ? t('Sudah kamu dapat') : t('{kota}, tahap {n}', { kota: t(P.WILAYAH[a.wilayah].nama), n: a.nomor })}`} onClick={() => setId(b.tahap)}><IkonPetak nama={M.BARANG[b.kode].gambar}/></button>; })}</div>
+          <div>{P.BEKAL_RIHLAH.map(b => { const punya = P.lolos(tabungan, b.tahap), a = P.tahapDari(b.tahap); return <button key={b.kode} type="button" data-bekal-rak={b.kode} data-punya={punya || undefined} aria-pressed={b.tahap === id} aria-label={`${t(M.BARANG[b.kode].nama)}, ${punya ? t('Sudah kamu dapat') : t('{kota}, tahap {n}', { kota: t(P.WILAYAH[a.wilayah].nama), n: a.nomor })}`} onClick={() => setId(b.tahap)}><IkonPetak nama={M.BARANG[b.kode].gambar}/></button>; })}</div>
         </section>
       </Skala>
     </div>
@@ -74,7 +74,7 @@ export const TombolRihlah = ({ tabungan, onBuka }) => { const x = P.berikutnya(t
 
 /* ── Selama main ── Misi yang baru selesai lewat sebentar di atas papan. */
 export const KabarMisi = ({ m, onSelesai }) => { useEffect(() => { const id = setTimeout(onSelesai, 2600); return () => clearTimeout(id); }, []); return <p className="mp-kabar-misi" role="status" data-kabar-misi={m.jenis}><i aria-hidden="true"/><span><small>{t('Misi selesai')}</small>{namaMisi(m)}</span></p>; };
-export const LembarMisi = ({ s }) => { const x = P.tahapDari(s.rihlah.id); return <div className="mp-isi mp-lembar-misi" data-lembar="misi"><p>{t(x.cerita)}</p><DaftarMisi misi={P.misiKini(s)} angka/><Hadiah x={x}/></div>; };
+export const LembarMisi = ({ s }) => { const x = P.tahapDari(s.rihlah.id); return <div className="mp-isi mp-lembar-misi" data-lembar="misi"><p>{t(x.cerita)}</p><DaftarMisi misi={P.misiKini(s)} angka/><Hadiah x={x} ganti={s.rihlah.ganti}/></div>; };
 
 /* ── Sesudah main ── `h`: hasil P.tutupTahap. Bekal baru diperlihatkan dulu, baru rinciannya. */
 export const DapatBekal = ({ h, onLanjut }) => { const b = M.BARANG[h.barang]; return (

@@ -33,6 +33,7 @@ import { PilihBekal, isiTalkhis } from '../monopoli-bekal.jsx';
 import { Proses } from '../monopoli-proses.jsx';
 import * as R from '../monopoli-ruang.js';
 import { MasukRuang, kodeDiAlamat, useRuang } from '../monopoli-ruang.jsx';
+import { useToko } from '../monopoli-toko.jsx';
 import { majukan } from '../susun-maju.js';
 import { le } from '../monopoli-uang.js';
 import { PETA, petaAda, petakPeta } from '../monopoli-peta.js';
@@ -388,6 +389,7 @@ const MonopoliPage = () => {
   const [aturan, setAturan] = useState(null);   // { materi } = dibuka dari tombol Mulai main, {} = dibaca saja
   const [bekal, setBekal] = useState(null);     // layar pilihan materi sebelum main: { awal: null | 'pdf' | 'talqeeh' }
   const [tabungan, setTabungan] = useState(() => M.rapikanTabungan(baca(KUNCI.tokoh, {}))), simpanTabungan = (x) => { tulis(KUNCI.tokoh, x); setTabungan(x); };
+  const simpanBeli = (beli) => setTabungan(a => { const b = { ...a, beli }; tulis(KUNCI.tokoh, b); return b; });   // daftar milik akun dari server
   /* Main bareng online. Karcisnya disimpan, jadi halaman yang tertutup atau dimuat ulang bisa masuk lagi ke kursi yang sama. */
   const [ruang, setRuang] = useState(null), [undangan, setUndangan] = useState(kodeDiAlamat), [sambung, setSambung] = useState({});   // sambung: { sibuk, galat }
   const karcis = () => { const k = baca(KUNCI.ruang, null); return k?.kode && Date.now() - k.waktu < 3 * 3600e3 ? k : null; }, kembali = !undangan && karcis()?.kode;
@@ -432,6 +434,11 @@ const MonopoliPage = () => {
   useEffect(() => hentiMusik, []);
   // Gambar halaman loadingnya disiapkan selagi pengunjung masih membaca halaman ini.
   useEffect(() => { const id = setTimeout(() => { LAPIS_MUAT.forEach(x => { new Image().src = sampul(x); }); }, 2500); return () => clearTimeout(id); }, []);
+
+  /* Toko di lobi. Mengisi token memakai jendela yang sama dengan bagian lain Talqeeh, di halaman biasa; sesudahnya kembali ke lobi. */
+  const [isiToken, setIsiToken] = useState(false), toko = useToko({ akun: session?.code || null, aktif: layar === 'lobi', daftar: tabungan.beli, simpan: simpanBeli }), JendelaToken = window.TokenShopModal;
+  const bukaIsiToken = () => { window.logFunnel?.('paywall', 'arena_toko'); if (!member || !JendelaToken) return window.navigate?.('/gabung?plan=imtihan'); setLayar(null); setIsiToken(true); };
+  const masukAkun = () => { setLayar(null); window.navigate?.('/gabung?plan=free'); };
 
   const wajibMember = () => {
     if (member) return true;
@@ -514,7 +521,7 @@ const MonopoliPage = () => {
     window.logFunnel?.('arena', 'play'); window.markMethod?.('retrieval-practice'); if (m.campur) window.markMethod?.('interleaving');
     const bab = B.daftarBab(m, rondeMaks), pemain = susunPemain(x ? { ...atur, lawan: x.lawan.length, teman: false } : atur, namaku, tabungan, x); pemain.forEach(p => { if (p.keahlian !== 'sendiri') new Image().src = alamatDada(namaKarakter(p)); });   // kartu perkenalannya
     setHasil(null); setSimpanan(null); setLayar(bab.length ? 'baca' : 'jumpa');
-    setMain({ bab, s: B.mulaiBelajar(P.mulaiTahap(M.mulai({ materi: m.id, peta: map, undi: true, pemain, rondeMaks }), id), bab.length), materi: m });
+    setMain({ bab, s: B.mulaiBelajar(P.mulaiTahap(M.mulai({ materi: m.id, peta: map, undi: true, pemain, rondeMaks }), id, tabungan), bab.length), materi: m });
   };
   // Peta petualangannya dibuka di tahap `id`, sesudah hasil tahapnya.
   const [petaRihlah, setPetaRihlah] = useState(null), bukaRihlah = (id) => { setHasil(null); setPetaRihlah(id); setLayar('lobi'); };
@@ -568,13 +575,14 @@ const MonopoliPage = () => {
           </div>
         </section>
       </>}
+      {isiToken && JendelaToken && <JendelaToken open tokens={null} onClose={() => { setIsiToken(false); setLayar(pintu()); }}/>}
       <input ref={input} type="file" accept=".pdf,.docx,.pptx,.txt,.md,application/pdf" className="hidden" onChange={unggah} aria-label={t('Unggah PDF')}/>
 
       {layar && <Panggung>
         {(layar === 'muat' || (layar === 'lobi' && tirai)) && <Muat pudar={tirai === 'pudar'} tugas={bekalLobi({ peta, nama: diriku, lembar: [alamat('ikon'), alamat('tokoh'), alamatWajah(diriku), '/assets/talqeeh-logo.png', '/assets/dauri/logo-tim.webp'], huruf: hurufGame })} onSiap={(paksa) => { tandaiMuat(kunciMuat); setTirai(paksa ? '' : 'tunggu'); setLayar(l => (l === 'muat' ? 'lobi' : l)); }}/>}
         {layar === 'lobi' && <Lobi nama={namaku.split(' ').slice(0, 2).join(' ') || t('Kamu')} atur={atur} setAtur={setAtur} tabungan={tabungan} onNaik={k => simpanTabungan(M.naikLevel(tabungan, k))} materi={materi} simpanan={materiSimpanan ? simpanan : null}
           rihlah={petaRihlah} onRihlah={id => { masukLayar(); setTahap(id); setBekal({ awal: null }); }} onMulai={() => { masukLayar(); setTahap(null); setBekal({ awal: null }); }} onLanjut={lanjutkan} onMateri={() => { setTahap(null); setBekal({ awal: materi.bawaan || materi.id.startsWith('talkhis-') ? 'talqeeh' : 'pdf' }); }} onAturan={() => setAturan({})} onKeluar={() => { setBekal(null); setLayar(null); }} onTampil={() => setTirai(x => (x ? 'pudar' : x))}
-          ruang={ruang} online={formulir} onMulaiRuang={mulaiBareng} onKeluarRuang={lepasRuang}/>}
+          ruang={ruang} online={formulir} onMulaiRuang={mulaiBareng} onKeluarRuang={lepasRuang} toko={toko} onIsiToken={bukaIsiToken} onMasukAkun={masukAkun}/>}
         {layar === 'baca' && main && <HalamanBaca judul={main.materi.judul} bab={main.bab} n={0} tombol={t('Mulai main')} onSelesai={() => { setMain(x => ({ ...x, s: B.sudahBaca(x.s) })); setLayar('jumpa'); }} onKeluar={keLobi}/>}
         {layar === 'jumpa' && main && <Jumpa s={main.s} materi={main.materi} onSiap={() => setLayar(l => (l === 'jumpa' ? 'main' : l))}/>}
         {layar === 'main' && main && <Permainan key={main.ruang ? main.ruang.game?.g : main.s.materi + main.s.ronde} ruang={main.ruang} awal={main.ruang ? { ...main.ruang.lokal, belajar: main.s.belajar, salah: main.s.salah } : main.s} materi={main.materi} ingatAwal={ingatSemua[main.materi.id] || {}} atur={atur} setAtur={setAtur} onKeluar={keLobi}

@@ -10,6 +10,7 @@
    Yang disimpan hanya misi yang pernah selesai: tabungan.rihlah = { [id tahap]: [bool, bool, bool] }. Tahap yang terbuka, bintang,
    dan bekalnya dihitung dari situ. Di permainan: s.rihlah = { id, h: hitungan sejauh ini }. */
 import * as M from './monopoli.js';
+import { dibeli } from './monopoli-harga.js';
 
 const tahap = (nama, cerita, ronde, lawan, lv, misi, hadiah) => ({ nama, cerita, ronde, lawan, lv, misi, hadiah });
 export const WILAYAH = [
@@ -51,7 +52,8 @@ export const POIN_BINTANG = 15;   // tiap bintang yang baru didapat
 /* ── Hitungan selama main ── Dari pemilik akun (pemain pertama), dibandingkan antara dua keadaan permainan. `tempat`, `tinggi`,
    `kaya`, dan `deret` menyimpan yang tertinggi, jadi misinya tetap selesai walau rumahnya nanti diambil orang. */
 const KOSONG = { tempat: 0, tinggi: 0, kaya: 0, deret: 0, kini: 0, rebut: 0, panen: 0, daya: 0 };
-export const mulaiTahap = (s, id) => (tahapDari(id) ? { ...s, rihlah: { id, h: { ...KOSONG } } } : s);
+// `t`: tabungannya, untuk tahu apakah bekal tahap ini sudah dibeli duluan.
+export const mulaiTahap = (s, id, t) => (tahapDari(id) ? { ...s, rihlah: { id, ...(bekalGanti(t, id) ? { ganti: true } : {}), h: { ...KOSONG } } } : s);
 export const catat = (a, b) => {
   if (!b.rihlah || a === b) return b;
   const h = { ...KOSONG, ...b.rihlah.h }, x = a.pemain[0], y = b.pemain[0], punya = Object.values(b.milik).filter(m => m.p === 0);
@@ -90,17 +92,20 @@ export const tamat = (t) => !berikutnya(t);
 /* ── Bekal perjalanan ── */
 export const BEKAL_RIHLAH = TAHAP.filter(x => x.hadiah.barang).map(x => ({ kode: x.hadiah.barang, tahap: x.id }));
 export const asalBarang = (kode) => tahapDari(BEKAL_RIHLAH.find(x => x.kode === kode)?.tahap);
-export const punyaBarang = (t, kode) => { if (!Object.hasOwn(M.BARANG, kode || '')) return false; const x = asalBarang(kode); return !x || lolos(t, x.id); };
+export const punyaBarang = (t, kode) => { if (!Object.hasOwn(M.BARANG, kode || '')) return false; const x = asalBarang(kode); return !x || lolos(t, x.id) || dibeli(t, 'barang', kode); };
 export const barangKu = (t, kode) => (punyaBarang(t, kode) ? kode : M.BARANG_AWAL);
 export const barangTerbuka = (t) => Object.keys(M.BARANG).filter(k => punyaBarang(t, k));
-export const bekalTerkumpul = (t) => BEKAL_RIHLAH.filter(x => punyaBarang(t, x.kode)).length;
+// Untuk jadi Rahhalah yang dihitung hanya bekal dari tahap yang lolos; yang dibeli bisa dipakai, tapi tidak menambah hitungan ini.
+export const bekalTerkumpul = (t) => BEKAL_RIHLAH.filter(x => lolos(t, x.tahap)).length;
+export const POIN_GANTI = 100;   // hadiah tahap yang bekalnya sudah dibeli duluan
+export const bekalGanti = (t, id) => { const k = tahapDari(id)?.hadiah.barang; return !!k && !lolos(t, id) && dibeli(t, 'barang', k); };
 
 /* Menutup satu permainan petualangan. Misi yang pernah selesai tidak hilang, jadi bintangnya bisa dikejar di permainan lain; tetapi
    tahapnya baru lolos kalau misi pertamanya selesai. Hadiah tahap diberikan sekali, saat pertama kali lolos. */
 export const tutupTahap = (t, s) => {
   const x = tahapDari(s?.rihlah?.id); if (!x || s.fase !== 'selesai') return null;
   const misi = misiKini(s), dulu = misiPernah(t, x.id), kini = misi.map((m, i) => m.selesai || dulu[i]), pertama = kini[0] && !dulu[0];
-  const bintangBaru = kini.filter((v, i) => v && !dulu[i]).length, poin = bintangBaru * POIN_BINTANG + (pertama ? x.hadiah.poin || 0 : 0);
+  const bintangBaru = kini.filter((v, i) => v && !dulu[i]).length, ganti = pertama && bekalGanti(t, x.id), poin = bintangBaru * POIN_BINTANG + (pertama ? x.hadiah.poin || 0 : 0) + (ganti ? POIN_GANTI : 0);
   const tabungan = { ...t, poin: (t.poin || 0) + poin, rihlah: { ...t.rihlah, [x.id]: kini } };
-  return { id: x.id, misi, dulu, lolos: misi[0].selesai, pertama, bintang: kini.filter(Boolean).length, bintangBaru, poin, barang: pertama ? x.hadiah.barang || null : null, tamat: pertama && tamat(tabungan), lanjut: kini[0] ? TAHAP[urutan(x.id) + 1]?.id || null : null, tabungan };
+  return { id: x.id, misi, dulu, lolos: misi[0].selesai, pertama, bintang: kini.filter(Boolean).length, bintangBaru, poin, barang: pertama && (!ganti || tamat(tabungan)) ? x.hadiah.barang || null : null, tamat: pertama && tamat(tabungan), lanjut: kini[0] ? TAHAP[urutan(x.id) + 1]?.id || null : null, tabungan };
 };

@@ -28,8 +28,17 @@ const PetaLipat = () => (
     <path d="M36 31c-5-6-6.500-8-6.500-11a6.500 6.500 0 0 1 13 0c0 3-1.500 5-6.500 11z" fill="#e2574c" stroke="#06231a" strokeWidth="2.200"/><circle cx="36" cy="20" r="2.300" fill="#fff"/>
   </svg>
 );
+// Token Talqeeh: keping hijau berbintang delapan.
+const KepingToken = () => (
+  <svg viewBox="0 0 48 48" strokeLinejoin="round">
+    <circle cx="24" cy="26" r="19" fill="#0a6b49" stroke="#06231a" strokeWidth="2.600"/><circle cx="24" cy="22.500" r="19" fill="#2fc98a" stroke="#06231a" strokeWidth="2.600"/>
+    <path d="M9.500 17a15.500 15.500 0 0 1 29 0" fill="none" stroke="#a8f3cf" strokeWidth="3" strokeLinecap="round"/>
+    <path d="M24 10.500l3.500 4.500 5.700-.8-.8 5.700 4.500 3.500-4.500 3.500.8 5.700-5.700-.8-3.500 4.500-3.500-4.500-5.700.8.8-5.700-4.500-3.500 4.500-3.500-.8-5.700 5.700.8z" fill="#ffd34d" stroke="#06231a" strokeWidth="2.200" transform="translate(0 -.5)"/>
+  </svg>
+);
+const LUKISAN = { petarihlah: PetaLipat, token: KepingToken };
 export const IkonPetak = ({ nama, className = '', style }) => (BERWARNA.has(nama) ? <span aria-hidden="true" className={`mp-ikon mp-ikon3d ${className}`} style={{ ...potong('ikon', nama), ...style }}/>
-  : nama === 'petarihlah' ? <span aria-hidden="true" className={`mp-ikon mp-ikon-peta ${className}`} style={style}><PetaLipat/></span>
+  : LUKISAN[nama] ? <span aria-hidden="true" className={`mp-ikon mp-ikon-peta ${className}`} style={style}>{React.createElement(LUKISAN[nama])}</span>
   : <span aria-hidden="true" className={`mp-ikon ${className}`} style={style}><svg viewBox="0 0 24 24"><path d={IKON[nama] || IKON.mulai}/></svg></span>);
 // Logo Talqeeh apa adanya: putih, atau `gelap` untuk di atas krem.
 export const Logo = ({ gelap, className = '' }) => <img src={`/assets/talqeeh-${gelap ? 'hitam' : 'logo'}.png`} alt="" draggable="false" className={`mp-logo ${className}`}/>;

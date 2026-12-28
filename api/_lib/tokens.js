@@ -472,10 +472,13 @@ export const cairoDayStart = (now = Date.now()) => {
   const local = new Date(now + CAIRO_OFFSET_MS);
   return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - CAIRO_OFFSET_MS).toISOString();
 };
+/* Belanja di Talqeeh Boardgame (game-toko.js) tidak dihitung: batas ini untuk pemakaian AI, jadi membeli karakter tidak boleh
+   menghabiskan jatah belajar hari itu. */
+export const GAME_SHOP_REASON = 'spend:boardgame';
 export const spentToday = async (code) => {
   try {
     const { url, key } = sbConfig();
-    const r = await fetch(`${url}/rest/v1/ai_token_ledger?member_code=eq.${encodeURIComponent(code)}&delta=lt.0&created_at=gte.${encodeURIComponent(cairoDayStart())}&select=delta&limit=5000`, { headers: sbHeaders(key) });
+    const r = await fetch(`${url}/rest/v1/ai_token_ledger?member_code=eq.${encodeURIComponent(code)}&delta=lt.0&reason=neq.${GAME_SHOP_REASON}&created_at=gte.${encodeURIComponent(cairoDayStart())}&select=delta&limit=5000`, { headers: sbHeaders(key) });
     if (!r.ok) return 0;   // gagal membaca → jangan menghalangi pemakai (batas ini pengaman, bukan penagihan)
     return ((await r.json()) || []).reduce((n, x) => n - Math.min(0, Number(x.delta) || 0), 0);
   } catch { return 0; }

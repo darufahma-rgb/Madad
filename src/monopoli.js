@@ -18,7 +18,9 @@
 
    Kekuatan karakter: tiap jawaban benar mengisi satu ruas daya. Kalau sudah DAYA_PENUH, kekuatannya aktif sendiri di kesempatan
    berikutnya, lalu dayanya kosong lagi. Tidak ada peluang di sini: syarat dan akibatnya selalu sama. Karakter buatan sendiri
-   memasang paling banyak SLOT kekuatan dari koleksi, yang terbuka dari catatan belajar, tidak bisa dibeli atau diundi. */
+   memasang paling banyak SLOT kekuatan dari koleksi, yang terbuka dari catatan belajar atau dibuka dengan token Talqeeh
+   (monopoli-harga.js), tidak diundi. */
+import { dibeli } from './monopoli-harga.js';
 
 // Semua angka dalam LE, dekat dengan harga sungguhan di Kairo akhir 2026 (penjelasannya di monopoli-uang.js).
 export const MODAL = 25000;
@@ -84,7 +86,7 @@ export const KEKUATAN = {
   lobi: { nama: 'Lobi Jitu', ket: 'Ambil alih berikutnya cukup setengah harga.', gambar: 'toa', syarat: ['menang', 5] },
   tameng: { nama: 'Kunci Ganda', ket: 'Sekali rumahmu tidak bisa diambil alih.', gambar: 'tameng', syarat: ['benar', 200] },
 };
-export const koleksi = (t) => Object.entries(KEKUATAN).map(([kode, { syarat }]) => { const [apa, target] = syarat || ['benar', 0], n = Math.min(target, t[apa] || 0); return { kode, apa, n, target, buka: n >= target }; });
+export const koleksi = (t) => Object.entries(KEKUATAN).map(([kode, { syarat }]) => { const [apa, target] = syarat || ['benar', 0], n = Math.min(target, t[apa] || 0); return { kode, apa, n, target, buka: n >= target || dibeli(t, 'kekuatan', kode) }; });
 // Kekuatan yang dipasang di karakter sendiri, dari pilihan yang tersimpan. Yang belum terbuka dibuang, slot kosong diisi yang ada.
 export const pasangan = (t, pilih = []) => { const buka = koleksi(t).filter(x => x.buka).map(x => x.kode); return [...new Set([...pilih.filter(k => buka.includes(k)), ...(pilih.length ? [] : buka)])].slice(0, SLOT); };
 
@@ -101,7 +103,7 @@ export const KEAHLIAN = {
 export const KEAHLIAN_AWAL = 'maba';
 /* Karakter yang tingkatnya lebih tinggi terbuka dari jumlah soal yang pernah dijawab benar (`syarat`). Yang levelnya pernah
    dinaikkan selalu terbuka, supaya karakter yang sudah dipakai pemain lama tidak terkunci lagi. */
-export const bukaKarakter = (t, id) => { const target = KEAHLIAN[id]?.syarat || 0, n = Math.min(target, t?.benar || 0); return { n, target, apa: 'benar', buka: n >= target || (t?.lv?.[id] || 1) > 1 }; };
+export const bukaKarakter = (t, id) => { const target = KEAHLIAN[id]?.syarat || 0, n = Math.min(target, t?.benar || 0); return { n, target, apa: 'benar', buka: n >= target || (t?.lv?.[id] || 1) > 1 || dibeli(t, 'karakter', id) }; };
 // Nama karakter di simpanan yang dibuat sebelum ada tingkat B sampai SS.
 const NAMA_LAMA = { kesayangan: 'maba', nawar: 'thalib', juragan: 'mulazim', bahts: 'bahits', ketua: 'azhariy', ramah: 'syaikh' };
 export const namaBaru = (id) => (Object.hasOwn(NAMA_LAMA, id || '') ? NAMA_LAMA[id] : id);
@@ -129,7 +131,7 @@ export const CAPAIAN = [['main', [1, 5, 20]], ['menang', [1, 5, 15]], ['benar', 
 export const capaian = (t) => CAPAIAN.map(([kode, batas]) => { const n = t[kode] || 0, bintang = batas.filter(b => n >= b).length; return { kode, n, bintang, target: batas[Math.min(bintang, batas.length - 1)] }; });
 
 /* Barang bawaan: satu dipilih sebelum main. Bekal yang dipakai saat main: bantuan (buang 2 pilihan), karneh (numpang gratis),
-   pihak (menentukan ganjil atau genap), izin (menolak satu gangguan lawan). `rihlah`: hanya didapat dari mode petualangan
+   pihak (menentukan ganjil atau genap), izin (menolak satu gangguan lawan). `rihlah`: didapat dari mode petualangan, atau dibuka dengan token
    (monopoli-petualangan.js); `stat`: menambah angka karakternya, dalam persen. */
 export const BARANG = {
   ransel: { nama: 'Ransel', ket: 'Isinya diktat: 2 bantuan tambahan.', gambar: 'ransel', isi: { bantuan: 2 } },

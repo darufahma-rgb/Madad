@@ -43,7 +43,8 @@ export const Lembar = ({ label, onTutup, jenis, children }) => {
   const ref = useRef(null), tutup = useRef(onTutup); tutup.current = onTutup;
   useEffect(() => {
     ref.current?.focus();
-    const on = (e) => { if (e.key === 'Escape') tutup.current?.(); };
+    // Kalau ada dua lembar bertumpuk, Escape hanya menutup yang paling atas.
+    const on = (e) => { if (e.key === 'Escape' && [...document.querySelectorAll('.mp-lembar')].pop()?.contains(ref.current)) tutup.current?.(); };
     window.addEventListener('keydown', on); return () => window.removeEventListener('keydown', on);
   }, []);
   return (

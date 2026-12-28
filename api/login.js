@@ -6,6 +6,7 @@ import { ratingStatus, submitRating } from './_lib/ratings.js';
 import { gameDetails } from './_lib/game-funnel.js';
 import { gameSave } from './_lib/game-save.js';
 import { gameAjak } from './_lib/game-ajak.js';
+import { gameToko } from './_lib/game-toko.js';
 import { unpaidNotice } from './_lib/unpaid-notice.js';
 import { buyerInvite, setPayout } from './_lib/buyer-invite.js';
 import { communityStatus, claimCommunity } from './_lib/community.js';
@@ -1148,6 +1149,11 @@ export default async function handler(req, res) {
     if (action === 'game-ajak') {
       if (!checkCheckoutLimit(`game-ajak:${user.id}`, 40)) return res.status(429).json({ ok: false, status: 'rate_limited' });
       return res.status(200).json(await gameAjak(await resolveMember(user), await parseBody(req)));
+    }
+    // Toko Talqeeh Boardgame, dibayar dengan token (src/monopoli-toko.jsx).
+    if (action === 'game-toko') {
+      if (!checkCheckoutLimit(`game-toko:${user.id}`, 60)) return res.status(429).json({ ok: false, status: 'rate_limited' });
+      return res.status(200).json(await gameToko(await resolveMember(user), await parseBody(req)));
     }
     if (action === 'event-register') return await handleEventRegister(req, user, res);
     if (action === 'mawaris') {

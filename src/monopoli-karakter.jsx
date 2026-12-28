@@ -1,12 +1,14 @@
 /* Karakter Talqeeh Boardgame: kartu bertingkat B sampai SS, batang angkanya, naik level dengan poin ilmu, pembuat karakter sendiri,
-   koleksi kekuatan, dan barang bawaan. Angkanya di STAT, KEAHLIAN, KEKUATAN, dan BARANG (monopoli.js). Level dan kekuatan hanya
-   terbuka dari catatan belajar, tidak bisa dibeli atau diundi. */
+   koleksi kekuatan, dan barang bawaan. Angkanya di STAT, KEAHLIAN, KEKUATAN, dan BARANG (monopoli.js). Level hanya naik dari belajar;
+   karakter, kekuatan, dan barang terbuka dari belajar atau dengan token (monopoli-toko.jsx). `onTawar`: ada kalau tokonya buka. */
 import React, { useState } from 'react';
 import { t } from './i18n.js';
 import * as M from './monopoli.js';
 import * as P from './monopoli-petualangan.js';
 import { Dada, IkonPetak, Tokoh3d, Wajah } from './monopoli-art.jsx';
 import { KULIT, PILIHAN, WARNA, rapikanRupa } from './monopoli-rupa.js';
+import { hargaToko } from './monopoli-harga.js';
+import { HargaToken } from './monopoli-toko.jsx';
 
 // Karakter yang dipakai. Dengan `tabungan`, yang belum terbuka diganti karakter awal.
 export const idKarakter = (k, tabungan) => { const id = M.namaBaru(k); return id === 'sendiri' || (Object.hasOwn(M.KEAHLIAN, id || '') && (!tabungan || M.bukaKarakter(tabungan, id).buka)) ? id : M.KEAHLIAN_AWAL; };
@@ -28,22 +30,22 @@ export const KartuKekuatan = ({ kode }) => { const k = M.KEKUATAN[kode]; return 
 const satuan = (x) => ({ benar: t('{n} dari {m} soal benar', { n: x.n, m: x.target }), main: t('{n} dari {m} kali main', { n: x.n, m: x.target }), menang: t('{n} dari {m} kali juara', { n: x.n, m: x.target }) })[x.apa];
 export const namaKekuatan = (p) => M.kekuatanDari(p).map(k => t(M.KEKUATAN[k].nama)).join(', ');
 
-export const KoleksiKekuatan = ({ atur, setAtur, tabungan }) => {
+export const KoleksiKekuatan = ({ atur, setAtur, tabungan, onTawar }) => {
   const pasang = M.pasangan(tabungan, atur.kekuatan), isi = M.koleksi(tabungan), sendiri = atur.keahlian === 'sendiri';
   // Yang kedua dipasang menggantikan yang paling lama; minimal satu selalu terpasang.
   const ubah = (k) => { const baru = pasang.includes(k) ? pasang.filter(x => x !== k) : [...pasang, k].slice(-M.SLOT); if (baru.length) setAtur({ kekuatan: baru }); };
   return (
     <div data-koleksi>
       <div className="mp-koleksi-atas">
-        <p>{t('Pasang {n} kekuatan di Karakterku. Yang terkunci terbuka dari catatan belajarmu, tidak bisa dibeli.', { n: M.SLOT })} {t('Tiap {n} jawaban benar, satu kekuatan aktif sendiri.', { n: M.DAYA_PENUH })}</p>
+        <p>{t('Pasang {n} kekuatan di Karakterku. Yang terkunci terbuka dari catatan belajarmu.', { n: M.SLOT })} {t('Tiap {n} jawaban benar, satu kekuatan aktif sendiri.', { n: M.DAYA_PENUH })}</p>
         <b data-terbuka={isi.filter(x => x.buka).length}>{t('{n} dari {m} terbuka', { n: isi.filter(x => x.buka).length, m: isi.length })}</b>
         {!sendiri && <button type="button" className="mp-btn kecil" data-pakai-sendiri onClick={() => setAtur({ keahlian: 'sendiri' })}>{t('Pakai Karakterku')}</button>}
       </div>
       <div className="mp-koleksi" role="group" aria-label={t('Koleksi kekuatan')}>
         {isi.map(x => { const k = M.KEKUATAN[x.kode]; return (
-          <button key={x.kode} type="button" data-kekuatan={x.kode} data-terkunci={!x.buka || undefined} disabled={!x.buka} aria-pressed={pasang.includes(x.kode)} onClick={() => ubah(x.kode)}>
+          <button key={x.kode} type="button" data-kekuatan={x.kode} data-terkunci={!x.buka || undefined} disabled={!x.buka && !onTawar} aria-pressed={pasang.includes(x.kode)} onClick={() => (x.buka ? ubah(x.kode) : onTawar({ jenis: 'kekuatan', kode: x.kode }))}>
             <IkonPetak nama={k.gambar} className="lambang"/><span className="isi"><b>{t(k.nama)}</b><span>{t(k.ket)}</span>
-              {!x.buka && <span className="syarat"><span className="batang" aria-hidden="true"><i style={{ width: `${x.n / x.target * 100}%` }}/></span>{satuan(x)}</span>}</span>
+              {!x.buka && <span className="syarat"><span className="batang" aria-hidden="true"><i style={{ width: `${x.n / x.target * 100}%` }}/></span><span className="baris">{satuan(x)}{onTawar && <HargaToken n={hargaToko('kekuatan', x.kode)}/>}</span></span>}</span>
             <IkonPetak nama={x.buka ? 'centang' : 'gembok'} className="tanda"/>
           </button>); })}
       </div>
@@ -81,7 +83,7 @@ export const BuatKarakter = ({ atur, setAtur }) => {
 
 /* ── Memilih karakter ── Satu layar penuh. Yang di tengah sedang dilihat, dan baru dipakai setelah tombolnya ditekan. */
 const IKON_STAT = { dadu: 'dadu', sewa: 'kunci', mampir: 'teko', tarif: 'uang', rebut: 'markaz', kiriman: 'paket' };
-export const PilihKarakter = ({ atur, tabungan, onPilih, onNaik, onBuka, onTutup, ruas }) => {
+export const PilihKarakter = ({ atur, tabungan, onPilih, onNaik, onBuka, onTutup, onTawar, ruas }) => {
   const daftar = [...Object.keys(M.KEAHLIAN), 'sendiri'], dipakai = idKarakter(atur.keahlian, tabungan), [id, setLihat] = useState(dipakai), x = M.karakter(id), kunci = M.bukaKarakter(tabungan, id), lv = tabungan.lv?.[id] || 1, harga = M.biayaNaik(lv), poin = tabungan.poin || 0, penuh = lv >= M.LEVEL_MAKS, sendiri = id === 'sendiri';
   const daya = sendiri ? M.pasangan(tabungan, atur.kekuatan) : [x.daya], tokoh = (k) => ({ keahlian: k, putri: atur.putri, lv: tabungan.lv?.[k] || 1, rupa: { sendiri: atur.rupa } }), dekat = (n) => daftar[(daftar.indexOf(id) + n + daftar.length) % daftar.length], tertutup = (k) => !M.bukaKarakter(tabungan, k).buka || undefined, nama = (k) => t(M.namaKarakter(k, atur.putri));
   return (
@@ -101,7 +103,7 @@ export const PilihKarakter = ({ atur, tabungan, onPilih, onNaik, onBuka, onTutup
         <div className="tombol">
           {sendiri && <button type="button" className="mp-btn polos" data-buka-buat onClick={() => onBuka('buat')}>{t('Tampilan')}</button>}{sendiri && <button type="button" className="mp-btn polos" data-buka-koleksi onClick={() => onBuka('kekuatan')}>{t('Kekuatan')}</button>}
           {kunci.buka && <button type="button" className="mp-btn hijau" data-naik disabled={penuh || poin < harga} aria-label={penuh ? t('Level tertinggi') : t('Naikkan, {n} poin', { n: harga })} onClick={() => onNaik(id)}>{penuh ? t('Maksimal') : <>{t('Naikkan')}<IkonPetak nama="buku"/>{harga}</>}</button>}
-          <button type="button" className="mp-btn" data-pakai={id} disabled={!kunci.buka} onClick={() => { onPilih(id); onTutup(); }}>{!kunci.buka ? t('Terkunci') : t('Pakai')}</button>
+          {!kunci.buka && onTawar ? <button type="button" className="mp-btn hijau" data-tawar-karakter={id} onClick={() => onTawar({ jenis: 'karakter', kode: id })}>{t('Buka')}<HargaToken n={hargaToko('karakter', id)}/></button> : <button type="button" className="mp-btn" data-pakai={id} disabled={!kunci.buka} onClick={() => { onPilih(id); onTutup(); }}>{!kunci.buka ? t('Terkunci') : t('Pakai')}</button>}
         </div>
       </section>
     </>
@@ -109,11 +111,11 @@ export const PilihKarakter = ({ atur, tabungan, onPilih, onNaik, onBuka, onTutup
 };
 
 // Barang bawaan. Yang belum didapat dari mode petualangan terkunci, dan tahap yang memberikannya ditulis di situ.
-export const PilihBarang = ({ nilai, tabungan, onPilih }) => (
+export const PilihBarang = ({ nilai, tabungan, onPilih, onTawar }) => (
   <div className="mp-koleksi-barang" role="radiogroup" aria-label={t('Pilih barang bawaanmu')}>
     {Object.entries(M.BARANG).map(([k, x]) => { const punya = P.punyaBarang(tabungan, k), a = P.asalBarang(k); return (
-      <button key={k} type="button" role="radio" aria-checked={P.barangKu(tabungan, nilai) === k} data-barang={k} data-terkunci={!punya || undefined} disabled={!punya} onClick={() => onPilih(k)}>
-        <IkonPetak nama={x.gambar}/><span><b>{t(x.nama)}</b><small>{punya ? t(x.ket) : t('Petualangan {kota}, tahap {n}', { kota: t(P.WILAYAH[a.wilayah].nama), n: a.nomor })}</small></span>
+      <button key={k} type="button" role="radio" aria-checked={P.barangKu(tabungan, nilai) === k} data-barang={k} data-terkunci={!punya || undefined} disabled={!punya && !onTawar} onClick={() => (punya ? onPilih(k) : onTawar({ jenis: 'barang', kode: k }))}>
+        <IkonPetak nama={x.gambar}/><span><b>{t(x.nama)}</b><small>{punya ? t(x.ket) : t('Petualangan {kota}, tahap {n}', { kota: t(P.WILAYAH[a.wilayah].nama), n: a.nomor })}</small>{!punya && onTawar && <HargaToken n={hargaToko('barang', k)}/>}</span>
       </button>); })}
   </div>
 );
