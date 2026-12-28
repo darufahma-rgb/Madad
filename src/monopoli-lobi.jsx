@@ -90,7 +90,7 @@ export const Lobi = ({ nama, atur, setAtur, tabungan, onNaik, materi, simpanan, 
           <button type="button" className="mp-bulat" data-lobi-buka="aturan" aria-label={t('Cara main')} onClick={onAturan}><b>?</b></button>
           <Bulat ikon="silang" data-keluar-lobi aria-label={t('Keluar dari permainan')} onClick={onKeluar}/></aside>
         <section className="aku">
-          <div className="kartu-nama" style={{ '--w': warnaTim(atur.kode) }}><span className="foto"><Wajah p={p} muka="senang"/></span><div><h2 data-panjang={nama.length > 13 || undefined}>{nama}</h2><p data-poin={poin}>{t('{nama}, level {n}', { nama: namaKu, n: lv })}<br/>{t('{n} poin ilmu', { n: le(poin) })}</p></div></div>
+          <div className="kartu-nama" style={{ '--w': warnaTim(atur.kode) }}><span className="foto"><Wajah p={p} muka="senang"/></span><div><h2 data-panjang={nama.length > 13 || undefined}>{nama}</h2><p data-poin={poin}>{namaKu}<br/>Lv {lv}, {t('{n} poin ilmu', { n: le(poin) })}</p></div></div>
           {simpanan && <button type="button" className="mp-lagi" data-lanjutkan onClick={onLanjut}>{t('Lanjutkan putaran {n} dari {m}', { n: simpanan.ronde, m: simpanan.rondeMaks })}</button>}
           <button type="button" className="mp-utama" data-masuk onClick={() => setTahap('pilih')}>{t('Ayo main')}</button>
         </section>
