@@ -199,6 +199,54 @@ test('Paket Imtihan Rp199rb: 75.000 di bulan pertama, bulan kedua diisi ulang sa
   assert.equal(packTotal(DEFAULT_TOKENS.packs.find(p => p.id === 't199')), 110000);
 });
 
+test('penjualan manual admin: token pembelian tidak diberi lagi, pembelian online tetap', () => {
+  const start = Date.parse('2026-11-20T00:00:00Z');
+  const paid = Date.parse('2026-12-06T00:00:00Z');
+  const paidAt = new Date(paid).toISOString();
+  const row = (ref, plan, manual) => ({ ref, plan, manual, paidAt, createdAt: paidAt, tokens: 0 });
+  const at = (rows, days, opt = {}) => grantsDue(rows, { start, now: paid + days * DAY, ...opt });
+  const manual = [row('a', 'imtihan', true), row('b', 'library_ai', true), row('c', 'ai', true), row('d', 'token', true)];
+  assert.deepEqual(at(manual, 1), []);
+  assert.deepEqual(at([row('a', 'imtihan', false), row('b', 'library_ai', false)], 1), [
+    { ref: 'month:a:1', amount: 75000, reason: 'buy' },
+    { ref: 'b', amount: 70000, reason: 'convert' },
+  ]);
+  // Bulan ke-2: isi ulang Paket Imtihan sama untuk penjualan manual dan online.
+  const refill = [{ ref: 'month:a:2', amount: 35000, reason: 'month:2/2', topup: true }];
+  assert.deepEqual(at(manual, 31), refill);
+  assert.deepEqual(at([row('a', 'imtihan', false)], 31, { have: new Set(['month:a:1']) }), refill);
+  // Paket Imtihan diatur 1 bulan (token sekaligus): aturannya sama.
+  const once = parseTokenConfig({ grants: { imtihanMonths: 1 } });
+  assert.deepEqual(at([row('a', 'imtihan', true)], 1, { cfg: once }), []);
+  assert.deepEqual(at([row('a', 'imtihan', false)], 1, { cfg: once }), [{ ref: 'a', amount: 75000, reason: 'buy' }]);
+});
+
+test('penjualan manual lewat ensureGrants: saldo tetap sebanyak yang diisi admin, tagihan Mayar tetap menambah', async () => {
+  const settings = { aiTokensStart: new Date(Date.now() - 40 * DAY).toISOString() };
+  const run = async (code, paid_via, balance, days = 0) => {
+    const paid = new Date(Date.now() - days * DAY).toISOString();
+    const state = { settings, balance, granted: balance, refs: new Set(), checkouts: [] };
+    const checkout = { id: 'x', plan: 'imtihan', paid_via, paid_at: paid, created_at: paid, tokens: null, token_months: null, token_refill: null };
+    const base = fake(state);
+    // Seperti Supabase: hanya kolom di `select` yang dikembalikan.
+    globalThis.fetch = async (url, opts) => {
+      const u = new URL(url);
+      if (!u.pathname.endsWith('/payment_checkouts')) return base(url, opts);
+      return Response.json([Object.fromEntries(u.searchParams.get('select').split(',').map(k => [k, checkout[k]]))]);
+    };
+    clearTokenCache();
+    await ensureGrants(code, { force: true });
+    await ensureGrants(code, { force: true });
+    return state.balance;
+  };
+  assert.equal(await run('J1', 'admin', 80000), 80000);
+  assert.equal(await run('J2', 'webhook', 0), 75000);
+  assert.equal(await run('J3', 'status_check', 0), 75000);
+  // Bulan ke-2: saldo dinaikkan sampai 35.000, tidak ditambah di atas saldo yang masih banyak.
+  assert.equal(await run('J4', 'admin', 1000, 31), 35000);
+  assert.equal(await run('J5', 'admin', 80000, 31), 80000);
+});
+
 test('token gratis: sekali per akun, bisa dimatikan', () => {
   assert.equal(freeGrantDue(new Set()), true);
   assert.equal(freeGrantDue(new Set(['free:welcome'])), false);
