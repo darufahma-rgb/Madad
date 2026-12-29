@@ -11,6 +11,24 @@ import { recordFailure, classifyFailure } from './ai-failures.js';
 const store = new AsyncLocalStorage();
 export const withAiContext = (ctx, fn) => store.run(ctx, fn);
 
+/* Token pemakai baru dipotong kalau `fn` benar-benar menghasilkan sesuatu. Selama fn berjalan, biaya tiap panggilan AI
+   ditampung dulu (tetap dicatat di ai_cost_log); fn melempar error → tidak ada token yang dipotong. Dulu token dipotong per
+   panggilan sebelum hasilnya diperiksa, jadi kuis yang JSON-nya terpotong tetap dibayar walau tidak ada hasilnya.
+   Boleh bersarang: yang memotong hanya pembungkus terluar. Potongannya selesai sebelum fn dianggap selesai, jadi saldo
+   yang dibaca setelah jawaban dikirim sudah benar. */
+export const chargeOnSuccess = async (fn) => {
+  const ctx = store.getStore();
+  if (!ctx?.metered || !ctx.code) return fn();
+  const held = { tokens: 0 };
+  const result = await store.run({ ...ctx, held }, fn);
+  if (held.tokens > 0) await takeTokens(ctx, held.tokens);
+  return result;
+};
+const takeTokens = async (ctx, amount) => {
+  if (ctx.held) { ctx.held.tokens += amount; return; }
+  await chargeTokens(ctx.code, amount, `spend:${String(ctx.kind || 'other').slice(0, 30)}`);
+};
+
 /* Bahasa jawaban pilihan pengguna ('ms' Melayu, 'en' Inggris; selain itu bawaan Indonesia). Dipasang di konteks oleh
    handler, lalu requestAI/streamAI menempelkan catatan ini di akhir system prompt: satu tempat untuk semua fitur.
    Judul "## " yang ditetapkan format tidak diterjemahkan karena tampilan (ikon, Kanvas) membacanya. */
@@ -41,7 +59,7 @@ export const recordAiCost = async (model, usage, estimate = null) => {
   if (ctx.metered && ctx.code) {
     const est = { tokensIn: usage?.prompt_tokens ?? estimate?.tokensIn, tokensOut: usage?.completion_tokens ?? estimate?.tokensOut };
     const rate = rateFor(ctx.kind, await getTokenConfig().catch(() => undefined));
-    await chargeTokens(ctx.code, tokensFor(usage?.cost, est, rate), `spend:${String(ctx.kind || 'other').slice(0, 30)}`);
+    await takeTokens(ctx, tokensFor(usage?.cost, est, rate));
   }
   if (tableMissing) return;
   const row = {

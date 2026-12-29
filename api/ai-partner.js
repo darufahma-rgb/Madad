@@ -24,7 +24,7 @@ import { handleBattleStory, handleBattleHalaqah } from './_lib/ai-partner/battle
 import { handleBattleQuiz } from './_lib/ai-partner/battle-quiz.js';
 import { tasykilIntegrity, terjemahCheck, cleanOcrText, isOcrRefusal } from './_lib/ai-partner/quality.js';
 import { ocrCacheKey, lookupOcrPages, storeOcrPage, handleOcrCache } from './_lib/ai-partner/ocr-cache.js';
-import { withAiContext, recordAiFailure } from './_lib/ai-cost.js';
+import { withAiContext, recordAiFailure, chargeOnSuccess } from './_lib/ai-cost.js';
 import { recordFailure, classifyFailure } from './_lib/ai-failures.js';
 import { tokensOn, getTokenConfig, tokenState, chargeTokens, grantTokens, ensureGrants, tokenNews, tokenGuide, legacySchedules, hasPaidTokens, dailyLeft as tokensLeftToday } from './_lib/tokens.js';
 import { handleIlmi, handleIlmiView } from './_lib/ai-partner/ilmi-index.js';
@@ -1192,27 +1192,36 @@ async function handleGenerate(ctx, body, res) {
     return sendResult(res, stream, { data: saved.summary, lang, partial: saved.partial, model: out.model });
   }
 
+  // Token baru dipotong setelah hasilnya lolos pemeriksaan dan tersimpan; gagal di langkah mana pun = tidak dipotong.
+  const data = await chargeOnSuccess(() => generateStudy(ctx, set, { kind, field, messages, learner, model, progress, weakFocus }));
+  return res.status(200).json({ ok: true, data, model });
+}
+
+// Jumlah item paling sedikit yang masih layak dipakai bila jawaban AI terpotong; di bawah ini callAIJson mengulang.
+const MIN_ITEMS = { flashcards: 6, quiz: 5, tf: 4, glossary: 6, essays: 2 };
+
+async function generateStudy(ctx, set, { kind, field, messages, learner, model, progress, weakFocus }) {
   if (kind === 'mindmap') {
     const data = cleanMindmap(await callAIJson({ system: PROMPTS.mindmap + learner, messages, maxTokens: MINDMAP_TOKENS, model }));
     if (!data) throw new Error('AI gagal membuat peta konsep yang valid');
     await updateSet(ctx.code, set.id, { mindmap: data, progress });
-    return res.status(200).json({ ok: true, data, model });
+    return data;
   }
 
   if (kind === 'tf') {
-    const data = cleanTrueFalse(await callAIJson({ system: PROMPTS.tf + learner, messages, maxTokens: 5000, model, thinking: 2048 }));
-    if (data.length < 4) throw new Error('AI gagal membuat hasil yang valid');
+    const data = cleanTrueFalse(await callAIJson({ system: PROMPTS.tf + learner, messages, maxTokens: 5000, model, thinking: 2048, minItems: MIN_ITEMS.tf }));
+    if (data.length < MIN_ITEMS.tf) throw new Error(`AI gagal membuat hasil yang valid (tf: ${data.length} soal)`);
     // Soal baru: daftar yang salah & skor terbaik milik soal lama tidak berlaku lagi.
     await updateSet(ctx.code, set.id, { progress: { ...progress, tf_quiz: data, tf_wrong: [], tf_best: null } });
-    return res.status(200).json({ ok: true, data, model });
+    return data;
   }
 
   const clean = { flashcards: cleanFlashcards, quiz: cleanQuiz, glossary: cleanGlossary, essays: cleanEssays }[kind];
   const focus = weakFocus ? weakPointsNote(set, 'quiz') : '';
   // Kuis & soal tahriri: model hemat diberi sedikit jatah berpikir supaya kunci jawabannya dicek dulu.
   const thinking = ['quiz', 'essays'].includes(kind) ? 2048 : 0;
-  let data = clean(await callAIJson({ system: PROMPTS[kind] + focus + learner, messages, maxTokens: 4000, model, thinking }));
-  if (data.length === 0) throw new Error('AI gagal membuat hasil yang valid');
+  let data = clean(await callAIJson({ system: PROMPTS[kind] + focus + learner, messages, maxTokens: 4000, model, thinking, minItems: MIN_ITEMS[kind] }));
+  if (data.length === 0) throw new Error(`AI gagal membuat hasil yang valid (${kind}: kosong)`);
   if (kind === 'quiz') data = shuffleQuizOptions(data);
   if (kind === 'flashcards') {
     // Kartu lama (termasuk progres hafalannya) dipertahankan; kartu AI yang sama tidak diduplikasi.
@@ -1226,7 +1235,7 @@ async function handleGenerate(ctx, body, res) {
   if (kind === 'quiz') { patch.quiz_best_score = null; patch.progress = { ...progress, quiz_wrong: [] }; }
   if (kind === 'essays') patch.essay_attempts = [];
   await updateSet(ctx.code, set.id, patch);
-  return res.status(200).json({ ok: true, data, model });
+  return data;
 }
 
 /* Laporan akhir simulasi syafawi mode panggilan. turns = tanya-jawab sesi itu (dari perangkat), fluency = angka yang diukur

@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { recordAiCost, answerLangNote } from './ai-cost.js';
+import { recordAiCost, answerLangNote, chargeOnSuccess } from './ai-cost.js';
 
 // Sonnet 5: lebih baru dan lebih murah dari Sonnet 4.6 di OpenRouter ($2/$10 vs $3/$15 per 1 juta token).
 const DEFAULT_MODEL = 'anthropic/claude-sonnet-5';
@@ -33,7 +33,7 @@ export const fallbackFor = (modelId) => {
 /* Sebagian model baru (mis. Claude Sonnet 5, GPT-5) menolak parameter `temperature`. Daftar parameter yang
    diterima tiap model dibaca dari OpenRouter (disimpan 6 jam); kalau gagal dibaca, pakai daftar cadangan. */
 const NO_TEMPERATURE_FALLBACK = /^(anthropic\/claude-(sonnet-5|fable|opus-4[.-]7)|openai\/gpt-5)/;
-let paramCache = { at: 0, map: null };
+let paramCache = { at: 0, map: null, thinks: null };
 const modelParams = async () => {
   if (paramCache.map && Date.now() - paramCache.at < 6 * 3600 * 1000) return paramCache.map;
   try {
@@ -42,9 +42,12 @@ const modelParams = async () => {
     const r = await fetch('https://openrouter.ai/api/v1/models', { signal: controller.signal });
     clearTimeout(timer);
     const list = (await r.json())?.data || [];
-    const map = {};
-    for (const m of list) if (m?.id && Array.isArray(m.supported_parameters)) map[m.id] = m.supported_parameters;
-    if (Object.keys(map).length) paramCache = { at: Date.now(), map };
+    const map = {}, thinks = {};
+    for (const m of list) if (m?.id && Array.isArray(m.supported_parameters)) {
+      map[m.id] = m.supported_parameters;
+      if (m.reasoning?.mandatory) thinks[m.id] = Array.isArray(m.reasoning.supported_efforts) ? m.reasoning.supported_efforts : [];
+    }
+    if (Object.keys(map).length) paramCache = { at: Date.now(), map, thinks };
   } catch {}
   return paramCache.map || {};
 };
@@ -62,6 +65,19 @@ export const acceptsTemperature = async (modelId) => {
 const isReasoningModel = async (modelId) => {
   const params = await paramsOf(modelId);
   return params ? !params.includes('temperature') && params.includes('reasoning') : NO_TEMPERATURE_FALLBACK.test(modelId);
+};
+
+/* Gemini 3.5 ke atas SELALU berpikir (bawaan "medium", tidak bisa dimatikan) walau tetap menerima temperature, jadi
+   isReasoningModel tidak mengenalinya. Sejak model studi pindah dari Gemini 2.5 (berpikirnya dimatikan) ke 3.7 pada 8 Des 2026,
+   token berpikirnya memakan jatah max_tokens dan JSON kuis/flashcard terpotong di tengah (log Vercel 15-29 Des 2026).
+   Model seperti ini diberi ruang tambahan. max_tokens hanya batas atas: yang dibayar tetap token yang terpakai.
+   Mengembalikan daftar effort yang diterima model, atau null bila model tidak wajib berpikir. */
+const ALWAYS_THINKS_FALLBACK = /^google\/gemini-(3\.[5-9]-flash(?!-lite)|3\.1-pro|4-)/;
+const THINKING_ROOM = 8192;
+const alwaysThinks = async (modelId) => {
+  await modelParams();
+  if (paramCache.map?.[modelId]) return paramCache.thinks?.[modelId] || null;
+  return ALWAYS_THINKS_FALLBACK.test(modelId) ? ['high', 'medium', 'low'] : null;
 };
 
 // Isi permintaan OpenRouter: temperature hanya untuk model yang menerimanya, plus model cadangan
@@ -83,6 +99,7 @@ const buildBody = async ({ modelId, maxTokens, temperature, messages, stream, th
   // dipakai untuk jawaban. Kalau ditolak, model cadangan tetap menjawab.
   const gemini = /^google\/gemini-2\.5-flash(?!-lite)/.test(modelId);
   const geminiThinking = gemini && thinking > 0;
+  const forced = reasoning ? null : await alwaysThinks(modelId);
   if ((thinking === 'off' || thinking === 'low') && !gemini) {
     const params = await paramsOf(modelId);
     const canReason = params ? params.includes('reasoning') : reasoning;
@@ -90,8 +107,9 @@ const buildBody = async ({ modelId, maxTokens, temperature, messages, stream, th
       model: modelId,
       ...(fallback ? { models: [modelId, backup] } : {}),
       // Berpikir singkat tetap memakai jatah max_tokens: beri ruang tambahan supaya jawabannya tidak terpotong.
-      max_tokens: thinking === 'low' && canReason ? maxTokens + 2048 : maxTokens,
-      ...(canReason ? { reasoning: { effort: thinking === 'low' ? 'low' : 'minimal', exclude: true } } : {}),
+      max_tokens: forced ? maxTokens + THINKING_ROOM : thinking === 'low' && canReason ? maxTokens + 2048 : maxTokens,
+      // Tidak semua model yang wajib berpikir menerima "minimal" (Gemini 3.7: paling rendah "low").
+      ...(canReason ? { reasoning: { effort: thinking === 'low' || (forced && !forced.includes('minimal')) ? 'low' : 'minimal', exclude: true } } : {}),
       ...((await acceptsTemperature(modelId)) ? { temperature } : {}),
       ...(stream ? { stream: true } : {}),
       usage: { include: true },
@@ -105,7 +123,8 @@ const buildBody = async ({ modelId, maxTokens, temperature, messages, stream, th
     // dan teks berpikirnya tidak dikirim balik.
     max_tokens: reasoning && thinking > 0 ? maxTokens + thinking
       : reasoning ? Math.ceil(maxTokens * 1.25)
-      : geminiThinking ? maxTokens + thinking : maxTokens,
+      : geminiThinking ? maxTokens + thinking
+      : forced ? maxTokens + Math.max(THINKING_ROOM, Number(thinking) || 0) : maxTokens,
     ...(reasoning ? { reasoning: thinking > 0 ? { max_tokens: thinking, exclude: true } : { effort: 'low', exclude: true } } : {}),
     ...(gemini ? { reasoning: geminiThinking ? { max_tokens: thinking, exclude: true } : { enabled: false } } : {}),
     // Gemini yang sedang berpikir: temperature tidak dikirim (Claude cadangan menolak temperature bersama mode berpikir).
@@ -395,25 +414,38 @@ export const salvageJson = (text) => {
   return null;
 };
 
-// `onDelta(potongan)`: jawabannya dibaca bertahap, untuk layar yang menampilkan kemajuannya. Hasil akhirnya sama.
-export const callAIJson = async (opts, onDelta) => {
-  const first = onDelta ? await streamAI(opts, onDelta) : await requestAI(opts);
+const jsonSize = (v) => (Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : 0);
+const RETRY_MAX_TOKENS = 32000;
+
+/* Panggil AI yang jawabannya JSON. Token pemakai tidak dipotong kalau hasilnya tetap tidak bisa dipakai (chargeOnSuccess).
+   - Terpotong batas token: item yang sudah utuh dipakai bila jumlahnya cukup (minItems), tanpa mengirim ulang materi (mahal).
+     Kurang dari itu, atau jatahnya habis untuk berpikir, diulang sekali dengan jatah dua kali lipat.
+   - Bukan JSON valid: diminta ulang sekali; kalau masih rusak, item yang utuh dari kedua jawaban dipakai bila cukup.
+   `onDelta(potongan)`: jawabannya dibaca bertahap, untuk layar yang menampilkan kemajuannya. Hasil akhirnya sama. */
+export const callAIJson = ({ minItems = 1, ...opts }, onDelta) => chargeOnSuccess(async () => {
+  let first = null, best = null;
+  const salvage = (text) => { const v = salvageJson(text); if (jsonSize(v) > jsonSize(best)) best = v; };
   try {
-    return parseJsonReply(first.text);
-  } catch {
-    // Terpotong batas token: selamatkan item yang sudah lengkap — tanpa mengirim ulang materi (mahal).
-    if (first.truncated) {
-      const saved = salvageJson(first.text);
-      if (saved && (Array.isArray(saved) ? saved.length : Object.keys(saved).length)) return saved;
-    }
-    // JSON yang terpotong batas token tidak akan valid kalau dikirim ulang sama panjangnya — minta versi lebih ringkas.
-    const retryAsk = first.truncated
-      ? 'Balasan tadi terpotong karena terlalu panjang. Kirim ulang versi yang LEBIH RINGKAS (kurangi jumlah item dan panjang teks tiap item) sebagai JSON valid saja, tanpa teks lain.'
-      : 'Balasan tadi bukan JSON valid. Kirim ulang HANYA JSON valid, tanpa teks lain.';
-    const retry = await callAI({
-      ...opts,
-      messages: [...opts.messages, { role: 'assistant', content: first.text }, { role: 'user', content: retryAsk }],
-    });
-    return parseJsonReply(retry);
+    first = onDelta ? await streamAI(opts, onDelta) : await requestAI(opts);
+  } catch (err) {
+    if (!/jatah token habis/.test(err?.message)) throw err;
   }
-};
+  if (first) {
+    try { return parseJsonReply(first.text); } catch { salvage(first.text); }
+    if (first.truncated && jsonSize(best) >= minItems) return best;
+  }
+
+  const cut = !first || first.truncated;
+  const asked = opts.maxTokens || 2000;
+  try {
+    const retry = await requestAI(cut
+      ? { ...opts, maxTokens: Math.max(asked, Math.min(asked * 2, RETRY_MAX_TOKENS)) }
+      : { ...opts, messages: [...opts.messages, { role: 'assistant', content: first.text },
+        { role: 'user', content: 'Balasan tadi bukan JSON valid. Kirim ulang HANYA JSON valid, tanpa teks lain.' }] });
+    try { return parseJsonReply(retry.text); } catch { salvage(retry.text); }
+  } catch (err) {
+    if (jsonSize(best) < minItems) throw err;
+  }
+  if (jsonSize(best) >= minItems) return best;
+  throw new Error('AI gagal membuat hasil yang valid (JSON rusak)');
+});

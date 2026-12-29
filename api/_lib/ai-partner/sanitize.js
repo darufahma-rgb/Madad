@@ -5,6 +5,14 @@ const str = (v, max = 2000) => (typeof v === 'string' ? v.trim().slice(0, max) :
 const strList = (v, maxItems, maxLen = 500) =>
   (Array.isArray(v) ? v : []).filter(isStr).slice(0, maxItems).map(s => s.trim().slice(0, maxLen));
 
+/* Prompt meminta JSON array, tapi model kadang membungkusnya: {"questions":[...]}. Isinya tetap dipakai kalau hanya ada
+   satu daftar di dalamnya; lebih dari satu berarti tidak jelas mana yang dimaksud. */
+export const listOf = (raw) => {
+  if (Array.isArray(raw)) return raw;
+  const lists = raw && typeof raw === 'object' ? Object.values(raw).filter(v => Array.isArray(v) && v.some(x => x && typeof x === 'object')) : [];
+  return lists.length === 1 ? lists[0] : [];
+};
+
 // Kutipan dasar jawaban (disalin dari materi). Tanda kutip dibuang supaya tidak merusak penanda baris sumber di layar.
 const cleanSource = (v) => {
   const s = typeof v === 'string' ? v.replace(/[“”"«»]/g, '').replace(/\s+/g, ' ').trim().slice(0, 300) : '';
@@ -14,13 +22,13 @@ const cleanSource = (v) => {
 // Kartu tanpa huruf/angka ("...", tanda baca, karakter tak terlihat) tampil kosong di layar, jadi dibuang.
 const readable = (v) => isStr(v) && /[\p{L}\p{N}]/u.test(v);
 export const cleanFlashcards = (raw) =>
-  (Array.isArray(raw) ? raw : Array.isArray(raw?.flashcards) ? raw.flashcards : [])
+  listOf(raw)
     .filter(c => readable(c?.q) && readable(c?.a))
     .slice(0, 30)
     .map(c => ({ q: str(c.q, 500), a: str(c.a, 1000), ...cleanSource(c.source), box: 1, due: null }));
 
 export const cleanQuiz = (raw) =>
-  (Array.isArray(raw) ? raw : [])
+  listOf(raw)
     .filter(q =>
       isStr(q?.question) &&
       Array.isArray(q.options) && q.options.length === 4 && q.options.every(isStr) &&
@@ -39,7 +47,7 @@ export const cleanQuiz = (raw) =>
    benar tidak boleh membawa tashwib. Tanda "( )", nomor, atau ✓/✗ yang ditulis AI dibuang dari pernyataan. */
 export const stripTfMarks = (s) => s.replace(/^\s*[\d٠-٩]+\s*[-ـ.)]\s*/, '').replace(/\(\s*[✓✗×x]?\s*\)\s*\.?\s*$/i, '').trim();
 export const cleanTrueFalse = (raw) =>
-  (Array.isArray(raw) ? raw : [])
+  listOf(raw)
     .filter(t => isStr(t?.statement) && typeof t.answer === 'boolean')
     .slice(0, 15)
     .map(t => ({
@@ -68,7 +76,7 @@ export const shuffleQuizOptions = (quiz, rand = Math.random) => quiz.map(q => {
 });
 
 export const cleanGlossary = (raw) =>
-  (Array.isArray(raw) ? raw : [])
+  listOf(raw)
     .filter(g => isStr(g?.ar) && isStr(g?.makna))
     .slice(0, 50)
     .map(g => ({
@@ -102,7 +110,7 @@ export const cleanMindmap = (raw) => {
 };
 
 export const cleanEssays = (raw) =>
-  (Array.isArray(raw) ? raw : [])
+  listOf(raw)
     .filter(e => isStr(e?.soal_ar) && Array.isArray(e.poin) && e.poin.some(isStr))
     .slice(0, 8)
     .map(e => ({
