@@ -5,7 +5,8 @@ import { modelKitab, halamanPdf, babTalkhis, babDipelajari } from '../talkhis-ce
 import { titipBab } from '../titip-bab.js';
 import { titipTalkhis } from '../seribu-menara.js';
 import { FAKULTAS_LABEL, labelJurusan, labelTingkat } from '../talkhis-jenjang.js';
-import { t } from '../i18n.js';
+import { t, uiLang } from '../i18n.js';
+import { Ringgit } from '../components/ringgit.jsx';
 /* Talqeeh — Bank Talkhis (#/bank-talkhis, #/bank-talkhis/<kode>).
    Talkhis muqarrar yang diterbitkan admin. Semua orang membaca daftar isi + pembahasan pertama. Isi lengkap & PDF:
    akun yang membeli talkhis itu lewat Mayar (Rp20rb; member Paket Imtihan/berbayar Rp5rb), atau semua akun yang masuk
@@ -13,7 +14,7 @@ import { t } from '../i18n.js';
 
 const FASHL_LABEL = { awwal: 'Fashl Awwal', tsani: 'Fashl Tsani' };
 const rupiah = (n) => `Rp${Math.round(Number(n) || 0).toLocaleString('id-ID')}`;
-const rbLabel = (n) => (n % 1000 === 0 ? `Rp${n / 1000}rb` : rupiah(n));
+const rbLabel = (n) => (uiLang() === 'id' && n % 1000 === 0 ? `Rp${n / 1000}rb` : rupiah(n));
 const BUY_ERRORS = {
   already_owned: t('Talkhis ini sudah terbuka untuk akunmu. Muat ulang halaman.'),
   talkhis_not_found: t('Talkhis ini sudah ditarik atau tidak dijual lagi.'),
@@ -395,7 +396,7 @@ const BankTalkhisRead = ({ slug }) => {
               {!data.access && data.price > 0 && (
                 <span className="text-sm font-semibold text-gold-300">
                   {data.paket && data.basePrice > data.price && <s className="text-ink-soft font-normal mr-1.5">{rupiah(data.basePrice)}</s>}
-                  {rupiah(data.price)}{data.paket && data.basePrice > data.price ? ` · ${t('harga member')}` : ''}
+                  {rupiah(data.price)}{data.paket && data.basePrice > data.price ? ` · ${t('harga member')}` : ''} <Ringgit n={data.price} className="font-normal text-ink-muted"/>
                 </span>
               )}
               <span className="text-xs text-ink-soft">{t('{n} pembahasan · disusun dengan Talqeeh, cocokkan dengan muqarrar sebelum dihafal', { n: topics.length })}</span>
@@ -475,7 +476,7 @@ const BankTalkhisRead = ({ slug }) => {
           )}
           {data.locked && data.gate === 'buy' && (
             <div className="mt-4 rounded-2xl border border-emerald-400/30 bg-emerald-500/[0.07] p-5 text-center" data-bank-talkhis-gate="buy">
-              <div className="font-display text-xl font-semibold text-ink">{t('Buka talkhis lengkap')} · {rupiah(data.price)}</div>
+              <div className="font-display text-xl font-semibold text-ink">{t('Buka talkhis lengkap')} · {rupiah(data.price)} <Ringgit n={data.price} className="text-sm font-normal text-ink-muted"/></div>
               <p className="text-sm text-ink-muted mt-1.5 max-w-md mx-auto">
                 {data.hasBagan
                   ? t('{n} pembahasan beserta prediksi soal imtihan, versi bagan yang ringkas, plus PDF untuk dicetak. Sekali bayar lewat QRIS, VA, atau e-wallet, terbuka selamanya di akunmu.', { n: topics.length })
@@ -502,6 +503,9 @@ const BankTalkhisRead = ({ slug }) => {
                 <div className="mt-4 pt-4 border-t border-white/10 text-sm text-ink-muted">
                   {t('Sering butuh talkhis?')} <button onClick={() => navigate('/gabung')} className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200">{t('Ambil Paket Imtihan')}</button>: {t('semua talkhis di Bank Talkhis cuma {harga}, plus AI Partner untuk kuis & latihan syafawi.', { harga: rupiah(data.memberPrice ?? 5000) })}
                 </div>
+              )}
+              {uiLang() !== 'id' && window.OverseasPayLink && (
+                <window.OverseasPayLink adminWa={window.DEFAULT_ADMIN_WA} email={session?.email} amount={data.price} item={`Talkhis ${data.item?.maddah || slug}`} className="mt-5 pt-5 border-t border-white/10"/>
               )}
             </div>
           )}

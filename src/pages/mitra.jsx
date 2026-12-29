@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { mitraCaptions, waLink } from '../mitra-messages.js';
-import { t } from '../i18n.js';
+import { mitraCaptions, mitraUrl, waLink } from '../mitra-messages.js';
+import { t, uiLang } from '../i18n.js';
 import { KOMPETISI, pesertaPiala } from '../kompetisi-config.js';
 import { BuyerInviteCard, PayoutForm } from '../components/buyer-invite.jsx';
 
@@ -19,7 +19,9 @@ const mitraCall = async (action, body = {}) => {
 };
 
 // talqeeh.id/ajak/<kode>: pratinjau WhatsApp menyebut harga khusus, lalu diteruskan ke #/gabung?ref=<kode>.
-const shareUrlFor = (slug) => `${window.location.origin}/ajak/${slug}`;
+// Tampilan Melayu: talqeeh.id/my/<kode>, supaya pratinjau dan halamannya langsung berbahasa Melayu. Peserta Piala tetap /ajak (dicek panitia).
+const shareLang = (slug) => (uiLang() === 'ms' && !pesertaPiala(slug) ? 'ms' : 'id');
+const shareUrlFor = (slug) => mitraUrl(window.location.origin, slug, shareLang(slug));
 const formatDate = (iso) => (iso ? new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 
 const MitraHero = ({ program }) => (
@@ -175,7 +177,7 @@ const MitraDashboard = ({ affiliate, stats, program, onChanged }) => {
   const toast = useToast();
   const url = shareUrlFor(affiliate.slug);
   const copy = () => navigator.clipboard?.writeText(url).then(() => toast.push(t('Tautan disalin.'))).catch(() => toast.push(t('Gagal menyalin. Salin manual ya.')));
-  const captions = mitraCaptions({ url, discount: affiliate.discount ?? program.discount ?? 0, base: program.base || 199000 });
+  const captions = mitraCaptions({ url, discount: affiliate.discount ?? program.discount ?? 0, base: program.base || 199000, lang: shareLang(affiliate.slug) });
   const shareText = captions[1].text;
   const suspended = affiliate.status === 'suspended';
   const s = stats || { signups: 0, sold: 0, earned: 0, paid: 0, unpaid: 0, sales: [] };

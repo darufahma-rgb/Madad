@@ -3,6 +3,8 @@ import { addDict } from '../i18n.js';
 
 addDict('ms', {
   "Bayar tanpa rekening Indonesia": "Bayar tanpa akaun bank Indonesia",
+  "Coba dulu cara yang lebih cepat: tekan tombol bayar, pilih QRIS, lalu scan dengan aplikasi bank Malaysia yang mendukung DuitNow QR luar negeri. Kalau aplikasinya menolak, pakai Wise di bawah ini.": "Cuba cara yang lebih pantas dahulu: tekan butang bayar, pilih QRIS, kemudian imbas dengan aplikasi bank Malaysia yang menyokong DuitNow QR rentas sempadan. Jika aplikasi menolak, gunakan Wise di bawah.",
+  "Perkiraan. Bank atau Wise yang menentukan kurs akhirnya.": "Anggaran sahaja. Bank atau Wise yang menentukan kadar akhir.",
   "Kirim lewat Wise ke GoPay berikut sesuai harga paket, lalu kirim bukti transfernya ke admin. Paket diaktifkan setelah pembayaranmu diterima.": "Hantar melalui Wise ke GoPay berikut mengikut harga pakej, kemudian hantar bukti pemindahan kepada admin. Pakej diaktifkan selepas bayaran anda diterima.",
   "Kirim bukti ke admin": "Hantar bukti kepada admin",
   "Dari Wise ke GoPay": "Dari Wise ke GoPay",
@@ -151,6 +153,8 @@ addDict('ms', {
 
 addDict('en', {
   "Bayar tanpa rekening Indonesia": "Pay without an Indonesian bank account",
+  "Coba dulu cara yang lebih cepat: tekan tombol bayar, pilih QRIS, lalu scan dengan aplikasi bank Malaysia yang mendukung DuitNow QR luar negeri. Kalau aplikasinya menolak, pakai Wise di bawah ini.": "Try the faster way first: tap the pay button, choose QRIS, then scan it with a Malaysian banking app that supports cross-border DuitNow QR. If the app rejects it, use Wise below.",
+  "Perkiraan. Bank atau Wise yang menentukan kurs akhirnya.": "Estimate only. Your bank or Wise sets the final rate.",
   "Kirim lewat Wise ke GoPay berikut sesuai harga paket, lalu kirim bukti transfernya ke admin. Paket diaktifkan setelah pembayaranmu diterima.": "Send the plan price via Wise to the GoPay number below, then send the transfer receipt to our admin. Your plan is activated once your payment is received.",
   "Kirim bukti ke admin": "Send receipt to admin",
   "Dari Wise ke GoPay": "From Wise to GoPay",

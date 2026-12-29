@@ -2,8 +2,8 @@
    Pop-up muncul sekali per akun; sesudah itu tetap ada sebagai kartu di Beranda dan di halaman Jadi Mitra. */
 import React, { useState, useEffect, useRef } from 'react';
 import { usePopupTurn } from '../popup-gate.js';
-import { buyerCaption, waLink } from '../mitra-messages.js';
-import { t, addDict } from '../i18n.js';
+import { buyerCaption, mitraUrl, waLink } from '../mitra-messages.js';
+import { t, addDict, uiLang } from '../i18n.js';
 
 addDict('ms', {
   'Ajak temanmu, kamu dapat {komisi}': 'Ajak kawan anda, anda dapat {komisi}',
@@ -80,7 +80,7 @@ const Body = ({ invite, code, showMitra = true, onGo, onActive }) => {
   const toast = window.useToast();
   const [busy, setBusy] = useState(false);
   const komisi = rupiah(invite.commission);
-  const url = invite.slug ? `${window.location.origin}/ajak/${invite.slug}` : '';
+  const url = invite.slug ? mitraUrl(window.location.origin, invite.slug, uiLang()) : '';
   const ambil = async () => {
     if (busy) return;
     setBusy(true);
@@ -108,7 +108,7 @@ const Body = ({ invite, code, showMitra = true, onGo, onActive }) => {
           <div className="text-xs text-emerald-300 mb-1.5" role="status">{t('Link-mu sudah aktif')}</div>
           <div className="font-mono text-sm text-ink bg-white/5 border border-white/10 rounded-xl px-4 py-3 break-all select-all" data-ajak-link>{url}</div>
           <div className="flex flex-col sm:flex-row gap-2 mt-2">
-            <a href={waLink(buyerCaption({ url, discount: invite.discount, base: invite.base }))} target="_blank" rel="noopener noreferrer" className="btn btn-gold flex-1 justify-center text-sm py-3" data-ajak-wa>{t('Bagikan ke WhatsApp')}</a>
+            <a href={waLink(buyerCaption({ url, discount: invite.discount, base: invite.base, lang: uiLang() }))} target="_blank" rel="noopener noreferrer" className="btn btn-gold flex-1 justify-center text-sm py-3" data-ajak-wa>{t('Bagikan ke WhatsApp')}</a>
             <button type="button" onClick={salin} className="btn btn-ghost flex-1 justify-center text-sm py-3">{t('Salin')}</button>
           </div>
           {showMitra && <button type="button" onClick={() => { onGo?.(); window.navigate('/mitra'); }} className="mt-2 py-2 text-sm text-emerald-300 hover:text-emerald-200 underline underline-offset-2">{t('Lihat komisi dan isi rekening')}</button>}

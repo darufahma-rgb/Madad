@@ -9,6 +9,7 @@ import { gameAjak } from './_lib/game-ajak.js';
 import { gameToko } from './_lib/game-toko.js';
 import { unpaidNotice } from './_lib/unpaid-notice.js';
 import { buyerInvite, setPayout } from './_lib/buyer-invite.js';
+import { myPage } from './_lib/my-page.js';
 import { communityStatus, claimCommunity } from './_lib/community.js';
 import { normalizePin } from './_lib/pin.js';
 import { tokensOn, getTokenConfig, packIsImtihan } from './_lib/tokens.js';
@@ -241,6 +242,36 @@ ${img.endsWith('.jpg') ? '<meta property="og:image:width" content="1200"><meta p
 </head><body style="background:#0c0c0c;color:#eee;font-family:system-ui,sans-serif;text-align:center;padding:40px">
 <p>Membuka Talqeeh… <a href="${esc(target)}" style="color:#3ecf8e">Klik di sini kalau tidak terbuka.</a></p>
 <script>location.replace(${JSON.stringify(target)});</script>
+</body></html>`);
+}
+
+/* Tautan untuk pelajar Malaysia: talqeeh.id/my dan talqeeh.id/my/<kode mitra> (teksnya di api/_lib/my-page.js). Kode yang tidak
+   dikenal atau mitra yang nonaktif tetap membuka Talqeeh berbahasa Melayu, tanpa harga khusus. */
+async function handleMyPage(req, res) {
+  const slug = cleanSlug(req.query?.s);
+  const [program, base] = slug
+    ? await Promise.all([readAffiliateProgram().catch(() => null), imtihanPrice().catch(() => 199000)])
+    : [null, 199000];
+  const affiliate = program?.open && slug ? await getApprovedAffiliate(slug).catch(() => null) : null;
+  const p = myPage({ affiliate, base, discount: affiliate ? affiliateDiscount(affiliate, program) : 0, coba: !!affiliate && pesertaPiala(affiliate.slug) });
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.status(200).send(`<!doctype html><html lang="ms"><head><meta charset="utf-8">
+<title>${esc(p.title)}</title>
+<meta name="description" content="${esc(p.desc)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Talqeeh">
+<meta property="og:locale" content="ms_MY">
+<meta property="og:title" content="${esc(p.title)}">
+<meta property="og:description" content="${esc(p.desc)}">
+<meta property="og:image" content="${p.img}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0;url=${esc(p.target)}">
+</head><body style="background:#0c0c0c;color:#eee;font-family:system-ui,sans-serif;text-align:center;padding:40px">
+<p>Membuka Talqeeh… <a href="${esc(p.target)}" style="color:#3ecf8e">Klik di sini jika tidak terbuka.</a></p>
+<script>location.replace(${JSON.stringify(p.target)});</script>
 </body></html>`);
 }
 
@@ -1033,6 +1064,7 @@ export default async function handler(req, res) {
   if (action === 'kupon-page') return handleKuponPage(req, res);
   // Tautan mitra (talqeeh.id/ajak/<kode>): pratinjau yang menyebut harga khusus, lalu ke #/gabung?ref=<kode>.
   if (action === 'mitra-page') return await handleMitraPage(req, res).catch(() => res.redirect(302, '/'));
+  if (action === 'my-page') return await handleMyPage(req, res).catch(() => res.redirect(302, '/?lang=ms'));
   if (action === 'jadwal-page') return await handleJadwalPage(req, res).catch(() => res.redirect(302, '/#/mode-imtihan'));
   if (action === 'kompetisi-page') return handleKompetisiPage(req, res);
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return; }

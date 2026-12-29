@@ -4,6 +4,7 @@ import { proofLines } from './social-proof.js';
 import { createPortal } from 'react-dom';
 import { openTutorial } from './components/tutorial-modal.jsx';
 import { dataPencarian } from './halaman.jsx';
+import { Ringgit } from './components/ringgit.jsx';
 /* Talqeeh — Navbar, Footer, Login Modal, Payment Modal, Router utils */
 
 
@@ -1994,6 +1995,12 @@ const OverseasPayLink = ({ adminWa, item, amount, email, className = "" }) => {
   return (
     <div className={`text-center ${className}`} data-overseas-pay>
       <p className="text-sm font-semibold text-ink">{t("Bayar tanpa rekening Indonesia")}</p>
+      {amount > 0 && <Ringgit n={amount} className="block text-xs text-gold-200 mt-1"/>}
+      {window.uiLang?.() === "ms" && (
+        <p className="text-xs text-ink leading-relaxed mt-2 max-w-md mx-auto rounded-xl bg-white/5 px-4 py-3" data-overseas-duitnow>
+          {t("Coba dulu cara yang lebih cepat: tekan tombol bayar, pilih QRIS, lalu scan dengan aplikasi bank Malaysia yang mendukung DuitNow QR luar negeri. Kalau aplikasinya menolak, pakai Wise di bawah ini.")}
+        </p>
+      )}
       <p className="text-xs text-ink-muted leading-relaxed mt-1.5 max-w-md mx-auto">
         {t("Kirim lewat Wise ke GoPay berikut sesuai harga paket, lalu kirim bukti transfernya ke admin. Paket diaktifkan setelah pembayaranmu diterima.")}
       </p>

@@ -248,7 +248,7 @@ addDict('ms', {
   "{maddah} maddah, {prompts} prompt siap pakai, bank soal imtihan, dan AI Partner yang paham teks Arab. Mulai gratis, upgrade kapan saja.": "{maddah} maddah, {prompts} prompt sedia guna, bank soalan imtihan dan AI Partner yang faham teks Arab. Mula secara percuma, naik taraf bila-bila masa.",
   "maddah S1 + Ma'had": "maddah S1 + Ma'had",
   "template prompt": "templat prompt",
-  "member Masisir": "ahli Masisir",
+  "member Masisir": "ahli Talqeeh",
   "dimensi Profil Belajar": "dimensi Profil Belajar",
   "Masuk sebagai": "Log masuk sebagai",
   "ganti": "tukar",
@@ -352,7 +352,7 @@ addDict('ms', {
 
   // Kenapa Talqeeh & perbandingan
   "Kenapa Talqeeh": "Mengapa Talqeeh",
-  "Dibuat khusus untuk Masisir, bukan AI umum": "Dibina khusus untuk Masisir, bukan AI umum",
+  "Dibuat khusus untuk Masisir, bukan AI umum": "Dibina khusus untuk pelajar Al-Azhar, bukan AI umum",
   "ChatGPT bisa menjawab apa saja — Talqeeh menyiapkan jalannya: maddah yang tepat, prompt yang teruji, dan latihan yang mengarah ke imtihan.": "ChatGPT boleh menjawab apa sahaja — Talqeeh menyediakan jalannya: maddah yang tepat, prompt yang teruji dan latihan yang menuju ke imtihan.",
   "Bandingkan paketnya": "Bandingkan pakej",
   "Semua yang kamu dapat, dalam satu tabel.": "Semua yang anda dapat, dalam satu jadual.",
@@ -365,8 +365,8 @@ addDict('ms', {
 
   // Testimoni, FAQ, penutup
   "{n} member sudah merasakan manfaatnya": "{n} ahli sudah merasai manfaatnya",
-  "Masisir sudah merasakan manfaatnya": "Masisir sudah merasai manfaatnya",
-  "Dari Masisir, untuk Masisir.": "Daripada Masisir, untuk Masisir.",
+  "Masisir sudah merasakan manfaatnya": "Pelajar sudah merasai manfaatnya",
+  "Dari Masisir, untuk Masisir.": "Daripada pelajar, untuk pelajar.",
   "Member Talqeeh": "Ahli Talqeeh",
   "Pertanyaan yang sering muncul": "Soalan lazim",
   "Siap buka semua maddah?": "Sedia membuka semua maddah?",

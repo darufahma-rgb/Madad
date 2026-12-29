@@ -20,7 +20,26 @@ export const detectLang = (stored, languages = []) => {
 
 const readStored = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 const browserLangs = () => (typeof navigator !== 'undefined' ? (navigator.languages || [navigator.language]) : []);
-let current = typeof window !== 'undefined' ? detectLang(readStored(), browserLangs()) : 'id';
+// Tautan berbahasa (?lang=ms, juga talqeeh.id/my): bahasa di tautan mengalahkan pilihan lama, disimpan, lalu dibuang dari alamat
+// supaya tombol ganti bahasa tetap bekerja. Parameter lain dan hash (#/gabung?ref=…) tidak disentuh.
+export const langFromSearch = (search = '') => {
+  const v = new URLSearchParams(search).get('lang');
+  return VALID.includes(v) ? v : null;
+};
+export const withoutLang = (search = '') => {
+  const q = new URLSearchParams(search);
+  q.delete('lang');
+  const s = q.toString();
+  return s ? `?${s}` : '';
+};
+const fromLink = () => {
+  const lang = langFromSearch(window.location.search);
+  if (!lang) return null;
+  try { localStorage.setItem(KEY, lang); } catch {}
+  try { window.history.replaceState(window.history.state, '', `${window.location.pathname}${withoutLang(window.location.search)}${window.location.hash}`); } catch {}
+  return lang;
+};
+let current = typeof window !== 'undefined' && window.location ? detectLang(fromLink() || readStored(), browserLangs()) : 'id';
 
 const DICTS = { ms: {}, en: {} };
 export const addDict = (lang, map) => { if (DICTS[lang]) Object.assign(DICTS[lang], map); };

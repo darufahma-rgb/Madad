@@ -8,8 +8,33 @@ const offerLine = ({ discount, base }) => (discount > 0
   ? `paket imtihan jadi ${rp(base - discount)} (normalnya ${rp(base)})`
   : 'bisa langsung coba gratis dulu');
 
-// Caption untuk disebar mitra ke teman/pengikut/grup.
-export const mitraCaptions = ({ url, discount = 0, base = 199000 }) => [
+// Tautan mitra: /ajak/<kode> berbahasa Indonesia, /my/<kode> berbahasa Melayu. Harga dan penandaan mitranya sama.
+export const mitraUrl = (origin, slug, lang = 'id') => `${origin}/${lang === 'ms' ? 'my' : 'ajak'}/${slug}`;
+
+const rpMs = (n) => `Rp${Math.round(Number(n) || 0).toLocaleString('id-ID')}`;
+const offerLineMs = ({ discount, base }) => (discount > 0
+  ? `Pakej Imtihan jadi ${rpMs(base - discount)} (harga biasa ${rpMs(base)})`
+  : 'boleh cuba percuma dahulu');
+const captionsMs = (o) => [
+  {
+    id: 'singkat',
+    label: 'Ringkas',
+    text: `Tengah bersiap untuk imtihan? Cuba Talqeeh: talkhis, kuiz, kad imbasan dan latihan syafawi terus daripada muqarrar sendiri.\n\nMelalui pautan saya, ${offerLineMs(o)}:\n${o.url}`,
+  },
+  {
+    id: 'lengkap',
+    label: 'Lengkap',
+    text: `Untuk kawan-kawan yang tengah bersiap untuk imtihan, saya nak kongsi Talqeeh.\n\nMuat naik muqarrar sendiri, nanti dapat ringkasan, talkhis, kad imbasan, kuiz, i'rab dan latihan syafawi dengan suara. Semuanya boleh guna Bahasa Melayu.\n\nMelalui pautan saya, ${offerLineMs(o)}:\n${o.url}\n\nKlik sahaja, kemudian log masuk dengan Google.`,
+  },
+  {
+    id: 'grup',
+    label: 'Kumpulan kuliah',
+    text: `Assalamualaikum semua, perkongsian untuk persediaan imtihan 📚\n\nTalqeeh ialah aplikasi belajar untuk pelajar Al-Azhar: muat naik muqarrar atau rakaman kuliah, nanti dapat ringkasan, talkhis, kuiz dan simulasi syafawi. Ada dalam Bahasa Melayu.\n\nMelalui pautan ini, ${offerLineMs(o)}:\n${o.url}`,
+  },
+];
+
+// Caption untuk disebar mitra ke teman/pengikut/grup. lang 'ms' = untuk mitra Malaysia.
+export const mitraCaptions = ({ url, discount = 0, base = 199000, lang = 'id' }) => (lang === 'ms' ? captionsMs({ url, discount, base }) : [
   {
     id: 'singkat',
     label: 'Singkat',
@@ -25,11 +50,12 @@ export const mitraCaptions = ({ url, discount = 0, base = 199000 }) => [
     label: 'Grup angkatan',
     text: `assalamualaikum teman-teman, info buat persiapan imtihan 📚\n\ntalqeeh itu AI partner buat pelajar azhar: upload diktat atau rekaman kuliah, nanti dibikinin ringkasan, talkhis, flashcard, kuis, i'rab, sampai simulasi syafawi\n\n${discount > 0 ? `pakai link ini ${offerLine({ discount, base })}` : 'cobain lewat link ini'}:\n${url}`,
   },
-];
+]);
 
 // Pesan dari pembeli ke temannya (components/buyer-invite.jsx).
-export const buyerCaption = ({ url, discount = 0, base = 199000 }) =>
-  `aku pakai talqeeh buat persiapan imtihan. diktat kita diunggah, nanti dibikinin ringkasan, talkhis, flashcard, sama latihan soal\n\nlewat link aku, ${offerLine({ discount, base })}:\n${url}`;
+export const buyerCaption = ({ url, discount = 0, base = 199000, lang = 'id' }) => (lang === 'ms'
+  ? `Saya guna Talqeeh untuk persediaan imtihan. Muat naik muqarrar, nanti dapat ringkasan, talkhis, kad imbasan dan latihan soalan.\n\nMelalui pautan saya, ${offerLineMs({ discount, base })}:\n${url}`
+  : `aku pakai talqeeh buat persiapan imtihan. diktat kita diunggah, nanti dibikinin ringkasan, talkhis, flashcard, sama latihan soal\n\nlewat link aku, ${offerLine({ discount, base })}:\n${url}`);
 
 // Pesan pembuka dari admin ke mitra yang baru disetujui, berisi tautan, hitungan komisi, dan satu caption contoh.
 export const mitraWelcomeMessage = ({ name, url, discount = 0, base = 199000, commission = 0, payout }) => {

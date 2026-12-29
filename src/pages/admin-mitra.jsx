@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { mitraWelcomeMessage, mitraFollowUpMessage, waLink } from '../mitra-messages.js';
+import { mitraWelcomeMessage, mitraFollowUpMessage, mitraUrl, waLink } from '../mitra-messages.js';
 import { AdminMisi } from '../kompetisi-misi.jsx';
 import { pesertaPiala, kekeluargaanOf, KOMPETISI } from '../kompetisi-config.js';
 /* Talqeeh — Admin: Program Mitra. Atur komisi & potongan, setujui pendaftar, lihat penjualan per mitra, dan tandai
@@ -113,8 +113,7 @@ const AffiliateRow = ({ a, program, onChanged }) => {
   };
   // Tautan ajakan mitra (sama dengan yang tampil di dasbor mitra), untuk dikirim admin ke mitranya.
   const [copied, setCopied] = useState(false);
-  const copyLink = async () => {
-    const link = linkFor(a.slug);
+  const copyLink = async (link = linkFor(a.slug)) => {
     try { await navigator.clipboard.writeText(link); }
     catch { window.prompt('Salin tautan ini:', link); return; }
     setCopied(true);
@@ -153,10 +152,14 @@ const AffiliateRow = ({ a, program, onChanged }) => {
         </button>
         <div className="flex items-center gap-4 text-xs text-ink-muted tabular-nums flex-wrap">
           {a.status === 'approved' && (
-            <button type="button" onClick={copyLink} data-copy-link={a.slug} title={linkFor(a.slug)}
+            <button type="button" onClick={() => copyLink()} data-copy-link={a.slug} title={linkFor(a.slug)}
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-emerald-400/30 text-emerald-200 hover:bg-emerald-500/10">
               <Icon name={copied ? 'check' : 'copy'} className="w-3.5 h-3.5"/>{copied ? 'Tersalin' : 'Salin tautan'}
             </button>
+          )}
+          {a.status === 'approved' && !pesertaPiala(a.slug) && (
+            <button type="button" onClick={() => copyLink(mitraUrl(window.location.origin, a.slug, 'ms'))} data-copy-link-ms={a.slug} title={mitraUrl(window.location.origin, a.slug, 'ms')}
+              className="px-2.5 py-1 rounded-lg border border-white/20 text-ink-muted hover:bg-white/5">Tautan Melayu</button>
           )}
           {a.status === 'approved' && wa && (
             <a href={waLink(followUp(), wa)} target="_blank" rel="noopener noreferrer" data-wa-followup={a.slug}

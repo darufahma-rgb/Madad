@@ -4,6 +4,7 @@ import { claimPopup } from '../popup-gate.js';
 import { WhyAiPartner } from '../components/feature-guide.jsx';
 import { valueStack, GUARANTEE } from '../offer-value.js';
 import { t } from '../i18n.js';
+import { Ringgit } from '../components/ringgit.jsx';
 import { dataMaddah } from '../halaman.jsx';
 /* Talqeeh — halaman Gabung: pilih Gratis / Library / Library + AI, bayar di Mayar, atau tukar PIN member lama */
 
@@ -503,7 +504,7 @@ const Mark = ({ ok, color, className = 'w-4 h-4' }) => ok
   ? <Icon name="check" strokeWidth={2.2} className={`${className} flex-shrink-0`} style={{ stroke: color }}/>
   : <Icon name="x" strokeWidth={2} className={`${className} flex-shrink-0`} style={{ stroke: 'rgba(var(--fg, 255,255,255),0.28)' }}/>;
 
-const PlanCard = ({ color, icon, badge, title, tagline, price, priceNote, strike, saving, sub, extra, items, cta, ctaClass, onClick, current, selected, recommended, secondary, className = '' }) => {
+const PlanCard = ({ color, icon, badge, title, tagline, price, idr, priceNote, strike, saving, sub, extra, items, cta, ctaClass, onClick, current, selected, recommended, secondary, className = '' }) => {
   const accent = recommended || selected;
   return (
     <div className={`card-glass-strong p-6 md:p-7 relative overflow-hidden flex flex-col transition-transform ${recommended ? 'md:-translate-y-3' : ''} ${className}`}
@@ -513,7 +514,7 @@ const PlanCard = ({ color, icon, badge, title, tagline, price, priceNote, strike
       }}>
       <div className="absolute -top-24 -right-24 w-64 h-64 rounded-full blur-3xl pointer-events-none" style={{ background: `${color}22` }}/>
       {badge && (
-        <span className="absolute top-0 left-1/2 -translate-x-1/2 px-3 py-1 rounded-b-lg text-[10px] font-bold uppercase tracking-wider text-black"
+        <span className="absolute top-0 left-1/2 -translate-x-1/2 px-3 py-1 rounded-b-lg text-[10px] font-bold uppercase tracking-wider whitespace-nowrap text-black"
           style={{ background: color }}>{badge}</span>
       )}
       <div className="relative flex flex-col flex-1">
@@ -534,6 +535,7 @@ const PlanCard = ({ color, icon, badge, title, tagline, price, priceNote, strike
           <span className="font-display text-4xl font-semibold text-ink leading-tight">{price}</span>
           {priceNote && <span className="text-sm text-ink-muted">{priceNote}</span>}
         </div>
+        {idr > 0 && <Ringgit n={idr} className="text-sm text-gold-200 mt-0.5"/>}
         <div className="text-[11px] uppercase tracking-wider text-ink-soft mt-1 mb-5">{sub}</div>
         {extra}
         <div className="h-px bg-white/10 mb-5"/>
@@ -1082,13 +1084,13 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
                 badge={!paidMember && flashPack ? `⚡ ${t('Promo Akhir Tahun')}` : buysImtihan && imtihan.promo ? (imtihan.promo.personal ? `🎁 ${t('Khusus untukmu')}` : imtihan.promo.affiliate ? `🤝 ${imtihan.promo.name}` : t('Promo {name}', { name: imtihan.promo.name })) : t('Paling hemat per token')}
                 title={(buysImtihan ? imtihanPack : tokens.big).name} tagline={`${packText(buysImtihan ? imtihanPack : tokens.big, { short: true })}${packMonthly(buysImtihan ? imtihanPack : tokens.big) ? ` ${t('bulan depan')}` : ''}`}
                 strike={buysImtihan && imtihan.promo ? formatRupiah(imtihan.promo.normal) : undefined}
-                price={formatRupiah(buysImtihan ? imtihan.total : tokens.big.price)} priceNote={t('sekali bayar')}
+                price={formatRupiah(buysImtihan ? imtihan.total : tokens.big.price)} idr={buysImtihan ? imtihan.total : tokens.big.price} priceNote={t('sekali bayar')}
                 sub={paidMember ? t('Token AI, isi ulang bulanan') : t('Library selamanya + token AI dengan isi ulang bulanan')}
                 items={tokenItems(buysImtihan ? imtihanPack : tokens.big, tokens.guide, !paidMember)} selected={plan === 'imtihan'} ctaClass="btn btn-primary"
                 cta={t('Ambil {name} · {price}', { name: (buysImtihan ? imtihanPack : tokens.big).name, price: formatRupiah(buysImtihan ? imtihan.total : tokens.big.price) })}
                 onClick={() => (buysImtihan ? choosePaid('imtihan') : chooseToken(tokens.big.id))}/>
               <PlanCard color={GOLD} icon="layers" title={tokens.small.name} tagline={packText(tokens.small, { short: true })}
-                price={formatRupiah(tokens.small.price)} priceNote={t('sekali bayar')}
+                price={formatRupiah(tokens.small.price)} idr={tokens.small.price} priceNote={t('sekali bayar')}
                 sub={paidMember ? t('Dipakai kapan saja sampai habis') : t('Library selamanya + token yang tidak hangus')}
                 items={tokenItems(tokens.small, tokens.guide, !paidMember)} ctaClass="btn btn-gold"
                 cta={t('Ambil {name} · {price}', { name: tokens.small.name, price: formatRupiah(tokens.small.price) })}
@@ -1123,7 +1125,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
               {/* Paket utama di tengah: persiapan sampai imtihan, sekali bayar. */}
               <PlanCard className="order-first md:order-none" color={EMERALD} icon="sparkles" recommended badge={imtihan.promo ? (imtihan.promo.personal ? `🎁 ${t('Khusus untukmu')}` : imtihan.promo.affiliate ? `🤝 ${imtihan.promo.name}` : t('Promo {name}', { name: imtihan.promo.name })) : t('Untuk persiapan imtihan')} title="Paket Imtihan" tagline={t('Library + AI, persiapan imtihan')}
                 strike={imtihan.promo ? formatRupiah(imtihan.promo.normal) : undefined} saving={imtihan.promo ? (imtihan.promo.personal ? <>{t('Hangus dalam')} <OfferClock endsAt={imtihan.promo.endsAt}/></> : imtihan.promo.endLabel ? t('Sampai {date}', { date: imtihan.promo.endLabel }) : t('Hemat {amount}', { amount: formatRupiah(imtihan.promo.normal - imtihan.total) })) : undefined}
-                price={formatRupiah(imtihan.total)} priceNote={t('sekali bayar')}
+                price={formatRupiah(imtihan.total)} idr={imtihan.total} priceNote={t('sekali bayar')}
                 sub={t('Library selamanya + {ai}', { ai: imtihanAi(imtihanPack) })}
                 extra={<div className="mb-5 -mt-2"><ImtihanBreakdown bundle={imtihan}/></div>}
                 items={AI_ITEMS()} selected={plan === 'imtihan'} ctaClass="btn btn-primary"
@@ -1205,7 +1207,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
                   <span className="text-ink">{formatRupiah(paidMember ? imtihan.total : imtihan.aiPart)}</span>
                 </div>
               )}
-              <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-semibold"><span className="text-ink">{t('Total')}</span><span className="text-ink">{formatRupiah(payTotal)}</span></div>
+              <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-semibold"><span className="text-ink">{t('Total')}</span><span className="text-ink text-right">{formatRupiah(payTotal)} <Ringgit n={payTotal} className="text-xs font-normal text-ink-muted"/></span></div>
               {plan === 'library_ai' && !aiPrice && (
                 <p className="text-[11px] text-amber-300/90 pt-1">{t('Harga AI Partner belum dibuka. Bayar Library dulu — AI Partner bisa ditambahkan nanti dari akunmu.')}</p>
               )}
