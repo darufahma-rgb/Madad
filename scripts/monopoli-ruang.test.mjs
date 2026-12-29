@@ -138,7 +138,7 @@ test('keadaan dan pesan yang rusak diabaikan', () => {
   const { r } = tiga(), g = r[1].game, awal = JSON.stringify(g.s), n = g.n, s = g.s;
   const rusak = [null, 5, {}, { ...s, v: 3 }, { ...s, giliran: 9 }, { ...s, pemain: s.pemain.slice(1) }, { ...s, fase: 'x' }, { ...s, fase: 'tiba', tiba: null }, { ...s, milik: { 0: { p: 0, lantai: 1 } } }, { ...s, milik: { 1: { p: 7, lantai: 1 } } }, { ...s, pemain: s.pemain.map(p => ({ ...p, pos: 99 })) }];
   for (const x of rusak) r[1].pesan('langkah', { g: g.g, dari: 'AAAAAAAA', n: n + 5, oleh: 0, s: x });
-  for (const j of ['langkah', 'awal', 'detak', 'minta', 'diri', 'emot', 'pergi_', 'entah']) for (const x of [null, 'x', {}, { dari: 'ZZZZZZZZ' }, { g: g.g, dari: 'AAAAAAAA' }]) r[1].pesan(j, x);
+  for (const j of ['langkah', 'awal', 'detak', 'minta', 'diri', 'emot', 'chat', 'pergi_', 'entah']) for (const x of [null, 'x', {}, { dari: 'ZZZZZZZZ' }, { g: g.g, dari: 'AAAAAAAA' }]) r[1].pesan(j, x);
   assert.equal(JSON.stringify(r[1].game.s), awal); assert.equal(r[1].game.n, n);
   r[1].pesan('langkah', { g: 'LAINLAINLAIN', dari: 'AAAAAAAA', n: n + 1, oleh: 0, s }); assert.equal(r[1].game.n, n);
 });
@@ -164,4 +164,24 @@ test('main lagi di ruang yang sama: permainan baru menggantikan yang sudah seles
   const lama = r[0].game.g; r[0].usai(); r[1].usai(); w.sebar(); assert.deepEqual(r[0].siap.map(o => o.nama), ['Ahmad', 'Zaid']);
   r[2].usai(); w.sebar(); const k = R.susunKursi(r[0].siap, 0, warna); r[0].mulai({ s: R.kesaluran(M.mulai({ materi: BAWAAN[0].id, pemain: k.pemain }), 0), kursi: k.kursi, materi: BAWAAN[0] });
   assert.notEqual(r[2].game.g, lama); assert.equal(r[2].game.s.fase, 'lempar'); sama(r);
+});
+
+test('chat: sampai ke semua orang di ruang, sebelum, selama, dan sesudah main', () => {
+  const w = dunia(), a = w.buka('AAAAAAAA', orang('Ahmad', { buat: true })), b = w.buka('BBBBBBBB', orang('Zaid', { saat: 2 })); let bunyi = 0; b.onChat = () => { bunyi += 1; };
+  assert.equal(a.kirimChat('  Ahlan   ya  Zaid '), 'terkirim');
+  assert.deepEqual(b.chat.map(c => [c.nama, c.teks, c.aku]), [['Ahmad', 'Ahlan ya Zaid', false]]); assert.deepEqual(a.chat.map(c => [c.teks, c.aku]), [['Ahlan ya Zaid', true]]);
+  assert.equal(b.chatBelum, 1); assert.equal(a.chatBelum, 0); assert.equal(bunyi, 1); b.bacaChat(); assert.equal(b.chatBelum, 0);
+  const { r } = tiga(1), n = r[0].game.n; assert.equal(r[1].kirimChat('Yalla!'), 'terkirim'); for (const x of [r[0], r[2]]) assert.equal(x.chat.at(-1).nama, 'Zaid');
+  assert.equal(r[0].game.n, n); sama(r); assert.deepEqual(r[0].temanChat.map(o => o.nama), ['Zaid', 'Umar']);
+  r[0].usai(); assert.equal(r[0].chat.length, 1); assert.equal(r[0].kirimChat('Main lagi?'), 'terkirim'); assert.equal(r[2].chat.at(-1).teks, 'Main lagi?');
+});
+
+test('chat: isinya dibersihkan, orang luar dan yang membanjiri ditolak, dan teman bisa dibisukan', () => {
+  assert.equal(R.rapikanChat('a\u202eb\nc\u0000'), 'a b c'); assert.equal([...R.rapikanChat('😀'.repeat(300))].length, R.PANJANG_CHAT); assert.equal(R.rapikanChat({}), ''); assert.equal(R.rapikanChat('السَّلَامُ عَلَيْكُم'), 'السَّلَامُ عَلَيْكُم');
+  const w = dunia(), a = w.buka('AAAAAAAA', orang('Ahmad', { buat: true })), b = w.buka('BBBBBBBB', orang('Zaid', { saat: 2 }));
+  b.pesan('chat', { dari: 'ZZZZZZZZ', teks: 'halo' }); b.pesan('chat', { dari: 'AAAAAAAA', teks: { x: 1 } }); assert.equal(b.chat.length, 0); assert.equal(a.kirimChat('   '), ''); w.jam += 9000;
+  for (let i = 0; i < 5; i++) assert.equal(a.kirimChat(`p${i}`), 'terkirim'); assert.equal(a.kirimChat('p5'), 'cepat');
+  for (let i = 0; i < 9; i++) b.pesan('chat', { dari: 'AAAAAAAA', teks: 'banjir' }); assert.equal(b.chat.length, 5);
+  w.jam += 9000; b.bacaChat(); b.bisukanChat('AAAAAAAA'); a.kirimChat('diam'); assert.equal(b.chatBelum, 0); b.bisukanChat('AAAAAAAA'); a.kirimChat('lagi'); assert.equal(b.chatBelum, 1);
+  a.saatStatus('putus'); assert.equal(a.kirimChat('hilang'), 'putus'); assert.equal(a.chat.at(-1).teks, 'lagi');
 });

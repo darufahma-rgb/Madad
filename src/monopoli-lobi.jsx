@@ -18,6 +18,7 @@ import { Konfeti } from './monopoli-layar.jsx';
 import { Langit } from './monopoli-langit.jsx';
 import { Lembar, useUkuran } from './monopoli-panggung.jsx';
 import { MasukRuang, RuangTunggu, useRuang } from './monopoli-ruang.jsx';
+import { TombolChat } from './monopoli-obrolan.jsx';
 import { DapatBekal, HasilRihlah, PetaRihlah, TombolRihlah, namaMisi } from './monopoli-rihlah.jsx';
 import { Tawaran, Toko } from './monopoli-toko.jsx';
 import * as H from './monopoli-harian.js';
@@ -197,7 +198,7 @@ export const Lobi = ({ nama, atur, setAtur, tabungan, onNaik, materi, simpanan, 
       </Skala>}
 
       {tahap === 'ruang' && <Skala className="mp-kamar mp-ruang">
-        <RuangTunggu ruang={ruang} p={{ ...p, barang }} atur={atur} setAtur={setAtur} Bulat={Bulat} Ruas={Ruas} onGanti={() => setBuka('karakter')} onBarang={() => setBuka('barang')} liontin={liontinKu(tabungan, atur.liontin)} onLiontin={() => setBuka('liontin')} onMateri={onMateri} onAturan={onAturan} onMulai={onMulaiRuang} onKeluar={onKeluarRuang}/>
+        <RuangTunggu chat={<TombolChat ruang={ruang} cuplik/>} ruang={ruang} p={{ ...p, barang }} atur={atur} setAtur={setAtur} Bulat={Bulat} Ruas={Ruas} onGanti={() => setBuka('karakter')} onBarang={() => setBuka('barang')} liontin={liontinKu(tabungan, atur.liontin)} onLiontin={() => setBuka('liontin')} onMateri={onMateri} onAturan={onAturan} onMulai={onMulaiRuang} onKeluar={onKeluarRuang}/>
       </Skala>}
 
       {buka === 'karakter' && <div className="mp-pahlawan" role="dialog" aria-modal="true" aria-label={JUDUL().karakter} data-lembar-lobi="karakter"><span className="mp-butir" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ left: `${acak(i, 7) * 100}%`, '--b': 0.5 + acak(i, 8), animationDuration: `${8 + acak(i, 9) * 7}s`, animationDelay: `${-acak(i, 10) * 14}s` }}/>)}</span><Skala><PilihKarakter atur={atur} tabungan={tabungan} onPilih={k => setAtur({ keahlian: k })} onNaik={onNaik} onBuka={setBuka} onTutup={() => setBuka(null)} onTawar={onTawar} ruas={<Ruas label="" nilai={!!atur.putri} daftar={[[false, t('Putra')], [true, t('Putri')]]} onPilih={v => setAtur({ putri: v })}/>}/></Skala></div>}
@@ -239,7 +240,7 @@ export const Jumpa = ({ s, materi, onSiap }) => {
 };
 
 /* ── Juara: sebentar di panggung, pembahasan dan syahadahnya di halaman biasa ── */
-export const Juara = ({ s, poin, baru = [], karakter = [], liontin = [], rihlah = null, harian, onTahap, onLagi, onLobi, onSyahadah }) => {
+export const Juara = ({ s, poin, baru = [], karakter = [], liontin = [], rihlah = null, harian, chat, onTahap, onLagi, onLobi, onSyahadah }) => {
   const [pamer, setPamer] = useState(!!rihlah?.barang);   // bekal yang baru didapat, diperlihatkan sekali
   const urut = M.peringkat(s), aku = s.pemain[0], jagoan = s.pemain[urut[0]], juara = urut[0] === 0, dibuka = [...karakter.map(k => t(M.namaKarakter(k, aku.rupa?.putri ?? aku.putri))), ...baru.map(k => t(M.KEKUATAN[k].nama)), ...liontin.map(k => t(LIONTIN[k].nama))], judul = juara ? t('Kamu juaranya!') : t('{nama} juaranya', { nama: jagoan.nama });
   return (
@@ -256,6 +257,7 @@ export const Juara = ({ s, poin, baru = [], karakter = [], liontin = [], rihlah 
           <div className="pilihan"><button type="button" className="mp-utama" data-main-lagi onClick={onLagi}>{t('Main lagi')}</button><button type="button" className="mp-lagi" data-lihat-syahadah onClick={onSyahadah}>{t('Lihat syahadah')}</button><button type="button" className="mp-lagi" data-ke-lobi onClick={onLobi}>{t('Ke lobi')}</button></div>
         </section>}
       </Skala>
+      {chat && <div className="mp-chat-juara">{chat}</div>}
       {pamer && <DapatBekal h={rihlah} onLanjut={() => setPamer(false)}/>}
     </div>
   );

@@ -42,6 +42,11 @@ export const tautanRuang = (asal, kode) => `${asal}/#/battle?ruang=${kode}`;
 
 /* ── Data dari HP lain selalu dirapikan dulu ── */
 const teks = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
+/* Chat: teks biasa satu baris. Tanda pengubah arah tulisan dibuang supaya tidak bisa mengacak baris lain; penyambung huruf (U+200C dan
+   U+200D) dibiarkan karena dipakai tulisan Arab dan emoji. */
+export const PANJANG_CHAT = 120;
+const SIMPAN_CHAT = 60, LAJU_CHAT = { n: 5, ms: 8000 };   // yang diingat, dan paling banyak sekian pesan per sekian ms
+export const rapikanChat = (x) => [...teks(x, 1000).replace(/[\u0000-\u001f\u007f\u200b\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, PANJANG_CHAT).join('').trim();
 export const rapikanNama = (x) => teks(x, 200).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 14).trim();
 const angka = (x, a, b, cadangan) => (Number.isFinite(x) ? Math.min(b, Math.max(a, Math.round(x))) : cadangan);
 export const rapikanOrang = (x) => {
@@ -139,7 +144,7 @@ export const langkahWakil = (s, acak) => (s.fase === 'lempar' ? M.lempar(s, acak
 export class Ruang {
   // Nomor di nama salurannya dinaikkan kalau keadaan papannya tidak lagi bisa dibaca versi lama, supaya keduanya tidak bertemu.
   constructor({ kode, id, diri, saluran, bawaan, onAwal, kini = Date.now, otomatis = true }) {
-    Object.assign(this, { kode, id, bawaan, onAwal, kini, status: 'sambung', orang: [], hadir: [], kabar: {}, game: null, antre: [], hidup: {}, lagi: {}, pamit: {}, apa: 'belum', pendengar: new Set(), sejak: kini(), coba: 0 });
+    Object.assign(this, { kode, id, bawaan, onAwal, kini, status: 'sambung', orang: [], hadir: [], kabar: {}, game: null, antre: [], hidup: {}, lagi: {}, pamit: {}, apa: 'belum', pendengar: new Set(), sejak: kini(), coba: 0, chat: [], chatKe: 0, chatBelum: 0, dibisukan: new Set(), laju: {} });
     this.diri = rapikanOrang({ ...diri, id, v: 1, main: null });
     this.ch = saluran({ topik: `papan3-${kode}`, id, pada: { pesan: (j, x) => this.pesan(j, x), hadir: (x) => this.saatHadir(x), status: (x) => this.saatStatus(x) } });
     this.ch.tandai(this.diri);
@@ -170,6 +175,26 @@ export class Ruang {
     this.ubahDiri({ main: g }); this.detak(); this.onAwal?.(this.game);
   }
   usai() { if (!this.game) return; this.game = null; this.antre = []; this.ubahDiri({ main: null }); }
+
+  /* Chat */
+  // Pengirimnya dikenali dari ruangnya sendiri, bukan dari isi pesannya. null = bukan orang di ruang ini.
+  siapaChat(id) {
+    const k = this.game ? this.game.kursi.indexOf(id) : -1, main = k >= 0 && this.game.s.pemain[k]; if (main) return { nama: main.nama, p: main, kode: main.rupa.kode };
+    const o = this.orang.find(x => x.id === id) || (id === this.id ? this.diri : null); return o && { nama: o.nama, p: { keahlian: o.keahlian, putri: o.putri, rupa: { kode: o.kode, putri: o.putri, sendiri: o.rupa } }, kode: o.kode };
+  }
+  get temanChat() { const ada = new Set([...(this.game?.kursi || []), ...this.orang.map(o => o.id)].filter(id => id && id !== this.id && !this.pamit[id])); return [...ada].map(id => ({ id, nama: this.siapaChat(id)?.nama })).filter(o => o.nama); }
+  bolehChat(id) { const t = this.kini(), a = (this.laju[id] || []).filter(x => t - x < LAJU_CHAT.ms), boleh = a.length < LAJU_CHAT.n; this.laju[id] = boleh ? [...a, t] : a; return boleh; }
+  catatChat(id, isi) {
+    const o = this.siapaChat(id), x = rapikanChat(isi); if (!o || !x) return false; const aku = id === this.id, diam = this.dibisukan.has(id);
+    this.chatKe += 1; this.chat = [...this.chat, { ...o, no: this.chatKe, id, teks: x, aku }].slice(-SIMPAN_CHAT); if (!aku && !diam) { this.chatBelum += 1; this.onChat?.(); } this.ubah(); return true;
+  }
+  // 'terkirim', 'putus', 'cepat' (terlalu beruntun), atau '' kalau isinya kosong.
+  kirimChat(isi) {
+    const x = rapikanChat(isi); if (!x) return ''; if (this.status !== 'siap') return 'putus'; if (!this.bolehChat(this.id)) return 'cepat';
+    if (this.kirim('chat', { teks: x }) === false) return 'putus'; this.catatChat(this.id, x); return 'terkirim';
+  }
+  bacaChat() { if (this.chatBelum) { this.chatBelum = 0; this.ubah(); } }
+  bisukanChat(id) { const b = new Set(this.dibisukan); if (!b.delete(id)) b.add(id); this.dibisukan = b; this.ubah(); }
 
   /* Selama main */
   get lokal() { return kelokal(this.game.s, this.game.aku); }
@@ -219,6 +244,7 @@ export class Ruang {
     if (k >= 0) { this.hidup[k] = this.kini(); if (jenis !== 'pergi') delete this.pamit[x.dari]; }
     if (jenis === 'diri') { const o = rapikanOrang(x.orang); if (o && o.id === x.dari && !(this.kabar[o.id]?.v > o.v)) { delete this.pamit[o.id]; this.kabar[o.id] = o; this.susun(); } }
     else if (jenis === 'pergi') { this.pamit[x.dari] = true; this.susun(); }
+    else if (jenis === 'chat') { if (this.siapaChat(x.dari) && this.bolehChat(x.dari)) this.catatChat(x.dari, x.teks); }
     else if (jenis === 'awal') {
       if (x.untuk && x.untuk !== this.id) return; if (g && !x.untuk && g.s.fase !== 'selesai') return;
       const n = Array.isArray(x.kursi) ? x.kursi.length : 0, materi = bukaMateri(x.materi, this.bawaan); if (n < 2 || n > KURSI_MAKS || !x.kursi.includes(this.id) || !materi || !keadaanSah(x.s, n) || !Number.isInteger(x.n)) return;
@@ -245,7 +271,7 @@ export class Ruang {
   saatStatus(x) { const lama = this.status; this.status = x; if (x === 'siap' && lama === 'putus') this.bimbangkan(); this.ubah(); }
   // HP-nya baru dibuka lagi. Kalau tadi sempat tertidur, keadaannya mungkin sudah basi.
   segar() { const tidur = this.kini() - (this.terakhirDetak ?? this.kini()); this.ch.segar(); if (tidur > DETAK * 2) this.bimbangkan(); this.detak(); }
-  tutup() { this.jam?.forEach(clearInterval); this.kirim('pergi', {}); this.pendengar.clear(); this.onAwal = this.onEmot = null; this.ch.tutup(); }
+  tutup() { this.jam?.forEach(clearInterval); this.kirim('pergi', {}); this.pendengar.clear(); this.onAwal = this.onEmot = this.onChat = null; this.ch.tutup(); }
 }
 
 /* Sambungan sungguhan lewat Supabase Realtime. Tanda hadir dibatasi 5 kali per 30 detik per HP, jadi yang beruntun ditahan dulu. */

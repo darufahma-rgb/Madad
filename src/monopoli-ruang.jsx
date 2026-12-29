@@ -42,7 +42,7 @@ const Bagikan = ({ kode }) => {
 };
 
 /* Ruang tunggu. Hanya tuan ruangnya yang mengatur materi, putaran, dan lawan komputer; yang lain melihatnya. */
-export const RuangTunggu = ({ ruang, p, atur, setAtur, Bulat, Ruas, liontin = [], onLiontin, onGanti, onBarang, onMateri, onAturan, onMulai, onKeluar }) => {
+export const RuangTunggu = ({ ruang, p, atur, setAtur, chat, Bulat, Ruas, liontin = [], onLiontin, onGanti, onBarang, onMateri, onAturan, onMulai, onKeluar }) => {
   useRuang(ruang);
   const { orang, tuan, akuTuan, penuh, ketinggalan, siap, status } = ruang, pasti = orang.length > 0, aturan = (akuTuan ? ruang.diri : tuan)?.aturan || ruang.diri.aturan, peta = petaAda(aturan.peta);
   const isi = siap.length ? siap : [ruang.diri], bot = Math.min(aturan.bot, 4 - isi.length), sisa = orang.length - siap.length, barang = M.BARANG[p.barang], cukup = siap.length >= 2;
@@ -50,7 +50,7 @@ export const RuangTunggu = ({ ruang, p, atur, setAtur, Bulat, Ruas, liontin = []
     : !tuan ? t('Ruangnya kosong. Temanmu mungkin belum masuk atau sudah keluar.') : akuTuan ? (sisa > 0 ? t('{n} orang masih melihat hasil tadi.', { n: sisa }) : '') : t('Nunggu {nama} memulai…', { nama: tuan.nama });
   return (
     <>
-      <header className="atas"><Bulat ikon="balik" data-keluar-ruang aria-label={t('Keluar dari ruang')} onClick={onKeluar}/><h2>{t(PETA[peta].nama)}</h2><span data-sambungan={status}>{status === 'siap' ? t('Main online') : t('Menyambung…')}</span><button type="button" className="mp-bulat" aria-label={t('Cara main')} onClick={onAturan}><b>?</b></button></header>
+      <header className="atas"><Bulat ikon="balik" data-keluar-ruang aria-label={t('Keluar dari ruang')} onClick={onKeluar}/><h2>{t(PETA[peta].nama)}</h2><span data-sambungan={status}>{status === 'siap' ? t('Main online') : t('Menyambung…')}</span>{chat}<button type="button" className="mp-bulat" aria-label={t('Cara main')} onClick={onAturan}><b>?</b></button></header>
       <section className="bawaan undang">
         <h3>{t('Kode ruang')}</h3>
         <p className="huruf" data-kode-ruang={ruang.kode} aria-label={[...ruang.kode].join(' ')}>{[...ruang.kode].map((h, i) => <b key={i} aria-hidden="true">{h}</b>)}</p>
