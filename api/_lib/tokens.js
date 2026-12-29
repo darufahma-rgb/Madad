@@ -259,7 +259,9 @@ const monthlyPlanOf = (row, { start, cfg, have = new Set() }) => {
   return null;
 };
 
-/* Murni (dites). rows: [{ ref, plan, paidAt, createdAt, tokens, months }]; have: Set ref yang sudah tercatat.
+/* Murni (dites). rows: [{ ref, plan, paidAt, createdAt, tokens, months, manual }]; have: Set ref yang sudah tercatat.
+   manual: penjualan yang dicatat admin (paid_via 'admin'). Tokennya diisi admin sendiri di "Beri akses" (buku token: 'admin:jual'),
+   jadi token pembelian tidak diberi lagi di sini. Isi ulang bulan berikutnya tetap jalan seperti pembelian online.
    Hasil: [{ ref, amount, reason, topup? }] — topup: true = isi ulang sampai `amount`, bukan menambah.
    subActive: masih punya langganan AI lama yang berjalan (akses dari admin tanpa tagihan → satu kali isi ulang).
    paidLibrary: member Library berbayar (bukan akun gratis/trial) yang sudah ada sebelum model token → hadiah token sekali.
@@ -286,7 +288,7 @@ export const grantsDue = (rows, { start, now = Date.now(), subActive = false, pa
       } else if (cycle === 0) {
         // Paket bulanan baru, bulan pertama: token ditambahkan ke saldo. Pembeli Paket Imtihan yang sudah menerima
         // tokennya sekaligus (ref tagihan, sebelum ada isi ulang bulanan) tidak diberi lagi.
-        if (!have.has(row.ref)) add({ ref: `month:${row.ref}:1`, amount: m.first, reason: `buy`, });
+        if (!row.manual && !have.has(row.ref)) add({ ref: `month:${row.ref}:1`, amount: m.first, reason: `buy`, });
       } else {
         // Bulan berikutnya: saldo dinaikkan sampai jatah isi ulang (tidak menumpuk).
         add({ ref: `month:${row.ref}:${cycle + 1}`, amount: m.refill, reason: `month:${cycle + 1}/${m.months}`, topup: true });
@@ -296,6 +298,7 @@ export const grantsDue = (rows, { start, now = Date.now(), subActive = false, pa
     if (row.plan === 'token') { add({ ref: row.ref, amount: row.tokens, reason: 'buy' }); continue; }
     if (!kind) continue;
     if (paid >= start) {
+      if (row.manual) continue; // tokennya sudah diatur admin
       // Dibayar setelah model token berlaku: Paket Imtihan sekaligus (kalau diatur 1 bulan); paket lama yang telat lunas dikonversi.
       if (kind === 'imtihan') { if (!have.has(row.ref)) add({ ref: row.ref, amount: Number(row.tokens) || cfg.grants.imtihan, reason: 'buy' }); }
       else add({ ref: row.ref, amount: cfg.convert[kind], reason: 'convert' });
@@ -391,8 +394,8 @@ export const ensureGrants = async (code, { force = false, welcome = false } = {}
     const [checkouts, groups, ledger, subs, members] = await Promise.all([
       (async () => {
         const q = (f) => fetch(`${url}/rest/v1/payment_checkouts?member_code=eq.${c}&status=eq.paid&plan=in.(imtihan,rombongan,library_ai,ai,talkhis_1,talkhis_3,token)&paid_at=gte.${since}&select=${f}`, h);
-        let r = await q('id,plan,paid_at,created_at,tokens,token_months,token_refill');
-        if (r.status === 400) r = await q('id,plan,paid_at,created_at,tokens'); // kolom token_months belum ada
+        let r = await q('id,plan,paid_at,paid_via,created_at,tokens,token_months,token_refill');
+        if (r.status === 400) r = await q('id,plan,paid_at,paid_via,created_at,tokens'); // kolom token_months belum ada
         return r.ok ? r.json() : [];
       })(),
       fetch(`${url}/rest/v1/group_codes?redeemed_by=eq.${c}&redeemed_at=gte.${since}&select=code,redeemed_at,created_at`, h).then(arr).catch(() => []),
@@ -407,7 +410,7 @@ export const ensureGrants = async (code, { force = false, welcome = false } = {}
     const paidLibrary = !!m && m.status === 'active' && (m.tier || 'library') !== 'free' && m.member_type !== 'trial'
       && !(Date.parse(m.created_at || '') >= start);
     const rows = [
-      ...(Array.isArray(checkouts) ? checkouts : []).map(x => ({ ref: `checkout:${x.id}`, plan: x.plan, paidAt: x.paid_at, createdAt: x.created_at, tokens: Number(x.tokens) || 0, months: x.token_months, refill: x.token_refill })),
+      ...(Array.isArray(checkouts) ? checkouts : []).map(x => ({ ref: `checkout:${x.id}`, plan: x.plan, manual: x.paid_via === 'admin', paidAt: x.paid_at, createdAt: x.created_at, tokens: Number(x.tokens) || 0, months: x.token_months, refill: x.token_refill })),
       ...(Array.isArray(groups) ? groups : []).map(g => ({ ref: `group:${g.code}`, plan: 'group', paidAt: g.redeemed_at, createdAt: g.created_at, tokens: 0 })),
     ];
     const have = new Set(ledger.map(r => r.ref));
