@@ -63,6 +63,12 @@ test('pemain satu kekeluargaan tetap beda warna, dan komputernya ditulis Kompute
   assert.equal(pemain[0].rupa.kode, 'kpj'); assert.match(pemain[1].rupa.kode, /^kpj~\d$/);
 });
 
+test('karakter yang sama di satu ruang beda baju, dan ruang tunggunya sama dengan di papan', () => {
+  const o = ['Ahmad', 'Zaid', 'Umar'].map((nama, i) => R.rapikanOrang(orang(nama, { id: `AAAAAAA${i + 2}`, saat: i, keahlian: i === 1 ? 'thalib' : 'maba' })));
+  const tunggu = R.tokohOrang(o).map(p => p.rupa.setelan || 0), papan = M.mulai({ materi: 'x', pemain: R.susunKursi(o, 1, warna, acakTetap(5)).pemain }).pemain.map(p => p.rupa.setelan || 0);
+  assert.deepEqual(tunggu, [0, 0, 1]); assert.deepEqual(papan.slice(0, 3), tunggu);
+});
+
 test('memutar kursi lalu mengembalikannya tidak mengubah apa pun, dan pemilik HP selalu nomor 0', () => {
   const { w, r } = tiga(1), acak = acakTetap(11); assert.ok(w);
   for (let i = 0; i < 160 && main1(r, acak); i++) r.forEach((x, k) => {

@@ -101,6 +101,8 @@ const TEPI_UANG = { 'kiri-bawah': [0, 9.3, 0], 'kiri-atas': [-10, 0, Math.PI / 2
 
 const luwes = (a, b, laju, dt) => a + (b - a) * (1 - Math.exp(-laju * dt));
 const gelapkan = (w, n = 0.5) => `#${new Color(w).multiplyScalar(n).getHexString()}`;
+// Warna pemain sebagai alas tulisan putih: yang terang (putih, kuning) digelapkan sampai kontrasnya 4,5 banding 1.
+const alasPutih = (w) => { const { r, g, b } = new Color(w); return gelapkan(w, Math.min(0.8, 0.18 / (0.2126 * r + 0.7152 * g + 0.0722 * b))); };
 const SENANG = [['lompat', 'berbinar'], ['kepal', 'senang'], ['syukur', 'senang'], ['lompat', 'senang'], ['tepuk', 'berbinar']];   // gerakan pemain yang jawabannya benar
 const SELA = { 1: [[0, 0.32]], 2: [[-0.46, 0.32], [0.46, 0.32]], 3: [[-0.52, 0], [0, 0.6], [0.52, 0]], 4: [[-0.5, -0.1], [0.5, -0.1], [-0.5, 0.7], [0.5, 0.7]] };
 
@@ -306,7 +308,7 @@ export class Dunia {
       if (m) {
         const q = letak3d(i), tinggi = m.lantai === MARKAZ, [x, z] = dalamPetak(i, 0, -0.76), g = this.rumahBelajar(m, gelap); g.children.forEach(o => o.scale.setScalar(0.9));
         g.position.set(x, TINGGI_ALAS, z); this.adegan.add(g); if (!awal && ada?.kunci.slice(0, 3) !== kunci.slice(0, 3)) { this.efek.bangun(x, z, this.warna[m.p]); this.pion[m.p].model?.laku(tinggi ? 'lompat' : 'kepal', tinggi ? 'berbinar' : 'senang'); if (tinggi) { this.efek.kembangApi(0.5, [x, z]); this.semua(m.p, 'kaget', 'kaget', 1); } this.hidup.sorak(tinggi ? 3.4 : 1.6); }
-        const teks = gambarBiaya(le(biaya), gelap ? '#4f615a' : gelapkan(this.warna[m.p], 0.8)), papan = new Mesh(this.geoPetak, new MeshBasicMaterial({ map: teks, transparent: true, depthWrite: false, toneMapped: false })), [px, pz] = dalamPetak(i, 0, 1.06);
+        const teks = gambarBiaya(le(biaya), gelap ? '#4f615a' : alasPutih(this.warna[m.p])), papan = new Mesh(this.geoPetak, new MeshBasicMaterial({ map: teks, transparent: true, depthWrite: false, toneMapped: false })), [px, pz] = dalamPetak(i, 0, 1.06);
         papan.scale.set(1.66, 1, 0.467); papan.position.set(px, 0.034, pz); papan.rotation.y = q.samping ? Math.PI / 2 : 0; papan.renderOrder = 2; papan.userData.map = teks; this.adegan.add(papan);
         this.rumah[i] = { kunci, m: g, papan, lapis: this.lapisPetak(i, gelap ? '#0b2a20' : this.warna[m.p], 0.02, gelap ? null : this.teksBingkai, gelap ? 0.5 : 1), mulai: awal || ada?.kunci.slice(0, 3) === kunci.slice(0, 3) ? -9 : this.waktu };
       }

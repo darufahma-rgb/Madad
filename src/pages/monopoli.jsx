@@ -580,7 +580,7 @@ const MonopoliPage = () => {
   const bukaPapan = (m, id) => {
     const x = P.tahapDari(id), rondeMaks = x ? x.ronde : M.RONDE[atur.ronde] || M.RONDE.sedang, map = x ? x.peta : peta; if (x) window.logFunnel?.('arena', 'rihlah');
     window.logFunnel?.('arena', 'play'); window.markMethod?.('retrieval-practice'); if (m.campur) window.markMethod?.('interleaving');
-    const bab = B.daftarBab(m, rondeMaks), pemain = susunPemain(x ? { ...atur, lawan: x.lawan.length, teman: false } : atur, namaku, tabungan, x); pemain.forEach(p => { if (p.keahlian !== 'sendiri') new Image().src = alamatDada(namaKarakter(p)); });   // kartu perkenalannya
+    const bab = B.daftarBab(m, rondeMaks), pemain = M.setelkan(susunPemain(x ? { ...atur, lawan: x.lawan.length, teman: false } : atur, namaku, tabungan, x)); pemain.forEach(p => { if (p.keahlian !== 'sendiri') new Image().src = alamatDada(namaKarakter(p)); });   // kartu perkenalannya
     setHasil(null); setSimpanan(null); setLayar(bab.length || m.sambung ? 'baca' : 'liontin');
     setMain({ bab: m.sambung ? babMurajaah(m) : bab, s: B.mulaiBelajar(P.mulaiTahap(M.mulai({ materi: m.id, peta: map, undi: true, bibit: bibitBaru(), kejutan: Math.floor(Math.random() * M.KEJUTAN.length), pemain, rondeMaks }), id, tabungan), bab.length), materi: m });
   };

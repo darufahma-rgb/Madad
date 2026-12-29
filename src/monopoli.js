@@ -184,10 +184,17 @@ export const tenagaAcak = (s, tenaga, acak) => {
   return acak() < persen(s, s.giliran, 'dadu') ? a + (b - a) * acak() : acak();
 };
 
+/* Pemain yang karakternya persis sama dengan pemain sebelumnya diberi setelan baju lain: `rupa.setelan` 1, 2, atau 3 (lihat
+   monopoli-lembar.js). Yang duduk paling dulu tetap memakai baju aslinya. */
+export const setelkan = (pemain) => {
+  const jenis = (p) => JSON.stringify([p.keahlian, !!(p.putri ?? p.rupa?.putri), p.keahlian === 'sendiri' ? p.rupa?.sendiri : 0]), ada = {};
+  return pemain.map(p => { const k = jenis(p), n = ada[k] || 0, { setelan, ...rupa } = p.rupa || {}; ada[k] = n + 1; return { ...p, rupa: n ? { ...rupa, setelan: Math.min(3, n) } : rupa }; });
+};
+
 // `kejutan`: kartu Kejutan keberapa yang keluar lebih dulu. Layarnya memberi angka acak supaya tiap permainan ceritanya lain.
 export const mulai = ({ materi, pemain, rondeMaks = RONDE.sedang, peta = 'kairo', undi = false, kejutan = 0, bibit }) => ({
   v: 4, ...(undi ? { undi: true } : {}), ...(bibit != null ? { bibit } : {}), materi, peta, ronde: 1, rondeMaks, giliran: 0, ekstra: 0, kembar: 0, fase: 'lempar', milik: {}, kejutan, kartu: 0, hadiah: 0, panen: 0, dadu: null, jalan: null, tiba: null, daurah: null,
-  pemain: pemain.map((p, i) => { const x = BARANG[p.barang]?.isi || {}; return { nama: p.nama, rupa: p.rupa, jenis: p.jenis, keahlian: p.keahlian, ...(p.kekuatan ? { kekuatan: p.kekuatan } : {}), daya: Math.min(DAYA_PENUH, x.daya || 0), lv: p.lv || 1, barang: p.barang, ...(p.liontin?.length ? { liontin: isiLiontin(p.liontin) } : {}), uang: MODAL + i * BEKAL_BELAKANG + (x.uang || 0), pos: 0, antre: false, tunggu: 0, bantuan: 1 + (x.bantuan || 0), karneh: x.karneh || 0, pihak: 1 + (x.pihak || 0), izin: x.izin || 0, runtun: 0, keluar: false, benar: 0, jawab: 0 }; }),
+  pemain: setelkan(pemain).map((p, i) => { const x = BARANG[p.barang]?.isi || {}; return { nama: p.nama, rupa: p.rupa, jenis: p.jenis, keahlian: p.keahlian, ...(p.kekuatan ? { kekuatan: p.kekuatan } : {}), daya: Math.min(DAYA_PENUH, x.daya || 0), lv: p.lv || 1, barang: p.barang, ...(p.liontin?.length ? { liontin: isiLiontin(p.liontin) } : {}), uang: MODAL + i * BEKAL_BELAKANG + (x.uang || 0), pos: 0, antre: false, tunggu: 0, bantuan: 1 + (x.bantuan || 0), karneh: x.karneh || 0, pihak: 1 + (x.pihak || 0), izin: x.izin || 0, runtun: 0, keluar: false, benar: 0, jawab: 0 }; }),
 });
 
 // Memasang liontin pilihan pemain `i` sebelum permainannya jalan.

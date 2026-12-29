@@ -8,7 +8,7 @@ import { IkonPetak, Wajah } from './monopoli-art.jsx';
 import { namaKekuatan } from './monopoli-karakter.jsx';
 import { warnaTim } from './kompetisi-art.jsx';
 import { LIONTIN, gambarLiontin } from './monopoli-liontin.js';
-import { rapikanKode, rapikanNama, tautanRuang } from './monopoli-ruang.js';
+import { rapikanKode, rapikanNama, tautanRuang, tokohOrang } from './monopoli-ruang.js';
 
 export const kodeDiAlamat = () => rapikanKode((window.location.hash.match(/[?&]ruang=[^&]*/) || [''])[0]);
 export const useRuang = (ruang) => { const [, ganti] = useState(0); useEffect(() => ruang?.dengar(ganti), [ruang]); };
@@ -45,7 +45,7 @@ const Bagikan = ({ kode }) => {
 export const RuangTunggu = ({ ruang, p, atur, setAtur, chat, Bulat, Ruas, liontin = [], onLiontin, onGanti, onBarang, onMateri, onAturan, onMulai, onKeluar }) => {
   useRuang(ruang);
   const { orang, tuan, akuTuan, penuh, ketinggalan, siap, status } = ruang, pasti = orang.length > 0, aturan = (akuTuan ? ruang.diri : tuan)?.aturan || ruang.diri.aturan, peta = petaAda(aturan.peta);
-  const isi = siap.length ? siap : [ruang.diri], bot = Math.min(aturan.bot, 4 - isi.length), sisa = orang.length - siap.length, barang = M.BARANG[p.barang], cukup = siap.length >= 2;
+  const isi = siap.length ? siap : [ruang.diri], bot = Math.min(aturan.bot, 4 - isi.length), sisa = orang.length - siap.length, barang = M.BARANG[p.barang], cukup = siap.length >= 2, tokoh = tokohOrang(isi);
   const kabar = status !== 'siap' || !pasti ? t('Menyambung…') : penuh ? t('Ruangnya sudah penuh, maksimal 4 orang.') : ketinggalan ? t('Permainannya sudah mulai. Tunggu di sini buat ikut yang berikutnya.')
     : !tuan ? t('Ruangnya kosong. Temanmu mungkin belum masuk atau sudah keluar.') : akuTuan ? (sisa > 0 ? t('{n} orang masih melihat hasil tadi.', { n: sisa }) : '') : t('Nunggu {nama} memulai…', { nama: tuan.nama });
   return (
@@ -64,7 +64,7 @@ export const RuangTunggu = ({ ruang, p, atur, setAtur, chat, Bulat, Ruas, lionti
       <section className="peserta">
         <div className="slot" data-jumlah-orang={siap.length}>{[0, 1, 2, 3].map(i => {
           const o = isi[i], komputer = !o && i < isi.length + bot;
-          if (o) return <span key={o.id} data-isi data-orang={o.nama} style={{ '--w': warnaTim(o.kode) }}><span className="foto"><Wajah p={{ keahlian: o.keahlian, putri: o.putri, rupa: { kode: o.kode, putri: o.putri, sendiri: o.rupa } }} muka={o.id === ruang.id ? 'senang' : 'biasa'}/></span><b>{o.nama}</b><small>{o.id === tuan?.id ? t('Tuan ruang') : o.id === ruang.id ? t('Kamu') : '\u00a0'}</small></span>;
+          if (o) return <span key={o.id} data-isi data-orang={o.nama} style={{ '--w': warnaTim(o.kode) }}><span className="foto"><Wajah p={tokoh[i]} muka={o.id === ruang.id ? 'senang' : 'biasa'}/></span><b>{o.nama}</b><small>{o.id === tuan?.id ? t('Tuan ruang') : o.id === ruang.id ? t('Kamu') : '\u00a0'}</small></span>;
           const dalam = <><span className="foto"><IkonPetak nama={komputer ? 'komputer' : 'tambah'}/></span><b>{komputer ? t('Komputer') : t('Kosong')}</b><small>{akuTuan ? (komputer ? t('Lepas') : t('Isi komputer')) : '\u00a0'}</small></>;
           return akuTuan ? <button key={i} type="button" className="slot-isi" data-slot={i} data-isi={komputer || undefined} onClick={() => setAtur({ botRuang: komputer ? bot - 1 : bot + 1 })}>{dalam}</button> : <span key={i} className="slot-isi" data-isi={komputer || undefined}>{dalam}</span>;
         })}</div>

@@ -3,7 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { t } from './i18n.js';
 import * as M from './monopoli.js';
-import { GambarPohon, IkonPetak, Logo, Wajah } from './monopoli-art.jsx';
+import { GambarPohon, IkonPetak, Logo, Wajah, namaKarakter } from './monopoli-art.jsx';
+import { pisahNama } from './monopoli-lembar.js';
 import { EMOT } from './monopoli-semarak.jsx';
 import { DeretPegangan } from './monopoli-liontin.jsx';
 import { warnaTim } from './kompetisi-art.jsx';
@@ -41,14 +42,14 @@ const Emot = ({ p, onKirim }) => {
 
 /* ── Pemain ── Lawan berderet di kiri atas, pemilik akun di kiri bawah. */
 export const PanelPemain = ({ s, awas = [], ucap = {}, rasa = {}, putus, onTokoh, onEmot }) => {   // ucap: { nomor pemain: { teks, muka } }, rasa: { nomor pemain: ekspresi }, putus(i): HP-nya sedang tidak tersambung
-  const urut = M.peringkat(s);
+  const urut = M.peringkat(s), dasar = s.pemain.map(p => (p.keahlian === 'sendiri' ? null : pisahNama(namaKarakter(p))[0])), kembar = (i) => !!dasar[i] && dasar.some((n, k) => k !== i && n === dasar[i]);
   const kartu = (x, i) => {
     const n = urut.indexOf(i) + 1, u = ucap[i], lepas = !x.keluar && !!putus?.(i), muka = u?.muka || rasa[i] || (x.keluar ? 'sedih' : x.antre ? 'kesal' : 'biasa');
     return (
       <div key={i} className="mp-panel" data-giliran={i === s.giliran || undefined} style={{ '--w': warnaTim(x.rupa.kode), opacity: x.keluar || lepas ? 0.55 : 1 }} data-putus={lepas || undefined}>
         {u && <span key={u.chat || u.teks} className="mp-ucap" data-ucap-chat={u.chat} role="status"><span className="muka"><Wajah p={x} muka={u.muka}/></span><span className="kata" dir="auto">{u.teks}</span></span>}{awas.some(a => a.siapa === i) && <i className="mp-awas" title={t('Tinggal satu tempat lagi menang')}>!</i>}
         <button type="button" data-pemain={i} data-lihat-tokoh={i} aria-label={`${t('Info {nama}', { nama: x.nama })}. ${t('Uang')} ${le(x.uang)} LE, ${t('Total')} ${le(M.kekayaan(s, i))} LE, ${t('Urutan {n}', { n })}`} onClick={() => onTokoh(i)}>
-          <span className="bingkai"><span><Wajah key={muka} p={x} dim={x.keluar} muka={muka}/></span></span><span className="foto"><i className="urut" data-urutan={n}>{n}</i></span>
+          <span className="bingkai"><span><Wajah key={muka} p={x} dim={x.keluar} muka={muka} bahu={kembar(i)}/></span></span><span className="foto"><i className="urut" data-urutan={n}>{n}</i></span>
           <span className="isi"><b className="nama">{x.nama}</b><b className="uang" data-uang={i ? undefined : ''}>{x.keluar ? t('Keluar') : <><Uang n={x.uang}/><small>LE</small></>}</b>{!x.keluar && <span className="bekal">{lepas ? <span className="total">{t('Terputus')}</span> : <><Daya p={x}/><span className="total">{t('total {n} LE', { n: le(M.kekayaan(s, i)) })}</span></>}</span>}</span>
         </button>
         {!i && !x.keluar && onEmot && <DeretPegangan p={x} onBuka={() => onTokoh(0, 'bekal')}/>}

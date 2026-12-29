@@ -2,10 +2,10 @@
    scripts/aset-monopoli/rangkai-glb.py, lalu dikecilkan dengan kecilkan-glb.py. Gerakannya di monopoli-gerak.js, wajahnya di
    monopoli-wajah.js. Dimuat hanya saat bermain. Karakter yang modelnya
    gagal dimuat, dan karakter buatan sendiri, tetap memakai gambarnya. */
-import { AnimationMixer, Box3, Group, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
+import { AnimationMixer, Box3, Group, MeshStandardMaterial, Quaternion, SRGBColorSpace, TextureLoader, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { VERSI, MODEL } from './monopoli-lembar.js';
+import { VERSI, MODEL, pisahNama } from './monopoli-lembar.js';
 import { lapis } from './monopoli-kilau.js';
 import { CAHAYA_BADAN } from './monopoli-aura.js';
 import { MUKA, pasangWajah, siapkanWajah } from './monopoli-wajah.js';
@@ -27,7 +27,13 @@ export const bahanBidak = (map, kilau, wajah, cahaya) => {
   const m = new MeshStandardMaterial({ map, roughness: 0.7 }); m.onBeforeCompile = awal; m.customProgramCacheKey = () => `bidak-${!!wajah}`; return m;
 };
 const siap = {};
-export const muatModel = (nama) => (MODEL.includes(nama) ? (siap[nama] ||= new GLTFLoader().loadAsync(`/assets/monopoli/tokoh3d/${nama}.glb?v=${VERSI}`).then(g => Object.assign(g, { nama })).catch(e => { delete siap[nama]; throw e; })) : Promise.resolve(null));
+const muatDasar = (nama) => (MODEL.includes(nama) ? (siap[nama] ||= new GLTFLoader().loadAsync(`/assets/monopoli/tokoh3d/${nama}.glb?v=${VERSI}`).then(g => Object.assign(g, { nama })).catch(e => { delete siap[nama]; throw e; })) : Promise.resolve(null));
+/* Karakter kembar memakai model yang sama dengan gambar kulit lain (`kain`). Kalau gambarnya gagal dimuat, dipakai baju aslinya. */
+const muatKain = (nama) => (siap[nama] ||= new TextureLoader().loadAsync(`/assets/monopoli/tokoh3d/${nama}.webp?v=${VERSI}`).then(x => { x.flipY = false; x.colorSpace = SRGBColorSpace; return x; }).catch(() => { delete siap[nama]; return null; }));
+export const muatModel = async (nama) => {
+  const [dasar, n] = typeof nama === 'string' ? pisahNama(nama) : [nama, 0], [isi, kain] = await Promise.all([muatDasar(dasar), n ? muatKain(nama) : null]);
+  return isi && kain ? { ...isi, kain } : isi;
+};
 
 const acakAntara = (a, b) => a + Math.random() * (b - a), pilih = (d) => d[Math.floor(Math.random() * d.length)];
 // Kelakuan waktu menunggu: [gerakan, ekspresi].
@@ -35,12 +41,12 @@ const MENUNGGU = [['tengok'], ['tengok'], ['garuk', 'mikir'], ['mikir', 'mikir']
 
 export class Bidak {
   // `tegak`: badannya tidak direbahkan, untuk panggung di lobi yang kameranya setinggi mata. `kilau`: monopoli-kilau.js.
-  constructor({ scene, nama }, { tajam, diam, tegak, kilau, cahaya }) {
+  constructor({ scene, nama, kain }, { tajam, diam, tegak, kilau, cahaya }) {
     this.g = new Group(); this.diam = diam; this.dongak = tegak ? 0 : DONGAK; this.arah = this.tuju = Math.PI / 4; this.buang = [];
     const m = this.badan = clone(scene), hadap = this.hadap = new Group(); hadap.rotation.y = this.arah; hadap.add(m); this.g.add(hadap);
     this.kepala = m.getObjectByName('Head'); this.sikap = this.kepala?.quaternion.clone(); this.kepala?.scale.setScalar(tegak ? 1.24 : KEPALA); m.updateMatrixWorld(true);
     m.traverse(o => {
-      if (!o.isMesh) return; const map = o.material.map; map.anisotropy = tajam; this.wajah = siapkanWajah(nama, o);
+      if (!o.isMesh) return; const map = kain || o.material.map; if (kain) { kain.wrapS = o.material.map.wrapS; kain.wrapT = o.material.map.wrapT; } map.anisotropy = tajam; this.wajah = siapkanWajah(nama, o);
       o.material = bahanBidak(map, kilau, this.wajah, cahaya); if (kilau) lapis(o); o.frustumCulled = false; o.receiveShadow = false; o.castShadow = !!tegak;   // tidak dibayangi badannya sendiri, supaya mukanya bersih
       this.buang.push(o.material, o.skeleton);
     });

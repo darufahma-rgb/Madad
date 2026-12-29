@@ -13,11 +13,17 @@ export const LEMBAR = {
   tokoh: { kolom: 4, sel: 400, isi: TOKOH },
 };
 export const namaTokoh = (keahlian, putri) => { const n = `${keahlian}-${putri ? 'putri' : 'putra'}`; return TOKOH.includes(n) ? n : `maba-${putri ? 'putri' : 'putra'}`; };
+/* Pemain yang karakternya sama memakai setelan baju lain (1 sampai 3), diberi oleh setelkan() di monopoli.js dan dicetak dengan
+   scripts/aset-monopoli/setelan.py. Namanya berakhiran -s1, -s2, atau -s3: "maba-putra-s1". */
+export const SETELAN = [1, 2, 3];
+export const setelanKe = (p) => (SETELAN.includes(p?.rupa?.setelan) ? p.rupa.setelan : 0);
+export const namaSetelan = (nama, n) => (n ? `${nama}-s${n}` : nama);
+export const pisahNama = (nama) => { const m = /^(.+)-s([123])$/.exec(nama); return m ? [m[1], +m[2]] : [nama, 0]; };
 // Gambar kartu satu karakter, latarnya bening. Pose: 'biasa', 'menang', atau 'sedih'.
 export const POSE = ['biasa', 'menang', 'sedih'];
 export const alamatKartu = (nama, pose = 'biasa') => `/assets/monopoli/karakter/${nama}-${pose}.webp?v=${VERSI}`;
 // Letak satu gambar di lembarnya, dalam piksel: [x, y, sisi].
-export const letakSel = (lembar, nama) => { const { kolom, sel, isi } = LEMBAR[lembar], n = Math.max(0, isi.indexOf(nama)); return [n % kolom * sel, Math.floor(n / kolom) * sel, sel]; };
+export const letakSel = (lembar, nama) => { const { kolom, sel, isi } = LEMBAR[lembar], n = Math.max(0, isi.indexOf(pisahNama(nama)[0])); return [n % kolom * sel, Math.floor(n / kolom) * sel, sel]; };
 export const alamat = (lembar) => `/assets/monopoli/${lembar}.webp?v=${VERSI}`;
 // Gaya CSS yang menampilkan satu gambar; elemennya harus persegi.
 export const potong = (lembar, nama) => {

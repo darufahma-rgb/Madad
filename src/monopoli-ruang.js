@@ -77,6 +77,8 @@ export const bedakanWarna = (kode, warnaTim) => {
     pakai.push(w); return hasil;
   });
 };
+// Orang di ruang tunggu sebagai pemain, untuk digambar. Yang karakternya sama sudah berbeda baju, sama dengan nanti di papan.
+export const tokohOrang = (daftar) => M.setelkan(daftar.map(o => ({ keahlian: o.keahlian, putri: o.putri, rupa: { kode: o.kode, putri: o.putri, sendiri: o.rupa } })));
 /* `orang`: hasil urutOrang. → { kursi: [id atau null untuk komputer], pemain }. Lawan komputernya ditulis Komputer, tidak menyamar
    jadi orang. */
 export const susunKursi = (orang, bot, warnaTim, acak = Math.random) => {
@@ -180,7 +182,7 @@ export class Ruang {
   // Pengirimnya dikenali dari ruangnya sendiri, bukan dari isi pesannya. null = bukan orang di ruang ini.
   siapaChat(id) {
     const k = this.game ? this.game.kursi.indexOf(id) : -1, main = k >= 0 && this.game.s.pemain[k]; if (main) return { nama: main.nama, p: main, kode: main.rupa.kode };
-    const o = this.orang.find(x => x.id === id) || (id === this.id ? this.diri : null); return o && { nama: o.nama, p: { keahlian: o.keahlian, putri: o.putri, rupa: { kode: o.kode, putri: o.putri, sendiri: o.rupa } }, kode: o.kode };
+    const o = this.orang.find(x => x.id === id) || (id === this.id ? this.diri : null), n = this.siap.findIndex(x => x.id === id); return o && { nama: o.nama, p: n >= 0 ? tokohOrang(this.siap)[n] : tokohOrang([o])[0], kode: o.kode };
   }
   get temanChat() { const ada = new Set([...(this.game?.kursi || []), ...this.orang.map(o => o.id)].filter(id => id && id !== this.id && !this.pamit[id])); return [...ada].map(id => ({ id, nama: this.siapaChat(id)?.nama })).filter(o => o.nama); }
   bolehChat(id) { const t = this.kini(), a = (this.laju[id] || []).filter(x => t - x < LAJU_CHAT.ms), boleh = a.length < LAJU_CHAT.n; this.laju[id] = boleh ? [...a, t] : a; return boleh; }

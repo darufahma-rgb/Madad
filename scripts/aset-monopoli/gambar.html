@@ -4,10 +4,10 @@
 <p id="kabar">Mencetak…</p>
 <script type="module">
   /* Memotret ikon benda 3D (ikon.webp) dan wajah tiap karakter dengan semua ekspresinya (wajah/<nama>.webp).
-     ?lihat  hanya melihat; ?isi=ikon  atau  ?isi=wajah  salah satu saja. */
+     ?lihat  hanya melihat; ?isi=ikon  atau  ?isi=wajah  salah satu saja; &setelan  wajah karakter kembar. */
   import * as T from 'three';
   import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-  import { IKON3D, LEMBAR, MODEL, WAJAH } from '/src/monopoli-lembar.js';
+  import { IKON3D, LEMBAR, MODEL, SETELAN, WAJAH, namaSetelan } from '/src/monopoli-lembar.js';
   import { Rakit } from '/src/monopoli-mainan.js';
   import { Bidak, muatModel } from '/src/monopoli-tokoh3d.js';
   import { Kilau, lapis } from '/src/monopoli-kilau.js';
@@ -38,7 +38,7 @@
     }
     await simpan('ikon', c, 0.84);
   }
-  if (isi('wajah')) for (const n of MODEL) {
+  if (isi('wajah')) for (const n of q.has('setelan') ? MODEL.flatMap(x => SETELAN.map(k => namaSetelan(x, k))) : MODEL) {
     const { kolom, sel, isi: muka } = WAJAH, [c, g] = kanvas(kolom * sel, Math.ceil(muka.length / kolom) * sel), b = new Bidak(await muatModel(n), { tajam: 16, tegak: true, diam: true, kilau }); adegan.add(b.g);
     const MIRING = { biasa: [0, 0.1, 0], senang: [-0.04, 0.16, 0.08], sedih: [0.16, -0.14, -0.07], kaget: [-0.1, 0, 0], mikir: [-0.04, -0.3, 0.12], berbinar: [-0.08, 0.1, -0.09], kesal: [0.08, 0.2, 0.05], kedip: [0, 0.1, 0] };
     for (const [i, m] of muka.entries()) {
@@ -46,7 +46,7 @@
       const k = b.kepala.getWorldPosition(new T.Vector3()); kamera.zoom = 1; kamera.position.copy(arah(0, k.y + 1.1, 18)); kamera.lookAt(k.x, k.y + 0.5, k.z); kamera.zoom = 18 * Math.tan(Math.PI / 20) * 2 / 1.72; kamera.updateProjectionMatrix(); potret();
       g.drawImage(r.domElement, i % kolom * sel, Math.floor(i / kolom) * sel, sel, sel);
     }
-    adegan.remove(b.g); b.dispose(); await simpan(`wajah-${n}`, c, 0.88);
+    adegan.remove(b.g); b.dispose(); await simpan(`wajah-${n}`, c, q.has('setelan') ? 0.84 : 0.88);
   }
   document.getElementById('kabar').textContent = document.title = 'Selesai';
 </script>

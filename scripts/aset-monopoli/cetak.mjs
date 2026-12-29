@@ -2,6 +2,8 @@
    Pillow), lalu buka di browser:
    0. karakter.html  potret karakter dari model 3D-nya. Hanya kalau modelnya berubah; lalu salin letak kepalanya ke lembar.html.
       `karakter.html?dada` potret dekat kepala sampai dada (dada/<nama>.webp).
+      Setelan baju untuk karakter kembar: jalankan setelan.py, lalu buka karakter.html?setelan, karakter.html?dada&setelan, dan
+      gambar.html?isi=wajah&setelan.
    1. lembar.html  lembar karakter. Tunggu "Selesai", lalu naikkan VERSI di src/monopoli-lembar.js.
    2. gambar.html  ikon benda 3D dan wajah tiap karakter.
    3. index.html   gambar tiap map (perlu WebGL). `?peta=malam` satu map saja, `?lihat=malam` hanya melihat.
@@ -13,9 +15,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PETA } from '../../src/monopoli-peta.js';
-import { LEMBAR, POSE } from '../../src/monopoli-lembar.js';
+import { LEMBAR, POSE, SETELAN, namaSetelan } from '../../src/monopoli-lembar.js';
 
-const TOKOH = LEMBAR.tokoh.isi, BOLEH = new Set(['ikon', ...TOKOH.flatMap(n => [`wajah-${n}`, `dada-${n}`]), ...Object.keys(PETA).map(p => `peta-${p}`), ...TOKOH.flatMap(n => [`bidak-${n}`, ...POSE.map(p => `karakter-${n}-${p}`)])]);
+const TOKOH = LEMBAR.tokoh.isi, KEMBAR = TOKOH.flatMap(n => SETELAN.map(k => namaSetelan(n, k))), BOLEH = new Set(['ikon', ...[...TOKOH, ...KEMBAR].flatMap(n => [`wajah-${n}`, `dada-${n}`]), ...KEMBAR.flatMap(n => POSE.map(p => `karakter-${n}-${p}`)), ...Object.keys(PETA).map(p => `peta-${p}`), ...TOKOH.flatMap(n => [`bidak-${n}`, ...POSE.map(p => `karakter-${n}-${p}`)])]);
 const tuju = (n) => fileURLToPath(new URL(n.startsWith('bidak-') ? `karakter/${n.slice(6)}.webp` : `../../public/assets/monopoli/${n.replace(/^(karakter|wajah|dada)-/, '$1/')}.webp`, import.meta.url));
 const simpan = {
   name: 'simpan-aset', configureServer(s) {

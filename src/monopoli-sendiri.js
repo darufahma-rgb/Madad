@@ -2,9 +2,15 @@
    pemainnya. Kode gambarnya baru dimuat kalau dipakai. Hasil: { kanvas, badan, muka } (kanvas 400 x 400 dan dua alamat gambar). */
 import { useEffect, useState } from 'react';
 import { rapikanRupa } from './monopoli-rupa.js';
+import { setelanKe } from './monopoli-lembar.js';
 
 // Tampilan karakter sendiri milik pemain `p`, atau null kalau ia memakai karakter bawaan.
-export const rupaSendiri = (p) => (p?.keahlian === 'sendiri' ? { ...rapikanRupa(p.rupa?.sendiri), putri: !!(p.putri ?? p.rupa?.putri) } : null);
+// Yang tampilannya persis sama dengan pemain lain (setelkan() di monopoli.js) diganti warna bajunya.
+const BAJU_LAIN = ['marun', 'biru', 'kuning', 'zamrud'];
+export const rupaSendiri = (p) => {
+  if (p?.keahlian !== 'sendiri') return null; const r = { ...rapikanRupa(p.rupa?.sendiri), putri: !!(p.putri ?? p.rupa?.putri) }, n = setelanKe(p);
+  return n ? { ...r, warnaBaju: BAJU_LAIN.filter(w => w !== r.warnaBaju)[n - 1] } : r;
+};
 
 const simpanan = new Map(), MAKS = 24;
 const lukis = async (rupa) => {

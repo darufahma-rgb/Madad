@@ -7,7 +7,7 @@ import { PRESETS } from '../src/arena-paket.js';
 import * as P from '../src/monopoli-papan.js';
 import * as V from '../src/monopoli-letak.js';
 import * as PT from '../src/monopoli-peta.js';
-import { DADA, LEMBAR, POSE, alamatKartu, letakSel, namaTokoh, potong } from '../src/monopoli-lembar.js';
+import { DADA, LEMBAR, POSE, SETELAN, alamatDada, alamatKartu, alamatWajah, letakSel, namaSetelan, namaTokoh, pisahNama, potong, setelanKe } from '../src/monopoli-lembar.js';
 import { IKON, IKON_KARTU } from '../src/monopoli-ikon.js';
 import { PILIHAN, KULIT, WARNA, rapikanRupa } from '../src/monopoli-rupa.js';
 import { tokohSendiri, KOTAK_BADAN } from '../src/monopoli-gambar/tokoh.js';
@@ -476,6 +476,21 @@ test('kartu karakter: tiap karakter punya tiga pose, putra dan putri', () => {
   for (const [k, v] of Object.entries(M.KEAHLIAN)) { assert.equal(M.namaKarakter(k), v.nama); assert.equal(M.namaKarakter(k, true), v.putri); assert.ok(v.putri && v.putri !== v.nama); }
   assert.equal(M.namaKarakter('sendiri', true), M.SENDIRI.nama);
   for (const n of LEMBAR.tokoh.isi) for (const pose of POSE) assert.ok(fs.existsSync(new URL(`../public${alamatKartu(n, pose).split('?')[0]}`, import.meta.url)), `${n} ${pose}`);
+});
+
+test('karakter kembar: yang kedua dan seterusnya beda baju, dan gambarnya lengkap', () => {
+  const p = (keahlian, putri, x = {}) => ({ nama: 'A', keahlian, rupa: { kode: 'kpj', putri, ...x } }), baju = (d) => M.setelkan(d).map(setelanKe);
+  assert.deepEqual(baju([p('maba', false), p('maba', false), p('maba', false), p('maba', false)]), [0, 1, 2, 3], 'empat orang sama, empat baju');
+  assert.deepEqual(baju([p('maba', false), p('maba', true), p('thalib', false), p('maba', true)]), [0, 0, 0, 1], 'putra dan putri bukan kembar');
+  assert.deepEqual(baju([p('sendiri', false, { sendiri: { baju: 'koko' } }), p('sendiri', false, { sendiri: { baju: 'jubah' } }), p('sendiri', false, { sendiri: { baju: 'koko' } })]), [0, 0, 1]);
+  const d = M.setelkan([p('syaikh', true), p('syaikh', true)]); assert.deepEqual(M.setelkan(d), d, 'mengulang tidak mengubah apa pun'); assert.ok(!('setelan' in d[0].rupa));
+  assert.deepEqual(M.mulai({ materi: 'x', pemain: [p('maba', false), p('maba', false)].map(x => ({ ...x, jenis: 'orang' })) }).pemain.map(setelanKe), [0, 1]);
+  for (const x of [undefined, 0, 4, '1', '../x', -1]) assert.equal(setelanKe({ rupa: { setelan: x } }), 0, String(x));
+  for (const n of LEMBAR.tokoh.isi) for (const k of SETELAN) {
+    const nama = namaSetelan(n, k); assert.deepEqual(pisahNama(nama), [n, k]); assert.deepEqual(letakSel('tokoh', nama), letakSel('tokoh', n));
+    for (const a of [alamatWajah(nama), alamatDada(nama), ...POSE.map(x => alamatKartu(nama, x)), `/assets/monopoli/tokoh3d/${nama}.webp`]) assert.ok(fs.existsSync(new URL(`../public${a.split('?')[0]}`, import.meta.url)), a);
+  }
+  assert.deepEqual(pisahNama('maba-putra'), ['maba-putra', 0]);
 });
 
 test('lobi: menunya tidak membesar penuh di layar lebar, dan alun-alunnya tidak menutup jalan', async () => {
