@@ -77,14 +77,14 @@ const AiReadingHint = ({ since }) => {
 
 const FileRow = ({ item, onContinue, busy }) => {
   const icon = { waiting: 'timer', working: 'refresh', done: 'check', partial: 'alert', error: 'alert', skipped: 'x' }[item.status];
-  const color = { waiting: 'text-ink-soft', working: 'text-emerald-300 animate-spin', done: 'text-emerald-300', partial: 'text-amber-300', error: 'text-rose-400', skipped: 'text-ink-soft' }[item.status];
+  const color = { waiting: 'text-ink-soft', working: 'text-emerald-300 animate-spin', done: 'text-emerald-300', partial: 'text-amber-300', error: 'text-rose-400', skipped: 'text-amber-300' }[item.status];
   const pending = item.pending;
   return (
     <div className="flex items-start gap-3 py-3 border-b border-white/6 last:border-0">
       <Icon name={icon} className={`w-4 h-4 mt-0.5 flex-shrink-0 ${color}`}/>
       <div className="flex-1 min-w-0">
         <div className="text-sm text-ink truncate">{item.file.name}</div>
-        <div className={`text-xs ${item.status === 'error' ? 'text-rose-400' : 'text-ink-soft'}`}>
+        <div className={`text-xs ${{ error: 'text-rose-400', skipped: 'text-amber-300' }[item.status] || 'text-ink-soft'}`}>
           {window.FILE_KINDS?.[item.kind]?.label ? t(window.FILE_KINDS[item.kind].label) : 'File'} · {item.note}
         </div>
         {item.status === 'partial' && pending && (
@@ -628,12 +628,12 @@ const CreateWizard = ({ tier, onCancel, onCreated, continuation, draft }) => {
   const startProcessing = async (files) => {
     setError('');
     setUpgradeMsg('');
-    const list = files.map(file => {
-      const { kind, error: err } = window.detectFileKind(file);
+    const list = await Promise.all(files.map(async (file) => {
+      const { kind, error: err } = await window.resolveFileKind(file);
       if (!kind) return { file, kind: null, status: 'skipped', note: err };
       if (isTrial && PRO_ONLY_KINDS.includes(kind)) return { file, kind, status: 'skipped', note: t('Khusus pelanggan AI Partner') };
       return { file, kind, status: 'waiting', note: t('Menunggu') };
-    });
+    }));
     const locked = isTrial ? list.find(x => x.status === 'skipped' && PRO_ONLY_KINDS.includes(x.kind)) : null;
     if (locked) {
       window.logFunnel?.('paywall', locked.kind);
@@ -685,9 +685,9 @@ const CreateWizard = ({ tier, onCancel, onCreated, continuation, draft }) => {
   const processing = items.some(it => it.status === 'working' || it.status === 'waiting');
   const doneCount = items.filter(it => it.status === 'done' || it.status === 'partial').length;
 
-  const handleFiles = (fileList) => {
+  const handleFiles = async (fileList) => {
     const files = [...(fileList || [])];
-    if (continuation && (files.length !== 1 || window.detectFileKind(files[0]).kind !== 'pdf')) {
+    if (continuation && (files.length !== 1 || (await window.resolveFileKind(files[0])).kind !== 'pdf')) {
       if (files.length) setError(t('Pilih satu file PDF sumber untuk melanjutkan.'));
       return;
     }
@@ -822,7 +822,7 @@ const CreateWizard = ({ tier, onCancel, onCreated, continuation, draft }) => {
 
       {step === 'process' && (
         <>
-          <Header n={2} label={rangeAsk ? t('Pilih halaman') : processing ? t('Membaca materi…') : t('Selesai dibaca')}/>
+          <Header n={2} label={rangeAsk ? t('Pilih halaman') : processing ? t('Membaca materi…') : doneCount ? t('Selesai dibaca') : t('Belum ada file yang terbaca')}/>
           {rangeAsk && <PdfRangePicker key={rangeAsk.name} info={rangeAsk} onPick={rangeAsk.resolve} onSkip={() => rangeAsk.resolve(null)}/>}
           <div className="rounded-xl bg-white/3 border border-white/8 px-4 mb-5">
             {items.map((it, i) => <FileRow key={i} item={it} busy={processing} onContinue={it.pending ? () => continueFile(i) : null}/>)}
@@ -834,7 +834,7 @@ const CreateWizard = ({ tier, onCancel, onCreated, continuation, draft }) => {
             ) : (
               <>
                 <button onClick={() => setStep('pick')} className="btn btn-ghost text-sm px-4 py-2">{t('Tambah file lain')}</button>
-                <button onClick={() => setStep('review')} disabled={!content.trim()} className="btn btn-primary text-sm px-5 py-2">
+                <button onClick={() => setStep('review')} disabled={!content.trim()} className="btn btn-primary text-sm px-5 py-2 disabled:opacity-40 disabled:cursor-not-allowed">
                   {t('Lanjut cek hasil')} <Icon name="arrowRight" className="w-4 h-4"/>
                 </button>
               </>

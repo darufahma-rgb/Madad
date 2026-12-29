@@ -1,4 +1,5 @@
 /* Talqeeh — ekstraksi teks PDF & kompres foto (dipakai Siap Imtihan & AI Partner) */
+import { detectFileKind, resolveFileKind, FILE_KINDS, ACCEPTED_FILE_TYPES } from './file-kind.js';
 import { hasSpacedLetters, looksSubstitutedArabic } from './arabic-scramble.js';
 import { looksSymbolGarbage } from './garbled-symbols.js';
 import { buangKopTalqeeh } from './kop-talqeeh.js';
@@ -692,37 +693,9 @@ const pcmToWavBase64 = async (samples, rate) => {
   return fileToBase64(await encodeAudio(out));
 };
 
-/* ── Deteksi jenis file ── */
-
-const FILE_KINDS = {
-  pdf:   { label: 'PDF',        exts: ['pdf'] },
-  docx:  { label: 'Word',       exts: ['docx'] },
-  pptx:  { label: 'PowerPoint', exts: ['pptx'] },
-  xlsx:  { label: 'Excel',      exts: ['xlsx'] },
-  txt:   { label: 'Teks',       exts: ['txt', 'md'] },
-  foto:  { label: 'Foto',       exts: ['jpg', 'jpeg', 'png', 'webp', 'heic'] },
-  audio: { label: 'Audio',      exts: ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'opus', 'flac'] },
-  video: { label: 'Video',      exts: ['mp4', 'mov', 'webm', 'm4v', 'mkv'] },
-};
-const LEGACY_OFFICE = { doc: 'docx', ppt: 'pptx', xls: 'xlsx' };
-
-const detectFileKind = (file) => {
-  const ext = (file.name.split('.').pop() || '').toLowerCase();
-  if (LEGACY_OFFICE[ext]) return { kind: null, error: `Format .${ext} lama belum didukung. Buka filenya lalu "Save As" .${LEGACY_OFFICE[ext]}.` };
-  const byExt = Object.entries(FILE_KINDS).find(([, v]) => v.exts.includes(ext));
-  if (byExt) return { kind: byExt[0] };
-  if (file.type.startsWith('image/')) return { kind: 'foto' };
-  if (file.type.startsWith('audio/')) return { kind: 'audio' };
-  if (file.type.startsWith('video/')) return { kind: 'video' };
-  if (file.type === 'text/plain') return { kind: 'txt' };
-  return { kind: null, error: `File "${file.name}" belum didukung.` };
-};
-
-const ACCEPTED_FILE_TYPES = Object.values(FILE_KINDS).flatMap(v => v.exts.map(e => '.' + e)).join(',') + ',image/*,audio/*,video/*';
-
 Object.assign(window, {
   looksSymbolGarbage,
   extractPdfPages, renderPdfPagesAsImages, readPdfPages, readPdfRange, readPdfOutline, openPdf, pdfFileHash, renderPdfPage, cleanPdfText, compressImage, fileToBase64,
   extractDocx, extractPptx, extractXlsx, prepareMediaChunks, recordingToWavBase64, pcmToWavBase64,
-  detectFileKind, FILE_KINDS, ACCEPTED_FILE_TYPES, MAX_MEDIA_MINUTES,
+  detectFileKind, resolveFileKind, FILE_KINDS, ACCEPTED_FILE_TYPES, MAX_MEDIA_MINUTES,
 });

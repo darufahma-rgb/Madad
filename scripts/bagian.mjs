@@ -48,7 +48,7 @@ export const KELOMPOK = {
     'dashboard-companions.jsx', 'intentions-data.jsx', 'charts.jsx', 'markdown-render.jsx', 'study-progress.js',
     'imtihan-mode.jsx', 'imtihan-modes.js', 'imtihan-plan.js', 'starter-content.js',
     'components/feature-guide.jsx', 'components/ReferenceEvidence.jsx',
-    'file-extract.jsx', 'arabic-scramble.js', 'garbled-symbols.js', 'kop-talqeeh.js', 'ocr-pool.js', 'pdf-continuation.js',
+    'file-extract.jsx', 'file-kind.js', 'arabic-scramble.js', 'garbled-symbols.js', 'kop-talqeeh.js', 'ocr-pool.js', 'pdf-continuation.js',
   ],
   // Pilihan paket: halaman depan dan Gabung.
   harga: ['offer-value.js', 'components/paket-harga.jsx', 'components/ringgit.jsx', 'kurs.js'],
