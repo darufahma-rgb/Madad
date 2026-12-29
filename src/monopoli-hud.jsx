@@ -48,7 +48,7 @@ export const PanelPemain = ({ s, awas = [], ucap = {}, rasa = {}, putus, onTokoh
       <div key={i} className="mp-panel" data-giliran={i === s.giliran || undefined} style={{ '--w': warnaTim(x.rupa.kode), opacity: x.keluar || lepas ? 0.55 : 1 }} data-putus={lepas || undefined}>
         {u && <span key={u.chat || u.teks} className="mp-ucap" data-ucap-chat={u.chat} role="status"><span className="muka"><Wajah p={x} muka={u.muka}/></span><span className="kata" dir="auto">{u.teks}</span></span>}{awas.some(a => a.siapa === i) && <i className="mp-awas" title={t('Tinggal satu tempat lagi menang')}>!</i>}
         <button type="button" data-pemain={i} data-lihat-tokoh={i} aria-label={`${t('Info {nama}', { nama: x.nama })}. ${t('Uang')} ${le(x.uang)} LE, ${t('Total')} ${le(M.kekayaan(s, i))} LE, ${t('Urutan {n}', { n })}`} onClick={() => onTokoh(i)}>
-          <span className="foto"><Wajah key={muka} p={x} dim={x.keluar} muka={muka}/><i className="urut" data-urutan={n}>{n}</i></span>
+          <span className="bingkai"><span><Wajah key={muka} p={x} dim={x.keluar} muka={muka}/></span></span><span className="foto"><i className="urut" data-urutan={n}>{n}</i></span>
           <span className="isi"><b className="nama">{x.nama}</b><b className="uang" data-uang={i ? undefined : ''}>{x.keluar ? t('Keluar') : <Uang n={x.uang}/>}</b>{!x.keluar && <span className="bekal">{lepas ? <span className="total">{t('Terputus')}</span> : <><Daya p={x}/><span className="total">{t('total {n}', { n: le(M.kekayaan(s, i)) })}</span></>}</span>}</span>
         </button>
         {!i && !x.keluar && onEmot && <DeretPegangan p={x} onBuka={() => onTokoh(0, 'bekal')}/>}
