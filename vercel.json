@@ -7,7 +7,7 @@
   "functions": {
     "api/ai-partner.js": { "maxDuration": 300 },
     "api/admin-bank-soal.js": { "maxDuration": 60 },
-    "api/login.js": { "maxDuration": 30 },
+    "api/login.js": { "maxDuration": 60 },
     "api/mayar-webhook.js": { "maxDuration": 30 }
   },
   "headers": [

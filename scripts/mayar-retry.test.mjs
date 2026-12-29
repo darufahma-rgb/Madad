@@ -15,18 +15,26 @@ const okInvoice = () => json({ statusCode: 200, data: { id: 'inv', link: 'https:
 let n = 0;
 
 // pendingReplies: jawaban berturut-turut untuk pencarian tagihan pending; habis → kosong.
-const buy = async (t, mayarReplies, pendingReplies = []) => {
+// mayarList: daftar tagihan yang ada di Mayar, dibaca saat link-nya tidak sampai. oldRow: baris tagihan lain yang sudah ada di Talqeeh.
+const buy = async (t, mayarReplies, pendingReplies = [], { mayarList = () => [], oldRow = null } = {}) => {
   const id = `user-${++n}`;
   const row = { code: `MSR-TEST-${n}`, name: 'Tes', email: 'tes@contoh.test', status: 'active', tier: 'free', member_type: null, auth_user_id: id };
-  const sent = { checkout: null, mayarCalls: 0, deleted: [], lookups: [] };
+  const sent = { checkout: null, mayarCalls: 0, deleted: [], lookups: [], listed: 0, body: null };
   t.mock.method(globalThis, 'fetch', async (url, init = {}) => {
     const u = String(url), method = init.method || 'GET';
     if (u.includes('/auth/v1/user')) return json({ id, email: row.email });
-    if (u.includes('/payments/create')) return (mayarReplies[sent.mayarCalls++] || mayarReplies.at(-1))();
+    if (u.includes('/payments/create')) { sent.body = JSON.parse(init.body); return (mayarReplies[sent.mayarCalls++] || mayarReplies.at(-1))(); }
+    if (u.includes('api.mayar.id') && u.includes('/payments?')) { sent.listed++; return json({ statusCode: 200, data: mayarList(sent) }); }
+    if (u.includes('api.mayar.id') && u.includes('/payments/')) { const pid = u.split('/').pop(); return json({ statusCode: 200, data: { id: pid, link: pid, linkUrl: `https://bayar.test/pl/${pid}` } }); }
     if (u.includes('/app_settings')) return json([{ key: 'aiTokensStart', value: '2026-11-01T00:00:00Z' }]);
     if (u.includes('/members?')) return json([row]);
     if (u.includes('/payment_checkouts')) {
       if (method === 'POST') { sent.checkout = { id: '00000000-0000-4000-8000-000000000001', status: 'pending', ...JSON.parse(init.body) }; return json([sent.checkout]); }
+      if (method === 'PATCH' && oldRow && u.includes(`id=eq.${oldRow.id}`)) {
+        sent.patched = u;
+        if (!u.includes(`auth_user_id=eq.${oldRow.auth_user_id || id}&`)) return json([]);
+        Object.assign(oldRow, JSON.parse(init.body)); return json([oldRow]);
+      }
       if (method === 'PATCH') { Object.assign(sent.checkout, JSON.parse(init.body)); return json([sent.checkout]); }
       if (method === 'DELETE') { sent.deleted.push(u); return new Response(null, { status: 204 }); }
       if (u.includes('status=eq.pending') && u.includes('amount=eq.')) { sent.lookups.push(u); return json(pendingReplies[sent.lookups.length - 1] || []); }
@@ -96,4 +104,51 @@ test('yang diulang hanya gangguan sesaat', async () => {
   let calls = 0;
   await assert.rejects(withMayarRetry(async () => { calls++; throw new MayarError('Unauthorized', 401); }, { sleep: async () => {} }));
   assert.equal(calls, 1);
+});
+
+/* Kasus nyata 29–30 Des 2026: Mayar diam sampai waktu habis, pembeli tidak pernah dapat link. */
+const slow = () => { throw Object.assign(new Error('This operation was aborted'), { name: 'AbortError' }); };
+const listed = (sent, extra = {}) => ({ id: 'telat', link: 'telat', status: 'unpaid', amount: sent.body.amount, description: sent.body.description, redirectUrl: sent.body.redirectUrl, createdAt: Date.now(), transactions: [], ...extra });
+
+test('Mayar diam tapi tagihannya sudah jadi → link dicari dan dipakai, tidak dibuat dua kali', async t => {
+  const r = await buy(t, [slow], [], { mayarList: s => [{ id: 'lain', redirectUrl: 'https://x.test/?checkout=00000000-0000-4000-8000-0000000000ff', amount: 1, description: '-', createdAt: Date.now() }, listed(s)] });
+  assert.equal(r.ok, true);
+  assert.equal(r.checkout.link, 'https://bayar.test/pl/telat');
+  assert.equal(r.sent.mayarCalls, 1);
+  assert.equal(r.sent.checkout.mayar_id, 'telat');
+});
+
+test('Mayar diam dan tagihannya belum ada → dicoba sekali lagi', async t => {
+  const r = await buy(t, [slow, okInvoice]);
+  assert.deepEqual([r.ok, r.checkout.link, r.sent.mayarCalls, r.sent.listed], [true, 'https://bayar.test/inv', 2, 1]);
+});
+
+test('percobaan kedua ditolak karena kembar → tagihan pertama dicari lagi dan dipakai', async t => {
+  const r = await buy(t, [slow, duplicate], [], { mayarList: s => (s.listed > 1 ? [listed(s)] : []) });
+  assert.deepEqual([r.ok, r.checkout.link, r.sent.mayarCalls], [true, 'https://bayar.test/pl/telat', 2]);
+});
+
+test('Mayar diam terus → pembeli diberi tahu, berhenti setelah dua percobaan', async t => {
+  const r = await buy(t, [slow]);
+  assert.deepEqual([r.code, r.ok, r.status, r.sent.mayarCalls], [200, false, 'payment_provider_down', 2]);
+});
+
+test('Mayar menjawab sukses tanpa link → dicari, bukan galat server', async t => {
+  const r = await buy(t, [() => json({ statusCode: 200, data: null })], [], { mayarList: s => [listed(s)] });
+  assert.deepEqual([r.ok, r.checkout.link, r.sent.mayarCalls], [true, 'https://bayar.test/pl/telat', 1]);
+});
+
+test('menekan bayar lagi dalam 1 menit → tagihan dari percobaan sebelumnya dipakai, baris baru dihapus', async t => {
+  const old = { id: '00000000-0000-4000-8000-0000000000bb', plan: 'token', amount: 100000, status: 'pending' };
+  const r = await buy(t, [duplicate], [], { oldRow: old, mayarList: s => [listed(s, { redirectUrl: `https://x.test/?checkout=${old.id}` })] });
+  assert.deepEqual([r.ok, r.checkout?.id, r.checkout?.link], [true, old.id, 'https://bayar.test/pl/telat']);
+  assert.match(r.sent.patched, /auth_user_id=eq\.user-\d+&plan=eq\.[a-z]+&amount=eq\.\d+&status=eq\.pending/);
+  assert.equal(r.sent.deleted.length, 1);
+});
+
+test('tagihan milik akun lain tidak pernah dipakai', async t => {
+  const old = { id: '00000000-0000-4000-8000-0000000000cc', auth_user_id: 'orang-lain', status: 'pending' };
+  const r = await buy(t, [duplicate], [], { oldRow: old, mayarList: s => [listed(s, { redirectUrl: `https://x.test/?checkout=${old.id}` })] });
+  assert.deepEqual([r.ok, r.status], [false, 'payment_busy']);
+  assert.equal(old.link, undefined);
 });

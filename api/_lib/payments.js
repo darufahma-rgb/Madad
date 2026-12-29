@@ -94,11 +94,11 @@ export class MayarError extends Error {
 }
 
 // Body `statusCode` yang menentukan hasil, walau status HTTP-nya berbeda (docs Mayar V2).
-export async function mayarRequest(path, { method = 'GET', body } = {}) {
+export async function mayarRequest(path, { method = 'GET', body, timeoutMs = 15000 } = {}) {
   const key = (process.env.MAYAR_API_KEY || '').trim();
   if (!key) throw new MayarError('MAYAR_API_KEY belum diisi', 0);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const r = await fetch(`${mayarBase()}${path}`, {
       method,
@@ -106,7 +106,8 @@ export async function mayarRequest(path, { method = 'GET', body } = {}) {
       body: body ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
-    const json = await r.json().catch(() => null);
+    // Waktu habis saat isi jawaban masih dikirim tetap dihitung waktu habis, bukan jawaban kosong.
+    const json = await r.json().catch((err) => { if (err?.name === 'AbortError') throw err; return null; });
     const status = Number(json?.statusCode) || r.status;
     if (!r.ok || status >= 400) {
       const msg = json?.messages || json?.message || `HTTP ${r.status}`;
@@ -120,8 +121,8 @@ export async function mayarRequest(path, { method = 'GET', body } = {}) {
 
 /* Gangguan sesaat di server Mayar: coba lagi otomatis sebelum menyerah, lalu beri tahu pembeli bahwa Mayar yang sedang gangguan.
    Kasus nyata 21 Des 2026, 09.04–09.21 Kairo: 13x HTTP 500 "Cannot read properties of null (reading 'incr')" dari server Mayar;
-   17 Des 2026: HTTP 404/502. Timeout 15 detik (AbortError) tidak diulang supaya fungsi tidak melewati batas waktunya,
-   dan "Duplicate request" tidak diulang karena Mayar minta tunggu 1 menit. */
+   17 Des 2026: HTTP 404/502. Waktu habis (AbortError) tidak diulang di sini: tagihannya mungkin sudah jadi di Mayar, jadi
+   createCheckout mencarinya dulu (findMayarInvoice). "Duplicate request" tidak diulang karena Mayar minta tunggu 1 menit. */
 export const MAYAR_RETRY_DELAYS_MS = [800, 2000];
 export function isTransientMayarError(err) {
   if (err instanceof MayarError) return (err.status >= 500 || err.status === 404) && !/duplicate/i.test(err.message);
@@ -134,7 +135,7 @@ export function isMayarOutage(err) {
    satu tagihan jadi dan tiga ditolak. Ini bukan gangguan Mayar: pembeli diberi tagihan yang sudah jadi (createCheckout). */
 export const isDuplicateMayarError = (err) => err instanceof MayarError && /duplicate/i.test(err.message);
 const DUPLICATE_WAIT_TRIES = 8, DUPLICATE_WAIT_MS = 1000;
-// budgetMs: coba ulang hanya kalau masih jauh dari batas 30 detik fungsi /api/login (vercel.json).
+// budgetMs: coba ulang hanya kalau masih jauh dari batas 60 detik fungsi /api/login (vercel.json).
 export async function withMayarRetry(fn, { delays = MAYAR_RETRY_DELAYS_MS, budgetMs = 10000, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   const start = Date.now();
   for (let i = 0; ; i++) {
@@ -145,6 +146,29 @@ export async function withMayarRetry(fn, { delays = MAYAR_RETRY_DELAYS_MS, budge
       await sleep(delays[i]);
     }
   }
+}
+
+/* Mayar lambat menjawab (kasus nyata 29–30 Des 2026: pembeli gagal dapat link karena Mayar diam 15 detik). Mayar tidak punya
+   kunci anti-dobel, jadi urutannya: cari dulu tagihan yang mungkin sudah jadi, baru buat lagi. */
+const CREATE_BUDGET_MS = 45000, FIRST_TRY_MS = 12000, SECOND_TRY_MS = 15000, LOOKUP_MS = 6000;
+// Jawaban yang tidak memastikan tagihannya jadi atau tidak: waktu habis, atau sukses tapi tanpa link.
+const isUnclearMayarError = (err) => err?.name === 'AbortError' || err?.name === 'MayarNoLink';
+
+/* Cari tagihan yang sudah jadi di Mayar tapi link-nya tidak sampai ke Talqeeh. Dikenali dari nomor tagihan Talqeeh di redirectUrl
+   (/?checkout=<id>); kalau tidak ada, dari keterangan (memuat email pembeli & isi paket) + harga + waktu dibuat.
+   Mengembalikan { checkoutId, mayarId, link }, atau null. */
+export async function findMayarInvoice({ checkoutId, description, amount, since, timeoutMs = LOOKUP_MS }) {
+  const list = await mayarRequest('/payments?status=unpaid&limit=50', { timeoutMs });
+  if (!Array.isArray(list)) return null;
+  const ownerOf = (p) => /[?&]checkout=([0-9a-f-]{36})/i.exec(p?.redirectUrl || '')?.[1]
+    || (Array.isArray(p?.transactions) ? p.transactions : []).map(x => x?.extraData?.checkoutId).find(v => typeof v === 'string') || null;
+  const found = list.find(p => ownerOf(p) === checkoutId)
+    || list.find(p => p?.description === description && Number(p.amount) === amount && Number(p.createdAt) >= since);
+  if (!found?.id) return null;
+  // Daftar hanya memuat potongan link; alamat lengkapnya ada di detail.
+  const detail = await mayarRequest(`/payments/${encodeURIComponent(found.id)}`, { timeoutMs });
+  const link = [detail?.linkUrl, detail?.linkPayment, detail?.link].find(v => /^https:\/\//i.test(v || ''));
+  return link ? { checkoutId: ownerOf(found) || checkoutId, mayarId: found.id, link } : null;
 }
 
 /* Tes admin: apakah tagihan metode QRIS mengembalikan kode QRIS (untuk menampilkan QR langsung di Talqeeh)?
@@ -333,39 +357,82 @@ export async function createCheckout({ user, member, plan, appOrigin, imtihanAmo
   };
   const redirectUrl = appOrigin ? `${appOrigin}/?checkout=${row.id}` : null;
 
-  const send = (body) => withMayarRetry(() => mayarRequest('/payments/create', { method: 'POST', body }));
-  let data;
-  try {
+  const startedAt = Date.now();
+  const timeLeft = () => CREATE_BUDGET_MS - (Date.now() - startedAt);
+  const send = (body, timeoutMs) => withMayarRetry(() => mayarRequest('/payments/create', { method: 'POST', body, timeoutMs: Math.max(1000, Math.min(timeoutMs, timeLeft())) }));
+  const createInvoice = async (timeoutMs) => {
+    let made;
     try {
-      data = await send(redirectUrl ? { ...request, redirectUrl } : request);
+      made = await send(redirectUrl ? { ...request, redirectUrl } : request, timeoutMs);
     } catch (err) {
       // Docs: redirectUrl bisa ditolak kalau tidak didukung — coba sekali lagi tanpanya.
       if (!(redirectUrl && err instanceof MayarError && err.status === 400)) throw err;
-      data = await send(request);
+      made = await send(request, timeoutMs);
     }
-  } catch (err) {
-    if (isDuplicateMayarError(err)) {
-      // Ketukan kembar: tunggu link dari permintaan yang berhasil (Mayar menjawab dalam beberapa detik), lalu pakai tagihan itu.
-      for (let i = 0; i < DUPLICATE_WAIT_TRIES; i++) {
-        const twin = await findPending().catch(() => null);
-        if (twin) {
-          // Baris kembar ini tidak pernah punya tagihan Mayar; dihapus supaya tidak muncul sebagai "Belum selesai bayar".
-          await fetch(`${url}/rest/v1/payment_checkouts?id=eq.${encodeURIComponent(row.id)}&status=eq.pending&link=is.null`, { method: 'DELETE', headers: h({ Prefer: 'return=minimal' }) }).catch(() => {});
-          return { ok: true, checkout: twin, reused: true };
-        }
-        await new Promise((r) => setTimeout(r, DUPLICATE_WAIT_MS));
-      }
-      console.warn('[checkout:duplicate]', err.message);
-      return { ok: false, status: 'payment_busy' };
+    if (!made?.id || !made?.link) throw Object.assign(new Error('Mayar tidak mengembalikan link pembayaran'), { name: 'MayarNoLink' });
+    return made;
+  };
+  // Baris ini tidak dipakai karena pembeli memakai tagihan lain yang sama; dihapus supaya tidak muncul sebagai "Belum selesai bayar".
+  const dropEmptyRow = () => fetch(`${url}/rest/v1/payment_checkouts?id=eq.${encodeURIComponent(row.id)}&status=eq.pending&link=is.null`, { method: 'DELETE', headers: h({ Prefer: 'return=minimal' }) }).catch(() => {});
+  /* Tagihan yang terlanjur jadi di Mayar dipasangkan ke barisnya: baris ini, atau baris percobaan sebelumnya milik pembeli yang sama
+     dengan paket & harga yang sama. Gagal mencari → null, dan alurnya berjalan seperti tagihannya belum ada. */
+  const recover = async () => {
+    if (timeLeft() < 2000) return null;
+    try {
+      const inv = await findMayarInvoice({ checkoutId: row.id, description: request.description, amount, since: startedAt - 120000, timeoutMs: Math.min(LOOKUP_MS, timeLeft()) });
+      if (!inv || !/^[0-9a-f-]{36}$/i.test(inv.checkoutId)) return null;
+      const owned = `&auth_user_id=eq.${encodeURIComponent(user.id)}&plan=eq.${plan}&amount=eq.${amount}&status=eq.pending`;
+      const [saved] = await patchCheckout(inv.checkoutId, { mayar_id: inv.mayarId, link: inv.link }, owned);
+      if (!saved?.link) return null;
+      if (saved.id !== row.id) await dropEmptyRow();
+      console.warn('[checkout:recovered]', saved.id);
+      return { ok: true, checkout: saved, reused: true };
+    } catch (err) {
+      console.warn('[checkout:lookup]', err.message);
+      return null;
     }
-    if (!isMayarOutage(err)) throw err;
-    console.error('[checkout:mayar-down]', err.message);
-    return { ok: false, status: 'payment_provider_down' };
-  }
-  if (!data?.id || !data?.link) throw new Error('Mayar tidak mengembalikan link pembayaran');
+  };
 
-  const [saved] = await patchCheckout(row.id, { mayar_id: data.id, transaction_id: data.transactionId || null, link: data.link });
-  return { ok: true, checkout: saved };
+  let data = null, failure = null, unclear = false;
+  for (const timeoutMs of [FIRST_TRY_MS, SECOND_TRY_MS]) {
+    if (failure && timeLeft() < 4000) break;
+    try { data = await createInvoice(timeoutMs); break; } catch (err) {
+      failure = err;
+      if (!isUnclearMayarError(err)) break;
+      unclear = true;
+      console.warn('[checkout:mayar-slow]', err.message);
+      const found = await recover();
+      if (found) return found;
+    }
+  }
+  if (data) {
+    const [saved] = await patchCheckout(row.id, { mayar_id: data.id, transaction_id: data.transactionId || null, link: data.link });
+    return { ok: true, checkout: saved };
+  }
+  if (isDuplicateMayarError(failure)) {
+    // Ditolak karena percobaan pertama tadi ternyata sudah masuk: tagihannya milik baris ini, langsung dicari di Mayar.
+    const own = unclear ? await recover() : null;
+    if (own) return own;
+    // Ketukan kembar: tunggu link dari permintaan yang berhasil (Mayar menjawab dalam beberapa detik), lalu pakai tagihan itu.
+    for (let i = 0; i < DUPLICATE_WAIT_TRIES && timeLeft() > 0; i++) {
+      const twin = await findPending().catch(() => null);
+      if (twin) {
+        await dropEmptyRow();
+        return { ok: true, checkout: twin, reused: true };
+      }
+      await new Promise((r) => setTimeout(r, DUPLICATE_WAIT_MS));
+    }
+    const found = await recover();
+    if (found) return found;
+    console.warn('[checkout:duplicate]', failure.message);
+    return { ok: false, status: 'payment_busy' };
+  }
+  if (!isMayarOutage(failure) && !isUnclearMayarError(failure)) throw failure;
+  // Error server Mayar juga bisa terjadi sesudah tagihannya tersimpan. (Waktu habis sudah dicari di atas.)
+  const found = isUnclearMayarError(failure) ? null : await recover();
+  if (found) return found;
+  console.error('[checkout:mayar-down]', failure.message);
+  return { ok: false, status: 'payment_provider_down' };
 }
 
 /* ── Aktivasi ── */

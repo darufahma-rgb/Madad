@@ -2167,6 +2167,13 @@ const CheckoutRedirect = ({ checkout, email, preparing = false }) => {
   const { session, canUpgrade } = useAuth();
   const lines = c?.amount ? checkoutLines(c, !!session && !canUpgrade) : [];
   const [leaving, setLeaving] = useState(false);
+  // Mayar kadang lambat menjawab; server mencari/mencoba lagi sampai ±45 detik, jadi pembeli diberi tahu supaya tidak menutup halaman.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!preparing) return;
+    const timer = setTimeout(() => setSlow(true), 9000);
+    return () => clearTimeout(timer);
+  }, [preparing]);
   const go = () => { if (!c?.link) return; setLeaving(true); window.location.href = c.link; };
 
   useEffect(() => {
@@ -2179,7 +2186,7 @@ const CheckoutRedirect = ({ checkout, email, preparing = false }) => {
     <div className="fixed inset-0 z-[160] flex items-center justify-center p-4 modal-back"
       style={{ background: "rgba(5,5,5,0.9)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" }}>
       <div className="modal-pop w-full max-w-md rounded-3xl border border-white/10 shadow-2xl shadow-black/60 p-6 md:p-8"
-        style={{ background: "linear-gradient(180deg,var(--bg-2, #171717),#101010)" }}>
+        style={{ background: "linear-gradient(180deg,var(--bg-2, #171717),var(--bg-1, #101010))" }}>
         <div className="flex items-center gap-2.5 mb-6">
           <img src="/assets/talqeeh-logo.png" alt="" className="brand-logo w-8 h-8 object-contain"/>
           <div>
@@ -2207,6 +2214,11 @@ const CheckoutRedirect = ({ checkout, email, preparing = false }) => {
           <span className="w-4 h-4 flex-shrink-0 border-2 border-emerald-500/30 border-t-emerald-400 rounded-full animate-spin"/>
           {preparing ? t("Menyiapkan tagihanmu…") : t("Mengalihkan ke halaman pembayaran aman…")}
         </div>
+        {preparing && slow && (
+          <p role="status" className="text-[13px] text-ink leading-relaxed mt-2" data-pay-slow>
+            {t("Mayar sedang lambat, tagihanmu masih diproses. Tunggu sampai 1 menit dan jangan tutup halaman ini.")}
+          </p>
+        )}
         <p className="text-[12px] text-ink-soft leading-relaxed mt-2">
           {t("Bayar lewat QRIS, virtual account, atau e-wallet di halaman Mayar. Setelah lunas, kamu otomatis kembali ke Talqeeh dan aksesnya langsung aktif.")}
         </p>
