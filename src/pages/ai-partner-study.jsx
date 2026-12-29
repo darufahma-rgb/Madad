@@ -225,12 +225,12 @@ const MissingTranslationNote = ({ md, lang, onRetry, busy }) => {
   );
 };
 
-const LangPicker = ({ value, onChange, disabled }) => (
+const LangPicker = ({ value, onChange, disabled, options = SUMMARY_LANG_OPTIONS }) => (
   <div className="inline-flex rounded-xl border border-white/10 bg-white/4 p-1 gap-1">
-    {SUMMARY_LANG_OPTIONS.map(o => (
+    {options.map(o => (
       <button key={o.id} onClick={() => onChange(o.id)} disabled={disabled}
         className={`text-xs px-3 py-2 md:py-1.5 rounded-lg transition ${value === o.id ? 'bg-emerald-500/20 text-emerald-200' : 'text-ink-muted hover:text-ink'}`}>
-        {t(o.label)}
+        {t(o.label)}{o.count > 0 && <span className="opacity-70"> · {o.count}</span>}
       </button>
     ))}
   </div>
@@ -1445,14 +1445,18 @@ const CardFace = ({ text, big }) => (
     : <div className={`text-ink leading-relaxed ${big ? 'text-xl font-display' : 'text-base'}`} dir={/[A-Za-z]/.test(text) ? 'ltr' : 'auto'}>{text}</div>
 );
 
+// Kartu Arab penuh (kedua sisi berbahasa Arab) dilatih terpisah dari kartu berbahasa Indonesia. Kartu mufradat ikut yang Indonesia.
+const cardLangOf = (c) => (isMostlyArabic(c?.q) && isMostlyArabic(c?.a) ? 'ar' : 'id');
+
 const FlashcardTab = ({ set, setSet, access, askTutor }) => {
   const { busy, generate, upgrade } = useGenerate(set, setSet, 'flashcards', 'flashcards');
   const cards = set.flashcards || [];
   // Kartu lama yang pertanyaannya atau jawabannya tidak berisi huruf dilewati, supaya tidak tampil kosong.
-  const usable = cards.filter(hasCardText);
-  const allCards = () => cards.map((c, i) => i).filter(i => hasCardText(cards[i]));
-  const dueQueue = () => allCards().filter(i => isDue(cards[i]));
-  const [queue, setQueue]     = useState(dueQueue);
+  const [lang, setLang] = useState(() => { const isi = cards.filter(hasCardText); return isi.length && isi.every(c => cardLangOf(c) === 'ar') ? 'ar' : 'id'; });
+  const usable = cards.filter(c => hasCardText(c) && cardLangOf(c) === lang);
+  const allCards = (l = lang) => cards.map((c, i) => i).filter(i => hasCardText(cards[i]) && cardLangOf(cards[i]) === l);
+  const dueQueue = (l = lang) => allCards(l).filter(i => isDue(cards[i]));
+  const [queue, setQueue]     = useState(() => dueQueue());
   const [flipped, setFlipped] = useState(false);
   const saveTimer = useRef(null);
   const pendingStates = useRef(null);
@@ -1469,13 +1473,23 @@ const FlashcardTab = ({ set, setSet, access, askTutor }) => {
   // Reset hanya saat set berganti atau kartu dibuat ulang/ditambah (bukan saat box/due berubah)
   useEffect(() => { setQueue(dueQueue()); setFlipped(false); }, [set.id, cards.length, cards[0]?.q]);
 
+  const pickLang = (l) => { setLang(l); setQueue(dueQueue(l)); setFlipped(false); };
+  const make = () => generate({ lang });
+  const langPicker = <LangPicker value={lang} onChange={pickLang} disabled={busy} options={[
+    { id: 'id', label: 'Indonesia', count: allCards('id').length }, { id: 'ar', label: 'العربية', count: allCards('ar').length },
+  ]}/>;
+
   if (upgrade) return <UpgradeCard message={upgrade}/>;
   if (usable.length === 0 || busy) {
-    if (!busy && !canGenerate(access, 'flashcards', set)) return <UpgradeCard/>;
+    if (!busy && !canGenerate(access, 'flashcards', set)) return <>{cards.some(hasCardText) && <div className="mb-4">{langPicker}</div>}<UpgradeCard/></>;
     return (
-      <GeneratePanel icon="layers" kind="flashcards" title={t('Flashcard hafalan')} busy={busy} onGenerate={() => generate()}
-        desc={t("Kartu istilah, ta'rif, taqsim, dan dalil. Kartu yang sudah hafal muncul lagi 1, 3, 7, lalu 14 hari kemudian — metode pengulangan berjarak.")}
-        cta={t('Buat flashcard')}/>
+      <GeneratePanel icon="layers" kind="flashcards" title={t('Flashcard hafalan')} busy={busy} onGenerate={make}
+        desc={lang === 'ar'
+          ? t('Pertanyaan dan jawabannya bahasa Arab berharakat, mengikuti redaksi muqarrarmu. Cocok untuk menghafal jawaban imtihan. Kartu bahasa Indonesia tetap tersimpan.')
+          : t("Kartu istilah, ta'rif, taqsim, dan dalil. Kartu yang sudah hafal muncul lagi 1, 3, 7, lalu 14 hari kemudian — metode pengulangan berjarak.")}
+        cta={t('Buat flashcard')}>
+        <div className="mb-5">{langPicker}</div>
+      </GeneratePanel>
     );
   }
 
@@ -1522,9 +1536,10 @@ const FlashcardTab = ({ set, setSet, access, askTutor }) => {
         <div className="card-glass p-4 mb-4 flex items-center gap-3 flex-wrap" style={{ border: '1px solid rgba(62,207,142,0.25)' }}>
           <Icon name="sparkles" className="w-4 h-4 text-emerald-300"/>
           <span className="text-sm text-ink-muted flex-1 min-w-[200px]">{t("Kartu di sini baru dari mufradat/i'rab. Buat juga flashcard lengkap dari seluruh materi?")}</span>
-          <button onClick={() => generate()} className="btn btn-primary text-xs px-4 py-2">{t('Buat dari materi')}</button>
+          <button onClick={make} className="btn btn-primary text-xs px-4 py-2">{t('Buat dari materi')}</button>
         </div>
       )}
+      <div className="mb-4">{langPicker}</div>
       <div className="flex items-center gap-3 mb-4">
         <div className="flex-1 h-2 rounded-full bg-white/8 overflow-hidden">
           <div className="h-full bg-gradient-to-r from-emerald-500 to-gold-400" style={{ width: `${Math.round((mastered / usable.length) * 100)}%` }}/>
@@ -1583,7 +1598,7 @@ const FlashcardTab = ({ set, setSet, access, askTutor }) => {
           <div className="flex gap-2 justify-center flex-wrap">
             <button onClick={() => setQueue(allCards())} className="btn btn-ghost text-sm px-4 py-2">{t('Latih semua lagi')}</button>
             {access.tier === 'pro' && (
-              <button onClick={() => generate()} disabled={busy} className="btn btn-ghost text-sm px-4 py-2">{t('Tambah kartu dari AI')}</button>
+              <button onClick={make} disabled={busy} className="btn btn-ghost text-sm px-4 py-2">{t('Tambah kartu dari AI')}</button>
             )}
           </div>
         </div>

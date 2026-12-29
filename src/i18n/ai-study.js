@@ -180,6 +180,7 @@ addDict('ms', {
 
   // Flashcard
   "Flashcard hafalan": "Flashcard hafalan",
+  "Pertanyaan dan jawabannya bahasa Arab berharakat, mengikuti redaksi muqarrarmu. Cocok untuk menghafal jawaban imtihan. Kartu bahasa Indonesia tetap tersimpan.": "Soalan dan jawapannya dalam bahasa Arab berharakat, mengikut teks muqarrar anda. Sesuai untuk menghafal jawapan imtihan. Kad bahasa Indonesia tetap tersimpan.",
   "Kartu istilah, ta'rif, taqsim, dan dalil. Kartu yang sudah hafal muncul lagi 1, 3, 7, lalu 14 hari kemudian — metode pengulangan berjarak.": "Kad istilah, ta'rif, taqsim dan dalil. Kad yang sudah dihafal muncul semula selepas 1, 3, 7, kemudian 14 hari — kaedah ulangan berjarak.",
   "Buat flashcard": "Jana flashcard",
   "Kartu di sini baru dari mufradat/i'rab. Buat juga flashcard lengkap dari seluruh materi?": "Kad di sini baru daripada mufradat/i'rab. Jana juga flashcard lengkap daripada seluruh bahan?",
@@ -545,6 +546,7 @@ addDict('en', {
 
   // Flashcards
   "Flashcard hafalan": "Memorisation flashcards",
+  "Pertanyaan dan jawabannya bahasa Arab berharakat, mengikuti redaksi muqarrarmu. Cocok untuk menghafal jawaban imtihan. Kartu bahasa Indonesia tetap tersimpan.": "Questions and answers in fully vowelled Arabic, following the wording of your muqarrar. Good for memorising exam answers. Your Indonesian cards stay saved.",
   "Kartu istilah, ta'rif, taqsim, dan dalil. Kartu yang sudah hafal muncul lagi 1, 3, 7, lalu 14 hari kemudian — metode pengulangan berjarak.": "Cards for terms, ta'rif, taqsim and dalil. Memorised cards come back after 1, 3, 7, then 14 days — spaced repetition.",
   "Buat flashcard": "Create flashcards",
   "Kartu di sini baru dari mufradat/i'rab. Buat juga flashcard lengkap dari seluruh materi?": "These cards only come from mufradat/i'rab. Create a full set from the whole material too?",

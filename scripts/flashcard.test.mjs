@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cleanFlashcards } from '../api/_lib/ai-partner/sanitize.js';
+import { cleanFlashcards, isArabicCard } from '../api/_lib/ai-partner/sanitize.js';
 import { needsHarakat, addHarakat } from '../api/_lib/ai-partner/flashcard-harakat.js';
 
 test('kartu tanpa isi yang bisa dibaca dibuang', () => {
@@ -49,6 +49,21 @@ test('hasil yang mengubah kata, terpotong, atau gagal tidak dipakai', async () =
 
 test('kartu yang sudah berharakat tidak memanggil AI', async () => {
   await addHarakat([{ q: 'مَا الْمَنْدُوبُ؟', a: 'Yang dianjurkan' }], 'm', async () => assert.fail('tidak perlu'));
+});
+
+test('kartu Arab penuh dibedakan dari kartu mufradat dan kartu Indonesia', () => {
+  assert.equal(isArabicCard({ q: 'مَا الْمَنْدُوبُ؟', a: 'مَا يُثَابُ فَاعِلُهُ' }), true);
+  assert.equal(isArabicCard({ q: 'الْمَنْدُوبُ', a: 'Yang dianjurkan' }), false);
+  assert.equal(isArabicCard({ q: "Apa pengertian dari الْمَنْدُوبُ?", a: 'مَا يُثَابُ فَاعِلُهُ' }), false);
+  assert.equal(isArabicCard(null), false);
+});
+
+test('server: kartu Arab memakai prompt Arab, disaring, dan tidak kena catatan bahasa Melayu/Inggris', () => {
+  const src = readFileSync(new URL('../api/ai-partner.js', import.meta.url), 'utf8');
+  assert.match(src, /FLASHCARDS_AR \+ learner \+ FLASHCARDS_AR_NOTE/);
+  assert.match(src, /if \(arabic\) data = data\.filter\(isArabicCard\)/);
+  assert.match(src, /body\.kind === 'flashcards' && body\.lang === 'ar'\) && /);
+  assert.equal(/\.slice\(0, MAX_CARDS\)/.test(src), false, 'kartu lama tidak boleh terpotong');
 });
 
 // Hook di bawah return membuat React berhenti (#310) tepat setelah kartu pertama selesai dibuat.

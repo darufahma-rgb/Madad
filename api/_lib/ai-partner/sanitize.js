@@ -27,6 +27,13 @@ export const cleanFlashcards = (raw) =>
     .slice(0, 30)
     .map(c => ({ q: str(c.q, 500), a: str(c.a, 1000), ...cleanSource(c.source), box: 1, due: null }));
 
+// Kartu berbahasa Arab penuh: kedua sisinya sebagian besar huruf Arab. Kartu mufradat (depan Arab, belakang Indonesia) bukan.
+const mostlyArabic = (s) => {
+  const huruf = String(s || '').match(/\p{L}/gu) || [];
+  return huruf.length > 0 && huruf.filter(h => /\p{Script=Arabic}/u.test(h)).length > huruf.length / 2;
+};
+export const isArabicCard = (c) => mostlyArabic(c?.q) && mostlyArabic(c?.a);
+
 export const cleanQuiz = (raw) =>
   listOf(raw)
     .filter(q =>

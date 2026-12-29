@@ -5,7 +5,7 @@ import { dbText, dbJson, dbReason } from './_lib/db-text.js';
 import { withAiDeadline, AI_PARTNER_DEADLINE_MS, callAI, callAIJson, requestAI, streamAI, friendlyAiError, aiErrorDetail, requestSpeech, parseJsonReply, salvageJson } from './_lib/ai.js';
 import { resolveModels, isValidModelId, clearModelCache, TASK_THINKING, TASK_DEFAULTS } from './_lib/models.js';
 import {
-  PROMPTS, SUMMARY_LANGS, summaryPrompt, weakPointsNote, GRADE_PROMPT, IRAB_PROMPT, TASYKIL_PROMPT, TERJEMAH_PROMPT,
+  PROMPTS, FLASHCARDS_AR, FLASHCARDS_AR_NOTE, SUMMARY_LANGS, summaryPrompt, weakPointsNote, GRADE_PROMPT, IRAB_PROMPT, TASYKIL_PROMPT, TERJEMAH_PROMPT,
   OCR_PROMPT, transcribePrompt, transcribeAnswerPrompt, TRANSCRIBE_DIALECTS,
   lectureTalkhisPrompt, lectureTalkhisInput, LECTURE_TALKHIS_CONTINUE, tutorSystem, GURU_RULES, syafawiSystem, SYAFAWI_REPORT_PROMPT, TAHRIRI_REPORT_PROMPT, gradeSoalUserPrompt, learnerContext,
   isHighStakesFiqh, FIQH_REMINDER,
@@ -47,7 +47,7 @@ import { getMonthlyLimits, cachedMonthlyLimits, getQuotaOverride, getLiveDailyLi
 import { addHarakat } from './_lib/ai-partner/flashcard-harakat.js';
 import { splitChunks, spreadSample, stickyExcerpt, normalizeText } from './_lib/ai-partner/chunks.js';
 import {
-  isStr, cleanFlashcards, cleanQuiz, cleanTrueFalse, shuffleQuizOptions, cleanGlossary, cleanMindmap, cleanEssays,
+  isStr, cleanFlashcards, isArabicCard, cleanQuiz, cleanTrueFalse, shuffleQuizOptions, cleanGlossary, cleanMindmap, cleanEssays,
   cleanGrade, cleanIrab, cleanProgressPatch, cleanSyafawiReport, cleanTahririReport, tahririTaqdir,
 } from './_lib/ai-partner/sanitize.js';
 
@@ -1149,6 +1149,12 @@ async function handleGenerate(ctx, body, res) {
   if (!set) return res.status(404).json({ ok: false, error: 'Materi tidak ditemukan' });
   if (kind === 'summary' && body.continue === true) return continueSummary(ctx, set, body, res);
 
+  // Kartu penuh diberi tahu sebelum AI dipanggil, supaya token tidak terpotong untuk kartu yang tidak bisa disimpan.
+  const cardLang = kind === 'flashcards' && body.lang === 'ar' ? 'ar' : 'id';
+  if (kind === 'flashcards' && cardRoom(set.flashcards, cardLang) <= 0) {
+    return res.status(400).json({ ok: false, error: `Flashcard di materi ini sudah penuh (${MAX_CARDS} kartu).` });
+  }
+
   if (ctx.tier === 'trial') {
     if (!TRIAL_KINDS.includes(kind)) return upgradeRequired(res, kind);
     const trial = await getTrialSetId(ctx.code);
@@ -1193,14 +1199,17 @@ async function handleGenerate(ctx, body, res) {
   }
 
   // Token baru dipotong setelah hasilnya lolos pemeriksaan dan tersimpan; gagal di langkah mana pun = tidak dipotong.
-  const data = await chargeOnSuccess(() => generateStudy(ctx, set, { kind, field, messages, learner, model, progress, weakFocus }));
+  const data = await chargeOnSuccess(() => generateStudy(ctx, set, { kind, field, messages, learner, model, progress, weakFocus, cardLang }));
   return res.status(200).json({ ok: true, data, model });
 }
 
 // Jumlah item paling sedikit yang masih layak dipakai bila jawaban AI terpotong; di bawah ini callAIJson mengulang.
 const MIN_ITEMS = { flashcards: 6, quiz: 5, tf: 4, glossary: 6, essays: 2 };
 
-async function generateStudy(ctx, set, { kind, field, messages, learner, model, progress, weakFocus }) {
+// Sisa tempat kartu per bahasa: kartu Indonesia dan kartu Arab masing-masing maksimal MAX_CARDS.
+const cardRoom = (cards, lang) => MAX_CARDS - (Array.isArray(cards) ? cards : []).filter(c => isArabicCard(c) === (lang === 'ar')).length;
+
+async function generateStudy(ctx, set, { kind, field, messages, learner, model, progress, weakFocus, cardLang }) {
   if (kind === 'mindmap') {
     const data = cleanMindmap(await callAIJson({ system: PROMPTS.mindmap + learner, messages, maxTokens: MINDMAP_TOKENS, model }));
     if (!data) throw new Error('AI gagal membuat peta konsep yang valid');
@@ -1220,14 +1229,19 @@ async function generateStudy(ctx, set, { kind, field, messages, learner, model, 
   const focus = weakFocus ? weakPointsNote(set, 'quiz') : '';
   // Kuis & soal tahriri: model hemat diberi sedikit jatah berpikir supaya kunci jawabannya dicek dulu.
   const thinking = ['quiz', 'essays'].includes(kind) ? 2048 : 0;
-  let data = clean(await callAIJson({ system: PROMPTS[kind] + focus + learner, messages, maxTokens: 4000, model, thinking, minItems: MIN_ITEMS[kind] }));
+  const arabic = kind === 'flashcards' && cardLang === 'ar';
+  // Teks Arab berharakat memakan lebih banyak token keluaran, jadi jatahnya dilebihkan supaya kartunya tidak terpotong.
+  const system = arabic ? FLASHCARDS_AR + learner + FLASHCARDS_AR_NOTE : PROMPTS[kind] + focus + learner;
+  let data = clean(await callAIJson({ system, messages, maxTokens: arabic ? 8000 : 4000, model, thinking, minItems: MIN_ITEMS[kind] }));
+  if (arabic) data = data.filter(isArabicCard);
   if (data.length === 0) throw new Error(`AI gagal membuat hasil yang valid (${kind}: kosong)`);
   if (kind === 'quiz') data = shuffleQuizOptions(data);
   if (kind === 'flashcards') {
     // Kartu lama (termasuk progres hafalannya) dipertahankan; kartu AI yang sama tidak diduplikasi.
     const old = Array.isArray(set.flashcards) ? set.flashcards : [];
     const known = new Set(old.map(c => normalizeText(c.q)));
-    data = [...old, ...await addHarakat(data.filter(c => !known.has(normalizeText(c.q))), model)].slice(0, MAX_CARDS);
+    const fresh = data.filter(c => !known.has(normalizeText(c.q))).slice(0, Math.max(0, cardRoom(old, cardLang)));
+    data = [...old, ...await addHarakat(fresh, model)];
   }
 
   const patch = { [field]: data, progress };
@@ -1382,7 +1396,8 @@ async function handleAddCards(ctx, body, res) {
   const known = new Set(existing.map(c => c.q));
   const incoming = cleanFlashcards(body.cards).filter(c => !known.has(c.q));
   if (incoming.length === 0) return res.status(200).json({ ok: true, data: existing, added: 0 });
-  const flashcards = [...existing, ...incoming].slice(0, MAX_CARDS);
+  // Dibatasi per bahasa, dan kartu yang sudah ada tidak pernah ikut terpotong.
+  const flashcards = incoming.reduce((all, c) => (cardRoom(all, isArabicCard(c) ? 'ar' : 'id') > 0 ? [...all, c] : all), existing);
   await updateSet(ctx.code, set.id, { flashcards });
   return res.status(200).json({ ok: true, data: flashcards, added: flashcards.length - existing.length });
 }
@@ -2092,7 +2107,7 @@ async function handleAiPartner(req, res) {
     // Bahasa jawaban pilihan pengguna. Tidak dipakai untuk menyalin teks (OCR, transkripsi) dan hasil yang dipakai bersama
     // banyak pengguna (pola soal per maddah, indeks Ilmi), supaya cache bersamanya tetap berbahasa Indonesia.
     const NO_LANG = ['ocr', 'ocr-quota', 'ocr-cache', 'transcribe', 'soal-pattern'];
-    const lang = ['ms', 'en'].includes(body.answerLang) && !NO_LANG.includes(action) && !(action === 'ilmi' && body.op !== 'ask') && !(['talkhis', 'live-talkhis'].includes(action) && body.op === 'bagan') ? body.answerLang : null;
+    const lang = ['ms', 'en'].includes(body.answerLang) && !NO_LANG.includes(action) && !(action === 'ilmi' && body.op !== 'ask') && !(action === 'generate' && body.kind === 'flashcards' && body.lang === 'ar') && !(['talkhis', 'live-talkhis'].includes(action) && body.op === 'bagan') ? body.answerLang : null;
     const costCtx = { code: ctx.code, kind: COST_KIND[action] || 'other', detail: body.kind || body.mode || body.op || null, metered, lang };
     return await withAiContext(costCtx, async () => { switch (action) {
       case 'ocr':           return await handleOcr(ctx, body, res);

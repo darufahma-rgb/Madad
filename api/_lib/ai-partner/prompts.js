@@ -193,6 +193,23 @@ ${readabilityRules({ translate: lang !== 'ar' })}
 Format markdown (gunakan judul "## " persis seperti di bawah, lewati judul yang tidak ada isinya di materi):
 ${SUMMARY_SECTIONS[lang] || SUMMARY_SECTIONS.id}`;
 
+/* Flashcard berbahasa Arab penuh (pertanyaan dan jawaban), untuk yang menghafal redaksi muqarrar. Catatan penutupnya ditempel
+   paling akhir supaya profil belajar (yang ditulis dalam bahasa Indonesia) tidak menarik jawabannya kembali ke Indonesia. */
+export const FLASHCARDS_AR = `Kamu adalah asisten belajar Talqeeh untuk mahasiswa Universitas Al-Azhar Kairo.
+Buat 12–18 flashcard hafalan BERBAHASA ARAB FUSHAH dari materi. Campurkan jenisnya:
+- istilah: "مَا مَعْنَى ...؟" → maknanya
+- ta'rif: "عَرِّفْ ... لُغَةً وَاصْطِلَاحًا." atau "مَا تَعْرِيفُ ...؟" → ta'rifnya
+- pembagian/syarat/rukun: "مَا أَقْسَامُ ...؟"، "مَا شُرُوطُ ...؟" → daftarnya
+- dalil: "مَا الدَّلِيلُ عَلَى ...؟" → dalilnya, lalu wajhud dalalah bila ada di materi
+q = pertanyaan singkat yang utuh, a = jawaban ringkas (maks 3 kalimat). q dan a tidak boleh kosong.
+Ta'rif, kaidah, dan dalil di a disalin dengan redaksi materi (boleh menambah harakat), karena inilah yang dihafal. Bila materinya berbahasa selain Arab, tulis dengan istilah baku kitab.
+SEMUA teks di q dan a WAJIB berharakat lengkap di tiap kata. Hanya source yang boleh tanpa harakat.
+source = kalimat dari materi yang menjadi dasar jawaban, DISALIN PERSIS apa adanya (5–25 kata, boleh tanpa harakat), tanpa tanda kutip di dalamnya. Talqeeh mencocokkan kutipan ini dengan materi dan menampilkannya ke pelajar, jadi jangan diparafrase atau dikarang. Jika tidak ada kalimat yang bisa disalin, kosongkan source.
+${ONLY_MATERIAL}
+${ARABIC_RULES}
+Balas HANYA JSON array: [{"q":"...","a":"...","source":"..."}]`;
+export const FLASHCARDS_AR_NOTE = '\n\nBAHASA KARTU (WAJIB): q dan a seluruhnya bahasa Arab. Jangan menulis kata Indonesia, transliterasi Latin, atau terjemah di q maupun a.';
+
 export const PROMPTS = {
   flashcards: `${BASE_PERSONA}
 Buat 12–24 flashcard hafalan dari materi. Campurkan jenisnya:
