@@ -1226,7 +1226,7 @@ const landingFaq = (c) => [
     a: t(`Biasanya aktif kurang dari 1 menit setelah pembayaran masuk. Kalau belum, tekan tombol "Hubungi admin" di layar pembayaran — kami cek dan aktifkan manual.`) },
 ];
 
-const PricingAndCTA = ({ onOpenJoin, onOpenLogin }) => {
+const PricingAndCTA = ({ onOpenJoin }) => {
   const settings = useAppSettings();
   const tokens = useTokens();
   const imtihan = imtihanBundle(settings);
@@ -1419,8 +1419,20 @@ const PricingAndCTA = ({ onOpenJoin, onOpenLogin }) => {
         </div>
       </Reveal>
 
+    </div>
+  </section>
+  );
+};
+
+/* Penutup halaman: tanya jawab, ajakan terakhir untuk yang membaca sampai bawah (bagian harga ada di dekat atas), dan atsar. */
+const PenutupSection = ({ onOpenJoin, onOpenLogin }) => {
+  const tokens = useTokens();
+  const imtihan = imtihanBundle(useAppSettings());
+  return (
+  <section id="tanya" className="section pt-0 scroll-mt-20">
+    <div className="container-x">
       {/* FAQ */}
-      <Reveal className="max-w-3xl mx-auto mt-16">
+      <Reveal className="max-w-3xl mx-auto">
         <div className="text-center mb-6">
           <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-3 inline-flex items-center gap-2">
             <span className="w-6 h-px bg-gold-500/70"/>{t('PERTANYAAN UMUM')}
@@ -1436,6 +1448,14 @@ const PricingAndCTA = ({ onOpenJoin, onOpenLogin }) => {
               <p className="text-sm text-ink-muted leading-relaxed mt-3">{item.a}</p>
             </details>
           ))}
+        </div>
+      </Reveal>
+
+      <Reveal className="mt-14 text-center max-w-xl mx-auto">
+        <h2 className="font-display text-3xl md:text-4xl font-semibold text-ink leading-tight">{t('Imtihan berikutnya, datang lebih siap.')}</h2>
+        <div className="flex flex-col sm:flex-row gap-3 justify-center mt-6" data-ajakan-akhir>
+          <button onClick={() => onOpenJoin("imtihan")} className="btn btn-primary px-6 py-3.5 text-sm font-semibold justify-center">{t('Ambil Paket Imtihan · {price}', { price: formatRupiah(imtihan.total) })}</button>
+          <button onClick={() => onOpenJoin("free")} className="btn btn-ghost px-6 py-3.5 text-sm font-semibold justify-center">{t('Coba gratis dulu')}</button>
         </div>
       </Reveal>
 
@@ -2080,6 +2100,9 @@ const LandingPage = ({ onOpenLogin, onOpenJoin }) => (
     <WorkshopBanner/>
     <LandingHero onOpenLogin={onOpenLogin} onOpenJoin={onOpenJoin}/>
     <StoryPlanSection/>
+    {/* Harga dekat atas: di bawah semua fitur, di HP letaknya sekitar 20 layar dan jarang sampai terbaca. */}
+    <PricingAndCTA onOpenJoin={onOpenJoin}/>
+    <TestimoniSection/>
     <MawarisSection/>
     <MuqaranahSection onOpenLogin={onOpenLogin}/>
     <LiveCaptionSection onOpenJoin={onOpenJoin}/>
@@ -2091,8 +2114,7 @@ const LandingPage = ({ onOpenLogin, onOpenJoin }) => (
     <SubmitSoalBanner/>
     <BankTalkhisPreview/>
     <AllMaddahPreview/>
-    <TestimoniSection/>
-    <PricingAndCTA onOpenLogin={onOpenLogin} onOpenJoin={onOpenJoin}/>
+    <PenutupSection onOpenLogin={onOpenLogin} onOpenJoin={onOpenJoin}/>
     <MitraInviteSection/>
     <HadiahPreviewBanner/>
     <FounderTeaser/>
