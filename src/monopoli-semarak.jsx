@@ -53,7 +53,7 @@ export const KabarDaya = ({ x, s, cepat, onSelesai }) => {
   useEffect(() => { const id = setTimeout(onSelesai, (cepat ? 1500 : 2300) * (x.pegang ? 0.7 : 1)); return () => clearTimeout(id); }, [x]);
   return (
     <div className="mp-kabar-daya" data-daya-aktif={x.kode} data-pegang={x.pegang || undefined} role="status" style={{ '--w': warnaTim(p.rupa.kode) }}>
-      <span className="foto"><Wajah p={p} muka="berbinar"/></span><span className="teks"><i>{kartu ? (aku ? t('Kartumu terpakai') : t('Kartu {nama}', { nama: p.nama })) : x.pegang ? (aku ? t('Liontinmu menyala') : t('Liontin {nama}', { nama: p.nama })) : aku ? t('Kekuatanmu aktif!') : t('Kekuatan {nama}', { nama: p.nama })}</i><b>{t(k.nama)}{dapat && <u>{dapat}</u>}</b></span><span className="lambang"><IkonPetak nama={k.gambar}/></span>
+      <span className="foto"><Wajah p={p} muka="berbinar"/></span><span className="teks"><i>{kartu ? (aku ? t('Kartumu terpakai') : t('Kartu {nama}', { nama: p.nama })) : x.pegang ? (aku ? t('Andalanmu terpakai') : t('Andalan {nama}', { nama: p.nama })) : aku ? t('Kekuatanmu aktif!') : t('Kekuatan {nama}', { nama: p.nama })}</i><b>{t(k.nama)}{dapat && <u>{dapat}</u>}</b></span><span className="lambang"><IkonPetak nama={k.gambar}/></span>
     </div>
   );
 };

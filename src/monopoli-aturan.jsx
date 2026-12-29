@@ -60,9 +60,9 @@ const HALAMAN = [
     [KARTU.bebas.gambar, t('Ada kartu yang disimpan'), t('Bebas Antre, Gembok Baja, dan Kupon Sewa terpakai sendiri saat dibutuhkan.')],
     ['syuun', t("Syu'un itu penjaranya"), t('Keluar dengan jawaban benar, dadu kembar, atau bayar {n} LE.', { n: le(M.TEBUS) })],
   ]}/> },
-  { warna: '#c98a12', pemandu: ['azhariy', true], benda: ['liontin-sabit', 'liontin-pena'], judul: () => t('Liontin sebelum main'), Isi: () => <Poin isi={[
-    [gambarLiontin('sabit'), t('Pilih {n} liontin', { n: SLOT_LIONTIN }), t('Dipilih sebelum papannya dibuka, jadi sesuaikan dengan caramu main.')],
-    [gambarLiontin('pena'), t('Menyala sendiri'), t('Contohnya {nama}: {ket}', { nama: t(LIONTIN.pena.nama), ket: t(LIONTIN.pena.ket) })],
+  { warna: '#c98a12', pemandu: ['azhariy', true], benda: ['liontin-sabit', 'liontin-pena'], judul: () => t('Andalan sebelum main'), Isi: () => <Poin isi={[
+    [gambarLiontin('sabit'), t('Pilih {n} andalan', { n: SLOT_LIONTIN }), t('Dipilih sebelum papannya dibuka, jadi sesuaikan dengan caramu main.')],
+    [gambarLiontin('pena'), t('Terpakai sendiri'), t('Contohnya {nama}: {ket}', { nama: t(LIONTIN.pena.nama), ket: t(LIONTIN.pena.ket) })],
     [gambarLiontin('bintang'), t('Sepuluh macam'), t('Tiga terbuka dari awal, sisanya dari catatan belajarmu.')],
   ]}/> },
   { warna: '#12805a', pemandu: ['azhariy', false], benda: ['kekuatan', 'tameng'], judul: () => t('Kekuatan karakter'), Isi: () => { const k = M.KEKUATAN.tameng; return <Poin isi={[

@@ -58,7 +58,7 @@ export const RuangTunggu = ({ ruang, p, atur, setAtur, Bulat, Ruas, liontin = []
         <div className="punyaku">
           <button type="button" className="dipakai" aria-label={`${t('Ganti')}: ${t(M.namaKarakter(p.keahlian, p.putri))}`} style={{ '--w': warnaTim(atur.kode) }} onClick={onGanti}><span className="foto"><Wajah p={p}/></span><span className="data"><b>{t(M.namaKarakter(p.keahlian, p.putri))}</b><small>{namaKekuatan(p)}</small></span></button>
           <button type="button" className="tas" data-ganti-barang aria-label={`${t('Barang bawaan')}: ${t(barang.nama)}`} onClick={onBarang}><IkonPetak nama={barang.gambar}/></button>
-          <button type="button" className="tas" data-ganti-liontin data-dua={liontin.length > 1 || undefined} aria-label={`${t('Liontin')}: ${liontin.map(k => t(LIONTIN[k].nama)).join(', ')}`} onClick={onLiontin}>{(liontin.length ? liontin : ['sabit']).map(k => <IkonPetak key={k} nama={gambarLiontin(k)}/>)}</button>
+          <button type="button" className="tas" data-ganti-liontin data-dua={liontin.length > 1 || undefined} aria-label={`${t('Andalan')}: ${liontin.map(k => t(LIONTIN[k].nama)).join(', ')}`} onClick={onLiontin}>{(liontin.length ? liontin : ['sabit']).map(k => <IkonPetak key={k} nama={gambarLiontin(k)}/>)}</button>
         </div>
       </section>
       <section className="peserta">

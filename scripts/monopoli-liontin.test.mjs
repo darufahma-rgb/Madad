@@ -18,7 +18,7 @@ const ubah = (s, i, x) => ({ ...s, pemain: s.pemain.map((p, n) => (n === i ? { .
 const diKejutan = (s, kode) => ({ ...ubah(s, 0, { pos: petak('kejutan') }), fase: 'tiba', tiba: { jenis: 'kejutan', petak: petak('kejutan'), nomor: 0, uang: 0, tumpuk: [kode, kode, kode] } });
 const acakan = (b) => () => { b = (Math.imul(b, 1664525) + 1013904223) >>> 0; return b / 2 ** 32; };
 
-test('sepuluh liontin: tiga dari awal, sisanya dijual dengan harga tetap dan bisa didapat gratis', () => {
+test('sepuluh barang andalan: tiga dari awal, sisanya dijual dengan harga tetap dan bisa didapat gratis', () => {
   assert.equal(Object.keys(L.LIONTIN).length, 10); assert.equal(L.LIONTIN_AWAL.length, 3);
   assert.deepEqual(Object.keys(HARGA.liontin).sort(), Object.keys(L.LIONTIN).filter(k => L.LIONTIN[k].syarat).sort());
   assert.equal(kunciToko('liontin', 'kubah'), 'barang:liontinkubah');
@@ -30,7 +30,7 @@ test('sepuluh liontin: tiga dari awal, sisanya dijual dengan harga tetap dan bis
 });
 
 test('nama dan keterangannya diterjemahkan', () => {
-  for (const l of ['ms', 'en']) { _setLangForTest(l); for (const d of [L.LIONTIN, L.KARTU]) for (const [k, x] of Object.entries(d)) assert.ok(t(x.ket) !== x.ket || (l === 'ms' && k === 'kitab'), `${l}/${k}`); }   // kalimat Kitab Kecil memang sama dalam bahasa Melayu _setLangForTest('id');
+  for (const l of ['ms', 'en']) { _setLangForTest(l); for (const d of [L.LIONTIN, L.KARTU]) for (const [k, x] of Object.entries(d)) assert.ok(t(x.ket) !== x.ket || (l === 'ms' && k === 'kitab'), `${l}/${k}`); }   // kalimat Kitab Turats memang sama dalam bahasa Melayu _setLangForTest('id');
 });
 
 test('dipilih sebelum main, paling banyak dua, dan yang tidak dikenal dibuang', () => {

@@ -61,7 +61,7 @@ export const Toko = ({ toko, tabungan, putri, onTawar, onIsi, onMasuk }) => {
   return (
     <div className="mp-toko" data-toko={toko.status}>
       <div className="bilah">
-        <div className="tab" role="tablist" aria-label={t('Isi toko')}>{[['karakter', t('Karakter')], ['kekuatan', t('Kekuatan')], ['barang', t('Barang')], ['liontin', t('Liontin')]].map(([k, teks]) => <button key={k} type="button" role="tab" aria-selected={jenis === k} data-tab-toko={k} onClick={() => setJenis(k)}>{teks}</button>)}</div>
+        <div className="tab" role="tablist" aria-label={t('Isi toko')}>{[['karakter', t('Karakter')], ['kekuatan', t('Kekuatan')], ['barang', t('Barang')], ['liontin', t('Andalan')]].map(([k, teks]) => <button key={k} type="button" role="tab" aria-selected={jenis === k} data-tab-toko={k} onClick={() => setJenis(k)}>{teks}</button>)}</div>
         {toko.status === 'tamu' ? <button type="button" className="mp-btn hijau kecil" data-masuk-akun onClick={onMasuk}>{t('Masuk akun')}</button>
           : <p className="saldo" data-saldo={toko.saldo}><IkonPetak nama="token"/><b>{le(toko.saldo || 0)}</b><button type="button" className="mp-btn hijau kecil" data-isi-token onClick={onIsi}>{t('Isi token')}</button></p>}
       </div>

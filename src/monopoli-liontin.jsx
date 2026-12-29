@@ -1,4 +1,4 @@
-/* Tampilan liontin dan Kartu Khusus Talqeeh Boardgame: layar memilih liontin sebelum main, tiga kartu tertutup di petak Kejutan, dan
+/* Tampilan barang andalan (LIONTIN) dan Kartu Khusus Talqeeh Boardgame: layar memilihnya sebelum main, tiga kartu tertutup di petak Kejutan, dan
    liontin serta kartu yang sedang dipegang. Isinya di monopoli-liontin.js, gayanya di monopoli-gaya.js (.mp-liontin dan sesudahnya). */
 import React, { useEffect, useState } from 'react';
 import { t } from './i18n.js';
@@ -20,9 +20,9 @@ export const LayarLiontin = ({ s, tabungan, awal, Latar, Skala, Bulat, onSelesai
     <div className="mp-lobi" data-layar-liontin={n}>
       <Latar peta={petaAda(s.peta)}/>
       <Skala className="mp-kamar mp-liontin">
-        <header className="atas"><Bulat ikon="balik" data-balik aria-label={t('Kembali')} onClick={() => (ke ? setKe(ke - 1) : onBalik())}/><h2>{t('Pilih liontinmu')}</h2>{orang.length > 1 && <span>{t('Giliran {nama}', { nama: p.nama })}</span>}</header>
+        <header className="atas"><Bulat ikon="balik" data-balik aria-label={t('Kembali')} onClick={() => (ke ? setKe(ke - 1) : onBalik())}/><h2>{t('Pilih barang andalanmu')}</h2>{orang.length > 1 && <span>{t('Giliran {nama}', { nama: p.nama })}</span>}</header>
         <section className="rak">
-          <div className="kotak" role="group" aria-label={t('Pilih liontinmu')}>{isi.map(q => (
+          <div className="kotak" role="group" aria-label={t('Pilih barang andalanmu')}>{isi.map(q => (
             <button key={q.kode} type="button" role="checkbox" aria-checked={pilih.includes(q.kode)} aria-label={q.buka ? t(LIONTIN[q.kode].nama) : `${t(LIONTIN[q.kode].nama)}, ${t('Terkunci')}`} data-liontin={q.kode} data-terkunci={!q.buka || undefined} data-dilihat={lihat === q.kode || undefined} onClick={() => ketuk(q.kode)}>
               <IkonPetak nama={gambarLiontin(q.kode)}/><b>{t(LIONTIN[q.kode].nama)}</b>{!q.buka && <IkonPetak nama="gembok" className="gembok"/>}</button>))}</div>
           <p className="ket" aria-live="polite"><b>{t(l.nama)}</b>{t(l.ket)} <i>{x.buka ? t('{n} kali tiap main', { n: l.kali }) : `${t('Terkunci')}: ${satuan(x)}`}</i></p>
@@ -54,7 +54,7 @@ export const AmbilKartu = ({ n, onAmbil }) => {
 export const pegangan = (p) => [...Object.entries(p.liontin || {}).map(([k, sisa]) => ({ kode: k, ...LIONTIN[k], gambar: gambarLiontin(k), sisa })), ...Object.entries(p.simpan || {}).filter(([, sisa]) => sisa > 0).map(([k, sisa]) => ({ kode: k, ...KARTU[k], sisa, kartu: true }))];
 // Deretan kecilnya di atas panel pemilik akun.
 export const DeretPegangan = ({ p, onBuka }) => { const isi = pegangan(p); return isi.length > 0 && (
-  <span className="mp-pegangan"><button type="button" data-pegangan={isi.length} aria-label={t('Liontin dan kartu yang kamu pegang')} onClick={onBuka}>{isi.map(x => <span key={x.kode} data-kartu={x.kartu || undefined} data-habis={!x.sisa || undefined} data-pegang={x.kode}><IkonPetak nama={x.gambar}/>{!x.kartu && x.sisa > 0 && <i key={x.sisa}>{x.sisa}</i>}</span>)}</button></span>
+  <span className="mp-pegangan"><button type="button" data-pegangan={isi.length} aria-label={t('Andalan dan kartu yang kamu pegang')} onClick={onBuka}>{isi.map(x => <span key={x.kode} data-kartu={x.kartu || undefined} data-habis={!x.sisa || undefined} data-pegang={x.kode}><IkonPetak nama={x.gambar}/>{!x.kartu && x.sisa > 0 && <i key={x.sisa}>{x.sisa}</i>}</span>)}</button></span>
 ); };
 export const DaftarPegangan = ({ p }) => { const isi = pegangan(p); return isi.length > 0 && (
   <ul className="mp-daftar-pegangan">{isi.map(x => <li key={x.kode} data-habis={!x.sisa || undefined}><IkonPetak nama={x.gambar}/><p><b>{t(x.nama)}</b>{t(x.ket)}</p><i>{x.kartu ? t('Kartu') : t('{n} kali lagi', { n: x.sisa })}</i></li>)}</ul>

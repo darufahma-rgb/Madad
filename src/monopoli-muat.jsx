@@ -8,7 +8,7 @@ import * as M from './monopoli.js';
 import { muatSemua } from './monopoli-muat.js';
 import { sampul } from './sampul-game.jsx';
 
-export const TIP = () => [t("Kena tahan di Syu'un? Jawab soal, bayar, atau lempar dadu kembar."), t('Liontin menyala sendiri, jadi pilih yang cocok sama caramu main.'), t('Kuasai satu sisi papan untuk langsung menang.'), t('Tiap {n} jawaban benar, kekuatan karaktermu aktif sendiri.', { n: M.DAYA_PENUH }), t('Rumah 3 lantai yang disinggahi lagi bisa jadi markaz.'), t('Jawab benar di rumah lawan, biaya mampirnya tinggal separuh.'), t('Soal yang salah akan muncul lagi, jadi baca pembahasannya.')];
+export const TIP = () => [t("Kena tahan di Syu'un? Jawab soal, bayar, atau lempar dadu kembar."), t('Barang andalan terpakai sendiri, jadi pilih yang cocok sama caramu main.'), t('Kuasai satu sisi papan untuk langsung menang.'), t('Tiap {n} jawaban benar, kekuatan karaktermu aktif sendiri.', { n: M.DAYA_PENUH }), t('Rumah 3 lantai yang disinggahi lagi bisa jadi markaz.'), t('Jawab benar di rumah lawan, biaya mampirnya tinggal separuh.'), t('Soal yang salah akan muncul lagi, jadi baca pembahasannya.')];
 
 export const LAPIS_MUAT = ['muat', 'dadu', 'jalur', 'lampu'];
 // Letak dalam persen gambarnya, ukuran, dan jedanya.
