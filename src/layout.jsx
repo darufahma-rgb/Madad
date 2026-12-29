@@ -1489,7 +1489,7 @@ const RunningOfferPopup = ({ offer, profile, path }) => {
         <ul className="mt-4 space-y-1.5 text-left text-sm text-ink">
           {[t("Talkhis otomatis muqarrar + PDF siap cetak"), t("Live Caption: terjemah kuliah duktur secara langsung"),
             // Tawaran yang membawa token sendiri (hadiah untuk yang belum jadi bayar) menampilkan token yang benar-benar ditagih.
-            offer.tokens ? (Number(offer.refill) > 0 ? t("{n} token AI + isi ulang {refill} bulan depan", { n: formatTokens(offer.tokens), refill: formatTokens(offer.refill) }) : t("{n} token AI (tidak hangus)", { n: formatTokens(offer.tokens) })) : `${imtihanAi()}`,
+            offer.tokens ? (Number(offer.refill) > 0 ? t("{n} token AI + bulan depan diisi sampai {refill}", { n: formatTokens(offer.tokens), refill: formatTokens(offer.refill) }) : t("{n} token AI (tidak hangus)", { n: formatTokens(offer.tokens) })) : `${imtihanAi()}`,
             canUpgrade ? t("Library {n} maddah + bank soal, selamanya", { n: CATALOG.maddah }) : t("Langsung ditambahkan ke token yang kamu punya")].map(item => (
             <li key={item} className="flex gap-2"><Icon name="check" className="w-4 h-4 text-emerald-300 flex-shrink-0 mt-0.5"/>{item}</li>
           ))}
@@ -1650,7 +1650,7 @@ const packText = (p, { short = false } = {}) => {
   if (!packMonthly(p)) return `${formatTokens(p.tokens)} token`;
   const more = Number(p.months) - 1;
   return short
-    ? t("{n} token + isi ulang {refill}", { n: formatTokens(p.tokens), refill: formatTokens(p.refill) })
+    ? t("{n} token + bulan depan diisi sampai {refill}", { n: formatTokens(p.tokens), refill: formatTokens(p.refill) })
     : more === 1
       ? t("{n} token, lalu bulan depan diisi ulang jadi {refill}", { n: formatTokens(p.tokens), refill: formatTokens(p.refill) })
       : t("{n} token, lalu {more} bulan berikutnya diisi ulang jadi {refill}", { n: formatTokens(p.tokens), more, refill: formatTokens(p.refill) });
@@ -1667,7 +1667,7 @@ const imtihanAi = (pack) => {
   if (!tk) return t("AI Partner {days} hari", { days: IMTIHAN_AI_DAYS });
   const p = pack?.tokens ? pack : { tokens: tk.imtihan, months: tk.imtihanMonths || 1, refill: tk.imtihanRefill || 0 };
   return packMonthly(p)
-    ? t("{n} token AI + isi ulang {refill} bulan depan", { n: formatTokens(p.tokens), refill: formatTokens(p.refill) })
+    ? t("{n} token AI + bulan depan diisi sampai {refill}", { n: formatTokens(p.tokens), refill: formatTokens(p.refill) })
     : t("{n} token AI (tidak hangus)", { n: formatTokens(p.tokens) });
 };
 const TOKEN_RULES = t("Semua fitur AI memakai token sesuai pemakaiannya. Token tidak hangus, dan bisa dibeli lagi kapan saja.");
@@ -1679,7 +1679,7 @@ const ImtihanBreakdown = ({ bundle, className = "" }) => { const tokens = useTok
       <span className="text-ink tabular-nums flex-shrink-0">{formatRupiah(LIBRARY_PRICE_IDR)}</span>
     </div>
     <div className="flex items-start justify-between gap-3 mt-1.5">
-      <span className="text-ink-muted">{tokens ? <><span className="text-ink">Token AI</span> · {packText(tokens.imtihanPack, { short: true })}{packMonthly(tokens.imtihanPack) ? ' ' + t('bulan depan') : ', ' + t('tidak hangus')}</> : <><span className="text-ink">AI Study Partner</span> · {t("{days} hari, sepuasnya", { days: IMTIHAN_AI_DAYS })}</>}</span>
+      <span className="text-ink-muted">{tokens ? <><span className="text-ink">Token AI</span> · {packText(tokens.imtihanPack, { short: true })}{packMonthly(tokens.imtihanPack) ? '' : ', ' + t('tidak hangus')}</> : <><span className="text-ink">AI Study Partner</span> · {t("{days} hari, sepuasnya", { days: IMTIHAN_AI_DAYS })}</>}</span>
       <span className="text-ink tabular-nums flex-shrink-0">{formatRupiah(bundle.aiPart)}</span>
     </div>
     <div className="flex items-start justify-between gap-3 mt-2 pt-2 border-t border-white/10 font-semibold">

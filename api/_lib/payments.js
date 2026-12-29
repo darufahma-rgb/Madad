@@ -63,13 +63,13 @@ const talkhisTitle = (t) => `Talqeeh Talkhis ${String(t?.maddah || '').trim()}${
 const rombonganTitle = (seats) => `Talqeeh Paket Rombongan ${seats} orang (Paket Imtihan)`;
 /* Judul tagihan di Mayar (tampil di email "Pembayaran Diterima") memakai nama paket yang sama dengan toko token di aplikasi,
    plus isi tokennya: "Talqeeh Paket Muraja'ah (35.000 token AI)", "Talqeeh Isi Ulang Ringan (35.000 token AI)",
-   "Talqeeh Paket Imtihan (Library + 75.000 token AI + isi ulang 35.000 bulan depan)". Sebelum model token berlaku,
+   "Talqeeh Paket Imtihan (Library + 75.000 token AI + bulan depan diisi sampai 35.000)". Sebelum model token berlaku,
    Paket Imtihan tetap memakai judul masa hari (PLAN_TITLES.imtihan). */
 const idNum = (n) => String(Math.max(0, Math.round(Number(n) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 export const tokenContents = ({ tokens, months, refill } = {}) => {
   const more = (Number(months) || 1) - 1;
   const monthly = more > 0 && Number(refill) > 0;
-  return `${idNum(tokens)} token AI${monthly ? ` + isi ulang ${idNum(refill)} ${more === 1 ? 'bulan depan' : `${more} bulan berikutnya`}` : ''}`;
+  return `${idNum(tokens)} token AI${monthly ? ` + ${more === 1 ? 'bulan depan' : `${more} bulan berikutnya`} diisi sampai ${idNum(refill)}` : ''}`;
 };
 const tokenTitle = (pack) => `Talqeeh ${String(pack?.name || 'Paket Token').trim()} (${tokenContents(pack)})`;
 export const imtihanTokenTitle = (grant) => `Talqeeh Paket Imtihan (Library + ${tokenContents(grant)})`;

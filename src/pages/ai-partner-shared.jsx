@@ -346,7 +346,7 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
                   className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] hover:bg-emerald-500/[0.12] px-4 py-3 text-left transition-colors disabled:opacity-60">
                   <div className="text-[11px] text-emerald-300 mb-0.5">{p.name}</div>
                   <div className="font-display text-xl font-semibold text-ink">{formatTokens(p.tokens)} <span className="text-xs text-ink-muted font-normal">token</span></div>
-                  {packMonthly(p) && <div className="text-[11px] text-ink-muted">{t('+ isi ulang {n} bulan depan', { n: formatTokens(p.refill) })}</div>}
+                  {packMonthly(p) && <div className="text-[11px] text-ink-muted">{t('+ bulan depan diisi sampai {n}', { n: formatTokens(p.refill) })}</div>}
                   <div className="text-sm text-emerald-200">
                     {p.id === bigId && imtihan.total < p.price && <span className="text-ink-soft line-through mr-1.5">{formatRupiah(p.price)}</span>}
                     {formatRupiah(p.id === bigId ? Math.min(imtihan.total, p.price) : p.price)}
@@ -483,7 +483,7 @@ const TokenAnnouncement = () => {
               <div className="text-[13px] font-semibold text-emerald-200 mt-1">{big.name}</div>
               <div className="font-display text-xl font-bold text-ink mt-1">{formatRupiah(big.price)}</div>
               <div className="text-[12px] text-ink mt-2 leading-snug"><b>{formatTokens(big.tokens)}</b> token</div>
-              {packMonthly(big) && <div className="text-[11px] text-emerald-300 leading-snug">{t('+ isi ulang {n} bulan depan', { n: formatTokens(big.refill) })}</div>}
+              {packMonthly(big) && <div className="text-[11px] text-emerald-300 leading-snug">{t('+ bulan depan diisi sampai {n}', { n: formatTokens(big.refill) })}</div>}
             </div>
             <div className="rounded-2xl p-4 border border-white/10 bg-white/[0.03]">
               <div className="text-[13px] font-semibold text-gold-300 mt-1">{small.name}</div>
@@ -599,7 +599,7 @@ const TokenNudge = () => {
             <p className="text-sm text-ink-muted leading-relaxed">{t('Kamu sudah merasakan AI Partner. Lanjutkan belajar tanpa terputus sampai imtihan dengan {pack}:', { pack: pack?.name || 'Paket Imtihan' })}</p>
             <ul className="mt-3 space-y-1.5 text-sm text-ink">
               <li className="flex gap-2"><Icon name="check" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ stroke: '#6ee7b7' }}/>{t('Library selamanya: semua maddah & bank soal')}</li>
-              {pack && <li className="flex gap-2"><Icon name="check" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ stroke: '#6ee7b7' }}/>{packMonthly(pack) ? t('{n} token AI + isi ulang {refill} bulan depan', { n: formatTokens(pack.tokens), refill: formatTokens(pack.refill) }) : t('{n} token AI', { n: formatTokens(pack.tokens) })}</li>}
+              {pack && <li className="flex gap-2"><Icon name="check" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ stroke: '#6ee7b7' }}/>{packMonthly(pack) ? t('{n} token AI + bulan depan diisi sampai {refill}', { n: formatTokens(pack.tokens), refill: formatTokens(pack.refill) }) : t('{n} token AI', { n: formatTokens(pack.tokens) })}</li>}
               <li className="flex gap-2"><Icon name="check" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ stroke: '#6ee7b7' }}/>{t("Talkhis, simulasi syafawi & tahriri, i'rab, tutor")}</li>
             </ul>
           </>

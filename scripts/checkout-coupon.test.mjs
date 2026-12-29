@@ -87,15 +87,15 @@ test('paket kecil dan pembelian member Library tidak berubah', async t => {
    Kasus nyata (14 Des 2026): Paket Imtihan model token masuk Mayar sebagai "Paket Imtihan (Library + AI Partner 60 hari)". */
 test('judul tagihan Mayar memakai nama paket token dan isi tokennya', async t => {
   const imtihan = await buy(t, { plan: 'token', pack: 't199' }, coupon);
-  assert.equal(imtihan.sent.mayar.name, 'Talqeeh Paket Imtihan (Library + 100.000 token AI + isi ulang 35.000 bulan depan)');
+  assert.equal(imtihan.sent.mayar.name, 'Talqeeh Paket Imtihan (Library + 100.000 token AI + bulan depan diisi sampai 35.000)');
   assert.ok(!/hari/.test(imtihan.sent.mayar.name));
   assert.equal(imtihan.sent.mayar.description, `${imtihan.sent.mayar.name} untuk tes@contoh.test`);
   const page = await buy(t, { plan: 'imtihan' });
-  assert.equal(page.sent.mayar.name, 'Talqeeh Paket Imtihan (Library + 75.000 token AI + isi ulang 35.000 bulan depan)');
+  assert.equal(page.sent.mayar.name, 'Talqeeh Paket Imtihan (Library + 75.000 token AI + bulan depan diisi sampai 35.000)');
   const small = await buy(t, { plan: 'token', pack: 't100' });
   assert.equal(small.sent.mayar.name, "Talqeeh Paket Muraja'ah (35.000 token AI)");
   const big = await buy(t, { plan: 'token', pack: 't199' }, { tier: 'library' });
-  assert.equal(big.sent.mayar.name, 'Talqeeh Paket Imtihan (75.000 token AI + isi ulang 35.000 bulan depan)');
+  assert.equal(big.sent.mayar.name, 'Talqeeh Paket Imtihan (75.000 token AI + bulan depan diisi sampai 35.000)');
   const addon = await buy(t, { plan: 'token', pack: 'r60' }, { tier: 'library' });
   assert.equal(addon.sent.mayar.name, 'Talqeeh Isi Ulang Ringan (35.000 token AI)');
   const library = await buy(t, { plan: 'library' });

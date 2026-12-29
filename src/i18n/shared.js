@@ -72,7 +72,7 @@ addDict('ms', {
   "Ujian": "Peperiksaan",
   "Unggah diktat, PDF scan, slide, foto, atau rekaman kuliah duktur": "Muat naik nota, PDF imbasan, slaid, foto atau rakaman kuliah duktur",
   "sekali bayar": "bayar sekali",
-  "{n} token AI + isi ulang {refill} bulan depan": "{n} token AI + isi semula {refill} bulan depan",
+  "{n} token AI + bulan depan diisi sampai {refill}": "{n} token AI + bulan depan diisi sehingga {refill}",
 });
 
 addDict('en', {
@@ -191,6 +191,6 @@ addDict('en', {
   "selamanya": "forever",
   "{n} hari lagi": "{n} days left",
   "{n} member sudah merasakan manfaatnya": "{n} members already feel the benefit",
-  "{n} token AI + isi ulang {refill} bulan depan": "{n} AI tokens + {refill} refill next month",
+  "{n} token AI + bulan depan diisi sampai {refill}": "{n} AI tokens + topped up to {refill} next month",
   "— Pilih mata kuliah —": "— Choose subject —",
 });

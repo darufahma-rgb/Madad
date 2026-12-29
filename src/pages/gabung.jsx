@@ -1082,7 +1082,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
                   paket besar (harga kupon/mitra/kekeluargaan berlaku); yang sudah punya Library membeli plan 'token'. */}
               <PlanCard className="order-first md:order-none" color={EMERALD} icon="sparkles" recommended
                 badge={!paidMember && flashPack ? `⚡ ${t('Promo Akhir Tahun')}` : buysImtihan && imtihan.promo ? (imtihan.promo.personal ? `🎁 ${t('Khusus untukmu')}` : imtihan.promo.affiliate ? `🤝 ${imtihan.promo.name}` : t('Promo {name}', { name: imtihan.promo.name })) : t('Paling hemat per token')}
-                title={(buysImtihan ? imtihanPack : tokens.big).name} tagline={`${packText(buysImtihan ? imtihanPack : tokens.big, { short: true })}${packMonthly(buysImtihan ? imtihanPack : tokens.big) ? ` ${t('bulan depan')}` : ''}`}
+                title={(buysImtihan ? imtihanPack : tokens.big).name} tagline={packText(buysImtihan ? imtihanPack : tokens.big, { short: true })}
                 strike={buysImtihan && imtihan.promo ? formatRupiah(imtihan.promo.normal) : undefined}
                 price={formatRupiah(buysImtihan ? imtihan.total : tokens.big.price)} idr={buysImtihan ? imtihan.total : tokens.big.price} priceNote={t('sekali bayar')}
                 sub={paidMember ? t('Token AI, isi ulang bulanan') : t('Library selamanya + token AI dengan isi ulang bulanan')}
@@ -1203,7 +1203,7 @@ const OfferStack = ({ pack, addons, price, onTake }) => {
               )}
               {payPlan === 'imtihan' && (
                 <div className="flex justify-between gap-3">
-                  <span className="text-ink-muted">{tokens ? <>{t('Token AI')} · {packText(imtihanPack, { short: true })}{packMonthly(imtihanPack) ? ` ${t('bulan depan')}` : ''}</> : <>{t('AI Partner · {n} hari', { n: IMTIHAN_AI_DAYS })}</>}</span>
+                  <span className="text-ink-muted">{tokens ? <>{t('Token AI')} · {packText(imtihanPack, { short: true })}</> : <>{t('AI Partner · {n} hari', { n: IMTIHAN_AI_DAYS })}</>}</span>
                   <span className="text-ink">{formatRupiah(paidMember ? imtihan.total : imtihan.aiPart)}</span>
                 </div>
               )}

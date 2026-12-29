@@ -29,7 +29,7 @@ const fmt = (n) => `Rp ${Number(n).toLocaleString('id-ID')}`;
 const aiCopy = () => {
   const t = window.getAppSettings?.()?.tokens, days = window.IMTIHAN_AI_DAYS;
   const n = t ? Number(t.imtihan || 0).toLocaleString('id-ID') : null;
-  const refill = t && (t.imtihanMonths || 1) > 1 && t.imtihanRefill ? ` + isi ulang ${Number(t.imtihanRefill).toLocaleString('id-ID')} bulan depan` : '';
+  const refill = t && (t.imtihanMonths || 1) > 1 && t.imtihanRefill ? ` + bulan depan diisi sampai ${Number(t.imtihanRefill).toLocaleString('id-ID')}` : '';
   const addon = t?.addons?.length ? Math.min(...t.addons.map(a => a.price)) : null;
   return t ? {
     paren: `${n} token AI${refill}`,
