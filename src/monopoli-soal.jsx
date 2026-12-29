@@ -21,7 +21,9 @@ const pisahArti = (o) => { const m = String(o).match(/^(.*?)\s*\(([^)]+)\)\s*$/)
 const HURUF = ['A', 'B', 'C', 'D', 'E'], ABJAD = ['أ', 'ب', 'ج', 'د', 'هـ'];
 
 // `untuk`: apa yang didapat kalau jawabannya benar.
-export const LembarSoal = ({ soal, pemain, tingkat, untuk, onBantuan, onJawab, onSelesai }) => {
+// `lama`: soal ini pernah salah di hari sebelumnya, jadi kalau sekarang benar poinnya dobel.
+const Lama = () => <em className="lama">{t('Dulu salah, poin dobel')}</em>;
+export const LembarSoal = ({ soal, pemain, tingkat, untuk, lama, onBantuan, onJawab, onSelesai }) => {
   const [pilih, setPilih] = useState(null), [buang, setBuang] = useState([]), [petunjuk, setPetunjuk] = useState(false);
   const sudah = pilih != null, benar = pilih === soal.answer;
   const bagian = soal.options.map(pisahArti), adaArti = bagian.every(x => x[1]);
@@ -31,7 +33,7 @@ export const LembarSoal = ({ soal, pemain, tingkat, untuk, onBantuan, onJawab, o
       <header aria-live="polite">
         <span className="mp-wajah"><Wajah key={sudah ? 'hasil' : 'soal'} p={pemain} muka={!sudah ? 'mikir' : benar ? 'berbinar' : 'sedih'}/></span>
         {sudah ? <p className="kabar"><b>{benar ? t('Benar!') : t('Belum tepat')}</b><span>{benar ? untuk.replace(/^[^=]*=\s*/, '').replace(/^./, c => c.toUpperCase()) : t('Soal ini akan muncul lagi.')}</span></p>
-          : <p className="kabar"><b>{t('Soal {x}', { x: TINGKAT()[tingkat - 1].toLowerCase() })}</b><span>{untuk}</span></p>}
+          : <p className="kabar"><b>{t('Soal {x}', { x: TINGKAT()[tingkat - 1].toLowerCase() })}{lama && <Lama/>}</b><span>{untuk}</span></p>}
         <span className="susah" aria-hidden="true">{[1, 2, 3].map(n => <i key={n} data-isi={n <= tingkat || undefined}/>)}</span>
       </header>
       <section className="tanya">
@@ -76,7 +78,7 @@ const Sambungan = ({ soal, isi, jenis }) => (
 const PATAH = 'M6 6l12 12M18 6 6 18', CENTANG = 'M5 13l5 5 9-11';
 const Isian = ({ x, jenis }) => <mark data-jenis={jenis}>{x ? <Teks>{x.teks}</Teks> : <span className="sr-only">{t('bagian yang kosong')}</span>}</mark>;
 const Kalimat = ({ soal, isi, jenis }) => <p className="kalimat"><Teks>{soal.depan}</Teks>{(soal.kunci || isi) && <Isian x={isi} jenis={jenis}/>}<Teks>{soal.belakang}</Teks></p>;
-export const LembarCepat = ({ soal, pemain, tingkat, untuk, onBantuan, onJawab, onSelesai }) => {
+export const LembarCepat = ({ soal, pemain, tingkat, untuk, lama, onBantuan, onJawab, onSelesai }) => {
   const [pilih, setPilih] = useState(null), [buang, setBuang] = useState([]), [petunjuk, setPetunjuk] = useState(false);
   const bs = soal.cepat === 'bs', sudah = pilih != null, benar = pilih === soal.answer, pilihan = bs ? [{ teks: t('Benar'), kecil: '' }, { teks: t('Salah'), kecil: '' }] : soal.options;
   const jawab = (i) => { if (sudah || buang.includes(i)) return; setPilih(i); onJawab(i === soal.answer); };
@@ -85,7 +87,7 @@ export const LembarCepat = ({ soal, pemain, tingkat, untuk, onBantuan, onJawab, 
       <header aria-live="polite">
         <span className="mp-wajah"><Wajah key={sudah ? 'hasil' : 'soal'} p={pemain} muka={!sudah ? 'mikir' : benar ? 'berbinar' : 'sedih'}/></span>
         {sudah ? <p className="kabar"><b>{benar ? t('Benar!') : t('Belum tepat')}</b><span>{benar ? untuk.replace(/^[^=]*=\s*/, '').replace(/^./, c => c.toUpperCase()) : t('Soal ini akan muncul lagi.')}</span></p>
-          : <p className="kabar"><b>{bs ? t('Benar atau salah?') : soal.sambung ? t('Sambung ayatnya') : t('Lengkapi kalimatnya')}</b><span>{untuk}</span></p>}
+          : <p className="kabar"><b>{bs ? t('Benar atau salah?') : soal.sambung ? t('Sambung ayatnya') : t('Lengkapi kalimatnya')}{lama && <Lama/>}</b><span>{untuk}</span></p>}
       </header>
       <section className="gulung" tabIndex={0}>
         {soal.arab && <p lang="ar" dir="rtl" className="arab font-arabic">{soal.arab}</p>}

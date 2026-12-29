@@ -599,28 +599,31 @@ export const langkahBot = (s, acak) => {
 
 /* ── Soal: yang pernah salah muncul lagi ──
    ingat = { [nomor soal]: { k: kotak 0..3, t: urutan terakhir ditanyakan } }, disimpan per materi antar permainan.
-   Salah → kotak 0 dan muncul lagi setelah JEDA_ULANG soal lain. Benar → naik satu kotak. Kotak 2 ke atas = dikuasai. */
+   Salah → kotak 0 dan muncul lagi setelah JEDA_ULANG soal lain. Benar → naik satu kotak. Kotak 2 ke atas = dikuasai.
+   `s` = hari pertama salahnya ('YYYY-MM-DD'). Yang masih salah dari hari sebelumnya disebut utang, dan didahulukan. */
 export const JEDA_ULANG = 3;
 export const kelompokTingkat = (q) => Math.min(3, Math.max(1, Math.round(Number(q?.level) || 2)));   // level 3 dan 4 = Sulit
+export const utang = (r, hari) => r?.k === 0 && r.s !== hari;   // yang dicatat sebelum ada tanggalnya dianggap dari hari sebelumnya
 const urutan = (ingat) => Math.max(0, ...Object.values(ingat || {}).map(x => x.t || 0));
 
 // `bab`: { utama, boleh } dari soalBab (monopoli-bab.js), jadi yang keluar cuma soal dari bab yang sudah dibaca. null = semua soal.
-export const pilihSoal = (soal, ingat, tingkat, acak = Math.random, bab = null) => {
+export const pilihSoal = (soal, ingat, tingkat, acak = Math.random, bab = null, hari = null) => {
   const kini = urutan(ingat) + 1;
   const calon = soal.map((q, i) => {
     const r = ingat?.[i], jarak = r ? kini - r.t : Infinity;
     let nilai = Math.abs(kelompokTingkat(q) - tingkat) * -100;
     if (!r) nilai += 50;
-    else if (r.k === 0) nilai += jarak > JEDA_ULANG ? 70 : -400;
+    else if (r.k === 0) nilai += jarak > JEDA_ULANG ? (hari && utang(r, hari) ? 190 : 70) : -400;
     else nilai += Math.min(jarak, 60) - r.k * 25 - (jarak <= JEDA_ULANG ? 400 : 0);
     if (bab?.utama.has(i)) nilai += 130;
     return { i, nilai: nilai + acak() * 8 };
   }).filter(x => !bab || bab.boleh.has(x.i));
   return calon.reduce((a, b) => (b.nilai > a.nilai ? b : a)).i;
 };
-export const catatSoal = (ingat, i, benar) => ({
-  ...ingat, [i]: { k: benar ? Math.min(3, (ingat?.[i]?.k ?? 0) + (ingat?.[i] ? 1 : 2)) : 0, t: urutan(ingat) + 1 },
-});
+export const catatSoal = (ingat, i, benar, hari = null) => {
+  const r = ingat?.[i], s = r?.k === 0 ? r.s : hari;   // salah lagi: tanggal pertamanya tetap
+  return { ...ingat, [i]: { k: benar ? Math.min(3, (r?.k ?? 0) + (r ? 1 : 2)) : 0, t: urutan(ingat) + 1, ...(!benar && s && { s }) } };
+};
 export const dikuasai = (soal, ingat) => soal.filter((_, i) => (ingat?.[i]?.k ?? 0) >= 2).length;
 
 export const acakPilihan = (q, acak = Math.random) => {

@@ -1,6 +1,6 @@
 /* Layar mode petualangan Talqeeh Boardgame: peta perjalanan di lobi, daftar misi selama main, dan hasil tahapnya. Aturan dan
    kemajuannya di monopoli-petualangan.js, gayanya di monopoli-gaya.js (.mp-rihlah dan sesudahnya). */
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { t } from './i18n.js';
 import * as M from './monopoli.js';
 import * as P from './monopoli-petualangan.js';
@@ -9,6 +9,7 @@ import { VERSI } from './monopoli-lembar.js';
 import { IkonPetak, Wajah } from './monopoli-art.jsx';
 import { warnaTim } from './kompetisi-art.jsx';
 import { le } from './monopoli-uang.js';
+import { ButirHarian, useSebentar } from './monopoli-harian.jsx';
 
 export const namaMisi = ({ jenis, target }) => ({
   benar: () => t('Jawab {n} soal dengan benar', { n: target }), deret: () => t('{n} kali benar berturut-turut', { n: target }), tepat: () => t('Minimal {n}% jawabanmu benar', { n: target }),
@@ -73,7 +74,7 @@ export const TombolRihlah = ({ tabungan, onBuka }) => { const x = P.berikutnya(t
 ); };
 
 /* ── Selama main ── Misi yang baru selesai lewat sebentar di atas papan. */
-export const KabarMisi = ({ m, onSelesai }) => { useEffect(() => { const id = setTimeout(onSelesai, 2600); return () => clearTimeout(id); }, []); return <p className="mp-kabar-misi" role="status" data-kabar-misi={m.jenis}><i aria-hidden="true"/><span><small>{t('Misi selesai')}</small>{namaMisi(m)}</span></p>; };
+export const KabarMisi = ({ m, onSelesai }) => { useSebentar(onSelesai); return <p className="mp-kabar-misi" role="status" data-kabar-misi={m.jenis}><i aria-hidden="true"/><span><small>{t('Misi selesai')}</small>{namaMisi(m)}</span></p>; };
 export const LembarMisi = ({ s }) => { const x = P.tahapDari(s.rihlah.id); return <div className="mp-isi mp-lembar-misi" data-lembar="misi"><p>{t(x.cerita)}</p><DaftarMisi misi={P.misiKini(s)} angka/><Hadiah x={x} ganti={s.rihlah.ganti}/></div>; };
 
 /* ── Sesudah main ── `h`: hasil P.tutupTahap. Bekal baru diperlihatkan dulu, baru rinciannya. */
@@ -83,7 +84,7 @@ export const DapatBekal = ({ h, onLanjut }) => { const b = M.BARANG[h.barang]; r
     <b>{t(b.nama)}</b><span className="ket">{t(b.ket)}</span><span className="info">{h.tamat ? t('Delapan bekal lengkap. Sekarang kamu Rahhalah!') : t('Bekal baru, bisa dibawa di semua mode.')}</span><em>{t('Lanjut')}</em>
   </button>
 ); };
-export const HasilRihlah = ({ h, s, poin, dibuka = [], onLanjut, onUlang, onPeta, onSyahadah }) => {
+export const HasilRihlah = ({ h, harian, s, poin, dibuka = [], onLanjut, onUlang, onPeta, onSyahadah }) => {
   const x = P.tahapDari(h.id), aku = s.pemain[0], urutan = M.peringkat(s).indexOf(0) + 1;
   return (
     <section className="hasil mp-hasil-rihlah" data-hasil-rihlah={h.id} data-lolos={h.lolos || undefined} data-padat={dibuka.length > 0 || undefined}>
@@ -91,7 +92,7 @@ export const HasilRihlah = ({ h, s, poin, dibuka = [], onLanjut, onUlang, onPeta
       <h1 data-panjang={x.nama.length > 14 || undefined}>{h.lolos ? t('{nama}: lolos!', { nama: t(x.nama) }) : t('Belum lolos')}</h1>
       {!h.lolos && <p className="sub">{t('Selesaikan misi wajibnya buat membuka tahap berikutnya. Bintang yang sudah dapat tetap tersimpan.')}</p>}
       <DaftarMisi misi={h.misi} angka usai/>
-      <dl><div><dt>{t('Soal benar')}</dt><dd>{aku.benar}/{aku.jawab}</dd></div><div><dt>{t('Urutan')}</dt><dd>{urutan}/{s.pemain.length}</dd></div><div data-poin-baru={poin}><dt>{t('Poin ilmu')}</dt><dd>+{poin}</dd></div></dl>
+      <dl><div><dt>{t('Soal benar')}</dt><dd>{aku.benar}/{aku.jawab}</dd></div>{!harian && <div><dt>{t('Urutan')}</dt><dd>{urutan}/{s.pemain.length}</dd></div>}<div data-poin-baru={poin}><dt>{t('Poin ilmu')}</dt><dd>+{poin}</dd></div>{harian && <ButirHarian h={harian}/>}</dl>
       {dibuka.length > 0 && <p className="baru"><IkonPetak nama="sendiri"/><span>{t('Baru terbuka!')} <b>{dibuka.join(', ')}</b></span></p>}
       <div className="pilihan">{h.lolos && h.lanjut ? <button type="button" className="mp-utama" data-tahap-lanjut onClick={() => onLanjut(h.lanjut)}>{t('Tahap berikutnya')}</button> : h.lolos ? <button type="button" className="mp-utama" data-ke-peta onClick={onPeta}>{t('Lihat petanya')}</button> : <button type="button" className="mp-utama" data-ulang-tahap onClick={onUlang}>{t('Coba lagi')}</button>}
         <button type="button" className="mp-lagi" data-lihat-syahadah onClick={onSyahadah}>{t('Lihat syahadah')}</button>{!(h.lolos && !h.lanjut) && <button type="button" className="mp-lagi" data-ke-peta onClick={onPeta}>{t('Peta')}</button>}</div>
