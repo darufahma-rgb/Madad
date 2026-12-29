@@ -3,8 +3,8 @@
 <style>body { margin: 0; padding: 12px; background: #0d8259; color: #fff; font: 14px system-ui; } canvas { max-width: 100%; margin: 6px 6px 6px 0; vertical-align: top; }</style>
 <p id="kabar">Mencetak…</p>
 <script type="module">
-  /* Memotret ikon benda 3D (ikon.webp) dan wajah tiap karakter dengan semua ekspresinya (wajah/<nama>.webp).
-     ?lihat  hanya melihat; ?isi=ikon  atau  ?isi=wajah  salah satu saja; &setelan  wajah karakter kembar. */
+  /* Memotret ikon benda 3D (ikon.webp), sepuluh dadu (dadu.webp), dan wajah tiap karakter dengan semua ekspresinya (wajah/<nama>.webp).
+     ?lihat  hanya melihat; ?isi=ikon, ?isi=dadu, atau ?isi=wajah  salah satu saja; &setelan  wajah karakter kembar. */
   import * as T from 'three';
   import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
   import { IKON3D, LEMBAR, MODEL, SETELAN, WAJAH, namaSetelan } from '/src/monopoli-lembar.js';
@@ -14,6 +14,7 @@
   import { RUPA } from '/src/monopoli-tekstur.js';
   import { BANGUNAN_PETA, bahanBangunan, muatBangunan } from '/src/monopoli-bangunan.js';
   import { modelIkon } from './benda.js';
+  import { rakitDadu } from '/src/monopoli-muka-dadu.js';
 
   const q = new URLSearchParams(location.search), N = 512, isi = (k) => !q.has('isi') || q.get('isi') === k;
   const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(N, N, false); r.setClearColor(0, 0); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap;
@@ -22,21 +23,22 @@
   const utama = lampu('#fff6e6', 2, -5, 9, 7);
   utama.castShadow = true; utama.layers.enableAll(); utama.shadow.mapSize.set(2048, 2048); Object.assign(utama.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 }); utama.shadow.bias = -0.0006; utama.shadow.normalBias = 0.03; utama.shadow.radius = 4; utama.shadow.intensity = 0.6;
   const kilau = new Kilau(r, { matahari: utama, jangkau: 5, tingkat: 0, tepi: ['#fff1cf', 0.4], kartun: { terang: '#fffdf8', teduh: '#a9bacb', kuat: 1.04 } }); kilau.cetakan = 0.027; kilau.buatBidang({ y: -9, jangkau: 4, px: 64, licin: 0, perlu: 9 }); const potret = () => { r.shadowMap.needsUpdate = true; kilau.gambar(adegan, kamera, 8); };
+  const miringDadu = (g) => g.rotateX(Math.PI).rotateY(0.22);   // mata 6 di atas
   const kanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; return [c, g]; };
   const simpan = async (n, c, mutu) => { let k = 'hanya dilihat'; const b = await new Promise(ok => c.toBlob(ok, 'image/webp', mutu)); if (!q.has('lihat')) k = await (await fetch(`/__simpan?n=${n}`, { method: 'POST', body: b })).text(); document.body.append(`${n} ${Math.round(b.size / 1024)} kB ${k}`, c); };
 
-  if (isi('ikon')) {
-    const { kolom, sel, isi: nama } = LEMBAR.ikon, [c, g] = kanvas(kolom * sel, Math.ceil(nama.length / kolom) * sel), bahan = kilau.bahan({ ukir: true, vertexColors: true, roughness: 0.42, garis: 1 });
+  for (const lembar of ['ikon', 'dadu']) if (isi(lembar)) {
+    const { kolom, sel, isi: nama } = LEMBAR[lembar], dadu = lembar === 'dadu', nyala = kilau.bahanNyala({ vertexColors: true }), [c, g] = kanvas(kolom * sel, Math.ceil(nama.length / kolom) * sel), bahan = kilau.bahan({ ukir: true, vertexColors: true, roughness: 0.42, garis: 1 });
     BANGUNAN_PETA.ikon = ['rumah', 'markaz']; const bangunan = await muatBangunan('ikon');
     for (const [i, n] of nama.entries()) {
-      const x = new Rakit(), f = modelIkon(n), b = bangunan[n]; if (!f) { console.error('ikon tanpa model:', n); continue; } x.rupa = RUPA.HALUS; f(x); const m = b ? new T.Mesh(b.besar.clone(), bahanBangunan(kilau, b, { cat: n === 'rumah' ? '#17a06b' : '#e2483a', garis: 1, tajam: 16 })) : new T.Mesh(x.jadi(), bahan); lapis(m); m.castShadow = m.receiveShadow = true; adegan.add(m);
+      const x = new Rakit(), D = dadu && rakitDadu(n), f = dadu ? (r) => r.padat.push(miringDadu(D.padat)) : modelIkon(n), b = !dadu && bangunan[n]; if (!f) { console.error('ikon tanpa model:', n); continue; } x.rupa = RUPA.HALUS; f(x); const m = b ? new T.Mesh(b.besar.clone(), bahanBangunan(kilau, b, { cat: n === 'rumah' ? '#17a06b' : '#e2483a', garis: 1, tajam: 16 })) : new T.Mesh(x.jadi(), bahan); if (D?.nyala) m.add(new T.Mesh(miringDadu(D.nyala), nyala)); lapis(m); m.castShadow = m.receiveShadow = true; adegan.add(m);
       // Diukur dari titik-titiknya di layar supaya semua ikon sama besar.
       kamera.position.copy(arah(0, 9, 22)); kamera.lookAt(0, 0, 0); kamera.zoom = 1; kamera.updateProjectionMatrix(); kamera.updateMatrixWorld(); const p = m.geometry.attributes.position, v = new T.Vector3(); let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
       for (let k = 0; k < p.count; k++) { v.fromBufferAttribute(p, k).project(kamera); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
       const z = 1.78 / Math.max(x1 - x0, y1 - y0); kamera.projectionMatrix.premultiply(new T.Matrix4().makeTranslation(-(x0 + x1) / 2 * z, -(y0 + y1) / 2 * z, 0).multiply(new T.Matrix4().makeScale(z, z, 1))); kamera.projectionMatrixInverse.copy(kamera.projectionMatrix).invert();
       potret(); const [d, e] = kanvas(sel * 2, sel * 2); e.drawImage(r.domElement, 0, 0, sel * 2, sel * 2); g.drawImage(d, i % kolom * sel, Math.floor(i / kolom) * sel, sel, sel); adegan.remove(m); m.geometry.dispose();
     }
-    await simpan('ikon', c, 0.84);
+    await simpan(lembar, c, dadu ? 0.95 : 0.84);
   }
   if (isi('wajah')) for (const n of q.has('setelan') ? MODEL.flatMap(x => SETELAN.map(k => namaSetelan(x, k))) : MODEL) {
     const { kolom, sel, isi: muka } = WAJAH, [c, g] = kanvas(kolom * sel, Math.ceil(muka.length / kolom) * sel), b = new Bidak(await muatModel(n), { tajam: 16, tegak: true, diam: true, kilau }); adegan.add(b.g);

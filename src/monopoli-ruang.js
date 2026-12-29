@@ -16,6 +16,7 @@
    ia diam (`beku`), dan sesudah tersambung lagi ia memakai keadaan teman-temannya, berapa pun nomornya. */
 import * as M from './monopoli.js';
 import { KARTU, SLOT_LIONTIN, adaLiontin, liontinLawan } from './monopoli-liontin.js';
+import { DADU_AWAL, adaDadu } from './monopoli-isi-dadu.js';
 import { rapikanRupa } from './monopoli-rupa.js';
 import { petaAda } from './monopoli-peta.js';
 import { KEKELUARGAAN } from './kompetisi-config.js';
@@ -56,7 +57,7 @@ export const rapikanOrang = (x) => {
     id: x.id, v: angka(x.v, 0, 1e9, 0), buat: x.buat === true, saat: Number.isFinite(x.saat) ? x.saat : 0, main: teks(x.main, 16) || null, nama: rapikanNama(x.nama) || 'Pemain',
     kode: KEKELUARGAAN.some(k => k.kode === x.kode) ? x.kode : KEKELUARGAAN[0].kode, putri: x.putri === true, keahlian: sendiri || Object.hasOwn(M.KEAHLIAN, x.keahlian || '') ? x.keahlian : M.KEAHLIAN_AWAL,
     ...(sendiri && { rupa: rapikanRupa(x.rupa), kekuatan: (Array.isArray(x.kekuatan) ? x.kekuatan : []).filter(k => Object.hasOwn(M.KEKUATAN, k)).slice(0, M.SLOT) }),
-    lv: angka(x.lv, 1, M.LEVEL_MAKS, 1), barang: Object.hasOwn(M.BARANG, x.barang || '') ? x.barang : M.BARANG_AWAL, liontin: [...new Set((Array.isArray(x.liontin) ? x.liontin : []).filter(adaLiontin))].slice(0, SLOT_LIONTIN),
+    lv: angka(x.lv, 1, M.LEVEL_MAKS, 1), barang: Object.hasOwn(M.BARANG, x.barang || '') ? x.barang : M.BARANG_AWAL, liontin: [...new Set((Array.isArray(x.liontin) ? x.liontin : []).filter(adaLiontin))].slice(0, SLOT_LIONTIN), dadu: adaDadu(x.dadu) ? x.dadu : DADU_AWAL,
     aturan: { peta: petaAda(a.peta), ronde: Object.hasOwn(M.RONDE, a.ronde || '') ? a.ronde : 'sedang', bot: angka(a.bot, 0, KURSI_MAKS - 1, 0), judul: teks(a.judul, 160) },
   };
 };
@@ -88,7 +89,7 @@ export const susunKursi = (orang, bot, warnaTim, acak = Math.random) => {
   const tim = KEKELUARGAAN.map(k => k.kode).filter(k => !isi.some(o => o.kode === k)).map(k => [acak(), k]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   const barang = M.BARANG_BIASA, lv = Math.round(isi.reduce((a, o) => a + o.lv, 0) / isi.length);
   const semua = [
-    ...isi.map((o, i) => ({ id: o.id, kode: o.kode, p: { nama: nama[i], jenis: 'orang', keahlian: o.keahlian, lv: o.lv, barang: o.barang, liontin: o.liontin, rupa: { putri: o.putri, ...(o.keahlian === 'sendiri' && { sendiri: o.rupa }) }, ...(o.keahlian === 'sendiri' && { kekuatan: o.kekuatan }) } })),
+    ...isi.map((o, i) => ({ id: o.id, kode: o.kode, p: { nama: nama[i], jenis: 'orang', keahlian: o.keahlian, lv: o.lv, barang: o.barang, liontin: o.liontin, dadu: o.dadu, rupa: { putri: o.putri, ...(o.keahlian === 'sendiri' && { sendiri: o.rupa }) }, ...(o.keahlian === 'sendiri' && { kekuatan: o.kekuatan }) } })),
     ...Array.from({ length: nBot }, (_, i) => ({ id: null, kode: tim[i], p: { nama: `Komputer ${i + 1}`, jenis: 'bot', keahlian: ahli[i], lv, barang: barang[i % barang.length], liontin: liontinLawan(i), rupa: { putri: i % 2 === 1 } } })),
   ];
   const kode = bedakanWarna(semua.map(x => x.kode), warnaTim);
@@ -148,7 +149,7 @@ export class Ruang {
   constructor({ kode, id, diri, saluran, bawaan, onAwal, kini = Date.now, otomatis = true }) {
     Object.assign(this, { kode, id, bawaan, onAwal, kini, status: 'sambung', orang: [], hadir: [], kabar: {}, game: null, antre: [], hidup: {}, lagi: {}, pamit: {}, apa: 'belum', pendengar: new Set(), sejak: kini(), coba: 0, chat: [], chatKe: 0, chatBelum: 0, dibisukan: new Set(), laju: {} });
     this.diri = rapikanOrang({ ...diri, id, v: 1, main: null });
-    this.ch = saluran({ topik: `papan4-${kode}`, id, pada: { pesan: (j, x) => this.pesan(j, x), hadir: (x) => this.saatHadir(x), status: (x) => this.saatStatus(x) } });
+    this.ch = saluran({ topik: `papan5-${kode}`, id, pada: { pesan: (j, x) => this.pesan(j, x), hadir: (x) => this.saatHadir(x), status: (x) => this.saatStatus(x) } });
     this.ch.tandai(this.diri);
     if (otomatis) this.jam = [setInterval(() => this.detak(), DETAK), setInterval(() => { if (this.game || !this.orang.length) this.ubah(); }, 2000)];
   }

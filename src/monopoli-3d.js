@@ -15,7 +15,9 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { acak, letak3d, dalamPetak, petakDi3d, SISI, SUDUT_PEMAIN } from './monopoli-letak.js';
 import { PETA, WARNA_KAWASAN, petaAda, petakPeta } from './monopoli-peta.js';
 import { LEMBAR } from './monopoli-lembar.js';
-import { BANGUN, Rakit, TINGGI_POHON, berupa, berwarna, dadu3d, gabung, gepok, lantaiRumah, pohonTalqeeh, rumahBelajar, TINGGI_LANTAI } from './monopoli-mainan.js';
+import { BANGUN, Rakit, TINGGI_POHON, berupa, berwarna, gabung, gepok, lantaiRumah, pohonTalqeeh, rumahBelajar, TINGGI_LANTAI } from './monopoli-mainan.js';
+import { rakitDadu } from './monopoli-muka-dadu.js';
+import { daduDari } from './monopoli-isi-dadu.js';
 import { tahapPohon, TAHAP_BUAH, DAYA_PENUH, padam, MARKAZ, biayaMampir } from './monopoli.js';
 import { Efek } from './monopoli-efek.js';
 import { Kilau, lapis } from './monopoli-kilau.js';
@@ -251,12 +253,14 @@ export class Dunia {
   lepas(m) { this.adegan.remove(m); m.material.dispose(); if (m.userData.map) m.userData.map.dispose(); }
 
   /* ── Dadu ── Dikocok dan jatuh di tengah papan (monopoli-dadu.js). Selama itu kameranya kembali ke seluruh papan. */
-  siapkanDadu() {
-    if (this.dadu) return this.dadu; const geo = dadu3d(), pekat = this.bahanBayang.clone(); pekat.opacity = 0.9; this.buang.push(pekat); const buat = () => { const m = this.jejaring(geo, this.bahan, false), b = this.bayangan(1); b.material = pekat; m.visible = b.visible = false; this.adegan.add(m, b); return { m, b }; };
-    return (this.dadu = Object.assign(new GerakDadu(), { gambar: [buat(), buat()] }));
+  // `kode`: dadu milik pemain yang melempar. Bentuknya dirakit sekali, waktu pertama kali dipakai.
+  siapkanDadu(kode) {
+    if (!this.dadu) { const pekat = this.bahanBayang.clone(); pekat.opacity = 0.9; this.buang.push(pekat); const buat = () => { const m = lapis(new Mesh(undefined, this.bahan)), n = lapis(new Mesh(undefined, this.nyala)), b = this.bayangan(1); b.material = pekat; m.add(n); m.visible = b.visible = false; this.adegan.add(m, b); return { m, n, b }; }; this.dadu = Object.assign(new GerakDadu(), { gambar: [buat(), buat()], bentuk: {} }); }
+    const D = this.dadu; if (D.kode === kode) return D; D.kode = kode;
+    const x = (D.bentuk[kode] ||= (() => { const x = rakitDadu(kode); this.buang.push(x.padat); if (x.nyala) this.buang.push(x.nyala); return x; })()); D.gambar.forEach(({ m, n }) => { m.geometry = x.padat; n.visible = !!x.nyala; if (x.nyala) n.geometry = x.nyala; }); return D;
   }
-  kocok(mulai) { if (this.diam) return; const D = this.siapkanDadu(); if (mulai) { D.kocok(this.waktu); this.pion[this.keadaan?.s.giliran]?.model?.laku('tunjuk', 'senang'); } else D.berhenti(this.waktu); }
-  lemparDadu(hasil, tunda) { const D = this.siapkanDadu(); if (!D.aktif || D.lepas != null) this.pion[this.keadaan?.s.giliran]?.model?.laku('tunjuk', 'senang'); D.lempar(this.waktu, hasil, tunda); }
+  kocok(mulai) { if (this.diam) return; const D = this.siapkanDadu(daduDari(this.keadaan?.s.pemain[this.keadaan.s.giliran])); if (mulai) { D.kocok(this.waktu); this.pion[this.keadaan?.s.giliran]?.model?.laku('tunjuk', 'senang'); } else D.berhenti(this.waktu); }
+  lemparDadu(hasil, tunda, kode) { const D = this.siapkanDadu(kode); if (!D.aktif || D.lepas != null) this.pion[this.keadaan?.s.giliran]?.model?.laku('tunjuk', 'senang'); D.lempar(this.waktu, hasil, tunda); }
   gerakDadu(w) {
     const D = this.dadu; if (!D) return; const x = D.hitung(w, this.diam); D.gambar.forEach(({ m, b }) => { m.visible = b.visible = !!x; }); if (!x) return;
     const kembar = !!D.hasil && D.hasil[0] === D.hasil[1], gembira = kembar && x.umur > 0 && !this.diam ? 1 + Math.max(0, Math.sin(x.umur * 11)) * 0.13 * Math.max(0, 1 - x.umur) : 1, k = Math.max(0.001, x.besar * gembira), { arah, condong } = this.siluet;
@@ -264,7 +268,7 @@ export class Dunia {
       const { m, b } = D.gambar[i]; m.position.copy(p); m.position.y += kakiDadu(q) * (k - 1); m.quaternion.copy(q); m.scale.setScalar(SISI_DADU * k);
       b.scale.setScalar(1.95 * k * (1 + tinggi * 0.06)); b.position.set(p.x + arah.x * tinggi * condong * 0.6, 0.03, p.z + arah.z * tinggi * condong * 0.6);
     });
-    x.tapak.forEach(i => { const d = D.dadu[i]; this.efek.tapakDadu(d.p.x, d.p.z, d.pantul === 1); }); if (x.berhenti) this.efek.dadu(TITIK_HENTI.x, TITIK_HENTI.z, kembar);
+    x.tapak.forEach(i => { const d = D.dadu[i]; this.efek.tapakDadu(d.p.x, d.p.z, d.pantul === 1, D.kode); }); if (x.berhenti) this.efek.dadu(TITIK_HENTI.x, TITIK_HENTI.z, kembar, D.kode);
   }
 
   /* ── Tumpukan uang di pinggir papan ── */
@@ -298,7 +302,7 @@ export class Dunia {
   /* Keadaan permainan → dunia. `awal`: tanpa animasi. */
   atur({ s, posisi, tuju = {}, pilih = -1, tanda = {}, langkah = {}, fokus = [], sisa, seluruh, kocokan, nonton }) {
     this.aturLangkah(langkah);
-    const awal = !this.keadaan, lemparan = s.dadu ? `${s.ronde}-${s.giliran}-${s.ekstra}-${s.dadu}` : ''; if (lemparan && lemparan !== this.lemparan && !awal && !s.jalan?.tramco) this.lemparDadu(s.dadu, kocokan); this.lemparan = lemparan; this.keadaan = { s, posisi, fokus, sisa: { atas: 0, bawah: 0, kiri: 0, kanan: 0, ...sisa }, seluruh };
+    const awal = !this.keadaan, lemparan = s.dadu ? `${s.ronde}-${s.giliran}-${s.ekstra}-${s.ulang || 0}-${s.dadu}` : ''; if (lemparan && lemparan !== this.lemparan && !awal && !s.jalan?.tramco) this.lemparDadu(s.dadu, kocokan, daduDari(s.pemain[s.giliran])); this.lemparan = lemparan; this.keadaan = { s, posisi, fokus, sisa: { atas: 0, bawah: 0, kiri: 0, kanan: 0, ...sisa }, seluruh };
     this.aturPohon(s, awal);
     // Rumah belajar.
     for (let i = 0; i < 24; i++) {

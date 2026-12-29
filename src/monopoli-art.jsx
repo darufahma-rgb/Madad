@@ -38,7 +38,7 @@ const KepingToken = () => (
   </svg>
 );
 const LUKISAN = { petarihlah: PetaLipat, token: KepingToken, ...LUKISAN_LIONTIN };
-export const IkonPetak = ({ nama, className = '', style }) => (BERWARNA.has(nama) ? <span aria-hidden="true" className={`mp-ikon mp-ikon3d ${className}`} style={{ ...potong('ikon', nama), ...style }}/>
+export const IkonPetak = ({ nama, className = '', style }) => (nama?.startsWith('dadu-') ? <span aria-hidden="true" className={`mp-ikon mp-ikon3d mp-ikon-dadu ${className}`} style={{ ...potong('dadu', nama.slice(5)), ...style }}/> : BERWARNA.has(nama) ? <span aria-hidden="true" className={`mp-ikon mp-ikon3d ${className}`} style={{ ...potong('ikon', nama), ...style }}/>
   : LUKISAN[nama] ? <span aria-hidden="true" className={`mp-ikon mp-ikon-peta ${className}`} style={style}>{React.createElement(LUKISAN[nama])}</span>
   : <span aria-hidden="true" className={`mp-ikon ${className}`} style={style}><svg viewBox="0 0 24 24"><path d={IKON[nama] || IKON.mulai}/></svg></span>);
 // Logo Talqeeh apa adanya: putih, atau `gelap` untuk di atas krem.

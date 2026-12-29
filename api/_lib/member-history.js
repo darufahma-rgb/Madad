@@ -6,6 +6,7 @@ import { NOT_COUPON, talkhisTitles } from './talkhis-bank.js';
 import { sbConfig, sbHeaders } from './member.js';
 import { WELCOME_OFFER } from './offer.js';
 import { LIONTIN } from '../../src/monopoli-liontin.js';
+import { DADU } from '../../src/monopoli-isi-dadu.js';
 
 export const PLAN_LABELS = {
   library: 'Library', library_ai: 'Library + AI Partner', ai: 'AI Partner', imtihan: 'Paket Imtihan', rombongan: 'Paket Rombongan',
@@ -18,7 +19,7 @@ export const MANUAL_PLANS = ['imtihan', 'library', 'library_ai', 'ai', 'token'];
 export const classifyLedger = (reason, delta = 0, ref = '') => {
   const r = String(reason || '');
   const note = (r.split(':').slice(2).join(':') || '').trim();
-  if (r === 'spend:boardgame') return { group: 'spend', label: `Belanja di Boardgame · ${String(ref || '').replace(/^game:/, '').replace(/barang:liontin(\w+)/, (_, k) => `andalan ${LIONTIN[k]?.nama || k}`).replace(':', ' ')}` };
+  if (r === 'spend:boardgame') return { group: 'spend', label: `Belanja di Boardgame · ${String(ref || '').replace(/^game:/, '').replace(/barang:liontin(\w+)/, (_, k) => `andalan ${LIONTIN[k]?.nama || k}`).replace(/barang:dadu(\w+)/, (_, k) => `dadu ${DADU[k]?.nama || k}`).replace(':', ' ')}` };
   if (delta < 0 || r.startsWith('spend')) return { group: 'spend', label: 'Dipakai' + (r.includes(':') ? ` · ${r.split(':')[1]}` : '') };
   if (r.startsWith('admin')) {
     const kind = r.split(':')[1];

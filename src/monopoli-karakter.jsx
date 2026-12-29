@@ -8,6 +8,7 @@ import * as P from './monopoli-petualangan.js';
 import { Dada, IkonPetak, Tokoh3d, Wajah } from './monopoli-art.jsx';
 import { KULIT, PILIHAN, WARNA, rapikanRupa } from './monopoli-rupa.js';
 import { hargaToko } from './monopoli-harga.js';
+import { DADU, daduKu, gambarDadu, koleksiDadu } from './monopoli-isi-dadu.js';
 import { LIONTIN, SLOT_LIONTIN, gambarLiontin, koleksiLiontin, liontinKu } from './monopoli-liontin.js';
 import { HargaToken } from './monopoli-toko.jsx';
 
@@ -134,6 +135,18 @@ export const PilihLiontin = ({ nilai, tabungan, onPilih, onTawar }) => { const p
     </div>
   </>
 ); };
+
+export const PilihDadu = ({ nilai, tabungan, onPilih, onTawar }) => (
+  <>
+    <p className="mp-liontin-antar">{t('Angkanya sama acaknya untuk semua dadu. Yang beda gaya mendaratnya dan bonus kecilnya.')}</p>
+    <div className="mp-koleksi-barang mp-koleksi-liontin" role="radiogroup" aria-label={t('Pilih dadumu')}>
+      {koleksiDadu(tabungan).map(x => { const l = DADU[x.kode]; return (
+        <button key={x.kode} type="button" role="radio" aria-checked={daduKu(tabungan, nilai) === x.kode} data-dadu={x.kode} data-terkunci={!x.buka || undefined} disabled={!x.buka && !onTawar} onClick={() => (x.buka ? onPilih(x.kode) : onTawar({ jenis: 'dadu', kode: x.kode }))}>
+          <IkonPetak nama={gambarDadu(x.kode)}/><span><b>{t(l.nama)}</b><small>{t(l.ket)}</small>{(l.kali > 0 || !x.buka) && <small className="kali">{x.buka ? t('{n} kali tiap main', { n: l.kali }) : satuan(x)}</small>}{!x.buka && onTawar && <HargaToken n={hargaToko('dadu', x.kode)}/>}</span>
+        </button>); })}
+    </div>
+  </>
+);
 
 // Bekal yang sedang dipegang satu pemain.
 export const BEKAL = { bantuan: ['bantuan', () => t('Buang 2 pilihan')], karneh: ['karneh', () => t('Numpang gratis')], pihak: ['pihak', () => t('Ganjil atau genap')], izin: ['izin', () => t('Tolak gangguan')] };

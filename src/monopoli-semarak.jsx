@@ -6,6 +6,7 @@ import * as M from './monopoli.js';
 import { petakPeta, namaKawasan } from './monopoli-peta.js';
 import { IkonPetak, Potret, Wajah } from './monopoli-art.jsx';
 import { warnaTim } from './kompetisi-art.jsx';
+import { DADU, gambarDadu } from './monopoli-isi-dadu.js';
 import { KARTU, LIONTIN, gambarLiontin } from './monopoli-liontin.js';
 import { BEKAL } from './monopoli-karakter.jsx';
 import { le } from './monopoli-uang.js';
@@ -55,12 +56,12 @@ export const Semarak = ({ x, s, cepat, onSelesai }) => {
 
 /* Lencana kecil di atas papan saat kekuatan satu karakter aktif. `x`: { siapa, kode } dari M.dayaAktif. Permainannya tidak berhenti. */
 export const KabarDaya = ({ x, s, cepat, onSelesai }) => {
-  const p = s.pemain[x.siapa], kartu = x.pegang && KARTU[x.kode], k = kartu || (x.pegang ? { ...LIONTIN[x.kode], gambar: gambarLiontin(x.kode) } : M.KEKUATAN[x.kode]), aku = p.jenis === 'aku';
+  const p = s.pemain[x.siapa], dadu = x.dadu && { ...DADU[x.kode], gambar: gambarDadu(x.kode) }, kartu = !dadu && x.pegang && KARTU[x.kode], k = dadu || kartu || (x.pegang ? { ...LIONTIN[x.kode], gambar: gambarLiontin(x.kode) } : M.KEKUATAN[x.kode]), aku = p.jenis === 'aku';
   const dapat = x.uang ? `+${le(x.uang)} LE` : x.bekal ? `+1 ${BEKAL[x.bekal][1]()}` : '';
   useEffect(() => { const id = setTimeout(onSelesai, (cepat ? 1500 : 2300) * (x.pegang ? 0.7 : 1)); return () => clearTimeout(id); }, [x]);
   return (
     <div className="mp-kabar-daya" data-daya-aktif={x.kode} data-pegang={x.pegang || undefined} role="status" style={{ '--w': warnaTim(p.rupa.kode) }}>
-      <span className="foto"><Wajah p={p} muka="berbinar"/></span><span className="teks"><i>{kartu ? (aku ? t('Kartumu terpakai') : t('Kartu {nama}', { nama: p.nama })) : x.pegang ? (aku ? t('Andalanmu terpakai') : t('Andalan {nama}', { nama: p.nama })) : aku ? t('Kekuatanmu aktif!') : t('Kekuatan {nama}', { nama: p.nama })}</i><b>{t(k.nama)}{dapat && <u>{dapat}</u>}</b></span><span className="lambang"><IkonPetak nama={k.gambar}/></span>
+      <span className="foto"><Wajah p={p} muka="berbinar"/></span><span className="teks"><i>{dadu ? (aku ? t('Bonus dadumu') : t('Bonus dadu {nama}', { nama: p.nama })) : kartu ? (aku ? t('Kartumu terpakai') : t('Kartu {nama}', { nama: p.nama })) : x.pegang ? (aku ? t('Andalanmu terpakai') : t('Andalan {nama}', { nama: p.nama })) : aku ? t('Kekuatanmu aktif!') : t('Kekuatan {nama}', { nama: p.nama })}</i><b>{t(k.nama)}{dapat && <u>{dapat}</u>}</b></span><span className="lambang"><IkonPetak nama={k.gambar}/></span>
     </div>
   );
 };

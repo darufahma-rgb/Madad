@@ -1,5 +1,7 @@
 /* Lembar gambar karakter dan ikon Talqeeh Boardgame di public/assets/monopoli/: beberapa gambar persegi dalam satu berkas, berurutan dari
    kiri atas, dicetak dengan scripts/aset-monopoli/ (lihat cetak.mjs). Kalau gambarnya berubah, naikkan VERSI. */
+import { DADU } from './monopoli-isi-dadu.js';
+
 export const VERSI = 25;
 // Enam karakter (KEAHLIAN di monopoli.js), masing-masing putra dan putri.
 const TOKOH = ['maba', 'thalib', 'mulazim', 'bahits', 'azhariy', 'syaikh'].flatMap(k => [`${k}-putra`, `${k}-putri`]);
@@ -11,6 +13,7 @@ export const IKON3D = ('mulai kartu kejutan kitab tramco syuun daurah kubah mena
 export const LEMBAR = {
   ikon: { kolom: 10, sel: 128, isi: IKON3D },
   tokoh: { kolom: 4, sel: 400, isi: TOKOH },
+  dadu: { kolom: 5, sel: 224, isi: Object.keys(DADU) },   // potret dadu 3D-nya
 };
 export const namaTokoh = (keahlian, putri) => { const n = `${keahlian}-${putri ? 'putri' : 'putra'}`; return TOKOH.includes(n) ? n : `maba-${putri ? 'putri' : 'putra'}`; };
 /* Pemain yang karakternya sama memakai setelan baju lain (1 sampai 3), diberi oleh setelkan() di monopoli.js dan dicetak dengan

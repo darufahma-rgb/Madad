@@ -32,7 +32,7 @@ export const kotakTumpul = (w, h, d, r) => {
 };
 // Sehalus yang masih kelihatan bedanya: benda kecil cukup beberapa sisi.
 const sisi = (r) => (r < 0.05 ? 7 : r < 0.12 ? 10 : r < 0.3 ? 16 : 24), bolaPas = (r) => (r < 0.05 ? [7, 5] : r < 0.11 ? [9, 7] : r < 0.3 ? [13, 9] : [16, 12]);
-const kotakBulat = (w, h, d, r, warna, x = 0, y = 0, z = 0) => berwarna(new RoundedBoxGeometry(w, h, d, 2, r), warna).translate(x, y, z);
+export const kotakBulat = (w, h, d, r, warna, x = 0, y = 0, z = 0) => berwarna(new RoundedBoxGeometry(w, h, d, 2, r), warna).translate(x, y, z);
 
 const TEMBOK = '#fff1d6', GADING = '#f8e2b4', TUA = '#0b4a38', HIJAU = '#0f8a5f', EMAS = '#ffc531', JINGGA = '#ef7a35', BATU = '#f2c46d', BATU2 = '#e6ad4e', KACA = '#2c7f8f', NYALA = ['#ffd45e', '#ffe39a', '#ffb84a'];
 const ATAS = new Vector3(0, 1, 0);
@@ -178,12 +178,12 @@ export const pohonTalqeeh = (tahap) => {
 };
 
 /* ── Dadu dan uang ── */
-// Dadu: atas 1, depan 2, kanan 3, kiri 4, belakang 5, bawah 6. Sisinya 1, titik tengahnya di pusat dadu.
-const TITIK = { 1: [[0, 0]], 2: [[-1, 1], [1, -1]], 3: [[-1, 1], [0, 0], [1, -1]], 4: [[-1, -1], [-1, 1], [1, -1], [1, 1]], 5: [[-1, -1], [-1, 1], [0, 0], [1, -1], [1, 1]], 6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]] };
+// Dadu bergambar ikon; yang dilempar di papan dirakit monopoli-muka-dadu.js. Atas 1, depan 2, kanan 3, kiri 4, belakang 5, bawah 6. Sisinya 1, titik tengahnya di pusat dadu.
+export const TITIK_DADU = { 1: [[0, 0]], 2: [[-1, 1], [1, -1]], 3: [[-1, 1], [0, 0], [1, -1]], 4: [[-1, -1], [-1, 1], [1, -1], [1, 1]], 5: [[-1, -1], [-1, 1], [0, 0], [1, -1], [1, 1]], 6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]] };
 export const HADAP_DADU = { 1: [0, 0], 6: [Math.PI, 0], 2: [-Math.PI / 2, 0], 5: [Math.PI / 2, 0], 3: [0, Math.PI / 2], 4: [0, -Math.PI / 2] };   // putaran [x, z] supaya mata itu di atas
 export const dadu3d = () => gabung([berupa(kotakBulat(1, 1, 1, 0.17, '#fffaf0'), RUPA.HALUS), ...Object.entries(HADAP_DADU).flatMap(([mata, [x, z]]) => {
   const balik = new Matrix4().makeRotationFromEuler(new Euler(x, 0, z)).invert();
-  return TITIK[mata].map(([a, b]) => berwarna(new CylinderGeometry(mata === '1' ? 0.17 : 0.095, mata === '1' ? 0.17 : 0.095, 0.014, 24), mata === '1' || mata === '6' ? '#e2483a' : TUA).translate(a * 0.25, 0.497, b * 0.25).applyMatrix4(balik));
+  return TITIK_DADU[mata].map(([a, b]) => berwarna(new CylinderGeometry(mata === '1' ? 0.17 : 0.095, mata === '1' ? 0.17 : 0.095, 0.014, 24), mata === '1' || mata === '6' ? '#e2483a' : TUA).translate(a * 0.25, 0.497, b * 0.25).applyMatrix4(balik));
 })]);
 // Segepok uang berpita warna pemiliknya.
 export const gepok = (pita) => [kotakBulat(0.62, 0.13, 0.35, 0.02, '#8fdcb0'), kotakBulat(0.17, 0.138, 0.36, 0.012, pita)].map(g => berupa(g, RUPA.HALUS));
