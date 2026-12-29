@@ -261,7 +261,7 @@ const Permainan = ({ awal, materi, ingatAwal, atur: aturku, setAtur, ruang, onKe
   if (tujuan >= 0) tuju[tujuan] = '';
   // Memilih tempat: tujuan tramco, tempat daurah, atau rumah lawan yang kena kartu.
   const bidik = manusia && s.fase === 'tiba' && !jalan && !nonton && !s.tiba.selesai && s.tiba.pilih, diincar = bidik && bidik.petak.includes(incar) ? incar : -1;
-  if (bidik) for (const i of bidik.petak) tuju[i] = bidik.aksi === 'tramco' || !s.milik[i] ? '' : le(M.biayaMampir(s, i));
+  if (bidik) for (const i of bidik.petak) tuju[i] = bidik.aksi === 'tramco' || !s.milik[i] ? '' : `${le(M.biayaMampir(s, i))} LE`;
   const tanda = {};
   if (s.daurah && s.milik[s.daurah.petak]) tanda[s.daurah.petak] = { teks: `${s.daurah.kali}x`, latar: '#ffc531' };
   for (const i of Object.keys(s.milik)) if (M.padam(s, i)) tanda[i] = { teks: t('Gratis'), latar: '#a9e3c1' };

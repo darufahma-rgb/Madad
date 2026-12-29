@@ -55,6 +55,13 @@ const tekstur = (c) => { const x = new CanvasTexture(c); x.colorSpace = SRGBColo
 const POJOK = ['#17a06b', '#2f86d1', '#e0527f', '#ef7a35'], KERTAS = '#fff9ec', KHUSUS = '#ffe3a1', ISTIMEWA = { kejutan: '#ffc9a0', kartu: '#b9ecc9', kitab: '#bfe0f7' };
 const POHON = [-3.62, 3.62];   // pojok kiri tengah papan
 
+/* Angka uang dengan LE kecil di belakangnya, sejajar di garis dasar dan bersama-sama di tengah `x`. Ukurannya turun sampai muat. */
+const tulisUang = (g, angka, x, y, besar, lebar, isi) => {
+  let z = besar, a, b; const huruf = (p) => { g.font = `800 ${p}px ${HURUF}`; };
+  do { huruf(z); a = g.measureText(angka).width; huruf(z * 0.6); b = g.measureText('LE').width; z *= 0.96; } while (a + b + z * 0.17 > lebar); z /= 0.96;
+  const kiri = x - (a + b + z * 0.16) / 2; g.save(); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = isi;
+  huruf(z); g.fillText(angka, kiri, y + z * 0.35); huruf(z * 0.6); g.fillText('LE', kiri + a + z * 0.16, y + z * 0.35); g.restore();
+};
 // Muka papannya: nama permainan di tengah, dan 24 petak yang dibaca dari sisi masing-masing.
 const gambarPapan = (N, t, peta, logo) => {
   const P = PETA[peta].papan, k = N / SISI, [c, g] = kanvas(N), m = (u) => (u + SISI / 2) * k;
@@ -74,7 +81,7 @@ const gambarPapan = (N, t, peta, logo) => {
     else if (warna) {
       bulat(-W / 2 + 0.03, -1.41, W - 0.06, 1.3, [0.13, 0.13, 0.05, 0.05], warna); g.fillStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.ellipse(0, -0.72 * k, 0.74 * k, 0.5 * k, 0, 0, 7); g.fill();
       if (kata.length > 1) { tulis(kata[0], 0.12, 0.35, 1.54); tulis(kata.slice(1).join(' '), 0.48, 0.35, 1.54); } else tulis(nama, 0.32, 0.41, 1.54);
-      tulis(le(p.harga), 1.05, 0.48, 1.5);
+      tulisUang(g, le(p.harga), 0, 1.05 * k, 0.48 * k, 1.68 * k, TINTA);
     } else { bulat(-W / 2 + 0.03, -1.41, W - 0.06, 2.82, 0.13, ISTIMEWA[p.jenis] || KHUSUS); g.fillStyle = 'rgba(255,255,255,.34)'; g.beginPath(); g.ellipse(0, -0.42 * k, 0.76 * k, 0.72 * k, 0, 0, 7); g.fill(); tulis(nama, 0.98, 0.44, 1.6); }
     g.restore();
   });
@@ -88,7 +95,7 @@ const gambarLabel = (teks, { latar = KREM, huruf = TINTA, polos, tepi = KREM } =
   g.fillStyle = huruf; g.fillText(teks, 128, 66); return tekstur(c);
 };
 // Biaya mampir di petak yang sudah ada rumahnya, menutup harga sewanya.
-const gambarBiaya = (teks, warna) => { const [c, g] = kanvas(256, 72); g.fillStyle = warna; g.beginPath(); g.roundRect(0, 0, 256, 72, 26); g.fill(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 58px ${HURUF}`; g.fillStyle = '#ffffff'; g.fillText(teks, 128, 39); return tekstur(c); };
+const gambarBiaya = (teks, warna) => { const [c, g] = kanvas(256, 72); g.fillStyle = warna; g.beginPath(); g.roundRect(0, 0, 256, 72, 26); g.fill(); tulisUang(g, teks, 128, 37, 58, 226, '#ffffff'); return tekstur(c); };
 // Uang tiap pemain ditumpuk di sisi papan yang sejajar dengan panelnya: [x, z, putar].
 const TEPI_UANG = { 'kiri-bawah': [0, 9.3, 0], 'kiri-atas': [-10, 0, Math.PI / 2], 'kanan-atas': [0, -10, 0], 'kanan-bawah': [9.3, 0, Math.PI / 2] };
 
@@ -313,7 +320,7 @@ export class Dunia {
         const n = +i === pilih, q = letak3d(+i);
         const l = this.lapisPetak(+i, n ? EMAS : '#ffffff', 0.03, this.teksSorot, n ? 1 : 0.8); l.userData.pilih = n; if (n) lapis(l, true); this.sorot.petak.push(l);
         if (!teks) continue;
-        const b = this.tulisan(teks, { latar: n ? EMAS : KREM }, n ? 1.75 : 1.25); b.position.set(q.x, n ? 2.35 : 1.35, q.z); b.userData.y = b.position.y; b.userData.pilih = n; this.label.push(b);
+        const b = this.tulisan(teks, { latar: n ? EMAS : KREM }, (n ? 1.75 : 1.25) * (String(teks).endsWith(' LE') ? 1.2 : 1)); b.position.set(q.x, n ? 2.35 : 1.35, q.z); b.userData.y = b.position.y; b.userData.pilih = n; this.label.push(b);
       }
       this.sorot.panah.visible = pilih >= 0; if (pilih >= 0) { const q = letak3d(pilih); this.sorot.panah.position.set(q.x, 0.9, q.z); }
     }
@@ -388,7 +395,7 @@ export class Dunia {
     const map = gambarLabel(teks, gaya), b = new Sprite(new SpriteMaterial({ map, transparent: true, depthTest: false, toneMapped: false, fog: false })); b.scale.set(besar, besar / 2, 1); b.renderOrder = 5; b.userData.map = map; this.adegan.add(b); return b;
   }
   kepala(n) { const p = this.pion[n]; return p.ke || [p.g.position.x, p.g.position.z]; }
-  apung(n, beda, jeda = 0) { const b = this.tulisan(`${beda > 0 ? '+' : '−'}${le(Math.abs(beda))}`, { polos: true, huruf: beda > 0 ? '#0c8a58' : '#d8402f' }, 2.3); b.visible = false; this.apungan.push({ b, n, mulai: this.waktu + (this.diam ? 0 : jeda), besar: b.scale.x }); }
+  apung(n, beda, jeda = 0) { const b = this.tulisan(`${beda > 0 ? '+' : '−'}${le(Math.abs(beda))} LE`, { polos: true, huruf: beda > 0 ? '#0c8a58' : '#d8402f' }, 2.9); b.visible = false; this.apungan.push({ b, n, mulai: this.waktu + (this.diam ? 0 : jeda), besar: b.scale.x }); }
 
   /* Adegan di tengah papan (monopoli-bioskop.js). `apa`: { tempat } atau { kejutan, pilih }. */
   adegkan(apa, siapa, selesai, bunyi) { (this.bioskop ||= new Bioskop(this)).putar(apa, siapa, selesai, bunyi); }

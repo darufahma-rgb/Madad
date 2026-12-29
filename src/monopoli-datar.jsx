@@ -15,6 +15,7 @@ const GayaDatar = () => <style>{`
 .mp-label { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: flex; flex-direction: column; align-items: center; padding: 5px 3px; color: #07382a; line-height: 1; text-align: center; cursor: pointer; }
 .mp-label span { font-weight: 700; text-transform: uppercase; font-size: 11.8px; letter-spacing: -.03em; max-width: 100%; }
 .mp-label b { font-size: 17px; font-weight: 800; }
+.mp-label b small { margin-left: 3px; font-size: 10.5px; }
 .mp-label:not([data-depan]) { flex-direction: column-reverse; justify-content: flex-end; gap: 3px; }
 .mp-label[data-depan] { justify-content: flex-end; gap: 3px; }
 .mp-label[data-pojok] span { font-size: 17px; font-weight: 800; }
@@ -72,7 +73,7 @@ const PapanDatar = ({ s, posisi, tuju = {}, pilih = -1, tanda = {}, fokus: fokus
             <button key={i} type="button" className="mp-label" data-petak={i} data-depan={depan || undefined} data-pojok={q.pojok || undefined} onClick={() => onPetak(i)}
               style={{ width: (q.pojok ? D : W) * SKALA, height: D * SKALA, transform: datar ? `matrix(1,.5,-1,.5,${x},${y})` : `matrix(1,-.5,1,.5,${x},${y})` }}
               aria-label={[t(p.nama), p.harga && !m ? `${le(p.harga)} LE` : '', m ? t('rumah belajar {nama}, {n} lantai', { nama: s.pemain[m.p].nama, n: m.lantai }) : ''].filter(Boolean).join(', ')}>
-              <span>{t(p.nama)}</span>{p.harga && !m && <b>{le(p.harga)}</b>}
+              <span>{t(p.nama)}</span>{p.harga && !m && <b>{le(p.harga)}<small>LE</small></b>}
             </button>
           );
         })}

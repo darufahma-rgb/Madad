@@ -107,7 +107,7 @@ export const LembarHarga = ({ s, siapa, onLihat, ...kepala }) => {
       <Kepala judul={t('Daftar harga')} {...kepala}><Tab label={t('Daftar harga')} nilai={isi} daftar={[['harga', t('Harga sewa')], ['mampir', t('Biaya numpang')]]} onPilih={setIsi}/></Kepala>
       <div className="mp-isi" data-lembar="harga">
         <div className="mp-daftar-harga" data-isi={isi}>
-          <div className="judul" aria-hidden="true"><span/>{[1, 2, 3, M.MARKAZ].map(n => <span key={n}>{n >= M.MARKAZ ? t('Markaz') : namaLantai(n)}</span>)}</div>
+          <div className="judul" aria-hidden="true"><span>{t('Dalam LE')}</span>{[1, 2, 3, M.MARKAZ].map(n => <span key={n}>{n >= M.MARKAZ ? t('Markaz') : namaLantai(n)}</span>)}</div>
           {Object.keys(M.KAWASAN).map(k => (
             <section key={k} style={{ '--k': WARNA_KAWASAN[k] }}><h3>{t(namaKawasan(s.peta, k))}</h3>
               {M.PETAK.map((_, i) => i).filter(i => M.PETAK[i].kawasan === k).map(i => { const m = s.milik[i]; return (

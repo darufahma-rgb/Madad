@@ -49,7 +49,7 @@ export const Semarak = ({ x, s, cepat, onSelesai }) => {
 /* Lencana kecil di atas papan saat kekuatan satu karakter aktif. `x`: { siapa, kode } dari M.dayaAktif. Permainannya tidak berhenti. */
 export const KabarDaya = ({ x, s, cepat, onSelesai }) => {
   const p = s.pemain[x.siapa], kartu = x.pegang && KARTU[x.kode], k = kartu || (x.pegang ? { ...LIONTIN[x.kode], gambar: gambarLiontin(x.kode) } : M.KEKUATAN[x.kode]), aku = p.jenis === 'aku';
-  const dapat = x.uang ? `+${le(x.uang)}` : x.bekal ? `+1 ${BEKAL[x.bekal][1]()}` : '';
+  const dapat = x.uang ? `+${le(x.uang)} LE` : x.bekal ? `+1 ${BEKAL[x.bekal][1]()}` : '';
   useEffect(() => { const id = setTimeout(onSelesai, (cepat ? 1500 : 2300) * (x.pegang ? 0.7 : 1)); return () => clearTimeout(id); }, [x]);
   return (
     <div className="mp-kabar-daya" data-daya-aktif={x.kode} data-pegang={x.pegang || undefined} role="status" style={{ '--w': warnaTim(p.rupa.kode) }}>
