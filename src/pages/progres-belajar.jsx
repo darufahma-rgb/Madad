@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { t, uiLang } from '../i18n.js';
+import AiRichText, { AiInline } from '../components/AiRichText.jsx';
 import { dateInputValue, daysUntil, materialStatus, readStudyProgress, recordTahriri, reviewQueue, tahririSeries, updateStudyProgress } from '../study-progress.js';
 
 const DATE_LOCALE = { id: 'id-ID', ms: 'ms-MY', en: 'en-GB' }[uiLang()] || 'id-ID';
@@ -40,10 +41,10 @@ const Feedback = ({ attempt }) => (
   <div className="space-y-3 text-sm text-ink-muted" data-study-feedback>
     <p className="font-semibold text-ink">{t("Nilai {score}/10", { score: attempt.score })}</p>
     {[[t('Sudah tepat'), attempt.correct], [t('Perlu dilengkapi'), attempt.missing]].map(([label, items]) => items.length > 0 && (
-      <div key={label}><p className="font-medium text-ink">{label}</p><ul className="list-disc ps-5">{items.map((item, index) => <li key={index}><bdi>{item}</bdi></li>)}</ul></div>
+      <div key={label}><p className="font-medium text-ink">{label}</p><ul className="list-disc ps-5">{items.map((item, index) => <li key={index}><AiInline text={item}/></li>)}</ul></div>
     ))}
     {!!attempt.language.length && <div><p className="font-medium text-ink">{t("Koreksi bahasa")}</p><ul className="list-disc ps-5">{attempt.language.map((item, i) => <li key={i}><bdi>{item.salah}</bdi> → <bdi>{item.benar}</bdi></li>)}</ul></div>}
-    {attempt.tips && <p><bdi>{attempt.tips}</bdi></p>}
+    {attempt.tips && <p><AiInline text={attempt.tips}/></p>}
   </div>
 );
 
@@ -90,7 +91,7 @@ function ReviewAnswer({ item, owner, onClose }) {
       {result ? <>
         <p className="text-sm text-ink-muted">{t("Percobaan sebelumnya {score}/10", { score: item.score })}</p>
         <Feedback attempt={result}/>
-        {q.ref && <details className="text-sm text-ink-muted"><summary className="cursor-pointer">{t("Lihat jawaban acuan")}</summary><p dir="auto" className="whitespace-pre-wrap mt-2">{q.ref}</p></details>}
+        {q.ref && <details className="text-sm text-ink-muted"><summary className="cursor-pointer">{t("Lihat jawaban acuan")}</summary><AiRichText content={q.ref} size="sm" className="mt-2"/></details>}
       </> : <form onSubmit={submit} className="space-y-3">
         <label className="block text-sm text-ink" htmlFor="study-review-answer">{t("Jawabanmu")}</label>
         <textarea id="study-review-answer" dir="auto" className={field} rows={5} maxLength={4000} value={answer} onChange={e => setAnswer(e.target.value)} disabled={busy}/>

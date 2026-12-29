@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { t } from '../i18n.js';
+import AiRichText, { AiInline } from '../components/AiRichText.jsx';
 /* Talqeeh — Muqaranah: diskusi AI langsung di halaman mas'alah (aksi 'muqaranah-ai', memotong token AI Partner).
    Pengganti utama "salin prompt ke ChatGPT": pengguna tetap di Talqeeh. Empat jalan: sebab khilaf,
    latihan 3 soal yang dinilai AI, contoh jawaban tahriri, dan pertanyaan bebas. Yang belum berlangganan
@@ -13,11 +14,6 @@ const ringkasEntry = (e) => ({
     reasoning: v.reasoning, source: v.source,
   })),
 });
-
-const Md = ({ text }) => (
-  <div className="text-[15px] leading-relaxed [&_h2]:text-ink [&_h2]:font-semibold [&_h2]:text-lg [&_h2]:mt-5 [&_h2]:mb-2 [&_h3]:text-ink [&_h3]:font-semibold [&_h3]:mt-4 [&_h3]:mb-1 [&_p]:text-ink [&_li]:text-ink"
-    dangerouslySetInnerHTML={{ __html: window.renderMarkdown ? window.renderMarkdown(text) : text.replace(/[<>&]/g, '') }}/>
-);
 
 const JALAN = [
   { op: 'sebab', label: () => t('Jelaskan sebab khilafnya'), ket: () => t("Mawdhi' al-khilaf, sabab, dan thamarat-nya") },
@@ -60,12 +56,12 @@ const Latihan = ({ soal, entry, onSimpan }) => {
     <div className="space-y-3" data-muq-ai-latihan>
       {soal.map((s, i) => (
         <div key={i} className="rounded-xl bg-black/25 p-4">
-          <label htmlFor={`muq-jawab-${i}`} className="block text-[15px] font-semibold text-ink leading-snug">{i + 1}. {s.q}</label>
+          <label htmlFor={`muq-jawab-${i}`} className="block text-[15px] font-semibold text-ink leading-snug">{i + 1}. <AiInline text={s.q}/></label>
           <textarea id={`muq-jawab-${i}`} value={jawab[i]} rows={2} dir="auto" disabled={!!hasil}
             onChange={e => { const v = e.target.value.slice(0, 800); setJawab(j => j.map((x, k) => (k === i ? v : x))); }}
             className="mt-2 w-full rounded-lg bg-white/[0.05] px-3 py-2 text-[15px] text-ink focus:outline-none focus:ring-2 focus:ring-gold-500/60 disabled:opacity-80"
             placeholder={t('Tulis jawabanmu…')}/>
-          {hasil && <p className="mt-2 text-sm text-emerald-200"><span className="font-semibold">{t('Kunci:')}</span> {s.kunci}</p>}
+          {hasil && <p className="mt-2 text-sm text-emerald-200"><span className="font-semibold">{t('Kunci:')}</span> <AiInline text={s.kunci}/></p>}
         </div>
       ))}
       {!hasil && (
@@ -76,7 +72,7 @@ const Latihan = ({ soal, entry, onSimpan }) => {
       {galat && <p className="text-sm text-rose-300" role="alert">{galat}</p>}
       {hasil && (
         <div className="rounded-xl bg-white/[0.04] p-4">
-          <Md text={hasil}/>
+          <AiRichText content={hasil}/>
           <button onClick={() => onSimpan(t('Latihan'), soal.map((s, i) => `**${i + 1}. ${s.q}**\n\n${t('Jawabanku:')} ${jawab[i] || '-'}\n\n${t('Kunci:')} ${s.kunci}`).join('\n\n') + '\n\n---\n\n' + hasil)}
             className="btn btn-ghost text-sm mt-3">{t('Simpan ke Kurasah')}</button>
         </div>
@@ -145,7 +141,7 @@ const Diskusi = ({ entry }) => {
       {teks && (
         <div className="mt-4 rounded-xl bg-white/[0.04] p-4 md:p-5" data-muq-ai-hasil>
           {op === 'tanya' && tanyaan && <p className="text-sm text-gold-200 mb-2">{t('Pertanyaanmu:')} {tanyaan}</p>}
-          <Md text={teks}/>
+          <AiRichText content={teks}/>
           <button onClick={() => simpan(judulOp[op] || t('Diskusi AI'), (op === 'tanya' ? `**${t('Pertanyaanku:')}** ${tanyaan}\n\n` : '') + teks)} className="btn btn-ghost text-sm mt-3">{t('Simpan ke Kurasah')}</button>
         </div>
       )}

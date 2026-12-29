@@ -3,6 +3,7 @@
    Lima op: 'sebab' (sebab khilaf), 'tahriri' (contoh jawaban imtihan), 'soal' (3 soal latihan, JSON),
    'nilai' (menilai jawaban latihan), 'tanya' (pertanyaan bebas). Khusus pelanggan AI Partner;
    token dipotong lewat COST_KIND 'muqaranah-ai' → 'chat'. */
+import { JSON_TEXT, STUDY_LANGUAGE } from './prompts.js';
 import { callAI, callAIJson } from '../ai.js';
 import { resolveModels, TASK_THINKING } from '../models.js';
 import { opinionsForKasus } from './muqaranah-kasus.js';
@@ -33,6 +34,8 @@ export const entryContext = (e) => {
 
 const BASE = `Kamu pendamping belajar fiqh muqaran dan ushul untuk mahasiswa Al-Azhar. Bersandarlah pada mas'alah yang diberikan; boleh menambah penjelasan umum yang masyhur di kitab-kitab mu'tamad, tapi jangan mengarang nama kitab, nomor halaman, atau riwayat. Kalau ragu, katakan ragu.
 Kutip ayat, hadits, dan kaidah dengan teks Arab berharakat lalu terjemahnya. Pakai istilah lazim: mawdhi' al-khilaf, sabab al-khilaf, thamarat al-khilaf, wajh al-istidlal. Sebut ulama dan kitab dengan transliterasi yang benar. Bersikap adil kepada semua madzhab; jangan merendahkan pendapat mana pun.
+Teks Arab panjang ditulis di baris sendiri diawali "> ", lalu terjemahnya di baris berikutnya diawali "↳ ".
+${STUDY_LANGUAGE}
 Format: Markdown ringkas (judul ##, poin -, cetak tebal **). Jangan membuka dengan basa-basi.`;
 
 const PROMPTS = {
@@ -50,6 +53,7 @@ Setelah itu bagian "## Catatan (Indonesia)" berisi 3-5 tips: apa yang wajib ada 
 
 const SOAL_SYSTEM = `${BASE}
 Buat TEPAT 3 soal latihan pendek tentang mas'alah yang diberikan, bervariasi: (1) siapa berpendapat apa, (2) dalil atau wajh istidlal suatu qaul, (3) sebab khilaf atau thamarat-nya. Soal dalam bahasa Indonesia, boleh memuat istilah atau kutipan Arab. Kunci jawaban ringkas (1-3 kalimat) yang benar menurut mas'alah.
+${JSON_TEXT}
 Balas HANYA JSON: {"soal":[{"q":"...","kunci":"..."}]}`;
 
 const NILAI_SYSTEM = `${BASE}

@@ -12,6 +12,7 @@
                  sumber, dan evidence. Diulang aman: hasil lama dokumen itu dihapus dulu.
    6. ask      — Tanya Muqarrar: jawaban hanya dari teks halaman yang tersimpan, dengan rujukan halaman PDF.
    Pembacaan (list/get/lookup/page/delete) lewat aksi 'ilmi-view' supaya hasil tersimpan tetap bisa dibuka. */
+import { STUDY_LANGUAGE } from './prompts.js';
 import {
   PARAMS_KEY, PAGE_STATUSES, READABLE, CHUNK_SYSTEM, buildIndex, normalizeAr, printedCandidate, detectPrintedPages,
   planChunks, chunkMessage, validateChunk, reconcile, keywordsOf, rankPages, keepValidPageRefs, excerptAround, parseJsonText,
@@ -454,8 +455,9 @@ Aturan:
 - Setiap klaim diberi rujukan halaman PDF dalam format [hal. N] (N = nomor dari penanda "HALAMAN PDF N", bukan nomor cetak).
 - Kutip teks Arab seperlunya, persis seperti di bukti.
 - Kalau bukti tidak memuat jawabannya, balas persis: TIDAK_DITEMUKAN
-- Bahasa Indonesia santai tapi rapi, ringkas (maks ±200 kata).
-- Teks biasa tanpa markdown: jangan memakai #, **, atau tabel. Daftar boleh dengan "- " di awal baris.`;
+- Ringkas (maks ±200 kata): jawaban langsung di kalimat pertama, lalu rinciannya sebagai daftar "- " bila lebih dari dua hal.
+- Istilah kunci boleh ditebalkan dengan **...**. Kutipan Arab yang panjang ditulis di baris sendiri diawali "> ". Jangan memakai judul # atau tabel.
+${STUDY_LANGUAGE}`;
 
 async function handleAsk(ctx, body, res, { db, doc, takeQuota, quotaExceeded, resolveModels, requestAI }) {
   if (doc.status !== 'done' && doc.status !== 'partial') return res.status(400).json({ ok: false, error: 'Analisis dokumen ini belum selesai.' });

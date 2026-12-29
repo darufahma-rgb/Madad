@@ -10,7 +10,7 @@
 
 import { FONT_KITAB, LTR_CSS, PRINT_SCRIPT, bacaKiri } from './talkhis-doc.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*\*/g, '');
 
 // Daftar bersarang "- label | keterangan" → [{ label, detail, kids }]. Baris tanpa "-" menyambung keterangan item terakhir.
 export function parseList(lines) {

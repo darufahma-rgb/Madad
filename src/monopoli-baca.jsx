@@ -2,6 +2,7 @@
    Aturan babnya di monopoli-bab.js. */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from './i18n.js';
+import { plainAi } from './components/aiMarkdown.js';
 import * as B from './monopoli-bab.js';
 import { nomorAyat } from './monopoli-quran.js';
 import { IkonPetak, Wajah } from './monopoli-art.jsx';
@@ -12,7 +13,7 @@ import { warnaTim } from './kompetisi-art.jsx';
 const Kutipan = ({ ar, arti, ket }) => (
   <figure className="kutipan">
     <blockquote lang="ar" dir="rtl" className="font-arabic" data-panjang={ar.length > 62 || undefined}>{ar.replace(/\{/g, '\uFD3F').replace(/\}/g, '\uFD3E')}</blockquote>
-    {arti && <figcaption><span className="sr-only">{t('Artinya')}: </span>{arti}</figcaption>}
+    {arti && <figcaption><span className="sr-only">{t('Artinya')}: </span>{plainAi(arti)}</figcaption>}
     {ket && <p><Teks>{ket}</Teks></p>}
   </figure>
 );
@@ -28,7 +29,7 @@ const Halaman = ({ h, n, m, ulang }) => {
   );
   if (h.jenis === 'buka') return (
     <div className="buka" data-arab={!!h.arab || undefined}>
-      <div><p className="nomor">{ulang ? t('Pelan-pelan, baca sekali lagi') : t('Bab {n} dari {m}', { n, m })}</p><h2>{h.judul}</h2>{h.isi.length > 1 && <ul>{h.isi.map((x, i) => <li key={i}>{x}</li>)}</ul>}</div>
+      <div><p className="nomor">{ulang ? t('Pelan-pelan, baca sekali lagi') : t('Bab {n} dari {m}', { n, m })}</p><h2>{h.judul}</h2>{h.isi.length > 1 && <ul>{h.isi.map((x, i) => <li key={i}><Teks>{x}</Teks></li>)}</ul>}</div>
       {h.arab && <Kutipan ar={h.arab} arti={h.arti}/>}
     </div>
   );

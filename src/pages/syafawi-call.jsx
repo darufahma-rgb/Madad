@@ -9,6 +9,8 @@ import { createPortal } from 'react-dom';
 import { parseDuktur } from '../syafawi-parse.js';
 import DukturMascot from '../duktur-mascot.jsx';
 import { t } from '../i18n.js';
+import { AiInline } from '../components/AiRichText.jsx';
+import { plainAi } from '../components/aiMarkdown.js';
 
 /* Suara duktur dari server (api action 'speak', model TTS lewat OpenRouter) supaya terdengar juga di perangkat tanpa suara
    Arab bawaan. Satu elemen <audio> dipakai ulang dan "dibuka" saat pengguna menekan Mulai (aturan autoplay browser HP).
@@ -115,7 +117,7 @@ const SyafawiReport = ({ report, onAgain, onClose, title }) => {
             <div className="text-xl text-gold-300" style={{ fontFamily: '"Noto Naskh Arabic", serif' }}>{report.taqdir}</div>
           </div>
         </div>
-        {report.ringkasan && <p className="text-sm text-ink-muted mt-3 max-w-md mx-auto">{report.ringkasan}</p>}
+        {report.ringkasan && <p className="text-sm text-ink-muted mt-3 max-w-md mx-auto"><AiInline text={report.ringkasan}/></p>}
         <div className="mt-4 flex justify-center"><ShareScoreButton kind="syafawi" report={report} title={report.title || title} aspek={[['pemahaman', t('Paham')], ['kelengkapan', t('Lengkap')], ['istilah', t('Istilah')], ['bahasa_arab', t('B. Arab')], ['kelancaran', t('Lancar')]].map(([k, l]) => [l, report.aspek?.[k] ?? 0])}/></div>
         <div className="flex justify-center gap-2 mt-3 text-xs text-ink-soft flex-wrap">
           <span className="rounded-full border border-white/10 px-2.5 py-1">{t('{n} pertanyaan', { n: report.questions })}</span>
@@ -144,11 +146,11 @@ const SyafawiReport = ({ report, onAgain, onClose, title }) => {
             </button>
             {open === i && (
               <div className="px-4 pb-4 space-y-2 text-sm">
-                {s.catatan && <p className="text-ink-muted">{s.catatan}</p>}
+                {s.catatan && <p className="text-ink-muted"><AiInline text={s.catatan}/></p>}
                 {s.jawaban_ideal && (
                   <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/[0.06] px-3 py-2">
                     <div className="text-[11px] text-emerald-300 mb-1">{t('Jawaban ideal')}</div>
-                    <div dir="rtl" className="text-ink text-right leading-loose" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 17 }}>{s.jawaban_ideal}</div>
+                    <div dir="rtl" className="text-ink text-right leading-loose" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 17, whiteSpace: 'pre-line' }}>{plainAi(s.jawaban_ideal)}</div>
                   </div>
                 )}
               </div>
@@ -166,7 +168,7 @@ const SyafawiReport = ({ report, onAgain, onClose, title }) => {
                 <div dir="rtl" className="flex flex-wrap justify-end items-center gap-2" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 17 }}>
                   <span className="line-through text-rose-300/80">{p.salah}</span><span className="text-ink-soft">←</span><span className="text-emerald-300">{p.benar}</span>
                 </div>
-                {p.alasan && <div className="text-xs text-ink-muted mt-0.5">{p.alasan}</div>}
+                {p.alasan && <div className="text-xs text-ink-muted mt-0.5"><AiInline text={p.alasan}/></div>}
               </div>
             ))}
           </div>
@@ -177,7 +179,7 @@ const SyafawiReport = ({ report, onAgain, onClose, title }) => {
         {[[t('Kekuatan'), report.kekuatan, 'text-emerald-300'], [t('Saran muraja\'ah'), report.saran, 'text-gold-300']].map(([label, list, c]) => list?.length > 0 && (
           <div key={c} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
             <div className={`text-sm font-semibold mb-1.5 ${c}`}>{label}</div>
-            <ul className="space-y-1 text-sm text-ink-muted list-disc pl-4">{list.map((x, i) => <li key={i}>{x}</li>)}</ul>
+            <ul className="space-y-1 text-sm text-ink-muted list-disc pl-4">{list.map((x, i) => <li key={i}><AiInline text={x}/></li>)}</ul>
           </div>
         ))}
       </div>
@@ -430,7 +432,7 @@ const Feedback = ({ lines }) => {
   return (
     <div className="text-left text-xs text-ink-muted rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 mb-3" data-syafawi-feedback>
       <div className={`space-y-1 leading-relaxed ${open ? 'max-h-64 overflow-y-auto' : 'max-h-[2.45rem] overflow-hidden'}`}>
-        {lines.map((l, i) => <div key={i} dir="auto" style={{ unicodeBidi: 'plaintext' }}>{l}</div>)}
+        {lines.map((l, i) => <div key={i} dir="auto" style={{ unicodeBidi: 'plaintext' }}><AiInline text={l}/></div>)}
       </div>
       {long && <button onClick={() => setOpen(o => !o)} className="mt-1 text-[11px] text-gold-300 hover:text-gold-200">{open ? t('Tutup') : t('Selengkapnya')}</button>}
     </div>

@@ -8,6 +8,7 @@ import TahririSim from './tahriri-sim.jsx';
 import { bankQuestions, bankMaddahs } from '../tahriri-utils.js';
 import { patternStats, typeLabel, withMatch, missingHot } from '../soal-pattern.js';
 import { t } from '../i18n.js';
+import { AiInline } from '../components/AiRichText.jsx';
 
 const FREE_TOPICS = 3;
 const AR = { fontFamily: '"Noto Naskh Arabic", "Amiri", serif' };
@@ -68,7 +69,7 @@ const TopicCard = ({ t: tp, rank, years, onPractice, locked, match }) => {
             {tp.hot && <span className="text-[10.5px] font-semibold uppercase tracking-wider rounded-full px-2 py-0.5 bg-rose-500/15 text-rose-300 border border-rose-400/30">{t('🔥 Sering keluar')}</span>}
           </div>
           {tp.name_ar && <div className="text-[15px] text-gold-200/90 mt-0.5" dir="rtl" style={AR}>{tp.name_ar}</div>}
-          {tp.note && <p className="text-[13px] text-ink-muted leading-relaxed mt-1">{tp.note}</p>}
+          {tp.note && <p className="text-[13px] text-ink-muted leading-relaxed mt-1"><AiInline text={tp.note}/></p>}
           <div className="text-[12px] text-ink-soft mt-2">
             <b className="text-ink">{t('{n} soal', { n: tp.count })}</b> · {t('keluar di')} <b className="text-ink">{t('{a} dari {b} tahun', { a: tp.yearCount, b: years.length })}</b> · {t('paling sering: {jenis}', { jenis: t(typeLabel(tp.mainType)).toLowerCase() })}
           </div>

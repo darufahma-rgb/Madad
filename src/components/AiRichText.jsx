@@ -3,28 +3,29 @@ import DOMPurify from 'dompurify';
 import { useMemo } from 'react';
 import { sourceIndex, quoteScore, verdictOf } from './sourceMatch.js';
 import AiChart, { parseChart, chartToMarkdown } from './AiChart.jsx';
+import { tidyAiMarkdown, inlineGroups, ARABIC_CHAR, ARABIC_RUN, ARABIC_JOIN } from './aiMarkdown.js';
 /* Talqeeh — tampilan hasil AI yang enak dibaca:
    - teks Arab otomatis pakai huruf Naskh, lebih besar, rata kanan (blok) atau terisolasi (di tengah kalimat)
    - baris "↳ ..." tampil sebagai terjemah di bawah teks Arab
    - ✅ ⚠️ ❌ di awal paragraf jadi label penilaian berwarna
    - tabel dibungkus agar bisa digeser, dan di HP berubah jadi kartu per baris */
 
-const ARABIC_CHAR = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
-const ARABIC_RUN = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿](?:[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿\s،؛؟«»٠-٩]*[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿])?/g;
 const BLOCKS = 'p, li, td, th, h1, h2, h3, h4, blockquote';
 
 const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Baris terjemah "↳ ..." → span khusus. Kalau tepat setelah kutipan, terjemahnya ikut masuk kotak kutipan.
 const preprocess = (md) => {
-  const lines = md.replace(/\r\n/g, '\n').split('\n');
+  const lines = tidyAiMarkdown(md).split('\n');
   const out = [];
   for (let i = 0; i < lines.length; i++) {
-    const m = lines[i].match(/^(\s*)(?:[-*]\s+)?↳\s?(.*)$/);
+    const m = lines[i].match(/^(\s*>?\s*)(?:[-*]\s+)?↳\s?(.*)$/);
     if (m) {
       const prev = out[out.length - 1] || '';
-      const span = `<span class="ai-tr">${escapeHtml(m[2])}</span>`;
-      out.push(/^\s*>/.test(prev) ? `> ${span}` : `${m[1]}${span}`);
+      // Tebal/miring yang sudah dirapikan (tidyAiMarkdown) dipulihkan; tag lain tetap tampil sebagai huruf.
+      const inner = escapeHtml(m[2]).replace(/&lt;(\/?(?:strong|em))&gt;/g, '<$1>');
+      const span = `<span class="ai-tr">${inner}</span>`;
+      out.push(/^\s*>/.test(prev) || m[1].includes('>') ? `> ${span}` : `${m[1]}${span}`);
     } else {
       out.push(lines[i]);
     }
@@ -74,6 +75,33 @@ const wrapInlineArabic = (root, doc) => {
   });
 };
 
+// Potongan Arab yang bersambung tetapi terpisah oleh tebal/miring (**الإجماع:** حجة) digabung, supaya urutannya dari kanan.
+const joinInlineArabic = (root, doc) => {
+  const isArabic = (n) => ARABIC_CHAR.test(n.textContent || '') && !/[A-Za-z]/.test(n.textContent || '')
+    && (n.nodeType === 3 || n.matches?.('.ai-ar-inline, strong, em'));
+  root.querySelectorAll(BLOCKS).forEach(el => {
+    if (el.closest('.ai-ar')) return;
+    const nodes = [...el.childNodes];
+    for (let i = 0; i < nodes.length;) {
+      let end = i + 1;
+      if (isArabic(nodes[i])) {
+        for (let k = i + 1; k < nodes.length && (isArabic(nodes[k]) || (nodes[k].nodeType === 3 && ARABIC_JOIN.test(nodes[k].nodeValue))); k++) {
+          if (isArabic(nodes[k])) end = k + 1;
+        }
+      }
+      if (end - i > 1) {
+        const span = doc.createElement('span');
+        el.insertBefore(span, nodes[i]);
+        nodes.slice(i, end).forEach(n => span.appendChild(n));
+        span.querySelectorAll('.ai-ar-inline').forEach(n => n.replaceWith(...n.childNodes));
+        span.className = 'ai-ar-inline';
+        span.setAttribute('dir', 'rtl');
+      }
+      i = end;
+    }
+  });
+};
+
 const VERDICTS = [
   [/^\s*✅/, 'ai-verdict ai-verdict-ok'],
   [/^\s*⚠️?/, 'ai-verdict ai-verdict-warn'],
@@ -100,6 +128,11 @@ export const renderAiHtml = (content, index = null) => {
       el.querySelectorAll(':scope > .ai-tr').forEach(t => t.setAttribute('dir', 'ltr'));
     }
   });
+  // Daftar yang semua butirnya Arab ikut rata kanan, supaya nomor & titiknya berada di kanan, bukan tertinggal di kiri.
+  root.querySelectorAll('ul, ol').forEach(list => {
+    const items = [...list.children].filter(li => li.nodeName === 'LI');
+    if (items.length && items.every(li => li.classList.contains('ai-ar') || li.querySelector(':scope > p.ai-ar'))) list.setAttribute('dir', 'rtl');
+  });
   root.querySelectorAll('.ai-tr').forEach(t => {
     t.setAttribute('dir', 'ltr');
     // Terjemah tampil sebagai blok sendiri; <br> sebelumnya hanya menambah baris kosong.
@@ -109,6 +142,7 @@ export const renderAiHtml = (content, index = null) => {
   });
 
   wrapInlineArabic(root, doc);
+  joinInlineArabic(root, doc);
 
   // Label penilaian (✅ tepat / ⚠️ kurang / ❌ keliru) di awal paragraf.
   root.querySelectorAll('p, li').forEach(el => {
@@ -120,8 +154,14 @@ export const renderAiHtml = (content, index = null) => {
   root.querySelectorAll('table').forEach(table => {
     const heads = [...table.querySelectorAll('thead th')].map(th => (th.textContent || '').trim());
     table.querySelectorAll('tbody tr').forEach(tr => {
-      [...tr.children].forEach((td, i) => { if (heads[i]) td.setAttribute('data-label', heads[i]); });
+      [...tr.children].forEach((td, i) => {
+        if (!heads[i]) return;
+        td.setAttribute('data-label', heads[i]);
+        if (ARABIC_CHAR.test(heads[i])) td.classList.add('ai-label-ar');
+      });
     });
+    // Tabel yang seluruhnya Arab: kolom pertamanya di kanan.
+    if (ARABIC_CHAR.test(table.textContent || '') && !/[A-Za-z]/.test(table.textContent || '')) table.setAttribute('dir', 'rtl');
     const wrap = doc.createElement('div');
     wrap.className = 'ai-table-wrap';
     table.parentNode.insertBefore(wrap, table);
@@ -180,19 +220,15 @@ const markCitations = (root, doc, index) => {
   });
 };
 
-// Teks pendek (bukan markdown): potongan Arab diberi huruf & arah yang benar, sisanya apa adanya.
+// Teks pendek (poin, tips, pembahasan): potongan Arab diberi huruf & arah yang benar, **tebal** jadi tebal, dan tanda
+// markdown lain dibuang supaya tidak tampil mentah.
 export function AiInline({ text }) {
   if (!text || typeof text !== 'string') return null;
-  const parts = [];
-  let last = 0;
-  text.replace(ARABIC_RUN, (match, offset) => {
-    if (offset > last) parts.push(text.slice(last, offset));
-    parts.push(<span key={offset} className="ai-ar-inline" dir="rtl">{match}</span>);
-    last = offset + match.length;
-    return match;
-  });
-  if (last < text.length) parts.push(text.slice(last));
-  return <>{parts}</>;
+  return <>{inlineGroups(text).map((g, i) => {
+    if (g.br) return <br key={i}/>;
+    const items = g.items.map((p, k) => (p.bold ? <strong key={k} className="font-semibold">{p.text}</strong> : p.text));
+    return <span key={i} {...(g.ar ? { className: 'ai-ar-inline', dir: 'rtl' } : {})}>{items}</span>;
+  })}</>;
 }
 
 /* source: teks materi → kutipan dicocokkan & diberi label. onCite(teks, verdict): label diketuk. */

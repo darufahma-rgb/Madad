@@ -46,6 +46,8 @@ import { handlePromptFeedback, handlePromptQualityAdmin } from './_lib/prompt-qu
 import { getMonthlyLimits, cachedMonthlyLimits, getQuotaOverride, getLiveDailyLimit, cachedLiveDailyLimit, DEFAULT_LIVE_DAILY } from './_lib/ai-partner/limits.js';
 import { addHarakat } from './_lib/ai-partner/flashcard-harakat.js';
 import { splitChunks, spreadSample, stickyExcerpt, normalizeText } from './_lib/ai-partner/chunks.js';
+import { appendEssays, avoidEssaysNote, keepAttempts } from './_lib/ai-partner/essays.js';
+import { MAX_ESSAYS } from '../src/tahriri-utils.js';
 import {
   isStr, cleanFlashcards, isArabicCard, cleanQuiz, cleanTrueFalse, shuffleQuizOptions, cleanGlossary, cleanMindmap, cleanEssays,
   cleanGrade, cleanIrab, cleanProgressPatch, cleanSyafawiReport, cleanTahririReport, tahririTaqdir,
@@ -1149,6 +1151,12 @@ async function handleGenerate(ctx, body, res) {
   if (!set) return res.status(404).json({ ok: false, error: 'Materi tidak ditemukan' });
   if (kind === 'summary' && body.continue === true) return continueSummary(ctx, set, body, res);
 
+  // "Buat 5 soal baru" di Latihan Tahriri: menambah soal, bukan mengganti.
+  const more = kind === 'essays' && body.more === true && Array.isArray(set.essays) && set.essays.length > 0;
+  if (more && set.essays.length >= MAX_ESSAYS) {
+    return res.status(400).json({ ok: false, error: `Materi ini sudah punya ${MAX_ESSAYS} soal tahriri. Ulangi yang nilainya masih rendah, atau ganti semuanya dengan soal baru.` });
+  }
+
   // Kartu penuh diberi tahu sebelum AI dipanggil, supaya token tidak terpotong untuk kartu yang tidak bisa disimpan.
   const cardLang = kind === 'flashcards' && body.lang === 'ar' ? 'ar' : 'id';
   if (kind === 'flashcards' && cardRoom(set.flashcards, cardLang) <= 0) {
@@ -1177,7 +1185,8 @@ async function handleGenerate(ctx, body, res) {
   // Flashcard, kuis, mufradat cukup membaca contoh merata ±30rb karakter — teks Arab ±1 token per karakter,
   // jadi ini memangkas biaya input kira-kira setengahnya. Ringkasan, peta konsep, dan soal tahriri membaca penuh.
   // Materi panjang: tiap "buat ulang" membaca cuplikan lain, supaya bab yang belum tersentuh ikut muncul.
-  const limit = STUDY_KINDS.includes(kind) ? STUDY_SAMPLE_CHARS : SINGLE_PASS_CHARS;
+  // Tambahan soal tahriri juga cukup membaca contoh: tiap putaran bagian lain, jadi lebih hemat dan soalnya menyebar.
+  const limit = STUDY_KINDS.includes(kind) || more ? STUDY_SAMPLE_CHARS : SINGLE_PASS_CHARS;
   const rounds = set.progress?.sample_rounds && typeof set.progress.sample_rounds === 'object' ? set.progress.sample_rounds : {};
   const round = Math.max(0, parseInt(rounds[kind], 10) || 0);
   const messages = materialMessage(set, limit, round);
@@ -1199,17 +1208,17 @@ async function handleGenerate(ctx, body, res) {
   }
 
   // Token baru dipotong setelah hasilnya lolos pemeriksaan dan tersimpan; gagal di langkah mana pun = tidak dipotong.
-  const data = await chargeOnSuccess(() => generateStudy(ctx, set, { kind, field, messages, learner, model, progress, weakFocus, cardLang }));
+  const data = await chargeOnSuccess(() => generateStudy(ctx, set, { kind, field, messages, learner, model, progress, weakFocus, cardLang, more }));
   return res.status(200).json({ ok: true, data, model });
 }
 
 // Jumlah item paling sedikit yang masih layak dipakai bila jawaban AI terpotong; di bawah ini callAIJson mengulang.
-const MIN_ITEMS = { flashcards: 6, quiz: 5, tf: 4, glossary: 6, essays: 2 };
+const MIN_ITEMS = { flashcards: 6, quiz: 5, tf: 4, glossary: 6, essays: 3 };
 
 // Sisa tempat kartu per bahasa: kartu Indonesia dan kartu Arab masing-masing maksimal MAX_CARDS.
 const cardRoom = (cards, lang) => MAX_CARDS - (Array.isArray(cards) ? cards : []).filter(c => isArabicCard(c) === (lang === 'ar')).length;
 
-async function generateStudy(ctx, set, { kind, field, messages, learner, model, progress, weakFocus, cardLang }) {
+async function generateStudy(ctx, set, { kind, field, messages, learner, model, progress, weakFocus, cardLang, more }) {
   if (kind === 'mindmap') {
     const data = cleanMindmap(await callAIJson({ system: PROMPTS.mindmap + learner, messages, maxTokens: MINDMAP_TOKENS, model }));
     if (!data) throw new Error('AI gagal membuat peta konsep yang valid');
@@ -1226,16 +1235,21 @@ async function generateStudy(ctx, set, { kind, field, messages, learner, model, 
   }
 
   const clean = { flashcards: cleanFlashcards, quiz: cleanQuiz, glossary: cleanGlossary, essays: cleanEssays }[kind];
-  const focus = weakFocus ? weakPointsNote(set, 'quiz') : '';
+  const focus = weakFocus ? weakPointsNote(set, 'quiz') : kind === 'essays' ? avoidEssaysNote(set.essays) : '';
   // Kuis & soal tahriri: model hemat diberi sedikit jatah berpikir supaya kunci jawabannya dicek dulu.
   const thinking = ['quiz', 'essays'].includes(kind) ? 2048 : 0;
   const arabic = kind === 'flashcards' && cardLang === 'ar';
   // Teks Arab berharakat memakan lebih banyak token keluaran, jadi jatahnya dilebihkan supaya kartunya tidak terpotong.
+  // Soal tahriri sama: jawaban modelnya Arab berharakat, dan dengan 4000 token lima soal bisa terpotong.
   const system = arabic ? FLASHCARDS_AR + learner + FLASHCARDS_AR_NOTE : PROMPTS[kind] + focus + learner;
-  let data = clean(await callAIJson({ system, messages, maxTokens: arabic ? 8000 : 4000, model, thinking, minItems: MIN_ITEMS[kind] }));
+  let data = clean(await callAIJson({ system, messages, maxTokens: arabic || kind === 'essays' ? 8000 : 4000, model, thinking, minItems: MIN_ITEMS[kind] }));
   if (arabic) data = data.filter(isArabicCard);
   if (data.length === 0) throw new Error(`AI gagal membuat hasil yang valid (${kind}: kosong)`);
   if (kind === 'quiz') data = shuffleQuizOptions(data);
+  if (more) {
+    data = appendEssays(set.essays, data);
+    if (data.length === set.essays.length) throw new Error('AI gagal membuat soal tahriri yang belum pernah ada');
+  }
   if (kind === 'flashcards') {
     // Kartu lama (termasuk progres hafalannya) dipertahankan; kartu AI yang sama tidak diduplikasi.
     const old = Array.isArray(set.flashcards) ? set.flashcards : [];
@@ -1247,7 +1261,7 @@ async function generateStudy(ctx, set, { kind, field, messages, learner, model, 
   const patch = { [field]: data, progress };
   // Kuis baru: daftar soal yang salah milik kuis lama tidak berlaku lagi.
   if (kind === 'quiz') { patch.quiz_best_score = null; patch.progress = { ...progress, quiz_wrong: [] }; }
-  if (kind === 'essays') patch.essay_attempts = [];
+  if (kind === 'essays' && !more) patch.essay_attempts = [];
   await updateSet(ctx.code, set.id, patch);
   return data;
 }
@@ -1503,7 +1517,7 @@ async function handleGrade(ctx, body, res) {
   if (!result) throw new Error('AI gagal menilai jawaban');
 
   const attempt = { index, answer, ...result, model, at: new Date().toISOString() };
-  const attempts = [...(Array.isArray(set.essay_attempts) ? set.essay_attempts : []), attempt].slice(-MAX_ATTEMPTS);
+  const attempts = keepAttempts([...(Array.isArray(set.essay_attempts) ? set.essay_attempts : []), attempt], MAX_ATTEMPTS);
   await updateSet(ctx.code, set.id, { essay_attempts: attempts, progress: mergeProgress(set, { essays_done: true }) });
   return res.status(200).json({ ok: true, data: attempt });
 }

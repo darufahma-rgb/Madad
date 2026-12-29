@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { plainAi } from './aiMarkdown.js';
 /* Talqeeh — peta konsep (mindmap) bersama: dipakai tab Peta Konsep di materi AI Partner
    dan grafik "mindmap" di jawaban Tanya AI. Gaya visual ada di index.css (kelas mm-*). */
 
@@ -18,8 +19,8 @@ const HAS_AR = /[؀-ۿ]/;
 const HAS_LATIN = /[A-Za-z]/;
 const arKey = (t) => String(t || '').replace(/[ً-ٰٟۖ-ۭـ\s.,،؛:()«»"'{}]/g, '');
 const mmText = (node) => {
-  const label = String(node?.label || '').trim();
-  const ar = String(node?.ar || '').trim();
+  const label = plainAi(node?.label || '').trim();
+  const ar = plainAi(node?.ar || '').trim();
   const labelIsAr = HAS_AR.test(label) && !HAS_LATIN.test(label);
   if (labelIsAr && (!ar || arKey(label) === arKey(ar))) return { label: '', ar: ar || label };
   return { label, ar };
@@ -75,7 +76,7 @@ const MapNode = ({ node, path, depth, color, ui }) => {
         style={{ '--c': color }}>
         {t.label && <div className="mm-label">{t.label}</div>}
         {t.ar && <div className={`mm-ar ${t.label ? '' : 'mm-ar-only'}`} dir="rtl">{t.ar}</div>}
-        {ui.showNotes && node.note && <div className="mm-note">{node.note}</div>}
+        {ui.showNotes && node.note && <div className="mm-note">{plainAi(node.note)}</div>}
         {kids.length > 0 && (
           <button className="mm-toggle" onClick={e => { e.stopPropagation(); ui.toggle(path); }}
             title={folded ? 'Buka cabang' : 'Tutup cabang'} aria-label={folded ? 'Buka cabang' : 'Tutup cabang'}>
@@ -186,7 +187,7 @@ const MindDetail = ({ root, path, onSelect, onClose, onFocus, onAsk, variant = '
                     <span className="flex-1 min-w-0 text-left">
                       {ct.label && <span className="block text-[13.5px] text-ink leading-snug">{ct.label}</span>}
                       {ct.ar && <span dir="rtl" className="block mm-kid-ar">{ct.ar}</span>}
-                      {c.note && <span className="block text-[11.5px] text-ink-soft leading-snug mt-0.5 line-clamp-2">{c.note}</span>}
+                      {c.note && <span className="block text-[11.5px] text-ink-soft leading-snug mt-0.5 line-clamp-2">{plainAi(c.note)}</span>}
                     </span>
                     {n > 0 && <span className="text-[10.5px] text-ink-soft flex-shrink-0">+{n}</span>}
                     <Icon name="chevronRight" className="w-4 h-4 text-ink-soft flex-shrink-0"/>

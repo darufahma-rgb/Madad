@@ -1,3 +1,4 @@
+import { plainAi } from '../components/aiMarkdown.js';
 import React, { useState, useEffect, useSyncExternalStore, useRef } from 'react';
 import { AI_PROGRESS, etaSeconds, estimatePct } from '../ai-progress.js';
 import { usePopupTurn } from '../popup-gate.js';
@@ -1036,7 +1037,7 @@ const Pill = ({ children, tone = 'default' }) => {
 const ArabicText = ({ children, className = '', size = 22 }) => (
   <div dir="rtl" className={`text-ink ${className}`}
     style={{ fontFamily: '"Noto Naskh Arabic", "Amiri", serif', fontSize: size, lineHeight: 2 }}>
-    {children}
+    {typeof children === 'string' ? plainAi(children) : children}
   </div>
 );
 

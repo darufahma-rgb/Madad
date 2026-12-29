@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useContext, createContext } from 'react';
 import ReferenceShelf, { REFERENCE_SUBJECTS } from '../components/ReferenceShelf.jsx';
 import { readPagesParallel, OCR_CONCURRENCY } from '../ocr-pool.js';
+import AiRichText, { AiInline } from '../components/AiRichText.jsx';
 /* Talqeeh Ilmi Index — الفهرس العلمي الذكي.
    Unggah/pilih PDF muqarrar → teks per halaman (pdf.js; halaman scan dibaca OCR AI Partner) → diunggah ke server →
    dianalisis per beberapa halaman (server: api/_lib/ai-partner/ilmi-index.js) → daftar pembahasan, kutipan, dan sumber
@@ -334,7 +335,7 @@ const EntryNode = ({ node, childrenOf, depth, open, toggle, visible, citeCountOf
                 <span className="text-gold-300 font-normal">{lvl.ar}: </span>{node.title_ar}
               </div>
             </div>
-            {node.summary_id && <p className="text-[13px] text-ink-muted leading-relaxed mt-1">{node.summary_id}</p>}
+            {node.summary_id && <p className="text-[13px] text-ink-muted leading-relaxed mt-1"><AiInline text={node.summary_id}/></p>}
             <div className="flex flex-wrap items-center gap-1.5 mt-2">
               <Badge>{lvl.id}</Badge>
               <Badge tone={node.title_source === 'original' ? 'sky' : 'default'} title={node.title_source === 'original' ? 'Judul ini tertulis di muqarrar' : 'Judul dirumuskan AI (tidak tertulis persis di muqarrar)'}>
@@ -403,16 +404,12 @@ const CitationCard = ({ c, entryTitle, source, printedMap, evidenceOf, onLocate 
 };
 
 /* ── Tanya Muqarrar ── */
+// Jawabannya markdown; "[hal. 12]" jadi tombol yang membuka halaman itu.
 const AnswerText = ({ text, onPage }) => {
-  const parts = String(text || '').split(/(\[hal\. \d+\])/g);
+  const content = String(text || '').replace(/\[hal\. (\d+)\]/g, '<button type="button" class="ai-hal" data-hal="$1">hal. PDF $1</button>');
   return (
-    <div className="text-sm text-ink leading-relaxed whitespace-pre-wrap" dir="auto">
-      {parts.map((p, i) => {
-        const m = p.match(/^\[hal\. (\d+)\]$/);
-        return m
-          ? <button key={i} onClick={() => onPage(Number(m[1]))} className="mx-0.5 px-1.5 rounded bg-emerald-500/15 text-emerald-200 text-xs align-middle hover:bg-emerald-500/25">hal. PDF {m[1]}</button>
-          : <span key={i}>{p}</span>;
-      })}
+    <div onClick={e => { const b = e.target.closest?.('[data-hal]'); if (b) onPage(Number(b.getAttribute('data-hal'))); }}>
+      <AiRichText content={content} size="sm"/>
     </div>
   );
 };

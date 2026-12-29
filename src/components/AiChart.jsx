@@ -1,3 +1,4 @@
+import { plainAi } from './aiMarkdown.js';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { MapCanvas, MindDetail, MindFullscreen, useMapView, useMindmapUi } from './MindMap.jsx';
 /* Talqeeh — grafik di dalam jawaban AI.
@@ -15,7 +16,7 @@ const ARABIC = /[؀-ۿ]/;
 const MAX_ITEMS = 14;
 const MAX_DEPTH = 4;
 
-const str = (v, n = 160) => (typeof v === 'string' ? v.trim().slice(0, n) : typeof v === 'number' ? String(v) : '');
+const str = (v, n = 160) => (typeof v === 'string' ? plainAi(v).trim().slice(0, n) : typeof v === 'number' ? String(v) : '');
 
 // "1/2" → 0.5, "25%" → 25, 3 → 3
 const toNumber = (v) => {

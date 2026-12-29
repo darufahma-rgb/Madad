@@ -1,4 +1,8 @@
 /* Fungsi murni simulasi tahriri (src/pages/tahriri-sim.jsx). */
+// Soal tahriri per materi: tiap permintaan menambah ±5 soal sampai batas ini (dipakai juga oleh api/ai-partner.js).
+export const ESSAY_BATCH = 5;
+export const MAX_ESSAYS = 60;
+
 const shuffle = (a) => { const o = [...a]; for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
 
 /* Pilih n soal dari pool. weakness(soal) → angka: makin kecil makin diutamakan (belum pernah dikerjakan / nilai rendah / masih bingung);

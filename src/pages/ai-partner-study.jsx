@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import AiRichText, { AiInline } from '../components/AiRichText.jsx';
+import { plainAi } from '../components/aiMarkdown.js';
 import TeksTalkhis from '../components/TeksTalkhis.jsx';
 import { isHeadingOnly, isTalkhisMd, plainText } from '../talkhis-doc.js';
 import { pisahBagan } from '../talkhis-kuliah.js';
@@ -12,6 +13,7 @@ import {
 import SyafawiCall from './syafawi-call.jsx';
 import TahririSim from './tahriri-sim.jsx';
 import { materialQuestion, recordTahriri } from '../study-progress.js';
+import { ESSAY_BATCH, MAX_ESSAYS } from '../tahriri-utils.js';
 import { partialJson, partialString } from '../partial-json.js';
 import { downloadMindmapJpg } from '../mindmap-export.js';
 import { t } from '../i18n.js';
@@ -58,9 +60,10 @@ const useGenerate = (set, setSet, kind, field) => {
       [field]: data.data,
       progress: { ...(s.progress || {}), [kind]: true, models: { ...(s.progress?.models || {}), ...(data.model ? { [kind]: data.model } : {}) }, ...(kind === 'summary' ? summaryStageOf(data) : {}), ...(kind === 'quiz' ? { quiz_wrong: [] } : {}), ...(kind === 'tf' ? { tf_quiz: data.data, tf_wrong: [], tf_best: null } : {}) },
       ...(kind === 'quiz' ? { quiz_best_score: null } : {}),
-      ...(kind === 'essays' ? { essay_attempts: [] } : {}),
+      ...(kind === 'essays' && !extra.more ? { essay_attempts: [] } : {}),
       ...(kind === 'summary' ? { summary_lang: data.lang } : {}),
     }));
+    return data.data;
   };
   return { busy, generate, upgrade };
 };
@@ -813,7 +816,7 @@ const savePref = (key, v) => { try { localStorage.setItem(key, v); } catch {} };
 // Tampilan Daftar = tampilan baca: keterangan, penjelasan, dan contoh ditulis langsung di bawah tiap butir.
 const OutlineExplain = ({ node }) => (
   <>
-    {node.note && <span className="mm-ol-note">{node.note}</span>}
+    {node.note && <span className="mm-ol-note">{noteText(node.note)}</span>}
     {node.detail && <span className="mm-ol-detail">{noteText(node.detail)}</span>}
     {node.contoh && <span className="mm-ol-contoh"><b className="text-ink-muted font-semibold">{t('Contoh:')}</b> {noteText(node.contoh)}</span>}
   </>
@@ -941,7 +944,7 @@ const MindmapTab = ({ set, setSet, access, askTutor }) => {
       ) : (
         <div className="card-glass p-4 md:p-6">
           <button onClick={() => select('0')} className="text-left w-full mb-4">
-            <div className="font-display text-lg md:text-xl font-semibold text-ink leading-snug">{root.label}</div>
+            <div className="font-display text-lg md:text-xl font-semibold text-ink leading-snug">{mmText(root).label || mmText(root).ar}</div>
             {root.ar && <div dir="rtl" className="text-gold-300" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 20, lineHeight: 1.8 }}>{root.ar}</div>}
             {showNotes && <div className="mt-1" style={{ '--c': '#3ecf8e' }}><OutlineExplain node={root}/></div>}
           </button>
@@ -997,11 +1000,11 @@ const IrabResult = ({ result, onSaveKurasah, onAddCard, setId, model }) => {
     <div className="grid md:grid-cols-2 gap-3">
       <div className="rounded-xl bg-white/4 border border-white/8 p-4">
         <div className="text-[11px] uppercase tracking-wider text-gold-400 mb-1">{t('Terjemah harfiyah')}</div>
-        <div className="text-sm text-ink leading-relaxed">{result.terjemah_harfiyah}</div>
+        <div className="text-sm text-ink leading-relaxed"><AiInline text={result.terjemah_harfiyah}/></div>
       </div>
       <div className="rounded-xl bg-white/4 border border-white/8 p-4">
         <div className="text-[11px] uppercase tracking-wider text-emerald-300 mb-1">{t('Terjemah bebas')}</div>
-        <div className="text-sm text-ink leading-relaxed">{result.terjemah_bebas}</div>
+        <div className="text-sm text-ink leading-relaxed"><AiInline text={result.terjemah_bebas}/></div>
       </div>
     </div>
     <div>
@@ -1029,8 +1032,8 @@ const IrabResult = ({ result, onSaveKurasah, onAddCard, setId, model }) => {
               </button>
             ) : (
             <div className="min-w-0">
-              <div dir="rtl" className="text-ink text-right" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 16, lineHeight: 1.8 }}>{w.irab}</div>
-              {w.penjelasan && <div className="text-xs text-ink-muted mt-0.5">{w.penjelasan}</div>}
+              <div dir="rtl" className="text-ink text-right" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 16, lineHeight: 1.8 }}>{plainAi(w.irab)}</div>
+              {w.penjelasan && <div className="text-xs text-ink-muted mt-0.5"><AiInline text={w.penjelasan}/></div>}
               {w.ragu && (
                 <div className="mt-2 rounded-lg border border-gold-500/30 bg-gold-500/8 px-3 py-2">
                   <div className="text-[11px] text-gold-300 mb-0.5">{t('Ada wajh lain, cek ke kitab nahwu atau ustaz')}</div>
@@ -1093,7 +1096,7 @@ const IrabLive = ({ text, live, secs }) => {
             {[[t('Terjemah harfiyah'), live.terjemah_harfiyah, 'text-gold-400'], [t('Terjemah bebas'), live.terjemah_bebas, 'text-emerald-300']].map(([label, val, c]) => (
               <div key={label} className="rounded-xl bg-white/4 border border-white/8 p-4">
                 <div className={`text-[11px] uppercase tracking-wider mb-1 ${c}`}>{label}</div>
-                {val ? <div className="text-sm text-ink leading-relaxed">{val}</div> : <div className="h-3 w-2/3 rounded bg-white/8 animate-pulse mt-1"/>}
+                {val ? <div className="text-sm text-ink leading-relaxed"><AiInline text={val}/></div> : <div className="h-3 w-2/3 rounded bg-white/8 animate-pulse mt-1"/>}
               </div>
             ))}
           </div>
@@ -1103,8 +1106,8 @@ const IrabLive = ({ text, live, secs }) => {
                 <div key={i} className="grid grid-cols-[minmax(70px,auto)_1fr] gap-3 px-4 py-3 border-b border-white/6 last:border-0 odd:bg-white/2">
                   <div dir="rtl" className="text-gold-300 text-right" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 20 }}>{w.kata}</div>
                   <div className="min-w-0">
-                    <div dir="rtl" className="text-ink text-right" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 16, lineHeight: 1.8 }}>{w.irab}</div>
-                    {w.penjelasan && <div className="text-xs text-ink-muted mt-0.5">{w.penjelasan}</div>}
+                    <div dir="rtl" className="text-ink text-right" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 16, lineHeight: 1.8 }}>{plainAi(w.irab)}</div>
+                    {w.penjelasan && <div className="text-xs text-ink-muted mt-0.5"><AiInline text={w.penjelasan}/></div>}
                   </div>
                 </div>
               ))}
@@ -1347,7 +1350,7 @@ const MaterialTab = ({ set, setSet, access, askTutor }) => {
               {arabic ? (
                 <>
                   {rapi ? <TeksTalkhis md={vowelled || p} source={set.content}/> : <ArabicText size={21}>{vowelled || p}</ArabicText>}
-                  {showTerjemah && terjemahOf(p) && <p dir="ltr" data-terjemah className="mt-2 text-sm text-ink-muted leading-relaxed whitespace-pre-wrap border-l-2 border-emerald-400/40 pl-3">{terjemahOf(p)}</p>}
+                  {showTerjemah && terjemahOf(p) && <p dir="ltr" data-terjemah className="mt-2 text-sm text-ink-muted leading-relaxed whitespace-pre-wrap border-l-2 border-emerald-400/40 pl-3"><AiInline text={terjemahOf(p)}/></p>}
                 </>
               ) : rapi ? <TeksTalkhis md={p} source={set.content}/> : (
                 <p dir="auto" className="text-[15px] text-ink leading-relaxed whitespace-pre-wrap">{p}</p>
@@ -1442,7 +1445,7 @@ const isBareTerm = (q) => isMostlyArabic(q) && !/[?؟]/.test(q) && q.trim().spli
 const CardFace = ({ text, big }) => (
   isMostlyArabic(text)
     ? <ArabicText size={big ? 28 : 22} className="text-center">{text}</ArabicText>
-    : <div className={`text-ink leading-relaxed ${big ? 'text-xl font-display' : 'text-base'}`} dir={/[A-Za-z]/.test(text) ? 'ltr' : 'auto'}>{text}</div>
+    : <div className={`text-ink leading-relaxed ${big ? 'text-xl font-display' : 'text-base'}`} dir={/[A-Za-z]/.test(text) ? 'ltr' : 'auto'}><AiInline text={String(text || '')}/></div>
 );
 
 // Kartu Arab penuh (kedua sisi berbahasa Arab) dilatih terpisah dari kartu berbahasa Indonesia. Kartu mufradat ikut yang Indonesia.
@@ -1663,13 +1666,13 @@ const GlossaryTab = ({ set, setSet, access }) => {
               <ArabicText size={24} className="flex-1 text-gold-300">{g.ar}</ArabicText>
               <SpeakButton text={g.ar}/>
             </div>
-            <div className="text-xs md:text-sm text-ink mt-1 break-words">{g.makna}</div>
+            <div className="text-xs md:text-sm text-ink mt-1 break-words"><AiInline text={g.makna}/></div>
             <div className="flex flex-wrap gap-1.5 mt-2">
               {g.jenis && <Pill>{g.jenis}</Pill>}
               {g.wazan && g.wazan !== '-' && <Pill tone="gold"><span dir="rtl" style={{ fontFamily: '"Noto Naskh Arabic", serif' }}>{g.wazan}</span></Pill>}
               {g.akar && g.akar !== '-' && <Pill><span dir="rtl" style={{ fontFamily: '"Noto Naskh Arabic", serif' }}>{g.akar}</span></Pill>}
             </div>
-            {g.contoh && <div dir="rtl" className="text-ink-muted mt-2 text-right" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 16, lineHeight: 1.9 }}>{g.contoh}</div>}
+            {g.contoh && <div dir="rtl" className="text-ink-muted mt-2 text-right" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 16, lineHeight: 1.9 }}>{plainAi(g.contoh)}</div>}
           </div>
         ))}
       </div>
@@ -1836,7 +1839,7 @@ const QuizTab = ({ set, setSet, access, askTutor }) => {
             <button key={i} onClick={() => pick(i)} disabled={picked !== null}
               className={`w-full text-start px-4 py-3 rounded-xl border text-ink transition flex gap-3 items-start ${style}`}
               dir="auto" style={{ fontSize: hasArabic(opt) ? 18 : 14, fontFamily: hasArabic(opt) ? '"Noto Naskh Arabic", serif' : undefined }}>
-              <span className="font-semibold text-sm flex-shrink-0 mt-0.5">{'ABCD'[i]}.</span><span>{opt}</span>
+              <span className="font-semibold text-sm flex-shrink-0 mt-0.5">{'ABCD'[i]}.</span><span><AiInline text={String(opt ?? '')}/></span>
             </button>
           );
         })}
@@ -1878,7 +1881,7 @@ const tfAskText = (it, picked) => `Aku latihan soal benar/salah (صواب وخط
 
 const TfStatement = ({ n, text, mark }) => (
   <p className="text-ink leading-loose" dir="rtl" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 20 }}>
-    <span className="text-gold-300 font-semibold">{arNum(n)}- </span>{text}{' '}
+    <span className="text-gold-300 font-semibold">{arNum(n)}- </span>{plainAi(text)}{' '}
     <span className={`inline-block min-w-[2.2em] text-center font-sans ${mark == null ? 'text-ink-soft' : ''}`} style={{ fontSize: 17 }}>( {mark ?? '\u00a0\u00a0'} )</span>
   </p>
 );
@@ -2005,7 +2008,7 @@ const TrueFalseTab = ({ set, setSet, access, askTutor }) => {
       {item.arti && (
         <button onClick={() => setShowArti(v => !v)} className="text-[11px] text-ink-soft hover:text-ink mt-1">{showArti ? t('Sembunyikan terjemah') : t('Lihat terjemah')}</button>
       )}
-      {showArti && <p className="text-sm text-ink-muted mt-1 leading-relaxed">{item.arti}</p>}
+      {showArti && <p className="text-sm text-ink-muted mt-1 leading-relaxed"><AiInline text={item.arti}/></p>}
       <div className="grid grid-cols-2 gap-2.5 mt-5">
         {[true, false].map(v => {
           const state = picked === null ? 'idle' : v === item.answer ? 'correct' : picked === v ? 'wrong' : 'dim';
@@ -2073,6 +2076,18 @@ const ScoreBadge = ({ skor }) => {
   </div>;
 };
 
+// Poin kunci & jawaban model satu soal: dibuka sesudah dinilai, atau langsung untuk belajar (tidak memanggil AI, tidak memotong token).
+const ModelAnswer = ({ essay, setId, source, onCite, essaysModel }) => (
+  <div className="rounded-xl bg-white/3 border border-white/8 p-4 space-y-3" data-essay-jawaban>
+    <div className="text-[11px] uppercase tracking-wider text-emerald-300">{t('Poin yang wajib ada')}</div>
+    <ul className="space-y-1 text-sm text-ink">{essay.poin.map((p, i) => <li key={i}>{i + 1}. <AiInline text={p}/></li>)}</ul>
+    <div className="text-[11px] uppercase tracking-wider text-emerald-300 pt-1">{t('Jawaban model')}</div>
+    <AiRichText content={essay.jawaban_model} size="md" source={source} onCite={onCite}/>
+    {setId && <FeedbackBar setId={setId} kind="essays" model={essaysModel} label={t('Soal & jawaban model ini benar?')}
+      content={`${essay.soal_ar}\n${essay.poin.join('\n')}\n${essay.jawaban_model}`}/>}
+  </div>
+);
+
 const GradeResult = ({ attempt, essay, setId, source, onCite, essaysModel, askTutor }) => {
   const [showModel, setShowModel] = useState(false);
   return (
@@ -2115,15 +2130,7 @@ const GradeResult = ({ attempt, essay, setId, source, onCite, essaysModel, askTu
       <button onClick={() => setShowModel(v => !v)} className="text-sm text-emerald-300 hover:text-emerald-200 flex items-center gap-1">
         <Icon name={showModel ? 'chevronUp' : 'chevronDown'} className="w-4 h-4"/> {showModel ? t('Sembunyikan poin kunci & jawaban model') : t('Lihat poin kunci & jawaban model')}
       </button>
-      {showModel && (
-        <div className="rounded-xl bg-white/3 border border-white/8 p-4 space-y-3">
-          <ul className="space-y-1 text-sm text-ink">{essay.poin.map((p, i) => <li key={i}>{i + 1}. <AiInline text={p}/></li>)}</ul>
-          <div className="text-[11px] uppercase tracking-wider text-emerald-300 pt-1">{t('Jawaban model')}</div>
-          <AiRichText content={essay.jawaban_model} size="md" source={source} onCite={onCite}/>
-          {setId && <FeedbackBar setId={setId} kind="essays" model={essaysModel} label={t('Soal & jawaban model ini benar?')}
-            content={`${essay.soal_ar}\n${essay.poin.join('\n')}\n${essay.jawaban_model}`}/>}
-        </div>
-      )}
+      {showModel && <ModelAnswer essay={essay} setId={setId} source={source} onCite={onCite} essaysModel={essaysModel}/>}
       {setId && <FeedbackBar setId={setId} kind="grade" model={attempt.model} label={t('Penilaian ini adil & tepat?')} refId={`${attempt.index}:${attempt.at}`}
         content={`Skor ${attempt.skor}/10\n${attempt.answer}\n\nKurang: ${attempt.kurang.join('; ')}\nTips: ${attempt.tips}`}/>}
     </div>
@@ -2138,6 +2145,10 @@ const EssayTab = ({ set, setSet, access, askTutor }) => {
   const [grading, setGrading] = useState(false);
   const [result, setResult] = useState(null);
   const [sim, setSim] = useState(false);   // simulasi ujian tahriri (tahriri-sim.jsx)
+  const [peek, setPeek] = useState(false);   // jawaban dibuka langsung, tanpa menjawab dulu
+  const [newFrom, setNewFrom] = useState(null);   // nomor soal pertama dari tambahan terakhir (diberi tanda "Baru")
+  const activeRef = useRef(null); activeRef.current = active;
+  const newRef = useRef(null);
   const essays = set.essays || [];
   const attempts = set.essay_attempts || [];
   const essayCite = useCite(set);
@@ -2151,7 +2162,7 @@ const EssayTab = ({ set, setSet, access, askTutor }) => {
   }, [active]);
 
   if (upgrade) return <UpgradeCard message={upgrade}/>;
-  if (essays.length === 0 || busy) {
+  if (essays.length === 0) {
     if (!busy && !canGenerate(access, 'essays', set)) {
       return <UpgradeCard title={t('Latihan tahriri khusus pelanggan')} message={t('Latih jawaban esai gaya ujian tulis Azhar (عَرِّفْ، بَيِّنْ، قَارِنْ). AI menilai jawabanmu, menunjukkan poin yang kurang, dan mengoreksi bahasa Arabmu.')}/>;
     }
@@ -2161,6 +2172,26 @@ const EssayTab = ({ set, setSet, access, askTutor }) => {
         cta={t('Buat soal tahriri')}/>
     );
   }
+
+  const openEssay = (i) => { setActive(i); setAnswer(''); setResult(null); setPeek(false); };
+  const full = essays.length >= MAX_ESSAYS;
+  // Tambah soal: soal & nilai lama tetap, yang baru menyusul di belakang. Dari soal terakhir langsung membuka soal barunya.
+  const addMore = async () => {
+    if (access.tier !== 'pro') { window.openAiUpgrade?.(); return; }
+    const before = essays.length, from = active;
+    const list = await generate({ more: true });
+    if (!list) return;
+    setNewFrom(before);
+    toast.push(t('{n} soal baru ditambahkan', { n: list.length - before }));
+    if (from !== null && activeRef.current === from) openEssay(before);
+    else if (activeRef.current === null) setTimeout(() => newRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+  };
+  const replaceAll = async () => {
+    if (access.tier !== 'pro') { window.openAiUpgrade?.(); return; }
+    if (!window.confirm(t('Semua soal tahriri dan nilainya di materi ini akan diganti dengan soal baru. Lanjutkan?'))) return;
+    if (await generate()) { setNewFrom(null); setActive(null); setResult(null); setAnswer(''); }
+  };
+  const progressBox = <AiProgress kind="essays" label={t('AI sedang menyusun {what}…', { what: t('soal tahriri baru') })}/>;
 
   const bestFor = (i) => attempts.filter(a => a.index === i).reduce((m, a) => Math.max(m, a.skor), -1);
 
@@ -2179,6 +2210,15 @@ const EssayTab = ({ set, setSet, access, askTutor }) => {
 
   if (active !== null) {
     const essay = essays[active];
+    const nextButton = active + 1 < essays.length ? (
+      <button onClick={() => openEssay(active + 1)} className="btn btn-primary text-sm px-4 py-2">
+        {t('Soal berikutnya')} <Icon name="arrowRight" className="w-4 h-4"/>
+      </button>
+    ) : !full && (
+      <button onClick={addMore} disabled={busy} className="btn btn-primary text-sm px-4 py-2 disabled:opacity-60" data-essay-more="akhir">
+        <Icon name="sparkles" className="w-4 h-4"/> {t('Buat {n} soal baru', { n: ESSAY_BATCH })}
+      </button>
+    );
     return (
       <div ref={topRef} className="card-glass p-4 md:p-8 scroll-mt-32 md:scroll-mt-6">
         <button onClick={() => { setActive(null); setResult(null); setAnswer(''); }} className="text-xs text-ink-muted hover:text-ink mb-4 flex items-center gap-1">
@@ -2186,7 +2226,7 @@ const EssayTab = ({ set, setSet, access, askTutor }) => {
         </button>
         <div className="flex items-center gap-2 mb-2"><Pill tone="gold">{t('Soal {n}', { n: active + 1 })}</Pill>{essay.jenis && <Pill>{essay.jenis}</Pill>}</div>
         <ArabicText size={24}>{essay.soal_ar}</ArabicText>
-        <p className="text-sm text-ink-muted mb-5">{essay.soal_id}</p>
+        <p className="text-sm text-ink-muted mb-5"><AiInline text={essay.soal_id}/></p>
         {!result ? (
           <>
             <textarea value={answer} onChange={e => setAnswer(e.target.value)} rows={8} maxLength={4000} dir="auto"
@@ -2194,11 +2234,29 @@ const EssayTab = ({ set, setSet, access, askTutor }) => {
               className={`${aiInputClass} leading-relaxed`} style={{ fontSize: hasArabic(answer) ? 19 : 15, fontFamily: hasArabic(answer) ? '"Noto Naskh Arabic", serif' : 'inherit' }}/>
             <div className="flex items-center justify-between mt-3 gap-3 flex-wrap">
               <span className="text-[11px] text-ink-soft">{answer.length}/4000</span>
-              <button onClick={submit} disabled={grading || answer.trim().length < 10} className="btn btn-primary text-sm px-5 py-2.5">
-                {grading ? t('Duktur AI sedang menilai…') : t('Nilai jawabanku')}
-              </button>
+              <div className="flex gap-2 flex-wrap justify-end">
+                <button onClick={() => setPeek(v => !v)} aria-expanded={peek} className="btn btn-ghost text-sm px-4 py-2.5" data-essay-peek>
+                  <Icon name="bookOpen" className="w-4 h-4"/> {peek ? t('Sembunyikan jawabannya') : t('Lihat jawabannya')}
+                </button>
+                <button onClick={submit} disabled={grading || answer.trim().length < 10} className="btn btn-primary text-sm px-5 py-2.5">
+                  {grading ? t('Duktur AI sedang menilai…') : t('Nilai jawabanku')}
+                </button>
+              </div>
             </div>
             {grading && <AiProgress kind="grade" label={t('Duktur AI sedang menilai jawabanmu…')} className="mt-4"/>}
+            {peek && !grading && (
+              <div className="mt-5 space-y-4">
+                <ModelAnswer essay={essay} setId={set.id} source={set.content} onCite={essayCite.onCite} essaysModel={set.progress?.models?.essays}/>
+                <p className="text-sm text-ink-muted leading-relaxed">{t('Sudah paham? Sembunyikan jawabannya, lalu tulis ulang dengan kata-katamu sendiri supaya lebih melekat.')}</p>
+                <div className="flex gap-2 justify-end flex-wrap items-center">
+                  <AskTutorButton askTutor={askTutor} label={t('Minta tutor menjelaskan')}
+                    text={`Aku sedang belajar soal tahriri ini dari jawaban modelnya:\n${essay.soal_ar}\n(${essay.soal_id || ''})\n\nPoin kuncinya:\n${essay.poin.map(p => `- ${p}`).join('\n')}\n\nJelaskan jawabannya dengan bahasa sederhana berdasarkan materi, lalu beri cara mudah mengingat poin-poinnya.`}/>
+                  {nextButton}
+                </div>
+                {busy && progressBox}
+              </div>
+            )}
+            {essayCite.modal}
           </>
         ) : (
           <>
@@ -2210,12 +2268,9 @@ const EssayTab = ({ set, setSet, access, askTutor }) => {
             {essayCite.modal}
             <div className="flex gap-2 justify-end mt-5 flex-wrap">
               <button onClick={() => setResult(null)} className="btn btn-ghost text-sm px-4 py-2">{t('Perbaiki jawaban')}</button>
-              {active + 1 < essays.length && (
-                <button onClick={() => { setActive(active + 1); setResult(null); setAnswer(''); }} className="btn btn-primary text-sm px-4 py-2">
-                  {t('Soal berikutnya')} <Icon name="arrowRight" className="w-4 h-4"/>
-                </button>
-              )}
+              {nextButton}
             </div>
+            {busy && <div className="mt-4">{progressBox}</div>}
           </>
         )}
       </div>
@@ -2234,25 +2289,44 @@ const EssayTab = ({ set, setSet, access, askTutor }) => {
         <button onClick={() => (access.tier === 'pro' ? setSim(true) : window.openAiUpgrade?.())} className="btn btn-primary text-sm px-5 py-2.5" data-tahriri-open>{t('Mulai simulasi')}</button>
       </div>
       {sim && <TahririSim set={set} setSet={setSet} onClose={() => setSim(false)} onAsk={askTutor}/>}
+      <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
+        <span className="text-sm text-ink-muted" data-essay-count>{t('{n} soal tahriri', { n: essays.length })} · {t('{n} sudah dikerjakan', { n: essays.filter((_, i) => bestFor(i) >= 0).length })}</span>
+        {!full && !busy && (
+          <button onClick={addMore} className="btn btn-ghost text-sm px-4 py-2" data-essay-more="atas">
+            <Icon name="sparkles" className="w-4 h-4"/> {t('Buat {n} soal baru', { n: ESSAY_BATCH })}
+          </button>
+        )}
+      </div>
+      {busy && <div className="mb-4">{progressBox}</div>}
       <div className="space-y-3">
         {essays.map((e, i) => {
           const best = bestFor(i);
           return (
-            <button key={i} onClick={() => { setActive(i); setAnswer(''); setResult(null); }}
+            <button key={i} ref={i === newFrom ? newRef : undefined} onClick={() => openEssay(i)}
               className="card-glass w-full p-4 md:p-5 text-start hov-lift flex items-center gap-4">
               <span className="w-9 h-9 rounded-xl bg-gold-500/12 border border-gold-500/25 text-gold-300 text-sm font-semibold flex items-center justify-center flex-shrink-0">{i + 1}</span>
               <div className="flex-1 min-w-0">
                 <ArabicText size={19}>{e.soal_ar}</ArabicText>
-                <div className="text-xs text-ink-muted truncate">{e.soal_id}</div>
+                <div className="text-xs text-ink-muted truncate">{plainAi(e.soal_id)}</div>
               </div>
-              {best >= 0 ? <Pill tone={best >= 8 ? 'emerald' : best >= 6 ? 'gold' : 'rose'}>{best}/10</Pill> : <Pill>{t('Belum')}</Pill>}
+              {best >= 0 ? <Pill tone={best >= 8 ? 'emerald' : best >= 6 ? 'gold' : 'rose'}>{best}/10</Pill> : newFrom !== null && i >= newFrom ? <Pill tone="emerald">{t('Baru')}</Pill> : <Pill>{t('Belum')}</Pill>}
             </button>
           );
         })}
       </div>
-      <div className="flex justify-end mt-4">
-        <ToolbarButton icon="refresh" onClick={() => generate()} disabled={busy}>{t('Buat soal baru')}</ToolbarButton>
-      </div>
+      {full ? (
+        <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-center" data-essay-full>
+          <p className="text-sm text-ink-muted">{t('Materi ini sudah punya {n} soal, batas paling banyak. Ulangi yang nilainya masih rendah, atau ganti semuanya.', { n: essays.length })}</p>
+          <button onClick={replaceAll} disabled={busy} className="btn btn-ghost text-sm px-4 py-2 mt-3">{t('Ganti semua soal')}</button>
+        </div>
+      ) : !busy && (
+        <div className="mt-4 text-center">
+          <button onClick={addMore} className="btn btn-primary w-full sm:w-auto text-sm px-6 py-3" data-essay-more="bawah">
+            <Icon name="sparkles" className="w-4 h-4"/> {t('Buat {n} soal baru', { n: ESSAY_BATCH })}
+          </button>
+          <p className="text-[11px] text-ink-soft mt-2">{t('Soal dan nilai yang lama tetap tersimpan. AI menghindari soal yang sudah ada.')}</p>
+        </div>
+      )}
     </div>
   );
 };

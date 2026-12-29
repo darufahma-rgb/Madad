@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { AiInline } from '../components/AiRichText.jsx';
+import { plainAi } from '../components/aiMarkdown.js';
 import { t } from '../i18n.js';
 
 /* Prompt jawaban soal bank soal — satu format untuk Soal Detail, Siap Imtihan, dan Admin.
@@ -436,7 +438,7 @@ const SoalDetailPage = () => {
                         WebkitUserSelect: blurJawaban ? 'none' : 'auto',
                         transition: 'filter 0.2s',
                       }}>
-                        {blurJawaban ? previewWord : jawaban}
+                        {blurJawaban ? previewWord : plainAi(jawaban)}
                       </div>
                       {blurJawaban && (
                         <div style={{
@@ -512,7 +514,7 @@ const SoalDetailPage = () => {
                     }}>
                       {t('TERJEMAH & KATA KUNCI')}
                     </div>
-                    {penj}
+                    <AiInline text={penj}/>
                   </div>
                 )}
               </div>

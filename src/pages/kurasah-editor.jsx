@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
 import { t } from '../i18n.js';
+import AiRichText from '../components/AiRichText.jsx';
 /* Talqih, Kurasah Editor */
 
 const TAG_COLORS_EDITOR = [
@@ -229,7 +230,8 @@ const KurasahEditorPage = () => {
     </div>
   );
 
-  const previewHtml = isTalkhis && window.talkhisHtml ? window.talkhisHtml(body) : renderMarkdown(body);
+  const previewHtml = isTalkhis && window.talkhisHtml ? window.talkhisHtml(body)
+    : body.replace(/^[ \t]*:bismillah:[ \t]*$/gm, '\n<p class="ai-bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>\n');
 
   const EditorPane = () => (
     <div className="flex flex-col h-full">
@@ -293,7 +295,7 @@ const KurasahEditorPage = () => {
       {previewHtml
         ? isTalkhis
           ? <div dir="rtl" lang="ar" className="tk-body" dangerouslySetInnerHTML={{__html: previewHtml}}/>
-          : <div dangerouslySetInnerHTML={{__html: previewHtml}}/>
+          : <AiRichText content={previewHtml}/>
         : <p className="text-ink-soft text-sm italic">{t("Preview akan muncul di sini...")}</p>
       }
     </div>

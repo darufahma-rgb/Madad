@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { t } from '../i18n.js';
+import { AiInline } from '../components/AiRichText.jsx';
 import { bagianBagan, baganKuliah, gabungBagan, untukCetak } from '../talkhis-kuliah.js';
 /* Talqeeh — Live Caption: dengar kuliah duktur, tampilkan transkrip Arab + terjemah Indonesia secara langsung.
    Mikrofon dibaca sebagai sampel mentah (bukan MediaRecorder) supaya tiap potongan bisa dipotong di jeda bicara
@@ -746,7 +747,7 @@ const LiveCaptionBody = ({ status }) => {
                 {s.lang === 'indonesia'
                   ? <p dir="auto" className="text-ink text-[15px] leading-relaxed">{s.ar}</p>
                   : <p dir="rtl" className="text-ink leading-loose text-right" style={{ ...ARABIC_FONT, fontSize: 20 }}>{s.ar}</p>}
-                {s.idText && <p className="text-[15px] leading-relaxed mt-2 text-emerald-200/90">{s.idText}</p>}
+                {s.idText && <p className="text-[15px] leading-relaxed mt-2 text-emerald-200/90"><AiInline text={s.idText}/></p>}
                 {s.partial && !s.idText && s.lang !== 'indonesia' && <p className="text-xs text-ink-soft mt-2">{t('Terjemah kalimat ini belum tersedia — transkripnya tetap tersimpan.')}</p>}
                 {!!s.istilah?.length && (
                   <div className="flex flex-wrap gap-1.5 mt-2.5">

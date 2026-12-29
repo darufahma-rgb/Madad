@@ -11,7 +11,7 @@ export const norm = (s) => String(s || '').replace(/ﷺ|صلى الله عليه
 /* ── Markdown talkhis → HTML (semua teks di-escape dulu; hanya pola talkhis yang dikenali) ── */
 export const esc = (s) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const inline = (s) => esc(s)
-  .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+  .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*\*/g, '')
   .replace(/^\(([^()]{1,80})\)/, '<span class="tk-gh">($1)</span>')
   // Huruf simbol tidak punya versi tebal; kalau ditebalkan, tandanya bisa hilang di penampil PDF iPad.
   .replace(/[✓✗]/g, '<span style="font-weight:400">$&</span>');

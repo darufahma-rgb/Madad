@@ -3,6 +3,7 @@ import { periksa, natijahIstitsnai, naqidh, aksMustawi, kalimat, JENIS, SYAKL_NA
 import { terjemah } from '../mantiq-terjemah.js';
 import { AR, Arti, Langkah } from './lab-ui.jsx';
 import { t } from '../i18n.js';
+import AiRichText, { AiInline } from '../components/AiRichText.jsx';
 /* Talqeeh — Lab Mantiq, tab "Kasusmu": tulis qiyas atau qadhiyyah sendiri, AI menyusunnya ke bentuk baku,
    lalu mesin (src/mantiq-engine.js) yang memutuskan syakl, syarat, dan natijahnya. Penjelasan AI ditampilkan terpisah.
    Khusus pelanggan AI Partner (aksi 'mantiq-case' memotong token). Yang belum: ditawari masuk / Paket Imtihan. */
@@ -147,8 +148,8 @@ const Form = () => {
           {d.tipe === 'bukan' && <div className="rounded-2xl bg-white/[0.04] p-4 text-sm text-ink">{t('Tulisan ini belum bisa dibaca sebagai qiyas atau qadhiyyah.')}</div>}
           {(d.penjelasan || d.catatan) && (
             <Langkah n="AI" judul={t('Penjelasan')} ket={t('Kesimpulan di atas dihitung mesin. Penjelasan ini dari AI dan bisa keliru; cocokkan dengan muqarrar.')}>
-              {d.penjelasan && <p className="text-sm text-ink leading-relaxed whitespace-pre-line">{d.penjelasan}</p>}
-              {d.catatan && <p className="mt-2 text-[13px] text-amber-100 leading-relaxed">{t('Catatan:')} {d.catatan}</p>}
+              {d.penjelasan && <AiRichText content={d.penjelasan} size="sm"/>}
+              {d.catatan && <p className="mt-2 text-[13px] text-amber-100 leading-relaxed">{t('Catatan:')} <AiInline text={d.catatan}/></p>}
             </Langkah>
           )}
         </div>

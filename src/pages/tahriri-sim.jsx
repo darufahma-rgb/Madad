@@ -13,8 +13,9 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { materialQuestion, recordTahriri } from '../study-progress.js';
 import { isTransientOcrError } from '../ocr-pool.js';
-import { pickQuestions, runLimited, bankQuestions, bankMaddahs, bankWeakness } from '../tahriri-utils.js';
+import { pickQuestions, runLimited, bankQuestions, bankMaddahs, bankWeakness, ESSAY_BATCH, MAX_ESSAYS } from '../tahriri-utils.js';
 import { t } from '../i18n.js';
+import AiRichText, { AiInline } from '../components/AiRichText.jsx';
 
 const MAX_ANSWER = 4000;
 const MIN_ANSWER = 10;     // sama dengan batas server (action 'grade' dan 'grade-soal')
@@ -58,7 +59,7 @@ const TahririReport = ({ report, rows, onAgain, onClose, onAsk, onAskIdeal, titl
             <div className="text-xl text-gold-300" style={{ fontFamily: '"Noto Naskh Arabic", serif' }}>{report.taqdir}</div>
           </div>
         </div>
-        {report.ringkasan && <p className="text-sm text-ink-muted mt-3 max-w-md mx-auto">{report.ringkasan}</p>}
+        {report.ringkasan && <p className="text-sm text-ink-muted mt-3 max-w-md mx-auto"><AiInline text={report.ringkasan}/></p>}
         <div className="mt-4 flex justify-center"><ShareScoreButton kind="tahriri" report={report} title={report.title || title} aspek={[['isi', t('Isi')], ['istilah', t('Istilah')], ['dalil', t('Dalil')], ['sistematika', t('Sistematika')], ['bahasa_arab', t('B. Arab')]].map(([k, l]) => [l, report.aspek?.[k] ?? 0])}/></div>
         <div className="flex justify-center gap-2 mt-3 text-xs text-ink-soft flex-wrap">
           <span className="rounded-full border border-white/10 px-2.5 py-1">{t('{done} dari {total} soal dijawab', { done: report.answered, total: report.questions })}</span>
@@ -75,7 +76,7 @@ const TahririReport = ({ report, rows, onAgain, onClose, onAsk, onAskIdeal, titl
           </div>
         ))}
       </div>
-      {report.pola && <p className="mt-3 text-sm text-ink-muted rounded-xl border border-gold-500/25 bg-gold-500/[0.06] px-3.5 py-2.5"><b className="text-gold-300">{t('Pola yang berulang:')} </b>{report.pola}</p>}
+      {report.pola && <p className="mt-3 text-sm text-ink-muted rounded-xl border border-gold-500/25 bg-gold-500/[0.06] px-3.5 py-2.5"><b className="text-gold-300">{t('Pola yang berulang:')} </b><AiInline text={report.pola}/></p>}
 
       <div className="mt-5">
         <div className="text-sm font-semibold text-ink mb-2">{t('Nilai tiap soal')}</div>
@@ -97,13 +98,13 @@ const TahririReport = ({ report, rows, onAgain, onClose, onAsk, onAskIdeal, titl
                       <div dir="auto" className="rounded-xl bg-white/[0.04] border border-white/10 p-3 text-ink whitespace-pre-wrap max-h-48 overflow-y-auto" style={{ fontSize: /[؀-ۿ]/.test(r.answer) ? 17 : 14, fontFamily: /[؀-ۿ]/.test(r.answer) ? '"Noto Naskh Arabic", serif' : 'inherit' }}>{r.answer}</div>
                     </div>
                   )}
-                  {r.sudah_benar?.length > 0 && <div><div className="text-emerald-300 font-medium mb-1">{t('Sudah benar')}</div><ul className="list-disc pl-4 text-ink-muted space-y-0.5">{r.sudah_benar.map((x, k) => <li key={k}>{x}</li>)}</ul></div>}
-                  {r.kurang?.length > 0 && <div><div className="text-gold-300 font-medium mb-1">{t('Yang kurang')}</div><ul className="list-disc pl-4 text-ink-muted space-y-0.5">{r.kurang.map((x, k) => <li key={k}>{x}</li>)}</ul></div>}
-                  {r.tips && <p className="text-ink-muted"><b className="text-ink">{t('Tips:')} </b>{r.tips}</p>}
+                  {r.sudah_benar?.length > 0 && <div><div className="text-emerald-300 font-medium mb-1">{t('Sudah benar')}</div><ul className="list-disc pl-4 text-ink-muted space-y-0.5">{r.sudah_benar.map((x, k) => <li key={k}><AiInline text={x}/></li>)}</ul></div>}
+                  {r.kurang?.length > 0 && <div><div className="text-gold-300 font-medium mb-1">{t('Yang kurang')}</div><ul className="list-disc pl-4 text-ink-muted space-y-0.5">{r.kurang.map((x, k) => <li key={k}><AiInline text={x}/></li>)}</ul></div>}
+                  {r.tips && <p className="text-ink-muted"><b className="text-ink">{t('Tips:')} </b><AiInline text={r.tips}/></p>}
                   {r.jawaban_model ? (
                     <div>
                       <div className="text-[11px] uppercase tracking-wider text-ink-soft mb-1">{r.origin === 'bank' ? t('Jawaban resmi bank soal') : t('Jawaban model')}</div>
-                      <div dir="auto" className="rounded-xl bg-emerald-500/[0.06] border border-emerald-500/25 p-3 text-ink whitespace-pre-wrap" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 17, lineHeight: 1.9 }}>{r.jawaban_model}</div>
+                      <div className="rounded-xl bg-emerald-500/[0.06] border border-emerald-500/25 p-3 md:p-4" data-jawaban-model><AiRichText content={r.jawaban_model} size="sm"/></div>
                     </div>
                   ) : r.origin === 'bank' && onAskIdeal && (
                     <div className="rounded-xl border border-gold-500/25 bg-gold-500/[0.06] p-3">
@@ -127,7 +128,7 @@ const TahririReport = ({ report, rows, onAgain, onClose, onAsk, onAskIdeal, titl
                 <div dir="rtl" className="flex flex-wrap justify-end items-center gap-2" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: 17 }}>
                   <span className="line-through text-rose-300/80">{p.salah}</span><span className="text-ink-soft">←</span><span className="text-emerald-300">{p.benar}</span>
                 </div>
-                {p.alasan && <div className="text-xs text-ink-muted mt-0.5">{p.alasan}</div>}
+                {p.alasan && <div className="text-xs text-ink-muted mt-0.5"><AiInline text={p.alasan}/></div>}
               </div>
             ))}
           </div>
@@ -138,7 +139,7 @@ const TahririReport = ({ report, rows, onAgain, onClose, onAsk, onAskIdeal, titl
         {[[t('Kekuatan'), report.kekuatan, 'text-emerald-300'], [t("Saran muraja'ah"), report.saran, 'text-gold-300']].map(([label, list, c]) => list?.length > 0 && (
           <div key={c} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
             <div className={`text-sm font-semibold mb-1.5 ${c}`}>{label}</div>
-            <ul className="space-y-1 text-sm text-ink-muted list-disc pl-4">{list.map((x, i) => <li key={i}>{x}</li>)}</ul>
+            <ul className="space-y-1 text-sm text-ink-muted list-disc pl-4">{list.map((x, i) => <li key={i}><AiInline text={x}/></li>)}</ul>
           </div>
         ))}
       </div>
@@ -172,6 +173,7 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
   const [setId, setSetId] = useState(setProp?.id || '');
   const [fullSet, setFullSet] = useState(setProp || null);
   const [loadingSet, setLoadingSet] = useState(false);
+  const [making, setMaking] = useState(false);     // AI sedang menambah soal tahriri untuk materi ini
   // sumber Bank Soal
   const [bankRows, setBankRows] = useState(null);   // null = belum/sedang dimuat
   const [bankErr, setBankErr] = useState('');
@@ -235,6 +237,21 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
   const counts = [...new Set([...COUNTS.filter(n => n <= pool.length), ...(pool.length && pool.length < 5 ? [pool.length] : [])])].sort((a, b) => a - b);
   const effCount = counts.includes(count) ? count : (counts[0] || 0);
 
+  // Perubahan materi (soal baru, nilai baru) dipakai di simulasi ini dan di halaman materi yang sedang terbuka.
+  const patchSet = (id, change) => {
+    setFullSet(x => (x?.id === id ? change(x) : x));
+    if (setSetProp && setProp?.id === id) setSetProp(change);
+  };
+  const makeEssays = async () => {
+    const id = fullSet.id, before = materiPool.length;
+    setMaking(true);
+    const d = await aiCall('generate', { set_id: id, kind: 'essays', more: true });
+    setMaking(false);
+    if (!d.ok) { toast.push(d.error || t('Gagal membuat')); return; }
+    patchSet(id, x => ({ ...x, essays: d.data, progress: { ...(x.progress || {}), essays: true, models: { ...(x.progress?.models || {}), ...(d.model ? { essays: d.model } : {}) } } }));
+    toast.push(t('{n} soal baru ditambahkan', { n: d.data.length - before }));
+  };
+
   // ── timer & draf ──
   const persist = () => {
     const s = sessRef.current;
@@ -296,9 +313,9 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
     }
     if (!d.ok) { const e = new Error(d.error || t('Gagal menilai jawaban')); e.upgrade = d.upgrade; throw e; }
     graded.current[q.key] = d.data;
-    // Soal materi: nilainya ikut masuk riwayat Latihan Tahriri materi yang sedang terbuka.
-    if (q.origin === 'materi' && setSetProp && setProp?.id === s.ctxId) {
-      setSetProp(x => ({ ...x, essay_attempts: [...(x.essay_attempts || []), d.data], progress: { ...(x.progress || {}), essays_done: true } }));
+    // Soal materi: nilainya ikut masuk riwayat Latihan Tahriri, juga dipakai "Simulasi lagi" untuk memilih soal yang belum dikerjakan.
+    if (q.origin === 'materi') {
+      patchSet(s.ctxId, x => ({ ...x, essay_attempts: [...(x.essay_attempts || []), d.data], progress: { ...(x.progress || {}), essays_done: true } }));
     }
     return d.data;
   };
@@ -451,11 +468,16 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
                       </>
                     )}
                     {loadingSet && <p className="text-sm text-ink-muted mt-2">{t('Memuat soal materi…')}</p>}
-                    {fullSet && !loadingSet && materiPool.length === 0 && (
-                      <p className="text-sm text-amber-200 mt-2">{t('Materi ini belum punya soal tahriri. Buka materinya → tab Latihan Tahriri → "Buat soal tahriri", atau pakai soal dari Bank Soal.')}
-                        {!setProp && <> <button onClick={() => { onClose(); window.navigate?.(`/ai-partner/${fullSet.id}`); }} className="underline text-gold-300">{t('Buka materi')}</button></>}</p>
+                    {fullSet && !loadingSet && materiPool.length === 0 && !making && (
+                      <p className="text-sm text-amber-200 mt-2">{t('Materi ini belum punya soal tahriri. Buat sekarang di sini, atau pakai soal dari Bank Soal.')}</p>
                     )}
-                    {setProp && materiPool.length === 0 && <p className="text-sm text-amber-200 mt-2">{t('Materi ini belum punya soal tahriri. Buat dulu di tab Latihan Tahriri, atau pakai soal dari Bank Soal.')}</p>}
+                    {fullSet && !loadingSet && (making
+                      ? <AiProgress kind="essays" className="mt-3" label={t('AI sedang menyusun {what}…', { what: t('soal tahriri baru') })}/>
+                      : materiPool.length < MAX_ESSAYS && (
+                        <button onClick={makeEssays} className="btn btn-ghost text-sm px-4 py-2 mt-3" data-sim-more>
+                          <Icon name="sparkles" className="w-4 h-4"/> {t('Buat {n} soal baru', { n: ESSAY_BATCH })}
+                        </button>
+                      ))}
                   </div>
                 )}
 

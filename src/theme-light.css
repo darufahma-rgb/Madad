@@ -52,7 +52,7 @@ html.light .ai-rich .ai-ar strong { color: #3f2f0b; }
 html.light .ai-rich .ai-ar-inline, html.light .ai-ar-inline { color: #6b5017; }
 html.light .ai-rich .ai-tr { color: #4a524e; }
 html.light .ai-rich blockquote .ai-tr { color: #4f4a3e; }
-html.light .ai-rich th { color: #047857; }
+html.light .ai-rich th, html.light .ai-rich td[data-label]::before { color: #047857; }
 html.light .ai-rich td:first-child { color: #161b18; }
 html.light .ai-rich code { color: #7a2e0e; }
 html.light .ai-rich .ai-cite-ok { color: #047857; }

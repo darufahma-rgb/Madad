@@ -2,6 +2,7 @@
    kanan. Sesudah dijawab, kepala lembarnya berganti jadi hasilnya dan tombol Lanjut selalu kelihatan. */
 import React, { useState } from 'react';
 import { t } from './i18n.js';
+import { plainAi } from './components/aiMarkdown.js';
 import * as M from './monopoli.js';
 import { IkonPetak, Wajah } from './monopoli-art.jsx';
 import { TINGKAT, WARNA_TINGKAT } from './monopoli-layar.jsx';
@@ -11,7 +12,7 @@ const ARAB = /[\u0600-\u06FF]/;
 // "Tahrir madzhab: «النص»" → judul Latin dan isi Arabnya, supaya keduanya tidak saling mengacak urutan.
 export const pisahJudul = (s) => { const m = String(s).match(/^([^\u0600-\u06FF«»]{3,70}?)\s*:\s*(["'«(]*[\u0600-\u06FF][\s\S]*)$/); return m ? [m[1].trim(), m[2].trim()] : ['', String(s)]; };
 export const Teks = ({ children, besar }) => {
-  const s = String(children || '');
+  const s = plainAi(children || '');
   if (!ARAB.test(s)) return <>{s}</>;
   const [judul, isi] = pisahJudul(s), arab = (isi.match(/[\u0621-\u064A]/g) || []).length, latin = (isi.match(/[a-zA-Z]/g) || []).length;
   if (arab >= latin * 2) return <>{judul && <b className="block">{judul}</b>}<span dir="rtl" lang="ar" className="mp-arab font-arabic" data-besar={besar || undefined} data-mushaf={/[\u0671\u06D6-\u06ED]/.test(isi) || undefined}>{isi}</span></>;

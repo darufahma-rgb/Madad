@@ -2,6 +2,7 @@
    AI menyusunnya ke bentuk baku. Kesimpulan logisnya (syakl, syarat intaj, natijah) TIDAK diambil dari AI:
    browser memeriksanya ulang dengan src/mantiq-engine.js, jadi AI hanya menerjemahkan bentuk dan menjelaskan.
    Khusus pelanggan AI Partner; tokennya dipotong seperti aksi AI lain (COST_KIND 'mantiq-case' → 'grade'). */
+import { JSON_TEXT, STUDY_LANGUAGE } from './prompts.js';
 import { callAIJson } from '../ai.js';
 import { resolveModels, TASK_THINKING } from '../models.js';
 
@@ -25,7 +26,11 @@ Aturan:
 - tipe "istitsnai": "premis" berisi []. Isi objek "istitsnai". "sisi" dan "wadh" menyatakan apa yang dilakukan sughra («لكن ...»): menetapkan (wadh true) atau meniadakan (wadh false) muqaddam (a) atau tali (b). Bentuk "a_ar"/"b_ar" kalimat tetap, "a_neg_ar"/"b_neg_ar" kalimat tiada.
 - tipe "qadhiyyah": "premis" berisi tepat 1 qadhiyyah. "istitsnai" null.
 - tipe "bukan": kalau tulisan pengguna bukan kasus mantiq; "premis" [] dan jelaskan di "penjelasan".
-- Jangan menulis natijah di "penjelasan" kalau ragu; mesin yang menghitungnya.`;
+- Jangan menulis natijah di "penjelasan" kalau ragu; mesin yang menghitungnya.
+
+Untuk "penjelasan" dan "catatan":
+${STUDY_LANGUAGE}
+${JSON_TEXT}`;
 
 const str = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 const HARAKAT = /[ً-ْٰـ]/g;

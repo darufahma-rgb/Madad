@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { t } from '../i18n.js';
+import { plainAi } from '../components/aiMarkdown.js';
 import { namaPelajar, gambarSyahadah } from '../syahadah.js';
 import { createPortal } from 'react-dom';
 import { PRESETS } from '../arena-paket.js';
@@ -610,7 +611,7 @@ function QuestionText({ q, isArabicLarge = true, compact = false }) {
 
 function SmartText({ text, className = '', isArabicLarge = true }) {
   if (!text) return null;
-  const str = String(text);
+  const str = plainAi(text);
   if (!containsArabic(str)) {
     return <span className={className}>{str}</span>;
   }
