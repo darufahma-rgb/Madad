@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { t } from './i18n.js';
 import * as M from './monopoli.js';
-import { petakPeta } from './monopoli-peta.js';
+import { WARNA_KAWASAN, namaKawasan, petakPeta } from './monopoli-peta.js';
 import { alamatKartu, namaTokoh } from './monopoli-lembar.js';
 import { le, rupiah } from './monopoli-uang.js';
 import { KARTU, LIONTIN, SLOT_LIONTIN, gambarLiontin } from './monopoli-liontin.js';
@@ -22,16 +22,17 @@ const Catatan = ({ children }) => <p className="catatan">{children}</p>;
 
 // `pemandu`: [karakter, putri]. `benda`: gambar yang melayang di atasnya.
 const HALAMAN = [
-  { warna: '#0a6b49', pemandu: ['thalib', false], benda: ['kitab', 'dadu'], judul: () => t('Baca dulu, baru main'), Isi: () => <Poin isi={[
+  { warna: '#0a6b49', pemandu: ['thalib', false], benda: ['kitab', 'dadu'], judul: () => t('Baca dulu, baru main'), Isi: () => <><Poin isi={[
     ['kitab', t('Baca ringkasannya'), t('Materimu dibagi jadi beberapa bab. Bab pertama dibaca sebelum papannya dibuka.')],
     ['pensil', t('Jawab dari bacaanmu'), t('Soal untuk menyewa rumah dan mendapat bekal diambil dari bab itu.')],
     ['buku', t('Ditanya tiap ganti putaran'), t('Sudah paham, bab berikutnya dibuka. Belum paham, babnya dibaca lagi.')],
-  ]}/> },
-  { warna: '#c98a12', pemandu: ['syaikh', false], benda: ['piala', 'uang'], judul: () => t('Tiga jalan jadi juara'), Isi: () => <><Poin isi={[
-    ['markaz', t('Kuasai satu sisi papan'), t('Semua tempat di satu sisi jadi milikmu: langsung menang.')],
-    ['rumah', t('Kuasai tiga kawasan'), t('Tiap kawasan punya warnanya sendiri. Tiga lengkap: langsung menang.')],
-    ['uang', t('Jadi yang paling kaya'), t('Kalau sampai putaran terakhir, yang dihitung uang dan nilai rumahmu.')],
   ]}/><Catatan>{t('Modal awal {n} LE, {rp}.', { n: le(M.MODAL), rp: rupiah(M.MODAL) })}</Catatan></> },
+  { warna: '#c98a12', pemandu: ['syaikh', false], benda: ['piala', 'uang'], judul: () => t('Empat jalan jadi juara'), Isi: () => <Poin isi={[
+    ['daurah', t('Kuasai satu sisi papan'), t('Semua tempat di satu sisi jadi milikmu: langsung menang.')],
+    ['rumah', t('Kumpulkan warnanya'), t('Punya satu tempat di kelima warna, atau dua warna penuh: langsung menang.')],
+    ['markaz', t('Dirikan tiga markaz'), t('Tiga markaz berdiri, langsung menang.')],
+    ['uang', t('Jadi yang paling kaya'), t('Kalau sampai putaran terakhir, yang dihitung uang dan nilai rumahmu.')],
+  ]}/> },
   { warna: '#2673b8', pemandu: ['maba', false], benda: ['dadu', 'pihak'], judul: () => t('Lempar dadunya'), Isi: () => <><Poin isi={[
     ['dadu', t('Tahan, lalu lepas'), t('Angkanya acak. Makin tinggi Kendali dadu karaktermu, makin sering tenaga lemparanmu ikut.')],
     ['paket', t('Dadu kembar'), t('Kamu melempar lagi. Kembar tiga kali berturut-turut, kamu antre di Syu\'un.')],
@@ -41,6 +42,8 @@ const HALAMAN = [
     ['rumah', t('Pilih tinggi rumahnya'), t('1 lantai soal mudah, 2 lantai sedang, 3 lantai sulit. Salah? Coba lagi waktu singgah berikutnya.')],
     ['markaz', t('Naikkan jadi markaz'), t('Singgah lagi di rumahmu yang sudah 3 lantai.')],
   ]}/><div className="harga"><p>{t('Biaya mampir di {nama}, dalam LE', { nama: t(p.nama) })}</p><dl>{[[t('{n} lantai', { n: 1 }), contohBiaya(1, 1)], [t('Sekawasan'), contohBiaya(1, 1, true)], [t('{n} lantai', { n: 3 }), contohBiaya(1, 3)], [t('Markaz'), contohBiaya(1, M.MARKAZ)]].map(([k, n]) => <div key={k}><dt>{k}</dt><dd>{le(n)}</dd></div>)}</dl></div></>; } },
+  { warna: '#2673b8', pemandu: ['azhariy', true], benda: ['kekuatan', 'gembok'], judul: () => t('Tiap warna punya efek'), Isi: ({ peta }) => <><p className="antar">{t('Punya {n} tempat sewarna, efeknya aktif. Punya ketiganya, biaya mampirnya juga dua kali lipat.', { n: M.ISTIMEWA_MULAI })}</p>
+    <ul className="petak warna">{Object.entries(M.ISTIMEWA).map(([k, x]) => <li key={k} style={{ '--k': WARNA_KAWASAN[k] }}><IkonPetak nama={x.gambar}/><p><b>{t(namaKawasan(peta, k))}</b><span>{t(x.ket)}</span></p></li>)}</ul></> },
   { warna: '#d2622a', pemandu: ['bahits', false], benda: ['kunci', 'uang'], judul: () => t('Ambil alih rumah lawan'), Isi: () => <Poin isi={[
     ['uang', t('Singgah di rumah lawan'), t('Kamu harus patungan. Jawab benar, cukup bayar separuh.')],
     ['kunci', t('Rebut rumahnya'), t('Sesudah jawab benar, bayar dua kali nilainya dan rumahnya jadi milikmu. Markaz tidak bisa direbut.')],

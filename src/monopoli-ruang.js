@@ -144,11 +144,11 @@ export const langkahWakil = (s, acak) => (s.fase === 'lempar' ? M.lempar(s, acak
    `saluran({ topik, id, pada })` membuka sambungannya dan mengembalikan { kirim, tandai, segar, tutup }; `pada` = { pesan, hadir,
    status }. `onAwal(game)` dipanggil saat permainan dimulai atau saat HP ini masuk lagi ke permainan yang sedang jalan. */
 export class Ruang {
-  // Nomor di nama salurannya dinaikkan kalau keadaan papannya tidak lagi bisa dibaca versi lama, supaya keduanya tidak bertemu.
+  // Nomor di nama salurannya dinaikkan kalau keadaan papannya atau aturan menangnya tidak lagi sama dengan versi lama, supaya keduanya tidak bertemu.
   constructor({ kode, id, diri, saluran, bawaan, onAwal, kini = Date.now, otomatis = true }) {
     Object.assign(this, { kode, id, bawaan, onAwal, kini, status: 'sambung', orang: [], hadir: [], kabar: {}, game: null, antre: [], hidup: {}, lagi: {}, pamit: {}, apa: 'belum', pendengar: new Set(), sejak: kini(), coba: 0, chat: [], chatKe: 0, chatBelum: 0, dibisukan: new Set(), laju: {} });
     this.diri = rapikanOrang({ ...diri, id, v: 1, main: null });
-    this.ch = saluran({ topik: `papan3-${kode}`, id, pada: { pesan: (j, x) => this.pesan(j, x), hadir: (x) => this.saatHadir(x), status: (x) => this.saatStatus(x) } });
+    this.ch = saluran({ topik: `papan4-${kode}`, id, pada: { pesan: (j, x) => this.pesan(j, x), hadir: (x) => this.saatHadir(x), status: (x) => this.saatStatus(x) } });
     this.ch.tandai(this.diri);
     if (otomatis) this.jam = [setInterval(() => this.detak(), DETAK), setInterval(() => { if (this.game || !this.orang.length) this.ubah(); }, 2000)];
   }

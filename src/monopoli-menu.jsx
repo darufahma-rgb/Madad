@@ -62,6 +62,15 @@ export const LembarMenu = ({ s, siapa, bab, murajaah, ilmu, atur, setAtur, onBuk
   );
 };
 
+/* Keistimewaan satu kawasan: efeknya, dan berapa tempat lagi sampai aktif untuk pemain `siapa`. */
+const Istimewa = ({ s, k, siapa }) => {
+  const x = M.ISTIMEWA[k], n = M.diKawasan(s, k, siapa), aktif = M.punyaIstimewa(s, k, siapa);
+  return (
+    <div className="mp-istimewa" data-istimewa={k} data-aktif={aktif || undefined} style={{ '--k': WARNA_KAWASAN[k] }}><IkonPetak nama={x.gambar}/>
+      <p><b>{t(x.nama)}<i>{aktif ? t('Aktif') : t('{n} dari {m} tempat', { n, m: M.ISTIMEWA_MULAI })}</i></b>{t(x.ket)}</p></div>
+  );
+};
+
 /* ── Info satu tempat: ceritanya, pemiliknya, dan harga semua tinggi rumahnya untuk pemain `siapa` ── */
 const KET = {
   mulai: () => `${t('Tiap lewat sini, kiriman dari rumah masuk {n} LE.', { n: le(M.BONUS_PUTARAN) })} ${t('Berhenti pas di sini sesudah jawab benar, kamu boleh menambah satu lantai di rumahmu yang mana saja.')}`, kartu: () => t('Ikut talaqqi: dapat uang saku {n} LE. Jawab benar, dapat satu bekal.', { n: le(M.HADIAH_KARTU) }),
@@ -92,7 +101,8 @@ export const InfoTempat = ({ s, i, siapa, onLihat, onTutup }) => {
         <div className="kanan"><Pemilik s={s} i={i} siapa={siapa}/>
           <table className="mp-harga-gedung"><thead><tr><th scope="col">{t('Bangunan')}</th><th scope="col">{punyaku ? t('Tambah jadi') : t('Harga sewa')}</th><th scope="col">{t('Biaya numpang')}</th></tr></thead>
             <tbody>{harga.map(x => <tr key={x.lantai} data-lantai={x.lantai} data-kini={m?.lantai === x.lantai || undefined}><th scope="row"><span><Gedung lantai={x.lantai}/>{x.lantai >= M.MARKAZ ? t('Markaz') : namaLantai(x.lantai)}</span></th><td>{!punyaku ? <><b>{le(x.harga)} LE</b><small>{rupiah(x.harga)}</small></> : x.tambah == null ? <small>{x.lantai === m.lantai ? t('sekarang') : t('sudah')}</small> : <><b>+{le(x.tambah)} LE</b><small>{rupiah(x.tambah)}</small></>}</td><td><b>{le(x.mampir)} LE</b></td></tr>)}</tbody></table>
-          <p className="catatan">{t('Harga sudah dipotong diskon karaktermu.')} {M.lengkap(s, p.kawasan, m?.p ?? siapa) ? t('Kawasan ini lengkap, jadi biaya numpangnya sudah dua kali lipat.') : t('Kuasai tiga tempat di kawasan ini, biaya numpangnya jadi dua kali lipat.')}</p>
+          <Istimewa s={s} k={p.kawasan} siapa={m?.p ?? siapa}/>
+          <p className="catatan">{M.lengkap(s, p.kawasan, m?.p ?? siapa) ? t('Warna ini lengkap, jadi biaya numpangnya sudah dua kali lipat.') : t('Punya ketiganya, biaya numpangnya jadi dua kali lipat.')}</p>
         </div>
       </div>
     </>
@@ -109,7 +119,7 @@ export const LembarHarga = ({ s, siapa, onLihat, ...kepala }) => {
         <div className="mp-daftar-harga" data-isi={isi}>
           <div className="judul" aria-hidden="true"><span>{t('Dalam LE')}</span>{[1, 2, 3, M.MARKAZ].map(n => <span key={n}>{n >= M.MARKAZ ? t('Markaz') : namaLantai(n)}</span>)}</div>
           {Object.keys(M.KAWASAN).map(k => (
-            <section key={k} style={{ '--k': WARNA_KAWASAN[k] }}><h3>{t(namaKawasan(s.peta, k))}</h3>
+            <section key={k} style={{ '--k': WARNA_KAWASAN[k] }}><h3>{t(namaKawasan(s.peta, k))}<small data-aktif={M.punyaIstimewa(s, k, siapa) || undefined}>{t(M.ISTIMEWA[k].ket)}</small></h3>
               {M.PETAK.map((_, i) => i).filter(i => M.PETAK[i].kawasan === k).map(i => { const m = s.milik[i]; return (
                 <button key={i} type="button" data-baris-harga={i} onClick={() => onLihat(i)}><span className="tempat"><IkonPetak nama={petak[i].gambar}/><span><b>{t(petak[i].nama)}</b><small>{m ? namaPemilik(s, m, siapa) : t('kosong')}</small></span></span>{M.daftarHarga(s, i, siapa).map(x => <span key={x.lantai} data-kini={m?.lantai === x.lantai || undefined}>{le(x[isi])}</span>)}</button>); })}
             </section>))}
@@ -122,17 +132,19 @@ export const LembarHarga = ({ s, siapa, onLihat, ...kepala }) => {
 /* ── Rumahku ── */
 const DaftarRumah = ({ s, siapa, onLihat }) => { const petak = petakPeta(s.peta); return <ul className="mp-daftar">{Object.entries(s.milik).filter(([, m]) => m.p === siapa).map(([i, m]) => <li key={i}><button type="button" data-lihat-tempat={i} onClick={() => onLihat(+i)}><IkonPetak nama={petak[i].gambar}/><span className="nama"><b>{t(petak[i].nama)}</b><small>{namaLantai(m.lantai)}</small></span><span className="nilai"><b>{le(M.biayaMampir(s, +i))} LE</b><small>{t('tiap yang numpang')}</small></span></button></li>)}</ul>; };
 export const LembarRumah = ({ s, siapa, onLihat, ...kepala }) => {
-  const petak = petakPeta(s.peta), punya = Object.values(s.milik).filter(m => m.p === siapa);
+  const petak = petakPeta(s.peta), punya = Object.values(s.milik).filter(m => m.p === siapa), jalan = M.jalanMenang(s, siapa), semua = Object.keys(M.KAWASAN);
   return (
     <>
       <Kepala judul={t('Rumahku')} ket={punya.length ? t('{n} rumah belajar, {l} lantai seluruhnya.', { n: punya.length, l: punya.reduce((a, m) => a + m.lantai, 0) }) : undefined} {...kepala}/>
       <div className="mp-isi mp-dua" data-lembar="rumah">
         <div>{punya.length ? <DaftarRumah s={s} siapa={siapa} onLihat={onLihat}/> : <div className="mp-kosong"><IkonPetak nama="rumah"/><p>{t('Belum ada rumah belajar. Jawab benar dan berhenti di tempat kosong untuk membukanya.')}</p></div>}</div>
         <div className="mp-jalan-menang" data-jalan-menang>
-          <h3>{t('Menang mendadak: kuasai satu sisi papan, atau tiga kawasan')}</h3>
+          <h3>{t('Langsung menang lewat salah satu ini')}</h3>
+          <ul className="target">{[['warna', t('Kelima warna'), jalan.warna, semua.length], ['penuh', t('Warna penuh'), jalan.penuh, M.KAWASAN_MENANG], ['markaz', t('Markaz'), jalan.markaz, M.MARKAZ_MENANG]].map(([k, nama, n, m]) => <li key={k} data-target={k} data-dekat={n >= m - 1 || undefined}><b>{n}/{m}</b><span>{nama}</span></li>)}</ul>
+          <h3>{t('Atau satu sisi papan')}</h3>
           <ul>{M.SISI_PAPAN.map((b, n) => { const k = b.filter(i => s.milik[i]?.p === siapa).length; return <li key={n}><span><span>{t(petak[n * 6].nama)}–{t(petak[(n * 6 + 6) % 24].nama)}</span><b>{k}/{b.length}</b></span><span className="mp-bar"><i style={{ width: `${k / b.length * 100}%`, background: k >= b.length - 1 ? 'var(--merah)' : undefined }}/></span></li>; })}</ul>
-          <h3>{t('Kawasan lengkap: {n} dari {m}', { n: Object.keys(M.KAWASAN).filter(k => M.lengkap(s, k, siapa)).length, m: M.KAWASAN_MENANG })}</h3>
-          <ul className="kawasan">{Object.keys(M.KAWASAN).map(k => { const isi = M.PETAK.map((_, i) => i).filter(i => M.PETAK[i].kawasan === k); return <li key={k}><i style={{ background: WARNA_KAWASAN[k] }}/><span>{t(namaKawasan(s.peta, k))}</span><b>{isi.filter(i => s.milik[i]?.p === siapa).length}/{isi.length}</b></li>; })}</ul>
+          <h3>{t('Efek tiap warna, aktif dari {n} tempat', { n: M.ISTIMEWA_MULAI })}</h3>
+          <ul className="kawasan">{semua.map(k => <li key={k} data-aktif={M.punyaIstimewa(s, k, siapa) || undefined}><i style={{ background: WARNA_KAWASAN[k] }}/><span><b>{t(namaKawasan(s.peta, k))}</b>{t(M.ISTIMEWA[k].ket)}</span><b>{M.diKawasan(s, k, siapa)}/3</b></li>)}</ul>
         </div>
       </div>
     </>

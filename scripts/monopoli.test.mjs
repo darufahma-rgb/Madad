@@ -359,15 +359,36 @@ test('markaz: singgah lagi di rumah 3 lantai, lalu penuh', () => {
   assert.equal(ke({ ...s, milik: m.milik }, 1).tiba.sebab, 'penuh');
 });
 
-test('menang mendadak: satu sisi papan atau tiga kawasan, didahului peringatan', () => {
+test('menang mendadak: satu sisi papan, kelima warna, dua warna penuh, atau tiga markaz, didahului peringatan', () => {
   assert.equal(M.SISI_PAPAN.flat().length, 15);
   const [baris] = M.SISI_PAPAN, isi = (petak, p = 0) => Object.fromEntries(petak.map(i => [i, { p, lantai: 1 }])), akhir = baris.at(-1);
   const s = baru(2, { milik: isi(baris.slice(0, -1)) });
   assert.deepEqual(M.ancaman(s), [{ siapa: 0, petak: akhir, jenis: 'baris' }]); assert.equal(M.cekMenang(s), null);
   assert.deepEqual(M.ancaman({ ...s, milik: { ...s.milik, [akhir]: { p: 1, lantai: M.MARKAZ } } }), [], 'markaz lawan menutup jalan');
   const a = ke(s, akhir); assert.equal(a.menang.jenis, 'baris'); const z = M.lanjut(a); assert.equal(z.fase, 'selesai'); assert.equal(M.peringkat(z)[0], 0);
-  const tiga = M.PETAK.map((_, i) => i).filter(i => ['azhar', 'nasr', 'kampus'].includes(M.PETAK[i].kawasan));
-  assert.equal(M.cekMenang(baru(2, { milik: isi(tiga, 1) }))?.jenis, 'kawasan'); assert.ok(M.ancaman(baru(2, { milik: isi(tiga.slice(0, -1), 1) })).some(x => x.jenis === 'kawasan' && x.petak === 23));
+  const dua = M.PETAK.map((_, i) => i).filter(i => ['azhar', 'kampus'].includes(M.PETAK[i].kawasan));
+  assert.equal(M.cekMenang(baru(2, { milik: isi(dua, 1) }))?.jenis, 'kawasan'); assert.ok(M.ancaman(baru(2, { milik: isi(dua.slice(0, -1), 1) })).some(x => x.jenis === 'kawasan' && x.petak === 23));
+  // Satu tempat di tiap warna: 1 azhar, 5 asyir, 11 nasr, 16 nil, 21 kampus.
+  const empat = baru(2, { milik: isi([1, 5, 11, 16]) }); assert.equal(M.cekMenang(empat), null); assert.deepEqual(M.jalanMenang(empat, 0), { warna: 4, penuh: 0, markaz: 0 });
+  assert.deepEqual(M.ancaman(empat), [21, 22, 23].map(petak => ({ siapa: 0, petak, jenis: 'warna', kawasan: 'kampus' })));
+  assert.deepEqual(M.ancaman({ ...empat, milik: { ...empat.milik, 22: { p: 1, lantai: M.MARKAZ } } }).map(x => x.petak), [21, 23], 'markaz lawan tidak bisa diambil');
+  assert.equal(M.kejadian(baru(2, { milik: isi([1, 5, 11]) }), empat).filter(x => x.jenis === 'awas').length, 1, 'tiga tempat pilihan cukup sekali diumumkan');
+  const lima = ke(empat, 21); assert.equal(lima.menang.jenis, 'warna'); assert.equal(lima.menang.petak.length, 5); assert.equal(M.lanjut(lima).fase, 'selesai');
+  // Markaz ketiga, lewat petak rumah sendiri atau hadiah berhenti di Mulai.
+  const m = baru(2, { milik: { 1: { p: 0, lantai: M.MARKAZ }, 7: { p: 0, lantai: M.MARKAZ }, 13: { p: 0, lantai: 3 } } }); m.pemain[0].uang = 90000; assert.equal(M.cekMenang(m), null); assert.deepEqual(M.ancaman(m), [{ siapa: 0, petak: 13, jenis: 'markaz' }]);
+  assert.equal(ke(m, 13, true, M.MARKAZ).menang.jenis, 'markaz'); assert.equal(M.pilihPetak(ke(m, 0), 13).menang.jenis, 'markaz');
+});
+
+test('keistimewaan warna: aktif dari dua tempat, hilang kalau lepas, dan cuma untuk pemiliknya', () => {
+  const punya = (k, n, p = 0, lantai = 1) => Object.fromEntries(M.PETAK.map((_, i) => i).filter(i => M.PETAK[i].kawasan === k).slice(0, n).map(i => [i, { p, lantai }])), s = (k, n, p) => baru(2, { milik: punya(k, n, p) });
+  assert.deepEqual(Object.keys(M.ISTIMEWA), Object.keys(M.KAWASAN));
+  for (const k of Object.keys(M.KAWASAN)) { assert.equal(M.punyaIstimewa(s(k, 1), k, 0), false); assert.equal(M.punyaIstimewa(s(k, 2), k, 0), true); assert.equal(M.punyaIstimewa(s(k, 2), k, 1), false); }
+  assert.equal(M.kiriman(s('azhar', 1), 0), M.BONUS_PUTARAN); assert.equal(M.kiriman(s('azhar', 2), 0), M.BONUS_PUTARAN * 1.5); assert.equal(M.kiriman(s('azhar', 2), 1), M.BONUS_PUTARAN);
+  const penuh = M.hargaBangun(s('asyir', 1), 21, 0, 0, 3); assert.ok(Math.abs(M.hargaBangun(s('asyir', 2), 21, 0, 0, 3) - penuh * 0.75) <= 25); assert.equal(M.hargaBangun(s('asyir', 2), 21, 1, 0, 3), penuh);
+  const rumah = (n) => ({ ...s('nasr', n), milik: { ...punya('nasr', n), 1: { p: 0, lantai: 2 } } }); assert.ok(Math.abs(M.hargaRebut(rumah(2), 1, 1) - M.hargaRebut(rumah(1), 1, 1) * 1.5) <= 25, 'berlaku untuk semua rumahnya');
+  const [w] = Object.keys(punya('nil', 1)).map(Number); assert.ok(Math.abs(M.biayaMampir(s('nil', 2), w) - M.biayaMampir(s('nil', 1), w) * 1.25) <= 50); assert.ok(Math.abs(M.biayaMampir(s('nil', 3), w) - M.biayaMampir(s('nil', 1), w) * 2.5) <= 100);
+  assert.equal(ke(s('kampus', 1), 5).pemain[0].daya, 1); assert.equal(ke(s('kampus', 2), 5).pemain[0].daya, M.DAYA_PENUH);
+  const jadi = (a, b) => M.kejadian(s('nasr', a), s('nasr', b)).map(x => x.jenis); assert.deepEqual(jadi(1, 2), ['istimewa']); assert.deepEqual(jadi(2, 3), ['kawasan']); assert.deepEqual(jadi(3, 2), []);
 });
 
 test('benar beruntun memberi satu bekal bergiliran, salah mengulang dari nol', () => {

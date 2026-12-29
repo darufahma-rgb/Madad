@@ -10,8 +10,8 @@
    ditahan di Syu'un.
 
    Yang dipinjam dari permainan sejenis (LINE Let's Get Rich): lantai keempat jadi markaz yang tidak bisa direbut, rumah lawan
-   bisa diambil alih dengan dua kali nilainya, kelas dan kekuatan karakter, dan menang mendadak: satu baris papan atau tiga
-   kawasan. Di putaran-putaran terakhir (Musim Imtihan) biaya mampir dua kali lipat.
+   bisa diambil alih dengan dua kali nilainya, kelas dan kekuatan karakter, dan menang mendadak: satu sisi papan, satu
+   tempat di tiap warna, dua warna penuh, atau tiga markaz. Di putaran-putaran terakhir (Musim Imtihan) biaya mampir dua kali lipat.
 
    Pohon Talqeeh milik bersama: tumbuh satu tahap tiap ada yang menjawab benar. Di tahap kelima pohonnya berbuah, dan yang
    jawabannya membuat pohon berbuah memanen PANEN. Sesudah itu tumbuh lagi dari awal.
@@ -79,6 +79,16 @@ export const KAWASAN = {
   nasr: { nama: 'Madinat Nasr', warna: '#d9609b' },
   nil: { nama: 'Nil dan Giza', warna: '#e0a526' },
   kampus: { nama: 'Al-Azhar', warna: '#1a9e68' },
+};
+/* Keistimewaan tiap kawasan, aktif selama satu pemain punya ISTIMEWA_MULAI tempat di sana dan hilang begitu kurang. `nilai`: pengali
+   yang dipakai aturannya. Tiga tempatnya lengkap: biaya mampirnya juga dua kali lipat. */
+export const ISTIMEWA_MULAI = 2;
+export const ISTIMEWA = {
+  azhar: { nama: 'Kiriman Lancar', ket: 'Kiriman tiap lewat Mulai jadi satu setengah kali.', gambar: 'paket', nilai: 1.5 },
+  asyir: { nama: 'Harga Tetangga', ket: 'Menyewa dan menambah lantai di mana saja 25% lebih murah.', gambar: 'kantong', nilai: 0.75 },
+  nasr: { nama: 'Gerbang Terkunci', ket: 'Lawan bayar 50% lebih mahal untuk mengambil alih rumahmu di mana saja.', gambar: 'gembok', nilai: 1.5 },
+  nil: { nama: 'Tempat Wisata', ket: 'Yang numpang di kawasan ini bayar 25% lebih mahal lagi.', gambar: 'balon', nilai: 1.25 },
+  kampus: { nama: 'Semangat Belajar', ket: 'Tiap jawaban benar mengisi kekuatan karaktermu dua kali.', gambar: 'kekuatan', nilai: 2 },
 };
 // Tempat yang bisa disewa di tiap sisi papan; menguasai semuanya di satu sisi langsung menang.
 export const SISI_PAPAN = [0, 1, 2, 3].map(n => PETAK.map((_, i) => i).filter(i => PETAK[i].kawasan && Math.floor(i / 6) === n));
@@ -241,17 +251,21 @@ export const musimImtihan = (s) => s.ronde > s.rondeMaks - lamaMusim(s.rondeMaks
 export const padam = (s, i) => (s.milik[i]?.padam || 0) >= s.ronde;
 
 export const lengkap = (s, kawasan, siapa) => PETAK.every((p, i) => p.kawasan !== kawasan || s.milik[i]?.p === siapa);
+// Berapa tempat di kawasan `k` yang dipunyai pemain itu, dan keistimewaannya aktif atau tidak.
+export const diKawasan = (s, k, siapa) => PETAK.reduce((n, p, i) => n + (p.kawasan === k && s.milik?.[i]?.p === siapa), 0);
+export const punyaIstimewa = (s, k, siapa) => diKawasan(s, k, siapa) >= ISTIMEWA_MULAI;
+const istimewa = (s, siapa, k) => (punyaIstimewa(s, k, siapa) ? ISTIMEWA[k].nilai : 1);
 export const biayaMampir = (s, i) => {
   const m = s.milik[i];
   if (!m || padam(s, i)) return 0;
-  return bulat(PETAK[i].harga * 0.38 * [1, 2.2, 3.6, 6][m.lantai - 1] * (lengkap(s, PETAK[i].kawasan, m.p) ? 2 : 1)
+  return bulat(PETAK[i].harga * 0.38 * [1, 2.2, 3.6, 6][m.lantai - 1] * (lengkap(s, PETAK[i].kawasan, m.p) ? 2 : 1) * (PETAK[i].kawasan === 'nil' ? istimewa(s, m.p, 'nil') : 1)
     * (s.daurah?.petak === i ? s.daurah.kali : 1) * (musimImtihan(s) ? 2 : 1) * (1 + persen(s, m.p, 'tarif')));
 };
 export const biayaLantai = (i) => bulat(PETAK[i].harga * 0.6);
 // Nilai rumah belajar setinggi `lantai`, dan harga membangunnya dari `dari` lantai untuk pemain itu.
 const nilaiLantai = (i, lantai) => (lantai ? PETAK[i].harga + biayaLantai(i) * (Math.min(lantai, LANTAI_MAKS) - 1) + (lantai >= MARKAZ ? PETAK[i].harga : 0) : 0);
-export const hargaBangun = (s, i, siapa, dari, ke) => bulat((nilaiLantai(i, ke) - nilaiLantai(i, dari)) * (1 - persen(s, siapa, 'sewa')) * (siap(s, siapa, 'nego') || pegang(s, siapa, 'simpan', 'kupon') ? 0.5 : 1));
-export const hargaRebut = (s, i, siapa = s.giliran) => bulat(nilaiLantai(i, s.milik[i].lantai) * (siap(s, siapa, 'lobi') ? 1 : 2) * (1 - persen(s, siapa, 'rebut')));
+export const hargaBangun = (s, i, siapa, dari, ke) => bulat((nilaiLantai(i, ke) - nilaiLantai(i, dari)) * (1 - persen(s, siapa, 'sewa')) * istimewa(s, siapa, 'asyir') * (siap(s, siapa, 'nego') || pegang(s, siapa, 'simpan', 'kupon') ? 0.5 : 1));
+export const hargaRebut = (s, i, siapa = s.giliran) => bulat(nilaiLantai(i, s.milik[i].lantai) * (siap(s, siapa, 'lobi') ? 1 : 2) * istimewa(s, s.milik[i].p, 'nasr') * (1 - persen(s, siapa, 'rebut')));
 /* Harga tiap tinggi rumah di petak `i` untuk pemain `siapa`: `harga` dari tempat kosong, `tambah` dari lantainya yang sekarang (kalau
    rumahnya sendiri), dan `mampir` yang dibayar orang yang numpang di sana. */
 export const daftarHarga = (s, i, siapa) => {
@@ -261,7 +275,7 @@ export const daftarHarga = (s, i, siapa) => {
     mampir: biayaMampir({ ...s, milik: { ...s.milik, [i]: { p: m?.p ?? siapa, lantai } } }, i),
   }));
 };
-export const kiriman = (s, siapa) => bulat(BONUS_PUTARAN * (1 + persen(s, siapa, 'kiriman')));
+export const kiriman = (s, siapa) => bulat(BONUS_PUTARAN * (1 + persen(s, siapa, 'kiriman')) * istimewa(s, siapa, 'azhar'));
 export const kekayaan = (s, siapa) => (s.pemain[siapa].keluar ? 0
   : s.pemain[siapa].uang + Object.entries(s.milik).reduce((n, [i, m]) => (m.p === siapa ? n + nilaiLantai(+i, m.lantai) : n), 0));
 export const peringkat = (s) => s.pemain.map((_, i) => i)
@@ -269,18 +283,26 @@ export const peringkat = (s) => s.pemain.map((_, i) => i)
 export const butuhRuntun = (s, siapa) => (s.pemain[siapa].keahlian === 'bahits' ? BERUNTUN - 1 : BERUNTUN);
 
 /* ── Menang mendadak ── */
-export const KAWASAN_MENANG = 3;
+export const KAWASAN_MENANG = 2, MARKAZ_MENANG = 3;
+const petakKawasan = (k) => PETAK.map((_, i) => i).filter(i => PETAK[i].kawasan === k);
+const markazMilik = (s, siapa) => milikSiapa(s, q => q.p === siapa && q.lantai === MARKAZ);
 const kawasanMilik = (s, siapa) => Object.keys(KAWASAN).filter(k => lengkap(s, k, siapa));
+const warnaMilik = (s, siapa) => Object.keys(KAWASAN).filter(k => diKawasan(s, k, siapa) > 0);
+// Sejauh mana pemain itu di tiap jalan menang selain satu sisi papan.
+export const jalanMenang = (s, siapa) => ({ warna: warnaMilik(s, siapa).length, penuh: kawasanMilik(s, siapa).length, markaz: markazMilik(s, siapa).length });
 export const cekMenang = (s) => {
   for (let siapa = 0; siapa < s.pemain.length; siapa++) {
     if (s.pemain[siapa].keluar) continue;
     const baris = SISI_PAPAN.findIndex(b => b.every(i => s.milik[i]?.p === siapa));
     if (baris >= 0) return { siapa, jenis: 'baris', petak: SISI_PAPAN[baris] };
     const k = kawasanMilik(s, siapa); if (k.length >= KAWASAN_MENANG) return { siapa, jenis: 'kawasan', petak: PETAK.map((_, i) => i).filter(i => k.includes(PETAK[i].kawasan)) };
+    if (warnaMilik(s, siapa).length === Object.keys(KAWASAN).length) return { siapa, jenis: 'warna', petak: milikSiapa(s, q => q.p === siapa) };
+    const z = markazMilik(s, siapa); if (z.length >= MARKAZ_MENANG) return { siapa, jenis: 'markaz', petak: z };
   }
   return null;
 };
-// Siapa yang kurang satu tempat lagi untuk menang, dan tempatnya. Markaz lawan tidak bisa diambil, jadi tidak dihitung.
+/* Siapa yang kurang satu tempat lagi untuk menang, dan tempatnya. Markaz lawan tidak bisa diambil, jadi tidak dihitung. `kawasan`:
+   untuk jalan 'warna', warna yang masih kurang; tempatnya bisa lebih dari satu. */
 export const ancaman = (s) => {
   const hasil = [];
   s.pemain.forEach((p, siapa) => {
@@ -288,7 +310,10 @@ export const ancaman = (s) => {
     const cek = (petak, jenis) => { const kurang = petak.filter(i => s.milik[i]?.p !== siapa); if (kurang.length === 1 && s.milik[kurang[0]]?.lantai !== MARKAZ && !hasil.some(h => h.siapa === siapa && h.petak === kurang[0])) hasil.push({ siapa, petak: kurang[0], jenis }); };
     SISI_PAPAN.forEach(b => cek(b, 'baris'));
     const punya = kawasanMilik(s, siapa);
-    if (punya.length === KAWASAN_MENANG - 1) for (const k of Object.keys(KAWASAN)) if (!punya.includes(k)) cek(PETAK.map((_, i) => i).filter(i => PETAK[i].kawasan === k), 'kawasan');
+    if (punya.length === KAWASAN_MENANG - 1) for (const k of Object.keys(KAWASAN)) if (!punya.includes(k)) cek(petakKawasan(k), 'kawasan');
+    const tambah = (petak, x) => { if (!hasil.some(h => h.siapa === siapa && h.petak === petak)) hasil.push({ siapa, petak, ...x }); }, belum = Object.keys(KAWASAN).filter(k => !diKawasan(s, k, siapa));
+    if (belum.length === 1) for (const i of petakKawasan(belum[0])) if (s.milik[i]?.lantai !== MARKAZ) tambah(i, { jenis: 'warna', kawasan: belum[0] });
+    if (markazMilik(s, siapa).length === MARKAZ_MENANG - 1) for (const i of milikSiapa(s, q => q.p === siapa && q.lantai === LANTAI_MAKS)) tambah(i, { jenis: 'markaz' });
   });
   return hasil;
 };
@@ -427,7 +452,7 @@ export const jawab = (lama, benar, lantai) => {
   // Daya terisi oleh jawaban benar. Yang sudah penuh sebelum soal ini langsung terpakai kalau kekuatannya tentang jawaban benar.
   if (benar) {
     const k = lama.tiba?.nego && x ? 'nego' : lama.fase === 'tiba' && !s.lagi && siap(s, s.giliran, 'lagi') ? 'lagi' : siap(s, s.giliran, 'saku') ? 'saku' : null;
-    if (k) { pakai(s, s.giliran, k); if (k === 'lagi') s.lagi = 'daya'; if (k === 'saku') p.uang += UANG_SAKU; } else p.daya = Math.min(DAYA_PENUH, (p.daya || 0) + 1);
+    if (k) { pakai(s, s.giliran, k); if (k === 'lagi') s.lagi = 'daya'; if (k === 'saku') p.uang += UANG_SAKU; } else p.daya = Math.min(DAYA_PENUH, (p.daya || 0) + istimewa(s, s.giliran, 'kampus'));
   }
   let hadiah = null; if (p.runtun >= butuhRuntun(s, s.giliran)) { p.runtun = 0; hadiah = beriHadiah(s); }
   if (lama.fase === 'lempar') { if (!benar) { p.tunggu = (p.tunggu || 0) + 1; if (p.tunggu >= ANTRE_MAKS) { p.antre = false; p.tunggu = 0; } return { ...s, fase: 'tiba', dadu: null, jalan: { dari: p.pos, langkah: 0 }, tiba: { jenis: 'antre', benar } }; } p.antre = false; p.tunggu = 0; return { ...s, hadiahBaru: hadiah }; }
@@ -478,7 +503,7 @@ export const pilihPetak = (lama, i) => {
   if (aksi === 'daurah') s.daurah = { petak: i, kali: t.kali };
   if (aksi === 'padam') m.padam = s.ronde + 1;
   if (aksi === 'bongkar') m.lantai -= 1;
-  if (aksi === 'bangun') { p.uang -= hargaBangun(s, i, s.giliran, m.lantai, m.lantai + 1); m.lantai += 1; if (siap(s, s.giliran, 'nego')) pakai(s, s.giliran, 'nego'); else nyalakan(s, s.giliran, 'kupon', {}, 'simpan'); }
+  if (aksi === 'bangun') { p.uang -= hargaBangun(s, i, s.giliran, m.lantai, m.lantai + 1); m.lantai += 1; if (siap(s, s.giliran, 'nego')) pakai(s, s.giliran, 'nego'); else nyalakan(s, s.giliran, 'kupon', {}, 'simpan'); s.menang = cekMenang(s); }
   return { ...s, tiba: { ...t, pilih: null, selesai: true, kena: i, aksi } };
 };
 
@@ -522,13 +547,14 @@ export const kejadian = (a, b) => {
   const tukar = b.tiba?.sakti === 'tukar' && b.tiba.selesai && !b.tiba.ditolak && !a.tiba?.selesai; if (tukar) taruh('tukar', b.giliran, { petak: b.tiba.kena, dari: b.milik[b.tiba.milikku]?.p });
   if (b.tiba?.sakti === 'jemput' && !b.tiba.ditolak && a.tiba?.tumpuk) taruh('jemput', b.tiba.sasaran);
   for (const [i, m] of Object.entries(b.milik)) { const l = a.milik[i]; if (l && l.p !== m.p && !tukar) taruh('rebut', m.p, { dari: l.p, petak: +i }); if (m.lantai === MARKAZ && l?.lantai !== MARKAZ) taruh('markaz', m.p, { petak: +i }); }
-  b.pemain.forEach((p, i) => { for (const w of kawasanMilik(b, i)) if (!lengkap(a, w, i) && b.menang?.siapa !== i) taruh('kawasan', i, { kawasan: w }); if (p.talang && !a.pemain[i].talang) taruh('talang', i); if (p.keluar && !a.pemain[i].keluar) taruh('bangkrut', i); });
+  b.pemain.forEach((p, i) => { if (b.menang?.siapa !== i) for (const w of Object.keys(KAWASAN)) { if (lengkap(b, w, i)) { if (!lengkap(a, w, i)) taruh('kawasan', i, { kawasan: w }); } else if (punyaIstimewa(b, w, i) && !punyaIstimewa(a, w, i)) taruh('istimewa', i, { kawasan: w }); } if (p.talang && !a.pemain[i].talang) taruh('talang', i); if (p.keluar && !a.pemain[i].keluar) taruh('bangkrut', i); });
   if (b.daurah && (a.daurah?.petak !== b.daurah.petak || a.daurah?.kali !== b.daurah.kali)) taruh('daurah', b.giliran, { petak: b.daurah.petak, kali: b.daurah.kali });
   if (b.tiba?.ngebut && !b.tiba.kenal && !a.tiba) taruh('ngebut', b.giliran);
   if (b.menang && !a.menang) { taruh('menang', b.menang.siapa, { cara: b.menang.jenis }); return k; }
   if (b.fase === 'selesai') return k;
   if (musimImtihan(b) && !musimImtihan(a)) taruh('musim', null);
-  const lama = ancaman(a); for (const x of ancaman(b)) if (!lama.some(y => y.siapa === x.siapa && y.petak === x.petak)) taruh('awas', x.siapa, { petak: x.petak, cara: x.jenis });
+  // Jalan 'warna' dan 'markaz' bisa lewat beberapa tempat, tapi cukup diumumkan sekali.
+  const tanda = (x) => `${x.siapa}-${x.jenis === 'warna' ? x.kawasan : x.jenis === 'markaz' ? 'markaz' : x.petak}`, lama = new Set(ancaman(a).map(tanda)); for (const x of ancaman(b)) if (!lama.has(tanda(x))) { lama.add(tanda(x)); taruh('awas', x.siapa, { petak: x.petak, cara: x.jenis, ...(x.kawasan && { kawasan: x.kawasan }) }); }
   if ((b.ekstra || 0) > (a.ekstra || 0) && a.lagi !== 'daya') taruh('lagi', b.giliran);
   return k;
 };
@@ -545,15 +571,15 @@ export const PELUANG_BOT = [0.82, 0.66, 0.46];   // peluang benar per tingkat so
 // Seberapa penting petak itu: melengkapi baris atau kawasan sendiri, atau mencegah lawan menang.
 const genting = (s, i, siapa) => {
   let n = 0;
-  for (const x of ancaman(s)) if (x.petak === i) n += x.siapa === siapa ? 30000 : 9000;
+  for (const x of ancaman(s)) if (x.petak === i) n += x.siapa === siapa ? 30000 : x.jenis === 'warna' ? 3000 : 9000;
   const sekawasan = PETAK.map((_, j) => j).filter(j => j !== i && PETAK[j].kawasan === PETAK[i].kawasan);
-  return n + (sekawasan.every(j => s.milik[j]?.p === siapa) ? 4000 : 0);
+  const ada = sekawasan.filter(j => s.milik[j]?.p === siapa).length; return n + (ada === sekawasan.length ? 4000 : ada ? 1200 : 0);
 };
 const nilaiSinggah = (s, i) => {
   const p = PETAK[i], m = s.milik[i], u = s.pemain[s.giliran].uang, g = p.kawasan ? genting(s, i, s.giliran) : 0;
   if (p.jenis === 'lahan') {
     if (!m) return u >= p.harga + 2000 ? p.harga * 0.55 + g : 0;
-    if (m.p === s.giliran) return m.lantai < MARKAZ && u >= hargaBangun(s, i, s.giliran, m.lantai, m.lantai + 1) + 3000 ? p.harga * (m.lantai === LANTAI_MAKS ? 0.9 : 0.5) : 250;
+    if (m.p === s.giliran) return m.lantai < MARKAZ && u >= hargaBangun(s, i, s.giliran, m.lantai, m.lantai + 1) + 3000 ? p.harga * (m.lantai === LANTAI_MAKS ? 0.9 : 0.5) + g : 250;
     const biaya = s.pemain[s.giliran].karneh || siap(s, s.giliran, 'tamu') ? 0 : biayaMampir(s, i) * 0.7;
     return -biaya + (m.lantai < MARKAZ && u - biaya >= hargaRebut(s, i) + 1500 ? g * 0.6 : 0);
   }

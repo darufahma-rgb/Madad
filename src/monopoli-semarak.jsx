@@ -10,22 +10,29 @@ import { KARTU, LIONTIN, gambarLiontin } from './monopoli-liontin.js';
 import { BEKAL } from './monopoli-karakter.jsx';
 import { le } from './monopoli-uang.js';
 
+// Teks menurut jalan menangnya (`jenis` dari M.cekMenang dan M.ancaman).
+const AWAS = {
+  baris: (n) => t('{nama} tinggal butuh {tempat} untuk menguasai satu sisi papan dan menang.', n), kawasan: (n) => t('{nama} tinggal butuh {tempat} untuk punya dua warna penuh dan menang.', n),
+  warna: (n) => t('{nama} tinggal butuh satu tempat di {kawasan} untuk punya kelima warna dan menang.', n), markaz: (n) => t('{nama} tinggal butuh satu markaz lagi untuk menang.', n),
+};
+const MENANG = { baris: () => t('Satu sisi papan!'), warna: () => t('Kelima warna!'), kawasan: () => t('Dua warna penuh!'), markaz: () => t('Tiga markaz!') };
 // `lama`: berapa milidetik tampil. `suara`: nama bunyinya di pages/monopoli.jsx. `pose`: gaya karakternya; tanpa pemain, yang tampil `ikon`.
 const RAGAM = {
   markaz: { warna: 'emas', lama: 1900, suara: 'markaz', pose: 'menang', judul: () => t('Markaz!'), isi: (x, n) => t('{nama} mendirikan markaz di {tempat}. Tidak bisa diambil alih lagi.', n) },
   rebut: { warna: 'merah', lama: 1900, suara: 'rebut', pose: 'menang', judul: () => t('Ambil alih!'), isi: (x, n) => t('{nama} mengambil alih {tempat} dari {dari}.', n) },
   tukar: { warna: 'merah', lama: 1900, suara: 'rebut', pose: 'menang', judul: () => t('Tukar rumah!'), isi: (x, n) => t('{nama} menukar rumahnya dengan {tempat} punya {dari}.', n) },
   jemput: { warna: 'merah', lama: 2000, suara: 'awas', pose: 'sedih', judul: () => t('Ditahan!'), isi: (x, n) => t("{nama} dipanggil ke Syu'un.", n), aku: () => t("Kamu dipanggil ke Syu'un. Jawab soal atau bayar buat keluar.") },
-  kawasan: { warna: 'emas', lama: 1700, suara: 'markaz', pose: 'menang', judul: () => t('Satu kawasan!'), isi: (x, n) => t('{nama} menguasai {kawasan}. Biaya mampirnya dua kali lipat.', n) },
+  kawasan: { warna: 'emas', lama: 1700, suara: 'markaz', pose: 'menang', judul: () => t('Satu warna penuh!'), isi: (x, n) => t('{nama} menguasai {kawasan}. Biaya mampirnya dua kali lipat.', n) },
+  istimewa: { warna: 'hijau', lama: 2100, suara: 'lagi', pose: 'menang', judul: (x) => t(M.ISTIMEWA[x.kawasan].nama), isi: (x, n) => `${t('{nama} punya dua tempat di {kawasan}.', n)} ${t(M.ISTIMEWA[x.kawasan].ket)}`, aku: (x, n) => `${t('Kamu punya dua tempat di {kawasan}.', n)} ${t(M.ISTIMEWA[x.kawasan].ket)}` },
   daurah: { warna: 'hijau', lama: 1600, suara: 'koin', judul: (x) => t('Daurah {n}x!', { n: x.kali }), isi: (x, n) => t('{tempat} ramai. Biaya mampirnya {kali} kali lipat.', n) },
-  awas: { warna: 'merah', lama: 2000, suara: 'awas', judul: () => t('Awas!'), isi: (x, n) => (x.cara === 'baris' ? t('{nama} tinggal butuh {tempat} untuk menguasai satu sisi papan dan menang.', n) : t('{nama} tinggal butuh {tempat} untuk menguasai tiga kawasan dan menang.', n)), aku: (x, n) => t('Kamu tinggal butuh {tempat} untuk menang!', n), judulAku: () => t('Satu lagi!') },
+  awas: { warna: 'merah', lama: 2000, suara: 'awas', judul: () => t('Awas!'), isi: (x, n) => AWAS[x.cara](n), aku: (x, n) => (x.cara === 'warna' ? t('Kamu tinggal butuh satu tempat di {kawasan} untuk menang!', n) : x.cara === 'markaz' ? t('Kamu tinggal butuh satu markaz lagi untuk menang!') : t('Kamu tinggal butuh {tempat} untuk menang!', n)), judulAku: () => t('Satu lagi!') },
   lagi: { warna: 'hijau', lama: 1100, suara: 'lagi', pose: 'menang', judul: () => t('Lempar lagi!'), isi: (x, n) => t('Dadu {nama} kembar, jadi boleh melempar lagi.', n) },
   panen: { warna: 'emas', lama: 1500, suara: 'markaz', pose: 'menang', judul: () => t('Panen!'), isi: (x, n) => t('Pohon Talqeeh berbuah. {nama} memanen {panen} LE.', n) },
   ngebut: { warna: 'merah', lama: 1700, suara: 'salah', pose: 'sedih', judul: () => t('Kembar tiga kali!'), isi: (x, n) => t('{nama} disuruh antre di Syu\'un.', n) },
   musim: { warna: 'merah', lama: 2200, suara: 'awas', ikon: 'kitab', judul: () => t('Musim Imtihan!'), isi: () => t('Putaran-putaran terakhir. Semua biaya mampir dua kali lipat.') },
   talang: { warna: 'hijau', lama: 2000, suara: 'koin', judul: () => t('Ditalangi!'), isi: (x, n) => t('Uang {nama} habis. Kekeluargaan patungan {uang} LE, cuma sekali ini.', n) },
   bangkrut: { warna: 'merah', lama: 1900, suara: 'salah', pose: 'sedih', judul: () => t('Kehabisan uang!'), isi: (x, n) => t('{nama} keluar dari permainan.', n) },
-  menang: { warna: 'emas', lama: 3000, suara: 'menang', pose: 'menang', judul: (x) => (x.cara === 'baris' ? t('Satu sisi papan!') : t('Tiga kawasan!')), isi: (x, n) => t('{nama} menang mendadak!', n) },
+  menang: { warna: 'emas', lama: 3000, suara: 'menang', pose: 'menang', judul: (x) => MENANG[x.cara](), isi: (x, n) => t('{nama} menang mendadak!', n) },
 };
 export const diumumkan = (x) => !!RAGAM[x.jenis];
 export const suaraSemarak = (x) => RAGAM[x.jenis].suara;

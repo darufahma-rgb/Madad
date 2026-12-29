@@ -40,7 +40,7 @@ export const LayarAdegan = ({ judul, teks, malam, onLewati }) => (
 const BEKAL_KABAR = { bantuan: (n) => t('+{n} bantuan', { n }), karneh: (n) => t('+{n} karneh', { n }), izin: (n) => t('+{n} surat izin', { n }), pihak: (n) => t('+{n} ganjil/genap', { n }) };
 export const akibatKabar = (o) => [o.uang ? `${o.uang > 0 ? '+' : '\u2212'}${le(Math.abs(o.uang))} LE` : null, ...Object.keys(BEKAL_KABAR).map(k => o[k] && BEKAL_KABAR[k](o[k]))].filter(Boolean);
 export const PilihKabar = ({ s, onPilih }) => (
-  <div className="mp-dua" role="group" aria-label={t('Pilih satu')}>{M.KEJUTAN[s.tiba.nomor].pilihan.map((o, i) => <button key={i} type="button" data-kabar={i} disabled={!M.bisaKabar(s, i)} onClick={() => onPilih(i)}><b>{t(o.teks)}</b><span>{akibatKabar(o).join(', ') || t('Gratis')}</span></button>)}</div>
+  <div className="mp-pilih-dua" role="group" aria-label={t('Pilih satu')}>{M.KEJUTAN[s.tiba.nomor].pilihan.map((o, i) => <button key={i} type="button" data-kabar={i} disabled={!M.bisaKabar(s, i)} onClick={() => onPilih(i)}><b>{t(o.teks)}</b><span>{akibatKabar(o).join(', ') || t('Gratis')}</span></button>)}</div>
 );
 
 /* ── Penjelasan Pohon Talqeeh ── */
