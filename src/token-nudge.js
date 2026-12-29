@@ -23,3 +23,24 @@ export const nudgeDue = (state, kind, now = Date.now()) => {
 const key = (code) => `talqeeh_token_nudge:${code}`;
 export const readNudge = (code) => { try { return JSON.parse(localStorage.getItem(key(code)) || 'null'); } catch { return null; } };
 export const writeNudge = (code, kind) => { try { localStorage.setItem(key(code), JSON.stringify({ at: Date.now(), kind })); } catch {} };
+
+/* Benarkah isi ulang lebih hemat per token daripada paket? Dihitung dari harga yang sedang tampil (harga khusus ikut),
+   dan isi ulang bulanan paket dihitung penuh, supaya tulisan "lebih hemat" tidak pernah keliru saat harga berubah. */
+export const topupCheaper = (addons = [], packs = []) => {
+  const perToken = (p) => {
+    const n = (Number(p?.tokens) || 0) + Math.max(0, (Number(p?.months) || 1) - 1) * (Number(p?.refill) || 0);
+    return n > 0 && Number(p?.price) > 0 ? Number(p.price) / n : null;
+  };
+  const a = addons.map(perToken).filter(Boolean), b = packs.map(perToken).filter(Boolean);
+  return a.length > 0 && b.length > 0 && Math.max(...a) < Math.min(...b);
+};
+
+/* Isi ulang yang paling murah per token, dan hematnya dibanding membeli jumlah yang sama dengan harga isi ulang termahal per token.
+   Dibulatkan ke bawah ke ribuan. Kosong kalau tidak ada bedanya. */
+export const bestTopup = (addons = []) => {
+  const list = addons.filter(a => a?.tokens > 0 && a.price > 0).sort((a, b) => a.price / a.tokens - b.price / b.tokens);
+  if (list.length < 2) return null;
+  const best = list[0], ref = list[list.length - 1];
+  const saving = Math.floor((ref.price / ref.tokens * best.tokens - best.price) / 1000) * 1000;
+  return saving > 0 ? { id: best.id, saving, ref: ref.name } : null;
+};

@@ -8,6 +8,7 @@ import { H3GuestOffer } from '../components/h3-offer.jsx';
 import { labelJurusan, labelTingkat } from '../talkhis-jenjang.js';
 import { MUQARANAH_CONTOH } from '../muqaranah-contoh.js';
 import { BannerGame } from '../sampul-game.jsx';
+import { PaketHarga } from '../components/paket-harga.jsx';
 /* Talqih — Landing page v6: hero premium 2-kolom, geometric bg */
 
 
@@ -1241,7 +1242,7 @@ const PricingAndCTA = ({ onOpenJoin, onOpenLogin }) => {
           <span className="w-6 h-px bg-gold-500/70"/>{t('PILIH PAKET')}
         </div>
         <h2 className="font-display text-4xl md:text-5xl font-semibold text-ink leading-[1.1]">
-          {t('Library sekali bayar.')}<br className="hidden md:block"/> {t('Paket Imtihan untuk persiapan imtihan.')}
+          {tokens ? t('Sekali bayar, siap sampai imtihan.') : <>{t('Library sekali bayar.')}<br className="hidden md:block"/> {t('Paket Imtihan untuk persiapan imtihan.')}</>}
         </h2>
         <p className="text-ink-muted text-base md:text-lg mt-4 max-w-2xl mx-auto leading-relaxed">
           {t('Login pakai Google, pilih paket, bayar di Mayar — akses langsung aktif otomatis.')}
@@ -1266,6 +1267,12 @@ const PricingAndCTA = ({ onOpenJoin, onOpenLogin }) => {
         </Reveal>
       )}
 
+      {tokens ? (
+        <Reveal>
+          <PaketHarga tokens={tokens} pack={tokens.imtihanPack} price={imtihan.total} normal={imtihan.promo?.normal}
+            onImtihan={() => onOpenJoin("imtihan")} onSmall={() => navigate("/gabung")} onLibrary={() => onOpenJoin("library")} onFree={() => onOpenJoin("free")}/>
+        </Reveal>
+      ) : (
       <Reveal>
         <div className="grid md:grid-cols-2 gap-5 max-w-5xl mx-auto items-stretch">
           {/* Paket Library (di HP tampil sesudah Paket Imtihan) */}
@@ -1332,21 +1339,10 @@ const PricingAndCTA = ({ onOpenJoin, onOpenLogin }) => {
           </div>
         </div>
       </Reveal>
+      )}
 
-      {/* Model token: paket kecil di bawah paket besar. Paket lama (AI 1 bulan) hanya tampil sebelum model token berlaku. */}
-      {tokens ? (
-      <Reveal>
-        <div className="max-w-5xl mx-auto mt-5 card-glass p-5 flex items-center gap-4 flex-wrap" style={{ border: "1px solid rgba(62,207,142,0.22)" }}>
-          <div className="flex-1 min-w-[240px]">
-            <div className="text-ink font-medium">{t('Butuh token lebih sedikit?')} {tokens.small.name}: {packText(tokens.small)} · {formatRupiah(tokens.small.price)}</div>
-            <div className="text-sm text-ink-muted leading-relaxed">
-              {t('Fiturnya sama persis: Library selamanya dan semua fitur AI Partner. Yang beda cuma jumlah tokennya. Token tidak hangus, dan kalau habis bisa beli lagi kapan saja.')}
-            </div>
-          </div>
-          <button onClick={() => navigate("/gabung")} className="btn btn-ghost text-sm px-5 py-2.5">{t('Lihat paket token')}</button>
-        </div>
-      </Reveal>
-      ) : (
+      {/* Paket lama (AI 1 bulan) hanya tampil sebelum model token berlaku. */}
+      {tokens ? null : (
       <Reveal>
         <div className="max-w-5xl mx-auto mt-5 card-glass p-5 flex items-center gap-4 flex-wrap" style={{ border: "1px solid rgba(62,207,142,0.22)" }}>
           <div className="flex-1 min-w-[240px]">
@@ -1388,7 +1384,7 @@ const PricingAndCTA = ({ onOpenJoin, onOpenLogin }) => {
       )}
 
       {/* Coba gratis */}
-      <Reveal>
+      {!tokens && <Reveal>
         <div className="max-w-5xl mx-auto mt-5 card-glass p-5 flex items-center gap-4 flex-wrap" style={{ border: "1px solid rgba(96,165,250,0.3)" }}>
           <div className="flex-1 min-w-[240px]">
             <div className="text-ink font-medium">{t('Belum yakin? Coba gratis dulu.')}</div>
@@ -1398,7 +1394,7 @@ const PricingAndCTA = ({ onOpenJoin, onOpenLogin }) => {
           </div>
           <button onClick={() => onOpenJoin("free")} className="btn btn-ghost text-sm px-5 py-2.5">{t('Mulai gratis')}</button>
         </div>
-      </Reveal>
+      </Reveal>}
 
       {/* Cara bayar */}
       <Reveal>

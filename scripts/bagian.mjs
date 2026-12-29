@@ -46,10 +46,12 @@ export const KELOMPOK = {
   perkakas: [
     'learning-methods.jsx', 'learning-profile.jsx', 'learning-frameworks-data.jsx', 'adaptive-prompt.jsx', 'output-format.jsx',
     'dashboard-companions.jsx', 'intentions-data.jsx', 'charts.jsx', 'markdown-render.jsx', 'study-progress.js',
-    'imtihan-mode.jsx', 'imtihan-modes.js', 'imtihan-plan.js', 'offer-value.js', 'starter-content.js',
+    'imtihan-mode.jsx', 'imtihan-modes.js', 'imtihan-plan.js', 'starter-content.js',
     'components/feature-guide.jsx', 'components/ReferenceEvidence.jsx',
     'file-extract.jsx', 'arabic-scramble.js', 'garbled-symbols.js', 'kop-talqeeh.js', 'ocr-pool.js', 'pdf-continuation.js',
   ],
+  // Pilihan paket: halaman depan dan Gabung.
+  harga: ['offer-value.js', 'components/paket-harga.jsx', 'components/ringgit.jsx', 'kurs.js'],
   talkhis: ['talkhis-doc.js', 'talkhis-cetak.js', 'qr-tautan.js', 'bagan-doc.js', 'components/TeksTalkhis.jsx'],
   'alat-ai': [
     'components/kanvas.jsx', 'kanvas-doc.js', 'components/MindMap.jsx', 'components/AiChart.jsx', 'components/AiRichText.jsx',

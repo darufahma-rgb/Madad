@@ -21,6 +21,25 @@ export const valueStack = ({ pack, addons, libraryPrice, price }) => {
   return { rows, separate, saving: separate && price && separate > price ? separate - price : null };
 };
 
+/* Sudut pandang harga untuk calon pembeli, semuanya dari harga dan isi paket yang berlaku:
+   perDay  harga dibagi masa paketnya (30 hari per bulan token), dibulatkan ke atas ke ratusan;
+   times   token paket ini dibanding paket kecil, dibulatkan ke bawah, isi ulang bulanan dihitung penuh (karena itu ditulis "sampai");
+   gap     selisih harganya;
+   sets    materi 30 halaman (baca scan, ringkasan, kuis, flashcard) yang muat di token bulan pertama, sesudah 100 tanya tutor dan 1 talkhis. */
+const packTotal = (p) => (Number(p?.tokens) || 0) + Math.max(0, (Number(p?.months) || 1) - 1) * (Number(p?.refill) || 0);
+export const priceAngles = ({ pack, small, price, guide = {} }) => {
+  const days = (Number(pack?.months) || 1) * 30;
+  const times = packTotal(small) > 0 ? Math.floor(packTotal(pack) / packTotal(small)) : 0;
+  const gap = price - (Number(small?.price) || 0);
+  const chat = guide.chat || 200, gen = guide.generate || 1200, ocr = guide.ocr || 120, talkhis = guide.talkhis || 30000;
+  const left = (Number(pack?.tokens) || 0) - 100 * chat - talkhis;
+  return {
+    days, perDay: price > 0 && days >= 60 ? Math.ceil(price / days / 100) * 100 : null,
+    times: times >= 2 && gap > 0 ? times : null, gap,
+    sets: Math.max(0, Math.floor(left / (30 * ocr + 3 * gen))),
+  };
+};
+
 /* Garansi Siap Imtihan: selesaikan ≥80% tugas rencana Mode Imtihan sebelum imtihan terakhir; kalau tetap merasa tidak
    terbantu, token sebanyak yang didapat saat membeli diberikan lagi. Klaim paling lambat 7 hari setelah imtihan terakhir. */
 export const GUARANTEE = { minPct: 80, claimDays: 7 };

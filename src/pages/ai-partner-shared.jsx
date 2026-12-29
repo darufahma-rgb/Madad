@@ -2,7 +2,7 @@ import { plainAi } from '../components/aiMarkdown.js';
 import React, { useState, useEffect, useSyncExternalStore, useRef } from 'react';
 import { AI_PROGRESS, etaSeconds, estimatePct } from '../ai-progress.js';
 import { usePopupTurn } from '../popup-gate.js';
-import { nudgeKind, nudgeDue, readNudge, writeNudge } from '../token-nudge.js';
+import { nudgeKind, nudgeDue, readNudge, writeNudge, topupCheaper, bestTopup } from '../token-nudge.js';
 import { t } from '../i18n.js';
 /* Talqeeh — AI Partner: helper & komponen kecil yang dipakai halaman daftar, wizard, dan tab belajar */
 
@@ -226,6 +226,7 @@ const TokenMeaning = ({ balance, guide }) => {
   const chats = Math.floor(b / (guide.chat || 100));
   const sets = Math.floor(b / (guide.generate || 600));
   if (b <= 0) return <p className="text-sm text-rose-300 mb-3" data-token-meaning>{t('Token kamu habis. Isi token supaya fitur AI bisa dipakai lagi. Materi dan hasil yang sudah dibuat tetap bisa dibuka.')}</p>;
+  if (chats < 1) return <p className="text-sm text-rose-300 mb-3" data-token-meaning>{t('Tokenmu hampir habis, belum cukup untuk satu pesan ke tutor. Materi dan hasil yang sudah dibuat tetap bisa dibuka.')}</p>;
   return (
     <p className="text-sm text-ink-muted mb-3" data-token-meaning>
       {t('Cukup untuk sekitar {chats} pesan ke tutor, atau {sets} kali membuat ringkasan/kuis/flashcard.', { chats: formatTokens(chats), sets: formatTokens(sets) })}
@@ -300,6 +301,9 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
     checkout.start('token', { pack: p.id, amount: p.price });
   };
   const addons = hasLibrary ? (tokens?.addons || shop?.addons || []) : [];
+  // Harga yang benar-benar tampil: paket dengan harga khusus bisa lebih murah daripada isi ulang.
+  const addonsCheaper = topupCheaper(addons, packs.map(packOf).map(p => (p.id === bigId ? { ...p, price: Math.min(imtihan.total, p.price) } : p)));
+  const hemat = bestTopup(addons);
   const g = tokens?.guide || shop?.guide || {};
   const balance = tokens?.balance ?? null;
   const rows = [
@@ -323,23 +327,24 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
           <>
             {addons.length > 0 && (
               <>
-                <div className="text-xs text-ink-soft mb-2">{t('Isi ulang token')} <span className="text-ink-soft">{t('(tanpa membayar Library lagi)')}</span></div>
+                <div className="text-xs text-ink-soft mb-2">{t('Isi ulang token')} <span className="text-ink-soft">{addonsCheaper ? t('(lebih hemat untukmu, tanpa membayar Library lagi)') : t('(tanpa membayar Library lagi)')}</span></div>
                 <div className="grid grid-cols-2 gap-3 mb-4">
-                  {addons.map(p => (
-                    <button key={p.id} onClick={() => buy(p)} disabled={checkout.status === 'creating'}
-                      className="rounded-2xl border border-gold-500/30 bg-gold-500/[0.06] hover:bg-gold-500/[0.12] px-4 py-3 text-left transition-colors disabled:opacity-60">
-                      <div className="text-[11px] text-gold-300 mb-0.5">{p.name}</div>
+                  {[...addons].sort((a, b) => (b.id === hemat?.id) - (a.id === hemat?.id) || a.price - b.price).map(p => (
+                    <button key={p.id} onClick={() => buy(p)} disabled={checkout.status === 'creating'} data-addon={p.id}
+                      className={`rounded-2xl border px-4 py-3 text-left transition-colors disabled:opacity-60 ${p.id === hemat?.id ? 'col-span-2 border-gold-400 bg-gold-500/15 hover:bg-gold-500/20' : 'border-gold-500/30 bg-gold-500/[0.06] hover:bg-gold-500/[0.12]'}`}>
+                      <div className="text-[11px] text-gold-300 mb-0.5">{p.name}{p.id === hemat?.id && <b> · {t('Paling hemat per token')}</b>}</div>
                       <div className="font-display text-xl font-semibold text-ink">+{formatTokens(p.tokens)} <span className="text-xs text-ink-muted font-normal">token</span></div>
                       <div className="text-sm text-gold-200">{formatRupiah(p.price)}</div>
                       <div className="text-[11px] text-ink-muted mt-0.5">{g.talkhis && p.tokens >= g.talkhis
                         ? t('≈ {chats} pesan tutor atau {talkhis} talkhis', { chats: formatTokens(Math.floor(p.tokens / (g.chat || 100))), talkhis: Math.floor(p.tokens / g.talkhis) })
                         : t('≈ {chats} pesan tutor', { chats: formatTokens(Math.floor(p.tokens / (g.chat || 100))) })}</div>
+                      {p.id === hemat?.id && <div className="text-[12px] font-medium text-gold-200 mt-1">{t('Hemat {amount} dibanding harga {name}', { amount: formatRupiah(hemat.saving), name: hemat.ref })}</div>}
                     </button>
                   ))}
                 </div>
               </>
             )}
-            <div className="text-xs text-ink-soft mb-2">{addons.length ? t('Paket token (lebih hemat per token)') : t('Beli token')}</div>
+            <div className="text-xs text-ink-soft mb-2">{addons.length ? t('Paket token (sudah termasuk Library)') : t('Beli token')}</div>
             <div className="grid grid-cols-2 gap-3 mb-5">
               {packs.map(packOf).map(p => (
                 <button key={p.id} onClick={() => buy(p)} disabled={checkout.status === 'creating'} data-pack={p.id}
