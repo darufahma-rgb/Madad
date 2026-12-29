@@ -1355,10 +1355,11 @@ async function handleTahririReport(ctx, body, res) {
     ? `SOAL ${k + 1}: ${i.soal}\nSkor: ${i.skor}/10\nSudah benar: ${i.benar.join('; ') || '-'}\nKurang: ${i.kurang.join('; ') || '-'}\nKoreksi bahasa: ${i.bahasa.join('; ') || '-'}\nCuplikan jawaban: ${i.jawaban}`
     : `SOAL ${k + 1}: ${i.soal}\nTIDAK DIJAWAB (skor 0)`).join('\n\n');
   const models = await resolveModels();
+  // Jatah 1.400 memotong 7 laporan (Des 2026): sarannya di ujung JSON, jadi yang hilang justru itu.
   const raw = await callAIJson({
     system: TAHRIRI_REPORT_PROMPT + learnerContext(body.learner),
     messages: [{ role: 'user', content: `${bank ? 'SUMBER' : 'MATERI'}: ${title}\nJumlah soal: ${items.length}, dijawab: ${items.filter(i => i.answered).length}. Skor total (dihitung sistem): ${skor}/100.\n\n${text}` }],
-    maxTokens: 1400, temperature: 0.3, model: models.chat || models.default,
+    maxTokens: 3000, temperature: 0.3, model: models.chat || models.default,
   });
   const narrative = cleanTahririReport(raw);
   if (!narrative) throw new Error('AI gagal membuat laporan tahriri yang valid');
@@ -1394,7 +1395,7 @@ async function handleGradeSoal(ctx, body, res) {
   const over = await takeQuota(ctx, 'grade');
   if (over) return quotaExceeded(res, 'grade', over, ctx);
   const model = (await resolveModels()).grade;
-  const result = cleanGrade(await callAIJson({ system: GRADE_PROMPT + learnerContext(body.learner), messages: [{ role: 'user', content: gradeSoalUserPrompt(q, answer) }], maxTokens: 2000, temperature: 0.2, model, thinking: TASK_THINKING.grade }));
+  const result = cleanGrade(await callAIJson({ system: GRADE_PROMPT + learnerContext(body.learner), messages: [{ role: 'user', content: gradeSoalUserPrompt(q, answer) }], maxTokens: 2000, temperature: 0.2, model, thinking: TASK_THINKING.grade, minItems: Infinity }));
   if (!result) throw new Error('AI gagal menilai jawaban');
   return res.status(200).json({ ok: true, data: { answer, ...result, model, at: new Date().toISOString() } });
 }
@@ -1549,7 +1550,7 @@ async function handleGrade(ctx, body, res) {
 
   const prompt = gradeUserPrompt(essay, answer);
   const model = (await resolveModels()).grade;
-  const result = cleanGrade(await callAIJson({ system: GRADE_PROMPT + learnerContext(body.learner), messages: [{ role: 'user', content: prompt }], maxTokens: 2000, temperature: 0.2, model, thinking: TASK_THINKING.grade }));
+  const result = cleanGrade(await callAIJson({ system: GRADE_PROMPT + learnerContext(body.learner), messages: [{ role: 'user', content: prompt }], maxTokens: 2000, temperature: 0.2, model, thinking: TASK_THINKING.grade, minItems: Infinity }));
   if (!result) throw new Error('AI gagal menilai jawaban');
 
   const attempt = { index, answer, ...result, model, at: new Date().toISOString() };
