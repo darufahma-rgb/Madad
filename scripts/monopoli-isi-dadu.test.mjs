@@ -32,21 +32,21 @@ test('sepuluh dadu: satu gratis, sisanya berharga tetap dan bisa terbuka dari be
 });
 
 test('nama dan keterangannya diterjemahkan', () => {
-  for (const l of ['ms', 'en']) { _setLangForTest(l); for (const k of KODE) assert.notEqual(t(D.DADU[k].ket), D.DADU[k].ket, `${l}/${k}`); } _setLangForTest('id');
+  for (const l of ['ms', 'en']) { _setLangForTest(l); for (const k of KODE) assert.notEqual(t(D.DADU[k].ket), D.DADU[k].ket, `${l}/${k}`); if (l === 'en') for (const k of KODE) assert.notEqual(t(D.DADU[k].nama), D.DADU[k].nama, k); } _setLangForTest('id');
 });
 
 test('toko menjualnya sebagai barang, dan riwayat admin menulis namanya', async () => {
   const beli = []; const deps = { buka: async () => true, siapkan: async () => {}, saldo: async () => ({ balance: 9000 }), punya: async () => [], beli: async (...x) => { beli.push(x); return { hasil: 'ok', saldo: 5500 }; } };
   assert.equal((await gameToko({ code: 'A', status: 'active' }, { op: 'beli', jenis: 'dadu', kode: 'kuningan', harga: 3500 }, deps)).barang, 'barang:dadukuningan'); assert.deepEqual(beli[0], ['A', 'barang:dadukuningan', 3500]);
   assert.equal((await gameToko({ code: 'A', status: 'active' }, { op: 'beli', jenis: 'dadu', kode: 'talqeeh', harga: 0 }, deps)).status, 'tidak_sah');
-  assert.match(classifyLedger('spend:boardgame', -3500, 'game:barang:dadukuningan').label, /dadu Kuningan Khan Khalili/);
+  assert.match(classifyLedger('spend:boardgame', -3500, 'game:barang:dadukuningan').label, /dadu Oleh-oleh Khan Khalili/);
 });
 
 test('angkanya sama untuk semua dadu', () => {
   for (let i = 0; i < 200; i++) { const u = i / 200, d = M.lempar(mulai('talqeeh'), u).dadu; for (const k of KODE) assert.deepEqual(M.lempar(mulai(k), u).dadu, d, k); }
 });
 
-test('bonus waktu melempar: Kayu, Gelas Syai, Kertas, Fanus', () => {
+test('bonus waktu melempar: Pintu Ruwaq, Syai Ahwah, Muqarrar, Fanus Ramadhan', () => {
   const beda = (k, u, x) => { const a = ubah(mulai(k), 0, x || {}), b = M.lempar(a, u), c = M.lempar(ubah(mulai('talqeeh'), 0, x || {}), u); return { b, uang: b.pemain[0].uang - c.pemain[0].uang, p: b.pemain[0], q: c.pemain[0], sisa: sisa(b) }; };
   const kecil = beda('kayu', lemparan(n => n <= 5)); assert.equal(kecil.uang, 1000); assert.equal(kecil.sisa, D.DADU.kayu.kali - 1); assert.deepEqual(kecil.b.nyala.at(-1), { n: 1, siapa: 0, kode: 'kayu', dadu: true, uang: 1000 }); assert.equal(beda('kayu', lemparan(n => n === 6)).uang, 0);
   const kembar = lemparan((n, k) => k); assert.equal(beda('syai', kembar).p.pihak, beda('syai', kembar).q.pihak + 1);
@@ -55,24 +55,24 @@ test('bonus waktu melempar: Kayu, Gelas Syai, Kertas, Fanus', () => {
   const habis = ubah(mulai('kayu'), 0, { dadu: { kayu: 0 } }); assert.equal(M.lempar(habis, lemparan(n => n <= 5)).pemain[0].dadu.kayu, 0);
 });
 
-test('Batu Piramida: menebus Syu\'un separuh harga, sebanyak jatahnya', () => {
+test('Tembok Syu\'un: menebus Syu\'un separuh harga, sebanyak jatahnya', () => {
   const s = ubah(mulai('batu'), 0, { antre: true, pos: petak('syuun') }), b = M.tebus(s); assert.equal(M.biayaTebus(s), M.TEBUS / 2); assert.equal(s.pemain[0].uang - b.pemain[0].uang, M.TEBUS / 2); assert.equal(sisa(b), 2);
   assert.equal(M.biayaTebus(ubah(s, 0, { dadu: { batu: 0 } })), M.TEBUS); assert.equal(M.bisaTebus(ubah(s, 0, { uang: M.TEBUS / 2 })), true);
 });
 
-test('Marmer, Kristal, dan Kuningan: harga dan uang di petaknya', () => {
+test('Pelataran Azhar, Kornisy Nil, dan Oleh-oleh Khan Khalili: harga dan uang di petaknya', () => {
   const lahan = M.PETAK.findIndex((p, i) => p.kawasan && i >= 12), dari = (n) => (lahan - n + M.PETAK.length) % M.PETAK.length;
   const di = (k, n, milik) => M.lempar({ ...ubah(mulai(k), 0, { pos: dari(n) }), milik }, lemparan((x, kembar) => x === n && !kembar));
   const lawan = { [lahan]: { p: 1, lantai: 3 } }, a = di('talqeeh', 9, lawan), b = di('marmer', 9, lawan); assert.equal(b.tiba.jenis, 'mampir'); assert.ok(Math.abs(b.tiba.harga - a.tiba.harga * 0.7) <= 100, `${b.tiba.harga} dari ${a.tiba.harga}`); assert.equal(b.tiba.marmer, true); assert.equal(sisa(b), 2);
   assert.equal(di('marmer', 7, lawan).tiba.harga, a.tiba.harga);
-  const karneh = M.bayarSaja(ubah(b, 0, { karneh: 1 }), true); assert.equal(karneh.tiba.karneh, true); assert.equal(sisa(karneh), 3);   // gratis dengan karneh, jatah Marmernya kembali
+  const karneh = M.bayarSaja(ubah(b, 0, { karneh: 1 }), true); assert.equal(karneh.tiba.karneh, true); assert.equal(sisa(karneh), 3);   // gratis dengan karneh, jatah Pelatarannya kembali
   const c = di('kristal', 8, {}), d = di('talqeeh', 8, {}); assert.equal(c.tiba.jenis, 'kosong'); assert.equal(c.tiba.kristal, true); c.tiba.pilihan.forEach((q, i) => assert.ok(Math.abs(q.harga - d.tiba.pilihan[i].harga * 0.9) <= 100)); assert.equal(sisa(c), 3);
   const jadi = M.jawab(c, true, 1); assert.equal(sisa(jadi), 2); assert.equal(c.pemain[0].uang - jadi.pemain[0].uang, c.tiba.pilihan[0].harga); assert.equal(sisa(M.jawab(c, false, 1)), 3);
   assert.equal(di('kristal', 7, {}).tiba.kristal, undefined);
   const punyaku = { [lahan]: { p: 0, lantai: 1 } }; assert.equal(di('kuningan', 7, punyaku).pemain[0].uang - di('talqeeh', 7, punyaku).pemain[0].uang, 2000);
 });
 
-test('Langit Sahara: melihat dulu, lalu maju atau melempar ulang sekali di paruh pertama', () => {
+test('Malam Sinai: melihat dulu, lalu maju atau melempar ulang sekali di paruh pertama', () => {
   const s = mulai('langit'), u = lemparan(n => n === 4), a = M.lempar(s, u); assert.equal(a.tiba.jenis, 'timbang'); assert.equal(a.pemain[0].pos, s.pemain[0].pos); assert.equal(a.pemain[0].uang, s.pemain[0].uang);
   const maju = M.terimaDadu(a), biasa = M.lempar(mulai('talqeeh'), u); assert.equal(maju.pemain[0].pos, biasa.pemain[0].pos); assert.deepEqual(maju.tiba, biasa.tiba); assert.equal(sisa(maju), 1); assert.deepEqual(M.lanjut(a).pemain[0].pos, maju.pemain[0].pos);
   const v = lemparan(n => n === 9), ulang = M.ulangDadu(a, v); assert.equal(ulang.pemain[0].pos, 9); assert.equal(sisa(ulang), 0); assert.equal(ulang.ulang, 1); assert.notEqual(ulang.tiba.jenis, 'timbang');

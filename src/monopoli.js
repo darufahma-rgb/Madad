@@ -345,7 +345,7 @@ const bayar = (s, siapa, jumlah, ke = null) => {
 };
 
 /* Melempar dadu; `u` (0..1) dari tenagaAcak. Pion dipindah di sini; `jalan` dipakai layar untuk menganimasikan langkahnya.
-   Di paruh pertama permainan, yang memegang Langit Sahara melihat angkanya dulu (tiba 'timbang'), lalu memilih maju (terimaDadu) atau melempar ulang
+   Di paruh pertama permainan, yang memegang Malam Sinai melihat angkanya dulu (tiba 'timbang'), lalu memilih maju (terimaDadu) atau melempar ulang
    (ulangDadu). Bonus dadu yang lain dan akibat angkanya baru dihitung sesudah itu. */
 export const lempar = (lama, u, pihak) => {
   if (lama.fase !== 'lempar') return lama;

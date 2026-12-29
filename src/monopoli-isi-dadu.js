@@ -2,22 +2,22 @@
    monopoli-dadu.js.
 
    Tiap pemain membawa satu dadu, dipilih sebelum main. Angkanya selalu diundi dengan cara yang sama untuk semua dadu; yang berbeda
-   cuma tampilannya dan bonus kecilnya, yang akibatnya selalu sama dan terpakai sendiri sebanyak `kali` tiap permainan. Hanya Langit
-   Sahara yang bertanya dulu. `syarat`: catatan main yang membukanya, sama seperti andalan (monopoli-liontin.js); yang terkunci juga
+   cuma tampilannya dan bonus kecilnya, yang akibatnya selalu sama dan terpakai sendiri sebanyak `kali` tiap permainan. Hanya Malam
+   Sinai yang bertanya dulu. `syarat`: catatan main yang membukanya, sama seperti andalan (monopoli-liontin.js); yang terkunci juga
    bisa dibuka dengan token (monopoli-harga.js). Kodenya tersimpan di catatan pembelian, jadi jangan diganti. */
 import { dibeli } from './monopoli-harga.js';
 
 export const DADU = {
-  talqeeh: { nama: 'Dadu Talqeeh', ket: 'Dadu bawaan, tanpa bonus.', kali: 0 },
-  kayu: { nama: 'Kayu Arabesque', ket: 'Jumlah dadumu 5 ke bawah, dapat 1.000 LE.', kali: 2, nilai: 1000, syarat: ['main', 3] },
-  syai: { nama: 'Gelas Syai', ket: 'Dadumu kembar, dapat 1 kali memilih ganjil atau genap.', kali: 3, syarat: ['benar', 40] },
-  kertas: { nama: 'Kertas Diktat', ket: 'Jumlah dadumu 7, dapat 1 bantuan soal.', kali: 3, syarat: ['benar', 70] },
-  batu: { nama: 'Batu Piramida', ket: "Bayar keluar dari Syu'un cukup separuh.", kali: 3, syarat: ['main', 10] },
-  marmer: { nama: 'Marmer Masjid', ket: 'Jumlah dadumu 8 ke atas, numpang di giliran itu 30% lebih murah.', kali: 3, nilai: 0.7, syarat: ['benar', 120] },
-  lampu: { nama: 'Fanus', ket: 'Dadumu kembar, kekuatanmu terisi 1.', kali: 3, syarat: ['menang', 3] },
-  kristal: { nama: 'Kristal Nil', ket: 'Jumlah dadumu genap, sewa di giliran itu 10% lebih murah.', kali: 3, nilai: 0.9, syarat: ['benar', 180] },
-  kuningan: { nama: 'Kuningan Khan Khalili', ket: 'Berhenti di rumah sendiri, dapat 2.000 LE.', kali: 3, nilai: 2000, syarat: ['menang', 6] },
-  langit: { nama: 'Langit Sahara', ket: 'Sekali di paruh pertama permainan, boleh melempar ulang.', kali: 1, syarat: ['benar', 300] },
+  talqeeh: { nama: 'Dadu Maba', ket: 'Dadu bawaan, tanpa bonus.', kali: 0 },
+  kayu: { nama: 'Pintu Ruwaq', ket: 'Jumlah dadumu 5 ke bawah, dapat 1.000 LE.', kali: 2, nilai: 1000, syarat: ['main', 3] },
+  syai: { nama: 'Syai Ahwah', ket: 'Dadumu kembar, dapat 1 kali memilih ganjil atau genap.', kali: 3, syarat: ['benar', 40] },
+  kertas: { nama: 'Muqarrar', ket: 'Jumlah dadumu 7, dapat 1 bantuan soal.', kali: 3, syarat: ['benar', 70] },
+  batu: { nama: "Tembok Syu'un", ket: "Bayar keluar dari Syu'un cukup separuh.", kali: 3, syarat: ['main', 10] },
+  marmer: { nama: 'Pelataran Azhar', ket: 'Jumlah dadumu 8 ke atas, numpang di giliran itu 30% lebih murah.', kali: 3, nilai: 0.7, syarat: ['benar', 120] },
+  lampu: { nama: 'Fanus Ramadhan', ket: 'Dadumu kembar, kekuatanmu terisi 1.', kali: 3, syarat: ['menang', 3] },
+  kristal: { nama: 'Kornisy Nil', ket: 'Jumlah dadumu genap, sewa di giliran itu 10% lebih murah.', kali: 3, nilai: 0.9, syarat: ['benar', 180] },
+  kuningan: { nama: 'Oleh-oleh Khan Khalili', ket: 'Berhenti di rumah sendiri, dapat 2.000 LE.', kali: 3, nilai: 2000, syarat: ['menang', 6] },
+  langit: { nama: 'Malam Sinai', ket: 'Sekali di paruh pertama permainan, boleh melempar ulang.', kali: 1, syarat: ['benar', 300] },
 };
 export const DADU_AWAL = 'talqeeh';
 export const adaDadu = (k) => typeof k === 'string' && Object.hasOwn(DADU, k);
