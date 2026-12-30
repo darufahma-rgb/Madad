@@ -18,6 +18,13 @@ test('macam-macam penanda butir dikenali', () => {
   assert.equal(lines[0].text, 'عرفي التشبيه.');
 });
 
+test('penanda bertatwil (أـ ١ـ هـ) dikenali sebagai butir', () => {
+  const lines = parseSoalLines('أـ عرف\nبـ اذكر\nهـ تتكون\n١ ـ اللفظ\n٢ـ الجنس\nهـذا نص\nبـسم الله');
+  assert.deepEqual(lines.map((l) => [l.type, l.marker]), [
+    ['item', 'أ-'], ['item', 'ب-'], ['item', 'هـ-'], ['item', '١-'], ['item', '٢-'], ['text', undefined], ['text', undefined],
+  ]);
+});
+
 test('urutan bagian: pendek jadi judul, panjang jadi butir', () => {
   const [a, b] = parseSoalLines('ثانيًا: الأدب (٥٠ درجة)\nأولًا: بيني دور الشعر المعاصر في التعبير عن معاناة الشعب الفلسطيني وصمودهم مع ذكر أبرز الموضوعات');
   assert.equal(a.type, 'heading');

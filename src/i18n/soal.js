@@ -155,6 +155,11 @@ addDict('ms', {
   "Tanya soal {nomor}": "Tanya soalan {nomor}",
   "✨ Tanya AI Partner soal ini": "✨ Tanya AI Partner tentang soalan ini",
   "TERJEMAH & KATA KUNCI": "TERJEMAHAN & KATA KUNCI",
+  "Arti soal": "Maksud soalan",
+  "Terjemah jawaban": "Terjemahan jawapan",
+  "Kata kunci": "Kata kunci",
+  "Cara hafal": "Cara hafal",
+  "Rujukan": "Rujukan",
 
   // Pola Soal
   "Membandingkan": "Membandingkan",
@@ -552,6 +557,11 @@ addDict('en', {
   "Tanya soal {nomor}": "Ask about question {nomor}",
   "✨ Tanya AI Partner soal ini": "✨ Ask AI Partner about this",
   "TERJEMAH & KATA KUNCI": "TRANSLATION & KEYWORDS",
+  "Arti soal": "Question translation",
+  "Terjemah jawaban": "Answer translation",
+  "Kata kunci": "Keywords",
+  "Cara hafal": "How to memorise",
+  "Rujukan": "Reference",
 
   // Pola Soal
   "Membandingkan": "Compare",

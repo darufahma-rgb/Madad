@@ -17,15 +17,15 @@ const HEADING_ALWAYS = [
 ];
 
 // Urutan bagian (أولًا / Pertama): judul kalau sisanya pendek, butir kalau panjang.
-const ORDINAL = /^((?:أولًا|أولا|ثانيًا|ثانيا|ثالثًا|ثالثا|رابعًا|رابعا|خامسًا|خامسا|pertama|kedua|ketiga|keempat|kelima)\s*[:：])\s*/i;
+export const ORDINAL = /^((?:أولًا|أولا|ثانيًا|ثانيا|ثالثًا|ثالثا|رابعًا|رابعا|خامسًا|خامسا|pertama|kedua|ketiga|keempat|kelima)\s*[:：])\s*/i;
 
 const ITEM = new RegExp(
   '^(' +
     '\\(\\s*[^\\s()]{1,3}\\s*\\)' +            // (أ) (١) (a) (1)
-    '|هـ\\s*[)\\-–.]' +                        // هـ-
-    '|[أبجدوزحطيكلمن]\\s*[)\\-–.]' +           // أ- ب) ج.
+    '|هـ\\s*[)\\-–.]?' +                       // هـ- هـ
+    '|[أبجدوزحطيكلمن]\\s*[)\\-–.ـ]' +          // أ- ب) ج. أـ
     '|[a-hA-H]\\s*[).]' +                       // a. b)
-    '|[0-9٠-٩]{1,2}\\s*[)\\-–.](?![0-9٠-٩])' +  // ١- 2. 3)
+    '|[0-9٠-٩]{1,2}\\s*[)\\-–.ـ](?![0-9٠-٩])' + // ١- 2. 3) ١ـ
     '|[-•*]' +                                  // - butir
   ')\\s+',
 );
@@ -62,7 +62,7 @@ export function parseSoalLines(raw) {
 
     const it = line.match(ITEM);
     if (it && line.length > it[0].length) {
-      const marker = /^[-*]$/.test(it[1]) ? '•' : it[1].replace(/\s+/g, '');
+      const marker = /^[-*]$/.test(it[1]) ? '•' : it[1].replace(/\s+/g, '').replace(/^هـ$/, 'هـ-').replace(/^([^ه])ـ$/, '$1-');
       out.push({ type: 'item', marker, text: line.slice(it[0].length), marks });
       continue;
     }
