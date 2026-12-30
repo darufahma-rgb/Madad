@@ -18,6 +18,7 @@ import { buildIssues, addIssue, updateIssue } from './_lib/issues.js';
 import { adminRatings } from './_lib/ratings.js';
 import { parseAiPrice, extendAi, probeMayarQris, imtihanPrice } from './_lib/payments.js';
 import { newMemberCode } from './_lib/member.js';
+import { tolakHapusPembeli } from './_lib/hapus-member.js';
 import { parseTokenConfig, clearTokenCache, tokensOn, grantTokens, getTokenConfig, rateFor } from './_lib/tokens.js';
 import { QUOTA_KINDS, parseQuotaOverrides, MAX_LIVE_DAILY } from './_lib/ai-partner/limits.js';
 import { handleEmailAdmin } from './_lib/email.js';
@@ -89,6 +90,8 @@ const pgErrorText = (data) => (data && typeof data === 'object'
   : String(data || 'Gagal'));
 
 async function deleteMembers(url, key, codes) {
+  const tolak = await tolakHapusPembeli((path) => sbRequest(url, key, 'GET', path, null), codes);
+  if (tolak) return tolak;
   const inList = `(${codes.map(c => `"${c}"`).join(',')})`;
   const cleaned = [];
   for (let attempt = 0; attempt < MEMBER_DATA_TABLES.size + 1; attempt++) {
