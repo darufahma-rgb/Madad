@@ -178,7 +178,7 @@ export const NisabArba = () => {
       <div className="flex gap-1.5" role="tablist" aria-label={t("Mode Nisab Arba'")}>
         {[['jelajah', t('Jelajahi contoh')], ['tebak', t('Latihan')]].map(([id, label]) => (
           <button key={id} role="tab" aria-selected={mode === id} onClick={() => setMode(id)} data-nisab-mode={id}
-            className={`px-3.5 py-2 rounded-full text-sm font-semibold transition-colors ${mode === id ? 'bg-ink text-black' : 'bg-white/[0.07] text-ink hover:bg-white/[0.12]'}`}>{label}</button>
+            className={`px-3.5 py-2 rounded-full text-sm font-semibold transition-colors ${mode === id ? 'bg-ink text-night-950' : 'bg-white/[0.07] text-ink hover:bg-white/[0.12]'}`}>{label}</button>
         ))}
       </div>
 

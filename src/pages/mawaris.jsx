@@ -452,7 +452,7 @@ const MawarisPage = () => {
                 <button onClick={endChain} className="mt-2 text-xs text-gold-300 hover:text-gold-200 underline underline-offset-2">{t('Batalkan munasakhat, kembali ke kasus pertama')}</button>
               </div>
             )}
-            <div className="relative rounded-3xl border border-white/10 overflow-hidden"
+            <div className="panggung-gelap relative rounded-3xl border border-white/10 overflow-hidden"
               style={{ background: 'linear-gradient(180deg, #0c1a16 0%, #10261f 60%, #1a2a1c 100%)' }}>
               <div className="absolute inset-x-0 bottom-0 h-16 pointer-events-none"
                 style={{ backgroundImage: 'linear-gradient(rgba(201,168,106,0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(201,168,106,0.12) 1px, transparent 1px)', backgroundSize: '24px 16px' }}/>
@@ -497,7 +497,7 @@ const MawarisPage = () => {
                           </div>
                           <div className="relative" data-heir={h.id}>
                             <PixelHeir id={h.id} size={72} dim={mahjub} bob/>
-                            {heirs[h.id] > 1 && <span className="absolute -top-1 -right-3 px-1.5 rounded-full bg-white text-black text-[10px] font-bold">×{heirs[h.id]}</span>}
+                            {heirs[h.id] > 1 && <span className="absolute -top-1 -right-3 px-1.5 rounded-full bg-white text-night-950 text-[10px] font-bold">×{heirs[h.id]}</span>}
                             {checked && row && <span className={`absolute -bottom-1 -right-3 w-5 h-5 rounded-full grid place-items-center text-[11px] font-bold ${right ? 'bg-emerald-500 text-black' : 'bg-rose-600 text-white'}`}>{right ? '✓' : '✕'}</span>}
                           </div>
                           <div className="mt-1 text-[11px] leading-tight text-[#e9e2d0]">{heirName(h)}</div>

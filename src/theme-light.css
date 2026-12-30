@@ -20,6 +20,9 @@ html.light, html.light body {
     radial-gradient(800px 600px at 50% 100%, rgba(201,168,106,0.08), transparent 60%),
     #f5f4ef;
 }
+/* Panggung yang latarnya selalu gelap (mis. karakter di Majelis Waris): warna di dalamnya tetap warna tema gelap. */
+html.light .panggung-gelap { --c-white: 255 255 255; --c-ink: 237 237 237; --c-ink-muted: 136 136 136; --c-night-950: 12 12 12; }
+html.light .panggung-gelap .text-rose-300 { color: #fda4af; }
 html.light .card-glass { background: #ffffff; border-color: rgba(24,30,27,0.10); box-shadow: 0 1px 2px rgba(24,30,27,0.06); }
 html.light .card-glass-strong { background: #ffffff; border-color: rgba(24,30,27,0.12); box-shadow: 0 6px 20px rgba(24,30,27,0.08); }
 html.light .btn-primary { color: #06281a; box-shadow: 0 4px 14px rgba(36,180,126,0.25); }

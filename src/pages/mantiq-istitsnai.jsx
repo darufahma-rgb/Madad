@@ -96,7 +96,7 @@ const Pemeriksa = () => {
           <div className="mt-2 flex gap-1.5" dir="rtl">
             {CONTOH[jenis].map((x, i) => (
               <button key={i} onClick={() => setCi(i)} aria-pressed={ci === i}
-                className={`px-3 py-1 rounded-full text-[15px] ${ci === i ? 'bg-ink text-black' : 'bg-white/[0.07] text-ink'}`} style={AR}>مثال {i + 1}</button>
+                className={`px-3 py-1 rounded-full text-[15px] ${ci === i ? 'bg-ink text-night-950' : 'bg-white/[0.07] text-ink'}`} style={AR}>مثال {i + 1}</button>
             ))}
           </div>
         )}
@@ -227,7 +227,7 @@ export const QiyasIstitsnai = () => {
       <div className="flex gap-1.5" role="tablist" aria-label={t("Mode qiyas istitsna'i")}>
         {[['periksa', t('Coba sendiri')], ['latihan', t('Latihan')]].map(([id, label]) => (
           <button key={id} role="tab" aria-selected={mode === id} onClick={() => setMode(id)} data-istitsnai-mode={id}
-            className={`px-3.5 py-2 rounded-full text-sm font-semibold transition-colors ${mode === id ? 'bg-ink text-black' : 'bg-white/[0.07] text-ink hover:bg-white/[0.12]'}`}>{label}</button>
+            className={`px-3.5 py-2 rounded-full text-sm font-semibold transition-colors ${mode === id ? 'bg-ink text-night-950' : 'bg-white/[0.07] text-ink hover:bg-white/[0.12]'}`}>{label}</button>
         ))}
       </div>
       {mode === 'periksa' ? <Pemeriksa/> : <Latihan/>}
