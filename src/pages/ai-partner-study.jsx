@@ -2083,8 +2083,8 @@ const ModelAnswer = ({ essay, setId, source, onCite, essaysModel }) => (
     {essay.hafalan?.length > 0 && <div className="pb-4 border-b border-white/10 space-y-3"><div className="text-xs font-semibold text-emerald-300">{t('Tulis ini di lembar jawaban')}</div><JawabanArab baris={essay.hafalan}/></div>}
     <div className="text-[11px] uppercase tracking-wider text-emerald-300">{t('Poin yang wajib ada')}</div>
     <ul className="space-y-1 text-sm text-ink">{essay.poin.map((p, i) => <li key={i}>{i + 1}. <AiInline text={p}/></li>)}</ul>
-    <div className="text-[11px] uppercase tracking-wider text-emerald-300 pt-1">{t('Jawaban model')}</div>
-    <AiRichText content={essay.jawaban_model} size="md" source={source} onCite={onCite}/>
+    {(essay.rujukan ?? essay.jawaban_model) && <><div className="text-[11px] uppercase tracking-wider text-emerald-300 pt-1">{essay.rujukan == null ? t('Jawaban model') : t('Rujukan')}</div>
+    <AiRichText content={essay.rujukan ?? essay.jawaban_model} size="md" source={source} onCite={onCite}/></>}
     {setId && <FeedbackBar setId={setId} kind="essays" model={essaysModel} label={t('Soal & jawaban model ini benar?')}
       content={`${essay.soal_ar}\n${essay.poin.join('\n')}\n${essay.jawaban_model}`}/>}
   </div>

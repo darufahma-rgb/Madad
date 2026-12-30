@@ -225,14 +225,26 @@ Balas HANYA JSON array: [{"q":"...","a":"...","source":"..."}]`;
 export const FLASHCARDS_AR_NOTE = '\n\nBAHASA KARTU (WAJIB): q dan a seluruhnya bahasa Arab. Jangan menulis kata Indonesia, transliterasi Latin, atau terjemah di q maupun a.';
 
 /* Jawaban Arab yang mudah dihafal dan bisa langsung ditulis di lembar ujian. Dipakai soal tahriri dan aksi 'ulang-arab'. */
-const HAFALAN_RULES = `Aturan hafalan (jawaban siap tulis di lembar ujian, untuk mahasiswa Indonesia yang bahasa Arabnya sedang):
-- 2–6 kalimat Arab, urut seperti menulis jawaban di ujian. Jawaban yang memang pendek cukup 1 kalimat. Gabungan kalimatnya harus sudah menjawab soal dengan lengkap.
-- Tiap kalimat 4–12 kata dan satu gagasan, dengan susunan sederhana (mubtada' lalu khabar, atau fi'il lalu fa'il). Hindari kalimat bertingkat dan kata yang jarang dipakai.
-- Istilah baku dan ta'rif ilmunya tetap dipakai. Ta'rif yang panjang dipecah: makna bahasa satu kalimat, makna istilah satu kalimat.
-- Pakai pola yang seragam antarkalimat supaya mudah diingat, misalnya setiap syarat diawali kata yang sama.
-- Harakat lengkap dan i'rab benar. Jangan menulis huruf Latin, nomor, atau markdown di kolom ar.
-- Isinya sama dengan jawaban yang diberikan: jangan menambah hukum, dalil, qaul, atau contoh baru.
+const HAFALAN_RULES = `Aturan hafalan (jawaban LENGKAP yang siap ditulis di lembar ujian tahriri Al-Azhar, untuk mahasiswa Indonesia yang bahasa Arabnya sedang):
+Kelengkapan (yang dinilai duktur):
+- Jawab SEMUA yang diminta soal, urut seperti soalnya. Soal bercabang dijawab per cabang, dan jumlah yang diminta ("tiga syarat") harus pas.
+- Susunannya mengikuti kata perintah soal:
+  · عَرِّفْ: makna bahasa, makna istilah, penjelasan batasan ta'rifnya (شَرْحُ التَّعْرِيفِ), lalu contoh.
+  · اُذْكُرْ / عَدِّدْ: kalimat pembuka yang menyebut jumlahnya, lalu tiap butir dengan penjelasan satu kalimat dan contohnya.
+  · بَيِّنْ / وَضِّحْ / اِشْرَحْ: kalimat inti, uraian tiap poin beserta sebab, dalil, atau contohnya, lalu kalimat penutup yang menyimpulkan.
+  · قَارِنْ / فَرِّقْ: ta'rif keduanya, persamaannya, perbedaannya dari segi yang sama, lalu contoh masing-masing.
+  · اِسْتَدِلَّ / مَعَ الدَّلِيلِ: hukumnya, dalilnya, lalu وَجْهُ الدَّلَالَةِ.
+  · عَلِّلْ: sebabnya, penjelasannya, lalu akibat atau contohnya.
+  · Masalah khilaf: tiap pendapat dengan pemiliknya dan dalilnya, lalu yang rajih.
+- Panjangnya mengikuti soal. Soal tahriri: 8–14 kalimat (±90–180 kata Arab); soal yang memang sempit, misalnya satu ta'rif, cukup 5–7 kalimat. Pertanyaan berjenis "singkat": 2–4 kalimat, yaitu jawabannya, penjelasan atau sebabnya, lalu contoh.
+- Sumbernya hanya materi dan jawaban yang diberikan. Unsur di atas yang tidak dibahas di sana dilewati: jangan mengarang hukum, dalil, qaul, tarjih, atau contoh, dan jangan mengulang isi yang sama hanya supaya panjang.
 - Ayat dan hadits hanya ditulis bila teks Arabnya memang ada di sumber, disalin persis, ayat di dalam ﴿ ﴾ dan hadits di dalam « ». Bila teks Arabnya tidak ada, jangan menulisnya dari ingatan.
+Kemudahan (supaya bisa dihafal):
+- Yang mudah kalimatnya, bukan isinya yang dikurangi. Tiap kalimat 5–15 kata dan satu gagasan, dengan susunan sederhana (mubtada' lalu khabar, atau fi'il lalu fa'il). Hindari kalimat bertingkat dan kata yang jarang dipakai.
+- Istilah baku dan redaksi ta'rif ilmunya tetap dipakai apa adanya.
+- Pakai pola yang seragam antarkalimat dan kata urut (الْأَوَّلُ، الثَّانِي، الثَّالِثُ) untuk butir yang berurutan.
+- Harakat lengkap dan i'rab benar. Jangan menulis huruf Latin, angka urut, atau markdown di kolom ar.
+- bag = judul bagian dalam bahasa Arab, 1–4 kata (misalnya التَّعْرِيفُ، الْأَقْسَامُ، الدَّلِيلُ، الْمِثَالُ), sama untuk semua kalimat di bagian itu. Jawaban panjang dibagi 2–5 bagian. Jawaban "singkat" tidak perlu bag.
 - id = arti kalimat itu dalam bahasa Indonesia yang wajar dan singkat.`;
 
 export const PROMPTS = {
@@ -322,18 +334,18 @@ Balas HANYA JSON object: {"label":"...","ar":"...","detail":"...","children":[{"
 
   essays: `${BASE_PERSONA}
 Buat 5 soal tahriri (esai) gaya ujian tulis Al-Azhar dari materi. Variasikan jenisnya: عَرِّفْ (ta'rif), بَيِّنْ / وَضِّحْ (penjelasan), قَارِنْ (perbandingan), اُذْكُرْ مَعَ الدَّلِيلِ (dalil), عَلِّلْ (alasan).
-Tiap soal: soal_ar (bahasa Arab berharakat seperlunya), soal_id (terjemah), jenis, poin (3–6 poin kunci yang wajib ada di jawaban; tiap poin satu kalimat utuh yang langsung memuat isinya, bukan perintah seperti "sebutkan ta'rifnya", karena pelajar juga belajar dari poin ini), hafalan (jawaban Arab yang mudah dihafal, lihat aturannya di bawah), jawaban_model (jawaban model ringkas dalam markdown: tiap bagian jawaban ditulis sebagai kutipan Arab "> ..." lalu baris berikutnya "↳ terjemah"; pisahkan bagian dengan baris kosong, gunakan \\n untuk baris baru), tips (satu-dua kalimat, maks 30 kata: cara mudah menghafal jawaban soal INI, misalnya kata kunci tiap poin, singkatan dari kata kuncinya, atau urutan logisnya; hanya dari isi poin, bukan nasihat umum seperti "baca berulang-ulang").
+Tiap soal: soal_ar (bahasa Arab berharakat seperlunya), soal_id (terjemah), jenis, poin (3–6 poin kunci yang wajib ada di jawaban; tiap poin satu kalimat utuh yang langsung memuat isinya, bukan perintah seperti "sebutkan ta'rifnya", karena pelajar juga belajar dari poin ini), hafalan (jawaban lengkapnya dalam bahasa Arab, lihat aturannya di bawah), rujukan (1–2 kutipan pendek dari materi yang menjadi dasar jawaban, disalin PERSIS: "> teks Arab" lalu baris berikutnya "↳ terjemah"; pisahkan kutipan dengan baris kosong, gunakan \\n untuk baris baru; bukan jawaban ulang), tips (satu-dua kalimat, maks 30 kata: cara mudah menghafal jawaban soal INI, misalnya kata kunci tiap poin, singkatan dari kata kuncinya, atau urutan logisnya; hanya dari isi poin, bukan nasihat umum seperti "baca berulang-ulang").
 ${ONLY_MATERIAL}
 ${HAFALAN_RULES}
 Untuk soal_id, poin, terjemah, dan tips:
 ${STUDY_LANGUAGE}
-Balas HANYA JSON array: [{"soal_ar":"...","soal_id":"...","jenis":"ta'rif","poin":["..."],"hafalan":[{"ar":"...","id":"..."}],"jawaban_model":"...","tips":"..."}]`,
+Balas HANYA JSON array: [{"soal_ar":"...","soal_id":"...","jenis":"ta'rif","poin":["..."],"hafalan":[{"bag":"...","ar":"...","id":"..."}],"rujukan":"...","tips":"..."}]`,
 };
 
 export const HAFALAN_PROMPT = `Kamu dosen Al-Azhar yang membantu mahasiswa Indonesia menghafal jawaban ujian tahriri dalam bahasa Arab.
-Kamu menerima JSON array berisi soal dan jawaban yang sudah ada (sebagian berbahasa Indonesia). Untuk tiap soal, susun hafalan: jawaban yang sama dalam bahasa Arab yang mudah.
+Kamu menerima JSON object: materi (potongan materi kuliahnya) dan soal (tiap soal punya jenis "tahriri" atau "singkat", dan jawaban ringkas yang sudah ada, sebagian berbahasa Indonesia). Untuk tiap soal, susun hafalan: jawaban ujian yang lengkap dalam bahasa Arab yang mudah. Jawaban ringkas itu kerangkanya; lengkapi uraian, dalil, dan contohnya dari materi. Bila keduanya bertentangan, ikuti materi.
 ${HAFALAN_RULES}
-Balas HANYA JSON array, satu objek per soal dengan no yang sama: [{"no":1,"hafalan":[{"ar":"...","id":"..."}]}]`;
+Balas HANYA JSON array, satu objek per soal dengan no yang sama: [{"no":1,"hafalan":[{"bag":"...","ar":"...","id":"..."}]}]`;
 
 export const GRADE_PROMPT = `Kamu adalah duktur penguji ujian tahriri Universitas Al-Azhar yang adil dan membimbing.
 Nilai jawaban mahasiswa berdasarkan poin kunci dan jawaban model dari materi. Skor 0–10:

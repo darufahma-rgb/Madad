@@ -3,6 +3,8 @@
    Soal tahriri yang dibuat sesudah 30 Des 2026 juga membawa tips menghafal sendiri dari AI (essays[].tips); itu yang dipakai.
    Semua teks di sini kunci terjemahan (src/i18n/murajaah.js). */
 
+import { jawabanArab, perBagian } from './hafalan-arab.js';
+
 const HARAKAT = /[ً-ْٰـ]/g;
 // Kata perintah harus berdiri di awal kata: "معرفة" bukan عرّف, "زوجها" bukan soal alasan.
 const kata = (ar, id) => new RegExp(`(?:^|[\\s«"“'(،؛:.\\-])[وف]?(?:${ar})|\\b(?:${id})`, 'i');
@@ -87,7 +89,9 @@ export const tipsSoal = (p) => {
   if (p.jenis === 'tahriri' && p.tips) return { ...dasar, hafal: p.tips, khusus: true, nilai: {} };
   const beda = x.hafalBeda && p.tashwib ? bedaKata(p.statement, p.tashwib) : null;
   if (beda) return { ...dasar, hafal: x.hafalBeda, nilai: beda };
-  const arab = p.arab || p.hafalan, n = (arab?.length ? arab : p.poin || []).length;   // yang dihitung = yang tampil bernomor
+  // Yang dihitung = yang tampil bernomor: bagiannya kalau jawabannya dibagi per bagian, selain itu kalimatnya.
+  const arab = p.jenis === 'tahriri' ? jawabanArab(p).baris : [], bagian = perBagian(arab).length;
+  const n = bagian > 1 ? bagian : arab.length || (p.poin || []).length;
   const pilihan = [...(x.hafalN && n >= 2 ? [x.hafalN] : []), ...x.hafal];
   // Bergantian menurut soalnya, supaya tidak membaca kalimat yang sama terus.
   const no = [...String(p.k || '')].reduce((s, c) => s + c.charCodeAt(0), 0);

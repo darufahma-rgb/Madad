@@ -1253,9 +1253,9 @@ async function generateStudy(ctx, set, { kind, field, messages, learner, model, 
   const thinking = ['quiz', 'essays'].includes(kind) ? 2048 : 0;
   const arabic = kind === 'flashcards' && cardLang === 'ar';
   // Teks Arab berharakat memakan lebih banyak token keluaran, jadi jatahnya dilebihkan supaya kartunya tidak terpotong.
-  // Soal tahriri sama: jawaban modelnya Arab berharakat, dan dengan 4000 token lima soal bisa terpotong.
+  // Soal tahriri sama: jawabannya Arab berharakat dan lengkap (8–14 kalimat per soal), jadi lima soal butuh belasan ribu token.
   const system = arabic ? FLASHCARDS_AR + learner + FLASHCARDS_AR_NOTE : PROMPTS[kind] + focus + learner;
-  let data = clean(await callAIJson({ system, messages, maxTokens: kind === 'essays' ? 11000 : arabic ? 8000 : 4000, model, thinking, minItems: MIN_ITEMS[kind] }));
+  let data = clean(await callAIJson({ system, messages, maxTokens: kind === 'essays' ? 15000 : arabic ? 8000 : 4000, model, thinking, minItems: MIN_ITEMS[kind] }));
   if (arabic) data = data.filter(isArabicCard);
   if (data.length === 0) throw new Error(`AI gagal membuat hasil yang valid (${kind}: kosong)`);
   if (kind === 'quiz') data = shuffleQuizOptions(data);

@@ -1,6 +1,6 @@
 // Validasi hasil JSON dari AI sebelum disimpan: buang entri cacat, batasi jumlah & panjang.
 
-import { bersihHafalan } from './hafalan.js';
+import { bersihHafalan, modelDariHafalan } from './hafalan.js';
 export const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
 const str = (v, max = 2000) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const strList = (v, maxItems, maxLen = 500) =>
@@ -128,8 +128,9 @@ export const cleanEssays = (raw, sumber = '') =>
       soal_id:       str(e.soal_id, 600),
       jenis:         str(e.jenis, 40),
       poin:          strList(e.poin, 8),
-      jawaban_model: str(e.jawaban_model, 3000),
-      ...(hafalan.length ? { hafalan } : {}),
+      // rujukan (kutipan persis dari materi) sekaligus penanda soal yang hafalannya sudah lengkap (src/hafalan-arab.js).
+      jawaban_model: hafalan.length ? modelDariHafalan(hafalan).slice(0, 8000) : str(e.jawaban_model || e.rujukan, 3000),
+      ...(hafalan.length ? { hafalan, rujukan: str(e.rujukan, 1500) || '' } : {}),
       ...(isStr(e.tips) ? { tips: str(e.tips, 300) } : {}),
     }));
 

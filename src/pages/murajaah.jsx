@@ -12,7 +12,7 @@ import { readStudyProgress, updateStudyProgress } from '../study-progress.js';
 import { fmt, readImtihanMode, todayIso } from '../imtihan-mode.jsx';
 import { jawabanKuis } from '../ulang-mesin.js';
 import { tipsSoal } from '../tips-jawab.js';
-import { jawabanArab, kebanyakanArab } from '../hafalan-arab.js';
+import { jawabanArab, kebanyakanArab, MAKS_ARAB } from '../hafalan-arab.js';
 import JawabanArab from '../components/JawabanArab.jsx';
 
 const ANTRE = 'talqeeh_ulang_antre';
@@ -144,7 +144,7 @@ const Poin = ({ p }) => (
 
 /* Yang tampil besar = kalimat Arab untuk ditulis di ujian. Poin Indonesia dan jawaban panjang dari kitab dilipat di bawahnya. */
 const IsiTahriri = ({ p }) => {
-  const { baris, mudah } = jawabanArab(p);
+  const { baris, lengkap } = jawabanArab(p), rujukan = lengkap && (p.rujukan ?? p.jawaban_model);
   return (
   <>
     <Teks besar>{p.soal_ar}</Teks>
@@ -155,7 +155,7 @@ const IsiTahriri = ({ p }) => {
         <JawabanArab baris={baris}/>
         <details className="pt-3 border-t border-white/10">
           <summary className="text-sm text-ink-muted cursor-pointer py-1">{t('Poin kunci dan penjelasannya')}</summary>
-          <div className="mt-3 space-y-4"><Poin p={p}/>{mudah && p.jawaban_model && <AiRichText content={p.jawaban_model} size="sm"/>}</div>
+          <div className="mt-3 space-y-4"><Poin p={p}/>{rujukan && <AiRichText content={rujukan} size="sm"/>}</div>
         </details>
       </> : <Poin p={p}/>}
       {!baris.length && p.jawaban_model && <div className="pt-4 border-t border-white/10"><p className="text-xs text-ink-muted mb-2">{t('Contoh jawaban lengkap')}</p><AiRichText content={p.jawaban_model} size="sm"/></div>}
@@ -164,9 +164,8 @@ const IsiTahriri = ({ p }) => {
   );
 };
 
-/* Kartu, kuis, dan soal lama belum punya jawaban Arab yang mudah: dibuat sekali untuk beberapa soal sesi ini, lalu tersimpan. */
-const MAKS_ARAB = 10;
-const perluArab = (s) => ['kartu', 'kuis', 'tahriri'].includes(s.jenis) && !jawabanArab(s).mudah && !(s.jenis === 'kartu' && kebanyakanArab(s.a));
+/* Kartu, kuis, dan soal lama belum punya jawaban Arab yang lengkap: dibuat sekali untuk beberapa soal sesi ini, lalu tersimpan. */
+const perluArab = (s) => ['kartu', 'kuis', 'tahriri'].includes(s.jenis) && !jawabanArab(s).lengkap && !(s.jenis === 'kartu' && kebanyakanArab(s.a));
 const BuatArab = ({ p, soal, onJadi }) => {
   const toast = useToast();
   const [sibuk, setSibuk] = useState(false);
@@ -182,7 +181,7 @@ const BuatArab = ({ p, soal, onJadi }) => {
   };
   return (
     <div className="mt-4" data-ulang-buat-arab>
-      <Tombol jenis="ghost" className="w-full sm:w-auto" onClick={buat} disabled={sibuk}>{sibuk ? t('Menyusun jawaban Arab…') : p.jenis === 'tahriri' && jawabanArab(p).baris.length ? t('Buat versi yang lebih mudah dihafal') : t('Buat jawaban Arabnya')}</Tombol>
+      <Tombol jenis="ghost" className="w-full sm:w-auto" onClick={buat} disabled={sibuk}>{sibuk ? t('Menyusun jawaban Arab…') : jawabanArab(p).baris.length ? t('Buat jawaban yang lebih lengkap') : t('Buat jawaban Arabnya')}</Tombol>
       <p className="text-xs text-ink-muted mt-2">{k.length > 1 ? t('Pakai token. Sekalian dibuat untuk {n} soal di sesi ini, lalu tersimpan.', { n: k.length }) : t('Pakai token. Cukup sekali, lalu tersimpan.')}</p>
     </div>
   );
