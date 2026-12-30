@@ -248,7 +248,7 @@ addDict('ms', {
   "{maddah} maddah, {prompts} prompt siap pakai, bank soal imtihan, dan AI Partner yang paham teks Arab. Mulai gratis, upgrade kapan saja.": "{maddah} maddah, {prompts} prompt sedia guna, bank soalan imtihan dan AI Partner yang faham teks Arab. Mula secara percuma, naik taraf bila-bila masa.",
   "maddah S1 + Ma'had": "maddah S1 + Ma'had",
   "template prompt": "templat prompt",
-  "member Masisir": "ahli Talqeeh",
+  "member Talqeeh": "ahli Talqeeh",
   "dimensi Profil Belajar": "dimensi Profil Belajar",
   "Masuk sebagai": "Log masuk sebagai",
   "ganti": "tukar",
@@ -279,7 +279,7 @@ addDict('ms', {
   "Paling hemat per token": "Paling jimat setiap token",
   "Sudah termasuk Library": "Sudah termasuk Library",
   "Hemat {amount} dibanding harga {name}": "Jimat {amount} berbanding harga {name}",
-  "Dipakai {n} member": "Digunakan {n} ahli",
+  "{n} member sudah gabung": "{n} ahli sudah menyertai",
   "Bisa coba gratis tanpa kartu": "Boleh cuba percuma tanpa kad",
   "Paket Imtihan {price} sekali bayar: Library selamanya + {ai}.": "Paket Imtihan {price} bayar sekali: Library selama-lamanya + {ai}.",
   "bulan depan": "bulan depan",
@@ -369,7 +369,7 @@ addDict('ms', {
   "Paket Imtihan: materi baru, i'rab, pesan tutor, Tanya AI, dan baca foto sepuasnya selama {days} hari. Live Caption: 8 jam kuliah per 30 hari, mode Akurat dihitung 4×. Talkhis: {cap} muqarrar per paket, maksimal 1 per hari; tambahan Rp39.000/muqarrar atau Rp99.000/3 muqarrar. Materi gratis maksimal ±10–15 halaman.": "Paket Imtihan: bahan baharu, i'rab, mesej tutor, Tanya AI dan baca foto tanpa had selama {days} hari. Live Caption: 8 jam kuliah setiap 30 hari, mod Tepat dikira 4×. Talkhis: {cap} muqarrar setiap pakej, maksimum 1 sehari; tambahan Rp39.000/muqarrar atau Rp99.000/3 muqarrar. Bahan percuma maksimum ±10–15 halaman.",
 
   // Testimoni, FAQ, penutup
-  "{n} member sudah merasakan manfaatnya": "{n} ahli sudah merasai manfaatnya",
+  "{n} member sudah gabung di Talqeeh": "{n} ahli sudah menyertai Talqeeh",
   "Masisir sudah merasakan manfaatnya": "Pelajar sudah merasai manfaatnya",
   "Dari Masisir, untuk Masisir.": "Daripada pelajar, untuk pelajar.",
   "Member Talqeeh": "Ahli Talqeeh",
@@ -664,7 +664,7 @@ addDict('en', {
   "{maddah} maddah, {prompts} prompt siap pakai, bank soal imtihan, dan AI Partner yang paham teks Arab. Mulai gratis, upgrade kapan saja.": "{maddah} maddah, {prompts} ready-to-use prompts, an imtihan question bank, and an AI Partner that understands Arabic texts. Start free, upgrade anytime.",
   "maddah S1 + Ma'had": "S1 + Ma'had maddah",
   "template prompt": "prompt templates",
-  "member Masisir": "Masisir members",
+  "member Talqeeh": "Talqeeh members",
   "dimensi Profil Belajar": "Learning Profile dimensions",
   "Masuk sebagai": "Signed in as",
   "ganti": "switch",
@@ -695,7 +695,7 @@ addDict('en', {
   "Paling hemat per token": "Best value per token",
   "Sudah termasuk Library": "Library included",
   "Hemat {amount} dibanding harga {name}": "Save {amount} compared with {name} pricing",
-  "Dipakai {n} member": "Used by {n} members",
+  "{n} member sudah gabung": "{n} members have joined",
   "Bisa coba gratis tanpa kartu": "Try it free, no card needed",
   "Paket Imtihan {price} sekali bayar: Library selamanya + {ai}.": "Paket Imtihan {price}, one payment: Library forever + {ai}.",
   "bulan depan": "next month",
@@ -785,7 +785,7 @@ addDict('en', {
   "Paket Imtihan: materi baru, i'rab, pesan tutor, Tanya AI, dan baca foto sepuasnya selama {days} hari. Live Caption: 8 jam kuliah per 30 hari, mode Akurat dihitung 4×. Talkhis: {cap} muqarrar per paket, maksimal 1 per hari; tambahan Rp39.000/muqarrar atau Rp99.000/3 muqarrar. Materi gratis maksimal ±10–15 halaman.": "Paket Imtihan: unlimited new materials, i'rab, tutor messages, Ask AI, and photo reading for {days} days. Live Caption: 8 hours of lectures per 30 days, Accurate mode counts 4×. Talkhis: {cap} muqarrar per plan, max 1 per day; extra Rp39.000/muqarrar or Rp99.000/3 muqarrar. Free material is limited to ±10–15 pages.",
 
   // Testimoni, FAQ, penutup
-  "{n} member sudah merasakan manfaatnya": "{n} members are already benefiting",
+  "{n} member sudah gabung di Talqeeh": "{n} members have joined Talqeeh",
   "Masisir sudah merasakan manfaatnya": "Masisir are already benefiting",
   "Dari Masisir, untuk Masisir.": "From Masisir, for Masisir.",
   "Member Talqeeh": "Talqeeh member",

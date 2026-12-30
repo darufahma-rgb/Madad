@@ -230,7 +230,7 @@ const UserCountBadge = () => {
     <div className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 mb-6 text-sm"
       style={{ background: "rgba(62,207,142,0.08)", border: "1px solid rgba(62,207,142,0.25)", color: "rgba(var(--fg, 255,255,255),0.78)" }}>
       <Icon name="users" className="w-4 h-4 text-emerald-300 flex-shrink-0"/>
-      <span><span className="font-semibold text-emerald-200">{t('{n}+ Masisir', { n: count.toLocaleString('id-ID') })}</span> {t('sudah pakai Talqeeh')}</span>
+      <span><span className="font-semibold text-emerald-200">{t('{n}+ orang', { n: count.toLocaleString('id-ID') })}</span> {t('sudah gabung di Talqeeh')}</span>
     </div>
   );
 };
@@ -706,7 +706,7 @@ const TestimoniSection = () => {
             <span className="w-6 h-px bg-gold-500/70"/>{t('APA KATA MASISIR')}<span className="w-6 h-px bg-gold-500/70"/>
           </div>
           <h2 className="font-display text-4xl md:text-5xl font-semibold text-ink leading-[1.1] mb-4">
-            {memberCount ? t('{n} member sudah merasakan manfaatnya', { n: memberCount }) : t('Masisir sudah merasakan manfaatnya')}
+            {memberCount ? t('{n} member sudah gabung di Talqeeh', { n: memberCount }) : t('Masisir sudah merasakan manfaatnya')}
           </h2>
           <p className="text-ink-muted text-base max-w-xl mx-auto">
             {t('Dari Masisir untuk Masisir — ini pengalaman nyata mereka.')}

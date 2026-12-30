@@ -1,5 +1,6 @@
 /* Bukti sosial dengan angka asli (halaman Gabung, Mode Imtihan, promo): berapa akun Talqeeh, berapa mahasiswa satu fakultas
-   & tingkat yang memakainya (dari profil belajar), dan berapa pembelian paket dalam 30 hari. Dihitung dengan count=exact
+   & tingkat yang memakainya (dari profil belajar), dan berapa orang yang membeli paket dalam 30 hari
+   (yang membeli dua kali dihitung satu). Dihitung dengan count=exact
    Supabase dan disimpan 10 menit di memori. Ditampilkan hanya kalau angkanya cukup besar (diputuskan di browser). */
 import { sbConfig, sbHeaders } from './member.js';
 
@@ -12,6 +13,14 @@ const countOf = async (path) => {
   if (!r.ok && r.status !== 206) return null;
   const m = String(r.headers.get('content-range') || '').match(/\/(\d+)$/);
   return m ? Number(m[1]) : null;
+};
+// Orang, bukan transaksi. PostgREST memberi paling banyak 1.000 baris: lebih dari itu angkanya kurang dari sebenarnya, tidak pernah lebih.
+export const jumlahPembeli = (rows) => new Set((Array.isArray(rows) ? rows : [])
+  .map(r => r.member_code || r.auth_user_id || String(r.email || '').trim().toLowerCase()).filter(Boolean)).size;
+const pembeliSejak = async (tanggal) => {
+  const { url, key } = sbConfig();
+  const r = await fetch(`${url}/rest/v1/payment_checkouts?status=eq.paid&amount=gt.0&plan=in.(imtihan,rombongan,token)&paid_at=gte.${tanggal}&select=member_code,auth_user_id,email&limit=1000`, { headers: sbHeaders(key) });
+  return r.ok ? jumlahPembeli(await r.json()) : null;
 };
 const cached = async (k, fn) => {
   const hit = cache.get(k);
@@ -28,7 +37,7 @@ export async function socialProof(body = {}) {
   const since = new Date(Date.now() - 30 * 86400e3).toISOString();
   const [members, buyers30, cohort] = await Promise.all([
     cached('members', () => countOf('members?status=eq.active&select=code')),
-    cached('buyers30', () => countOf(`payment_checkouts?status=eq.paid&plan=in.(imtihan,rombongan,token)&paid_at=gte.${since.slice(0, 10)}&select=id`)),
+    cached('buyers30', () => pembeliSejak(since.slice(0, 10))),
     faculty && level ? cached(`cohort:${faculty}:${level}`, () => countOf(`user_profiles?profile->>faculty=eq.${faculty}&profile->>level=eq.${level}&select=member_code`)) : null,
   ]);
   return { ok: true, members, buyers30, cohort, faculty, level };

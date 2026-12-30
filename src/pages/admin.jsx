@@ -944,6 +944,15 @@ const FunnelSection = ({ funnel }) => {
                 <div className="flex justify-between text-xs py-0.5 font-semibold"><span className="text-emerald-300">Pembuat rencana yang bayar</span><span className="text-emerald-300">{funnel.imtihan.paid || 0} dari {funnel.imtihan.plannersLoggedIn || 0}{funnel.imtihan.plannersLoggedIn ? ` (${Math.round((funnel.imtihan.paid / funnel.imtihan.plannersLoggedIn) * 100)}%)` : ''}</span></div>
               </div>
             )}
+            {funnel.lain && (
+              <div className="pt-3 border-t border-white/8" data-admin-lain>
+                <div className="text-[11px] uppercase tracking-wider text-ink-soft mb-2">Fitur lain (orang yang membuka)</div>
+                {[['view_live_caption', 'Live Caption'], ['view_ilmi_index', 'Ilmi Index'], ['tutorial_video', 'Memutar video tutorial'], ['kanvas_open', 'Membuka kanvas'], ['selftest', 'Uji diri setelah membaca ringkasan'], ['coupon', 'Memakai kupon grup WhatsApp'], ['wa_prompt', 'Diminta nomor WhatsApp sebelum bayar']].map(([k, label]) => (
+                  <div key={k} className="flex justify-between text-xs py-0.5"><span className="text-ink-muted">{label}</span><span className="text-ink">{funnel.lain[k] || 0}</span></div>
+                ))}
+                <p className="text-[10px] text-ink-soft mt-2 leading-relaxed">Bagian ini dan Mode Imtihan baru tercatat sejak 31 Desember 2026. Sebelumnya kosong karena ditolak database, bukan karena tidak ada yang memakai.</p>
+              </div>
+            )}
             {Object.keys(funnel.paywallBy || {}).length > 0 && (
               <div className="pt-3 border-t border-white/8">
                 <div className="text-[11px] uppercase tracking-wider text-ink-soft mb-2">Batas gratis yang dikenai</div>

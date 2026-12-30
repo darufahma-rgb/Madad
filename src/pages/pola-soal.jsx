@@ -280,7 +280,7 @@ const PolaSoalPage = () => {
               {locked && stats.topics.length > FREE_TOPICS && (
                 <div className="sticky bottom-20 md:bottom-4 mt-4 rounded-2xl border border-gold-500/40 bg-[#14120c]/95 backdrop-blur p-4 flex flex-wrap items-center justify-between gap-3 shadow-xl" data-pola-locked>
                   <span className="text-sm text-ink">{t('{n} topik lain, latihan per topik, dan soal aslinya khusus member Paket Imtihan.', { n: stats.topics.length - FREE_TOPICS })}</span>
-                  <button onClick={() => { window.logFunnel?.('paywall', { source: 'pola_soal' }); window.navigate?.('/gabung?plan=imtihan'); }} className="btn btn-primary text-sm px-4 py-2">{t('Buka semua')}</button>
+                  <button onClick={() => { window.logFunnel?.('paywall', 'pola_soal'); window.navigate?.('/gabung?plan=imtihan'); }} className="btn btn-primary text-sm px-4 py-2">{t('Buka semua')}</button>
                 </div>
               )}
             </div>

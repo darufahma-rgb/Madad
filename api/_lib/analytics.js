@@ -4,6 +4,7 @@ import { fetchAnalyticsRows } from './analytics-rows.js';
 import { tokensOn } from './tokens.js';
 import { computeActivation } from './activation.js';
 import { gameFunnel } from './game-funnel.js';
+import { dariTabel } from './funnel-simpan.js';
 // Agregasi analitik admin: dihitung di server supaya browser admin tidak menerima baris mentah.
 import { sbConfig, sbHeaders } from './member.js';
 import { readSettings } from './settings.js';
@@ -415,6 +416,7 @@ export async function buildAdminAnalytics(days) {
     fetchAll('user_profiles?select=member_code,profile'),
     fetchAll(`payment_checkouts?select=id,member_code,amount,paid_at&status=eq.paid&order=paid_at.asc,id.asc${NOT_COUPON}`),
   ]);
+  fev.rows = fev.rows.map(dariTabel);
   const uniqVisitors = (events) => new Set(fev.rows.filter(r => events.includes(r.event)).map(r => r.visitor)).size;
   const signups = m.filter(x => x.created_at && inRange(x.created_at, from, to));
   const onboardedCodes = new Set(prof.rows.filter(p => p.profile?.onboarded).map(p => p.member_code));
@@ -452,6 +454,8 @@ export async function buildAdminAnalytics(days) {
     starter: Object.fromEntries(['view', 'quiz_done', 'ai_click', 'ai_created', 'no_token', 'upload_click', 'offer_view', 'offer_click'].map(d => [d, new Set(fev.rows.filter(r => r.event === 'starter' && r.detail === d).map(r => r.visitor)).size])),
     paywallBy: Object.fromEntries(Object.entries(paywallBy).map(([k, v]) => [k, v.size])),
     imtihan: imtihanFunnel(fev.rows, chkRows),
+    // Fitur dan tombol lain yang hanya dihitung orangnya.
+    lain: Object.fromEntries(['view_live_caption', 'view_ilmi_index', 'tutorial_video', 'kanvas_open', 'selftest', 'coupon', 'wa_prompt'].map(e => [e, uniqVisitors([e])])),
     game: gev && !gev.missing ? gameFunnel(gev.rows, to) : null,
   };
 

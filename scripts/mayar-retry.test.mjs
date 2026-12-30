@@ -96,14 +96,18 @@ test('tagihan pending dicari yang punya link saja', async t => {
 test('yang diulang hanya gangguan sesaat', async () => {
   assert.equal(isTransientMayarError(new MayarError('Mayar /payments/create: HTTP 502', 502)), true);
   assert.equal(isTransientMayarError(new MayarError('Mayar /payments/create: HTTP 404', 404)), true);
-  assert.equal(isTransientMayarError(new MayarError('Mayar /payments/create: Unauthorized', 401)), false);
+  assert.equal(isTransientMayarError(new MayarError('Mayar /payments/create: Unauthorized', 401)), true);   // kadang sesaat, kuncinya benar
+  assert.equal(isTransientMayarError(new MayarError('Mayar /payments/create: Bad Request', 400)), false);
   assert.equal(isTransientMayarError(new MayarError('Duplicate request detected. Please wait 1 minute', 500)), false);
   assert.equal(isMayarOutage(new MayarError('Duplicate request detected. Please wait 1 minute', 429)), false);   // bukan gangguan: ditangani sendiri
   assert.equal(isMayarOutage(Object.assign(new Error('This operation was aborted'), { name: 'AbortError' })), true);
   assert.equal(isMayarOutage(new MayarError('MAYAR_API_KEY belum diisi', 0)), false);
   let calls = 0;
-  await assert.rejects(withMayarRetry(async () => { calls++; throw new MayarError('Unauthorized', 401); }, { sleep: async () => {} }));
+  await assert.rejects(withMayarRetry(async () => { calls++; throw new MayarError('Bad Request', 400); }, { sleep: async () => {} }));
   assert.equal(calls, 1);
+  calls = 0;
+  assert.equal(await withMayarRetry(async () => { if (++calls < 2) throw new MayarError('Unauthorized', 401); return 'jadi'; }, { sleep: async () => {} }), 'jadi');
+  assert.equal(calls, 2);
 });
 
 /* Kasus nyata 29–30 Des 2026: Mayar diam sampai waktu habis, pembeli tidak pernah dapat link. */

@@ -190,7 +190,7 @@ addDict('en', {
   "Unggah diktat, PDF scan, slide, foto, atau rekaman kuliah duktur": "Upload notes, scanned PDFs, slides, photos, or the duktur's lecture recordings",
   "selamanya": "forever",
   "{n} hari lagi": "{n} days left",
-  "{n} member sudah merasakan manfaatnya": "{n} members already feel the benefit",
+  "{n} member sudah gabung di Talqeeh": "{n} members have joined Talqeeh",
   "{n} token AI + bulan depan diisi sampai {refill}": "{n} AI tokens + topped up to {refill} next month",
   "— Pilih mata kuliah —": "— Choose subject —",
 });

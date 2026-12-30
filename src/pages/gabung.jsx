@@ -976,13 +976,13 @@ const GabungPage = () => {
           </p>
 
           {tokens && !paidMember ? (
-            <p className="text-sm text-ink mt-4">{[memberCount && t('Dipakai {n} member', { n: memberCount }), t('Bisa coba gratis tanpa kartu')].filter(Boolean).join(' · ')}</p>
+            <p className="text-sm text-ink mt-4">{[memberCount && t('{n} member sudah gabung', { n: memberCount }), t('Bisa coba gratis tanpa kartu')].filter(Boolean).join(' · ')}</p>
           ) : (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 max-w-3xl mx-auto mt-7">
             {[
               [CATALOG.maddah, t("maddah S1 + Ma'had"), GOLD],
               [CATALOG.prompts, t('template prompt'), GOLD],
-              memberCount && [memberCount, t('member Masisir'), EMERALD],
+              memberCount && [memberCount, t('member Talqeeh'), EMERALD],
               ['8', t('dimensi Profil Belajar'), SKY],
             ].filter(Boolean).map(([n, label, c]) => (
               <div key={label} className="card-glass px-3 py-3">
@@ -1355,7 +1355,7 @@ const GabungPage = () => {
       {/* Testimoni */}
       <Section className="pb-12 md:pb-16">
         <div className="text-center mb-7">
-          <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink">{memberCount ? t('{n} member sudah merasakan manfaatnya', { n: memberCount }) : t('Masisir sudah merasakan manfaatnya')}</h2>
+          <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink">{memberCount ? t('{n} member sudah gabung di Talqeeh', { n: memberCount }) : t('Masisir sudah merasakan manfaatnya')}</h2>
           <p className="text-sm text-ink-muted mt-2">{t('Dari Masisir, untuk Masisir.')}</p>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 md:gap-4 max-w-6xl mx-auto">

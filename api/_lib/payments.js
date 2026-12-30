@@ -122,10 +122,12 @@ export async function mayarRequest(path, { method = 'GET', body, timeoutMs = 150
 /* Gangguan sesaat di server Mayar: coba lagi otomatis sebelum menyerah, lalu beri tahu pembeli bahwa Mayar yang sedang gangguan.
    Kasus nyata 21 Des 2026, 09.04–09.21 Kairo: 13x HTTP 500 "Cannot read properties of null (reading 'incr')" dari server Mayar;
    17 Des 2026: HTTP 404/502. Waktu habis (AbortError) tidak diulang di sini: tagihannya mungkin sudah jadi di Mayar, jadi
-   createCheckout mencarinya dulu (findMayarInvoice). "Duplicate request" tidak diulang karena Mayar minta tunggu 1 menit. */
+   createCheckout mencarinya dulu (findMayarInvoice). "Duplicate request" tidak diulang karena Mayar minta tunggu 1 menit.
+   401 ikut diulang: Mayar kadang menjawab "Unauthorized" sesaat walau kuncinya benar (3 pembeli, terakhir 29 Des 2026), dan
+   permintaan yang ditolak begitu belum membuat tagihan. */
 export const MAYAR_RETRY_DELAYS_MS = [800, 2000];
 export function isTransientMayarError(err) {
-  if (err instanceof MayarError) return (err.status >= 500 || err.status === 404) && !/duplicate/i.test(err.message);
+  if (err instanceof MayarError) return (err.status >= 500 || err.status === 404 || err.status === 401) && !/duplicate/i.test(err.message);
   return err?.name === 'TypeError';   // fetch gagal tersambung
 }
 export function isMayarOutage(err) {

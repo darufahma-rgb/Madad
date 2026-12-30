@@ -4,6 +4,7 @@ import { normalizeWa } from './_lib/whatsapp.js';
 import { recordFeature } from './_lib/features.js';
 import { ratingStatus, submitRating } from './_lib/ratings.js';
 import { gameDetails } from './_lib/game-funnel.js';
+import { SEBAGAI_VISIT, keTabel } from './_lib/funnel-simpan.js';
 import { gameSave } from './_lib/game-save.js';
 import { gameAjak } from './_lib/game-ajak.js';
 import { gameToko } from './_lib/game-toko.js';
@@ -124,12 +125,15 @@ const toPublicMember = (m, user) => ({
   memberType: m.member_type || null,
 });
 
-const touchLastLogin = (code) => {
+/* Ditunggu (paling lama 2 detik): fungsi Vercel dibekukan begitu jawabannya terkirim, jadi permintaan yang ditinggal jalan sendiri
+   sering putus ("fetch failed") dan jumlah member aktif di Admin terbaca lebih kecil. Gagal mencatat tidak menggagalkan masuk. */
+const touchLastLogin = async (code) => {
   const { url, key } = sbConfig();
-  fetch(`${url}/rest/v1/members?code=eq.${encodeURIComponent(code)}`, {
+  await fetch(`${url}/rest/v1/members?code=eq.${encodeURIComponent(code)}`, {
     method: 'PATCH',
     headers: sbHeaders(key, { Prefer: 'return=minimal' }),
     body: JSON.stringify({ last_login: new Date().toISOString() }),
+    signal: AbortSignal.timeout(2000),
   }).catch(e => console.warn('[login] last_login update failed:', e.message));
 };
 
@@ -137,7 +141,7 @@ async function handleSession(user, res) {
   const member = await resolveMember(user);
   if (!member) return res.status(200).json({ ok: false, status: 'not_member', email: user.email });
   if (member.status !== 'active') return res.status(200).json({ ok: false, status: member.status });
-  touchLastLogin(member.code);
+  await touchLastLogin(member.code);
   return res.status(200).json({ ok: true, member: toPublicMember(member, user) });
 }
 
@@ -790,7 +794,8 @@ async function handleUnsubscribe(req, res) {
    Boleh tanpa login: kunjungan pertama belum punya akun. Hanya event & detail dari daftar tetap, ID pengunjung acak,
    dan satu baris per pengunjung/event/hari (unique + ignore-duplicates), jadi tabel tidak bisa dibanjiri isian bebas. */
 // arena: corong promosi Arena Imtihan (detail play | share | cta).
-const FUNNEL_EVENTS = ['visit', 'view_gabung', 'view_join', 'view_ai_partner', 'paywall', 'click_pay', 'arena', 'starter', 'imtihan'];
+// SEBAGAI_VISIT: event yang tidak diterima tabelnya, disimpan lewat keTabel (api/_lib/funnel-simpan.js).
+const FUNNEL_EVENTS = ['visit', 'view_gabung', 'view_join', 'view_ai_partner', 'paywall', 'click_pay', 'arena', 'starter', ...SEBAGAI_VISIT];
 const trackAttempts = new Map();
 const checkTrackLimit = (key) => {
   const now = Date.now();
@@ -1005,7 +1010,7 @@ async function handleTrack(req, res) {
   const r = await fetch(`${url}/rest/v1/funnel_events?on_conflict=day,event,detail,visitor`, {
     method: 'POST',
     headers: sbHeaders(key, { Prefer: 'resolution=ignore-duplicates,return=minimal' }),
-    body: JSON.stringify((game || [detail]).map(d => ({ event, detail: d, visitor, member_code: memberCode }))),
+    body: JSON.stringify((game || [detail]).map(d => ({ ...keTabel(event, d), visitor, member_code: memberCode }))),
   });
   // Tabel belum dibuat → diam saja; pencatatan tidak boleh mengganggu pengguna.
   return res.status(200).json({ ok: r.ok });
