@@ -87,7 +87,7 @@ export const tipsSoal = (p) => {
   if (p.jenis === 'tahriri' && p.tips) return { ...dasar, hafal: p.tips, khusus: true, nilai: {} };
   const beda = x.hafalBeda && p.tashwib ? bedaKata(p.statement, p.tashwib) : null;
   if (beda) return { ...dasar, hafal: x.hafalBeda, nilai: beda };
-  const n = (p.poin || []).length;
+  const arab = p.arab || p.hafalan, n = (arab?.length ? arab : p.poin || []).length;   // yang dihitung = yang tampil bernomor
   const pilihan = [...(x.hafalN && n >= 2 ? [x.hafalN] : []), ...x.hafal];
   // Bergantian menurut soalnya, supaya tidak membaca kalimat yang sama terus.
   const no = [...String(p.k || '')].reduce((s, c) => s + c.charCodeAt(0), 0);

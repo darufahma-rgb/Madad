@@ -212,6 +212,6 @@ test('server: buka → sesi → catat → buka lagi', async () => {
 test('aksi ulang gratis: tidak memotong token dan tidak dikunci untuk akun gratis', () => {
   const src = readFileSync(new URL('../api/ai-partner.js', import.meta.url), 'utf8');
   assert.match(src, /case 'ulang':/);
-  assert.doesNotMatch(src.match(/const COST_KIND = \{[\s\S]*?\};/)[0], /ulang/);
-  assert.doesNotMatch(src.match(/const PRO_ONLY_ACTIONS = .*/)[0], /ulang/);
+  assert.doesNotMatch(src.match(/const COST_KIND = \{[\s\S]*?\};/)[0], /\bulang'?:/);
+  assert.doesNotMatch(src.match(/const PRO_ONLY_ACTIONS = .*/)[0], /'ulang'/);
 });

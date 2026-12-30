@@ -2,6 +2,15 @@
 import { addDict } from '../i18n.js';
 
 addDict('ms', {
+  "Tulis ini di lembar jawaban": "Tulis ini di kertas jawapan",
+  "Poin kunci dan penjelasannya": "Isi penting dan penjelasannya",
+  "Buat jawaban Arabnya": "Buat jawapan Arabnya",
+  "Buat versi yang lebih mudah dihafal": "Buat versi yang lebih mudah dihafal",
+  "Menyusun jawaban Arab…": "Menyusun jawapan Arab…",
+  "Pakai token. Sekalian dibuat untuk {n} soal di sesi ini, lalu tersimpan.": "Guna token. Sekali gus dibuat untuk {n} soalan dalam sesi ini, kemudian disimpan.",
+  "Pakai token. Cukup sekali, lalu tersimpan.": "Guna token. Cukup sekali, kemudian disimpan.",
+  "Jawaban Arabnya belum bisa dibuat. Coba lagi.": "Jawapan Arabnya belum dapat dibuat. Cuba lagi.",
+  "Jawaban Arab untuk soal ini belum berhasil. Coba lagi.": "Jawapan Arab untuk soalan ini belum berjaya. Cuba lagi.",
   "Muraja'ah": "Muraja'ah",
   "Baca ulang semua yang sudah kamu pelajari, lengkap dengan jawabannya, sebelum lupa dan sebelum ujian.": "Baca semula semua yang telah anda pelajari, lengkap dengan jawapannya, sebelum lupa dan sebelum peperiksaan.",
   "Muraja'ah hari ini": "Muraja'ah hari ini",
@@ -89,6 +98,15 @@ addDict('ms', {
 });
 
 addDict('en', {
+  "Tulis ini di lembar jawaban": "Write this on your answer sheet",
+  "Poin kunci dan penjelasannya": "Key points and explanation",
+  "Buat jawaban Arabnya": "Create the Arabic answer",
+  "Buat versi yang lebih mudah dihafal": "Create a version that's easier to memorize",
+  "Menyusun jawaban Arab…": "Writing the Arabic answer…",
+  "Pakai token. Sekalian dibuat untuk {n} soal di sesi ini, lalu tersimpan.": "Uses tokens. Covers {n} questions in this session at once, then stays saved.",
+  "Pakai token. Cukup sekali, lalu tersimpan.": "Uses tokens. You only do this once, then it stays saved.",
+  "Jawaban Arabnya belum bisa dibuat. Coba lagi.": "Couldn't create the Arabic answer. Please try again.",
+  "Jawaban Arab untuk soal ini belum berhasil. Coba lagi.": "The Arabic answer for this question didn't work. Please try again.",
   "Muraja'ah": "Muraja'ah",
   "Baca ulang semua yang sudah kamu pelajari, lengkap dengan jawabannya, sebelum lupa dan sebelum ujian.": "Reread everything you've studied, answers included, before you forget it and before your exam.",
   "Muraja'ah hari ini": "Today's review",

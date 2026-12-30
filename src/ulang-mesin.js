@@ -52,12 +52,14 @@ export const ujianGrup = (grup, sets, ujian, hariIni) => {
 export const bahanDari = (set) => {
   const p = set.progress && typeof set.progress === 'object' ? set.progress : {};
   const catat = p.ulang && typeof p.ulang === 'object' ? p.ulang : {};
+  const arab = p.ulang_arab && typeof p.ulang_arab === 'object' ? p.ulang_arab : {};   // api/_lib/ai-partner/hafalan.js
   const out = [], ada = new Set();
   const tambah = (jenis, i, teks, isi, awal) => {
     const k = `${jenis[0]}${kunciTeks(teks)}`;
     if (ada.has(k)) return;                 // soal kembar: cukup sekali
     ada.add(k);
     const c = Array.isArray(catat[k]) ? catat[k] : null;
+    if (daftar(arab[k]).length) isi = { ...isi, arab: arab[k].map(([ar, id]) => ({ ar, id })) };
     // Catatan muraja'ah menang atas bukti lama, kecuali bukti itu lebih baru (mis. tahriri yang baru saja dinilai AI).
     const st = c && c[2] * MENIT >= (awal?.terakhir || 0) ? { kotak: c[0], tempo: c[1] * MENIT, terakhir: c[2] * MENIT } : awal;
     const kotak = Math.min(5, Math.max(1, st?.kotak || 1));
@@ -92,7 +94,7 @@ export const bahanDari = (set) => {
   daftar(set.essays).forEach((e, i) => {
     if (!huruf(e?.soal_ar) || !daftar(e.poin).some(huruf)) return;
     const a = nilai.get(i), at = angka(a?.at), baik = Number(a?.skor) >= 7;
-    tambah('tahriri', i, e.soal_ar, { soal_ar: e.soal_ar, soal_id: e.soal_id, poin: e.poin.filter(huruf), jawaban_model: e.jawaban_model, tips: e.tips },
+    tambah('tahriri', i, e.soal_ar, { soal_ar: e.soal_ar, soal_id: e.soal_id, poin: e.poin.filter(huruf), jawaban_model: e.jawaban_model, hafalan: e.hafalan, tips: e.tips },
       a ? { kotak: baik ? 3 : 1, tempo: baik ? at + 3 * HARI : at, terakhir: at } : null);
   });
   return out;

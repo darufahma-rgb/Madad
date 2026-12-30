@@ -12,6 +12,8 @@ import { readStudyProgress, updateStudyProgress } from '../study-progress.js';
 import { fmt, readImtihanMode, todayIso } from '../imtihan-mode.jsx';
 import { jawabanKuis } from '../ulang-mesin.js';
 import { tipsSoal } from '../tips-jawab.js';
+import { jawabanArab, kebanyakanArab } from '../hafalan-arab.js';
+import JawabanArab from '../components/JawabanArab.jsx';
 
 const ANTRE = 'talqeeh_ulang_antre';
 const PANJANG = [10, 20, 40];
@@ -82,7 +84,14 @@ const useTombolKetik = (aksi) => {
 const Jawaban = ({ children }) => <div className="mt-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 md:p-5 space-y-3" data-ulang-jawaban>{children}</div>;
 const Catatan = ({ children }) => (children ? <div dir="auto" className="text-sm text-ink-muted leading-relaxed break-words"><AiInline text={String(children)}/></div> : null);
 
-const IsiKartu = ({ p }) => <><Teks>{p.q}</Teks><Jawaban><Teks>{p.a}</Teks></Jawaban></>;
+/* Jawaban Arabnya di atas (itu yang ditulis di ujian), jawaban Indonesianya menyusul di bawah garis. */
+const DuaBahasa = ({ p, children }) => {
+  let { baris } = jawabanArab(p);
+  if (p.jenis === 'kartu' && baris.length === 1) baris = [{ ar: baris[0].ar }];   // artinya = jawaban kartunya sendiri
+  return baris.length ? <Jawaban><JawabanArab baris={baris}/><div className="pt-4 border-t border-white/10 space-y-3">{children}</div></Jawaban> : <Jawaban>{children}</Jawaban>;
+};
+
+const IsiKartu = ({ p }) => <><Teks>{p.q}</Teks><DuaBahasa p={p}><Teks>{p.a}</Teks></DuaBahasa></>;
 
 const IsiMufradat = ({ p }) => (
   <>
@@ -99,11 +108,11 @@ const IsiKuis = ({ p }) => {
   return (
     <>
       <Teks>{p.question}</Teks>
-      <Jawaban>
+      <DuaBahasa p={p}>
         <Teks>{jawaban}</Teks>
         {lain.length > 0 && <ul className="space-y-1">{lain.map((x, i) => <li key={i}><Teks>{x}</Teks></li>)}</ul>}
         <Catatan>{p.explanation}</Catatan>
-      </Jawaban>
+      </DuaBahasa>
     </>
   );
 };
@@ -127,18 +136,57 @@ const IsiPernyataan = ({ p }) => {
   );
 };
 
-const IsiTahriri = ({ p }) => (
+const Poin = ({ p }) => (
+  <ol className="space-y-2">
+    {p.poin.map((x, i) => <li key={i} className="flex gap-3 text-base text-ink leading-relaxed"><span className="text-emerald-300 font-semibold tabular-nums shrink-0">{i + 1}</span><span dir="auto" className="min-w-0 flex-1 break-words"><AiInline text={x}/></span></li>)}
+  </ol>
+);
+
+/* Yang tampil besar = kalimat Arab untuk ditulis di ujian. Poin Indonesia dan jawaban panjang dari kitab dilipat di bawahnya. */
+const IsiTahriri = ({ p }) => {
+  const { baris, mudah } = jawabanArab(p);
+  return (
   <>
     <Teks besar>{p.soal_ar}</Teks>
     <div className="mt-2"><Catatan>{p.soal_id}</Catatan></div>
     <Jawaban>
-      <ol className="space-y-2">
-        {p.poin.map((x, i) => <li key={i} className="flex gap-3 text-base text-ink leading-relaxed"><span className="text-emerald-300 font-semibold tabular-nums shrink-0">{i + 1}</span><span dir="auto" className="min-w-0 flex-1 break-words"><AiInline text={x}/></span></li>)}
-      </ol>
-      {p.jawaban_model && <div className="pt-4 border-t border-white/10"><p className="text-xs text-ink-muted mb-2">{t('Contoh jawaban lengkap')}</p><AiRichText content={p.jawaban_model} size="sm"/></div>}
+      {baris.length ? <>
+        <p className="text-xs font-semibold text-emerald-300">{t('Tulis ini di lembar jawaban')}</p>
+        <JawabanArab baris={baris}/>
+        <details className="pt-3 border-t border-white/10">
+          <summary className="text-sm text-ink-muted cursor-pointer py-1">{t('Poin kunci dan penjelasannya')}</summary>
+          <div className="mt-3 space-y-4"><Poin p={p}/>{mudah && p.jawaban_model && <AiRichText content={p.jawaban_model} size="sm"/>}</div>
+        </details>
+      </> : <Poin p={p}/>}
+      {!baris.length && p.jawaban_model && <div className="pt-4 border-t border-white/10"><p className="text-xs text-ink-muted mb-2">{t('Contoh jawaban lengkap')}</p><AiRichText content={p.jawaban_model} size="sm"/></div>}
     </Jawaban>
   </>
-);
+  );
+};
+
+/* Kartu, kuis, dan soal lama belum punya jawaban Arab yang mudah: dibuat sekali untuk beberapa soal sesi ini, lalu tersimpan. */
+const MAKS_ARAB = 10;
+const perluArab = (s) => ['kartu', 'kuis', 'tahriri'].includes(s.jenis) && !jawabanArab(s).mudah && !(s.jenis === 'kartu' && kebanyakanArab(s.a));
+const BuatArab = ({ p, soal, onJadi }) => {
+  const toast = useToast();
+  const [sibuk, setSibuk] = useState(false);
+  if (!perluArab(p)) return null;
+  const k = [p.k, ...soal.filter(s => s.set === p.set && s.k !== p.k && perluArab(s)).map(s => s.k)].slice(0, MAKS_ARAB);
+  const buat = async () => {
+    setSibuk(true);
+    const d = await window.aiCall('ulang-arab', { set_id: p.set, k });
+    setSibuk(false);
+    if (!d?.ok) { if (d?.upgrade) window.openAiUpgrade?.(); toast.push(d?.error || t('Jawaban Arabnya belum bisa dibuat. Coba lagi.')); return; }
+    if (!d.data?.[p.k]) toast.push(t('Jawaban Arab untuk soal ini belum berhasil. Coba lagi.'));
+    onJadi(d.data || {});
+  };
+  return (
+    <div className="mt-4" data-ulang-buat-arab>
+      <Tombol jenis="ghost" className="w-full sm:w-auto" onClick={buat} disabled={sibuk}>{sibuk ? t('Menyusun jawaban Arab…') : p.jenis === 'tahriri' && jawabanArab(p).baris.length ? t('Buat versi yang lebih mudah dihafal') : t('Buat jawaban Arabnya')}</Tombol>
+      <p className="text-xs text-ink-muted mt-2">{k.length > 1 ? t('Pakai token. Sekalian dibuat untuk {n} soal di sesi ini, lalu tersimpan.', { n: k.length }) : t('Pakai token. Cukup sekali, lalu tersimpan.')}</p>
+    </div>
+  );
+};
 
 /* Cara menjawabnya di ujian dan cara menghafalnya (src/tips-jawab.js). Nilai Arab diisolasi supaya panahnya tidak terbalik. */
 const Tips = ({ p }) => {
@@ -174,6 +222,7 @@ const Sesi = ({ soal, ujian, onSelesai }) => {
   const beres = useRef(new Set());
   const atas = useRef(null);
   const kini = antre[i];
+  const pasangArab = (data) => setAntre(a => a.map(x => (data[x.s.k] ? { ...x, s: { ...x.s, arab: data[x.s.k] } } : x)));
   const tutup = () => onSelesai(soal.filter(s => pertama.current.has(s.k)).map(s => ({ ...s, benar: pertama.current.get(s.k) })));
   useEffect(() => { atas.current?.scrollIntoView({ block: 'start' }); atas.current?.focus({ preventScroll: true }); }, [i]);
 
@@ -205,7 +254,7 @@ const Sesi = ({ soal, ujian, onSelesai }) => {
           <span className="text-gold-400 font-semibold min-w-0 truncate"><bdi>{namaSoal(kini.s)}</bdi></span>
           <span className="text-ink-soft shrink-0">{kini.ke > 0 ? t('Diulang') : t(nama)}</span>
         </div>
-        <div className="mt-5"><Isi p={kini.s}/><Tips p={kini.s}/></div>
+        <div className="mt-5"><Isi p={kini.s}/><BuatArab p={kini.s} soal={antre.slice(i).map(x => x.s)} onJadi={pasangArab}/><Tips p={kini.s}/></div>
         <div className="grid grid-cols-2 gap-3 mt-6">
           <Tombol jenis="ghost" onClick={() => tandai(false)} data-ulang-ulangi>{t('Ulang lagi')}</Tombol>
           <Tombol onClick={() => tandai(true)} data-ulang-hafal>{t('Sudah hafal')}</Tombol>

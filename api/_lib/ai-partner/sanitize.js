@@ -1,5 +1,6 @@
 // Validasi hasil JSON dari AI sebelum disimpan: buang entri cacat, batasi jumlah & panjang.
 
+import { bersihHafalan } from './hafalan.js';
 export const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
 const str = (v, max = 2000) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const strList = (v, maxItems, maxLen = 500) =>
@@ -116,16 +117,19 @@ export const cleanMindmap = (raw) => {
   return root && root.children?.length ? root : null;
 };
 
-export const cleanEssays = (raw) =>
+// sumber: isi materi, untuk memeriksa ayat dan hadits di hafalan (hafalan.js).
+export const cleanEssays = (raw, sumber = '') =>
   listOf(raw)
     .filter(e => isStr(e?.soal_ar) && Array.isArray(e.poin) && e.poin.some(isStr))
     .slice(0, 8)
-    .map(e => ({
+    .map(e => ({ e, hafalan: bersihHafalan(e.hafalan, sumber) }))
+    .map(({ e, hafalan }) => ({
       soal_ar:       str(e.soal_ar, 600),
       soal_id:       str(e.soal_id, 600),
       jenis:         str(e.jenis, 40),
       poin:          strList(e.poin, 8),
       jawaban_model: str(e.jawaban_model, 3000),
+      ...(hafalan.length ? { hafalan } : {}),
       ...(isStr(e.tips) ? { tips: str(e.tips, 300) } : {}),
     }));
 

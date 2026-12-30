@@ -39,7 +39,7 @@ import { handleMaterialDonation, manageMaterialSubmissions, findSharedTalkhis } 
 const COST_KIND = {
   ocr: 'ocr', transcribe: 'transcribe', speak: 'transcribe', 'live-caption': 'live', 'live-hear': 'live', 'live-translate': 'live', 'live-talkhis': 'generate', generate: 'generate', analyze: 'analyze', grade: 'grade',
   chat: 'chat', 'syafawi-report': 'chat', 'tahriri-report': 'grade', 'grade-soal': 'grade', 'prompt-chat': 'prompt', talkhis: 'talkhis', 'battle-story': 'battle_story', 'battle-quiz': 'battle_quiz', 'battle-halaqah': 'battle_halaqah',
-  ilmi: 'ilmi', 'soal-pattern': 'generate', 'imtihan-parse': 'ocr', 'mantiq-case': 'grade', 'muqaranah-ai': 'chat',
+  ilmi: 'ilmi', 'soal-pattern': 'generate', 'imtihan-parse': 'ocr', 'mantiq-case': 'grade', 'muqaranah-ai': 'chat', 'ulang-arab': 'generate',
 };
 import { handleMantiqCase } from './_lib/ai-partner/mantiq-case.js';
 import { handleMuqaranahAi } from './_lib/ai-partner/muqaranah-ai.js';
@@ -48,6 +48,7 @@ import { getMonthlyLimits, cachedMonthlyLimits, getQuotaOverride, getLiveDailyLi
 import { addHarakat } from './_lib/ai-partner/flashcard-harakat.js';
 import { splitChunks, spreadSample, stickyExcerpt, normalizeText } from './_lib/ai-partner/chunks.js';
 import { appendEssays, avoidEssaysNote, keepAttempts } from './_lib/ai-partner/essays.js';
+import { handleUlangArab } from './_lib/ai-partner/hafalan.js';
 import { MAX_ESSAYS } from '../src/tahriri-utils.js';
 import { jawabanResmi } from './_lib/jawaban-soal.js';
 import {
@@ -79,8 +80,9 @@ const TRIAL_KINDS      = ['summary', 'flashcards', 'quiz', 'tf', 'glossary'];
 // analyze & chat dibuka sedikit untuk coba gratis (lihat TRIAL_TASTE); sisanya khusus pelanggan.
 // 'ilmi-view' (membuka hasil Ilmi Index yang sudah tersimpan) sengaja tidak di sini: hasil milik member tetap bisa dibuka
 // walau langganannya habis; analisis baru & Tanya Muqarrar ('ilmi') khusus pelanggan.
-const PRO_ONLY_ACTIONS = ['transcribe', 'speak', 'tahriri-report', 'grade-soal', 'live-caption', 'live-hear', 'live-translate', 'live-talkhis', 'live-quota', 'grade', 'create-batch', 'talkhis', 'ilmi', 'mantiq-case', 'muqaranah-ai'];
+const PRO_ONLY_ACTIONS = ['transcribe', 'speak', 'tahriri-report', 'grade-soal', 'live-caption', 'live-hear', 'live-translate', 'live-talkhis', 'live-quota', 'grade', 'create-batch', 'talkhis', 'ilmi', 'mantiq-case', 'muqaranah-ai', 'ulang-arab'];
 const PRO_ONLY_MESSAGES = {
+  'ulang-arab': 'Jawaban Arab siap hafal khusus pelanggan AI Partner. Berlangganan untuk membuatnya dari materimu.',
   'muqaranah-ai': 'Diskusi muqaranah dengan AI khusus pelanggan AI Partner. Berlangganan untuk berlatih dan bertanya langsung tentang khilaf ini.',
   'mantiq-case': 'Analisis kasus mantiq dengan AI khusus pelanggan AI Partner. Berlangganan untuk memeriksa qiyas dan qadhiyyah buatanmu sendiri.',
   ilmi: 'Talqeeh Ilmi Index khusus pelanggan AI Partner. Berlangganan untuk memetakan pembahasan dan menelusuri kutipan muqarrarmu per halaman.',
@@ -1245,7 +1247,7 @@ async function generateStudy(ctx, set, { kind, field, messages, learner, model, 
     return data;
   }
 
-  const clean = { flashcards: cleanFlashcards, quiz: cleanQuiz, glossary: cleanGlossary, essays: cleanEssays }[kind];
+  const clean = { flashcards: cleanFlashcards, quiz: cleanQuiz, glossary: cleanGlossary, essays: (raw) => cleanEssays(raw, set.content) }[kind];
   const focus = weakFocus ? weakPointsNote(set, 'quiz') : kind === 'essays' ? avoidEssaysNote(set.essays) : '';
   // Kuis & soal tahriri: model hemat diberi sedikit jatah berpikir supaya kunci jawabannya dicek dulu.
   const thinking = ['quiz', 'essays'].includes(kind) ? 2048 : 0;
@@ -1253,7 +1255,7 @@ async function generateStudy(ctx, set, { kind, field, messages, learner, model, 
   // Teks Arab berharakat memakan lebih banyak token keluaran, jadi jatahnya dilebihkan supaya kartunya tidak terpotong.
   // Soal tahriri sama: jawaban modelnya Arab berharakat, dan dengan 4000 token lima soal bisa terpotong.
   const system = arabic ? FLASHCARDS_AR + learner + FLASHCARDS_AR_NOTE : PROMPTS[kind] + focus + learner;
-  let data = clean(await callAIJson({ system, messages, maxTokens: arabic || kind === 'essays' ? 8000 : 4000, model, thinking, minItems: MIN_ITEMS[kind] }));
+  let data = clean(await callAIJson({ system, messages, maxTokens: kind === 'essays' ? 11000 : arabic ? 8000 : 4000, model, thinking, minItems: MIN_ITEMS[kind] }));
   if (arabic) data = data.filter(isArabicCard);
   if (data.length === 0) throw new Error(`AI gagal membuat hasil yang valid (${kind}: kosong)`);
   if (kind === 'quiz') data = shuffleQuizOptions(data);
@@ -2161,6 +2163,7 @@ async function handleAiPartner(req, res) {
       case 'generate':      return await handleGenerate(ctx, body, res);
       case 'save-progress': return await handleSaveProgress(ctx, body, res);
       case 'ulang':         return await handleUlang(ctx, body, res, { ambilSemua: ambilSemuaSet, getOwnedSet, updateSet });
+      case 'ulang-arab':    return await handleUlangArab(ctx, body, res, { getOwnedSet, updateSet, takeQuota, quotaExceeded, resolveModels, callAIJson, chargeOnSuccess });
       case 'add-cards':     return await handleAddCards(ctx, body, res);
       case 'analyze':       return await handleAnalyze(ctx, body, res);
       case 'grade':         return await handleGrade(ctx, body, res);

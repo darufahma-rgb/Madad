@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import AiRichText, { AiInline } from '../components/AiRichText.jsx';
 import { plainAi } from '../components/aiMarkdown.js';
 import TeksTalkhis from '../components/TeksTalkhis.jsx';
+import JawabanArab from '../components/JawabanArab.jsx';
 import { isHeadingOnly, isTalkhisMd, plainText } from '../talkhis-doc.js';
 import { pisahBagan } from '../talkhis-kuliah.js';
 import ReferenceEvidence from '../components/ReferenceEvidence.jsx';
@@ -2079,6 +2080,7 @@ const ScoreBadge = ({ skor }) => {
 // Poin kunci & jawaban model satu soal: dibuka sesudah dinilai, atau langsung untuk belajar (tidak memanggil AI, tidak memotong token).
 const ModelAnswer = ({ essay, setId, source, onCite, essaysModel }) => (
   <div className="rounded-xl bg-white/3 border border-white/8 p-4 space-y-3" data-essay-jawaban>
+    {essay.hafalan?.length > 0 && <div className="pb-4 border-b border-white/10 space-y-3"><div className="text-xs font-semibold text-emerald-300">{t('Tulis ini di lembar jawaban')}</div><JawabanArab baris={essay.hafalan}/></div>}
     <div className="text-[11px] uppercase tracking-wider text-emerald-300">{t('Poin yang wajib ada')}</div>
     <ul className="space-y-1 text-sm text-ink">{essay.poin.map((p, i) => <li key={i}>{i + 1}. <AiInline text={p}/></li>)}</ul>
     <div className="text-[11px] uppercase tracking-wider text-emerald-300 pt-1">{t('Jawaban model')}</div>
