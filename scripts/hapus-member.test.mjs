@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { tolakHapusPembeli } from '../api/_lib/hapus-member.js';
 
-const db = (pembeli, jejak = []) => async (path) => {
+const db = (pembeli, jejak = [], penukar = null) => async (path) => {
+  if (path.startsWith('group_codes?')) return penukar ? { status: 200, data: penukar.filter(c => path.includes(`"${c}"`)).map(redeemed_by => ({ redeemed_by })) } : { status: 404, data: null };
   jejak.push(path);
   return { status: 200, data: pembeli.filter(c => path.includes(`"${c}"`)).map(member_code => ({ member_code })) };
 };
@@ -22,6 +23,11 @@ test('satu pembeli ditolak, dan hapus massal batal seluruhnya', async () => {
   const massal = await tolakHapusPembeli(db(['MSR-AAAA-0001']), ['MSR-AAAA-0002', 'MSR-AAAA-0001']);
   assert.equal(massal.status, 409);
   assert.match(massal.error, /Belum ada yang dihapus\. 1 member pernah membayar: MSR-AAAA-0001\./);
+});
+
+test('yang aktif dari kode rombongan juga tidak bisa dihapus', async () => {
+  assert.equal((await tolakHapusPembeli(db([], [], ['MSR-TEMAN-001']), ['MSR-TEMAN-001'])).status, 409);
+  assert.equal(await tolakHapusPembeli(db([], [], ['MSR-TEMAN-001']), ['MSR-AAAA-0002']), null);
 });
 
 test('500 kode diperiksa semuanya, termasuk yang terakhir', async () => {

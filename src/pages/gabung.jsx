@@ -489,7 +489,7 @@ const RombonganCard = ({ event, seats, onSeats, onChoose }) => {
                   <span className="block text-ink font-medium">{t('{n} orang', { n: s.seats })}</span>
                   <span className="block text-[11px] text-ink-muted">{t('{price}/orang · hemat {saving}', { price: formatRupiah(s.perSeat), saving: formatRupiah(s.saving) })}</span>
                 </span>
-                <span className="text-ink font-semibold tabular-nums">{formatRupiah(s.price)}</span>
+                <span className="text-ink font-semibold tabular-nums whitespace-nowrap">{formatRupiah(s.price)}</span>
               </button>
             ))}
           </div>

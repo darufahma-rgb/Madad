@@ -304,7 +304,7 @@ export async function createCheckout({ user, member, plan, appOrigin, imtihanAmo
   // Tagihan lama seharga sama tapi token janjinya berbeda tidak dipakai ulang.
   const since = new Date(Date.now() - REUSE_WINDOW_MS).toISOString();
   const findPending = async () => (await selectCheckouts(
-    `auth_user_id=eq.${encodeURIComponent(user.id)}&plan=eq.${plan}&amount=eq.${amount}&status=eq.pending&link=not.is.null&created_at=gte.${since}${plan === 'talkhis_bank' ? `&talkhis_id=eq.${encodeURIComponent(talkhis.id)}` : ''}${partnerSlug ? `&partner_slug=eq.${encodeURIComponent(partnerSlug)}` : ''}${affiliate ? `&affiliate_slug=eq.${encodeURIComponent(affiliate.slug)}` : ''}${plan === 'imtihan' && tokenGrant?.tokens ? `&tokens=eq.${tokenGrant.tokens}` : ''}&order=created_at.desc&limit=1`
+    `auth_user_id=eq.${encodeURIComponent(user.id)}&plan=eq.${plan}&amount=eq.${amount}&status=eq.pending&link=not.is.null&created_at=gte.${since}${plan === 'talkhis_bank' ? `&talkhis_id=eq.${encodeURIComponent(talkhis.id)}` : ''}${rombongan ? `&seats=eq.${rombongan.seats}` : ''}${partnerSlug ? `&partner_slug=eq.${encodeURIComponent(partnerSlug)}` : ''}${affiliate ? `&affiliate_slug=eq.${encodeURIComponent(affiliate.slug)}` : ''}${plan === 'imtihan' && tokenGrant?.tokens ? `&tokens=eq.${tokenGrant.tokens}` : ''}&order=created_at.desc&limit=1`
   )).find(c => c.link) || null;
   const pending = await findPending();
   if (pending) return { ok: true, checkout: pending, reused: true };
@@ -777,12 +777,14 @@ export async function redeemGroupCode({ user, code }) {
   try {
     const memberCode = await activateLibrary({ authUserId: user.id, email, name: user.name, note: `Paket Rombongan · ${row.code}` });
     const aiExpiresAt = (await tokensOn()) ? null : await extendAi(memberCode, { email, event: 'group.redeem', days: imtihanDaysFor(row.created_at) });
-    await fetch(`${url}/rest/v1/group_codes?code=eq.${row.code}`, { method: 'PATCH', headers: h({ Prefer: 'return=minimal' }), body: JSON.stringify({ redeemed_by: memberCode }) });
+    // Token teman dihitung dari redeemed_by. Gagal menyimpannya = penukaran gagal, kodenya dilepas dan bisa dicoba lagi.
+    const saved = await fetch(`${url}/rest/v1/group_codes?code=eq.${row.code}`, { method: 'PATCH', headers: h({ Prefer: 'return=minimal' }), body: JSON.stringify({ redeemed_by: memberCode }) });
+    if (!saved.ok) throw new Error(`Gagal mencatat penukar kode rombongan (${saved.status})`);
     await ensureGrants(memberCode, { force: true }).catch(() => {});
     return { ok: true, memberCode, aiExpiresAt };
   } catch (err) {
     await fetch(`${url}/rest/v1/group_codes?code=eq.${row.code}`, {
-      method: 'PATCH', headers: h({ Prefer: 'return=minimal' }), body: JSON.stringify({ redeemed_at: null, redeemed_email: null }),
+      method: 'PATCH', headers: h({ Prefer: 'return=minimal' }), body: JSON.stringify({ redeemed_at: null, redeemed_email: null, redeemed_by: null }),
     }).catch(() => {});
     throw err;
   }
