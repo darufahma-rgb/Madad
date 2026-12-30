@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { bahanDari, bobot, grupDari, hitung, jadwalBerikut, jatuhTempo, kunciTeks, pilihSesi, selang, sisaHari, terapkan, ujianGrup } from '../src/ulang-mesin.js';
+import { bahanDari, bobot, grupDari, hitung, jadwalBerikut, jawabanKuis, jatuhTempo, kunciTeks, pilihSesi, selang, sisaHari, terapkan, ujianGrup } from '../src/ulang-mesin.js';
 import { bersihHasil, bersihUjian, handleUlang } from '../api/_lib/ai-partner/ulang.js';
 
 const HARI = 86400000, now = Date.parse('2027-01-05T09:00:00Z'), hariIni = '2027-01-05';
@@ -110,7 +110,7 @@ test('sesi harian tidak memasukkan yang belum waktunya; latihan tambahan boleh',
   assert.equal(campur.filter(x => x.jenis === 'kuis').length, 5, 'semua yang pernah salah ikut');
 });
 
-test('hasil dicatat, tidak dobel, dan daftar soal salah ikut diperbarui', () => {
+test('hasil dicatat, tidak dobel, dan daftar salah milik tab Kuis tidak disentuh', () => {
   const set = materi({ flashcards: [{ q: 'satu', a: 'x', box: 1, due: null }], quiz: kuis(2), quiz_best_score: 1, progress: { quiz_wrong: [0], summary_read: true, ulang: { klama: [3, 1, 1] } } });
   const [kartu, s0, s1] = bahanDari(set);
   const hasil = [{ k: kartu.k, benar: true, at: now }, { k: s0.k, benar: true, at: now }, { k: s1.k, benar: false, at: now }, { k: 'khilang', benar: true, at: now }];
@@ -118,7 +118,7 @@ test('hasil dicatat, tidak dobel, dan daftar soal salah ikut diperbarui', () => 
   assert.equal(p.diterapkan, 3);
   assert.equal(p.flashcards[0].box, 2);
   assert.equal(p.flashcards[0].due, iso(1));
-  assert.deepEqual(p.progress.quiz_wrong, [1]);
+  assert.deepEqual(p.progress.quiz_wrong, [0]);
   assert.equal(p.progress.summary_read, true);
   assert.equal(p.progress.ulang.klama, undefined, 'catatan soal yang sudah tidak ada dibuang');
   assert.equal(set.flashcards[0].box, 1, 'materi asal tidak diubah');
@@ -136,7 +136,14 @@ test('salah lalu benar di sesi yang sama: besok ditanya lagi, bukan hari ini', (
   assert.equal(x.kotak, 2);
   assert.equal(jatuhTempo(x, null, now + 60000), false);
   assert.equal(jatuhTempo(x, null, now + 1.1 * HARI), true);
-  assert.deepEqual(p.progress.quiz_wrong || [], []);
+  assert.equal(p.progress.quiz_wrong, undefined);
+});
+
+test('kuis dibaca sebagai tanya-jawab: jawaban benarnya saja, kecuali jawabannya merujuk pilihan lain', () => {
+  assert.deepEqual(jawabanKuis({ options: ['Suci', 'Najis'], answer: 1 }), { jawaban: 'Najis', lain: [] });
+  assert.deepEqual(jawabanKuis({ options: ['Suci', 'Menyucikan', 'Semua jawaban benar'], answer: 2 }).lain, ['Suci', 'Menyucikan']);
+  assert.deepEqual(jawabanKuis({ options: ['أ', 'ب', 'كل ما سبق'], answer: 2 }).lain, ['أ', 'ب']);
+  assert.deepEqual(jawabanKuis({ options: ['Semua jawaban benar', 'Suci'], answer: 1 }).lain, []);
 });
 
 test('soal yang dibuat ulang tidak mewarisi catatan lama', () => {

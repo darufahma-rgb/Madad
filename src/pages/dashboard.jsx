@@ -602,7 +602,7 @@ const NextStepCard = ({ sets }) => {
     step = { kicker: t('Langkah berikutnya'), title: t('Unggah muqarrarmu sendiri'), sub: t('Satu bab saja cukup. Foto halaman kitab, PDF, atau tempel teks, lalu jadi ringkasan, kartu, dan kuis.'), cta: t('Unggah materi'), go: () => navigate('/ai-partner'),
       alt: { label: t('Ulangi contoh 1 menit'), go: () => navigate('/mulai') } };
   } else if (totalDue > 0) {
-    step = { kicker: t('Langkah berikutnya'), title: t("Muraja'ah hari ini"), sub: t('Soal dari semua materimu dicampur jadi satu sesi. Yang pernah salah dan yang hampir lupa didahulukan.'), cta: t("Mulai muraja'ah"), go: () => navigate('/murajaah') };
+    step = { kicker: t('Langkah berikutnya'), title: t("Muraja'ah hari ini"), sub: t('Semua materimu dicampur jadi satu sesi, jawabannya langsung tampil. Yang belum hafal dan yang hampir lupa didahulukan.'), cta: t("Mulai muraja'ah"), go: () => navigate('/murajaah') };
   } else if (sets.every(x => x.quiz_best_score == null)) {
     step = { kicker: t('Langkah berikutnya'), title: t('Uji dirimu dari materimu'), sub: t('Kerjakan kuis dari «{title}». Soal yang salah jadi bahan belajarmu.', { title: latest.title }), cta: t('Mulai kuis'), go: () => window.openSetTab(latest.id, 'uji', 'quiz') };
   }
@@ -637,7 +637,7 @@ const TodaySessionCard = ({ sets }) => {
 
   const tasks = [];
   if (totalDue > 0) {
-    tasks.push({ method: 'spaced-repetition', title: t("Muraja'ah hari ini"), sub: t('Soal dari semua materimu dicampur jadi satu sesi'),
+    tasks.push({ method: 'spaced-repetition', title: t("Muraja'ah hari ini"), sub: t('Semua materimu dalam satu sesi, jawabannya langsung tampil'),
       action: () => navigate('/murajaah') });
   }
   tasks.push(latest

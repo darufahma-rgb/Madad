@@ -47,7 +47,7 @@ const STEP_INFO = {
   hafal:    { min: 30, title: 'Hafalkan', desc: "Flashcard dan mufradat: ta'rif, pembagian, dan istilah kunci bab yang sudah dipahami." },
   uji:      { min: 30, title: 'Uji diri', desc: 'Kerjakan kuis tanpa melihat catatan. Soal yang salah dicatat dan diulang besok.' },
   simulasi: { min: 45, title: 'Simulasi ujian', desc: 'Kerjakan soal imtihan tahun lalu dengan waktu seperti ujian asli, lalu baca koreksinya.' },
-  murajaah: { min: 60, title: "Muraja'ah akhir", desc: 'Besok imtihan: ulang semua soal maddah ini, yang pernah salah didahulukan. Lalu baca talkhis bab yang sering keluar, dan tidur cukup.' },
+  murajaah: { min: 60, title: "Muraja'ah akhir", desc: 'Besok imtihan: ulang semua hafalan maddah ini, yang belum hafal didahulukan. Lalu baca talkhis bab yang sering keluar, dan tidur cukup.' },
   ringan:   { min: 25, title: "Muraja'ah ringan", desc: 'Hari ini ada imtihan. Setelah selesai, ulang sebentar flashcard mata kuliah berikutnya.' },
 };
 export const stepInfo = (step) => STEP_INFO[step] || STEP_INFO.pahami;

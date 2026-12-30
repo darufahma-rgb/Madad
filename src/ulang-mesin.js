@@ -2,7 +2,7 @@
    Dipakai server (api/_lib/ai-partner/ulang.js) dan halaman /murajaah; tesnya scripts/ulang.test.mjs.
 
    Bahan: flashcard, kuis, benar/salah, mufradat, dan soal tahriri yang sudah ada di tiap materi (study_sets).
-   Tiap bahan punya kotak 1–5: ingat = naik satu, lupa = kembali ke 1. Jaraknya sama dengan tab Flashcard.
+   Tiap bahan punya kotak 1–5: sudah hafal = naik satu, belum = kembali ke 1. Jaraknya sama dengan tab Flashcard.
    - Flashcard: kotak & jadwalnya di kartunya sendiri (box, due), jadi tab Flashcard dan Muraja'ah selalu sejalan.
    - Yang lain: progress.ulang = { kunci: [kotak, jatuhTempo, terakhir] } (menit sejak 1970). Kuncinya dari isi soalnya, jadi
      soal yang dibuat ulang tidak mewarisi catatan soal lama.
@@ -98,6 +98,14 @@ export const bahanDari = (set) => {
   return out;
 };
 
+/* Kuis dibaca sebagai tanya-jawab: cukup jawaban benarnya. Pilihan yang merujuk pilihan lain ("semua benar", "A dan B")
+   tidak bermakna sendirian, jadi pilihan lainnya ikut dikembalikan. */
+const MERUJUK = /(semua|seluruh|keduanya|tidak ada)\b.*\b(benar|salah|jawaban|pilihan|di atas)|\b[A-D]\s*(dan|&|,)\s*[A-D]\b|(كل|جميع|لا شيء)\s*(مما|ما)\s*سبق|ما\s*سبق/i;
+export const jawabanKuis = ({ options, answer }) => {
+  const jawaban = String(options[answer] ?? '');
+  return { jawaban, lain: MERUJUK.test(jawaban) ? options.filter((_, i) => i !== answer).map(String) : [] };
+};
+
 /* Perlu diulang sekarang? Bahan yang belum pernah dicoba dihitung terpisah ("baru"). */
 export const jatuhTempo = (b, sisa, now) => {
   if (!b.pernah || (sisa !== null && sisa < 0)) return false;
@@ -170,7 +178,6 @@ export const terapkan = (set, hasil, sisa) => {
   const bahan = new Map(bahanDari(set).map(b => [b.k, b]));
   const p = set.progress && typeof set.progress === 'object' ? set.progress : {};
   const kartu = daftar(set.flashcards).slice();
-  const salah = { kuis: new Set(daftar(p.quiz_wrong)), bs: new Set(daftar(p.tf_wrong)) };
   // Catatan soal yang sudah tidak ada (dibuat ulang) ikut dibuang di sini.
   const ulang = Object.fromEntries(Object.entries(p.ulang || {}).filter(([k]) => bahan.has(k)));
   let n = 0, kartuBerubah = false, progresBerubah = false;
@@ -189,15 +196,11 @@ export const terapkan = (set, hasil, sisa) => {
     }
     ulang[h.k] = [st.kotak, Math.floor(st.tempo / MENIT), menit];
     progresBerubah = true;
-    if (salah[b.jenis]) salah[b.jenis][h.benar ? 'delete' : 'add'](b.i);
   }
   if (!n) return null;
   const patch = { diterapkan: n };
   if (kartuBerubah) patch.flashcards = kartu;
-  if (progresBerubah) {
-    patch.progress = { ...p, ulang };
-    if (Array.isArray(p.quiz_wrong) || salah.kuis.size) patch.progress.quiz_wrong = [...salah.kuis].slice(0, 20);
-    if (Array.isArray(p.tf_wrong) || salah.bs.size) patch.progress.tf_wrong = [...salah.bs].slice(0, 20);
-  }
+  // quiz_wrong dan tf_wrong milik tab Kuis: di muraja'ah jawabannya langsung tampil, jadi tidak ada jawaban yang salah.
+  if (progresBerubah) patch.progress = { ...p, ulang };
   return patch;
 };
