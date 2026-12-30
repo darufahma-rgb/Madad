@@ -9,7 +9,7 @@ import { newActivationPin, PIN_TTL_DAYS } from './_lib/pin.js';
 import { buildAdminAnalytics } from './_lib/analytics.js';
 import { marketMap } from './_lib/market-map.js';
 import { buildAiUsage } from './_lib/ai-usage.js';
-import { recentCouponAttempts, grantCouponManually, couponLinkUsed, couponLinkToken } from './_lib/offer.js';
+import { recentCouponAttempts, revokeStoryBonus, grantCouponManually, couponLinkUsed, couponLinkToken } from './_lib/offer.js';
 import { buildMemberHistory, buildTracking, recordPayments, MANUAL_PLANS } from './_lib/member-history.js';
 import { buildTalkhisCost } from './_lib/talkhis-cost.js';
 import { buildFinance, buildBuyers, buildCohorts, buildChannels, buildLoyal, LOYAL_REF, buildUnpaid } from './_lib/admin-reports.js';
@@ -420,6 +420,9 @@ export default async function handler(req, res) {
       result = { status: 200, data: await buildTalkhisCost({ days: 60, rate: rateFor('talkhis', cfg), price: cfg.fixed?.talkhisTopic || 0 }) };
     } else if (action === 'coupon-attempts') {
       result = { status: 200, data: await recentCouponAttempts() };
+    } else if (action === 'coupon-story-revoke') {
+      if (!(await revokeStoryBonus(code))) { res.status(400).json({ ok: false, error: 'Akun ini tidak punya kupon story.' }); return; }
+      result = { status: 200, data: { ok: true } };
     } else if (action === 'coupon-grant') {
       const out = await grantCouponManually(code, { renew: true });
       if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }

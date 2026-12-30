@@ -135,6 +135,14 @@ const App = () => {
       window.alert(r.ok ? `Kupon aktif! Harga Paket Imtihan ${formatRupiah(r.offer.price)} berlaku sampai ${window.offerEndLabel(r.offer.endsAt)}. Kodenya sudah terpasang otomatis.` : r.message);
     }).catch(() => {});
   }, [session?.code]);
+  // Selesai main 1 ronde coba sebelum masuk: potongannya diambil begitu akunnya siap, lalu ke halaman bayar.
+  useEffect(() => {
+    if (!session?.code) return;
+    window.claimGameBonus?.(session.code).then(r => {
+      if (!r) return;
+      if (r.ok) { saveJoinPlan(null); navigate("/gabung?plan=imtihan"); } else window.alert(r.message);
+    }).catch(() => {});
+  }, [session?.code]);
   useEffect(() => { if (session?.code && window.readAffiliateRef?.()) window.tagAffiliateRef?.(); }, [session?.code]);
   const [joinPlan, setJoinPlan] = useState(null);
   const [aiPaymentOpen, setAiPaymentOpen] = useState(false);

@@ -4,9 +4,19 @@
 import React, { useState } from 'react';
 import { t, addDict } from '../i18n.js';
 import { Ringgit } from './ringgit.jsx';
+import { HARGA_MAIN, HARGA_STORY, TAUTAN_COBA, rapat } from '../bonus-harga.js';
 import { valueStack, priceAngles, GUARANTEE } from '../offer-value.js';
 
 addDict('ms', {
+  'Mau bayar lebih murah?': 'Mahu bayar lebih murah?',
+  'Pilih salah satu. Potongannya tidak digabung dengan promo lain dan berlaku 24 jam, sekali per akun.': 'Pilih salah satu. Potongannya tidak digabungkan dengan promo lain dan sah 24 jam, sekali bagi setiap akaun.',
+  'Berlaku 24 jam, sekali per akun, dan tidak digabung dengan promo lain.': 'Sah 24 jam, sekali bagi setiap akaun, dan tidak digabungkan dengan promo lain.',
+  'Main 1 ronde, bayar {price}': 'Main 1 pusingan, bayar {price}',
+  'Selesaikan 3 putaran Talqeeh Boardgame lawan komputer. Potongan {amount} terbuka begitu permainannya selesai.': 'Habiskan 3 pusingan Talqeeh Boardgame melawan komputer. Potongan {amount} terbuka sebaik permainan tamat.',
+  'Main sekarang, gratis': 'Main sekarang, percuma',
+  'Bikin story, bayar {price}': 'Buat story, bayar {price}',
+  'Rekam saat kamu belajar pakai Talqeeh atau main Talqeeh Boardgame, unggah ke story Instagram, dan tandai @talqeeh. Potongannya {amount}.': 'Rakam semasa anda belajar dengan Talqeeh atau bermain Talqeeh Boardgame, muat naik ke story Instagram, dan tandakan @talqeeh. Potongannya {amount}.',
+  'Lihat caranya': 'Lihat caranya',
   'Pilihan utama untuk imtihan': 'Pilihan utama untuk imtihan',
   'Paket Imtihan: rencana harian, latihan yang dinilai, dan AI yang belajar dari muqarrar-mu sendiri.': 'Paket Imtihan: rancangan harian, latihan yang dinilai, dan AI yang belajar daripada muqarrar anda sendiri.',
   'Semua {n} maddah + bank soal imtihan, milikmu selamanya': 'Semua {n} maddah + bank soalan imtihan, milik anda selama-lamanya',
@@ -28,6 +38,15 @@ addDict('ms', {
   'Ambil · {price}': 'Ambil · {price}',
 });
 addDict('en', {
+  'Mau bayar lebih murah?': 'Want to pay less?',
+  'Pilih salah satu. Potongannya tidak digabung dengan promo lain dan berlaku 24 jam, sekali per akun.': 'Pick one. It cannot be combined with other promos and lasts 24 hours, once per account.',
+  'Berlaku 24 jam, sekali per akun, dan tidak digabung dengan promo lain.': 'Lasts 24 hours, once per account, and cannot be combined with other promos.',
+  'Main 1 ronde, bayar {price}': 'Play 1 round, pay {price}',
+  'Selesaikan 3 putaran Talqeeh Boardgame lawan komputer. Potongan {amount} terbuka begitu permainannya selesai.': 'Finish 3 laps of Talqeeh Boardgame against the computer. {amount} off unlocks as soon as the game ends.',
+  'Main sekarang, gratis': 'Play now, free',
+  'Bikin story, bayar {price}': 'Post a story, pay {price}',
+  'Rekam saat kamu belajar pakai Talqeeh atau main Talqeeh Boardgame, unggah ke story Instagram, dan tandai @talqeeh. Potongannya {amount}.': 'Film yourself studying with Talqeeh or playing Talqeeh Boardgame, post it to your Instagram story, and mention @talqeeh for {amount} off.',
+  'Lihat caranya': 'See how',
   'Pilihan utama untuk imtihan': 'Top pick for exams',
   'Paket Imtihan: rencana harian, latihan yang dinilai, dan AI yang belajar dari muqarrar-mu sendiri.': 'Paket Imtihan: a daily plan, graded practice, and AI that learns from your own muqarrar.',
   'Semua {n} maddah + bank soal imtihan, milikmu selamanya': 'All {n} subjects + the exam question bank, yours forever',
@@ -86,8 +105,39 @@ const Lain = ({ id, name, price, idr, text, note, cta, onClick, current, disable
   </div>
 );
 
+/* Dua cara mendapat harga lebih murah. Yang tampil hanya yang benar-benar di bawah harga pembeli ini sekarang: selama Promo Akhir Tahun
+   (Rp149.000) ajakan main (Rp169.000) disembunyikan. Lewat tautan mitra dua-duanya tidak tampil, karena potongannya tidak digabung. */
+const LebihMurah = ({ price, onStory }) => {
+  const buka = useBonusOpen(), flash = useFlashPromo(), kini = Math.min(price, flash?.price || price);
+  if (window.readAffiliateRef?.()) return null;
+  const main = buka.game && HARGA_MAIN < kini, story = buka.story && HARGA_STORY < kini;
+  if (!main && !story) return null;
+  return (
+    <section className="mt-8" data-lebih-murah>
+      <h3 className="text-xl md:text-2xl font-semibold text-ink">{t('Mau bayar lebih murah?')}</h3>
+      <p className="text-sm text-ink-muted leading-relaxed mt-1">{main && story ? t('Pilih salah satu. Potongannya tidak digabung dengan promo lain dan berlaku 24 jam, sekali per akun.') : t('Berlaku 24 jam, sekali per akun, dan tidak digabung dengan promo lain.')}</p>
+      <div className={`grid gap-3 md:gap-4 mt-4 ${main && story ? 'md:grid-cols-2' : ''}`}>
+        {main && (
+          <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/[0.07] p-5 flex flex-col" data-murah="main">
+            <h4 className="text-lg font-semibold text-ink">{t('Main 1 ronde, bayar {price}', { price: rapat(formatRupiah(HARGA_MAIN)) })}</h4>
+            <p className="text-sm text-ink-muted leading-relaxed mt-1.5 mb-4 flex-1">{t('Selesaikan 3 putaran Talqeeh Boardgame lawan komputer. Potongan {amount} terbuka begitu permainannya selesai.', { amount: rapat(formatRupiah(IMTIHAN_PRICE_IDR - HARGA_MAIN)) })}</p>
+            <a href={`#${TAUTAN_COBA}`} className="btn btn-primary self-start justify-center text-sm px-5 py-2.5 max-sm:w-full">{t('Main sekarang, gratis')}</a>
+          </div>
+        )}
+        {story && (
+          <div className="rounded-2xl border border-gold-500/40 bg-gold-500/[0.07] p-5 flex flex-col" data-murah="story">
+            <h4 className="text-lg font-semibold text-ink">{t('Bikin story, bayar {price}', { price: rapat(formatRupiah(HARGA_STORY)) })}</h4>
+            <p className="text-sm text-ink-muted leading-relaxed mt-1.5 mb-4 flex-1">{t('Rekam saat kamu belajar pakai Talqeeh atau main Talqeeh Boardgame, unggah ke story Instagram, dan tandai @talqeeh. Potongannya {amount}.', { amount: rapat(formatRupiah(IMTIHAN_PRICE_IDR - HARGA_STORY)) })}</p>
+            <button type="button" onClick={onStory} className="btn btn-gold self-start justify-center text-sm px-5 py-2.5 max-sm:w-full">{t('Lihat caranya')}</button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};
+
 // pack & price: Paket Imtihan yang berlaku untuk pembeli ini (promo, kupon, mitra). normal: harga normalnya kalau sedang lebih murah.
-export const PaketHarga = ({ tokens, pack, price, normal, isFree, freeBusy, onImtihan, onSmall, onLibrary, onFree }) => {
+export const PaketHarga = ({ tokens, pack, price, normal, isFree, freeBusy, onImtihan, onSmall, onLibrary, onFree, onStory }) => {
   const v = valueStack({ pack, addons: tokens.addons, libraryPrice: LIBRARY_PRICE_IDR, price });
   const a = priceAngles({ pack, small: tokens.small, price, guide: tokens.guide });
   const rowLabel = (r) => r.id === 'library' ? t('Library semua maddah + bank soal, selamanya')
@@ -148,6 +198,8 @@ export const PaketHarga = ({ tokens, pack, price, normal, isFree, freeBusy, onIm
         </div>
         <Garansi/>
       </div>
+
+      <LebihMurah price={price} onStory={onStory}/>
 
       <h3 className="text-base font-semibold text-ink mt-8 mb-3">{t('Belum pas? Ini pilihan lainnya')}</h3>
       <div className="grid md:grid-cols-3 gap-3 md:gap-4">

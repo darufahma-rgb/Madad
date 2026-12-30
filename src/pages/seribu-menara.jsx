@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
-import { t, uiLang } from '../i18n.js';
+import { t, uiLang, addDict } from '../i18n.js';
 import { useProgresAkun } from '../progres-akun.jsx';
 import { bacaAjakan, kabarAjak, panggilAjak } from '../game-ajak.js';
-import { GAME_URL, SAMPUL_URL, RUTE, RUTE_MAIN, PELAJARAN, sedangMain, jalurLatihan, pesanGame, ambilTalkhis, mauLangsungMain, amanGame, caraPenuh, sudahLega, tahapGame, alatGame } from '../seribu-menara.js';
+import { worldTerbuka, GAME_URL, SAMPUL_URL, RUTE, RUTE_MAIN, PELAJARAN, sedangMain, jalurLatihan, pesanGame, ambilTalkhis, mauLangsungMain, amanGame, caraPenuh, sudahLega, tahapGame, alatGame } from '../seribu-menara.js';
 /* Talqeeh — Talqeeh World (#/seribu-menara, dulu bernama Seribu Menara): game 3D belajar sambil jadi Masisir di Kairo.
    Halaman ini pembukanya; #/seribu-menara?main=1 membuka game-nya sepenuh layar di dalam <dialog>, jadi tidak tertutup
    pop-up lain. Tombol kembali (HP/browser) atau Esc menjeda dulu, dan keluar kalau ditekan sekali lagi.
@@ -196,7 +196,7 @@ const LayarGame = ({ frame, panggung, aman, pasang, siap, persen, ketik, geser, 
   );
 };
 
-const SeribuMenaraPage = () => {
+const HalamanWorld = () => {
   const path = window.useRoute();
   const main = sedangMain(path);
   const [buka, setBuka] = useState(main);
@@ -359,5 +359,25 @@ const SeribuMenaraPage = () => {
     </div>
   );
 };
+
+addDict('ms', {
+  'Talqeeh World sedang dikunci': 'Talqeeh World sedang dikunci',
+  'Game-nya sedang kami siapkan lagi. Progresmu yang sudah tersimpan tidak dihapus. Sambil menunggu, main Talqeeh Boardgame dulu.': 'Permainannya sedang kami siapkan semula. Kemajuan anda yang sudah tersimpan tidak dipadam. Sementara menunggu, main Talqeeh Boardgame dahulu.',
+});
+addDict('en', {
+  'Talqeeh World sedang dikunci': 'Talqeeh World is locked for now',
+  'Game-nya sedang kami siapkan lagi. Progresmu yang sudah tersimpan tidak dihapus. Sambil menunggu, main Talqeeh Boardgame dulu.': 'We are getting the game ready again. Your saved progress has not been deleted. While you wait, play Talqeeh Boardgame.',
+});
+const WorldTerkunci = () => (
+  <div className="container-x min-h-[70vh] pt-20 md:pt-24 pb-24" data-world-terkunci>
+    <div className="mx-auto max-w-2xl text-center">
+      <img src={SAMPUL_URL} alt="" width="1280" height="720" className="h-auto w-full rounded-2xl grayscale opacity-60"/>
+      <h1 className="mt-7 font-display text-[1.75rem] md:text-4xl font-semibold leading-tight text-ink">{t('Talqeeh World sedang dikunci')}</h1>
+      <p className="mx-auto mt-3 max-w-lg text-[15px] md:text-base leading-relaxed text-ink-muted">{t('Game-nya sedang kami siapkan lagi. Progresmu yang sudah tersimpan tidak dihapus. Sambil menunggu, main Talqeeh Boardgame dulu.')}</p>
+      <a href="#/battle" className="btn btn-gold mt-6 px-6 py-3">{t('Main Talqeeh Boardgame')}</a>
+    </div>
+  </div>
+);
+const SeribuMenaraPage = () => { const [terbuka] = useState(worldTerbuka); return terbuka ? <HalamanWorld/> : <WorldTerkunci/>; };
 
 Object.assign(window, { SeribuMenaraPage });

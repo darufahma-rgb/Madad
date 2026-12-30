@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { WORLD_TERKUNCI } from './seribu-menara.js';
 import { openTutorial } from './components/tutorial-modal.jsx';
 import { openRating } from './components/rating-prompt.jsx';
 /* Talqeeh — kerangka aplikasi member: sidebar kiri (desktop), drawer + tab bawah (HP) */
@@ -45,7 +46,7 @@ const navGroups = (profile) => [
     { to: '/mode-imtihan',    label: t('Mode Imtihan'),   icon: 'calendar' },
     { to: '/ilmi-index',      label: 'Ilmi Index',     icon: 'list' },
     { to: '/battle',          label: 'Talqeeh Boardgame', icon: 'gamepad' },
-    { to: '/seribu-menara',   label: 'Talqeeh World', icon: 'mosque' },
+    ...(WORLD_TERKUNCI ? [] : [{ to: '/seribu-menara', label: 'Talqeeh World', icon: 'mosque' }]),
     { to: '/syafawi',         label: t('Latihan Syafawi'), icon: 'mic' },
     { to: '/tahriri',         label: t('Simulasi Tahriri'), icon: 'pen' },
     // Peta bab yang paling sering keluar di imtihan tahun-tahun lalu (dari Bank Soal).

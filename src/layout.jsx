@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
+import { WORLD_TERKUNCI } from './seribu-menara.js';
 import { usePopupTurn, POPUP_PRIORITY } from './popup-gate.js';
 import { proofLines } from './social-proof.js';
 import { createPortal } from 'react-dom';
@@ -97,7 +98,7 @@ const GlobalSearch = () => {
       { title: "Bank Talkhis", sub: t("Talkhis muqarrar siap hafal, baca atau unduh PDF"), to: "/bank-talkhis", keys: "bank talkhis talkhisan ringkasan muqarrar diktat malzamah mulakhas pdf summary ringkasan" },
       { title: "Siap Imtihan", sub: t("Mode persiapan tahriri dan syafawi"), to: "/siap-imtihan", keys: "siap imtihan ujian persiapan syafawi tahriri exam prep persediaan peperiksaan" },
       { title: "Talqeeh Boardgame", sub: t("Latihan ujian berbentuk game"), to: "/battle", keys: "talqeeh boardgame arena imtihan monopoli papan game kuis battle quiz" },
-      { title: "Talqeeh World", sub: t("Game 3D: belajar sambil jadi Masisir di Kairo"), to: "/seribu-menara", keys: "talqeeh world seribu menara game main permainan 3d masisir kairo petualangan play adventure cairo haromi" },
+      ...(WORLD_TERKUNCI ? [] : [{ title: "Talqeeh World", sub: t("Game 3D: belajar sambil jadi Masisir di Kairo"), to: "/seribu-menara", keys: "talqeeh world seribu menara game main permainan 3d masisir kairo petualangan play adventure cairo haromi" }]),
       { title: "Majelis Waris", sub: t("Belajar mawaris lewat karakter"), to: "/mawaris", keys: "majelis waris mawaris faraidh warisan inheritance pusaka" },
       { title: "Lab Arudh", sub: t("Mesin taqthi' bait: kitabah, rumus, bahr, zihaf"), to: "/arudh", keys: "arudh aruud arudl taqthi taqti bahr wazan syair zihaf illah qafiyah prosody poetry" },
       { title: "Lab Mantiq", sub: "Qiyas iqtirani & istitsna'i, Nisab Arba', Tanaqudh & 'Aks", to: "/mantiq", keys: "mantiq manthiq logika qiyas syakl syarat natijah muqaddimah qadhiyyah had awsath nisab arba tasawi tabayun umum khushush kulli tanaqudh naqidh aks mustawi istitsnai istisnai syarthiyyah muttashilah munfashilah logic" },
@@ -258,7 +259,7 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
   const memberLinksExtra = [
     ...(eventLive ? [{ to: "/event", label: t("Workshop Menuju Imtihan") }] : []),
     { to: "/battle",           label: "🎮 Talqeeh Boardgame" },
-    { to: "/seribu-menara",    label: "Talqeeh World (Game 3D)" },
+    ...(WORLD_TERKUNCI ? [] : [{ to: "/seribu-menara", label: "Talqeeh World (Game 3D)" }]),
     { to: "/bank-soal",        label: "Bank Soal Imtihan" },
     { to: "/bank-talkhis",     label: "Bank Talkhis" },
     { to: "/mawaris",          label: "Majelis Waris (Mawaris)" },
@@ -277,7 +278,7 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
     { to: "/tutorial",       label: t("Cara Pakai") },
     { to: "/#paket",         label: t("Harga & Paket") },
     { to: "/battle",         label: "Talqeeh Boardgame" },
-    { to: "/seribu-menara",  label: "Talqeeh World" },
+    ...(WORLD_TERKUNCI ? [] : [{ to: "/seribu-menara", label: "Talqeeh World" }]),
     { to: "/bank-talkhis",   label: "Bank Talkhis" },
     { to: "/mawaris",        label: "Majelis Waris" },
     { to: "/arudh",          label: "Lab Arudh" },
@@ -522,7 +523,7 @@ const Footer = () => {
             ["/submit-soal", t("Submit Soal")],
             ["/checklist-soal", t("Status Soal")],
             ["/battle", "Talqeeh Boardgame"],
-            ["/seribu-menara", "Talqeeh World"],
+            ...(WORLD_TERKUNCI ? [] : [["/seribu-menara", "Talqeeh World"]]),
             ["/mawaris", "Majelis Waris"],
             ["/arudh", "Lab Arudh"],
             ["/mantiq", "Lab Mantiq"],
@@ -900,18 +901,21 @@ const CouponPromoPage = () => (
     </div>
   </section>
 );
-const offerStore = { code: null, offer: null, coupon: false, flash: null, promise: null, listeners: new Set() };
+const offerStore = { code: null, offer: null, coupon: false, story: false, game: false, flash: null, promise: null, listeners: new Set() };
 const notifyOffer = () => offerStore.listeners.forEach(f => f());
 const loadWelcomeOffer = (code) => {
   if (offerStore.code === code && offerStore.promise) return offerStore.promise;
   offerStore.code = code;
   offerStore.offer = null;
   offerStore.coupon = false;
+  offerStore.story = offerStore.game = false;
   offerStore.flash = null;
   offerStore.promise = Promise.resolve(window.authFetch?.("/api/login?action=offer", { method: "POST", body: "{}" }))
     .then(r => r?.json()).then(d => {
       offerStore.offer = d?.ok && d.offer ? d.offer : null;
       offerStore.coupon = !!(d?.ok && d.coupon?.eligible);
+      offerStore.story = !!(d?.ok && d.story);
+      offerStore.game = !!(d?.ok && d.game);
       offerStore.flash = d?.ok && d.flash?.eligible ? d.flash : null;
     })
     .catch(() => {}).finally(notifyOffer);
@@ -1033,6 +1037,54 @@ const claimCouponLink = async (memberCode) => {
   }
   if (d?.status === "coupon_used") return { ok: false, message: t("Kupon untuk akun ini sudah pernah dipakai.") };
   return { ok: false, message: t("Tautan kupon tidak berlaku untuk akun ini. Minta tautan baru ke admin.") };
+};
+/* Dua bonus diskon (BONUS di api/_lib/offer.js): story Instagram yang menandai @talqeeh (components/bonus-story.jsx) dan selesai main
+   1 ronde coba Talqeeh Boardgame (monopoli-coba.jsx). Kodenya langsung terpasang. → { ok, offer } atau { ok: false, status }. */
+const klaimBonus = async (isi) => {
+  const r = await window.authFetch("/api/login?action=offer-coupon", { method: "POST", body: JSON.stringify(isi) });
+  const d = await r.json().catch(() => ({}));
+  if (d?.detail) console.warn("[bonus]", d.status, d.detail);
+  if (!d?.ok || !d.offer) return { ok: false, status: String(d?.status || r.status) };
+  offerStore.offer = d.offer; offerStore.coupon = offerStore.game = false; offerStore.flash = null;
+  if (d.offer.kind === "story") offerStore.story = false;
+  if (d.offer.code) applyOfferCoupon(d.offer.code); else notifyOffer();
+  return { ok: true, offer: d.offer };
+};
+const claimStoryBonus = async (file, username) => {
+  let image = "";
+  try { image = await shrinkScreenshot(file); } catch {}
+  return image ? klaimBonus({ story: true, image, mime: "image/jpeg", username }) : { ok: false, status: "bad_image" };
+};
+// Tiket main 1 ronde coba yang sudah selesai (disimpan monopoli-coba.jsx). null = tidak ada yang perlu diklaim.
+const GAME_KEY = "talqeeh_main_coba";
+const claimGameBonus = async (memberCode) => {
+  let v = null;
+  try { v = JSON.parse(localStorage.getItem(GAME_KEY) || "null"); } catch {}
+  if (!v?.klaim || !v.tiket) return null;
+  await loadWelcomeOffer(memberCode);
+  const r = await klaimBonus({ game: v.tiket });
+  if (r.ok || !/^(error|unavailable|rate_limited|unauthenticated|[45]\d\d)$/.test(r.status)) { try { localStorage.removeItem(GAME_KEY); } catch {} }
+  if (r.ok) return r;
+  return { ...r, message: r.status === "not_eligible" ? t("Potongan ini untuk akun yang belum pernah membeli Paket Imtihan.")
+    : r.status === "coupon_used" ? t("Akun ini sudah pernah mendapat kupon.")
+    : r.status === "bad_ticket" ? t("Hadiah mainmu tidak terbaca atau sudah lewat 3 hari. Main 1 ronde lagi lewat talqeeh.id/main, ya.")
+    : t("Potongannya belum bisa diaktifkan. Coba lagi sebentar lagi.") };
+};
+/* { game, story }: bonus yang masih bisa diambil dan lebih murah dari harga yang berlaku sekarang. Pengunjung yang belum masuk: dua-duanya,
+   karena akunnya belum diketahui. Yang sudah membeli: tidak ada. */
+const useBonusOpen = () => {
+  const { session, isFree } = useAuth();
+  const [, rerender] = useState(0);
+  useEffect(() => {
+    if (!session?.code || !isFree) return;
+    const f = () => rerender(x => x + 1);
+    offerStore.listeners.add(f);
+    loadWelcomeOffer(session.code);
+    return () => { offerStore.listeners.delete(f); };
+  }, [session?.code, isFree]);
+  if (!session?.code) return { game: true, story: true };
+  const siap = isFree && offerStore.code === session.code;
+  return { game: siap && offerStore.game, story: siap && offerStore.story };
 };
 // true kalau akun gratis ini masih bisa mengklaim kupon follow Instagram.
 const useOfferCoupon = () => {
@@ -2533,7 +2585,7 @@ Object.assign(window, {
   PLAN_LABELS, DEFAULT_ADMIN_WA, PAYMENT_WAIT_LIMIT_MS, aiBundle, AI_BUNDLE_FEATURES, AiBundleBreakdown,
   imtihanBundle, ImtihanBreakdown, IMTIHAN_PRICE_IDR, IMTIHAN_AI_DAYS, IMTIHAN_PROMO, imtihanPromoActive, EventBanner, usePromoCountdown,
   rombonganEvent,
-  useWelcomeOffer, OfferClock, WelcomeOfferPopup, SocialProof, useOfferCoupon, useCouponCode, InstagramCouponCard, ImtihanCouponPanel, DirectImtihanPromo, PromoPage, useFlashPromo, useFlashEligible, startFlashOffer, FlashPromoCard, OFFER_COUPON_PRICE, readAppliedCoupon, offerEndLabel, checkoutOutpriced,
+  useWelcomeOffer, useBonusOpen, claimStoryBonus, claimGameBonus, OfferClock, WelcomeOfferPopup, SocialProof, useOfferCoupon, useCouponCode, InstagramCouponCard, ImtihanCouponPanel, DirectImtihanPromo, PromoPage, useFlashPromo, useFlashEligible, startFlashOffer, FlashPromoCard, OFFER_COUPON_PRICE, readAppliedCoupon, offerEndLabel, checkoutOutpriced,
   useTokens, formatTokens, packText, packMonthly, tokenExamples, TOKEN_RULES, imtihanAi,
   useCheckout, CheckoutWaiting, OverseasPayLink, PurchaseNote, CheckoutWatcher, CheckoutPayModal, readPendingCheckout, savePendingCheckout, formatRupiah, isTalkhisAddonPlan,
   LIBRARY_PRICE, LIBRARY_PRICE_IDR, AI_RENEW_PRICE_IDR, LIBRARY_PRICE_ORIGINAL, LIBRARY_FEATURES, AI_PARTNER_FEATURES, CATALOG,

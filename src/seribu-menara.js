@@ -3,6 +3,12 @@
    lewat postMessage: dari game { source: 'haromi', type, … }, ke game { source: 'talqeeh', type, … }.
    File ini tanpa React supaya bisa diuji langsung (scripts/seribu-menara.test.mjs). */
 
+/* Talqeeh World dikunci sejak 30 Desember 2026: hilang dari semua menu, dan halamannya hanya memberi tahu bahwa game-nya sedang disiapkan.
+   Progres pemain tidak disentuh. Membukanya lagi: ubah jadi false (dan hapus redirect /permainan/seribu-menara.html di vercel.json).
+   Admin yang sudah masuk di tab yang sama tetap bisa mencobanya. */
+export const WORLD_TERKUNCI = true;
+export const worldTerbuka = () => { try { return !WORLD_TERKUNCI || !!sessionStorage.getItem('talqee_admin_token'); } catch { return !WORLD_TERKUNCI; } };
+
 export const GAME_URL = '/permainan/seribu-menara.html?embed=1';
 export const SAMPUL_URL = '/permainan/seribu-menara-sampul.jpg';
 export const RUTE = '/seribu-menara';

@@ -2585,18 +2585,26 @@ const GrantAccessModal = ({ open, onClose, members = [], initialTarget = "", onD
 const COUPON_STATUS = {
   ok: ['✅ berhasil', 'text-emerald-300'], not_profile: ['bukan halaman profil Instagram', 'text-amber-300'], wrong_account: ['akun yang difoto bukan @talqeeh', 'text-amber-300'],
   not_following: ['tombol belum "Mengikuti"', 'text-amber-300'], screenshot_used: ['screenshot sudah dipakai akun lain', 'text-orange-300'],
+  game_ok: ['🎲 main 1 ronde, potongan Rp30.000', 'text-emerald-300'], game_not_eligible: ['main 1 ronde, tapi sudah pernah membeli', 'text-amber-300'], game_bad_ticket: ['main 1 ronde, tiketnya tidak berlaku', 'text-amber-300'], game_coupon_used: ['main 1 ronde, kuponnya sudah pernah dipakai', 'text-amber-300'],
+  story_ok: ['📸 story diterima, potongan Rp65.000', 'text-emerald-300'], story_not_story: ['bukan story yang sudah terbit', 'text-amber-300'], story_not_own_story: ['story milik orang lain', 'text-amber-300'], story_no_mention: ['storynya tidak menandai @talqeeh', 'text-amber-300'], story_not_using: ['story tidak jelas memperlihatkan belajar atau main Talqeeh', 'text-amber-300'], story_screenshot_used: ['screenshot story sudah dipakai akun lain', 'text-orange-300'], story_coupon_used: ['bonus story sudah pernah dipakai', 'text-orange-300'],
   rate_limited: ['kena batas percobaan', 'text-orange-300'], ai_failed: ['AI pemeriksa gagal (bukan salah pengguna)', 'text-rose-300'], error: ['galat server', 'text-rose-300'],
 };
 const CouponAttemptsPanel = ({ onClose }) => {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   useEffect(() => { adminMembersAPI("coupon-attempts").then(setData).catch(e => setError(e.message)); }, []);
+  // Bonus story: akun private atau storynya tidak ada → kuponnya dihanguskan dan tidak bisa diambil lagi.
+  const [batal, setBatal] = useState({});
+  const batalkan = async (r) => {
+    if (!confirm(`Batalkan kupon story ${r.name || r.member_code}? Potongan Rp65.000-nya langsung hangus dan tidak bisa diambil lagi.`)) return;
+    try { await adminMembersAPI("coupon-story-revoke", r.member_code); setBatal(b => ({ ...b, [r.member_code]: true })); } catch (e) { setError(e.message); }
+  };
   const counts = {};
   (data?.rows || []).forEach(r => { counts[r.status] = (counts[r.status] || 0) + 1; });
   return (
     <div className="card-glass p-4 mb-4" data-coupon-attempts>
       <div className="flex items-center justify-between mb-2">
-        <div className="text-sm text-ink font-medium">Percobaan kupon Instagram (100 terbaru)</div>
+        <div className="text-sm text-ink font-medium">Percobaan kupon: follow, story, dan main game (100 terbaru)</div>
         <button onClick={onClose} className="text-xs text-ink-soft hover:text-ink">Tutup</button>
       </div>
       {error && <div className="text-xs text-rose-300">{error}</div>}
@@ -2616,7 +2624,13 @@ const CouponAttemptsPanel = ({ onClose }) => {
                   <div className="text-ink truncate">{r.name || r.member_code} <span className="text-ink-soft">· {r.email || r.member_code}</span></div>
                   <div className={(COUPON_STATUS[r.status] || [r.status, "text-ink-muted"])[1]}>{(COUPON_STATUS[r.status] || [r.status])[0]}</div>
                   {r.seen && <div className="text-ink-soft">AI melihat: {r.seen}</div>}
-                  {r.detail && <div className="text-ink-soft break-words">{r.detail}</div>}
+                  {r.detail && !/^story_/.test(r.status) && <div className="text-ink-soft break-words">{r.detail}</div>}
+                  {/^story_/.test(r.status) && /^@[a-z0-9._]+$/.test(r.detail || "") && (
+                    <div className="flex flex-wrap gap-x-3 mt-0.5">
+                      <a href={`https://www.instagram.com/${r.detail.slice(1)}/`} target="_blank" rel="noopener noreferrer" className="text-gold-200 underline underline-offset-2">{r.detail}</a>
+                      {r.status === "story_ok" && (batal[r.member_code] ? <span className="text-rose-300">dibatalkan</span> : <button onClick={() => batalkan(r)} className="text-rose-300 underline underline-offset-2" data-batal-story>Batalkan kupon</button>)}
+                    </div>
+                  )}
                 </div>
                 <span className="text-ink-soft whitespace-nowrap flex-shrink-0">{new Date(r.created_at).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
               </div>

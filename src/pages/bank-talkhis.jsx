@@ -3,7 +3,7 @@ import { talkhisHtml, talkhisDocHtml, bacaKiri } from '../talkhis-doc.js';
 import { baganHtml, baganDocHtml } from '../bagan-doc.js';
 import { modelKitab, halamanPdf, babTalkhis, babDipelajari } from '../talkhis-cetak.js';
 import { titipBab } from '../titip-bab.js';
-import { titipTalkhis } from '../seribu-menara.js';
+import { titipTalkhis, worldTerbuka } from '../seribu-menara.js';
 import { FAKULTAS_LABEL, labelJurusan, labelTingkat } from '../talkhis-jenjang.js';
 import { t, uiLang } from '../i18n.js';
 import { Ringgit } from '../components/ringgit.jsx';
@@ -387,7 +387,7 @@ const BankTalkhisRead = ({ slug }) => {
             <TebalPdf slug={slug} className="mt-2"/>
             <div className="flex flex-wrap items-center gap-2 mt-4">
               {data.access && <button onClick={download} className="btn btn-gold text-sm px-4 py-2.5" data-bank-talkhis-pdf>{bagan ? t('Unduh PDF bagan') : t('Unduh PDF')}</button>}
-              {data.access && data.md && <button onClick={mainGame} className="btn btn-ghost text-sm px-4 py-2.5" data-bank-talkhis-main>{t('Main dari talkhis ini')}</button>}
+              {data.access && data.md && worldTerbuka() && <button onClick={mainGame} className="btn btn-ghost text-sm px-4 py-2.5" data-bank-talkhis-main>{t('Main dari talkhis ini')}</button>}
               {data.access === 'bought' && (
                 <span className="text-[11px] rounded-full px-2.5 py-1 text-emerald-200" style={{ background: 'rgba(62,207,142,0.12)', border: '1px solid rgba(62,207,142,0.25)' }} data-bank-talkhis-access>
                   {t('Sudah kamu beli')}

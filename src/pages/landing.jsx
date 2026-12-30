@@ -278,14 +278,14 @@ const LandingHero = ({ onOpenLogin, onOpenJoin }) => {
           <UserCountBadge/>
         </Reveal>
 
-        {/* Pustaka rujukan masih menunggu aktivasi: cukup diumumkan di hero, tanpa section sendiri. */}
+        {/* Ajakan main langsung ke ronde coba. */}
         <Reveal delay={90}>
-          <div
+          <a href="#/battle?coba=1" data-hero-game
             className="inline-flex items-center gap-2 rounded-full pl-1.5 pr-3.5 py-1.5 mb-6 text-sm"
             style={{ border: "1px solid rgba(201,168,106,0.35)", background: "rgba(201,168,106,0.07)", color: "rgba(var(--fg, 255,255,255),0.82)" }}>
-            <span className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider shrink-0" style={{ background: "#C9A86A", color: "#141414" }}>{t('Segera hadir')}</span>
-            <span className="text-left">{t('Tanya AI dengan rujukan kitab')}</span>
-          </div>
+            <span className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider shrink-0" style={{ background: "#C9A86A", color: "#141414" }}>{t('Baru')}</span>
+            <span className="text-left">{t('Main Talqeeh Boardgame 1 ronde, gratis')} →</span>
+          </a>
         </Reveal>
 
         {/* Headline */}
@@ -1270,7 +1270,7 @@ const PricingAndCTA = ({ onOpenJoin }) => {
       {tokens ? (
         <Reveal>
           <PaketHarga tokens={tokens} pack={tokens.imtihanPack} price={imtihan.total} normal={imtihan.promo?.normal}
-            onImtihan={() => onOpenJoin("imtihan")} onSmall={() => navigate("/gabung")} onLibrary={() => onOpenJoin("library")} onFree={() => onOpenJoin("free")}/>
+            onImtihan={() => onOpenJoin("imtihan")} onSmall={() => navigate("/gabung")} onLibrary={() => onOpenJoin("library")} onFree={() => onOpenJoin("free")} onStory={() => navigate('/gabung?plan=imtihan&story=1')}/>
         </Reveal>
       ) : (
       <Reveal>
@@ -2099,6 +2099,8 @@ const LandingPage = ({ onOpenLogin, onOpenJoin }) => (
     <StyleInject/>
     <WorkshopBanner/>
     <LandingHero onOpenLogin={onOpenLogin} onOpenJoin={onOpenJoin}/>
+    {/* Talqeeh Boardgame dipromosikan paling atas; ronde cobanya bisa dimainkan tanpa akun. */}
+    <BannerGame/>
     <StoryPlanSection/>
     {/* Harga dekat atas: di bawah semua fitur, di HP letaknya sekitar 20 layar dan jarang sampai terbaca. */}
     <PricingAndCTA onOpenJoin={onOpenJoin}/>
@@ -2108,7 +2110,6 @@ const LandingPage = ({ onOpenLogin, onOpenJoin }) => (
     <LiveCaptionSection onOpenJoin={onOpenJoin}/>
     <SyafawiVoiceSection onOpenJoin={onOpenJoin}/>
     <TwoWaysSection/>
-    <BannerGame/>
     <SampleMaddahSection/>
     <BankSoalPreview onOpenLogin={onOpenLogin}/>
     <SubmitSoalBanner/>

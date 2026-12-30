@@ -22,7 +22,7 @@ import {
   readAffiliateProgram, resolveMemberAffiliate, getApprovedAffiliate, getAffiliateByMember, affiliatePrice, affiliateDiscount, commissionAmount, commissionLabel,
   readMemberAffiliateSlug, validateApplication, isSlugTaken, cleanSlug, affiliateStats, AFFILIATE_FIELDS,
 } from './_lib/affiliates.js';
-import { WELCOME_OFFER, FLASH_OFFER, loadPromoTerms, withTerms, startFlashOffer, h3On, getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink, grantCouponManually, logCouponAttempt, COUPON_PROMPT, normalizeCoupon } from './_lib/offer.js';
+import { WELCOME_OFFER, FLASH_OFFER, loadPromoTerms, withTerms, startFlashOffer, h3On, getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink, claimBonus, claimStoryBonus, gameTicket, gameTicketValid, cleanInstagram, BONUS, STORY_PROMPT, grantCouponManually, logCouponAttempt, COUPON_PROMPT, normalizeCoupon } from './_lib/offer.js';
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
 import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
@@ -197,6 +197,36 @@ function handleKuponPage(req, res) {
 <meta http-equiv="refresh" content="0;url=${esc(target)}">
 </head><body style="background:#0c0c0c;color:#eee;font-family:system-ui,sans-serif;text-align:center;padding:40px">
 <p>Membuka halaman klaim diskon… <a href="${esc(target)}" style="color:#3ecf8e">Klik di sini kalau tidak terbuka.</a></p>
+<script>location.replace(${JSON.stringify(target)});</script>
+</body></html>`);
+}
+
+/* Tautan bonus diskon: talqeeh.id/main langsung ke 1 ronde coba Talqeeh Boardgame, talqeeh.id/story ke bonus story Instagram. */
+function handleBonusPage(req, res) {
+  const story = req.query?.k === 'story', rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
+  const price = BONUS[story ? 'story' : 'game'].price, hemat = rp(FLASH_OFFER.normal - price);
+  const target = story ? '/#/gabung?plan=imtihan&story=1' : '/#/battle?coba=1';
+  const title = story ? `Bikin story, potongan ${hemat} buat Paket Imtihan` : `Main 1 ronde, potongan ${hemat} buat Paket Imtihan`;
+  const desc = story
+    ? `Rekam saat kamu belajar pakai Talqeeh, unggah ke story Instagram (akun publik), dan tandai @talqeeh. Harganya jadi ${rp(price)} dari ${rp(FLASH_OFFER.normal)}.`
+    : `Keliling Kairo sambil jawab soal imtihan. Selesai 1 ronde, Paket Imtihan jadi ${rp(price)} dari ${rp(FLASH_OFFER.normal)}. Gratis, tanpa daftar dulu.`;
+  const img = `https://talqeeh.id/assets/og-${story ? 'story' : 'main'}.jpg`;
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.status(200).send(`<!doctype html><html lang="id"><head><meta charset="utf-8">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Talqeeh">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${img}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0;url=${esc(target)}">
+</head><body style="background:#0c0c0c;color:#eee;font-family:system-ui,sans-serif;text-align:center;padding:40px">
+<p>Membuka Talqeeh… <a href="${esc(target)}" style="color:#3ecf8e">Klik di sini kalau tidak terbuka.</a></p>
 <script>location.replace(${JSON.stringify(target)});</script>
 </body></html>`);
 }
@@ -605,13 +635,13 @@ const offerStateFor = async (member) => {
 };
 
 /* Kupon Paket Imtihan dari follow Instagram: screenshot profil @talqeeh diperiksa AI (model baca foto). */
-const verifyFollowScreenshot = async (base64, mime) => {
+const verifyFollowScreenshot = async (base64, mime, prompt = COUPON_PROMPT) => {
   const models = await resolveModels();
   const ask = (model) => callAIJson({
     model, maxTokens: 300, temperature: 0,
     messages: [{ role: 'user', content: [
       { type: 'image_url', image_url: { url: `data:${mime};base64,${base64}` } },
-      { type: 'text', text: COUPON_PROMPT },
+      { type: 'text', text: prompt },
     ] }],
   });
   // Urutan model: yang disetel admin, lalu bawaan Talqeeh yang pasti ada, lalu cadangan. Duplikat dibuang. Tiap kegagalan
@@ -629,8 +659,15 @@ const COUPON_BACKUP_MODEL = 'google/gemini-3.7-flash';
 /* Gagal di luar isi screenshot (AI atau database) dilaporkan dengan status sendiri + detail teknis singkat, supaya
    pengguna tidak hanya melihat "gagal" dan penyebabnya terlihat tanpa membuka log server. */
 async function handleOfferCoupon(req, user, res) {
-  const { image, mime, link, promo } = await parseBody(req);
+  const { image, mime, link, promo, game, story, username } = await parseBody(req);
   const member = await resolveMember(user);
+  // Bonus main 1 ronde coba (src/monopoli-coba.jsx): `game` = tiket dari offer-game-start.
+  if (game) {
+    if (!checkRedeemLimit(`main:${user.id}`)) return res.status(429).json({ ok: false, status: 'rate_limited' });
+    const out = gameTicketValid(game) ? await claimBonus(member, 'game').catch(() => ({ ok: false, status: 'error' })) : { ok: false, status: 'bad_ticket' };
+    if (member?.code) await logCouponAttempt(member.code, out.ok ? 'game_ok' : `game_${out.status}`);
+    return res.status(200).json(out);
+  }
   if (promo === 'imtihan') {
     if (member?.tier !== 'free' || member.status !== 'active') {
       return res.status(200).json({ ok: false, status: 'not_eligible' });
@@ -664,12 +701,14 @@ async function handleOfferCoupon(req, user, res) {
   }
   let aiError = null;
   const verify = async (...args) => {
-    try { return await verifyFollowScreenshot(...args); }
+    try { return await verifyFollowScreenshot(...args, story ? STORY_PROMPT : COUPON_PROMPT); }
     catch (err) { aiError = err; throw err; }
   };
   try {
-    const { seen, ...result } = await claimInstagramCoupon(member, { image, mime }, { verify });
-    if (member?.code && result.status !== 'bad_image') await logCouponAttempt(member.code, result.ok ? 'ok' : result.status, { seen });
+    const { seen, ...result } = story ? await claimStoryBonus(member, { image, mime, username }, { verify }) : await claimInstagramCoupon(member, { image, mime }, { verify });
+    if (member?.code && !['bad_image', 'bad_username'].includes(result.status)) {
+      await logCouponAttempt(member.code, story ? (result.ok ? 'story_ok' : `story_${result.status}`) : result.ok ? 'ok' : result.status, { seen, ...(story ? { detail: `@${cleanInstagram(username)}` } : {}) });
+    }
     return res.status(200).json(result);
   } catch (err) {
     console.error('[login:offer-coupon]', aiError ? 'AI:' : 'server:', err.message);
@@ -1062,6 +1101,7 @@ export default async function handler(req, res) {
   if (action === 'unsubscribe') return await handleUnsubscribe(req, res);
   // Tautan kupon (talqeeh.id/kupon/<kode>.<token>): halaman pratinjau WhatsApp/Telegram yang menyebut diskonnya, lalu ke halaman klaim.
   if (action === 'kupon-page') return handleKuponPage(req, res);
+  if (action === 'bonus-page') return handleBonusPage(req, res);
   // Tautan mitra (talqeeh.id/ajak/<kode>): pratinjau yang menyebut harga khusus, lalu ke #/gabung?ref=<kode>.
   if (action === 'mitra-page') return await handleMitraPage(req, res).catch(() => res.redirect(302, '/'));
   if (action === 'my-page') return await handleMyPage(req, res).catch(() => res.redirect(302, '/?lang=ms'));
@@ -1071,6 +1111,12 @@ export default async function handler(req, res) {
 
   try {
     if (action === 'track') return await handleTrack(req, res);
+    // Tiket 1 ronde coba Talqeeh Boardgame: tanpa akun, karena mainnya boleh sebelum masuk (api/_lib/offer.js).
+    if (action === 'offer-game-start') {
+      const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+      if (!checkTrackLimit(`main:${ip}`)) return res.status(429).json({ ok: false });
+      return res.status(200).json({ ok: true, tiket: gameTicket() });
+    }
     if (action === 'partner-info') return await handlePartnerInfo(req, res);
     if (action === 'affiliate-info') return await handleAffiliateInfo(req, res);
     if (action === 'kompetisi-board') return await handleKompetisiBoard(req, res);
@@ -1128,7 +1174,7 @@ export default async function handler(req, res) {
     if (action === 'offer') {
       const member = await resolveMember(user);
       const state = await offerStateFor(member);
-      return res.status(200).json({ ok: true, offer: state.offer, coupon: { eligible: state.couponEligible },
+      return res.status(200).json({ ok: true, offer: state.offer, coupon: { eligible: state.couponEligible }, story: !!state.story && !(state.offer?.price <= BONUS.story.price), game: !!state.game && !(state.offer?.price <= BONUS.game.price),
         flash: state.flashEligible ? { eligible: true, name: FLASH_OFFER.name, price: FLASH_OFFER.price, normal: FLASH_OFFER.normal, minutes: FLASH_OFFER.minutes, ...(state.flashTerms || {}) } : null });
     }
     if (action === 'offer-flash-start') {

@@ -62,6 +62,12 @@
       "has": [{ "type": "host", "value": "talqeeh.vercel.app" }],
       "destination": "https://talqeeh.id/:path",
       "permanent": true
+    },
+    {
+      "source": "/permainan/seribu-menara.html",
+      "missing": [{ "type": "query", "key": "embed" }],
+      "destination": "/#/seribu-menara",
+      "permanent": false
     }
   ],
   "rewrites": [
@@ -74,6 +80,8 @@
     { "source": "/my",                "destination": "/api/login?action=my-page" },
     { "source": "/my/:s",             "destination": "/api/login?action=my-page&s=:s" },
     { "source": "/kupon/:k",          "destination": "/api/login?action=kupon-page&k=:k" },
+    { "source": "/main",              "destination": "/api/login?action=bonus-page&k=main" },
+    { "source": "/story",             "destination": "/api/login?action=bonus-page&k=story" },
     { "source": "/jadwal/:c",         "destination": "/api/login?action=jadwal-page&c=:c" },
     { "source": "/kompetisi",         "destination": "/api/login?action=kompetisi-page" },
     { "source": "/(.*)",               "destination": "/index.html" }

@@ -4,7 +4,7 @@
    dan paketnya dibayar berapa. */
 import { NOT_COUPON, talkhisTitles } from './talkhis-bank.js';
 import { sbConfig, sbHeaders } from './member.js';
-import { WELCOME_OFFER } from './offer.js';
+import { WELCOME_OFFER, BONUS } from './offer.js';
 import { LIONTIN } from '../../src/monopoli-liontin.js';
 import { DADU } from '../../src/monopoli-isi-dadu.js';
 
@@ -92,7 +92,7 @@ const aggregate = (pays, grants) => {
     if (!m.plans.includes(label)) m.plans.push(label);
     if (!m.last || (p.paid_at || '') > m.last) m.last = p.paid_at;
     // Paket Imtihan yang dibayar tepat di harga kupon Instagram: tanda bahwa kuponnya benar-benar dipakai saat membeli.
-    if (p.plan === 'imtihan' && p.amount === WELCOME_OFFER.price) m.couponPaid = true;
+    if (p.plan === 'imtihan' && [WELCOME_OFFER.price, BONUS.game.price, BONUS.story.price].includes(p.amount)) m.couponPaid = true;
   }
   for (const g of grants || []) {
     const k = classifyLedger(g.reason, g.delta, g.ref).group;

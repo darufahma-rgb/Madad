@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { claimPopup } from '../popup-gate.js';
 import { WhyAiPartner } from '../components/feature-guide.jsx';
 import { PaketHarga } from '../components/paket-harga.jsx';
+import { StoryBonus, bukaStory, ingatStory } from '../components/bonus-story.jsx';
 import { bestTopup } from '../token-nudge.js';
 import { t } from '../i18n.js';
 import { Ringgit } from '../components/ringgit.jsx';
@@ -611,6 +612,8 @@ const GabungPage = () => {
   const panelRef = useRef(null);
   const flashPromo = useFlashPromo();
   const flashInfo = useFlashEligible();
+  // Bonus story Instagram; talqeeh.id/story membuka penjelasannya langsung.
+  const storyOpen = useBonusOpen().story && !!session?.code, [storyLink, setStoryLink] = useState(bukaStory);
   // Selama Promo Akhir Tahun, tautan kupon Instagram lama ikut memakai promo itu.
   const instagramPromo = !flashPromo && new URLSearchParams(window.location.hash.split('?')[1]).get('promo') === 'instagram';
   useEffect(() => { window.logFunnel?.('view_gabung'); }, []);
@@ -785,6 +788,13 @@ const GabungPage = () => {
     setStep('pay');
   };
 
+  // Dari kartu "Bikin story": langkahnya dibuka di sini, atau di panel bayar kalau sudah masuk.
+  const bukaCaraStory = () => {
+    ingatStory(); setStoryLink(true);
+    if (!signedOut) choosePaid('imtihan');
+    setTimeout(() => document.querySelector('[data-bonus-story]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
+  };
+
   const chooseFree = async () => {
     if (signedOut) { requireLogin('free'); return; }
     setStartingFree(true);
@@ -907,6 +917,7 @@ const GabungPage = () => {
 
   return (
     <div className="page-enter">
+      {signedOut && storyLink && <Section className="pt-6"><StoryBonus buka onLogin={() => requireLogin('imtihan')} className="max-w-2xl mx-auto scroll-mt-20"/></Section>}
       {instagramPromo && !waiting && (
         <Section className="pt-6">
           <div className="card-glass p-5 max-w-2xl mx-auto border border-emerald-400/30">
@@ -1035,7 +1046,7 @@ const GabungPage = () => {
         {pilihToken && buysImtihan && !step && !waiting && <PilihToken pilihan={pilihToken} nilai={isi} onPilih={setIsi} className="max-w-3xl mx-auto mb-6"/>}
         {!paidMember && tokens ? (
           <PaketHarga tokens={tokens} pack={imtihanPack} price={imtihan.total} normal={imtihan.promo?.normal} isFree={isFree} freeBusy={startingFree}
-            onImtihan={() => choosePaid('imtihan')} onSmall={() => chooseToken(tokens.small.id)} onLibrary={() => choosePaid('library')} onFree={isTrial ? () => navigate('/dashboard') : chooseFree}/>
+            onImtihan={() => choosePaid('imtihan')} onSmall={() => chooseToken(tokens.small.id)} onLibrary={() => choosePaid('library')} onFree={isTrial ? () => navigate('/dashboard') : chooseFree} onStory={bukaCaraStory}/>
         ) : (<>
         {isiUlang}
         <div className={`grid gap-5 md:gap-4 mx-auto items-stretch md:pt-4 ${tokens ? 'md:grid-cols-2 max-w-4xl' : 'md:grid-cols-3 max-w-6xl'}`}>
@@ -1141,6 +1152,7 @@ const GabungPage = () => {
                 {instagramPromo ? <DirectImtihanPromo/> : <ImtihanCouponPanel/>}
               </div>
             )}
+            {payPlan === 'imtihan' && !usePartner && storyOpen && <StoryBonus key={String(storyLink)} buka={storyLink} className="mb-5"/>}
             {pilihToken && payPlan === 'imtihan' && <PilihToken pilihan={pilihToken} nilai={isi} onPilih={setIsi} className="mb-5"/>}
             <div className="card-glass p-4 mb-5 text-sm space-y-2">
               {payPlan === 'rombongan' ? (
