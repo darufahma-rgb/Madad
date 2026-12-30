@@ -53,3 +53,13 @@ export function barisJawaban(teks, batas = 26) {
   }
   return out;
 }
+
+/* Status jawaban satu nomor dari balasan server (api/_lib/jawaban-soal.js):
+   'muat' | 'gagal' | 'ada' | 'terkunci' (jawabannya ada, pembacanya belum member) | 'kosong'. */
+export const statusJawaban = (kunci, id, i) => {
+  if (!kunci) return 'muat';
+  if (kunci.gagal) return 'gagal';
+  if (!kunci.ada?.[id]?.[i]) return 'kosong';
+  return kunci.member ? 'ada' : 'terkunci';
+};
+export const isiJawaban = (kunci, id, i) => ({ jawaban: kunci?.data?.[id]?.jawaban?.[i] || '', penjelasan: kunci?.data?.[id]?.penjelasan?.[i] || '' });

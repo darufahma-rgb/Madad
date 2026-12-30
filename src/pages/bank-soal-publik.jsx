@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { t } from '../i18n.js';
 import { countSoalBlocks } from '../soal-format.js';
 import SoalTeks from '../components/SoalTeks.jsx';
+import JawabanSoal, { useJawaban } from '../components/JawabanSoal.jsx';
+import { statusJawaban, isiJawaban } from '../soal-jawaban.js';
 
 /* ── Helper: strip markdown dari teks Arab (untuk prompt & cuplikan) ── */
 const cleanArab = (teks) => {
@@ -53,6 +55,7 @@ const getFirstSoal = (raw) => {
 const SoalModal = ({ group, onClose }) => {
   const [progress, setProgress] = React.useState({});
   const isMember = !!(typeof window !== 'undefined' && window.isPaidMember?.());
+  const [kunci, muatUlang] = useJawaban((group?.soalList || []).map(s => s.id));
 
   React.useEffect(() => {
     if (!group || !isMember) return;
@@ -120,7 +123,7 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
         style={{
           width: '100%', maxWidth: 680,
           maxHeight: '88vh',
-          background: '#0e0e0e',
+          background: 'var(--bg-0, #0e0e0e)',
           borderRadius: 20,
           border: '1px solid rgba(62,207,142,0.2)',
           boxShadow: '0 40px 120px rgba(0,0,0,0.8)',
@@ -202,6 +205,7 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
 
               const soalKey = `${soal.id}-${bi}`;
               const soalStatus = progress[soalKey];
+              const status = statusJawaban(kunci, soal.id, bi);
 
               return (
                 <div key={soalKey} style={{
@@ -290,6 +294,13 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
                     </div>
                   )}
 
+                  {/* Jawaban resmi: isinya untuk member, gembok untuk yang lain. Nomor tanpa jawaban tidak menampilkan apa-apa. */}
+                  {status !== 'kosong' && (
+                    <div className="sj-kartu sj-sempit">
+                      <JawabanSoal sempit status={status} kunci={kunci} muatUlang={muatUlang} {...isiJawaban(kunci, soal.id, bi)}/>
+                    </div>
+                  )}
+
                   {/* Self-check — cuma buat member (butuh member_code buat sync) */}
                   {isMember && (
                     <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
@@ -319,8 +330,8 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
               );
           })}
 
-          {/* CTA login */}
-          <div style={{
+          {/* CTA login: member sudah punya semuanya, tidak perlu ditawari lagi */}
+          {!isMember && <div style={{
             marginTop: 8, padding: '20px',
             background: 'rgba(62,207,142,0.05)',
             border: '1px solid rgba(62,207,142,0.18)',
@@ -348,7 +359,7 @@ Bahasa pengantar: Indonesia akademik. Istilah teknis tetap Arab.`;
                 {t('Masuk dengan Google')}
               </button>
             </div>
-          </div>
+          </div>}
         </div>
       </div>
     </div>

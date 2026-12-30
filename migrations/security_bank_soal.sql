@@ -19,10 +19,11 @@ create policy public_read_approved on public.bank_soal
 
 -- 2. Kolom: cabut akses baca semua kolom, lalu izinkan hanya kolom yang dipakai halaman publik
 --    (bank soal, detail soal, Siap Imtihan, checklist, landing, cek soal di Submit Soal).
+--    jawaban & penjelasan sengaja tidak ada: khusus member, lewat /api/bank-soal?action=jawaban.
 revoke all on public.bank_soal from anon, authenticated;
 grant select (
   id, maddah_id, maddah_nama, fakultas, tingkat, tahun, fashl,
-  soal, arti_soal, jawaban, penjelasan, status, approved_at
+  soal, arti_soal, status, approved_at
 ) on public.bank_soal to anon, authenticated;
 
 -- Cek setelah dijalankan (harus error "permission denied for table bank_soal" / kolom tidak bisa dibaca):

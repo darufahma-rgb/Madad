@@ -25,7 +25,7 @@ Aturan:
 
 const fetchRows = async (maddah) => {
   const { url, key } = sbConfig();
-  const r = await fetch(`${url}/rest/v1/bank_soal?status=eq.approved&maddah_nama=eq.${encodeURIComponent(maddah)}&select=id,maddah_nama,fakultas,tingkat,tahun,fashl,soal,arti_soal,jawaban&order=approved_at.desc&limit=400`, { headers: sbHeaders(key) });
+  const r = await fetch(`${url}/rest/v1/bank_soal?status=eq.approved&maddah_nama=eq.${encodeURIComponent(maddah)}&select=id,maddah_nama,fakultas,tingkat,tahun,fashl,soal,arti_soal&order=approved_at.desc&limit=400`, { headers: sbHeaders(key) });
   if (!r.ok) throw new Error(`Bank Soal gagal dimuat (${r.status})`);
   const rows = await r.json();
   return Array.isArray(rows) ? rows : [];
@@ -110,8 +110,8 @@ const matchMaterial = async (set, pattern, sample) => {
   return Object.fromEntries(topics.map((t, n) => [t.name, byIndex[n] || { status: 'tidak', where: '' }]));
 };
 
-// Soal yang dikirim ke halaman (ringkas): cukup untuk ditampilkan, dilatih di simulasi tahriri, dan ditanyakan ke AI Partner.
-const slim = (q) => ({ key: q.key, origin: 'bank', rowId: q.rowId, i: q.i, soal_ar: q.soal_ar, soal_id: q.soal_id, ref: q.ref, maddah: q.maddah, tahun: q.tahun, fashl: q.fashl });
+// Soal yang dikirim ke halaman (ringkas, tanpa jawaban resminya: itu khusus member): cukup untuk ditampilkan, dilatih di simulasi tahriri, dan ditanyakan ke AI Partner.
+const slim = (q) => ({ key: q.key, origin: 'bank', rowId: q.rowId, i: q.i, soal_ar: q.soal_ar, soal_id: q.soal_id, maddah: q.maddah, tahun: q.tahun, fashl: q.fashl });
 
 export async function handleSoalPattern(ctx, body, res, deps = {}) {
   const maddah = String(body.maddah || '').trim().slice(0, 160);

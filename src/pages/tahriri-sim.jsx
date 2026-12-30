@@ -13,9 +13,11 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { materialQuestion, recordTahriri } from '../study-progress.js';
 import { isTransientOcrError } from '../ocr-pool.js';
-import { pickQuestions, runLimited, bankQuestions, bankMaddahs, bankWeakness, ESSAY_BATCH, MAX_ESSAYS } from '../tahriri-utils.js';
+import { pickQuestions, runLimited, cleanSoalText, bankQuestions, bankMaddahs, bankWeakness, ESSAY_BATCH, MAX_ESSAYS } from '../tahriri-utils.js';
 import { t } from '../i18n.js';
 import AiRichText, { AiInline } from '../components/AiRichText.jsx';
+import { ambilJawaban } from '../components/JawabanSoal.jsx';
+import { statusJawaban, isiJawaban } from '../soal-jawaban.js';
 
 const MAX_ANSWER = 4000;
 const MIN_ANSWER = 10;     // sama dengan batas server (action 'grade' dan 'grade-soal')
@@ -106,6 +108,10 @@ const TahririReport = ({ report, rows, onAgain, onClose, onAsk, onAskIdeal, titl
                       <div className="text-[11px] uppercase tracking-wider text-ink-soft mb-1">{r.origin === 'bank' ? t('Jawaban resmi bank soal') : t('Jawaban model')}</div>
                       <div className="rounded-xl bg-emerald-500/[0.06] border border-emerald-500/25 p-3 md:p-4" data-jawaban-model><AiRichText content={r.jawaban_model} size="sm"/></div>
                     </div>
+                  ) : r.status_resmi === 'terkunci' ? (
+                    <p className="text-xs text-ink-muted">{t('Nilai soal ini memakai jawaban resmi Bank Soal. Teks jawabannya khusus member Library.')}</p>
+                  ) : r.status_resmi === 'gagal' ? (
+                    <p className="text-xs text-ink-muted">{t('Jawaban resmi belum bisa dimuat. Buka soal ini di Bank Soal untuk melihatnya.')}</p>
                   ) : r.origin === 'bank' && onAskIdeal && (
                     <div className="rounded-xl border border-gold-500/25 bg-gold-500/[0.06] p-3">
                       <p className="text-xs text-ink-muted mb-2">{t('Soal ini belum punya jawaban resmi di Bank Soal, jadi nilainya dari pengetahuan baku duktur AI (bisa lebih longgar). Minta jawaban ideal lengkapnya ke AI Partner untuk dicocokkan.')}</p>
@@ -217,7 +223,7 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
     (async () => {
       try {
         const cfg = await fetch('/api/config').then(r => r.json());
-        const r = await fetch(`${cfg.supabaseUrl}/rest/v1/bank_soal?status=eq.approved&select=id,maddah_nama,fakultas,tingkat,tahun,fashl,soal,arti_soal,jawaban&order=approved_at.desc&limit=400`,
+        const r = await fetch(`${cfg.supabaseUrl}/rest/v1/bank_soal?status=eq.approved&select=id,maddah_nama,fakultas,tingkat,tahun,fashl,soal,arti_soal&order=approved_at.desc&limit=400`,
           { headers: { apikey: cfg.supabaseAnonKey, Authorization: `Bearer ${cfg.supabaseAnonKey}` } });
         const data = await r.json();
         if (!Array.isArray(data)) throw new Error('bad');
@@ -307,7 +313,7 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
     for (let attempt = 0; ; attempt++) {
       d = q.origin === 'materi'
         ? await aiCall('grade', { set_id: s.ctxId, index: q.index, answer })
-        : await aiCall('grade-soal', { soal_ar: q.soal_ar, soal_id: q.soal_id, ref: q.ref, maddah: q.maddah, tahun: q.tahun, answer });
+        : await aiCall('grade-soal', { soal_ar: q.soal_ar, soal_id: q.soal_id, row_id: q.rowId, nomor: q.i, maddah: q.maddah, tahun: q.tahun, answer });
       if (attempt < 2 && isTransientOcrError(d)) { await sleep(1500 * (attempt + 1)); continue; }
       break;
     }
@@ -348,9 +354,11 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
         ? { set_id: s.ctxId, results, seconds: secondsUsed, limit: s.limit }
         : { bank: true, title: s.ctxTitle, results, seconds: secondsUsed, limit: s.limit });
       if (!d.ok) throw new Error(d.error || t('Gagal membuat laporan'));
+      // Jawaban resmi baru diambil setelah ujian dikumpulkan (khusus member, dicek server).
+      const kunci = s.source === 'materi' ? null : await ambilJawaban([...new Set(s.questions.map(q => q.rowId))]).catch(() => ({ gagal: true }));
       const gradedRows = s.questions.map(q => {
         const g = graded.current[q.key];
-        return { key: q.key, origin: q.origin, q, soal_ar: q.soal_ar, soal_id: q.soal_id, jawaban_model: q.ref, answered: !!g, answer: answerOf(q).trim(), skor: g ? g.skor : 0, sudah_benar: g?.sudah_benar || [], kurang: g?.kurang || [], koreksi_bahasa: g?.koreksi_bahasa || [], tips: g?.tips || '' };
+        return { key: q.key, origin: q.origin, q, soal_ar: q.soal_ar, soal_id: q.soal_id, jawaban_model: q.origin === 'bank' ? cleanSoalText(isiJawaban(kunci, q.rowId, q.i).jawaban) || q.ref : q.ref, status_resmi: q.origin === 'bank' ? statusJawaban(kunci, q.rowId, q.i) : '', answered: !!g, answer: answerOf(q).trim(), skor: g ? g.skor : 0, sudah_benar: g?.sudah_benar || [], kurang: g?.kurang || [], koreksi_bahasa: g?.koreksi_bahasa || [], tips: g?.tips || '' };
       });
       setRows(gradedRows);
       recordTahriri(session?.code, { at: d.report.at, title: s.ctxTitle, setId: s.source === 'materi' ? s.ctxId : null, questions: gradedRows, report: d.report });

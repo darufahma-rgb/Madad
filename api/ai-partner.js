@@ -49,6 +49,7 @@ import { addHarakat } from './_lib/ai-partner/flashcard-harakat.js';
 import { splitChunks, spreadSample, stickyExcerpt, normalizeText } from './_lib/ai-partner/chunks.js';
 import { appendEssays, avoidEssaysNote, keepAttempts } from './_lib/ai-partner/essays.js';
 import { MAX_ESSAYS } from '../src/tahriri-utils.js';
+import { jawabanResmi } from './_lib/jawaban-soal.js';
 import {
   isStr, cleanFlashcards, isArabicCard, cleanQuiz, cleanTrueFalse, shuffleQuizOptions, cleanGlossary, cleanMindmap, cleanEssays,
   cleanGrade, cleanIrab, cleanProgressPatch, cleanSyafawiReport, cleanTahririReport, tahririTaqdir,
@@ -1353,16 +1354,25 @@ async function handleTahririReport(ctx, body, res) {
   return res.status(200).json({ ok: true, report });
 }
 
-/* Nilai satu jawaban untuk soal dari Bank Soal (simulasi tahriri sumber Bank Soal). Soal & jawaban resmi dibawa klien
-   (data bank soal memang bisa dibaca publik); tidak ada materi, jadi hasilnya tidak disimpan ke riwayat latihan materi. */
+/* Nilai satu jawaban untuk soal dari Bank Soal (simulasi tahriri sumber Bank Soal). Soalnya dibawa klien, jawaban resminya
+   dibaca server dari row_id + nomor (isinya khusus member, jadi tidak dikirim ke browser untuk dinilai); tidak ada materi,
+   jadi hasilnya tidak disimpan ke riwayat latihan materi. */
 async function handleGradeSoal(ctx, body, res) {
   const answer = typeof body.answer === 'string' ? body.answer.trim() : '';
   if (answer.length < 10) return res.status(400).json({ ok: false, error: 'Jawaban terlalu pendek' });
   if (answer.length > 4000) return res.status(400).json({ ok: false, error: 'Jawaban terlalu panjang (maks 4000 karakter)' });
   const soal_ar = String(body.soal_ar || '').trim().slice(0, 1200);
   if (soal_ar.length < 5) return res.status(400).json({ ok: false, error: 'Soal tidak valid' });
+  let ref = String(body.ref || '');   // ujian yang dimulai sebelum versi ini masih membawa jawabannya sendiri
+  if (body.row_id) {
+    try { ref = await jawabanResmi(body.row_id, body.nomor); }
+    catch (err) {
+      console.error('[ai-partner] jawaban resmi:', err.message);
+      return res.status(503).json({ ok: false, error: 'Jawaban resmi soal ini belum bisa dibaca. Coba lagi sebentar.' });
+    }
+  }
   const q = {
-    soal_ar, soal_id: String(body.soal_id || '').trim().slice(0, 800), ref: String(body.ref || '').trim().slice(0, 3000),
+    soal_ar, soal_id: String(body.soal_id || '').trim().slice(0, 800), ref: ref.trim().slice(0, 3000),
     maddah: String(body.maddah || '').trim().slice(0, 120), tahun: String(body.tahun || '').trim().slice(0, 20),
   };
   const over = await takeQuota(ctx, 'grade');

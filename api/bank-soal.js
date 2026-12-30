@@ -1,5 +1,6 @@
 import { verifyToken } from './admin-auth.js';
 import { consumeQuota } from './_lib/member.js';
+import { handleJawaban } from './_lib/jawaban-soal.js';
 
 /* ── Anti-spam kiriman publik ──
    Batas per IP & total per hari disimpan di database (ai_usage lewat consume_ai_quota), jadi tidak hilang saat
@@ -77,6 +78,10 @@ export default async function handler(req, res) {
   if (action === 'foto')            return handleFoto(req, res);
   if (action === 'delete')          return handleDelete(req, res);
   if (action === 'upload-foto')     return handleUploadFoto(req, res);
+  if (action === 'jawaban') {
+    if (req.method !== 'POST') return res.status(405).end();
+    return handleJawaban(req, res, await parseBody(req));
+  }
 
   return res.status(400).json({ ok: false, error: 'Action tidak valid' });
 }

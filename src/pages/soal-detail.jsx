@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { AiInline } from '../components/AiRichText.jsx';
-import { plainAi } from '../components/aiMarkdown.js';
 import SoalTeks from '../components/SoalTeks.jsx';
-import { pecahPenjelasan, barisJawaban } from '../soal-jawaban.js';
+import JawabanSoal, { useJawaban } from '../components/JawabanSoal.jsx';
+import { statusJawaban, isiJawaban } from '../soal-jawaban.js';
 import { t } from '../i18n.js';
 
 /* Prompt jawaban soal bank soal — satu format untuk Soal Detail, Siap Imtihan, dan Admin.
@@ -85,43 +84,9 @@ const CopyPromptButton = ({ label, onCopy, EM, variant = 'outline' }) => {
   );
 };
 
-/* Terjemah jawaban + kata kunci + cara hafal + rujukan, dari satu teks penjelasan. */
-const TerjemahJawaban = ({ teks }) => {
-  // Di layar lebar terjemah duduk di samping jawaban; di HP dilipat supaya jawabannya dulu yang terbaca.
-  const [lebar] = useState(() => !!window.matchMedia?.('(min-width: 900px)').matches);
-  return (
-    <details className="sj-terjemah" open={lebar}>
-      <summary>{t('Terjemah jawaban')}</summary>
-      <SoalTeks lines={barisJawaban(teks)} fontSize={13} lineHeight={1.55}/>
-    </details>
-  );
-};
-
-const BekalHafal = ({ p }) => (
-  <div className="sj-bekal">
-    {p.kunci.length > 0 && (
-      <dl className="sj-kunci" aria-label={t('Kata kunci')}>
-        {p.kunci.map((k, i) => (
-          <div key={i}><dt dir="rtl" lang="ar">{k.ar}</dt><dd><AiInline text={k.arti}/></dd></div>
-        ))}
-      </dl>
-    )}
-    {p.hafal && <p className="sj-hafal"><b>{t('Cara hafal')}</b> <AiInline text={p.hafal}/></p>}
-    {(p.catatan || p.rujukan) && (
-      <p className="sj-kecil">
-        {p.catatan && <span><AiInline text={p.catatan}/></span>}
-        {p.rujukan && <span>{t('Rujukan')}: <AiInline text={p.rujukan}/></span>}
-      </p>
-    )}
-  </div>
-);
-
 const SoalDetailPage = () => {
   const { session } = useAuth();
   const toast = useToast();
-
-  // Akun gratis diperlakukan seperti pengunjung: jawaban lengkap khusus member Library.
-  const isMember = !!window.isPaidMember?.();
 
   const path    = window.location.hash.slice(1);
   const idMatch = path.match(/^\/soal-detail\/([^?]+)/);
@@ -130,6 +95,9 @@ const SoalDetailPage = () => {
   const [soal, setSoal]         = useState(null);
   const [loading, setLoading]   = useState(true);
   const [notFound, setNotFound] = useState(false);
+
+  // Jawaban khusus member Library, dicek server. Diambil terpisah supaya soalnya langsung tampil.
+  const [kunci, muatUlang] = useJawaban(soal ? [soal.id] : []);
 
   const EM = '#3ecf8e';
 
@@ -142,7 +110,7 @@ const SoalDetailPage = () => {
         const anonKey     = cfg.supabaseAnonKey || '';
         if (!supabaseUrl || !anonKey) { setNotFound(true); setLoading(false); return; }
         const r = await fetch(
-          `${supabaseUrl}/rest/v1/bank_soal?id=eq.${encodeURIComponent(soalId)}&status=eq.approved&select=id,fakultas,maddah_nama,tingkat,tahun,fashl,soal,arti_soal,jawaban,penjelasan`,
+          `${supabaseUrl}/rest/v1/bank_soal?id=eq.${encodeURIComponent(soalId)}&status=eq.approved&select=id,fakultas,maddah_nama,tingkat,tahun,fashl,soal,arti_soal`,
           { headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` } }
         );
         const data = await r.json();
@@ -178,10 +146,8 @@ const SoalDetailPage = () => {
     nomor: nomorSoal, arab: arabSoal, arti: artiSoal,
   }) : '');
 
-  const jawabanArr = Array.isArray(soal?.jawaban)    ? soal.jawaban    : [];
   const artiArr    = Array.isArray(soal?.arti_soal)  ? soal.arti_soal  : [];
-  const penjArr    = Array.isArray(soal?.penjelasan) ? soal.penjelasan : [];
-  const totalSoal  = Math.max(soalBlocks.length, jawabanArr.length, 1);
+  const totalSoal  = Math.max(soalBlocks.length, 1);
 
   if (loading) {
     return (
@@ -212,7 +178,8 @@ const SoalDetailPage = () => {
   const fashlStr = soal.fashl === 'awwal' ? 'Fashl Awwal' : 'Fashl Tsani';
 
   const fakultas = (typeof FACULTIES !== 'undefined' ? FACULTIES : []).find(f => f.id === soal.fakultas)?.label || soal.fakultas;
-  const adaKosong = Array.from({ length: totalSoal }).some((_, i) => !jawabanArr[i]);
+  const statusSoal = Array.from({ length: totalSoal }, (_, i) => statusJawaban(kunci, soal.id, i));
+  const adaKosong = statusSoal.includes('kosong');
   const latihan = (
     <div className="sj-latihan">
       <div>
@@ -265,14 +232,8 @@ const SoalDetailPage = () => {
         <div className="space-y-4">
           {Array.from({ length: totalSoal }).map((_, i) => {
             const block   = soalBlocks[i] || { arab: '', arti: '' };
-            const jawaban = jawabanArr[i] || '';
+            const { jawaban, penjelasan } = isiJawaban(kunci, soal.id, i);
             const arti    = artiArr[i]    || block.arti || '';
-            const penj    = isMember ? (penjArr[i] || '') : '';
-            const bagian  = pecahPenjelasan(penj);
-            const blurJawaban = !isMember && !!jawaban;
-            const previewWord = blurJawaban
-              ? jawaban.split(' ').slice(0, Math.min(60, Math.max(4, Math.floor(jawaban.split(' ').length * 0.28)))).join(' ') + '…'
-              : '';
             const salinPrompt = () => {
               navigator.clipboard.writeText(buildPromptJawaban(i + 1, block.arab, arti));
               toast?.push?.(t('Prompt Soal {nomor} tersalin — paste ke AI', { nomor: i + 1 }));
@@ -293,39 +254,16 @@ const SoalDetailPage = () => {
                   </div>
                 </div>
 
-                {blurJawaban && (
-                  <div className="sj-kunci-member">
-                    <div dir="rtl" lang="ar" aria-hidden="true" className="sj-buram">{previewWord}</div>
-                    <div className="sj-gembok">
-                      <b>{t('Jawaban lengkap untuk member')}</b>
-                      <button onClick={() => window.dispatchEvent(new CustomEvent('talqeeh:open-join', { detail: { plan: 'library' } }))}>
-                        {t('Gabung Member →')}
-                      </button>
-                    </div>
+                <JawabanSoal status={statusSoal[i]} kunci={kunci} jawaban={jawaban} penjelasan={penjelasan} muatUlang={muatUlang}>
+                  <div className="sj-aksi">
+                    <RunInTalqeehButton autoSend
+                      getText={() => `${buildPromptJawaban(i + 1, block.arab, arti)}\n\nJawaban resmi dari bank soal (jadikan acuan, jelaskan lebih dalam bila perlu):\n${jawaban}`}
+                      title={t('Tanya soal {nomor}', { nomor: i + 1 })} source="Bank Soal"
+                      label={t('✨ Tanya AI Partner soal ini')} className="text-xs px-3 py-2 rounded-lg border justify-center"/>
                   </div>
-                )}
+                </JawabanSoal>
 
-                {jawaban && isMember && (
-                  <>
-                    <div className={bagian ? 'sj-dua' : undefined}>
-                      <div className="sj-jawaban" lang="ar">
-                        <SoalTeks rtl lines={barisJawaban(plainAi(jawaban))} fontSize="var(--sj-arab)" lineHeight={1.82}/>
-                      </div>
-                      {bagian && <TerjemahJawaban teks={bagian.terjemah}/>}
-                    </div>
-                    {bagian ? <BekalHafal p={bagian}/> : penj && (
-                      <div className="sj-lama"><AiInline text={penj}/></div>
-                    )}
-                    <div className="sj-aksi">
-                      <RunInTalqeehButton autoSend
-                        getText={() => `${buildPromptJawaban(i + 1, block.arab, arti)}\n\nJawaban resmi dari bank soal (jadikan acuan, jelaskan lebih dalam bila perlu):\n${jawaban}`}
-                        title={t('Tanya soal {nomor}', { nomor: i + 1 })} source="Bank Soal"
-                        label={t('✨ Tanya AI Partner soal ini')} className="text-xs px-3 py-2 rounded-lg border justify-center"/>
-                    </div>
-                  </>
-                )}
-
-                {!jawaban && (
+                {statusSoal[i] === 'kosong' && (
                   <div className="sj-kosong">
                     <p>{t('Jawaban belum tersedia — gunakan prompt di bawah untuk dapat jawaban dari AI sekarang.')}</p>
                     <div className="sj-aksi">
@@ -343,7 +281,7 @@ const SoalDetailPage = () => {
           })}
         </div>
 
-        {!adaKosong && latihan}
+        {kunci && !adaKosong && latihan}
       </section>
     </div>
   );

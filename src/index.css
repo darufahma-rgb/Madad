@@ -836,7 +836,7 @@ body:has(.erp) { --c-ink-muted: 163 163 163; --c-ink-soft: 150 150 150; --t-4: r
 @keyframes muat-muncul { from { opacity: 0; } to { opacity: 1; } }
 .muat-kerangka { animation: muat-muncul 0.25s 0.2s ease-out both; }
 
-/* Halaman soal ujian (src/pages/soal-detail.jsx): soal, jawaban, dan bekal hafalan dalam satu kartu ringkas. */
+/* Soal ujian + jawabannya (src/pages/soal-detail.jsx, src/components/JawabanSoal.jsx): satu kartu ringkas. sj-sempit = di dalam jendela Bank Soal. */
 .sj-kartu { padding: 14px; --sj-arab: 17px; }
 .sj-nomor { float: left; width: 26px; height: 26px; margin: 1px 10px 0 0; border-radius: 50%; display: grid; place-items: center; font-size: 13.5px; font-weight: 800; color: #06281a; background: #3ecf8e; }
 .sj-kartu summary { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 12.5px; font-weight: 600; color: var(--a-green, #3ecf8e); list-style: none; }
@@ -857,10 +857,10 @@ body:has(.erp) { --c-ink-muted: 163 163 163; --c-ink-soft: 150 150 150; --t-4: r
 .sj-aksi { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
 .sj-kosong { margin-top: 8px; }
 .sj-kosong p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--t-3, #9a9a9a); }
-.sj-kunci-member { position: relative; margin-top: 12px; border-radius: 12px; overflow: hidden; background: rgba(62,207,142,0.07); }
-.sj-buram { max-height: 128px; overflow: hidden; padding: 10px 14px; font-family: "Noto Naskh Arabic", Amiri, serif; font-size: 17px; line-height: 1.9; white-space: pre-line; filter: blur(5px); user-select: none; -webkit-user-select: none; }
-.sj-gembok { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 10px 14px; padding: 10px; background: rgba(0,0,0,0.5); color: #fff; font-size: 14px; text-align: center; }
-.sj-gembok button { min-height: 40px; padding: 0 20px; border: 0; border-radius: 9px; cursor: pointer; background: #3ecf8e; color: #06281a; font-weight: 800; font-size: 13px; }
+.sj-kunci-member { margin-top: 12px; padding: 12px 14px; border-radius: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; font-size: 14px; color: var(--t-1, #f0ece4); background: rgba(62,207,142,0.09); }
+.sj-kunci-member button { min-height: 40px; padding: 0 18px; border: 0; border-radius: 9px; cursor: pointer; background: #3ecf8e; color: #06281a; font-weight: 800; font-size: 13px; }
+.sj-status { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--t-3, #9a9a9a); }
+.sj-status button { min-height: 36px; padding: 0 8px; border: 0; background: none; cursor: pointer; font-weight: 700; text-decoration: underline; color: var(--a-green, #3ecf8e); }
 .sj-latihan { margin: 0 0 14px; padding: 9px 9px 9px 14px; border-radius: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; line-height: 1.5; color: var(--t-2, #aaa); background: rgba(62,207,142,0.06); }
 .sj-latihan b { color: var(--a-green, #3ecf8e); }
 .space-y-4 + .sj-latihan { margin: 16px 0 0; }
@@ -870,3 +870,6 @@ body:has(.erp) { --c-ink-muted: 163 163 163; --c-ink-soft: 150 150 150; --t-4: r
   .sj-dua .sj-jawaban { order: 2; }
   .sj-kunci { grid-template-columns: repeat(4, auto); justify-content: space-between; }
 }
+.sj-kartu.sj-sempit { padding: 0; --sj-arab: 17px; }
+.sj-sempit .sj-dua { display: block; }
+.sj-sempit .sj-kunci { grid-template-columns: repeat(2, minmax(0, 1fr)); }

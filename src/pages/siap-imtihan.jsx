@@ -1389,7 +1389,7 @@ const BankSoalSection = () => {
         }
 
         return fetch(
-          `${supabaseUrl}/rest/v1/bank_soal?status=eq.approved&select=id,maddah_id,maddah_nama,fakultas,tingkat,tahun,fashl,soal,arti_soal,jawaban,penjelasan&order=approved_at.desc&limit=200`,
+          `${supabaseUrl}/rest/v1/bank_soal?status=eq.approved&select=id,maddah_id,maddah_nama,fakultas,tingkat,tahun,fashl,soal,arti_soal&order=approved_at.desc&limit=200`,
           {
             headers: {
               'apikey': supabaseAnonKey,
