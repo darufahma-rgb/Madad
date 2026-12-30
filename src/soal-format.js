@@ -78,3 +78,16 @@ export function countSoalBlocks(raw) {
   const n = String(raw).split('[SOAL_ARAB]').slice(1).filter((b) => b.trim()).length;
   return n || 1;
 }
+
+/* Satu kartu per lembar ujian (baris bank_soal). Maddah, tahun, dan fashl yang sama bisa punya lembar berbeda di tiap
+   fakultas dan tingkat, jadi tidak digabung. lembar = nomor urut, hanya bila lima-limanya benar-benar sama. */
+export function kartuLembar(rows) {
+  const kunci = (r) => [r.fakultas, r.tingkat, r.maddah_nama, r.tahun, r.fashl].join('|');
+  const jumlah = {}, ke = {};
+  for (const r of rows) jumlah[kunci(r)] = (jumlah[kunci(r)] || 0) + 1;
+  return rows.map((r) => {
+    const k = kunci(r);
+    ke[k] = (ke[k] || 0) + 1;
+    return { ...r, jumlahSoal: countSoalBlocks(r.soal), lembar: jumlah[k] > 1 ? ke[k] : 0 };
+  });
+}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
 import { t, uiLang } from '../i18n.js';
 import { IMTIHAN_MODES } from '../imtihan-modes.js';
+import { kartuLembar } from '../soal-format.js';
 /* Talqeeh — Siap Imtihan Page
    Section di dashboard yang jadi landing, plus halaman penuh /siap-imtihan
 */
@@ -1431,13 +1432,8 @@ const BankSoalSection = () => {
     (!filter.tahun    || s.tahun === filter.tahun)
   );
 
-  const grouped = filtered.reduce((acc, soal) => {
-    const key = `${soal.maddah_nama}|${soal.tahun}|${soal.fashl}`;
-    if (!acc[key]) acc[key] = { ...soal, count: 0, soalList: [] };
-    acc[key].count++;
-    acc[key].soalList.push(soal);
-    return acc;
-  }, {});
+  const kartu = kartuLembar(filtered);
+  const namaFakultas = (id) => (typeof FACULTIES !== 'undefined' ? FACULTIES : []).find(f => f.id === id)?.label || id;
 
   const EM = '#3ecf8e';
   const hasFilter = filter.fakultas || filter.maddah || filter.tahun;
@@ -1477,11 +1473,11 @@ const BankSoalSection = () => {
             style={{
               flex: 1, minWidth: 120, padding: '8px 10px', borderRadius: 8,
               border: '1px solid rgba(var(--fg, 255,255,255),0.1)',
-              background: 'var(--bg-3, #1a1a1a)', color: filter.fakultas ? '#fff' : '#666', fontSize: 12,
+              background: 'var(--bg-3, #1a1a1a)', color: filter.fakultas ? 'var(--t-1, #fff)' : 'var(--t-3, #888)', fontSize: 12,
             }}
           >
             <option value="">{t('Semua Fakultas')}</option>
-            {fakultasList.map(f => <option key={f} value={f}>{f}</option>)}
+            {fakultasList.map(f => <option key={f} value={f}>{namaFakultas(f)}</option>)}
           </select>
 
           <select
@@ -1490,7 +1486,7 @@ const BankSoalSection = () => {
             style={{
               flex: 2, minWidth: 160, padding: '8px 10px', borderRadius: 8,
               border: '1px solid rgba(var(--fg, 255,255,255),0.1)',
-              background: 'var(--bg-3, #1a1a1a)', color: filter.maddah ? '#fff' : '#666', fontSize: 12,
+              background: 'var(--bg-3, #1a1a1a)', color: filter.maddah ? 'var(--t-1, #fff)' : 'var(--t-3, #888)', fontSize: 12,
             }}
           >
             <option value="">{t('Semua Maddah')}</option>
@@ -1503,7 +1499,7 @@ const BankSoalSection = () => {
             style={{
               flex: 1, minWidth: 110, padding: '8px 10px', borderRadius: 8,
               border: '1px solid rgba(var(--fg, 255,255,255),0.1)',
-              background: 'var(--bg-3, #1a1a1a)', color: filter.tahun ? '#fff' : '#666', fontSize: 12,
+              background: 'var(--bg-3, #1a1a1a)', color: filter.tahun ? 'var(--t-1, #fff)' : 'var(--t-3, #888)', fontSize: 12,
             }}
           >
             <option value="">{t('Semua Tahun')}</option>
@@ -1529,7 +1525,7 @@ const BankSoalSection = () => {
         {!loading && (
           <div style={{ fontSize: 12, color: 'var(--t-4, #666)', marginBottom: 12 }}>
             {filtered.length > 0
-              ? `${t('{n} slot tersedia', { n: Object.keys(grouped).length })} · ${t('{n} soal', { n: filtered.length })}`
+              ? `${t('{n} lembar ujian', { n: kartu.length })} · ${t('{n} soal', { n: kartu.reduce((n, k) => n + k.jumlahSoal, 0) })}`
               : t('Belum ada soal untuk filter ini')}
           </div>
         )}
@@ -1539,7 +1535,7 @@ const BankSoalSection = () => {
           <div style={{ textAlign: 'center', color: 'var(--t-3, #888)', padding: '32px 0', fontSize: 13 }}>
             {t('Memuat bank soal...')}
           </div>
-        ) : Object.keys(grouped).length === 0 ? (
+        ) : kartu.length === 0 ? (
           <div style={{
             textAlign: 'center', padding: '32px 20px',
             background: 'rgba(var(--fg, 255,255,255),0.02)',
@@ -1566,10 +1562,11 @@ const BankSoalSection = () => {
             gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
             gap: 10,
           }}>
-            {Object.entries(grouped).map(([key, group]) => (
+            {kartu.map((lembar) => (
               <div
-                key={key}
-                onClick={() => isMember ? navigate('/soal-detail/' + group.soalList[0].id) : null}
+                key={lembar.id}
+                data-lembar={lembar.id}
+                onClick={() => isMember ? navigate('/soal-detail/' + lembar.id) : null}
                 style={{
                   padding: '14px 16px', borderRadius: 12,
                   border: '1px solid rgba(62,207,142,0.2)',
@@ -1585,14 +1582,17 @@ const BankSoalSection = () => {
                 }}
               >
                 <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--t-1, #fff)', marginBottom: 4 }}>
-                  {group.maddah_nama}
+                  {lembar.maddah_nama}{lembar.lembar ? ` (${lembar.lembar})` : ''}
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--t-2, #bbb)', marginBottom: 2 }}>
+                  {[lembar.fakultas && namaFakultas(lembar.fakultas), lembar.tingkat && t('Tingkat {n}', { n: lembar.tingkat }).replace(' ', '\u00a0')].filter(Boolean).join(' · ')}
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--t-3, #888)', marginBottom: 10 }}>
-                  {group.tahun} · {group.fashl === 'awwal' ? 'Fashl Awwal' : 'Fashl Tsani'}
+                  {lembar.tahun} · {lembar.fashl === 'awwal' ? 'Fashl Awwal' : 'Fashl Tsani'}
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <span style={{ fontSize: 12, color: EM, fontWeight: 700 }}>
-                    ✅ {t('{n} soal tersedia', { n: group.count })}
+                    ✅ {t('{n} soal tersedia', { n: lembar.jumlahSoal })}
                   </span>
                   {isMember ? (
                     <span style={{ fontSize: 11, color: EM }}>{t('Buka')} →</span>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSoalLines, countSoalBlocks } from '../src/soal-format.js';
+import { parseSoalLines, countSoalBlocks, kartuLembar } from '../src/soal-format.js';
 
 test('judul soal Arab tebal, nilai dipisah jadi label', () => {
   const [h] = parseSoalLines('**السؤال الأول: [٣٠ درجة]**');
@@ -44,4 +44,13 @@ test('jumlah soal dihitung per blok', () => {
   assert.equal(countSoalBlocks('[SOAL_ARAB]\na\n[ARTI]\nb\n\n[SOAL_ARAB]\nc'), 2);
   assert.equal(countSoalBlocks('soal lama tanpa penanda'), 1);
   assert.equal(countSoalBlocks(''), 0);
+});
+
+test('kartu lembar: fakultas atau tingkat lain tidak digabung, tiap lembar bisa dibuka', () => {
+  const b = (id, fakultas, tingkat, soal = '[SOAL_ARAB]\nس\n[SOAL_ARAB]\nص') => ({ id, fakultas, tingkat, maddah_nama: 'Nahwu', tahun: '2024/2025', fashl: 'awwal', soal });
+  const k = kartuLembar([b('a', 'syariah', '1'), b('b', 'dirasat', '1'), b('c', 'dirasat', '2'), b('d', 'dirasat', '2', 'س')]);
+  assert.deepEqual(k.map((x) => x.id), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(k.map((x) => x.jumlahSoal), [2, 2, 2, 1]);
+  assert.deepEqual(k.map((x) => x.lembar), [0, 0, 1, 2]);
+  assert.deepEqual(kartuLembar([]), []);
 });
