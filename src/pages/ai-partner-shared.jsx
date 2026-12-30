@@ -97,7 +97,8 @@ const normalizeAiError = (data) => {
 };
 
 /* Seperti aiCall, tapi teks AI datang bertahap: onDelta(potongan, teksSejauhIni). onMaju(hitungan): kabar kemajuan tanpa teks.
-   Server membalas NDJSON; kalau ada penolakan (kuota, upgrade) balasannya JSON biasa. */
+   Server membalas NDJSON; kalau ada penolakan (kuota, upgrade) balasannya JSON biasa. `putus: true` = sambungannya hilang
+   sebelum ada jawaban akhir; server bisa saja masih bekerja. */
 const aiStream = async (action, payload = {}, onDelta, onMaju) => {
   try {
     const body = withAnswerLang({ ...(PERSONALIZED_ACTIONS.includes(action) ? { ...payload, learner: learnerPayload() } : payload), stream: true });
@@ -126,9 +127,9 @@ const aiStream = async (action, payload = {}, onDelta, onMaju) => {
     handle(buffer);
     // partial: teks yang sempat diterima, supaya pemanggil bisa menyimpannya alih-alih membuang.
     scheduleTokenRefresh(action, result);
-    return result || { ok: false, error: t('Koneksi terputus sebelum AI selesai. Coba lagi.'), partial: text };
+    return result || { ok: false, error: t('Koneksi terputus sebelum AI selesai. Coba lagi.'), partial: text, putus: true };
   } catch {
-    return { ok: false, error: t('Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.') };
+    return { ok: false, error: t('Tidak bisa terhubung ke server. Cek koneksi lalu coba lagi.'), putus: true };
   }
 };
 

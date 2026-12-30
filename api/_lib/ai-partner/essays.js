@@ -34,6 +34,29 @@ export const avoidEssaysNote = (old) => {
   return `\n\nSOAL YANG SUDAH ADA (jangan diulang, dan jangan hanya diganti kata-katanya):\n${list.map((s, i) => `${i + 1}. ${s}`).join('\n')}\nBuat soal baru tentang poin materi yang belum diuji di daftar itu. Kalau semua poin pokok sudah diuji, uji dari sisi lain yang jawabannya tetap ada di materi: perbandingan, alasan, dalil, syarat, atau contoh.`;
 };
 
+/* Kabar kemajuan selama AI menulis soal, dibaca dari JSON yang belum lengkap: soal = soal ke berapa yang sedang ditulis (0 = AI
+   masih membaca materi dan berpikir), isi = perkiraan bagian soal itu yang sudah ditulis (0–1, dari kolom yang sudah muncul),
+   beres = semua soal selesai ditulis, tinggal diperiksa dan disimpan. Dipakai batang di layar (src/susun-soal.js). */
+export const hitungSoal = (teks) => {
+  const soal = (teks.match(/"soal_ar"\s*:/g) || []).length;
+  if (!soal) return { soal: 0, isi: 0, beres: false };
+  const kini = teks.slice(teks.lastIndexOf('"soal_ar"')), ada = (k) => kini.includes(`"${k}"`);
+  const baris = (kini.match(/"ar"\s*:/g) || []).length;
+  const isi = ada('tips') ? 0.95 : ada('rujukan') ? 0.85 : ada('hafalan') ? 0.25 + 0.05 * Math.min(12, baris) : ada('poin') ? 0.15 : 0.05;
+  return { soal, isi: Math.round(isi * 100) / 100, beres: /"tips"[\s\S]*"\s*\}\s*\]/.test(kini) };
+};
+// Penerima potongan teks AI: kirim(kabar) hanya dipanggil kalau hitungannya berubah.
+export const kabarSoal = (kirim) => {
+  let teks = '', dihitung = 0, akhir = '';
+  return (potongan) => {
+    teks += potongan;
+    if (teks.length - dihitung < 80 && !potongan.includes(']')) return;
+    dihitung = teks.length;
+    const x = hitungSoal(teks), k = JSON.stringify(x);
+    if (k !== akhir) { akhir = k; kirim(x); }
+  };
+};
+
 /* Nilai latihan yang disimpan: `recent` terakhir utuh, ditambah nilai terbaik & terakhir tiap soal supaya soal yang sudah
    lama dikerjakan tidak kembali tertulis "Belum". Yang di luar `recent` disimpan tanpa teks jawabannya (hemat). */
 export const keepAttempts = (attempts, recent) => {

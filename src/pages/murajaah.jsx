@@ -16,6 +16,8 @@ import { jawabanKuis } from '../ulang-mesin.js';
 import { tipsSoal } from '../tips-jawab.js';
 import { jawabanArab, MAKS_ARAB, perluArab, soalArab, soalImtihan } from '../hafalan-arab.js';
 import JawabanArab from '../components/JawabanArab.jsx';
+import { bacaSusun, catatSusun, cekSusun, lupakanSusun, persenSoal, tahapSoal } from '../susun-soal.js';
+import { ESSAY_BATCH } from '../tahriri-utils.js';
 
 const ANTRE = 'talqeeh_ulang_antre';
 const PANJANG = [10, 20, 40];
@@ -323,8 +325,27 @@ const Batang = ({ h }) => (
 
 const labelSisa = (n) => (n === 0 ? t('Ujian hari ini') : n === 1 ? t('Ujian besok') : t('{n} hari lagi', { n }));
 
+/* Kemajuan menyusun soal (src/susun-soal.js): soal ke berapa yang sedang ditulis AI, sudah berapa lama, dan boleh ditinggal. */
+const SusunSoal = ({ kerja }) => {
+  const tahap = tahapSoal(kerja);
+  const nama = {
+    baca: () => t('AI sedang membaca materimu'),
+    tulis: () => t('Menulis soal {n} dari {m} beserta jawabannya', { n: kerja.soal, m: Math.max(ESSAY_BATCH, kerja.soal) }),
+    simpan: () => t('Memeriksa dan menyimpan soalnya'),
+    tunggu: () => t('Soalnya masih disusun di server'),
+  }[tahap]();
+  return (
+    <div className="mt-3" data-ulang-susun={tahap}>
+      <window.AiProgress compact kind="essays" label={nama} since={kerja.mulai} streamed={tahap === 'tunggu' ? undefined : persenSoal(kerja)} flowing={tahap !== 'baca'}/>
+      <p className="text-xs text-ink-muted mt-2">{t('Biasanya 1–2 menit. Kamu boleh membaca soal lain atau pindah halaman, soalnya tetap disusun dan tersimpan di sini.')}</p>
+    </div>
+  );
+};
+
 /* Satu materi (PDF): baca soal imtihannya, atau buat soalnya di sini juga. */
-const MateriBaris = ({ m, judul, sibuk, membuat, onSoal, onBuat }) => (
+const MateriBaris = ({ m, judul, sibuk, kerja, gagal, onSoal, onBuat }) => {
+  const membuat = kerja?.id === m.id;
+  return (
   <li className="py-3 first:pt-0 last:pb-0" data-ulang-materi={m.id}>
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <div className="min-w-0 flex-1 basis-44 text-sm">
@@ -333,14 +354,16 @@ const MateriBaris = ({ m, judul, sibuk, membuat, onSoal, onBuat }) => (
       </div>
       <div className="flex flex-wrap gap-2">
         {m.imtihan > 0 && <Tombol jenis="ghost" className="!px-4 !py-2.5 !text-xs" onClick={() => onSoal(m)} disabled={sibuk} data-ulang-baca-soal>{t('Baca soalnya')}</Tombol>}
-        <Tombol jenis={m.imtihan > 0 ? 'ghost' : 'primary'} className="!px-4 !py-2.5 !text-xs" onClick={() => onBuat(m)} disabled={sibuk} data-ulang-buat-soal>{membuat ? t('Menyusun soal…') : m.imtihan > 0 ? t('Tambah 5 soal') : t('Buat soal imtihan')}</Tombol>
+        <Tombol jenis={m.imtihan > 0 ? 'ghost' : 'primary'} className="!px-4 !py-2.5 !text-xs" onClick={() => onBuat(m)} disabled={sibuk || !!kerja} data-ulang-buat-soal>{membuat ? t('Menyusun soal…') : m.imtihan > 0 ? t('Tambah 5 soal') : t('Buat soal imtihan')}</Tombol>
       </div>
     </div>
-    {membuat && <p role="status" className="text-xs text-gold-300 mt-2">{t('Soal dan jawabannya sedang disusun dari materimu. Biarkan halaman ini terbuka, nanti langsung tampil.')}</p>}
+    {membuat && <SusunSoal key={kerja.mulai} kerja={kerja}/>}
+    {!membuat && gagal?.id === m.id && <p role="alert" className="text-xs text-rose-300 mt-2" data-ulang-susun-gagal>{gagal.pesan}</p>}
   </li>
-);
+  );
+};
 
-const GrupBaris = ({ g, onUlang, onTanggal, onSoal, onBuat, sibuk, membuat }) => {
+const GrupBaris = ({ g, onUlang, onTanggal, onSoal, onBuat, sibuk, kerja, gagal }) => {
   const [atur, setAtur] = useState(false);
   const lewat = g.sisa !== null && g.sisa < 0;
   return (
@@ -362,7 +385,7 @@ const GrupBaris = ({ g, onUlang, onTanggal, onSoal, onBuat, sibuk, membuat }) =>
       )}
       {g.total > 0 && <div className="mt-4"><Batang h={g}/></div>}
       <ul className="mt-4 pt-3 border-t border-white/10 divide-y divide-white/10">
-        {g.materi.map(m => <MateriBaris key={m.id} m={m} judul={g.materi.length > 1 || m.judul !== namaGrup(g)} sibuk={sibuk} membuat={membuat === m.id} onSoal={onSoal} onBuat={onBuat}/>)}
+        {g.materi.map(m => <MateriBaris key={m.id} m={m} judul={g.materi.length > 1 || m.judul !== namaGrup(g)} sibuk={sibuk} kerja={kerja} gagal={gagal} onSoal={onSoal} onBuat={onBuat}/>)}
       </ul>
     </li>
   );
@@ -385,8 +408,11 @@ export function MurajaahPage() {
   const [sesi, setSesi] = useState(null);           // { soal, ujian, no }
   const [hasil, setHasil] = useState(null);         // { daftar, terkirim }
   const [sibuk, setSibuk] = useState(false);
-  const [membuat, setMembuat] = useState(null);     // id materi yang soalnya sedang disusun AI
+  const [kerja, setKerja] = useState(null);         // soal yang sedang disusun AI (src/susun-soal.js)
+  const [gagal, setGagal] = useState(null);         // { id, pesan } penyusunan terakhir yang gagal
   const hidup = useRef(true);
+  const membaca = useRef(false);
+  membaca.current = !!(sesi?.jalan || hasil);
   useEffect(() => { hidup.current = true; return () => { hidup.current = false; }; }, []);
 
   // Tanggal yang sudah dipadukan server ikut dikirim balik, supaya semua materi satu maddah memakai tanggal yang sama.
@@ -397,7 +423,7 @@ export function MurajaahPage() {
     const d = await window.aiCall('ulang', { op: 'buka', hari: todayIso(), ujian: kumpulUjian(owner) });
     if (!hidup.current) return { terkirim };
     if (d?.ok && Array.isArray(d.data)) { setGrup(d.data.sort(urutGrup)); setGalat(''); } else setGalat(d?.error || t('Materi belum bisa dimuat.'));
-    return { terkirim };
+    return { terkirim, grup: d?.ok ? d.data : null };
   }, [owner, ujianKini]);
 
   const mulai = useCallback(async (isi) => {
@@ -412,20 +438,56 @@ export function MurajaahPage() {
     setSesi(s => ({ soal: d.data, ujian, no: (s?.no || 0) + 1, jalan: true }));
   }, [grup, ujianKini, toast]);
 
-  // Soal dan jawabannya dibuat dari materi itu, lalu langsung dibuka: yang belum pernah dibaca dulu.
+  // Soal dan jawabannya dibuat dari materi itu, lalu langsung dibuka: yang belum pernah dibaca dulu. Kalau pengguna sedang membaca
+  // soal lain atau sudah pindah halaman, bacaannya tidak dipotong: cukup diberi tahu.
+  const kabarSiap = (judul) => toast.push(t("Soal imtihan {judul} sudah siap di Muraja'ah", { judul }), { duration: 6000 });
   const buatSoal = async (m) => {
-    setMembuat(m.id);
-    const d = await window.aiCall('generate', { set_id: m.id, kind: 'essays', more: true });
-    if (!hidup.current) return;
-    setMembuat(null);
-    if (!d?.ok) { if (d?.upgrade) window.openAiUpgrade?.(); toast.push(d?.error || t('Soalnya belum berhasil dibuat. Coba lagi.')); return; }
+    const baru = { owner, id: m.id, judul: m.judul, mulai: Date.now(), imtihan: m.imtihan };
+    let diterima = false;
+    catatSusun(baru); setGagal(null); setKerja(baru);
+    const d = await window.aiStream('generate', { set_id: m.id, kind: 'essays', more: true }, null, (x) => {
+      diterima = true;
+      if (hidup.current) setKerja(k => (k?.id === m.id ? { ...k, ...x } : k));
+    });
+    // Sambungannya putus setelah server mulai bekerja: soalnya tetap disusun, jadi hasilnya ditunggu, bukan dianggap gagal.
+    if (d?.putus && diterima) { if (hidup.current) setKerja(k => (k ? { ...k, tunggu: true } : k)); return; }
+    lupakanSusun();
+    const pesan = d?.error || t('Soalnya belum berhasil dibuat. Coba lagi.');
+    if (!hidup.current) { if (d?.ok) kabarSiap(m.judul); else toast.push(pesan, { kind: 'error', duration: 6000 }); return; }
+    setKerja(null);
+    if (!d?.ok) {
+      if (d?.upgrade) window.openAiUpgrade?.();
+      setGagal({ id: m.id, pesan });
+      if (membaca.current) toast.push(pesan, { kind: 'error', duration: 6000 });
+      return;
+    }
     muat();
-    mulai({ materi: m.id, imtihan: true, baru: true, semua: true, jumlah: 5 });
+    if (membaca.current) kabarSiap(m.judul); else mulai({ materi: m.id, imtihan: true, baru: true, semua: true, jumlah: 5 });
   };
+
+  // Menunggu soal yang disusun tanpa kabar bertahap: halamannya baru dimuat ulang, atau sambungannya putus di tengah.
+  useEffect(() => {
+    if (!kerja?.tunggu) return;
+    let henti = false, id = 0;
+    const cek = async () => {
+      const { grup: g } = await muat();
+      if (henti || !hidup.current) return;
+      const x = cekSusun(kerja, g);
+      // Catatannya sudah dihapus tanpa ada soal baru: permintaan aslinya (dari halaman sebelumnya) sudah melaporkan hasilnya.
+      if (!x && bacaSusun(owner)) { id = setTimeout(cek, 8000); return; }
+      lupakanSusun(); setKerja(null);
+      if (x?.jadi) kabarSiap(kerja.judul);
+      else if (x?.habis) setGagal({ id: kerja.id, pesan: t('Soalnya belum berhasil dibuat. Coba lagi.') });
+    };
+    id = setTimeout(cek, 4000);
+    return () => { henti = true; clearTimeout(id); };
+  }, [kerja?.tunggu, kerja?.id]);
 
   useEffect(() => {
     if (!owner) return;
     muat();
+    const lanjut = bacaSusun(owner);
+    if (lanjut) setKerja(k => k || { ...lanjut, tunggu: true });
     const id = new URLSearchParams(window.location.hash.split('?')[1] || '').get('set');
     if (id) mulai({ set: id, jumlah: 20, semua: true });
   }, [owner]);
@@ -487,11 +549,11 @@ export function MurajaahPage() {
               </div>
               <span className="text-sm text-ink-muted">{t('hafalan, ±{n} menit', { n: menitSesi(Math.min(panjang, perlu + baru)) })}</span>
             </div>
-            <Tombol className="mt-5 w-full sm:w-auto sm:!px-8" onClick={() => mulai({ jumlah: panjang })} disabled={sibuk || !!membuat} data-ulang-mulai>{sibuk ? t('Menyiapkan…') : t("Mulai muraja'ah")}</Tombol>
+            <Tombol className="mt-5 w-full sm:w-auto sm:!px-8" onClick={() => mulai({ jumlah: panjang })} disabled={sibuk} data-ulang-mulai>{sibuk ? t('Menyiapkan…') : t("Mulai muraja'ah")}</Tombol>
           </> : <>
             <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink">{t("Muraja'ah hari ini selesai")}</h2>
             <p className="text-sm text-ink-muted mt-2">{besok > 0 ? t('Besok ada {n} hafalan lagi.', { n: besok }) : t('Belum ada yang perlu diulang besok. Tambah materi baru, atau baca ulang dulu.')}</p>
-            <Tombol jenis="ghost" className="mt-5" onClick={() => mulai({ jumlah: panjang, semua: true })} disabled={sibuk || !!membuat} data-ulang-tambahan>{t("Muraja'ah lagi")}</Tombol>
+            <Tombol jenis="ghost" className="mt-5" onClick={() => mulai({ jumlah: panjang, semua: true })} disabled={sibuk} data-ulang-tambahan>{t("Muraja'ah lagi")}</Tombol>
           </>}
         </section>
       )}
@@ -501,7 +563,7 @@ export function MurajaahPage() {
           <h2 className="font-display text-xl font-semibold text-ink">{t('Per maddah')}</h2>
           <p className="text-sm text-ink-muted mt-1 mb-4">{t('Pilih materinya untuk melihat gambaran soal imtihannya: soal berbahasa Arab seperti di lembar ujian, langsung dengan jawabannya. Membuat soal memakai token.')}</p>
           <ul className="space-y-3">
-            {grup.map(g => <GrupBaris key={g.id} g={g} sibuk={sibuk || !!membuat} membuat={membuat} onBuat={buatSoal} onSoal={(m) => mulai({ materi: m.id, imtihan: true, semua: true, jumlah: panjang })} onUlang={(x) => mulai({ grup: x.id, jumlah: Math.max(10, panjang), semua: true })}
+            {grup.map(g => <GrupBaris key={g.id} g={g} sibuk={sibuk} kerja={kerja} gagal={gagal} onBuat={buatSoal} onSoal={(m) => mulai({ materi: m.id, imtihan: true, semua: true, jumlah: panjang })} onUlang={(x) => mulai({ grup: x.id, jumlah: Math.max(10, panjang), semua: true })}
               onTanggal={(x, tgl) => { if (updateStudyProgress(owner, s => ({ ...s, plans: { ...s.plans, [kunciUjian(x)]: tgl } }))) muat(); else toast.push(t('Tanggalnya gagal disimpan. Cek pengaturan penyimpanan browser.')); }}/>)}
           </ul>
         </section>

@@ -2169,7 +2169,7 @@ const EssayTab = ({ set, setSet, access, askTutor }) => {
       return <UpgradeCard title={t('Latihan tahriri khusus pelanggan')} message={t('Latih jawaban esai gaya ujian tulis Azhar (عَرِّفْ، بَيِّنْ، قَارِنْ). AI menilai jawabanmu, menunjukkan poin yang kurang, dan mengoreksi bahasa Arabmu.')}/>;
     }
     return (
-      <GeneratePanel icon="pen" kind="essays" title={t('Latihan tahriri')} eta={t('20–40 detik')} busy={busy} onGenerate={() => generate()}
+      <GeneratePanel icon="pen" kind="essays" title={t('Latihan tahriri')} eta="50–100 detik" busy={busy} onGenerate={() => generate()}
         desc={t('Soal esai gaya ujian tulis Al-Azhar: عَرِّفْ، بَيِّنْ، قَارِنْ، اُذْكُرْ مَعَ الدَّلِيلِ. Tulis jawabanmu, AI menilai 0–10, menunjukkan poin yang kurang, dan mengoreksi bahasa Arabmu.')}
         cta={t('Buat soal tahriri')}/>
     );

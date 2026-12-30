@@ -47,7 +47,7 @@ import { handlePromptFeedback, handlePromptQualityAdmin } from './_lib/prompt-qu
 import { getMonthlyLimits, cachedMonthlyLimits, getQuotaOverride, getLiveDailyLimit, cachedLiveDailyLimit, DEFAULT_LIVE_DAILY } from './_lib/ai-partner/limits.js';
 import { addHarakat } from './_lib/ai-partner/flashcard-harakat.js';
 import { splitChunks, spreadSample, stickyExcerpt, normalizeText } from './_lib/ai-partner/chunks.js';
-import { appendEssays, avoidEssaysNote, keepAttempts } from './_lib/ai-partner/essays.js';
+import { appendEssays, avoidEssaysNote, kabarSoal, keepAttempts } from './_lib/ai-partner/essays.js';
 import { handleUlangArab } from './_lib/ai-partner/hafalan.js';
 import { MAX_ESSAYS } from '../src/tahriri-utils.js';
 import { jawabanResmi } from './_lib/jawaban-soal.js';
@@ -1206,10 +1206,11 @@ async function handleGenerate(ctx, body, res) {
   const learner = learnerContext(body.learner);
   const models = await resolveModels();
   const model = STUDY_KINDS.includes(kind) ? models.study : models.default;
-  const progress = mergeProgress(set, {
-    [kind]: true, models: withModel(set, kind, model),
+  const progressDari = (s) => mergeProgress(s, {
+    [kind]: true, models: withModel(s, kind, model),
     ...(set.content.length > limit ? { sample_rounds: { ...rounds, [kind]: round + 1 } } : {}),
   });
+  const progress = progressDari(set);
 
   if (kind === 'summary') {
     const lang = SUMMARY_LANGS.includes(body.lang) ? body.lang : 'id';
@@ -1221,8 +1222,13 @@ async function handleGenerate(ctx, body, res) {
   }
 
   // Token baru dipotong setelah hasilnya lolos pemeriksaan dan tersimpan; gagal di langkah mana pun = tidak dipotong.
-  const data = await chargeOnSuccess(() => generateStudy(ctx, set, { kind, field, messages, learner, model, progress, weakFocus, cardLang, more }));
-  return res.status(200).json({ ok: true, data, model });
+  // Soal tahriri butuh 1–2 menit: browser yang mengirim `stream: true` mendapat kabar soal ke berapa yang sedang ditulis AI,
+  // lalu hasil yang sama. Kabar pertama dikirim sebelum AI dipanggil, tandanya permintaan sudah diterima.
+  const stream = kind === 'essays' && body.stream === true ? openStream(res) : null;
+  stream?.maju({ soal: 0 });
+  const data = await chargeOnSuccess(() => generateStudy(ctx, set, { kind, field, messages, learner, model, progress, progressDari, weakFocus, cardLang, tambah: kind === 'essays' && body.more === true, onDelta: stream ? kabarSoal(stream.maju) : undefined }));
+  const hasil = { ok: true, data, model };
+  return stream ? stream.done(hasil) : res.status(200).json(hasil);
 }
 
 // Jumlah item paling sedikit yang masih layak dipakai bila jawaban AI terpotong; di bawah ini callAIJson mengulang.
@@ -1231,7 +1237,7 @@ const MIN_ITEMS = { flashcards: 6, quiz: 5, tf: 4, glossary: 6, essays: 3 };
 // Sisa tempat kartu per bahasa: kartu Indonesia dan kartu Arab masing-masing maksimal MAX_CARDS.
 const cardRoom = (cards, lang) => MAX_CARDS - (Array.isArray(cards) ? cards : []).filter(c => isArabicCard(c) === (lang === 'ar')).length;
 
-async function generateStudy(ctx, set, { kind, field, messages, learner, model, progress, weakFocus, cardLang, more }) {
+async function generateStudy(ctx, set, { kind, field, messages, learner, model, progress, progressDari, weakFocus, cardLang, tambah, onDelta }) {
   if (kind === 'mindmap') {
     const data = cleanMindmap(await callAIJson({ system: PROMPTS.mindmap + learner, messages, maxTokens: MINDMAP_TOKENS, model }));
     if (!data) throw new Error('AI gagal membuat peta konsep yang valid');
@@ -1255,13 +1261,21 @@ async function generateStudy(ctx, set, { kind, field, messages, learner, model, 
   // Teks Arab berharakat memakan lebih banyak token keluaran, jadi jatahnya dilebihkan supaya kartunya tidak terpotong.
   // Soal tahriri sama: jawabannya Arab berharakat dan lengkap (8–14 kalimat per soal), jadi lima soal butuh belasan ribu token.
   const system = arabic ? FLASHCARDS_AR + learner + FLASHCARDS_AR_NOTE : PROMPTS[kind] + focus + learner;
-  let data = clean(await callAIJson({ system, messages, maxTokens: kind === 'essays' ? 15000 : arabic ? 8000 : 4000, model, thinking, minItems: MIN_ITEMS[kind] }));
+  let data = clean(await callAIJson({ system, messages, maxTokens: kind === 'essays' ? 15000 : arabic ? 8000 : 4000, model, thinking, minItems: MIN_ITEMS[kind] }, onDelta));
   if (arabic) data = data.filter(isArabicCard);
   if (data.length === 0) throw new Error(`AI gagal membuat hasil yang valid (${kind}: kosong)`);
   if (kind === 'quiz') data = shuffleQuizOptions(data);
-  if (more) {
-    data = appendEssays(set.essays, data);
-    if (data.length === set.essays.length) throw new Error('AI gagal membuat soal tahriri yang belum pernah ada');
+  if (kind === 'essays') {
+    // Dibaca ulang sebelum disimpan: selama 1–2 menit AI menulis, soal lain bisa sudah tersimpan (halaman dimuat ulang lalu
+    // tombolnya ditekan lagi) dan hafalan bisa sudah ditandai. Tanpa ini, yang selesai belakangan menimpa yang duluan.
+    const kini = (await getOwnedSet(ctx.code, set.id, 'id,essays,progress')) || set;
+    const lama = tambah && Array.isArray(kini.essays) ? kini.essays : [];
+    if (lama.length) {
+      data = appendEssays(lama, data);
+      if (data.length === lama.length) throw new Error('AI gagal membuat soal tahriri yang belum pernah ada');
+    }
+    await updateSet(ctx.code, set.id, { essays: data, progress: progressDari(kini), ...(lama.length ? {} : { essay_attempts: [] }) });
+    return data;
   }
   if (kind === 'flashcards') {
     // Kartu lama (termasuk progres hafalannya) dipertahankan; kartu AI yang sama tidak diduplikasi.
@@ -1274,7 +1288,6 @@ async function generateStudy(ctx, set, { kind, field, messages, learner, model, 
   const patch = { [field]: data, progress };
   // Kuis baru: daftar soal yang salah milik kuis lama tidak berlaku lagi.
   if (kind === 'quiz') { patch.quiz_best_score = null; patch.progress = { ...progress, quiz_wrong: [] }; }
-  if (kind === 'essays' && !more) patch.essay_attempts = [];
   await updateSet(ctx.code, set.id, patch);
   return data;
 }
