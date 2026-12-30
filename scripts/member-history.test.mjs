@@ -6,6 +6,7 @@ test('alasan buku token dikelompokkan dengan label yang jelas', () => {
   assert.equal(classifyLedger('buy', 35000).group, 'buy');
   assert.equal(classifyLedger('free', 2000, 'free:welcome').label, 'Gratis · token pendaftaran');
   assert.equal(classifyLedger('free', 5000, 'community:join').label, 'Gratis · gabung komunitas');
+  assert.equal(classifyLedger('free', 5000, 'murajaah:imtihan-t1').label, "Hadiah · coba Muraja'ah");
   assert.equal(classifyLedger('reset:2/4', 60000).group, 'refill');
   assert.equal(classifyLedger('month:b:1', 75000).group, 'refill');
   assert.equal(classifyLedger('workshop', 10000).group, 'workshop');

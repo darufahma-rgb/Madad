@@ -18,6 +18,7 @@ import { jawabanArab, MAKS_ARAB, perluArab, soalArab, soalImtihan } from '../haf
 import JawabanArab from '../components/JawabanArab.jsx';
 import { bacaSusun, catatSusun, cekSusun, lupakanSusun, persenSoal, tahapSoal } from '../susun-soal.js';
 import { ESSAY_BATCH } from '../tahriri-utils.js';
+import { HADIAH_MURAJAAH } from '../hadiah-murajaah.js';
 
 const ANTRE = 'talqeeh_ulang_antre';
 const PANJANG = [10, 20, 40];
@@ -35,6 +36,7 @@ const kirimAntre = (ujian) => {
       if (!isi.length) return true;
       const d = await window.aiCall('ulang', { op: 'catat', hasil: isi, hari: todayIso(), ujian });
       if (!d?.ok) return false;
+      if (d.data?.hadiah) window.dispatchEvent(new CustomEvent('talqeeh:hadiah-murajaah', { detail: d.data.hadiah }));
       const terkirim = new Set(isi.map(h => `${h.set}|${h.k}|${h.at}`));
       tulisAntre(bacaAntre().filter(h => !terkirim.has(`${h.set}|${h.k}|${h.at}`)));
     }
@@ -273,8 +275,18 @@ const Sesi = ({ soal, ujian, onSelesai }) => {
   );
 };
 
+/* ── Token hadiah untuk yang mencoba (src/hadiah-murajaah.js). Diberikan server; di sini hanya ditawarkan dan dikabarkan. ── */
+const ribu = (n) => Number(n || 0).toLocaleString('id-ID');
+const Hadiah = ({ tawaran, kabar }) => {
+  const kotak = (isi, jenis) => <div role="status" className="rounded-xl border border-gold-400/30 bg-gold-400/[0.08] px-4 py-3.5 text-sm leading-relaxed text-ink" data-ulang-hadiah={jenis}>{isi}</div>;
+  if (kabar?.status === 'ok') return kotak(<b className="font-semibold">{t('{n} token gratis sudah masuk ke akunmu.', { n: ribu(kabar.tokens) })}</b>, 'ok');
+  if (kabar?.status === 'penuh') return kotak(t("Hadiah token untuk hari ini sudah habis. Muraja'ah lagi besok, tokennya masuk begitu kuotanya dibuka."), 'penuh');
+  if (!tawaran) return null;
+  return kotak(<><b className="font-semibold">{t('Dapat {n} token gratis.', { n: ribu(tawaran.tokens) })}</b> {t('Baca dan tandai {n} hafalan dalam satu sesi, tokennya langsung masuk. Sekali per akun, sampai 18 Januari.', { n: tawaran.minimal })}</>, 'tawaran');
+};
+
 /* ── Akhir sesi ── */
-const Hasil = ({ hasil, terkirim, masih, onLagi, onPulang, sibuk }) => {
+const Hasil = ({ hadiah, hasil, terkirim, masih, onLagi, onPulang, sibuk }) => {
   const hafal = hasil.filter(h => h.benar).length, belum = hasil.filter(h => !h.benar);
   const per = useMemo(() => {
     const m = new Map();
@@ -283,6 +295,7 @@ const Hasil = ({ hasil, terkirim, masih, onLagi, onPulang, sibuk }) => {
   }, [hasil]);
   return (
     <section className="max-w-2xl mx-auto space-y-5" data-ulang-hasil>
+      {hadiah}
       <div className="card-glass-strong p-6 md:p-8">
         <h1 className="font-display text-2xl md:text-3xl font-semibold text-ink">{t('{n} hafalan sudah kamu ulang', { n: hasil.length })}</h1>
         <p className="text-sm text-ink-muted mt-2">{belum.length ? t('{n} sudah hafal. {m} lagi muncul kembali paling lambat besok.', { n: hafal, m: belum.length }) : t('Semuanya sudah hafal. Makin sering kamu hafal, makin jarang muncul lagi.')}</p>
@@ -410,10 +423,26 @@ export function MurajaahPage() {
   const [sibuk, setSibuk] = useState(false);
   const [kerja, setKerja] = useState(null);         // soal yang sedang disusun AI (src/susun-soal.js)
   const [gagal, setGagal] = useState(null);         // { id, pesan } penyusunan terakhir yang gagal
+  const [tawaran, setTawaran] = useState(null);     // token hadiah yang masih bisa didapat
+  const [kabar, setKabar] = useState(null);         // hasil pemberiannya di kunjungan ini
   const hidup = useRef(true);
   const membaca = useRef(false);
   membaca.current = !!(sesi?.jalan || hasil);
   useEffect(() => { hidup.current = true; return () => { hidup.current = false; }; }, []);
+
+  useEffect(() => {
+    const on = ({ detail }) => {
+      if (detail.status === 'gagal') return;          // tawarannya tetap tampil, dicoba lagi di catatan berikutnya
+      setKabar(detail);
+      if (detail.status !== 'ok') return;
+      setTawaran(null);
+      window.markNewsSeen?.([HADIAH_MURAJAAH.ref]);   // sudah dikabarkan di sini, tidak perlu pop-up kabar token
+      window.loadAiStatus?.({ force: true });
+      toast.push(t('{n} token gratis sudah masuk ke akunmu.', { n: ribu(detail.tokens) }), { duration: 6000 });
+    };
+    window.addEventListener('talqeeh:hadiah-murajaah', on);
+    return () => window.removeEventListener('talqeeh:hadiah-murajaah', on);
+  }, []);
 
   // Tanggal yang sudah dipadukan server ikut dikirim balik, supaya semua materi satu maddah memakai tanggal yang sama.
   const ujianKini = useCallback((g) => ({ ...kumpulUjian(owner), ...Object.fromEntries((g || []).filter(x => x.ujian).map(x => [kunciUjian(x), x.ujian])) }), [owner]);
@@ -422,7 +451,7 @@ export function MurajaahPage() {
     const terkirim = await kirimAntre(ujianKini(null));
     const d = await window.aiCall('ulang', { op: 'buka', hari: todayIso(), ujian: kumpulUjian(owner) });
     if (!hidup.current) return { terkirim };
-    if (d?.ok && Array.isArray(d.data)) { setGrup(d.data.sort(urutGrup)); setGalat(''); } else setGalat(d?.error || t('Materi belum bisa dimuat.'));
+    if (d?.ok && Array.isArray(d.data)) { setGrup(d.data.sort(urutGrup)); setTawaran(d.hadiah || null); setGalat(''); } else setGalat(d?.error || t('Materi belum bisa dimuat.'));
     return { terkirim, grup: d?.ok ? d.data : null };
   }, [owner, ujianKini]);
 
@@ -510,7 +539,7 @@ export function MurajaahPage() {
   const perlu = jumlah('perlu'), baru = jumlah('baru'), besok = jumlah('besok'), total = (grup || []).reduce((n, g) => n + g.total, 0);
 
   if (hasil) {
-    return <Halaman><Hasil hasil={hasil.daftar} terkirim={hasil.terkirim} masih={hasil.terkirim ? perlu + baru : 0} sibuk={sibuk}
+    return <Halaman><Hasil hadiah={<Hadiah tawaran={tawaran} kabar={kabar}/>} hasil={hasil.daftar} terkirim={hasil.terkirim} masih={hasil.terkirim ? perlu + baru : 0} sibuk={sibuk}
       onLagi={() => mulai({ jumlah: 10 })} onPulang={() => { setHasil(null); window.scrollTo(0, 0); }}/></Halaman>;
   }
 
@@ -522,6 +551,7 @@ export function MurajaahPage() {
         <p className="text-sm md:text-base text-ink-muted mt-2">{t('Baca ulang semua yang sudah kamu pelajari, lengkap dengan jawabannya, sebelum lupa dan sebelum ujian.')}</p>
       </header>
 
+      <Hadiah tawaran={tawaran} kabar={kabar}/>
       {galat && <p role="alert" className="text-sm text-rose-300">{galat} <button className="underline" onClick={muat}>{t('Coba lagi')}</button></p>}
       {!grup && !galat && <p role="status" className="text-sm text-ink-muted">{t('Memuat materi…')}</p>}
 

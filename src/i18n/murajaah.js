@@ -2,6 +2,10 @@
 import { addDict } from '../i18n.js';
 
 addDict('ms', {
+  "{n} token gratis sudah masuk ke akunmu.": "{n} token percuma sudah masuk ke akaun anda.",
+  "Hadiah token untuk hari ini sudah habis. Muraja'ah lagi besok, tokennya masuk begitu kuotanya dibuka.": "Hadiah token untuk hari ini sudah habis. Muraja'ah lagi esok, token masuk sebaik kuotanya dibuka.",
+  "Dapat {n} token gratis.": "Dapat {n} token percuma.",
+  "Baca dan tandai {n} hafalan dalam satu sesi, tokennya langsung masuk. Sekali per akun, sampai 18 Januari.": "Baca dan tandakan {n} hafalan dalam satu sesi, token terus masuk. Sekali bagi setiap akaun, hingga 18 Januari.",
   "Soal imtihan": "Soalan imtihan",
   "{n} soal imtihan": "{n} soalan imtihan",
   "Belum ada soal imtihan": "Belum ada soalan imtihan",
@@ -110,6 +114,10 @@ addDict('ms', {
 });
 
 addDict('en', {
+  "{n} token gratis sudah masuk ke akunmu.": "{n} free tokens have been added to your account.",
+  "Hadiah token untuk hari ini sudah habis. Muraja'ah lagi besok, tokennya masuk begitu kuotanya dibuka.": "Today's free tokens have run out. Review again tomorrow and the tokens will be added once the quota reopens.",
+  "Dapat {n} token gratis.": "Get {n} free tokens.",
+  "Baca dan tandai {n} hafalan dalam satu sesi, tokennya langsung masuk. Sekali per akun, sampai 18 Januari.": "Read and mark {n} items in one session and the tokens are added right away. Once per account, until 18 January.",
   "Soal imtihan": "Exam question",
   "{n} soal imtihan": "{n} exam questions",
   "Belum ada soal imtihan": "No exam questions yet",

@@ -180,10 +180,10 @@ test('masukan dari browser dibersihkan', () => {
   assert.deepEqual(bersihUjian(['2027-01-10']), {});
 });
 
-const server = (rows) => {
+const server = (rows, hadiah = {}) => {
   const simpan = [];
   const deps = {
-    now, ambilSemua: async () => rows, getOwnedSet: async (code, id) => rows.find(r => r.id === id) || null,
+    now, beriHadiah: async () => null, tawaran: async () => null, ...hadiah, ambilSemua: async () => rows, getOwnedSet: async (code, id) => rows.find(r => r.id === id) || null,
     updateSet: async (code, id, patch) => { simpan.push([code, id, Object.keys(patch).sort()]); Object.assign(rows.find(r => r.id === id), patch); },
   };
   const panggil = async (body) => { let out; await handleUlang({ code: 'MSR-1' }, { hari: hariIni, ...body }, { status: () => ({ json: (d) => { out = d; } }) }, deps); return out; };
@@ -230,6 +230,19 @@ test('server: soal imtihan satu materi saja, dan hanya yang baru dibuat', async 
   const b = (await panggil({ ...isi, baru: true })).data;
   assert.deepEqual(b.map(x => x.k).sort(), a.slice(6).map(x => x.k).sort());
   assert.equal((await panggil({ ...isi, materi: 'punya-orang' })).data.length, 0);
+});
+
+test('server: hadiah dihitung dari hafalan yang ditandai di muraja\'ah, bukan dari kuis yang pernah dikerjakan', async () => {
+  const minta = [];
+  const rows = [materi({ quiz: kuis(8), quiz_best_score: 8 })];
+  const { panggil } = server(rows, { beriHadiah: async (code, x) => { minta.push([code, x.ditandai, x.tersedia]); return x.ditandai >= 5 ? { status: 'ok', tokens: 5000 } : null; }, tawaran: async () => ({ tokens: 5000 }) });
+  assert.deepEqual((await panggil({ op: 'buka' })).hadiah, { tokens: 5000 });
+  const s = (await panggil({ op: 'sesi', jumlah: 8, semua: true })).data;
+  const catat = (a, b) => panggil({ op: 'catat', hasil: s.slice(a, b).map(x => ({ set: x.set, k: x.k, benar: false, at: now })) });
+  assert.equal((await catat(0, 3)).data.hadiah, undefined);
+  assert.equal((await catat(0, 3)).data.diterapkan, 0);
+  assert.deepEqual((await catat(3, 5)).data, { diterapkan: 2, hadiah: { status: 'ok', tokens: 5000 } });
+  assert.deepEqual(minta, [['MSR-1', 3, 8], ['MSR-1', 5, 8]]);
 });
 
 test('aksi ulang gratis: tidak memotong token dan tidak dikunci untuk akun gratis', () => {

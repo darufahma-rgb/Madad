@@ -4,6 +4,7 @@ import WhatsappPrompt from './components/whatsapp-prompt.jsx';
 import RatingPrompt from './components/rating-prompt.jsx';
 import UnpaidNotice from './components/unpaid-notice.jsx';
 import H3Offer from './components/h3-offer.jsx';
+import PosterImtihan from './components/poster-imtihan.jsx';
 import BuyerInvite from './components/buyer-invite.jsx';
 import { trackFeature } from './feature-track.jsx';
 import { pesertaPiala } from './kompetisi-config.js';
@@ -413,6 +414,7 @@ const App = () => {
       <CheckoutWatcher paused={aiPaymentOpen}/>
       {session && <UpgradeWall/>}
       {session && <H3Offer/>}
+      {session && <PosterImtihan/>}
       {session && <UnpaidNotice/>}
       {session && <BuyerInvite/>}
       {session && <WelcomeOfferPopup/>}

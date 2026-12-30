@@ -54,9 +54,11 @@ export const SAMBUNG = [
 
 const ambil = (daftar, n, acak) => { const a = [...daftar], x = []; while (a.length && x.length < n) x.push(...a.splice(Math.floor(acak() * a.length), 1)); return x; };
 /* Pengecoh: awal ayat lain yang pasti bukan lanjutannya. Yang tulisannya sama atau menjadi awalan yang lain dibuang, begitu juga
-   lanjutan dari ayat yang bunyinya sama dengan yang ditanyakan (misalnya Al-Kafirun 3 dan 5). */
+   lanjutan dari ayat yang bunyinya sama dengan yang ditanyakan (misalnya Al-Kafirun 3 dan 5) dan ayat lain yang tulisannya sama
+   dengan lanjutan itu (Al-Infithar 13 = Al-Muthaffifin 22, yang lanjutannya berbunyi sama dengan Al-Muthaffifin 35). */
 export const pengecoh = (x, n, tingkat, acak = Math.random) => {
-  const y = sesudah(x), juz1 = SURAH[x.s].no < 3, tanya = POLOS(x.akhir), pakai = [y.awalPolos], hasil = [];
+  const y = sesudah(x), juz1 = SURAH[x.s].no < 3, tanya = POLOS(x.akhir), hasil = [];
+  const pakai = AYAT.filter(z => z.awal && sebelum(z) && POLOS(sebelum(z).teks).endsWith(tanya)).map(z => z.awalPolos);
   const calon = AYAT.filter(z => z.awal && z !== y && z !== x && (SURAH[z.s].no < 3) === juz1 && !(sebelum(z) && POLOS(sebelum(z).teks).endsWith(tanya)));
   const jauh = (z) => z.s !== x.s || Math.abs(z.n - x.n) > 25;
   const mirip = (z) => (z.kata === y.kata ? 3 : 0) + (z.rima === y.rima ? 2 : 0) + (z.s === x.s ? 2 : 0) + (z.s === x.s && Math.abs(z.n - y.n) <= 4 ? 1.5 : 0) - Math.abs(panjang(z.awal.teks) - panjang(y.awal.teks)) / 20;

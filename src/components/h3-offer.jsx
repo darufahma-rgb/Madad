@@ -33,7 +33,7 @@ addDict('en', {
 });
 
 // Tidak memotong orang yang sedang membayar, belajar, latihan, atau ikut lomba.
-const QUIET = /^\/(admin|onboarding|welcome|gabung|rombongan|panitia|seminar|event|materi-imtihan|mulai|ai-partner\/|battle|game|seribu-menara|syafawi|tahriri|siap-imtihan|presentasi|kompetisi|piala)/;
+export const QUIET = /^\/(admin|onboarding|welcome|gabung|rombongan|panitia|seminar|event|materi-imtihan|mulai|ai-partner\/|battle|game|seribu-menara|syafawi|tahriri|siap-imtihan|presentasi|kompetisi|piala)/;
 // Poster per hari (docs/poster-grup), nama harinya dari server (h3Name). Angkanya tercetak di gambar, jadi hanya dipakai selama
 // harga dan tokennya masih sama; selain itu, atau gambarnya gagal dimuat, tampil judul teks.
 const POSTER = { 'Spesial H-3': '/assets/promo-h3.webp', 'Spesial H-2': '/assets/promo-h2-siang.webp', 'Spesial H-1': '/assets/promo-h1-malam.webp' };
@@ -75,7 +75,7 @@ const PosterPromo = ({ h3, poster, onGagal }) => (
 );
 
 // Selama jendela terbuka: halaman di belakangnya tidak bergulir, Esc menutup, fokus kembali ke asalnya.
-const useJendela = (open, close, box) => {
+export const useJendela = (open, close, box) => {
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') close(); };

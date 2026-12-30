@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import * as M from '../src/monopoli.js';
 import * as B from '../src/monopoli-bab.js';
 import { SURAH } from '../src/quran-juz.js';
-import { POLOS, SAMBUNG, babMurajaah, soalAyat } from '../src/monopoli-quran.js';
+import { POLOS, SAMBUNG, babMurajaah, pengecoh, soalAyat } from '../src/monopoli-quran.js';
 import { bukaMateri, kemasMateri } from '../src/monopoli-ruang.js';
 
 const JUMLAH = [7, 141, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6];
@@ -39,6 +39,14 @@ test('pilihannya cuma satu yang benar, termasuk untuk ayat yang bunyinya kembar'
     const x = soalAyat(q, tingkat); assert.equal(x.options.length, 4); assert.equal(new Set(x.options.map(POLOS)).size, 4); assert.equal(x.options[x.answer], q.options[0]);
     const benar = lanjutan.get(POLOS(semua[q.ayat].teks)); x.options.forEach((o, i) => { if (i !== x.answer) assert.ok(!benar.some(b => b.startsWith(POLOS(o))), `${q.questionTranslation}: ${o}`); });
   }
+});
+
+test('pengecoh tidak pernah berbunyi sama dengan lanjutan sah dari ayat kembarannya (Al-Infithar 13 dan Al-Muthaffifin 35)', () => {
+  const q = SAMBUNG[0].soal.find(x => x.questionTranslation === 'QS Al-Infithar 13'), i = q.ayat, larangan = POLOS(semua.find(x => x.s === 83 && x.n === 35).teks);
+  assert.equal(POLOS(semua[i].teks), POLOS(semua.find(x => x.s === 83 && x.n === 22).teks));
+  const x = { ...semua[i], i, s: SURAH.findIndex(s => s.no === 82), akhir: q.question };
+  // Diminta sebanyak mungkin, jadi semua calon yang boleh dipakai ikut keluar.
+  for (const g of [1, 2, 3]) for (let u = 0; u < 60; u++) assert.ok(!pengecoh(x, 160, g).some(o => POLOS(o) === larangan));
 });
 
 test('soal bangun: benar/salah, dua pilihan, tiga pilihan; nama surah disembunyikan di tingkat sulit', () => {
