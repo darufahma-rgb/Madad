@@ -21,7 +21,7 @@ export async function tolakHapusPembeli(request, codes) {
   return {
     status: 409,
     error: codes.length === 1
-      ? 'Member ini pernah membayar, jadi tidak bisa dihapus. Nonaktifkan saja (Disable).'
+      ? 'Member ini pernah membayar, jadi tidak bisa dihapus. Nonaktifkan saja (Disable), atau catat refund-nya dulu di Riwayat kalau dia batal beli.'
       : `Belum ada yang dihapus. ${pembeli.size} member pernah membayar: ${contoh}${lain}. Lepas centangnya, atau nonaktifkan saja (Disable).`,
   };
 }

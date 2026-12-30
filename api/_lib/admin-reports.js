@@ -126,7 +126,7 @@ export const summarizeUnpaid = ({ checkouts = [], paid = [], members = {} }) => 
 export async function buildUnpaid({ days = 7 } = {}) {
   const from = new Date(Date.now() - days * DAY).toISOString();
   const [co, pd] = await Promise.all([
-    rows(`payment_checkouts?status=in.(pending,expired)&created_at=gte.${from}&amount=gt.0&select=id,plan,amount,status,email,name,member_code,created_at&order=created_at.desc,id.desc${NOT_COUPON}`),
+    rows(`payment_checkouts?status=in.(pending,expired)&paid_via=is.null&created_at=gte.${from}&amount=gt.0&select=id,plan,amount,status,email,name,member_code,created_at&order=created_at.desc,id.desc${NOT_COUPON}`),
     rows(`payment_checkouts?status=eq.paid&paid_at=gte.${from}&select=member_code,email,paid_at&order=paid_at.asc,id.asc`),
   ]);
   if (co.missing) return { missing: true };

@@ -209,7 +209,7 @@ export const comebackFromRow = ({ started, abandoned = false, bought = false }, 
 const abandonedImtihan = async (member) => {
   try {
     const { url, key } = sbConfig();
-    const r = await fetch(`${url}/rest/v1/payment_checkouts?member_code=eq.${encodeURIComponent(member.code)}&plan=eq.imtihan&status=in.(pending,expired)&created_at=gte.${COMEBACK_OFFER.checkoutsFrom}&created_at=lt.${COMEBACK_OFFER.checkoutsUntil}&select=id&limit=1`, { headers: sbHeaders(key) });
+    const r = await fetch(`${url}/rest/v1/payment_checkouts?member_code=eq.${encodeURIComponent(member.code)}&plan=eq.imtihan&status=in.(pending,expired)&paid_via=is.null&created_at=gte.${COMEBACK_OFFER.checkoutsFrom}&created_at=lt.${COMEBACK_OFFER.checkoutsUntil}&select=id&limit=1`, { headers: sbHeaders(key) });
     return r.ok && ((await r.json()) || []).length > 0;
   } catch { return false; }
 };

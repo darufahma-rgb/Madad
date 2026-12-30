@@ -2701,13 +2701,69 @@ const HISTORY_GROUPS = [
   ["admin_gift", "🎁 Hadiah / kompensasi admin", "text-gold-300"], ["free", "🆓 Gratis & komunitas", "text-sky-300"],
   ["gift", "🎁 Hadiah Library", "text-gold-300"], ["workshop", "🎓 Token workshop", "text-sky-300"],
   ["refill", "🔄 Isi ulang bulanan", "text-ink"], ["convert", "♻️ Konversi paket lama", "text-ink"], ["spend", "➖ Sudah dipakai", "text-rose-300"],
+  ["refund", "↩️ Ditarik karena refund", "text-rose-300"],
 ];
+/* Batal beli: tampilkan dulu apa saja yang dicabut, baru dicatat (api/_lib/refund.js). Uangnya dikembalikan admin sendiri. */
+const RefundPanel = ({ payment, onClose, onDone }) => {
+  const [plan, setPlan] = useState(null);
+  const [error, setError] = useState("");
+  const [revoke, setRevoke] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const n = (x) => Number(x || 0).toLocaleString("id-ID");
+  useEffect(() => { adminMembersAPI("refund-preview", null, null, { id: payment.id }).then(setPlan).catch(e => setError(e.message)); }, [payment.id]);
+  const save = async () => {
+    if (busy) return;
+    setBusy(true); setError("");
+    try { onDone(await adminMembersAPI("refund", null, null, { id: payment.id, revokeLibrary: revoke })); }
+    catch (e) { setError(e.message); setBusy(false); }
+  };
+  const lines = plan ? [
+    `Rp${n(plan.amount)} keluar dari omzet dan jumlah pembeli.`,
+    plan.tokens.given > 0 ? (plan.tokens.pull > 0
+      ? `${n(plan.tokens.pull)} token ditarik (dapat ${n(plan.tokens.given)}, sudah dipakai ${n(plan.tokens.used)}).`
+      : `Tidak ada token yang ditarik: ${n(plan.tokens.given)} token dari pembelian ini sudah habis dipakai.`) : null,
+    plan.library === "cabut" ? "Akunnya kembali jadi akun gratis." : plan.library === "punya_lain" ? "Tetap jadi member, karena masih punya pembelian lain." : null,
+    plan.plan === "talkhis_bank" ? "Talkhis ini tidak lagi jadi miliknya." : null,
+    plan.unusedCodes ? `${plan.unusedCodes} kode rombongan yang belum dipakai jadi hangus.` : null,
+    plan.commission ? (plan.commission.paid ? `Komisi mitra ${plan.commission.slug} Rp${n(plan.commission.amount)} sudah terlanjur dibayar.` : `Komisi mitra ${plan.commission.slug} Rp${n(plan.commission.amount)} batal.`) : null,
+  ].filter(Boolean) : [];
+  return (
+    <div className="mb-3 rounded-xl border border-rose-400/30 bg-rose-500/8 p-3" data-refund-panel>
+      <div className="text-sm font-semibold text-ink mb-1">Refund {payment.label}</div>
+      {!plan && !error && <p className="text-xs text-ink-muted">Menghitung…</p>}
+      {plan && (
+        <>
+          <ul className="list-disc pl-4 space-y-1 text-xs text-ink-muted leading-relaxed">{lines.map(l => <li key={l}>{l}</li>)}</ul>
+          {plan.library === "pilih" && (
+            <label className="flex items-start gap-2 mt-2 text-xs text-ink leading-relaxed cursor-pointer">
+              <input type="checkbox" checked={revoke} onChange={e => setRevoke(e.target.checked)} className="mt-0.5" data-refund-revoke/>
+              <span>Cabut juga akses member-nya. Centang kalau dia jadi member karena pembelian ini.</span>
+            </label>
+          )}
+          <p className="text-[11px] text-amber-300 mt-2 leading-relaxed">Uangnya tidak terkirim otomatis. Kembalikan dulu ke pembelinya, baru catat di sini.</p>
+        </>
+      )}
+      {error && <p className="text-xs text-rose-300 mt-1" role="alert">{error}</p>}
+      <div className="flex gap-2 mt-3">
+        {plan && <button onClick={save} disabled={busy} className="btn btn-primary text-xs px-3 py-1.5 disabled:opacity-50" data-refund-submit>{busy ? "Mencatat…" : "Uang sudah kembali, catat"}</button>}
+        <button onClick={onClose} disabled={busy} className="btn btn-ghost text-xs px-3 py-1.5">Batal</button>
+      </div>
+    </div>
+  );
+};
 const MemberHistoryModal = ({ member, onClose, onReload }) => {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [form, setForm] = useState({ plan: "imtihan", amount: "", date: new Date().toISOString().slice(0, 10) });
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState("");
+  const [refundId, setRefundId] = useState(null);
+  const [refunded, setRefunded] = useState("");
+  const afterRefund = async (r) => {
+    setRefundId(null);
+    setRefunded([`Refund tercatat.`, r.pulled ? `${r.pulled.toLocaleString("id-ID")} token ditarik.` : "", r.libraryRevoked ? "Akunnya kembali gratis." : "", r.warning || ""].filter(Boolean).join(" "));
+    await load(); onReload && onReload();
+  };
   const load = () => adminMembersAPI("member-history", member.code).then(setData).catch(e => setError(e.message));
   useEffect(() => { load(); }, [member.code]);
   const record = async () => {
@@ -2758,10 +2814,17 @@ const MemberHistoryModal = ({ member, onClose, onReload }) => {
                 </div>
               </div>
               <div className="divide-y divide-white/5">
+                {refunded && <p className="pb-2 text-xs text-emerald-300" role="status">{refunded}</p>}
                 {data.payments.map(p => (
-                  <div key={p.id} className="py-2 flex items-start justify-between gap-3 text-sm">
-                    <div><div className="text-ink">{p.label}</div><div className="text-[11px] text-ink-soft">{day(p.at)} · {p.via}</div></div>
-                    <div className="text-ink num flex-shrink-0">{rp(p.amount)}</div>
+                  <div key={p.id}>
+                    <div className="py-2 flex items-start justify-between gap-3 text-sm">
+                      <div><div className={p.refunded ? "text-ink-muted" : "text-ink"}>{p.label}</div><div className="text-[11px] text-ink-soft">{day(p.at)} · {p.via}</div></div>
+                      <div className="flex-shrink-0 text-right">
+                        <div className={`num ${p.refunded ? "text-ink-soft line-through" : "text-ink"}`}>{rp(p.amount)}</div>
+                        {p.refundable && refundId !== p.id && <button onClick={() => { setRefunded(""); setRefundId(p.id); }} className="text-[11px] text-rose-300 underline underline-offset-2 py-1" data-refund={p.id}>Refund</button>}
+                      </div>
+                    </div>
+                    {refundId === p.id && <RefundPanel payment={p} onClose={() => setRefundId(null)} onDone={afterRefund}/>}
                   </div>
                 ))}
               </div>
@@ -2778,7 +2841,7 @@ const MemberHistoryModal = ({ member, onClose, onReload }) => {
               </div>
               {!data.tokens.length && <p className="text-xs text-ink-muted">Belum ada catatan token.</p>}
               <div className="divide-y divide-white/5 max-h-72 overflow-y-auto">
-                {data.tokens.filter(t => t.group !== "spend").map(t => (
+                {data.tokens.filter(t => t.group !== "spend" && t.group !== "refund").map(t => (
                   <div key={t.id} className="py-2 flex items-start justify-between gap-3 text-sm">
                     <div className="min-w-0"><div className="text-ink">{t.label}</div><div className="text-[11px] text-ink-soft">{day(t.at)}{t.note ? ` · ${t.note}` : ""}</div></div>
                     <div className="text-emerald-300 num flex-shrink-0">+{fmtN(t.delta)}</div>

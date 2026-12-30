@@ -20,6 +20,7 @@ export const classifyLedger = (reason, delta = 0, ref = '') => {
   const r = String(reason || '');
   const note = (r.split(':').slice(2).join(':') || '').trim();
   if (r === 'spend:boardgame') return { group: 'spend', label: `Belanja di Boardgame · ${String(ref || '').replace(/^game:/, '').replace(/barang:liontin(\w+)/, (_, k) => `andalan ${LIONTIN[k]?.nama || k}`).replace(/barang:dadu(\w+)/, (_, k) => `dadu ${DADU[k]?.nama || k}`).replace(':', ' ')}` };
+  if (r === 'admin:refund') return { group: 'refund', label: 'Ditarik · uang dikembalikan' };
   if (delta < 0 || r.startsWith('spend')) return { group: 'spend', label: 'Dipakai' + (r.includes(':') ? ` · ${r.split(':')[1]}` : '') };
   if (r.startsWith('admin')) {
     const kind = r.split(':')[1];
@@ -47,14 +48,15 @@ export async function buildMemberHistory(code) {
   const [ledger, pays] = await Promise.all([
     get(`ai_token_ledger?member_code=eq.${c}&select=id,delta,reason,ref,created_at&order=created_at.desc&limit=300`),
     // talkhis_id (migrations/talkhis_bank.sql) supaya talkhis yang dibeli terlihat; tanpa kolom itu baca seperti dulu.
-    get(`payment_checkouts?member_code=eq.${c}&status=eq.paid&select=id,plan,amount,paid_at,paid_via,created_at,talkhis_id&order=paid_at.desc&limit=100`)
-      .then(rows => rows ?? get(`payment_checkouts?member_code=eq.${c}&status=eq.paid&select=id,plan,amount,paid_at,paid_via,created_at&order=paid_at.desc&limit=100`)),
+    get(`payment_checkouts?member_code=eq.${c}&or=(status.eq.paid,paid_via.eq.refund)&select=id,plan,amount,status,paid_at,paid_via,created_at,talkhis_id&order=paid_at.desc&limit=100`)
+      .then(rows => rows ?? get(`payment_checkouts?member_code=eq.${c}&or=(status.eq.paid,paid_via.eq.refund)&select=id,plan,amount,status,paid_at,paid_via,created_at&order=paid_at.desc&limit=100`)),
   ]);
   const titles = await talkhisTitles((pays || []).filter(p => p.plan === 'talkhis_bank').map(p => p.talkhis_id));
   const payments = (pays || []).map(p => ({
     id: p.id, plan: p.plan, amount: p.amount, at: p.paid_at || p.created_at,
     label: p.plan === 'talkhis_bank' && titles[p.talkhis_id] ? `Beli talkhis: ${titles[p.talkhis_id]}` : PLAN_LABELS[p.plan] || p.plan,
-    via: p.paid_via === 'admin' ? 'Manual (dicatat admin)' : p.paid_via === 'kupon_grupwa' ? 'Kupon GRUPWA' : 'Online (Mayar)',
+    refunded: p.paid_via === 'refund', refundable: p.paid_via !== 'refund' && p.amount > 0,
+    via: p.paid_via === 'refund' ? 'Sudah dikembalikan' : p.paid_via === 'admin' ? 'Manual (dicatat admin)' : p.paid_via === 'kupon_grupwa' ? 'Kupon GRUPWA' : 'Online (Mayar)',
   }));
   const totals = {};
   const rows = (ledger || []).map(x => {
@@ -63,7 +65,7 @@ export async function buildMemberHistory(code) {
     return { id: x.id, at: x.created_at, delta: x.delta, ...k };
   });
   return {
-    code, payments, paidTotal: payments.reduce((n, p) => n + (p.amount || 0), 0),
+    code, payments, paidTotal: payments.reduce((n, p) => n + (p.refunded ? 0 : p.amount || 0), 0),
     totals, tokens: rows.slice(0, 120), ledgerMissing: ledger === null, paymentsMissing: pays === null,
   };
 }

@@ -19,6 +19,7 @@ import { adminRatings } from './_lib/ratings.js';
 import { parseAiPrice, extendAi, probeMayarQris, imtihanPrice } from './_lib/payments.js';
 import { newMemberCode } from './_lib/member.js';
 import { tolakHapusPembeli } from './_lib/hapus-member.js';
+import { refundPreview, refundCheckout } from './_lib/refund.js';
 import { parseTokenConfig, clearTokenCache, tokensOn, grantTokens, getTokenConfig, rateFor } from './_lib/tokens.js';
 import { QUOTA_KINDS, parseQuotaOverrides, MAX_LIVE_DAILY } from './_lib/ai-partner/limits.js';
 import { handleEmailAdmin } from './_lib/email.js';
@@ -445,6 +446,12 @@ export default async function handler(req, res) {
       const p = JSON.parse(body || '{}');
       if (!/^[A-Za-z0-9-]{3,40}$/.test(String(p.code || ''))) { res.status(400).json({ ok: false, error: 'Kode member tidak valid' }); return; }
       result = { status: 200, data: await buildMemberHistory(p.code) };
+    } else if (action === 'refund-preview' || action === 'refund') {
+      const p = JSON.parse(body || '{}');
+      const out = action === 'refund' ? await refundCheckout({ id: p.id, revokeLibrary: p.revokeLibrary === true }) : await refundPreview(p.id);
+      if (out.error) { res.status(400).json({ ok: false, error: out.error }); return; }
+      const { was, ...aman } = out;
+      result = { status: 200, data: aman };
     } else if (action === 'ai-usage') {
       const p = JSON.parse(body || '{}');
       const out = await buildAiUsage(p.range, p.code);

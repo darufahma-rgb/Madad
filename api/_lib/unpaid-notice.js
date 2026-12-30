@@ -9,7 +9,7 @@ const MAX_AGE_MS = 7 * 86400e3;
 const LINK_LIFE_MS = 23 * 3600e3;   // link Mayar berlaku 24 jam; disisakan 1 jam supaya tidak mati saat sedang dibayar
 // Paket yang masih dijual. Paket lama (AI bulanan, tambahan talkhis) tidak diingatkan karena sudah tidak bisa dibeli.
 export const NOTICE_PLANS = ['imtihan', 'token', 'library', 'rombongan', 'talkhis_bank'];
-const FIELDS = 'id,mayar_id,link,plan,amount,email,name,auth_user_id,member_code,status,checked_at,created_at,paid_at,talkhis_id';
+const FIELDS = 'id,mayar_id,link,plan,amount,email,name,auth_user_id,member_code,status,checked_at,created_at,paid_at,paid_via,talkhis_id';
 
 const linkAlive = (c, now) => c.status === 'pending' && !!c.link && !!c.mayar_id && now - Date.parse(c.created_at) < LINK_LIFE_MS;
 
@@ -17,7 +17,7 @@ const linkAlive = (c, now) => c.status === 'pending' && !!c.link && !!c.mayar_id
    rows: semua tagihan orang ini (lunas maupun belum) dari beberapa hari terakhir. */
 export const pickUnpaid = (rows, member, now = Date.now()) => {
   const list = Array.isArray(rows) ? rows : [];
-  const open = list.filter(c => c.status !== 'paid' && Number(c.amount) > 0 && now - Date.parse(c.created_at) <= MAX_AGE_MS)
+  const open = list.filter(c => c.status !== 'paid' && c.paid_via !== 'refund' && Number(c.amount) > 0 && now - Date.parse(c.created_at) <= MAX_AGE_MS)
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   const last = open[0];
   if (!last || !NOTICE_PLANS.includes(last.plan) || now - Date.parse(last.created_at) < MIN_AGE_MS) return null;
