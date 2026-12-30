@@ -68,7 +68,7 @@ export async function handleUlang(ctx, body, res, { ambilSemua, getOwnedSet, upd
       id: g.id, maddah: g.sets[0].maddah_id || null, judul: g.sets[0].title, ujian: g.ujian, sisa: g.sisa,
       ...hitung(semua, g.sisa, now),
       besok: g.sisa !== null && g.sisa < 1 ? 0 : semua.filter(b => b.pernah && !jatuhTempo(b, g.sisa, now) && b.tempo <= now + HARI).length,
-      materi: bahan.map(({ s, b }) => ({ id: s.id, judul: s.title, ...hitung(b, g.sisa, now) })),
+      materi: bahan.map(({ s, b }) => ({ id: s.id, judul: s.title, tahriri: b.filter(x => x.jenis === 'tahriri').length, ...hitung(b, g.sisa, now) })),
     };
   });
   return res.status(200).json({ ok: true, data });

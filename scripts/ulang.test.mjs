@@ -93,8 +93,10 @@ test('satu sesi: jumlah pas, tahriri dibatasi, maddah diselang', () => {
   const s = pilihSesi([...banyak('a', 'tahriri', 30), ...banyak('a', 'kuis', 30), ...banyak('b', 'mufradat', 30), ...banyak('b', 'kartu', 30)], { jumlah: 20, now, rand: baris() });
   assert.equal(s.length, 20);
   assert.equal(new Set(s.map(x => x.k)).size, 20);
-  assert.ok(s.filter(x => x.jenis === 'tahriri').length <= 4);
-  assert.ok(s.filter(x => x.jenis === 'mufradat').length <= 6);
+  assert.ok(s.filter(x => x.jenis === 'tahriri').length <= 8);
+  assert.ok(s.filter(x => ['kartu', 'mufradat'].includes(x.jenis)).length <= 5, 'terutama soal');
+  const hafal = pilihSesi([...banyak('a', 'kartu', 30, { pernah: true, lemah: true }), ...banyak('a', 'kuis', 6)], { jumlah: 20, now, rand: baris() });
+  assert.deepEqual([hafal.length, hafal.filter(x => x.jenis === 'kuis').length], [20, 6], 'soalnya habis: sisanya diisi hafalan');
   assert.equal(pilihSesi(banyak('a', 'tahriri', 30), { jumlah: 20, now }).length, 20, 'kalau hanya ada tahriri, tetap penuh');
   assert.deepEqual(pilihSesi([], { now }), []);
   const sl = selang([...banyak('a', 'kuis', 5), ...banyak('b', 'kuis', 4)]).map(x => x.grup).join('');
@@ -185,7 +187,7 @@ test('server: buka → sesi → catat → buka lagi', async () => {
   const { panggil, simpan } = server(rows);
   const a = (await panggil({ op: 'buka', ujian: { fiqh: '2027-01-08' } })).data;
   assert.deepEqual(a.map(g => [g.id, g.total, g.baru, g.sisa]), [['fiqh', 12, 12, 3], ['s:set-3', 1, 1, null], ['nahwu', 0, 0, null]]);
-  assert.deepEqual(a[0].materi.map(m => m.total), [8, 4]);
+  assert.deepEqual(a[0].materi.map(m => [m.total, m.tahriri]), [[8, 0], [4, 0]]);
 
   const s = (await panggil({ op: 'sesi', jumlah: 40 })).data;
   assert.equal(s.length, 13);

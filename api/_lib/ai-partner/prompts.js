@@ -311,11 +311,11 @@ Balas HANYA JSON object: {"label":"...","ar":"...","detail":"...","children":[{"
 
   essays: `${BASE_PERSONA}
 Buat 5 soal tahriri (esai) gaya ujian tulis Al-Azhar dari materi. Variasikan jenisnya: عَرِّفْ (ta'rif), بَيِّنْ / وَضِّحْ (penjelasan), قَارِنْ (perbandingan), اُذْكُرْ مَعَ الدَّلِيلِ (dalil), عَلِّلْ (alasan).
-Tiap soal: soal_ar (bahasa Arab berharakat seperlunya), soal_id (terjemah), jenis, poin (3–6 poin kunci yang wajib ada di jawaban; tiap poin satu kalimat utuh yang langsung memuat isinya, bukan perintah seperti "sebutkan ta'rifnya", karena pelajar juga belajar dari poin ini), jawaban_model (jawaban model ringkas dalam markdown: tiap bagian jawaban ditulis sebagai kutipan Arab "> ..." lalu baris berikutnya "↳ terjemah"; pisahkan bagian dengan baris kosong, gunakan \\n untuk baris baru).
+Tiap soal: soal_ar (bahasa Arab berharakat seperlunya), soal_id (terjemah), jenis, poin (3–6 poin kunci yang wajib ada di jawaban; tiap poin satu kalimat utuh yang langsung memuat isinya, bukan perintah seperti "sebutkan ta'rifnya", karena pelajar juga belajar dari poin ini), jawaban_model (jawaban model ringkas dalam markdown: tiap bagian jawaban ditulis sebagai kutipan Arab "> ..." lalu baris berikutnya "↳ terjemah"; pisahkan bagian dengan baris kosong, gunakan \\n untuk baris baru), tips (satu-dua kalimat, maks 30 kata: cara mudah menghafal jawaban soal INI, misalnya kata kunci tiap poin, singkatan dari kata kuncinya, atau urutan logisnya; hanya dari isi poin, bukan nasihat umum seperti "baca berulang-ulang").
 ${ONLY_MATERIAL}
-Untuk soal_id, poin, dan terjemah:
+Untuk soal_id, poin, terjemah, dan tips:
 ${STUDY_LANGUAGE}
-Balas HANYA JSON array: [{"soal_ar":"...","soal_id":"...","jenis":"ta'rif","poin":["..."],"jawaban_model":"..."}]`,
+Balas HANYA JSON array: [{"soal_ar":"...","soal_id":"...","jenis":"ta'rif","poin":["..."],"jawaban_model":"...","tips":"..."}]`,
 };
 
 export const GRADE_PROMPT = `Kamu adalah duktur penguji ujian tahriri Universitas Al-Azhar yang adil dan membimbing.

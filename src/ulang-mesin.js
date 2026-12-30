@@ -92,7 +92,7 @@ export const bahanDari = (set) => {
   daftar(set.essays).forEach((e, i) => {
     if (!huruf(e?.soal_ar) || !daftar(e.poin).some(huruf)) return;
     const a = nilai.get(i), at = angka(a?.at), baik = Number(a?.skor) >= 7;
-    tambah('tahriri', i, e.soal_ar, { soal_ar: e.soal_ar, soal_id: e.soal_id, poin: e.poin.filter(huruf), jawaban_model: e.jawaban_model },
+    tambah('tahriri', i, e.soal_ar, { soal_ar: e.soal_ar, soal_id: e.soal_id, poin: e.poin.filter(huruf), jawaban_model: e.jawaban_model, tips: e.tips },
       a ? { kotak: baik ? 3 : 1, tempo: baik ? at + 3 * HARI : at, terakhir: at } : null);
   });
   return out;
@@ -142,16 +142,18 @@ export const bobot = (b, sisa, now) => {
 const acak = (a, rand) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 /* Pilih isi satu sesi. bahan: [{ ...bahan, grup, sisa }]. semua: ikutkan yang belum waktunya (ulang satu maddah, latihan tambahan).
-   Tahriri paling banyak seperlima sesi (jawabannya panjang), mufradat paling banyak sepertiga, kecuali tidak ada yang lain. */
+   Isinya terutama soal model ujian: flashcard dan mufradat bersama-sama paling banyak seperempat sesi, tahriri paling banyak dua
+   perlima (jawabannya panjang). Kalau bahan lainnya habis, batasnya tidak berlaku. */
 export const pilihSesi = (bahan, { jumlah = 20, semua = false, now = Date.now(), rand = Math.random } = {}) => {
   const layak = acak(bahan.filter(b => (semua ? true : !(b.sisa !== null && b.sisa < 0) && (!b.pernah || jatuhTempo(b, b.sisa, now)))), rand)
     .map(b => ({ b, w: bobot(b, b.sisa, now) })).sort((x, y) => y.w - x.w).map(x => x.b);
-  const batas = { tahriri: Math.max(1, Math.floor(jumlah / 5)), mufradat: Math.max(2, Math.floor(jumlah / 3)) };
+  const batas = { tahriri: Math.max(1, Math.floor(jumlah * 0.4)), hafalan: Math.max(1, Math.floor(jumlah / 4)) };
   const pakai = {}, terpilih = [], cadangan = [];
   for (const b of layak) {
     if (terpilih.length >= jumlah) break;
-    pakai[b.jenis] = (pakai[b.jenis] || 0) + 1;
-    (pakai[b.jenis] > (batas[b.jenis] ?? Infinity) ? cadangan : terpilih).push(b);
+    const j = b.jenis === 'kartu' || b.jenis === 'mufradat' ? 'hafalan' : b.jenis;
+    pakai[j] = (pakai[j] || 0) + 1;
+    (pakai[j] > (batas[j] ?? Infinity) ? cadangan : terpilih).push(b);
   }
   while (terpilih.length < jumlah && cadangan.length) terpilih.push(cadangan.shift());
   return selang(acak(terpilih, rand));

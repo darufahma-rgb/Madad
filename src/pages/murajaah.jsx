@@ -11,10 +11,11 @@ import { plainAi } from '../components/aiMarkdown.js';
 import { readStudyProgress, updateStudyProgress } from '../study-progress.js';
 import { fmt, readImtihanMode, todayIso } from '../imtihan-mode.jsx';
 import { jawabanKuis } from '../ulang-mesin.js';
+import { tipsSoal } from '../tips-jawab.js';
 
 const ANTRE = 'talqeeh_ulang_antre';
 const PANJANG = [10, 20, 40];
-const menitSesi = (n) => Math.max(1, Math.round(n * 20 / 60));
+const menitSesi = (n) => Math.max(1, Math.round(n * 30 / 60));
 const naskh = { fontFamily: '"Noto Naskh Arabic", "Amiri", serif' };
 
 /* ── Catatan hafal/belum: ditulis dulu di perangkat, dikirim berkala. Sinyal putus tidak menghilangkan apa pun. ── */
@@ -139,6 +140,26 @@ const IsiTahriri = ({ p }) => (
   </>
 );
 
+/* Cara menjawabnya di ujian dan cara menghafalnya (src/tips-jawab.js). Nilai Arab diisolasi supaya panahnya tidak terbalik. */
+const Tips = ({ p }) => {
+  const x = tipsSoal(p);
+  if (!x) return null;
+  const nilai = Object.fromEntries(Object.entries(x.nilai).map(([k, v]) => [k, typeof v === 'string' ? `\u2068${v}\u2069` : v]));
+  return (
+    <div className="mt-4 rounded-xl border border-gold-400/25 bg-gold-400/[0.06] p-4 md:p-5 space-y-3 text-sm leading-relaxed" data-ulang-tips>
+      <div>
+        <p className="font-semibold text-gold-300">{t('Cara menjawabnya')}</p>
+        <p className="text-ink-muted mt-0.5">{t(x.jawab)}</p>
+        {x.pembuka && <p dir="rtl" className="text-ink mt-2" style={{ ...naskh, fontSize: 18, lineHeight: 1.8 }}>{x.pembuka}</p>}
+      </div>
+      <div>
+        <p className="font-semibold text-gold-300">{t('Biar gampang hafal')}</p>
+        <div dir="auto" className="text-ink-muted mt-0.5 break-words">{x.khusus ? <AiInline text={x.hafal}/> : t(x.hafal, nilai)}</div>
+      </div>
+    </div>
+  );
+};
+
 const JENIS = {
   kartu: ['Tanya jawab', IsiKartu], kuis: ['Tanya jawab', IsiKuis], mufradat: ['Mufradat', IsiMufradat], bs: ['Pernyataan', IsiPernyataan], tahriri: ['Tahriri', IsiTahriri],
 };
@@ -184,7 +205,7 @@ const Sesi = ({ soal, ujian, onSelesai }) => {
           <span className="text-gold-400 font-semibold min-w-0 truncate"><bdi>{namaSoal(kini.s)}</bdi></span>
           <span className="text-ink-soft shrink-0">{kini.ke > 0 ? t('Diulang') : t(nama)}</span>
         </div>
-        <div className="mt-5"><Isi p={kini.s}/></div>
+        <div className="mt-5"><Isi p={kini.s}/><Tips p={kini.s}/></div>
         <div className="grid grid-cols-2 gap-3 mt-6">
           <Tombol jenis="ghost" onClick={() => tandai(false)} data-ulang-ulangi>{t('Ulang lagi')}</Tombol>
           <Tombol onClick={() => tandai(true)} data-ulang-hafal>{t('Sudah hafal')}</Tombol>
@@ -248,7 +269,8 @@ const labelSisa = (n) => (n === 0 ? t('Ujian hari ini') : n === 1 ? t('Ujian bes
 
 const GrupBaris = ({ g, onUlang, onTanggal, sibuk }) => {
   const [atur, setAtur] = useState(false);
-  const kosong = g.materi.filter(m => !m.total);
+  const kosong = g.materi.filter(m => !m.total), berisi = g.materi.filter(m => m.total);
+  const tahriri = berisi.reduce((n, m) => n + m.tahriri, 0), paling = [...berisi].sort((a, b) => a.tahriri - b.tahriri)[0];
   const lewat = g.sisa !== null && g.sisa < 0;
   return (
     <li className="card-glass p-4 md:p-5" data-ulang-grup={g.id}>
@@ -268,6 +290,12 @@ const GrupBaris = ({ g, onUlang, onTanggal, sibuk }) => {
         </label>
       )}
       {g.total > 0 && <div className="mt-4"><Batang h={g}/></div>}
+      {paling && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 text-xs">
+          <span className="text-ink-muted">{tahriri ? t('{n} soal tahriri', { n: tahriri }) : t('Belum ada soal tahriri')}</span>
+          <button onClick={() => window.openSetTab(paling.id, 'uji', 'essay')} className="text-emerald-300 hover:underline py-1" data-ulang-tambah-soal>{t('Tambah soal (pakai token)')}</button>
+        </div>
+      )}
       {kosong.length > 0 && (
         <div className="mt-4 space-y-2">
           {kosong.map(m => (

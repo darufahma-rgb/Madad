@@ -126,6 +126,7 @@ export const cleanEssays = (raw) =>
       jenis:         str(e.jenis, 40),
       poin:          strList(e.poin, 8),
       jawaban_model: str(e.jawaban_model, 3000),
+      ...(isStr(e.tips) ? { tips: str(e.tips, 300) } : {}),
     }));
 
 export const cleanGrade = (raw) => {
