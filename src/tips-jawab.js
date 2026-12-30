@@ -3,7 +3,7 @@
    Soal tahriri yang dibuat sesudah 30 Des 2026 juga membawa tips menghafal sendiri dari AI (essays[].tips); itu yang dipakai.
    Semua teks di sini kunci terjemahan (src/i18n/murajaah.js). */
 
-import { jawabanArab, perBagian } from './hafalan-arab.js';
+import { jawabanArab, perBagian, soalArab } from './hafalan-arab.js';
 
 const HARAKAT = /[ً-ْٰـ]/g;
 // Kata perintah harus berdiri di awal kata: "معرفة" bukan عرّف, "زوجها" bukan soal alasan.
@@ -81,16 +81,18 @@ export const bedaKata = (salah, benar) => {
 /* { jawab, pembuka?, hafal, nilai } atau null. hafal: kunci terjemahan (nilai = isian {n}, {salah}, {benar}), kecuali
    khusus = true: tips dari AI yang sudah berbahasa pengguna. */
 export const tipsSoal = (p) => {
-  const jenis = p.jenis === 'kuis' ? 'kuis' : p.jenis === 'bs' ? (p.answer ? 'benar' : 'salah')
-    : p.jenis === 'tahriri' ? jenisPerintah(p.soal_ar) || jenisPerintah(p.soal_id) || 'jelas' : p.jenis === 'kartu' ? jenisPerintah(p.q) : null;
+  // Kuis dan kartu yang sudah jadi soal ujian berbahasa Arab dijawab seperti soal tahriri.
+  const ujian = p.jenis === 'tahriri' || (['kuis', 'kartu'].includes(p.jenis) && !!p.soal_arab);
+  const jenis = ujian ? jenisPerintah(soalArab(p)) || jenisPerintah(p.soal_id) || 'jelas' : p.jenis === 'kuis' ? 'kuis' : p.jenis === 'bs' ? (p.answer ? 'benar' : 'salah')
+    : p.jenis === 'kartu' ? jenisPerintah(p.q) : null;
   const x = TIPS[jenis];
   if (!x) return null;
-  const dasar = { jawab: x.jawab, pembuka: p.jenis === 'tahriri' ? x.pembuka : undefined };
+  const dasar = { jawab: x.jawab, pembuka: ujian ? x.pembuka : undefined };
   if (p.jenis === 'tahriri' && p.tips) return { ...dasar, hafal: p.tips, khusus: true, nilai: {} };
   const beda = x.hafalBeda && p.tashwib ? bedaKata(p.statement, p.tashwib) : null;
   if (beda) return { ...dasar, hafal: x.hafalBeda, nilai: beda };
   // Yang dihitung = yang tampil bernomor: bagiannya kalau jawabannya dibagi per bagian, selain itu kalimatnya.
-  const arab = p.jenis === 'tahriri' ? jawabanArab(p).baris : [], bagian = perBagian(arab).length;
+  const arab = ujian ? jawabanArab(p).baris : [], bagian = perBagian(arab).length;
   const n = bagian > 1 ? bagian : arab.length || (p.poin || []).length;
   const pilihan = [...(x.hafalN && n >= 2 ? [x.hafalN] : []), ...x.hafal];
   // Bergantian menurut soalnya, supaya tidak membaca kalimat yang sama terus.

@@ -5,7 +5,7 @@ import { dbText, dbJson, dbReason } from './_lib/db-text.js';
 import { withAiDeadline, AI_PARTNER_DEADLINE_MS, callAI, callAIJson, requestAI, streamAI, friendlyAiError, aiErrorDetail, requestSpeech, parseJsonReply, salvageJson } from './_lib/ai.js';
 import { resolveModels, isValidModelId, clearModelCache, TASK_THINKING, TASK_DEFAULTS } from './_lib/models.js';
 import {
-  PROMPTS, FLASHCARDS_AR, FLASHCARDS_AR_NOTE, SUMMARY_LANGS, summaryPrompt, weakPointsNote, GRADE_PROMPT, IRAB_PROMPT, TASYKIL_PROMPT, TERJEMAH_PROMPT,
+  PROMPTS, FLASHCARDS_AR, contohLembarNote, FLASHCARDS_AR_NOTE, SUMMARY_LANGS, summaryPrompt, weakPointsNote, GRADE_PROMPT, IRAB_PROMPT, TASYKIL_PROMPT, TERJEMAH_PROMPT,
   OCR_PROMPT, transcribePrompt, transcribeAnswerPrompt, TRANSCRIBE_DIALECTS,
   lectureTalkhisPrompt, lectureTalkhisInput, LECTURE_TALKHIS_CONTINUE, tutorSystem, GURU_RULES, syafawiSystem, SYAFAWI_REPORT_PROMPT, TAHRIRI_REPORT_PROMPT, gradeSoalUserPrompt, learnerContext,
   isHighStakesFiqh, FIQH_REMINDER,
@@ -21,7 +21,7 @@ import { handleLiveBagan } from './_lib/ai-partner/talkhis-bagan.js';
 import { runLiveCaption, liveHear, liveTranslate } from './_lib/ai-partner/live-caption.js';
 import { parseAudio } from './_lib/audio.js';
 import { handleBattleStory, handleBattleHalaqah } from './_lib/ai-partner/battle-story.js';
-import { handleBattleQuiz } from './_lib/ai-partner/battle-quiz.js';
+import { handleBattleQuiz, pickBankReferences } from './_lib/ai-partner/battle-quiz.js';
 import { handleUlang } from './_lib/ai-partner/ulang.js';
 import { tasykilIntegrity, terjemahCheck, cleanOcrText, isOcrRefusal } from './_lib/ai-partner/quality.js';
 import { ocrCacheKey, lookupOcrPages, storeOcrPage, handleOcrCache } from './_lib/ai-partner/ocr-cache.js';
@@ -1248,7 +1248,7 @@ async function generateStudy(ctx, set, { kind, field, messages, learner, model, 
   }
 
   const clean = { flashcards: cleanFlashcards, quiz: cleanQuiz, glossary: cleanGlossary, essays: (raw) => cleanEssays(raw, set.content) }[kind];
-  const focus = weakFocus ? weakPointsNote(set, 'quiz') : kind === 'essays' ? avoidEssaysNote(set.essays) : '';
+  const focus = weakFocus ? weakPointsNote(set, 'quiz') : kind === 'essays' ? contohLembarNote(await pickBankReferences(set.title, set.content)) + avoidEssaysNote(set.essays) : '';
   // Kuis & soal tahriri: model hemat diberi sedikit jatah berpikir supaya kunci jawabannya dicek dulu.
   const thinking = ['quiz', 'essays'].includes(kind) ? 2048 : 0;
   const arabic = kind === 'flashcards' && cardLang === 'ar';
@@ -2163,7 +2163,7 @@ async function handleAiPartner(req, res) {
       case 'generate':      return await handleGenerate(ctx, body, res);
       case 'save-progress': return await handleSaveProgress(ctx, body, res);
       case 'ulang':         return await handleUlang(ctx, body, res, { ambilSemua: ambilSemuaSet, getOwnedSet, updateSet });
-      case 'ulang-arab':    return await handleUlangArab(ctx, body, res, { getOwnedSet, updateSet, takeQuota, quotaExceeded, resolveModels, callAIJson, chargeOnSuccess });
+      case 'ulang-arab':    return await handleUlangArab(ctx, body, res, { getOwnedSet, updateSet, takeQuota, quotaExceeded, resolveModels, callAIJson, chargeOnSuccess, lembarAsli: pickBankReferences });
       case 'add-cards':     return await handleAddCards(ctx, body, res);
       case 'analyze':       return await handleAnalyze(ctx, body, res);
       case 'grade':         return await handleGrade(ctx, body, res);

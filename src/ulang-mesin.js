@@ -52,7 +52,7 @@ export const ujianGrup = (grup, sets, ujian, hariIni) => {
 export const bahanDari = (set) => {
   const p = set.progress && typeof set.progress === 'object' ? set.progress : {};
   const catat = p.ulang && typeof p.ulang === 'object' ? p.ulang : {};
-  const arab = p.jawaban_arab || {}, arabLama = p.ulang_arab || {};   // api/_lib/ai-partner/hafalan.js
+  const arab = p.jawaban_arab || {}, arabLama = p.ulang_arab || {}, soalArab = p.soal_arab || {};   // api/_lib/ai-partner/hafalan.js
   const barisArab = (x) => x.map(([ar, id, bag]) => (bag ? { ar, id, bag } : { ar, id }));
   const out = [], ada = new Set();
   const tambah = (jenis, i, teks, isi, awal) => {
@@ -62,6 +62,7 @@ export const bahanDari = (set) => {
     const c = Array.isArray(catat[k]) ? catat[k] : null;
     if (daftar(arab[k]).length) isi = { ...isi, arab: barisArab(arab[k]) };
     else if (daftar(arabLama[k]).length) isi = { ...isi, arab_lama: barisArab(arabLama[k]) };
+    if (huruf(soalArab[k])) isi = { ...isi, soal_arab: String(soalArab[k]) };
     // Catatan muraja'ah menang atas bukti lama, kecuali bukti itu lebih baru (mis. tahriri yang baru saja dinilai AI).
     const st = c && c[2] * MENIT >= (awal?.terakhir || 0) ? { kotak: c[0], tempo: c[1] * MENIT, terakhir: c[2] * MENIT } : awal;
     const kotak = Math.min(5, Math.max(1, st?.kotak || 1));
@@ -147,13 +148,14 @@ const acak = (a, rand) => { for (let i = a.length - 1; i > 0; i--) { const j = M
 
 /* Pilih isi satu sesi. bahan: [{ ...bahan, grup, sisa }]. semua: ikutkan yang belum waktunya (ulang satu maddah, latihan tambahan).
    Isinya terutama soal model ujian: flashcard dan mufradat bersama-sama paling banyak seperempat sesi, tahriri paling banyak dua
-   perlima (jawabannya panjang). Kalau bahan lainnya habis, batasnya tidak berlaku. */
-export const pilihSesi = (bahan, { jumlah = 20, semua = false, now = Date.now(), rand = Math.random } = {}) => {
+   perlima (jawabannya panjang). Yang soalnya sudah berbahasa Arab seperti di lembar ujian didahulukan; yang masih Indonesia (indo)
+   mengisi sisanya. Kalau bahan lainnya habis, batasnya tidak berlaku. imtihan: khusus soal ujian, jadi tahriri tidak dibatasi. */
+export const pilihSesi = (bahan, { jumlah = 20, semua = false, imtihan = false, now = Date.now(), rand = Math.random } = {}) => {
   const layak = acak(bahan.filter(b => (semua ? true : !(b.sisa !== null && b.sisa < 0) && (!b.pernah || jatuhTempo(b, b.sisa, now)))), rand)
     .map(b => ({ b, w: bobot(b, b.sisa, now) })).sort((x, y) => y.w - x.w).map(x => x.b);
-  const batas = { tahriri: Math.max(1, Math.floor(jumlah * 0.4)), hafalan: Math.max(1, Math.floor(jumlah / 4)) };
+  const batas = { tahriri: imtihan ? Infinity : Math.max(1, Math.floor(jumlah * 0.4)), hafalan: Math.max(1, Math.floor(jumlah / 4)) };
   const pakai = {}, terpilih = [], cadangan = [];
-  for (const b of layak) {
+  for (const b of [...layak.filter(x => !x.indo), ...layak.filter(x => x.indo)]) {
     if (terpilih.length >= jumlah) break;
     const j = b.jenis === 'kartu' || b.jenis === 'mufradat' ? 'hafalan' : b.jenis;
     pakai[j] = (pakai[j] || 0) + 1;

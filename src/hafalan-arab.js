@@ -30,6 +30,19 @@ const isi = (x) => Array.isArray(x) && x.length > 0;
 // Sudah punya jawaban Arab yang lengkap. Soal yang hafalannya masih versi pendek (tanpa rujukan) boleh dibuatkan lagi.
 export const arabSiap = (p) => isi(p?.arab) || (isi(p?.hafalan) && p.rujukan != null);
 
+/* Soalnya dalam bahasa Arab, seperti di lembar ujian, atau '' kalau yang ada baru bahasa Indonesia (kuis dan flashcard).
+   soal_arab: versi lembar ujian dari pertanyaan Indonesia itu (aksi 'ulang-arab'). */
+export const soalArab = (p) => {
+  if (p?.jenis === 'tahriri') return p.soal_ar || '';
+  const s = p?.soal_arab || { bs: p?.statement, kartu: p?.q, kuis: p?.question, mufradat: p?.ar }[p?.jenis];
+  return kebanyakanArab(s) ? s : '';
+};
+// Bentuknya memang soal ujian (bukan mufradat atau kartu hafalan biasa).
+export const soalImtihan = (p) => !!soalArab(p) && (['tahriri', 'bs', 'kuis'].includes(p.jenis) || !!p.soal_arab);
+// Masih ada yang perlu dibuatkan: soal Arabnya, atau jawaban Arab yang lengkap. Mufradat dan pernyataan sudah Arab.
+export const perluArab = (p) => ['kartu', 'kuis', 'tahriri'].includes(p?.jenis)
+  && (!soalArab(p) || (!arabSiap(p) && !(p.jenis === 'kartu' && kebanyakanArab(p.a))));
+
 /* { baris, lengkap }: baris = [{ ar, id, bag? }]. */
 export const jawabanArab = (p) => ({ baris: [p?.arab, p?.hafalan, p?.arab_lama].find(isi) || pasanganModel(p?.jawaban_model), lengkap: arabSiap(p) });
 

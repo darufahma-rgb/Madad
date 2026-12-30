@@ -1,7 +1,9 @@
 /* Talqeeh: Muraja'ah (/murajaah). Satu tempat mengulang semua yang sudah dipelajari di AI Partner: flashcard, mufradat,
    isi kuis, dan soal tahriri dari semua materi dicampur jadi satu sesi. Ini BUKAN kuis: tiap poin langsung tampil bersama
    jawabannya, lalu pengguna menandai "Sudah hafal" atau "Ulang lagi". Yang belum hafal, yang hampir lupa, dan yang ujiannya
-   paling dekat didahulukan. Tidak memakai AI dan tidak memotong token.
+   paling dekat didahulukan. Membacanya tidak memakai AI dan tidak memotong token.
+   Tiap materi bisa dijadikan soal imtihan berbahasa Arab bergaya lembar ujian beserta jawabannya ("Buat soal imtihan", aksi
+   'generate' essays); pertanyaan kuis dan flashcard yang masih Indonesia bisa diubah jadi soal Arab (aksi 'ulang-arab').
    Penjadwalan: src/ulang-mesin.js. Server: api/_lib/ai-partner/ulang.js (aksi 'ulang').
    /murajaah?set=<id materi> langsung membuka sesi untuk maddah materi itu (dipakai tugas Mode Imtihan). */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -12,7 +14,7 @@ import { readStudyProgress, updateStudyProgress } from '../study-progress.js';
 import { fmt, readImtihanMode, todayIso } from '../imtihan-mode.jsx';
 import { jawabanKuis } from '../ulang-mesin.js';
 import { tipsSoal } from '../tips-jawab.js';
-import { jawabanArab, kebanyakanArab, MAKS_ARAB } from '../hafalan-arab.js';
+import { jawabanArab, MAKS_ARAB, perluArab, soalArab, soalImtihan } from '../hafalan-arab.js';
 import JawabanArab from '../components/JawabanArab.jsx';
 
 const ANTRE = 'talqeeh_ulang_antre';
@@ -91,7 +93,30 @@ const DuaBahasa = ({ p, children }) => {
   return baris.length ? <Jawaban><JawabanArab baris={baris}/><div className="pt-4 border-t border-white/10 space-y-3">{children}</div></Jawaban> : <Jawaban>{children}</Jawaban>;
 };
 
-const IsiKartu = ({ p }) => <><Teks>{p.q}</Teks><DuaBahasa p={p}><Teks>{p.a}</Teks></DuaBahasa></>;
+/* Soal seperti di lembar ujian: soal Arabnya besar, artinya kecil di bawahnya, lalu kalimat Arab yang ditulis di lembar jawaban.
+   Penjelasan Indonesianya (children) dilipat. */
+const TulisIni = () => <p className="text-xs font-semibold text-emerald-300">{t('Tulis ini di lembar jawaban')}</p>;
+const SoalUjian = ({ p, arti, children }) => {
+  const { baris } = jawabanArab(p);
+  return (
+    <>
+      <Teks besar>{soalArab(p)}</Teks>
+      <div className="mt-2"><Catatan>{arti}</Catatan></div>
+      <Jawaban>
+        {baris.length ? <>
+          <TulisIni/>
+          <JawabanArab baris={baris}/>
+          <details className="pt-3 border-t border-white/10">
+            <summary className="text-sm text-ink-muted cursor-pointer py-1">{t('Poin kunci dan penjelasannya')}</summary>
+            <div className="mt-3 space-y-4">{children}</div>
+          </details>
+        </> : children}
+      </Jawaban>
+    </>
+  );
+};
+
+const IsiKartu = ({ p }) => (p.soal_arab ? <SoalUjian p={p} arti={p.q}><Teks>{p.a}</Teks></SoalUjian> : <><Teks>{p.q}</Teks><DuaBahasa p={p}><Teks>{p.a}</Teks></DuaBahasa></>);
 
 const IsiMufradat = ({ p }) => (
   <>
@@ -105,36 +130,30 @@ const IsiMufradat = ({ p }) => (
 
 const IsiKuis = ({ p }) => {
   const { jawaban, lain } = jawabanKuis(p);
-  return (
-    <>
-      <Teks>{p.question}</Teks>
-      <DuaBahasa p={p}>
-        <Teks>{jawaban}</Teks>
-        {lain.length > 0 && <ul className="space-y-1">{lain.map((x, i) => <li key={i}><Teks>{x}</Teks></li>)}</ul>}
-        <Catatan>{p.explanation}</Catatan>
-      </DuaBahasa>
-    </>
-  );
+  const isi = <>
+    <Teks>{jawaban}</Teks>
+    {lain.length > 0 && <ul className="space-y-1">{lain.map((x, i) => <li key={i}><Teks>{x}</Teks></li>)}</ul>}
+    <Catatan>{p.explanation}</Catatan>
+  </>;
+  return p.soal_arab ? <SoalUjian p={p} arti={p.question}>{isi}</SoalUjian> : <><Teks>{p.question}</Teks><DuaBahasa p={p}>{isi}</DuaBahasa></>;
 };
 
-/* Pernyataan yang keliru ditampilkan dalam bentuk yang sudah benar (tashwib); redaksi kelirunya kecil di bawah. */
-const IsiPernyataan = ({ p }) => {
-  const betul = p.answer ? p.statement : p.tashwib;
-  const arti = (p.answer || !betul) && p.arti, keliru = !p.answer && betul;
-  return (
-    <>
-      <Teks besar>{betul || p.statement}</Teks>
-      {(!betul || arti || p.explanation || keliru) && (
-        <Jawaban>
-          {!betul && <p className="text-sm font-semibold text-rose-300">{t('Pernyataan ini keliru.')}</p>}
-          <Catatan>{arti}</Catatan>
-          <Catatan>{p.explanation}</Catatan>
-          {keliru && <div className={p.explanation ? 'pt-3 border-t border-white/10' : ''}><p className="text-xs text-ink-muted mb-1">{t('Redaksi yang keliru:')}</p><div dir="auto" className="text-ink-muted break-words" style={{ ...naskh, fontSize: 17, lineHeight: 1.8 }}>{plainAi(p.statement)}</div></div>}
-        </Jawaban>
-      )}
-    </>
-  );
-};
+/* Seperti di lembar ujian: perintah dan kalimatnya, lalu tanda dan pembetulan (tashwib) yang ditulis di lembar jawaban. */
+const IsiPernyataan = ({ p }) => (
+  <>
+    <p dir="rtl" className="text-ink-muted mb-2" style={{ ...naskh, fontSize: 17, lineHeight: 1.8 }}>ضَعْ عَلَامَةَ (✓) أَوْ (✗) أَمَامَ الْعِبَارَةِ، مَعَ تَصْوِيبِ الْخَطَأِ:</p>
+    <Teks besar>{p.statement}</Teks>
+    <div className="mt-2"><Catatan>{p.arti}</Catatan></div>
+    <Jawaban>
+      <TulisIni/>
+      <div dir="rtl" className="flex gap-3 text-ink" style={{ ...naskh, fontSize: 21, lineHeight: 1.9 }} data-ulang-tanda={p.answer ? 'benar' : 'salah'}>
+        <span className={`shrink-0 font-semibold ${p.answer ? 'text-emerald-300' : 'text-rose-300'}`}>{p.answer ? '(✓)' : '(✗)'}</span>
+        {!p.answer && p.tashwib && <span className="min-w-0 flex-1 break-words"><span className="text-emerald-300">الصَّوَابُ:</span> {plainAi(p.tashwib)}</span>}
+      </div>
+      <Catatan>{p.explanation}</Catatan>
+    </Jawaban>
+  </>
+);
 
 const Poin = ({ p }) => (
   <ol className="space-y-2">
@@ -142,46 +161,35 @@ const Poin = ({ p }) => (
   </ol>
 );
 
-/* Yang tampil besar = kalimat Arab untuk ditulis di ujian. Poin Indonesia dan jawaban panjang dari kitab dilipat di bawahnya. */
 const IsiTahriri = ({ p }) => {
   const { baris, lengkap } = jawabanArab(p), rujukan = lengkap && (p.rujukan ?? p.jawaban_model);
   return (
-  <>
-    <Teks besar>{p.soal_ar}</Teks>
-    <div className="mt-2"><Catatan>{p.soal_id}</Catatan></div>
-    <Jawaban>
-      {baris.length ? <>
-        <p className="text-xs font-semibold text-emerald-300">{t('Tulis ini di lembar jawaban')}</p>
-        <JawabanArab baris={baris}/>
-        <details className="pt-3 border-t border-white/10">
-          <summary className="text-sm text-ink-muted cursor-pointer py-1">{t('Poin kunci dan penjelasannya')}</summary>
-          <div className="mt-3 space-y-4"><Poin p={p}/>{rujukan && <AiRichText content={rujukan} size="sm"/>}</div>
-        </details>
-      </> : <Poin p={p}/>}
+    <SoalUjian p={p} arti={p.soal_id}>
+      <Poin p={p}/>
+      {baris.length > 0 && rujukan && <AiRichText content={rujukan} size="sm"/>}
       {!baris.length && p.jawaban_model && <div className="pt-4 border-t border-white/10"><p className="text-xs text-ink-muted mb-2">{t('Contoh jawaban lengkap')}</p><AiRichText content={p.jawaban_model} size="sm"/></div>}
-    </Jawaban>
-  </>
+    </SoalUjian>
   );
 };
 
-/* Kartu, kuis, dan soal lama belum punya jawaban Arab yang lengkap: dibuat sekali untuk beberapa soal sesi ini, lalu tersimpan. */
-const perluArab = (s) => ['kartu', 'kuis', 'tahriri'].includes(s.jenis) && !jawabanArab(s).lengkap && !(s.jenis === 'kartu' && kebanyakanArab(s.a));
+/* Kuis, kartu, dan soal lama yang belum punya soal atau jawaban Arab: dibuat sekali untuk beberapa soal sesi ini, lalu tersimpan. */
 const BuatArab = ({ p, soal, onJadi }) => {
   const toast = useToast();
   const [sibuk, setSibuk] = useState(false);
   if (!perluArab(p)) return null;
+  const indo = !soalArab(p);
   const k = [p.k, ...soal.filter(s => s.set === p.set && s.k !== p.k && perluArab(s)).map(s => s.k)].slice(0, MAKS_ARAB);
   const buat = async () => {
     setSibuk(true);
     const d = await window.aiCall('ulang-arab', { set_id: p.set, k });
     setSibuk(false);
     if (!d?.ok) { if (d?.upgrade) window.openAiUpgrade?.(); toast.push(d?.error || t('Jawaban Arabnya belum bisa dibuat. Coba lagi.')); return; }
-    if (!d.data?.[p.k]) toast.push(t('Jawaban Arab untuk soal ini belum berhasil. Coba lagi.'));
-    onJadi(d.data || {});
+    if (indo ? !d.soal?.[p.k] : !d.data?.[p.k]) toast.push(t('Jawaban Arab untuk soal ini belum berhasil. Coba lagi.'));
+    onJadi(d.data || {}, d.soal || {});
   };
   return (
-    <div className="mt-4" data-ulang-buat-arab>
-      <Tombol jenis="ghost" className="w-full sm:w-auto" onClick={buat} disabled={sibuk}>{sibuk ? t('Menyusun jawaban Arab…') : jawabanArab(p).baris.length ? t('Buat jawaban yang lebih lengkap') : t('Buat jawaban Arabnya')}</Tombol>
+    <div className={indo ? 'mb-5' : 'mt-4'} data-ulang-buat-arab>
+      <Tombol jenis={indo ? 'primary' : 'ghost'} className="w-full sm:w-auto" onClick={buat} disabled={sibuk}>{sibuk ? (indo ? t('Menyusun soal dan jawaban Arabnya…') : t('Menyusun jawaban Arab…')) : indo ? t('Jadikan soal imtihan bahasa Arab') : jawabanArab(p).baris.length ? t('Buat jawaban yang lebih lengkap') : t('Buat jawaban Arabnya')}</Tombol>
       <p className="text-xs text-ink-muted mt-2">{k.length > 1 ? t('Pakai token. Sekalian dibuat untuk {n} soal di sesi ini, lalu tersimpan.', { n: k.length }) : t('Pakai token. Cukup sekali, lalu tersimpan.')}</p>
     </div>
   );
@@ -208,9 +216,9 @@ const Tips = ({ p }) => {
 };
 
 const JENIS = {
-  kartu: ['Tanya jawab', IsiKartu], kuis: ['Tanya jawab', IsiKuis], mufradat: ['Mufradat', IsiMufradat], bs: ['Pernyataan', IsiPernyataan], tahriri: ['Tahriri', IsiTahriri],
+  kartu: ['Tanya jawab', IsiKartu], kuis: ['Tanya jawab', IsiKuis], mufradat: ['Mufradat', IsiMufradat], bs: ['Pernyataan', IsiPernyataan], tahriri: ['Soal imtihan', IsiTahriri],
 };
-const teksSoal = (s) => s.q || s.question || (s.answer === false && s.tashwib) || s.statement || s.ar || s.soal_ar;
+const teksSoal = (s) => s.soal_arab || s.q || s.question || (s.answer === false && s.tashwib) || s.statement || s.ar || s.soal_ar;
 const namaSoal = (s) => (s.maddah && s.maddah !== 'mandiri' && window.maddahName?.(s.maddah)) || s.judul;
 
 /* ── Satu sesi. Yang belum hafal muncul lagi di akhir sesi (paling banyak dua kali). ── */
@@ -221,7 +229,7 @@ const Sesi = ({ soal, ujian, onSelesai }) => {
   const beres = useRef(new Set());
   const atas = useRef(null);
   const kini = antre[i];
-  const pasangArab = (data) => setAntre(a => a.map(x => (data[x.s.k] ? { ...x, s: { ...x.s, arab: data[x.s.k] } } : x)));
+  const pasangArab = (data, soalnya) => setAntre(a => a.map(x => { const arab = data[x.s.k], soal_arab = soalnya[x.s.k]; return arab || soal_arab ? { ...x, s: { ...x.s, ...(arab ? { arab } : {}), ...(soal_arab ? { soal_arab } : {}) } } : x; }));
   const tutup = () => onSelesai(soal.filter(s => pertama.current.has(s.k)).map(s => ({ ...s, benar: pertama.current.get(s.k) })));
   useEffect(() => { atas.current?.scrollIntoView({ block: 'start' }); atas.current?.focus({ preventScroll: true }); }, [i]);
 
@@ -238,7 +246,7 @@ const Sesi = ({ soal, ujian, onSelesai }) => {
 
   useTombolKetik({ 1: () => tandai(false), 2: () => tandai(true), Enter: () => tandai(true) });
 
-  const [nama, Isi] = JENIS[kini.s.jenis];
+  const [nama, Isi] = JENIS[kini.s.jenis], buatArab = <BuatArab p={kini.s} soal={antre.slice(i).map(x => x.s)} onJadi={pasangArab}/>;
   return (
     <section className="max-w-2xl mx-auto" data-ulang-sesi>
       <div ref={atas} tabIndex={-1} className="flex items-center gap-3 mb-4" style={{ scrollMarginTop: 90, outline: 'none' }}>
@@ -251,9 +259,9 @@ const Sesi = ({ soal, ujian, onSelesai }) => {
       <div className="card-glass-strong p-5 md:p-7" key={`${kini.s.k}-${i}`} data-ulang-jenis={kini.s.jenis}>
         <div className="flex items-start justify-between gap-3 text-xs">
           <span className="text-gold-400 font-semibold min-w-0 truncate"><bdi>{namaSoal(kini.s)}</bdi></span>
-          <span className="text-ink-soft shrink-0">{kini.ke > 0 ? t('Diulang') : t(nama)}</span>
+          <span className="text-ink-soft shrink-0">{kini.ke > 0 ? t('Diulang') : t(kini.s.jenis !== 'bs' && soalImtihan(kini.s) ? 'Soal imtihan' : nama)}</span>
         </div>
-        <div className="mt-5"><Isi p={kini.s}/><BuatArab p={kini.s} soal={antre.slice(i).map(x => x.s)} onJadi={pasangArab}/><Tips p={kini.s}/></div>
+        <div className="mt-5">{!soalArab(kini.s) && buatArab}<Isi p={kini.s}/>{soalArab(kini.s) && buatArab}<Tips p={kini.s}/></div>
         <div className="grid grid-cols-2 gap-3 mt-6">
           <Tombol jenis="ghost" onClick={() => tandai(false)} data-ulang-ulangi>{t('Ulang lagi')}</Tombol>
           <Tombol onClick={() => tandai(true)} data-ulang-hafal>{t('Sudah hafal')}</Tombol>
@@ -315,10 +323,25 @@ const Batang = ({ h }) => (
 
 const labelSisa = (n) => (n === 0 ? t('Ujian hari ini') : n === 1 ? t('Ujian besok') : t('{n} hari lagi', { n }));
 
-const GrupBaris = ({ g, onUlang, onTanggal, sibuk }) => {
+/* Satu materi (PDF): baca soal imtihannya, atau buat soalnya di sini juga. */
+const MateriBaris = ({ m, judul, sibuk, membuat, onSoal, onBuat }) => (
+  <li className="py-3 first:pt-0 last:pb-0" data-ulang-materi={m.id}>
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="min-w-0 flex-1 basis-44 text-sm">
+        {judul && <p className="text-ink line-clamp-2 break-words"><bdi>{m.judul}</bdi></p>}
+        <p className="text-xs text-ink-muted mt-0.5">{m.imtihan ? t('{n} soal imtihan', { n: m.imtihan }) : t('Belum ada soal imtihan')}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {m.imtihan > 0 && <Tombol jenis="ghost" className="!px-4 !py-2.5 !text-xs" onClick={() => onSoal(m)} disabled={sibuk} data-ulang-baca-soal>{t('Baca soalnya')}</Tombol>}
+        <Tombol jenis={m.imtihan > 0 ? 'ghost' : 'primary'} className="!px-4 !py-2.5 !text-xs" onClick={() => onBuat(m)} disabled={sibuk} data-ulang-buat-soal>{membuat ? t('Menyusun soal…') : m.imtihan > 0 ? t('Tambah 5 soal') : t('Buat soal imtihan')}</Tombol>
+      </div>
+    </div>
+    {membuat && <p role="status" className="text-xs text-gold-300 mt-2">{t('Soal dan jawabannya sedang disusun dari materimu. Biarkan halaman ini terbuka, nanti langsung tampil.')}</p>}
+  </li>
+);
+
+const GrupBaris = ({ g, onUlang, onTanggal, onSoal, onBuat, sibuk, membuat }) => {
   const [atur, setAtur] = useState(false);
-  const kosong = g.materi.filter(m => !m.total), berisi = g.materi.filter(m => m.total);
-  const tahriri = berisi.reduce((n, m) => n + m.tahriri, 0), paling = [...berisi].sort((a, b) => a.tahriri - b.tahriri)[0];
   const lewat = g.sisa !== null && g.sisa < 0;
   return (
     <li className="card-glass p-4 md:p-5" data-ulang-grup={g.id}>
@@ -338,22 +361,9 @@ const GrupBaris = ({ g, onUlang, onTanggal, sibuk }) => {
         </label>
       )}
       {g.total > 0 && <div className="mt-4"><Batang h={g}/></div>}
-      {paling && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 text-xs">
-          <span className="text-ink-muted">{tahriri ? t('{n} soal tahriri', { n: tahriri }) : t('Belum ada soal tahriri')}</span>
-          <button onClick={() => window.openSetTab(paling.id, 'uji', 'essay')} className="text-emerald-300 hover:underline py-1" data-ulang-tambah-soal>{t('Tambah soal (pakai token)')}</button>
-        </div>
-      )}
-      {kosong.length > 0 && (
-        <div className="mt-4 space-y-2">
-          {kosong.map(m => (
-            <div key={m.id} className="flex items-center justify-between gap-3 text-sm">
-              <span className="min-w-0 text-ink-muted truncate"><bdi>{m.judul}</bdi></span>
-              <button onClick={() => window.openSetTab(m.id, 'hafalkan', 'cards')} className="text-xs text-emerald-300 hover:underline shrink-0 py-1">{t('Buat bahannya')}</button>
-            </div>
-          ))}
-        </div>
-      )}
+      <ul className="mt-4 pt-3 border-t border-white/10 divide-y divide-white/10">
+        {g.materi.map(m => <MateriBaris key={m.id} m={m} judul={g.materi.length > 1 || m.judul !== namaGrup(g)} sibuk={sibuk} membuat={membuat === m.id} onSoal={onSoal} onBuat={onBuat}/>)}
+      </ul>
     </li>
   );
 };
@@ -375,6 +385,7 @@ export function MurajaahPage() {
   const [sesi, setSesi] = useState(null);           // { soal, ujian, no }
   const [hasil, setHasil] = useState(null);         // { daftar, terkirim }
   const [sibuk, setSibuk] = useState(false);
+  const [membuat, setMembuat] = useState(null);     // id materi yang soalnya sedang disusun AI
   const hidup = useRef(true);
   useEffect(() => { hidup.current = true; return () => { hidup.current = false; }; }, []);
 
@@ -400,6 +411,17 @@ export function MurajaahPage() {
     setHasil(null);
     setSesi(s => ({ soal: d.data, ujian, no: (s?.no || 0) + 1, jalan: true }));
   }, [grup, ujianKini, toast]);
+
+  // Soal dan jawabannya dibuat dari materi itu, lalu langsung dibuka: yang belum pernah dibaca dulu.
+  const buatSoal = async (m) => {
+    setMembuat(m.id);
+    const d = await window.aiCall('generate', { set_id: m.id, kind: 'essays', more: true });
+    if (!hidup.current) return;
+    setMembuat(null);
+    if (!d?.ok) { if (d?.upgrade) window.openAiUpgrade?.(); toast.push(d?.error || t('Soalnya belum berhasil dibuat. Coba lagi.')); return; }
+    muat();
+    mulai({ materi: m.id, imtihan: true, baru: true, semua: true, jumlah: 5 });
+  };
 
   useEffect(() => {
     if (!owner) return;
@@ -444,7 +466,7 @@ export function MurajaahPage() {
       {grup && total === 0 && (
         <section className="card-glass-strong p-6 md:p-8">
           <h2 className="font-display text-2xl font-semibold text-ink">{grup.length ? t("Materimu belum punya bahan muraja'ah") : t('Belum ada materi untuk diulang')}</h2>
-          <p className="text-sm text-ink-muted mt-2">{grup.length ? t('Buat flashcard atau kuis dari salah satu materimu di bawah. Setelah itu semuanya terkumpul di sini.') : t('Unggah satu bab muqarrarmu dan buat flashcard atau kuisnya. Setelah itu Talqeeh yang mengingatkan kapan harus diulang.')}</p>
+          <p className="text-sm text-ink-muted mt-2">{grup.length ? t('Tekan "Buat soal imtihan" di salah satu materimu di bawah. Soal dan jawabannya terkumpul di sini.') : t('Unggah satu bab muqarrarmu dan buat flashcard atau kuisnya. Setelah itu Talqeeh yang mengingatkan kapan harus diulang.')}</p>
           {!grup.length && <div className="flex flex-wrap gap-3 mt-5"><Tombol onClick={() => window.navigate('/ai-partner')}>{t('Unggah materi')}</Tombol><Tombol jenis="ghost" onClick={() => window.navigate('/mulai')}>{t('Coba contoh 1 menit')}</Tombol></div>}
         </section>
       )}
@@ -465,20 +487,21 @@ export function MurajaahPage() {
               </div>
               <span className="text-sm text-ink-muted">{t('hafalan, ±{n} menit', { n: menitSesi(Math.min(panjang, perlu + baru)) })}</span>
             </div>
-            <Tombol className="mt-5 w-full sm:w-auto sm:!px-8" onClick={() => mulai({ jumlah: panjang })} disabled={sibuk} data-ulang-mulai>{sibuk ? t('Menyiapkan…') : t("Mulai muraja'ah")}</Tombol>
+            <Tombol className="mt-5 w-full sm:w-auto sm:!px-8" onClick={() => mulai({ jumlah: panjang })} disabled={sibuk || !!membuat} data-ulang-mulai>{sibuk ? t('Menyiapkan…') : t("Mulai muraja'ah")}</Tombol>
           </> : <>
             <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink">{t("Muraja'ah hari ini selesai")}</h2>
             <p className="text-sm text-ink-muted mt-2">{besok > 0 ? t('Besok ada {n} hafalan lagi.', { n: besok }) : t('Belum ada yang perlu diulang besok. Tambah materi baru, atau baca ulang dulu.')}</p>
-            <Tombol jenis="ghost" className="mt-5" onClick={() => mulai({ jumlah: panjang, semua: true })} disabled={sibuk} data-ulang-tambahan>{t("Muraja'ah lagi")}</Tombol>
+            <Tombol jenis="ghost" className="mt-5" onClick={() => mulai({ jumlah: panjang, semua: true })} disabled={sibuk || !!membuat} data-ulang-tambahan>{t("Muraja'ah lagi")}</Tombol>
           </>}
         </section>
       )}
 
       {grup && grup.length > 0 && (
         <section>
-          <h2 className="font-display text-xl font-semibold text-ink mb-3">{t('Per maddah')}</h2>
+          <h2 className="font-display text-xl font-semibold text-ink">{t('Per maddah')}</h2>
+          <p className="text-sm text-ink-muted mt-1 mb-4">{t('Pilih materinya untuk melihat gambaran soal imtihannya: soal berbahasa Arab seperti di lembar ujian, langsung dengan jawabannya. Membuat soal memakai token.')}</p>
           <ul className="space-y-3">
-            {grup.map(g => <GrupBaris key={g.id} g={g} sibuk={sibuk} onUlang={(x) => mulai({ grup: x.id, jumlah: Math.max(10, panjang), semua: true })}
+            {grup.map(g => <GrupBaris key={g.id} g={g} sibuk={sibuk || !!membuat} membuat={membuat} onBuat={buatSoal} onSoal={(m) => mulai({ materi: m.id, imtihan: true, semua: true, jumlah: panjang })} onUlang={(x) => mulai({ grup: x.id, jumlah: Math.max(10, panjang), semua: true })}
               onTanggal={(x, tgl) => { if (updateStudyProgress(owner, s => ({ ...s, plans: { ...s.plans, [kunciUjian(x)]: tgl } }))) muat(); else toast.push(t('Tanggalnya gagal disimpan. Cek pengaturan penyimpanan browser.')); }}/>)}
           </ul>
         </section>

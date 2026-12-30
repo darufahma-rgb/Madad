@@ -103,6 +103,14 @@ test('satu sesi: jumlah pas, tahriri dibatasi, maddah diselang', () => {
   assert.equal(sl, 'ababababa');
 });
 
+test('soal berbahasa Arab didahulukan; khusus soal imtihan, tahriri tidak dibatasi', () => {
+  const s = pilihSesi([...banyak('a', 'kuis', 30, { indo: true, pernah: true, lemah: true }), ...banyak('a', 'tahriri', 6), ...banyak('a', 'bs', 5)], { jumlah: 20, now, rand: baris() });
+  assert.equal(s.length, 20);
+  assert.deepEqual([s.filter(x => x.jenis === 'tahriri').length, s.filter(x => x.jenis === 'bs').length], [6, 5], 'yang Arab masuk semua, yang Indonesia mengisi sisanya');
+  assert.equal(pilihSesi([...banyak('a', 'tahriri', 30), ...banyak('a', 'bs', 30, { pernah: true, lemah: true })], { jumlah: 40, imtihan: true, semua: true, now }).length, 40);
+  assert.equal(pilihSesi([...banyak('a', 'tahriri', 10, { pernah: true, lemah: true }), ...banyak('a', 'bs', 30)], { jumlah: 10, imtihan: true, semua: true, now }).filter(x => x.jenis === 'tahriri').length, 10);
+});
+
 test('sesi harian tidak memasukkan yang belum waktunya; latihan tambahan boleh', () => {
   const nanti = banyak('a', 'kartu', 3, { pernah: true, kotak: 3, tempo: now + 2 * HARI, terakhir: now });
   const lewat = banyak('b', 'kartu', 3, { sisa: -2 });
@@ -207,6 +215,21 @@ test('server: buka → sesi → catat → buka lagi', async () => {
   assert.equal(b.reduce((n, g) => n + g.baru, 0), 0);
   assert.equal(b.reduce((n, g) => n + g.perlu, 0), 6);
   assert.equal(b.reduce((n, g) => n + g.besok, 0), 7);
+});
+
+test('server: soal imtihan satu materi saja, dan hanya yang baru dibuat', async () => {
+  const essays = (n, p) => Array.from({ length: n }, (_, i) => ({ soal_ar: `عرف ${p} ${'ا'.repeat(i + 1)}`, poin: ['a'] }));
+  const rows = [materi({ quiz: kuis(3), essays: essays(7, 'الطهارة'), glossary: [{ ar: 'النجاسة', makna: 'Najis' }], progress: { tf_quiz: [{ statement: 'الماء طاهر', answer: true }] } }), materi({ id: 'set-2', essays: essays(4, 'الصلاة') })];
+  const { panggil } = server(rows);
+  const [g] = (await panggil({ op: 'buka' })).data;
+  assert.deepEqual(g.materi.map(m => [m.tahriri, m.imtihan]), [[7, 8], [4, 4]]);
+  const isi = { op: 'sesi', materi: 'set-1', imtihan: true, semua: true, jumlah: 40 };
+  const a = (await panggil(isi)).data;
+  assert.deepEqual([a.length, [...new Set(a.map(x => x.set))], [...new Set(a.map(x => x.jenis))].sort()], [8, ['set-1'], ['bs', 'tahriri']]);
+  await panggil({ op: 'catat', hasil: a.slice(0, 6).map(x => ({ set: x.set, k: x.k, benar: true, at: now })) });
+  const b = (await panggil({ ...isi, baru: true })).data;
+  assert.deepEqual(b.map(x => x.k).sort(), a.slice(6).map(x => x.k).sort());
+  assert.equal((await panggil({ ...isi, materi: 'punya-orang' })).data.length, 0);
 });
 
 test('aksi ulang gratis: tidak memotong token dan tidak dikunci untuk akun gratis', () => {

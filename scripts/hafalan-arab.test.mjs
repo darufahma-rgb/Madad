@@ -2,13 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { jawabanArab, kebanyakanArab, pasanganModel, perBagian } from '../src/hafalan-arab.js';
+import { jawabanArab, kebanyakanArab, pasanganModel, perBagian, soalArab, soalImtihan } from '../src/hafalan-arab.js';
 import { bahanDari } from '../src/ulang-mesin.js';
 import { tipsSoal } from '../src/tips-jawab.js';
-import { bersihHafalan, handleUlangArab, kutipanSah, MAKS_ARAB, materiUntuk, modelDariHafalan, perluArab } from '../api/_lib/ai-partner/hafalan.js';
+import { bersihHafalan, bersihSoal, handleUlangArab, kutipanSah, MAKS_ARAB, materiUntuk, modelDariHafalan, perluArab } from '../api/_lib/ai-partner/hafalan.js';
 import { cleanEssays } from '../api/_lib/ai-partner/sanitize.js';
 import { normalizeText } from '../api/_lib/ai-partner/chunks.js';
-import { HAFALAN_PROMPT, PROMPTS } from '../api/_lib/ai-partner/prompts.js';
+import { contohLembarNote, HAFALAN_PROMPT, PROMPTS } from '../api/_lib/ai-partner/prompts.js';
 
 const A = 'الطَّهَارَةُ لُغَةً: النَّظَافَةُ.', B = 'وَاصْطِلَاحًا: رَفْعُ الْحَدَثِ.';
 
@@ -72,12 +72,13 @@ const server = (row, jawab, x = {}) => {
   const deps = {
     getOwnedSet: async (code, id) => (id === row.id ? structuredClone(row) : null), updateSet: async (code, id, patch) => { log.simpan++; Object.assign(row, patch); },
     takeQuota: async () => null, quotaExceeded: (res) => res.status(429).json({ ok: false, error: 'quota' }), resolveModels: async () => ({ default: 'm' }),
-    chargeOnSuccess: (fn) => fn(), callAIJson: async (o) => { log.ai++; const isi = JSON.parse(o.messages[0].content); log.pesan = isi.soal; log.materi = isi.materi; return jawab(log.pesan, row); }, ...x,
+    chargeOnSuccess: (fn) => fn(), callAIJson: async (o) => { log.ai++; const isi = JSON.parse(o.messages[0].content); log.pesan = isi.soal; log.system = o.system; log.materi = isi.materi; return jawab(log.pesan, row); }, ...x,
   };
   const panggil = async (body) => { let out; await handleUlangArab({ code: 'MSR-1' }, { set_id: 'set-1', ...body }, { status: (s) => ({ json: (d) => { out = { status: s, ...d }; } }) }, deps); return out; };
   return { panggil, log };
 };
-const semua = (tugas) => tugas.map(t => ({ no: t.no, hafalan: [{ ar: A, id: 'a' }, { ar: B, id: 'b' }] }));
+const SOAL = 'عَرِّفِ الطَّهَارَةَ لُغَةً وَاصْطِلَاحًا.';
+const semua = (tugas) => tugas.map(t => ({ no: t.no, ...(t.tulis.includes('soal_ar') ? { soal_ar: SOAL } : {}), ...(t.tulis.includes('hafalan') ? { hafalan: [{ ar: A, id: 'a' }, { ar: B, id: 'b' }] } : {}) }));
 
 test('server: dibuat sekali, tersimpan, dan muncul lagi di sesi berikutnya tanpa AI', async () => {
   const row = materi(), k = bahanDari(row).map(b => b.k), { panggil, log } = server(row, semua);
@@ -93,6 +94,34 @@ test('server: dibuat sekali, tersimpan, dan muncul lagi di sesi berikutnya tanpa
   assert.ok(b.every(x => !perluArab(x)));
   assert.deepEqual((await panggil({ k })).data, a.data);
   assert.equal(log.ai, 1);
+});
+
+test('soal kuis dan kartu Indonesia jadi soal ujian berbahasa Arab, tersimpan, dan dipakai tipsnya', async () => {
+  const row = materi(), k = bahanDari(row).map(b => b.k), { panggil, log } = server(row, semua, { lembarAsli: async (judul) => { log.judul = judul; return [{ maddah: 'فقه', tahun: '2024', soal: 'س١: بين حكم الوضوء' }]; } });
+  const a = await panggil({ k });
+  assert.deepEqual(log.pesan.map(t => t.tulis), [['soal_ar', 'hafalan'], ['soal_ar', 'hafalan'], ['hafalan']]);
+  assert.equal(log.judul, 'Thaharah');
+  assert.match(log.system, /CONTOH LEMBAR IMTIHAN ASLI[\s\S]*بين حكم الوضوء/);
+  assert.deepEqual(a.soal, { [k[0]]: SOAL, [k[2]]: SOAL });
+  const b = bahanDari(row), p = (i) => ({ ...b[i].isi, jenis: b[i].jenis, k: k[i] });
+  assert.equal(soalArab(p(0)), SOAL);
+  assert.deepEqual(b.map((x, i) => soalImtihan(p(i))), [true, false, true, false, true], 'mufradat dan kartu biasa bukan soal ujian');
+  assert.match(tipsSoal(p(2)).jawab, /makna bahasanya/, 'tips mengikuti kata perintah soal Arabnya');
+  assert.deepEqual((await panggil({ k })).soal, a.soal);
+  assert.equal(log.ai, 1);
+  // Jawabannya sudah ada dari versi sebelumnya: cukup soalnya yang dibuat, jawabannya tidak ditimpa.
+  const lama = materi({ progress: { jawaban_arab: { [k[2]]: [[B, 'lama']] } } }), s = server(lama, semua);
+  await s.panggil({ k: [k[2]] });
+  assert.deepEqual(s.log.pesan[0].tulis, ['soal_ar']);
+  assert.deepEqual([lama.progress.jawaban_arab[k[2]], lama.progress.soal_arab[k[2]]], [[[B, 'lama']], SOAL]);
+});
+
+test('soal Arab dari AI diperiksa', () => {
+  assert.equal(bersihSoal(`1. ${SOAL}`, ''), SOAL);
+  for (const x of ['Apa itu thaharah?', `${SOAL} yaitu`, '', null, ['x'], 'اشرح قوله تعالى: ﴿وَأَقِيمُوا الصَّلَاةَ﴾']) assert.equal(bersihSoal(x, ''), '');
+  assert.ok(bersihSoal('اشرح قوله تعالى: ﴿وَأَقِيمُوا الصَّلَاةَ﴾', 'وأقيموا الصلاة'), 'ayat yang ada di materi boleh dikutip');
+  assert.equal(contohLembarNote([]), '');
+  assert.equal(contohLembarNote(undefined), '');
 });
 
 test('server: tanda hafal yang masuk selama AI bekerja tidak hilang', async () => {
@@ -156,7 +185,7 @@ test('tips menghitung kalimat yang tampil bernomor', () => {
 });
 
 test('aturannya dipakai di soal baru dan di pembuatan ulang; aksinya khusus pelanggan dan memotong token', () => {
-  for (const p of [PROMPTS.essays, HAFALAN_PROMPT]) { assert.match(p, /Aturan hafalan/); assert.match(p, /"hafalan":\[\{"bag":"\.\.\.","ar":"\.\.\.","id":"\.\.\."\}\]/); assert.match(p, /Jawab SEMUA yang diminta soal/); assert.match(p, /jangan mengarang/); }
+  for (const p of [PROMPTS.essays, HAFALAN_PROMPT]) { assert.match(p, /Aturan hafalan/); assert.match(p, /Aturan soal_ar/); assert.match(p, /"hafalan":\[\{"bag":"\.\.\.","ar":"\.\.\.","id":"\.\.\."\}\]/); assert.match(p, /Jawab SEMUA yang diminta soal/); assert.match(p, /jangan mengarang/); }
   const src = readFileSync(new URL('../api/ai-partner.js', import.meta.url), 'utf8');
   assert.match(src.match(/const COST_KIND = \{[\s\S]*?\};/)[0], /'ulang-arab': 'generate'/);
   assert.match(src.match(/const PRO_ONLY_ACTIONS = .*/)[0], /'ulang-arab'/);

@@ -224,6 +224,17 @@ ${ARABIC_RULES}
 Balas HANYA JSON array: [{"q":"...","a":"...","source":"..."}]`;
 export const FLASHCARDS_AR_NOTE = '\n\nBAHASA KARTU (WAJIB): q dan a seluruhnya bahasa Arab. Jangan menulis kata Indonesia, transliterasi Latin, atau terjemah di q maupun a.';
 
+/* Bentuk soal seperti di lembar ujian, supaya mahasiswa terbiasa dengan soal yang akan dihadapi. Dipakai soal tahriri dan aksi 'ulang-arab'. */
+const SOAL_RULES = `Aturan soal_ar (soalnya seperti tercetak di lembar ujian tahriri Al-Azhar):
+- Seluruhnya bahasa Arab fusha, satu sampai tiga kalimat perintah atau pertanyaan yang jelas. Tanpa huruf Latin, nomor, pilihan jawaban, atau bocoran jawabannya.
+- Pakai kata perintah yang lazim di lembar ujian: عَرِّفْ، اُذْكُرْ، بَيِّنْ، وَضِّحْ، اِشْرَحْ، عَلِّلْ، قَارِنْ بَيْنَ، مَا الْفَرْقُ بَيْنَ، مَا الْمُرَادُ بِـ، مَا حُكْمُ، اِسْتَدِلَّ عَلَى، مَثِّلْ لِـ.
+- Tegaskan batasnya seperti yang ditulis duktur: apa yang diminta, berapa, dan disertai apa (misalnya لُغَةً وَاصْطِلَاحًا، ثَلَاثَةً مِنْ، مَعَ التَّمْثِيلِ، مَعَ الدَّلِيلِ). Minta hanya yang jawabannya memang ada di sumber.
+- Ayat atau hadits hanya dikutip bila teks Arabnya ada di sumber, disalin persis, ayat di dalam ﴿ ﴾ dan hadits di dalam « ».
+- Beri harakat pada kata perintah dan kata yang rawan salah baca.`;
+
+/* Lembar imtihan asli dari Bank Soal (pickBankReferences) sebagai contoh bentuk soal, ditempel di belakang prompt. */
+export const contohLembarNote = (lembar) => (!Array.isArray(lembar) || !lembar.length ? '' : `\n\nCONTOH LEMBAR IMTIHAN ASLI tahun lalu dari maddah yang mirip. Tiru BENTUK soalnya saja (kata perintah, panjang, dan cara bercabangnya). Jangan menyalin soalnya, dan jangan mengambil isi atau topik yang tidak ada di materi:\n${lembar.map((x, i) => `--- Lembar ${i + 1}: ${x.maddah}${x.tahun ? ` (${x.tahun})` : ''}\n${x.soal}`).join('\n')}\n--- akhir contoh`);
+
 /* Jawaban Arab yang mudah dihafal dan bisa langsung ditulis di lembar ujian. Dipakai soal tahriri dan aksi 'ulang-arab'. */
 const HAFALAN_RULES = `Aturan hafalan (jawaban LENGKAP yang siap ditulis di lembar ujian tahriri Al-Azhar, untuk mahasiswa Indonesia yang bahasa Arabnya sedang):
 Kelengkapan (yang dinilai duktur):
@@ -334,18 +345,22 @@ Balas HANYA JSON object: {"label":"...","ar":"...","detail":"...","children":[{"
 
   essays: `${BASE_PERSONA}
 Buat 5 soal tahriri (esai) gaya ujian tulis Al-Azhar dari materi. Variasikan jenisnya: عَرِّفْ (ta'rif), بَيِّنْ / وَضِّحْ (penjelasan), قَارِنْ (perbandingan), اُذْكُرْ مَعَ الدَّلِيلِ (dalil), عَلِّلْ (alasan).
-Tiap soal: soal_ar (bahasa Arab berharakat seperlunya), soal_id (terjemah), jenis, poin (3–6 poin kunci yang wajib ada di jawaban; tiap poin satu kalimat utuh yang langsung memuat isinya, bukan perintah seperti "sebutkan ta'rifnya", karena pelajar juga belajar dari poin ini), hafalan (jawaban lengkapnya dalam bahasa Arab, lihat aturannya di bawah), rujukan (1–2 kutipan pendek dari materi yang menjadi dasar jawaban, disalin PERSIS: "> teks Arab" lalu baris berikutnya "↳ terjemah"; pisahkan kutipan dengan baris kosong, gunakan \\n untuk baris baru; bukan jawaban ulang), tips (satu-dua kalimat, maks 30 kata: cara mudah menghafal jawaban soal INI, misalnya kata kunci tiap poin, singkatan dari kata kuncinya, atau urutan logisnya; hanya dari isi poin, bukan nasihat umum seperti "baca berulang-ulang").
+Tiap soal: soal_ar (soalnya dalam bahasa Arab, lihat aturannya di bawah), soal_id (terjemah), jenis, poin (3–6 poin kunci yang wajib ada di jawaban; tiap poin satu kalimat utuh yang langsung memuat isinya, bukan perintah seperti "sebutkan ta'rifnya", karena pelajar juga belajar dari poin ini), hafalan (jawaban lengkapnya dalam bahasa Arab, lihat aturannya di bawah), rujukan (1–2 kutipan pendek dari materi yang menjadi dasar jawaban, disalin PERSIS: "> teks Arab" lalu baris berikutnya "↳ terjemah"; pisahkan kutipan dengan baris kosong, gunakan \\n untuk baris baru; bukan jawaban ulang), tips (satu-dua kalimat, maks 30 kata: cara mudah menghafal jawaban soal INI, misalnya kata kunci tiap poin, singkatan dari kata kuncinya, atau urutan logisnya; hanya dari isi poin, bukan nasihat umum seperti "baca berulang-ulang").
 ${ONLY_MATERIAL}
+${SOAL_RULES}
 ${HAFALAN_RULES}
 Untuk soal_id, poin, terjemah, dan tips:
 ${STUDY_LANGUAGE}
 Balas HANYA JSON array: [{"soal_ar":"...","soal_id":"...","jenis":"ta'rif","poin":["..."],"hafalan":[{"bag":"...","ar":"...","id":"..."}],"rujukan":"...","tips":"..."}]`,
 };
 
-export const HAFALAN_PROMPT = `Kamu dosen Al-Azhar yang membantu mahasiswa Indonesia menghafal jawaban ujian tahriri dalam bahasa Arab.
-Kamu menerima JSON object: materi (potongan materi kuliahnya) dan soal (tiap soal punya jenis "tahriri" atau "singkat", dan jawaban ringkas yang sudah ada, sebagian berbahasa Indonesia). Untuk tiap soal, susun hafalan: jawaban ujian yang lengkap dalam bahasa Arab yang mudah. Jawaban ringkas itu kerangkanya; lengkapi uraian, dalil, dan contohnya dari materi. Bila keduanya bertentangan, ikuti materi.
+export const HAFALAN_PROMPT = `Kamu dosen Al-Azhar yang membantu mahasiswa Indonesia mengenal soal ujian tahriri dan menghafal jawabannya dalam bahasa Arab.
+Kamu menerima JSON object: materi (potongan materi kuliahnya) dan soal (tiap soal punya jenis "tahriri" atau "singkat", jawaban ringkas yang sudah ada, sebagian berbahasa Indonesia, dan tulis = kolom yang harus kamu isi: soal_ar, hafalan, atau keduanya).
+soal_ar: pertanyaan yang masih berbahasa Indonesia (dari kuis atau flashcard) ditulis ulang menjadi soal ujian berbahasa Arab yang menanyakan hal yang sama. Kalau aslinya pilihan ganda, ubah jadi pertanyaan yang dijawab dengan tulisan. hafalan harus menjawab soal_ar itu.
+hafalan: jawaban ujian yang lengkap dalam bahasa Arab yang mudah. Jawaban ringkas itu kerangkanya; lengkapi uraian, dalil, dan contohnya dari materi. Bila keduanya bertentangan, ikuti materi.
+${SOAL_RULES}
 ${HAFALAN_RULES}
-Balas HANYA JSON array, satu objek per soal dengan no yang sama: [{"no":1,"hafalan":[{"bag":"...","ar":"...","id":"..."}]}]`;
+Balas HANYA JSON array, satu objek per soal dengan no yang sama, hanya dengan kolom yang diminta di tulis: [{"no":1,"soal_ar":"...","hafalan":[{"bag":"...","ar":"...","id":"..."}]}]`;
 
 export const GRADE_PROMPT = `Kamu adalah duktur penguji ujian tahriri Universitas Al-Azhar yang adil dan membimbing.
 Nilai jawaban mahasiswa berdasarkan poin kunci dan jawaban model dari materi. Skor 0–10:
