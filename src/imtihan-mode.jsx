@@ -52,10 +52,11 @@ export const openImtihanTask = (task, exam) => {
   switch (task.step) {
     case 'peta': return set ? open('uji', 'pola') : noSet('/pola-soal');
     case 'pahami': return set ? open('pahami', 'talkhis') : noSet('/ai-partner');
-    case 'hafal': case 'ringan': return set ? open('hafalkan', 'cards') : noSet('/ai-partner');
+    case 'hafal': return set ? open('hafalkan', 'cards') : noSet('/ai-partner');
     case 'uji': return set ? open('uji', 'quiz') : noSet('/ai-partner');
     case 'simulasi': return task.kind === 'syafawi' ? noSet('/syafawi') : noSet('/tahriri');
-    case 'murajaah': return set ? open('uji', 'pola') : noSet('/pola-soal');
+    // Semua soal maddah itu, yang lemah didahulukan (pages/murajaah.jsx).
+    case 'murajaah': case 'ringan': return noSet(set ? `/murajaah?set=${encodeURIComponent(set)}` : '/murajaah');
     default: return noSet('/ai-partner');
   }
 };

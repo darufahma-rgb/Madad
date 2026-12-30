@@ -28,6 +28,8 @@ export const LibraryPage = halaman('LibraryPage', () => import('bagian:LibraryPa
 export const OnboardingPage = halaman('OnboardingPage', () => import('bagian:OnboardingPage'));
 export const WelcomePage = halaman('WelcomePage', () => import('bagian:WelcomePage'));
 export const StatistikPage = halaman('StatistikPage', () => import('bagian:StatistikPage'));
+// Nama maddahnya dibaca lewat maddahName(), jadi daftar maddahnya ikut dimuat.
+export const MurajaahPage = halaman('MurajaahPage', () => import('bagian:MurajaahPage+MADDAHS+MAHAD_MADDAH'));
 export const ProgresBelajarPage = halaman('ProgresBelajarPage', () => import('bagian:ProgresBelajarPage'));
 export const ProfilBelajarPage = halaman('ProfilBelajarPage', () => import('bagian:ProfilBelajarPage'));
 

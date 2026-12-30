@@ -22,6 +22,7 @@ import { runLiveCaption, liveHear, liveTranslate } from './_lib/ai-partner/live-
 import { parseAudio } from './_lib/audio.js';
 import { handleBattleStory, handleBattleHalaqah } from './_lib/ai-partner/battle-story.js';
 import { handleBattleQuiz } from './_lib/ai-partner/battle-quiz.js';
+import { handleUlang } from './_lib/ai-partner/ulang.js';
 import { tasykilIntegrity, terjemahCheck, cleanOcrText, isOcrRefusal } from './_lib/ai-partner/quality.js';
 import { ocrCacheKey, lookupOcrPages, storeOcrPage, handleOcrCache } from './_lib/ai-partner/ocr-cache.js';
 import { withAiContext, recordAiFailure, chargeOnSuccess } from './_lib/ai-cost.js';
@@ -996,6 +997,15 @@ async function handleList(ctx, res) {
     };
   });
   return res.status(200).json({ ok: true, data });
+}
+
+// Semua materi beserta latihannya, untuk Muraja'ah lintas materi (tanpa isi materinya yang panjang).
+async function ambilSemuaSet(code, select) {
+  const { url, key } = sbConfig();
+  const r = await fetch(`${url}/rest/v1/study_sets?member_code=eq.${encodeURIComponent(code)}&select=${select}&order=created_at.desc&limit=100`, { headers: sbHeaders(key) });
+  if (!r.ok) throw new Error(`Gagal memuat materi (${await dbReason(r)})`);
+  const rows = await r.json();
+  return Array.isArray(rows) ? rows : [];
 }
 
 async function handleGet(ctx, body, res) {
@@ -2140,6 +2150,7 @@ async function handleAiPartner(req, res) {
       case 'delete':        return await handleDelete(ctx, body, res);
       case 'generate':      return await handleGenerate(ctx, body, res);
       case 'save-progress': return await handleSaveProgress(ctx, body, res);
+      case 'ulang':         return await handleUlang(ctx, body, res, { ambilSemua: ambilSemuaSet, getOwnedSet, updateSet });
       case 'add-cards':     return await handleAddCards(ctx, body, res);
       case 'analyze':       return await handleAnalyze(ctx, body, res);
       case 'grade':         return await handleGrade(ctx, body, res);

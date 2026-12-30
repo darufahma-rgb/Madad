@@ -594,7 +594,6 @@ const NextStepCard = ({ sets }) => {
   const starter = readStarter();
   const sorted = [...sets].sort((a, b) => Date.parse(b.updated_at || b.created_at) - Date.parse(a.updated_at || a.created_at));
   const latest = sorted[0];
-  const due = [...sorted].sort((a, b) => (b.cards_due || 0) - (a.cards_due || 0))[0];
   const totalDue = sorted.reduce((n, x) => n + (x.cards_due || 0), 0);
   let step = null;
   if (!sets.length && !starter.seen) {
@@ -603,7 +602,7 @@ const NextStepCard = ({ sets }) => {
     step = { kicker: t('Langkah berikutnya'), title: t('Unggah muqarrarmu sendiri'), sub: t('Satu bab saja cukup. Foto halaman kitab, PDF, atau tempel teks, lalu jadi ringkasan, kartu, dan kuis.'), cta: t('Unggah materi'), go: () => navigate('/ai-partner'),
       alt: { label: t('Ulangi contoh 1 menit'), go: () => navigate('/mulai') } };
   } else if (totalDue > 0) {
-    step = { kicker: t('Langkah berikutnya'), title: t('Ulang {n} kartu yang jatuh tempo', { n: totalDue }), sub: t('dari «{title}»', { title: due.title }), cta: t('Ulang sekarang'), go: () => window.openSetTab(due.id, 'hafalkan', 'cards') };
+    step = { kicker: t('Langkah berikutnya'), title: t("Muraja'ah hari ini"), sub: t('Soal dari semua materimu dicampur jadi satu sesi. Yang pernah salah dan yang hampir lupa didahulukan.'), cta: t("Mulai muraja'ah"), go: () => navigate('/murajaah') };
   } else if (sets.every(x => x.quiz_best_score == null)) {
     step = { kicker: t('Langkah berikutnya'), title: t('Uji dirimu dari materimu'), sub: t('Kerjakan kuis dari «{title}». Soal yang salah jadi bahan belajarmu.', { title: latest.title }), cta: t('Mulai kuis'), go: () => window.openSetTab(latest.id, 'uji', 'quiz') };
   }
@@ -631,7 +630,6 @@ const TodaySessionCard = ({ sets }) => {
   if (sets === null) return null;
   const recent = [...sets].sort((a, b) => Date.parse(b.updated_at || b.created_at) - Date.parse(a.updated_at || a.created_at));
   const latest = recent[0];
-  const dueSet = [...recent].sort((a, b) => (b.cards_due || 0) - (a.cards_due || 0))[0];
   const totalDue = recent.reduce((n, s) => n + (s.cards_due || 0), 0);
   const advice = profile ? window.dailyAdvice?.(profile) : null;
   const rotating = ROTATING_METHODS[new Date().getDay() % ROTATING_METHODS.length];
@@ -639,8 +637,8 @@ const TodaySessionCard = ({ sets }) => {
 
   const tasks = [];
   if (totalDue > 0) {
-    tasks.push({ method: 'spaced-repetition', title: t('Ulang {n} kartu yang jatuh tempo', { n: Math.min(totalDue, advice?.cards || totalDue) }), sub: dueSet.title,
-      action: () => window.openSetTab(dueSet.id, 'hafalkan', 'cards') });
+    tasks.push({ method: 'spaced-repetition', title: t("Muraja'ah hari ini"), sub: t('Soal dari semua materimu dicampur jadi satu sesi'),
+      action: () => navigate('/murajaah') });
   }
   tasks.push(latest
     ? { method: 'retrieval-practice', title: t('Uji diri: 1 permainan Talqeeh Boardgame'), sub: t('dari «{title}»', { title: latest.title }), action: () => window.launchBattleFromSet({ id: latest.id }) }

@@ -182,7 +182,7 @@ export function ProgresBelajarPage() {
   return <main className="container-x py-8 md:py-12 pb-24 max-w-5xl space-y-6">
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div><h1 className="font-display text-3xl md:text-4xl font-semibold text-ink">{t("Progres Belajar")}</h1><p className="text-sm text-ink-muted mt-2">{t("Lihat materi yang perlu diuji dan tentukan latihan berikutnya.")}</p></div>
-      <button className={secondary} onClick={() => window.navigate('/statistik')}>{t("Lihat Statistik")}</button>
+      <div className="flex flex-wrap gap-2"><button className={action} onClick={() => window.navigate('/murajaah')}>{t("Mulai muraja'ah")}</button><button className={secondary} onClick={() => window.navigate('/statistik')}>{t("Lihat Statistik")}</button></div>
     </header>
     <StudyPlan key={session.code} owner={session.code}/>
     <p className="text-xs text-ink-soft">{t("Target ujian, materi yang dibaca, dan koreksi per soal Tahriri tersimpan di browser ini.")}</p>

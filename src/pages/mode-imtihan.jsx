@@ -231,7 +231,7 @@ const ModePicker = ({ mode, setMode, firstDate, count }) => {
 /* ── Rencana berjalan ── */
 const TaskRow = ({ t: task, exam, done, onToggle, onStart, locked = false, compact = false }) => {
   const st = stepStyle(task.step);
-  const needSet = !exam?.setId && ['pahami', 'hafal', 'uji', 'ringan'].includes(task.step);
+  const needSet = !exam?.setId && ['pahami', 'hafal', 'uji'].includes(task.step);
   return (
     <div className={`relative overflow-hidden rounded-2xl border flex items-start gap-3 ${compact ? 'p-3' : 'p-3.5 md:p-4'} transition ${done ? 'border-emerald-500/25 bg-emerald-500/[0.05]' : 'border-white/10 bg-white/[0.035]'}`} data-im-task={task.id}>
       <span className="absolute left-0 top-0 bottom-0 w-1" style={{ background: done ? '#34d39988' : st.color }}/>

@@ -12,7 +12,7 @@ import { halamanPertama } from './muat.jsx';
 // Halaman diunduh saat dibuka. Halaman baru didaftarkan di src/halaman.jsx.
 import {
   LandingPage, EthicsPage, PrivacyPage, PurchaseRulesPage, DeveloperPage, TutorialPage, GabungPage, RombonganPage,
-  MitraPage, StarterPage, DashboardPage, LibraryPage, OnboardingPage, WelcomePage, StatistikPage, ProgresBelajarPage,
+  MitraPage, StarterPage, DashboardPage, LibraryPage, OnboardingPage, WelcomePage, StatistikPage, ProgresBelajarPage, MurajaahPage,
   ProfilBelajarPage, MaddahPublikPage, MaddahHubPage, MaddahDetailPage, MaddahDetailErrorBoundary, MahadMaddahPage,
   MahadDetailPage, S2MaddahPage, SampleNahwuPage, PromptLibraryPage, ToolGuidePage, PathsPage, FrameworkPage,
   FrameworkDetailPage, MuqaranahPage, MuqaranahDetailPage, MuqaranahFormPage, KurasahPage, KurasahEditorPage,
@@ -209,7 +209,7 @@ const App = () => {
       "/dashboard", "/library", "/tools", "/paths", "/onboarding",
       "/kurasah", "/maddah", "/siap-imtihan",
       "/s2-maddah", "/mahad-maddah", "/prompt-library",
-      "/soal-detail", "/ai-partner", "/statistik", "/progres-belajar", "/profil-belajar", "/ilmi-index", "/mulai", "/syafawi", "/tahriri", "/pola-soal",
+      "/soal-detail", "/ai-partner", "/statistik", "/progres-belajar", "/murajaah", "/profil-belajar", "/ilmi-index", "/mulai", "/syafawi", "/tahriri", "/pola-soal",
     ];
     const isMemberRoute = memberOnly.some(r => path === r || path.startsWith(r + "?") || path.startsWith(r + "/"));
 
@@ -327,6 +327,7 @@ const App = () => {
   else if (path === "/dashboard")    { page = <DashboardPage/>; routeLabel = "Beranda Member"; }
   else if (path === "/library")      { page = <LibraryPage/>; routeLabel = "Library"; }
   else if (path === "/statistik")    { page = <StatistikPage/>; routeLabel = "Statistik Belajarku"; }
+  else if (path.split("?")[0] === "/murajaah") { page = <MurajaahPage key={path}/>; routeLabel = "Muraja'ah"; }
   else if (path === "/progres-belajar") { page = <ProgresBelajarPage/>; routeLabel = "Progres Belajar"; }
   else if (path === "/profil-belajar" || path.startsWith("/profil-belajar?")) { page = <ProfilBelajarPage key={path}/>; routeLabel = "Profil Belajar"; }
   else if (path.startsWith("/tools")) { page = <ToolGuidePage/>; routeLabel = "Tool Guide"; }
