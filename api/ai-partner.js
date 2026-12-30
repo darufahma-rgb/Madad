@@ -652,7 +652,7 @@ async function handleSpeak(ctx, body, res) {
   const text = String(body.text || '').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim().slice(0, SPEAK_MAX_CHARS);
   if (!text) return res.status(400).json({ ok: false, error: 'Teks kosong' });
   try {
-    const { audio, mime } = await requestSpeech({ text, voice: 'onyx' });
+    const { audio, mime } = await requestSpeech({ text });
     return res.status(200).json({ ok: true, mime, audio_base64: audio.toString('base64') });
   } catch (err) {
     recordAiFailure(err);
