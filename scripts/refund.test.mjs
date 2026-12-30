@@ -115,6 +115,13 @@ test('pembelian sebelum model token ditolak, supaya langganan lamanya tidak memi
   assert.equal(db.payment_checkouts[0].status, 'paid');
 });
 
+test('panel Admin mengikuti Aturan Pembelian: final, hanya dua pengecualian', () => {
+  const baca = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  assert.match(baca('src/pages/aturan-pembelian.jsx'), /tidak dapat dikembalikan[\s\S]*terbayar dua kali[\s\S]*3 hari kerja/);
+  assert.match(baca('src/pages/admin.jsx'), /data-refund-rule>[\s\S]{0,260}bersifat final\. Refund hanya kalau dia terbayar dua kali, atau aksesnya tidak bisa diaktifkan dalam 3 hari kerja/);
+  assert.doesNotMatch(baca('api/_lib/hapus-member.js'), /batal beli/);
+});
+
 test('talkhis, akun yang sudah terhapus, dan tagihan yang tidak lunas', async t => {
   const db = dunia(t);
   db.payment_checkouts.push({ id: B, plan: 'talkhis_bank', amount: 20000, status: 'paid', paid_via: 'webhook', member_code: 'MSR-1', created_at: '2026-12-26T00:00:00Z' });

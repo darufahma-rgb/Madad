@@ -2703,7 +2703,7 @@ const HISTORY_GROUPS = [
   ["refill", "🔄 Isi ulang bulanan", "text-ink"], ["convert", "♻️ Konversi paket lama", "text-ink"], ["spend", "➖ Sudah dipakai", "text-rose-300"],
   ["refund", "↩️ Ditarik karena refund", "text-rose-300"],
 ];
-/* Batal beli: tampilkan dulu apa saja yang dicabut, baru dicatat (api/_lib/refund.js). Uangnya dikembalikan admin sendiri. */
+/* Refund, hanya untuk pengecualian di Aturan Pembelian: tampilkan dulu apa saja yang dicabut, baru dicatat (api/_lib/refund.js). Uangnya dikembalikan admin sendiri. */
 const RefundPanel = ({ payment, onClose, onDone }) => {
   const [plan, setPlan] = useState(null);
   const [error, setError] = useState("");
@@ -2733,6 +2733,7 @@ const RefundPanel = ({ payment, onClose, onDone }) => {
       {!plan && !error && <p className="text-xs text-ink-muted">Menghitung…</p>}
       {plan && (
         <>
+          <p className="text-xs text-ink leading-relaxed mb-2" data-refund-rule>Menurut <a href="#/aturan-pembelian" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Aturan Pembelian</a>, pembelian bersifat final. Refund hanya kalau dia terbayar dua kali, atau aksesnya tidak bisa diaktifkan dalam 3 hari kerja.</p>
           <ul className="list-disc pl-4 space-y-1 text-xs text-ink-muted leading-relaxed">{lines.map(l => <li key={l}>{l}</li>)}</ul>
           {plan.library === "pilih" && (
             <label className="flex items-start gap-2 mt-2 text-xs text-ink leading-relaxed cursor-pointer">

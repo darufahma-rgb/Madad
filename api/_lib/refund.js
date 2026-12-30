@@ -1,4 +1,5 @@
-/* Batal beli (Admin → anggota → Riwayat → Refund). Uangnya dikembalikan admin sendiri di luar Talqeeh; di sini paketnya dicabut dan
+/* Refund (Admin → anggota → Riwayat → Refund). Pembelian di Talqeeh final (src/pages/aturan-pembelian.jsx): ini hanya untuk
+   pengecualiannya, yaitu terbayar dua kali atau aksesnya tidak bisa diaktifkan. Uangnya dikembalikan admin sendiri di luar Talqeeh; di sini paketnya dicabut dan
    pembayarannya keluar dari omzet. Tagihannya menjadi status 'expired' dengan paid_via 'refund': semua hitungan omzet, pembeli,
    komisi mitra, dan pemberian token hanya membaca status 'paid', jadi ikut berhenti sendiri (termasuk isi ulang bulan berikutnya). */
 import { sbConfig, sbHeaders } from './member.js';
