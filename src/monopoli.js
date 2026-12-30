@@ -139,7 +139,9 @@ export const LEVEL_MAKS = 25;
 // Tingkat karakter `p`. Karakter buatan sendiri tidak punya tingkat tetap: tingkatnya ikut levelnya.
 export const KELAS = [[22, 'SS'], [18, 'S+'], [13, 'S'], [9, 'A+'], [5, 'A'], [1, 'B']];
 export const kelas = (p) => KEAHLIAN[p?.keahlian]?.tingkat || KELAS.find(([n]) => (p?.lv || 1) >= n)[1];
-export const nilaiStat = (p, k) => Math.round((karakter(p?.keahlian)?.stat[k] || 0) * (1 + ((p?.lv || 1) - 1) * 0.03)) + (BARANG[p?.barang]?.stat?.[k] || 0);
+// `setara`: di final Piala semua karakter kemampuannya sama (piala-config.js).
+const SETARA = 10;
+export const nilaiStat = (p, k) => (p?.setara ? SETARA : Math.round((karakter(p?.keahlian)?.stat[k] || 0) * (1 + ((p?.lv || 1) - 1) * 0.03)) + (BARANG[p?.barang]?.stat?.[k] || 0));
 export const biayaNaik = (lv) => 30 + lv * 10;
 export const poinMain = (benar, juara) => benar * 10 + (juara ? 40 : 0);
 // `t` = { poin, lv: { [karakter]: level } }. Menaikkan satu level, atau `t` yang sama kalau poinnya belum cukup.
@@ -206,7 +208,7 @@ export const setelkan = (pemain) => {
 // `kejutan`: kartu Kejutan keberapa yang keluar lebih dulu. Layarnya memberi angka acak supaya tiap permainan ceritanya lain.
 export const mulai = ({ materi, pemain, rondeMaks = RONDE.sedang, peta = 'kairo', undi = false, kejutan = 0, bibit }) => ({
   v: 4, ...(undi ? { undi: true } : {}), ...(bibit != null ? { bibit } : {}), materi, peta, ronde: 1, rondeMaks, giliran: 0, ekstra: 0, kembar: 0, fase: 'lempar', milik: {}, kejutan, kartu: 0, hadiah: 0, panen: 0, dadu: null, jalan: null, tiba: null, daurah: null,
-  pemain: setelkan(pemain).map((p, i) => { const x = BARANG[p.barang]?.isi || {}; return { nama: p.nama, rupa: p.rupa, jenis: p.jenis, keahlian: p.keahlian, ...(p.kekuatan ? { kekuatan: p.kekuatan } : {}), daya: Math.min(DAYA_PENUH, x.daya || 0), lv: p.lv || 1, barang: p.barang, ...(p.liontin?.length ? { liontin: isiLiontin(p.liontin) } : {}), dadu: isiDadu(p.dadu), uang: MODAL + i * BEKAL_BELAKANG + (x.uang || 0), pos: 0, antre: false, tunggu: 0, bantuan: 1 + (x.bantuan || 0), karneh: x.karneh || 0, pihak: 1 + (x.pihak || 0), izin: x.izin || 0, runtun: 0, keluar: false, benar: 0, jawab: 0 }; }),
+  pemain: setelkan(pemain).map((p, i) => { const x = BARANG[p.barang]?.isi || {}; return { nama: p.nama, rupa: p.rupa, jenis: p.jenis, keahlian: p.keahlian, ...(p.kekuatan ? { kekuatan: p.kekuatan } : {}), ...(p.setara ? { setara: true } : {}), daya: Math.min(DAYA_PENUH, x.daya || 0), lv: p.lv || 1, barang: p.barang, ...(p.liontin?.length ? { liontin: isiLiontin(p.liontin) } : {}), dadu: isiDadu(p.dadu), uang: MODAL + i * BEKAL_BELAKANG + (x.uang || 0), pos: 0, antre: false, tunggu: 0, bantuan: 1 + (x.bantuan || 0), karneh: x.karneh || 0, pihak: 1 + (x.pihak || 0), izin: x.izin || 0, runtun: 0, keluar: false, benar: 0, jawab: 0 }; }),
 });
 
 // Memasang liontin pilihan pemain `i` sebelum permainannya jalan.

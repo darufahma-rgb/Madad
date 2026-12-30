@@ -25,6 +25,7 @@ import { previewReminders, sendReminders } from './_lib/checkout-reminder.js';
 import { adminTalkhisBank } from './_lib/talkhis-bank.js';
 import { validateAffiliateProgram, readAffiliateProgram, slugAllowed, cleanSlug, summarizeSales, AFFILIATE_FIELDS, AFFILIATE_FIELDS_BASE, commissionLabel, affiliateDiscount, commissionAmount } from './_lib/affiliates.js';
 import { listMisi, reviewMisi } from './_lib/kompetisi.js';
+import { pialaAdmin, pialaUbah, pialaSahkan } from './_lib/piala.js';
 
 const AFFILIATE_STATUSES = ['pending', 'approved', 'rejected', 'suspended'];
 const AFFILIATE_MIGRATION_ERROR = 'Program Mitra belum siap. Jalankan migrations/mitra.sql di Supabase SQL Editor.';
@@ -569,6 +570,12 @@ export default async function handler(req, res) {
     } else if (action === 'kompetisi-misi-review') {
       const p = JSON.parse(body || '{}');
       const out = await reviewMisi({ id: p.id, approve: !!p.approve, reason: p.reason, submittedAt: p.submittedAt });
+      if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }
+      result = { status: 200, data: out };
+    } else if (action === 'piala-admin') {
+      result = { status: 200, data: await pialaAdmin() };
+    } else if (action === 'piala-ubah' || action === 'piala-sahkan') {
+      const out = await (action === 'piala-ubah' ? pialaUbah : pialaSahkan)(JSON.parse(body || '{}'));
       if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }
       result = { status: 200, data: out };
     } else if (action === 'affiliate-payout') {

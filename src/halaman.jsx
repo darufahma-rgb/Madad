@@ -93,6 +93,7 @@ export const PanitiaPage = halaman('PanitiaPage', () => import('bagian:PanitiaPa
 export const SertifikatPage = halaman('SertifikatPage', () => import('bagian:SertifikatPage'));
 export const ChallengePage = halaman('ChallengePage', () => import('bagian:ChallengePage'));
 export const KompetisiPage = halaman('KompetisiPage', () => import('bagian:KompetisiPage'));
+export const PialaPage = halaman('PialaPage', () => import('bagian:PialaPage'));
 export const SeminarGate = halaman('SeminarGate', () => import('bagian:SeminarGate'));
 export const PresentasiPage = halaman('PresentasiPage', () => import('bagian:PresentasiPage'));
 

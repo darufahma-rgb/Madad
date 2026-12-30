@@ -34,3 +34,6 @@ replit.nix
 
 # Ekspor lokal (PDF cadangan seminar), tidak untuk repo
 exports/
+
+# Bank soal Piala: memuat kunci jawaban, dan repo ini terbuka
+docs/piala-boardgame/

@@ -28,6 +28,8 @@ import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
 import { getBoard, publicBoard, kodePeserta, myMisi, kirimMisi, catatPengajak } from './_lib/kompetisi.js';
 import { KOMPETISI, KEKELUARGAAN, kekeluargaanOf, pesertaPiala, phaseAt } from '../src/kompetisi-config.js';
+import { pialaPapan, pialaDaftar, pialaMulai, pialaJawab, pialaFinalUsai } from './_lib/piala.js';
+import { PIALA, totalHadiah } from '../src/piala-config.js';
 import { myChallenge, submitChallenge } from './_lib/challenge.js';
 import { workshopInfo, registerWorkshop, getMyRegistration, refreshRegistration, publicRegistration, grantPracticeTokens, grantEventBonus, myCertificate, testimonialState, submitTestimonial, listCheckin, setAttendance, setGroupJoined, setDeclined, setRegistrationStatus } from './_lib/workshop.js';
 import crypto from 'crypto';
@@ -1069,6 +1071,45 @@ function handleKompetisiPage(req, res) {
 </body></html>`);
 }
 
+/* Halaman Piala Talqeeh Boardgame (talqeeh.id/piala): pratinjau WhatsApp dengan tanggal dan hadiahnya, lalu ke /#/piala. */
+function handlePialaPage(req, res) {
+  const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`, target = '/#/piala';
+  const title = `${PIALA.name} Boardgame: hadiah total ${rp(totalHadiah())}`;
+  const desc = `Main Talqeeh Boardgame pakai materi jurusanmu, ${PIALA.startLabel} sampai ${PIALA.endLabel}. Kumpulkan poin dari jawaban benar, 4 teratas tiap jurusan masuk final live. Gratis.`;
+  const img = 'https://talqeeh.id/assets/og-piala-boardgame.jpg';
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.status(200).send(`<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Talqeeh">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${img}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="refresh" content="0;url=${esc(target)}">
+</head><body style="background:#0c0c0c;color:#eee;font-family:system-ui,sans-serif;text-align:center;padding:40px">
+<p>Membuka ${esc(PIALA.name)}… <a href="${esc(target)}" style="color:#3ecf8e">Klik di sini kalau tidak terbuka.</a></p>
+<script>location.replace(${JSON.stringify(target)});</script>
+</body></html>`);
+}
+
+/* Piala Talqeeh Boardgame. Papannya publik; daftar, main, dan menjawab perlu akun aktif (akun gratis juga boleh). */
+async function handlePiala(req, res, action) {
+  const papan = action === 'piala-papan', user = req.headers.authorization ? await getAuthUser(req) : null;
+  if (!user && !papan) return res.status(401).json({ ok: false, status: 'unauthenticated' });
+  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+  if (!checkTrackLimit(`piala:${papan ? 'papan' : 'main'}:${user?.id || ip}`)) return res.status(429).json({ ok: false, status: 'terlalu_sering' });
+  const member = user ? await resolveMember(user) : null, aktif = member?.code && member.status === 'active' ? member : null;
+  if (papan) return res.status(200).json(await pialaPapan(aktif));
+  if (!aktif) return res.status(200).json({ ok: false, status: 'bukan_peserta', error: 'Akun belum aktif.' });
+  const kerja = { 'piala-daftar': pialaDaftar, 'piala-mulai': pialaMulai, 'piala-jawab': pialaJawab, 'piala-final-usai': pialaFinalUsai }[action];
+  return kerja ? res.status(200).json(await kerja(aktif, await parseBody(req))) : res.status(404).json({ ok: false });
+}
+
 // Papan skor kompetisi (publik). Kalau yang membuka sudah login dan terdaftar sebagai peserta, posisinya ikut dikirim.
 async function handleKompetisiBoard(req, res) {
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
@@ -1107,6 +1148,7 @@ export default async function handler(req, res) {
   if (action === 'my-page') return await handleMyPage(req, res).catch(() => res.redirect(302, '/?lang=ms'));
   if (action === 'jadwal-page') return await handleJadwalPage(req, res).catch(() => res.redirect(302, '/#/mode-imtihan'));
   if (action === 'kompetisi-page') return handleKompetisiPage(req, res);
+  if (action === 'piala-page') return handlePialaPage(req, res);
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return; }
 
   try {
@@ -1120,6 +1162,7 @@ export default async function handler(req, res) {
     if (action === 'partner-info') return await handlePartnerInfo(req, res);
     if (action === 'affiliate-info') return await handleAffiliateInfo(req, res);
     if (action === 'kompetisi-board') return await handleKompetisiBoard(req, res);
+    if (String(action).startsWith('piala-')) return await handlePiala(req, res, action);
     // Bukti sosial (publik): jumlah akun, mahasiswa satu fakultas & tingkat, pembelian 30 hari. Angka asli, di-cache 10 menit.
     if (action === 'social-proof') return res.status(200).json(await socialProof(await parseBody(req)).catch(() => ({ ok: false })));
     // Pustaka jadwal imtihan per fakultas/tingkat/banin-banat (publik): baca jadwal yang sudah diunggah orang lain.

@@ -84,6 +84,7 @@
     { "source": "/story",             "destination": "/api/login?action=bonus-page&k=story" },
     { "source": "/jadwal/:c",         "destination": "/api/login?action=jadwal-page&c=:c" },
     { "source": "/kompetisi",         "destination": "/api/login?action=kompetisi-page" },
+    { "source": "/piala",             "destination": "/api/login?action=piala-page" },
     { "source": "/(.*)",               "destination": "/index.html" }
   ]
 }

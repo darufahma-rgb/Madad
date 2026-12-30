@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { mitraWelcomeMessage, mitraFollowUpMessage, mitraUrl, waLink } from '../mitra-messages.js';
 import { AdminMisi } from '../kompetisi-misi.jsx';
+import { AdminPiala } from '../piala-admin.jsx';
 import { pesertaPiala, kekeluargaanOf, KOMPETISI } from '../kompetisi-config.js';
 /* Talqeeh — Admin: Program Mitra. Atur komisi & potongan, setujui pendaftar, lihat penjualan per mitra, dan tandai
    komisi sudah ditransfer. Server: action affiliate-* & save-settings (affiliateProgram) di api/admin-members.js. */
@@ -230,6 +231,7 @@ const AdminMitra = () => {
           <div key={l} className="card-glass px-4 py-3"><div className="text-[11px] text-ink-muted">{l}</div><div className="font-display text-xl font-semibold text-ink">{v}</div></div>
         ))}
       </div>
+      <AdminPiala call={mitraAdminCall}/>
       <AdminMisi call={mitraAdminCall}/>
       <ProgramCard program={data.program} onSaved={load}/>
       <div className="card-glass p-5 space-y-3">

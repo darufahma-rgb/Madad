@@ -12,6 +12,7 @@ import { MisiPeserta, simpanAjak, bacaAjak } from '../kompetisi-misi.jsx';
 import { PapanSkor, PAPAN_CSS } from '../kompetisi-papan.jsx';
 import { ShareKlasemen } from '../kompetisi-klasemen.jsx';
 import { MateriShare } from '../kompetisi-materi.jsx';
+import { AjakanPiala } from '../piala-ajakan.jsx';
 
 const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
 
@@ -526,6 +527,7 @@ const KompetisiPage = () => {
       </section>
 
       <div className="container-x">
+        {phaseAt(Date.now()).phase === 'done' && <AjakanPiala krem className="mt-8 sm:mt-12"/>}
         <section id="misi" className="pt-10 sm:pt-16 scroll-mt-12" data-kompetisi-perolehan>
           <H2 note={board?.me ? 'Pilih yang paling gampang buatmu dulu. Semua poin dihitung dari linkmu.' : 'Semua poin dihitung dari linkmu. Daftar dulu supaya linkmu jadi, lalu pilih misi yang paling gampang buatmu.'}>Misi untuk dapat poin</H2>
           <DaftarMisi me={board?.me} onKerjakan={goDaftar}/>

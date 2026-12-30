@@ -27,7 +27,7 @@ addDict('en', {
 
 const SEEN_KEY = 'talqeeh_unpaid_seen', HIDE_KEY = 'talqeeh_unpaid_hide';
 // Tidak memotong orang yang sedang membayar, belajar, latihan, atau ikut lomba.
-const QUIET = /^\/(admin|onboarding|welcome|gabung|rombongan|panitia|seminar|event|materi-imtihan|mulai|ai-partner\/|battle|game|seribu-menara|syafawi|tahriri|siap-imtihan|presentasi|kompetisi)/;
+const QUIET = /^\/(admin|onboarding|welcome|gabung|rombongan|panitia|seminar|event|materi-imtihan|mulai|ai-partner\/|battle|game|seribu-menara|syafawi|tahriri|siap-imtihan|presentasi|kompetisi|piala)/;
 const LINK_LIFE_MS = 23 * 3600e3;
 
 const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };

@@ -73,7 +73,7 @@ export const KELOMPOK = {
    Kunci = bagian pertama alamat (#/dashboard → dashboard). Yang di MEMBER hanya untuk yang sudah masuk. */
 export const PRAMUAT = {
   umum: {
-    '': 'LandingPage', gabung: 'GabungPage', battle: 'MonopoliPage', 'seribu-menara': 'SeribuMenaraPage', kompetisi: 'KompetisiPage',
+    '': 'LandingPage', gabung: 'GabungPage', battle: 'MonopoliPage', 'seribu-menara': 'SeribuMenaraPage', kompetisi: 'KompetisiPage', piala: 'PialaPage',
     'bank-soal': 'BankSoalPublikPage', 'bank-talkhis': 'BankTalkhisPage', mulai: 'StarterPage', 'maddah-publik': 'MaddahPublikPage',
   },
   member: { '': 'DashboardPage', dashboard: 'DashboardPage', library: 'LibraryPage', 'ai-partner': 'AiPartnerPage', maddah: 'MaddahHubPage' },

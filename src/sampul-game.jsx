@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { t, addDict } from './i18n.js';
 import { VERSI } from './monopoli-lembar.js';
+import { AjakanPiala } from './piala-ajakan.jsx';
 import { HARGA_MAIN, TAUTAN_COBA, rapat } from './bonus-harga.js';
 
 // 'lebar', 'tegak' untuk HP, dan untuk halaman loading: 'muat', 'dadu', 'jalur', 'lampu'.
@@ -96,6 +97,7 @@ export const BannerGame = () => {
           </div>
         </div>
       </div>
+      <AjakanPiala className="mt-8 md:mt-10"/>
     </div></div></section>
   );
 };
