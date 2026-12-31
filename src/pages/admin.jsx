@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
 import { createPortal } from 'react-dom';
 import { marked } from 'marked';
+import { FotoAkun } from '../components/foto-akun.jsx';
 /* Talqih, Admin Panel
    /admin, PIN gate, then tabbed control center
 */
@@ -25,6 +26,7 @@ const sbToMember = (row) => {
     tier:        row.tier        || "library",
     email:       row.email       || "",
     googleLinked: !!row.auth_user_id,
+    authId:      row.auth_user_id || null,
     pinExpiresAt: row.activation_pin_expires_at || null,
     tokens:      row.ai_tokens ?? null, // saldo token AI (model token); null = kolom belum ada
     tokensGranted: row.ai_tokens_granted ?? null, // total token yang pernah didapat; 0 = belum pernah diisi
@@ -1620,6 +1622,10 @@ const AdminMembers = () => {
   const toast = useToast();
   const loadTracking = () => adminMembersAPI('members-tracking').then(d => setTrk(d?.map ? d : null)).catch(() => setTrk(null));
 
+  // Foto profil Google, { [authId]: alamat }. Dimuat terpisah: daftar member tetap tampil kalau fotonya gagal.
+  const [foto, setFoto] = useState({});
+  const loadFoto = () => adminMembersAPI('member-photos').then(d => setFoto(d || {})).catch(() => {});
+
   // Model token: jadwal isi ulang bulanan member lama ({ [kode]: { target, cycle, cycles, nextResetAt, endsAt } }).
   const tokenMode = useTokenMode();
   const [schedules, setSchedules] = useState({});
@@ -1659,6 +1665,7 @@ const AdminMembers = () => {
     setError(null);
     loadAiSubs();
     loadTracking();
+    loadFoto();
     try {
       const data = await adminGetAllMembers();
       setMembers(data);
@@ -1970,6 +1977,9 @@ const AdminMembers = () => {
                       checked={picked.has(m.code)} onChange={() => togglePick(m.code)}/>
                   </td>
                   <td className="px-4 py-3.5">
+                    <div className="flex items-center gap-3" style={{ flexWrap: "nowrap" }}>
+                    <FotoAkun name={m.name} foto={foto[m.authId]} size={36}/>
+                    <div className="min-w-0">
                     <div className="flex items-center flex-wrap gap-1">
                       <span className="text-ink font-medium">{m.name}</span>
                       {m.tier === 'free' ? (
@@ -1992,6 +2002,8 @@ const AdminMembers = () => {
                       })()}
                     </div>
                     <div className="text-[11px] text-ink-soft">{m.whatsapp}</div>
+                    </div>
+                    </div>
                   </td>
                   <td className="px-4 py-3.5">
                     <div className="flex items-center gap-2">
@@ -2023,7 +2035,7 @@ const AdminMembers = () => {
                   </td>
                   <td className="px-4 py-3.5 text-xs text-ink-muted num">{m.expiresAt}</td>
                   <td className="px-4 py-3.5 text-right">
-                    <MemberActions member={m} updateMember={updateMember} onDelete={() => deleteMember(m.code, m.name)} onReload={loadFromSupabase} members={members}/>
+                    <MemberActions member={m} foto={foto[m.authId]} updateMember={updateMember} onDelete={() => deleteMember(m.code, m.name)} onReload={loadFromSupabase} members={members}/>
                   </td>
                 </tr>
               ))}
@@ -2124,14 +2136,17 @@ const getMemberProfile = (code) => {
   catch { return null; }
 };
 
-const MemberProfileModal = ({ member, onClose }) => {
+const MemberProfileModal = ({ member, foto, onClose }) => {
   const profile = getMemberProfile(member.code);
   return (
     <Modal open onClose={onClose} size="md">
       <div className="p-7">
         <div className="flex items-center justify-between mb-5">
-          <h2 className="font-display text-2xl font-semibold text-ink">{member.name}</h2>
-          <button onClick={onClose} className="w-8 h-8 rounded-lg text-ink-muted hover:bg-white/5"><Icon name="x" className="w-4 h-4 mx-auto"/></button>
+          <div className="flex items-center gap-4 min-w-0">
+            <FotoAkun name={member.name} foto={foto} size={64}/>
+            <h2 className="font-display text-2xl font-semibold text-ink min-w-0 break-words">{member.name}</h2>
+          </div>
+          <button onClick={onClose} aria-label="Tutup" className="w-8 h-8 flex-shrink-0 rounded-lg text-ink-muted hover:bg-white/5"><Icon name="x" className="w-4 h-4 mx-auto"/></button>
         </div>
         <div className="space-y-3 text-sm mb-4">
           <div className="flex items-center justify-between p-3 rounded-lg bg-white/3">
@@ -2858,7 +2873,7 @@ const MemberHistoryModal = ({ member, onClose, onReload }) => {
   );
 };
 
-const MemberActions = ({ member, updateMember, onDelete, onReload, members }) => {
+const MemberActions = ({ member, foto, updateMember, onDelete, onReload, members }) => {
   const [open, setOpen] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
@@ -2971,7 +2986,7 @@ const MemberActions = ({ member, updateMember, onDelete, onReload, members }) =>
       {/* Jendela dari menu juga di luar tabel: di HP tabel jadi kartu, dan jendela di dalamnya ikut terkurung/terpotong. */}
       {createPortal(
         <>
-          {showProfile && <MemberProfileModal member={member} onClose={() => setShowProfile(false)}/>}
+          {showProfile && <MemberProfileModal member={member} foto={foto} onClose={() => setShowProfile(false)}/>}
           {showEdit && <EditMemberModal member={member} onClose={() => setShowEdit(false)} onSave={updateMember}/>}
           {showPin && <PinModal member={member} onClose={() => setShowPin(false)}/>}
           {showHistory && <MemberHistoryModal member={member} onClose={() => setShowHistory(false)} onReload={onReload}/>}

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { WORLD_TERKUNCI } from './seribu-menara.js';
 import { openTutorial } from './components/tutorial-modal.jsx';
 import { openRating } from './components/rating-prompt.jsx';
+import { FotoAkun } from './components/foto-akun.jsx';
 /* Talqeeh — kerangka aplikasi member: sidebar kiri (desktop), drawer + tab bawah (HP) */
 
 const SIDEBAR_KEY = 'talqeeh_sidebar_collapsed';
@@ -109,13 +110,6 @@ const isItemActive = (path, item) => {
   if (item.match) return item.match.some(m => pathMatches(path, m));
   return pathMatches(path, item.to, item.exact);
 };
-
-const Avatar = ({ name, size = 36 }) => (
-  <div className="rounded-full flex items-center justify-center font-semibold text-emerald-100 flex-shrink-0"
-    style={{ width: size, height: size, fontSize: size * 0.4, background: 'rgba(62,207,142,0.18)', border: '1px solid rgba(62,207,142,0.35)' }}>
-    {(name || 'T').charAt(0).toUpperCase()}
-  </div>
-);
 
 const SidebarItem = ({ item, active, collapsed, locked, onNavigate }) => {
   const handle = (e) => {
@@ -235,7 +229,7 @@ const SidebarContent = ({ collapsed, onToggle, onNavigate, onClose, mobile }) =>
 
         {collapsed ? (
           <div className="flex flex-col items-center gap-1">
-            <div title={`${session?.name || ''}${session?.email ? ` · ${session.email}` : ''} · ${tierLabel}`}><Avatar name={session?.name} size={34}/></div>
+            <div title={`${session?.name || ''}${session?.email ? ` · ${session.email}` : ''} · ${tierLabel}`}><FotoAkun name={session?.name} foto={session?.foto} size={34}/></div>
             <ThemeToggle compact className="w-11 h-9 rounded-xl"/>
             <LangCycle/>
             <button onClick={() => (confirmLogout ? logout() : setConfirmLogout(true))} title={confirmLogout ? t('Klik lagi untuk keluar') : t('Logout')}
@@ -253,7 +247,7 @@ const SidebarContent = ({ collapsed, onToggle, onNavigate, onClose, mobile }) =>
           <>
           {window.LangSwitch && <div className="flex justify-center mb-2"><window.LangSwitch/></div>}
           <div className="flex items-center gap-3 px-1.5 py-1">
-            <Avatar name={session?.name}/>
+            <FotoAkun name={session?.name} foto={session?.foto}/>
             <div className="flex-1 min-w-0">
               <div className="text-sm font-medium text-ink truncate">{session?.name || t('Member')}</div>
               {/* Email Google yang dipakai login — sering ditanya saat bayar atau minta bantuan admin. */}
@@ -381,7 +375,7 @@ const AppShell = ({ title, children }) => {
               </button>
             )}
             {!isDesktop && (
-              <button onClick={() => setDrawerOpen(true)} aria-label={t('Akun')}><Avatar name={session?.name} size={32}/></button>
+              <button onClick={() => setDrawerOpen(true)} aria-label={t('Akun')}><FotoAkun name={session?.name} foto={session?.foto} size={32}/></button>
             )}
           </div>
         </header>

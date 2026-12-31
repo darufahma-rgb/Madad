@@ -19,6 +19,7 @@ import { adminRatings } from './_lib/ratings.js';
 import { parseAiPrice, extendAi, probeMayarQris, imtihanPrice } from './_lib/payments.js';
 import { newMemberCode } from './_lib/member.js';
 import { tolakHapusPembeli } from './_lib/hapus-member.js';
+import { fotoMember } from './_lib/foto-member.js';
 import { refundPreview, refundCheckout } from './_lib/refund.js';
 import { parseTokenConfig, clearTokenCache, tokensOn, grantTokens, getTokenConfig, rateFor } from './_lib/tokens.js';
 import { QUOTA_KINDS, parseQuotaOverrides, MAX_LIVE_DAILY } from './_lib/ai-partner/limits.js';
@@ -437,6 +438,8 @@ export default async function handler(req, res) {
       if (!/^[A-Z0-9-]{3,40}$/.test(c)) { res.status(400).json({ ok: false, error: 'Kode member tidak valid' }); return; }
       if (await couponLinkUsed(c)) { res.status(400).json({ ok: false, error: 'Akun ini sudah pernah mendapat kupon, jadi tautannya tidak berlaku lagi. Pakai "Beri kupon".' }); return; }
       result = { status: 200, data: { link: `https://talqeeh.id/kupon/${encodeURIComponent(c)}.${couponLinkToken(c)}` } };
+    } else if (action === 'member-photos') {
+      result = { status: 200, data: await fotoMember() };
     } else if (action === 'members-tracking') {
       result = { status: 200, data: await buildTracking() };
     } else if (action === 'record-payments') {

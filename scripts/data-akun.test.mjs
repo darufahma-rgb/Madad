@@ -56,7 +56,7 @@ const buka = async (gudang, awan = {}) => {
   const status = async () => { for (let i = 0; i < 12; i++) await new Promise(r => asli(r, 0)); return w.getAuthState(); };
   return {
     w, status,
-    masuk: async (c, ganti = {}) => { sesi = { access_token: c, user: { email: `${c}@tes.test` } }; jawab[c] = ganti.status ? { ok: false, status: ganti.status } : { ok: true, member: { code: c, name: c, email: `${c}@tes.test`, tier: 'free' } }; dengar('SIGNED_IN', sesi); return status(); },
+    masuk: async (c, ganti = {}) => { sesi = { access_token: c, user: { email: `${c}@tes.test`, user_metadata: ganti.meta } }; jawab[c] = ganti.status ? { ok: false, status: ganti.status } : { ok: true, member: { code: c, name: c, email: `${c}@tes.test`, tier: 'free' } }; dengar('SIGNED_IN', sesi); return status(); },
     keluar: async () => { w.useAuth().logout(); return status(); },
     habis: async () => { sesi = null; dengar('SIGNED_OUT', null); return status(); },
   };
@@ -72,6 +72,17 @@ const PUNYA_A = {
 const PERANGKAT = { talqeeh_theme: 'light', talqeeh_ui_lang: 'en', talqeeh_vid: 'v1', 'tk_bank:A:nahwu': '{"u":1}', 'talqeeh_study_progress_v1:A': '{"attempts":[1]}', talqee_admin_token: 'x' };
 const isi = (g, data) => Object.entries(data).forEach(([k, v]) => g.setItem(k, v));
 const terbaca = (g, data) => Object.keys(data).filter(k => g.getItem(k) === data[k]);
+
+test('foto profil mengikuti akun Google yang sedang masuk, tidak terbawa ke akun lain', async () => {
+  const g = gudangBaru(), b = await buka(g), foto = () => JSON.parse(g.getItem('madad_session')).foto;
+  const A = 'https://lh3.googleusercontent.com/a/A=s96-c';
+  await b.masuk('A', { meta: { avatar_url: A } });
+  assert.equal(foto(), A);
+  await b.keluar(); await b.masuk('B', { meta: { avatar_url: 'https://pelacak.test/b.png' } });
+  assert.equal(foto(), null);
+  await b.keluar(); await b.masuk('C');
+  assert.equal(foto(), null);
+});
 
 test('A keluar lalu B masuk: B mulai kosong, dan progres A tidak terkirim ke akun B', async () => {
   const g = gudangBaru(), awan = {}, b = await buka(g, awan);

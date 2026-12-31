@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { openTutorial } from './components/tutorial-modal.jsx';
 import { dataPencarian } from './halaman.jsx';
 import { Ringgit } from './components/ringgit.jsx';
+import { FotoAkun } from './components/foto-akun.jsx';
 /* Talqeeh — Navbar, Footer, Login Modal, Payment Modal, Router utils */
 
 
@@ -336,7 +337,8 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
                   <Icon name="crown" className="w-3.5 h-3.5"/> {t("Upgrade")}
                 </button>
               )}
-              <div className="hidden lg:block px-3 py-1.5 rounded-lg chip-glass text-xs" title={`${session.email || ""} · ${session.code}`}>
+              <div className="hidden lg:flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-lg chip-glass text-xs" title={`${session.email || ""} · ${session.code}`}>
+                <FotoAkun name={session.name} foto={session.foto} size={24}/>
                 <span className="text-ink-muted">{t("Member:")}</span> <span className="text-ink font-medium">{session.name}</span>
               </div>
               {confirmLogout ? (
@@ -376,10 +378,9 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
           {session ? (
             <button
               onClick={() => setMobileSheetOpen(true)}
-              className="w-9 h-9 rounded-full flex items-center justify-center text-emerald-100 text-sm font-semibold"
-              style={{background:"rgba(62,207,142,0.18)",border:"1px solid rgba(62,207,142,0.30)"}}
+              aria-label={t("Akun")} className="w-9 h-9 flex items-center justify-center"
             >
-              {(session.name || "T").charAt(0).toUpperCase()}
+              <FotoAkun name={session.name} foto={session.foto}/>
             </button>
           ) : (
             <div className="flex items-center gap-1">
@@ -463,10 +464,15 @@ const Navbar = ({ onOpenLogin, onOpenPayment }) => {
         <BottomSheet onClose={() => setMobileSheetOpen(false)} title={t("Akun")}>
           <div className="space-y-1">
             <div className="px-3 py-3 mb-1">
-              <div className="text-xs text-ink-soft mb-0.5">{t("Member")}</div>
-              <div className="text-ink font-medium">{session.name}</div>
-              {session.email && <div className="text-xs text-ink-muted mt-0.5">{session.email}</div>}
-              <div className="text-[11px] text-ink-soft font-mono mt-1">{t("ID member:")} {session.code}</div>
+              <div className="flex items-center gap-3">
+                <FotoAkun name={session.name} foto={session.foto} size={52}/>
+                <div className="min-w-0">
+                  <div className="text-xs text-ink-soft mb-0.5">{t("Member")}</div>
+                  <div className="text-ink font-medium break-words">{session.name}</div>
+                  {session.email && <div className="text-xs text-ink-muted mt-0.5 break-all">{session.email}</div>}
+                  <div className="text-[11px] text-ink-soft font-mono mt-1">{t("ID member:")} {session.code}</div>
+                </div>
+              </div>
               {session.tier === "free" && (
                 <button onClick={() => { setMobileSheetOpen(false); onOpenPayment(); }} className="btn btn-gold w-full text-sm py-2.5 mt-3">
                   <Icon name="crown" className="w-4 h-4"/> {t("Akun gratis · Upgrade ke Library")}

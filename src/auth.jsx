@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo, createContext
 import { KUNCI_TALKHIS } from './seribu-menara.js';
 import { tandaiPemilik } from './game-progres.js';
 import { pemilikData, gantiPemilik } from './data-akun.js';
+import { fotoGoogle } from './foto-google.js';
 /* Talqih, auth system (Google via Supabase Auth), profile, progress */
 
 // NOTE: Storage keys tetap pakai prefix 'madad_' untuk backward compatibility
@@ -71,6 +72,9 @@ const readSessionRaw = () => {
   catch { return null; }
 };
 
+// Foto profil dari sesi Google yang sedang dipakai; hanya ditampilkan ke pemilik akunnya sendiri.
+let fotoLogin = null;
+
 const applyMember = async (member) => {
   const prev = readSessionRaw();
   const previousCode = prev?.code || pemilikData(localStorage) || localStorage.getItem(STORAGE_KEYS.LEGACY_CODE);
@@ -84,6 +88,7 @@ const applyMember = async (member) => {
     email:             member.email,
     tier:              member.tier || "library",
     memberType:        member.memberType || null,
+    foto:              fotoLogin,
     loggedInAt:        firstSignIn ? new Date().toISOString() : prev.loggedInAt,
     authVersion:       2,
     supabaseValidated: true,
@@ -125,6 +130,7 @@ const startFreeAccount = async () => {
 const isFreeTier = () => getSession()?.tier === "free";
 
 const syncMemberSession = async (supaSession) => {
+  fotoLogin = fotoGoogle(supaSession?.user?.user_metadata);
   if (!supaSession) {
     localStorage.removeItem(STORAGE_KEYS.SESSION);
     setAuthState({ status: "signed_out", email: null });
