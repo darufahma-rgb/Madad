@@ -128,12 +128,27 @@ const LANGKAH = [
 const ATURAN = [
   ['Cara menghitung poin', <ul className="list-disc space-y-1.5 pl-5" key="a"><li>Benar di percobaan pertama: {PIALA.poin.pertama} poin.</li><li>Pernah salah, lalu benar di hari lain: {PIALA.poin.ulang} poin.</li><li>Tiap soal memberi poin sekali saja.</li><li>Yang dihitung paling banyak {PIALA.maksSehari} soal sehari. Sesudah itu kamu masih bisa main buat latihan.</li></ul>],
   ['Apa karakter dan barang berbayar menambah poin?', 'Tidak. Poin Piala cuma dari jawaban benar. Dadu, karakter, andalan, dan uang di papan tidak dihitung, dan di final semua pemain memakai perlengkapan yang sama.'],
-  ['Final dinilai bagaimana?', `Soalnya baru, tidak pernah keluar di kualifikasi. Tiap jawaban benar ${PIALA.poin.final} poin, ditambah bonus urutan di papan: ${PIALA.poin.papan.slice(0, 3).join(', ')} poin untuk urutan 1, 2, dan 3. Finalis minimal punya ${PIALA.poinFinalis} poin kualifikasi.`],
   ['Kalau finalis tidak datang?', 'Ruang final terbuka 20 menit sebelum jamnya. Permainan jalan dengan finalis yang hadir, minimal 2 orang.'],
   ['Apa yang bisa membuat gugur?', 'Memakai lebih dari satu akun, meminta orang lain menjawabkan, atau mengakali permainannya. Panitia memeriksa akun juara sebelum hadiahnya dikirim.'],
   ['Maddahnya beda tingkat dengan kelasku, tidak apa-apa?', 'Tidak apa-apa. Semua peserta satu jurusan mengerjakan 4 maddah yang sama, dan ringkasannya selalu dibaca dulu sebelum soalnya keluar.'],
   ['Jurusanku belum ada', "Piala kali ini baru untuk Syariah, Ushuluddin, dan Lughah 'Arabiyah. Dirasat Islamiyah, Dakwah, dan Ma'had menyusul kalau talkhisnya sudah cukup."],
 ];
+
+/* ── Penentuan juara ── Angkanya dari PIALA, sama dengan yang dipakai server (urutkanPiala dan nilaiFinal). */
+const CONTOH = { benar: 9, urutan: 2 };
+const JUARA = [
+  ['Kumpulkan poin', `${PIALA.startLabel} sampai ${PIALA.endLabel}`, `Langsung benar dapat ${PIALA.poin.pertama} poin. Pernah salah lalu benar di hari lain dapat ${PIALA.poin.ulang} poin.`],
+  [`Masuk ${PIALA.finalis} besar jurusanmu`, `Minimal ${PIALA.poinFinalis} poin`, `${PIALA.finalis} peserta dengan poin tertinggi di tiap jurusan masuk final. Kalau seri, yang lebih dulu mencapai poinnya.`],
+  ['Raih nilai final tertinggi', `Final ${PIALA.finalLabel}`, `Tiap jawaban benar ${PIALA.poin.final} poin, ditambah bonus urutan di papan: ${PIALA.poin.papan.slice(0, 3).map((n, i) => `urutan ${i + 1} dapat ${n}`).join(', ')}. Kalau seri, yang urutan papannya lebih depan.`],
+];
+const Penentuan = () => (
+  <div data-piala-juara>
+    <ol className="divide-y divide-white/10 rounded-2xl bg-white/5 px-5 md:px-8">{JUARA.map(([a, b, c]) => (
+      <li key={a} className="grid gap-x-10 gap-y-1.5 py-5 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:py-6"><div><h3 className="text-lg font-semibold leading-snug text-ink md:text-xl">{a}</h3><p className="mt-0.5 text-[15px] font-medium text-emerald-400">{b}</p></div><p className="text-[15px] leading-relaxed text-ink-muted md:text-base">{c}</p></li>
+    ))}</ol>
+    <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-ink-muted">Contoh: {CONTOH.benar} jawaban benar dan urutan {CONTOH.urutan} di papan final = {CONTOH.benar * PIALA.poin.final} + {PIALA.poin.papan[CONTOH.urutan - 1]} = <b className="font-semibold text-ink">{CONTOH.benar * PIALA.poin.final + PIALA.poin.papan[CONTOH.urutan - 1]} poin</b>. Di final semua pemain memakai perlengkapan yang sama.</p>
+  </div>
+);
 
 const PialaPage = () => {
   const { authStatus, session } = window.useAuth ? window.useAuth() : {}, masuk = authStatus === 'member' || !!session;
@@ -170,6 +185,8 @@ const PialaPage = () => {
         <H2>Cara mainnya</H2>
         <ol className="grid gap-7 md:grid-cols-3 md:gap-10">{LANGKAH.map(([a, b]) => <li key={a}><h3 className="text-xl font-semibold text-ink">{a}</h3><p className="mt-1.5 text-base leading-relaxed text-ink-muted">{b}</p></li>)}</ol>
       </section>
+
+      <section id="juara" className="container-x scroll-mt-20 !pt-16 md:!pt-24"><H2 note="Tiap jurusan punya juaranya sendiri. Yang paling menentukan jawaban benarmu.">Siapa yang jadi juara?</H2><Penentuan/></section>
 
       <section id="papan" className="container-x scroll-mt-20 !pt-16 md:!pt-24"><H2>Papan skor</H2>{d && !d.ok ? <p role="alert" className="text-base text-ink-muted">Papan skornya belum bisa dimuat. <button type="button" className="font-medium text-emerald-400 underline-offset-4 hover:underline" onClick={muat}>Coba lagi</button></p> : <Papan papan={d?.papan} awal={aku?.jurusan} babak={babak}/>}</section>
 

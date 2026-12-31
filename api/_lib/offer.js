@@ -18,7 +18,7 @@ export const WELCOME_OFFER = {
 };
 
 /* Dua bonus diskon Paket Imtihan (harga normal Rp199.000), 24 jam sejak didapat dan sekali per akun:
-   game:  selesai main 1 ronde coba di Talqeeh Boardgame lewat talqeeh.id/main, potongan Rp30.000.
+   game:  selesai main 1 ronde coba di Talqeeh Boardgame lewat talqeeh.id/main, atau 1 ronde kualifikasi Piala, potongan Rp30.000.
    story: bikin story Instagram publik yang menandai @talqeeh, potongan Rp65.000.
    Keduanya memakai kolom kupon yang sama dengan kupon admin (dulu kupon follow); jenisnya dikenali dari awalan kodenya, jadi tanpa kolom baru. Yang sudah
    punya kupon boleh naik ke yang potongannya lebih besar (game < follow < story), tapi tidak bisa mengulang atau turun.

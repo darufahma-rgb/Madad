@@ -114,3 +114,10 @@ test('talqeeh.id/piala dilayani sebelum rute umum, dan bank soalnya tidak ikut k
   const { rewrites } = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')), n = rewrites.findIndex(r => r.source === '/piala'); assert.ok(n >= 0 && n < rewrites.findIndex(r => r.source === '/(.*)'));
   assert.match(fs.readFileSync(new URL('../.gitignore', import.meta.url), 'utf8'), /^docs\/piala-boardgame\/$/m);
 });
+
+test('penentuan juara di halaman Piala memakai angka dari aturan, bukan angka yang ditulis tangan', () => {
+  const isi = fs.readFileSync(new URL('../src/pages/piala.jsx', import.meta.url), 'utf8'), bagian = isi.slice(isi.indexOf('const JUARA = ['), isi.indexOf('const PialaPage'));
+  for (const x of ['PIALA.poin.pertama', 'PIALA.poin.ulang', 'PIALA.poinFinalis', 'PIALA.finalis', 'PIALA.poin.final', 'PIALA.poin.papan']) assert.ok(bagian.includes(x), x);
+  // Contoh di halaman (9 benar, urutan 2) sama dengan hitungan server.
+  assert.equal(nilaiFinal([orang(1, { final_poin: 9 * PIALA.poin.final, final_urutan: 2 })]).urut[0].nilai, 110);
+});

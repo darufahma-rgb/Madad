@@ -178,3 +178,19 @@ test('ronde coba 3 putaran selalu selesai, dan tandanya bertahan sampai akhir', 
   for (let i = 0; i < 40 && a.fase !== 'selesai'; i++) a = M.lanjut({ ...a, fase: 'tiba', tiba: null, lagi: false });
   assert.equal(a.fase, 'selesai'); assert.equal(a.coba, true);
 });
+
+test('akhir ronde Piala: potongan main hanya ditawarkan kalau membuat harga akun ini turun', async () => {
+  // Berkas .jsx tidak bisa diimpor Node, jadi fungsinya diambil dari sumbernya.
+  const isi = readFileSync(new URL('../src/monopoli-tawaran.jsx', import.meta.url), 'utf8'), fungsi = isi.match(/export const hargaTawaran = ([\s\S]*?\n\});/)[1];
+  const hargaTawaran = new Function('HARGA_MAIN', 'HARGA_LAMA', `return ${fungsi}`)(HARGA_MAIN, 199000);
+  assert.deepEqual(hargaTawaran({ buka: true }), { klaim: true, harga: 169000, normal: 199000 });
+  assert.deepEqual(hargaTawaran({ buka: false }), { klaim: false, harga: 199000, normal: 199000 });            // potongannya sudah pernah dipakai
+  assert.deepEqual(hargaTawaran({ berlaku: { price: 145000 }, buka: true }), { klaim: false, harga: 145000, normal: 199000 });   // diajak mitra
+  assert.deepEqual(hargaTawaran({ berlaku: { price: 169000 }, buka: false }).harga, 169000);
+  assert.deepEqual(hargaTawaran({ berlaku: { price: 189000 }, buka: true }), { klaim: true, harga: 169000, normal: 199000 });
+});
+test('tawaran Piala tidak muncul di final dan tidak untuk yang sudah berlangganan', () => {
+  const isi = readFileSync(new URL('../src/pages/monopoli.jsx', import.meta.url), 'utf8');
+  assert.match(isi, /tawaran = hasil\?\.materi\.piala && !hasil\.materi\.piala\.final && !member && !terminOn\(\)/);
+  assert.match(isi, /if \(!m\.piala\.final && !member\) mintaTiket\(\);/);
+});

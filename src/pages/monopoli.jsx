@@ -48,6 +48,7 @@ import { LayarCoba, PUTARAN_COBA, cobaDiAlamat, kabarPotongan, mintaTiket, tombo
 import { terminOn } from '../termin.js';
 import { LayarPiala, batasPiala, kePiala, kirimUrutanFinal, pialaDiAlamat, setarakan, soalPiala } from '../monopoli-piala.jsx';
 import { AjakanPiala } from '../piala-ajakan.jsx';
+import { TawaranPembahasan, hargaTawaran } from '../monopoli-tawaran.jsx';
 import { majukan } from '../susun-maju.js';
 import { le } from '../monopoli-uang.js';
 import { PETA, petaAda, petakPeta } from '../monopoli-peta.js';
@@ -374,7 +375,7 @@ const Syahadah = ({ s, materi, hasil, saat, nama, onNama }) => {
     </section>
   );
 };
-const Hasil = ({ s, materi, ingat, saat, nama, onNama, member, potongan, onLagi, onLobi }) => {
+const Hasil = ({ s, materi, ingat, saat, nama, onNama, member, potongan, tawaran, onLagi, onLobi }) => {
   const aku = s.pemain[0], hasil = hitungPredikat(aku.benar, aku.jawab), { persen } = hasil;
   const pesan = `${t('Aku baru main Talqeeh Boardgame, benar {b} dari {j} soal.', { b: aku.benar, j: aku.jawab })} ${t('Muraja\'ah buat imtihan sambil keliling Darrasah sampai Hay Sabi\', gratis tanpa daftar:')} https://www.talqeeh.id/#/battle`;
   return (
@@ -408,7 +409,8 @@ const Hasil = ({ s, materi, ingat, saat, nama, onNama, member, potongan, onLagi,
           </ol>
         </section>
       )}
-      {!member && !potongan && (
+      {tawaran && <TawaranPembahasan x={tawaran} s={s} judul={materi.judul}/>}
+      {!member && !potongan && !tawaran && (
         <section className="mp-gelap rounded-2xl p-5 text-[#ffffff]">
           <h2 className="mp-h text-[22px]">{t('Mau main pakai muqarrarmu sendiri?')}</h2>
           <p className="mt-1 text-[15px] leading-relaxed">{t('Unggah PDF muqarrarmu, lalu AI menyusun soal imtihan berbahasa Arab dari isinya.')}</p>
@@ -440,6 +442,7 @@ const susunPemain = (atur, namaku, tabungan, tahap = null) => {
 const MonopoliPage = () => {
   const { session, profile, isFree, authStatus } = window.useAuth ? window.useAuth() : {};
   const member = !!session && !isFree, namaku = namaPelajar(session, profile);
+  const berlaku = window.useBestOffer ? window.useBestOffer() : null, bonus = window.useBonusOpen ? window.useBonusOpen() : null;
   const [sendiri, setSendiri] = useState(() => baca(KUNCI.materi, []).filter(m => m?.soal?.length));
   const [ingatSemua, setIngatSemua] = useState(() => baca(KUNCI.ingat, {}));
   const [atur, setAturMentah] = useState(() => ({ kode: 'kpj', putri: false, lawan: 2, teman: false, ronde: 'sedang', musik: true, ...baca(KUNCI.atur, {}) }));
@@ -609,8 +612,13 @@ const MonopoliPage = () => {
     lewatMuat(() => bukaPapan(BAWAAN[0], null, true));
   };
   // Main untuk Piala: `m` dari server, sudah disiapkan layar pembukanya. Finalnya lewat ruang online.
-  const mulaiPiala = (m) => { window.logFunnel?.('arena', 'piala'); lewatMuat(() => (m.piala.final ? masukRuang(m.piala.ruang, m) : bukaPapan(m, null))); }, tutupPiala = () => { if (ruang) lepasRuang(); setLayar(null); kePiala(); };
+  const mulaiPiala = (m) => { window.logFunnel?.('arena', 'piala'); if (!m.piala.final && !member) mintaTiket(); lewatMuat(() => (m.piala.final ? masukRuang(m.piala.ruang, m) : bukaPapan(m, null))); }, tutupPiala = () => { if (ruang) lepasRuang(); setLayar(null); kePiala(); };
   const potonganMain = usePotongan({ kode: session?.code || null, onPindah: () => { setLayar(null); window.scrollTo(0, 0); } }), potongan = hasil?.s.coba && !member && !terminOn() ? potonganMain : null;   // sejak Paket Termin: tanpa potongan main
+  // Akhir ronde kualifikasi Piala: paket utama ditawarkan dengan harga yang berlaku untuk akun ini (monopoli-tawaran.jsx).
+  const harga = hargaTawaran({ berlaku, buka: bonus?.game && !potonganMain.tutup }), tawaran = hasil?.materi.piala && !hasil.materi.piala.final && !member && !terminOn() ? {
+    ...harga, sibuk: potonganMain.sibuk, galat: potonganMain.galat,
+    ambil: harga.klaim ? potonganMain.ambil : () => { window.logFunnel?.('arena', 'cta'); window.logFunnel?.('view_join', 'arena'); setLayar(null); window.navigate?.('/gabung?plan=imtihan'); },
+  } : null;
   // Peta petualangannya dibuka di tahap `id`, sesudah hasil tahapnya.
   const [petaRihlah, setPetaRihlah] = useState(null), bukaRihlah = (id) => { setHasil(null); setPetaRihlah(id); setLayar('lobi'); };
   useEffect(() => { if (layar !== 'lobi') setPetaRihlah(null); }, [layar]);
@@ -641,7 +649,7 @@ const MonopoliPage = () => {
     <div className="mp mp-app min-h-screen pb-24 pt-5 lg:pt-12" data-monopoli><div className="container-x">
       <GayaMonopoli/>
       {(undangan || kembali) && !ruang && !layar && <section className="mp-undangan" data-undangan={undangan || kembali}><div><h2>{undangan ? t('Kamu diajak main bareng') : t('Balik ke ruang tadi?')}</h2><p>{t('Ruang {kode}. Pakai HP masing-masing, gratis tanpa daftar.', { kode: undangan || kembali })}</p></div><MasukRuang {...formulir} undangan={undangan || kembali}/></section>}
-      {hasil && !layar ? <div className="mx-auto max-w-[960px]"><Hasil s={hasil.s} materi={hasil.materi} ingat={hasil.ingat} saat={hasil.saat} nama={atur.namaSyahadah ?? namaku} onNama={v => setAtur({ namaSyahadah: v })} member={member} potongan={potongan} onLagi={() => { masukLayar(); if (hasil.materi.piala) setLayar('piala'); else if (ruang) tungguLagi(); else mulaiMain(hasil.materi, hasil.s.rihlah?.id || null); }} onLobi={() => { if (ruang) lepasRuang(); masuk(); }}/></div> : <>
+      {hasil && !layar ? <div className="mx-auto max-w-[960px]"><Hasil s={hasil.s} materi={hasil.materi} ingat={hasil.ingat} saat={hasil.saat} nama={atur.namaSyahadah ?? namaku} onNama={v => setAtur({ namaSyahadah: v })} member={member} potongan={potongan} tawaran={tawaran} onLagi={() => { masukLayar(); if (hasil.materi.piala) setLayar('piala'); else if (ruang) tungguLagi(); else mulaiMain(hasil.materi, hasil.s.rihlah?.id || null); }} onLobi={() => { if (ruang) lepasRuang(); masuk(); }}/></div> : <>
         <div className="lg:grid lg:grid-cols-[1.35fr_1fr] lg:items-center lg:gap-10">
           <button type="button" className="block w-full" aria-label={t('Masuk ke lobi')} onClick={() => masuk()}><SampulGame/></button>
           <div>
@@ -680,7 +688,7 @@ const MonopoliPage = () => {
         {layar === 'jumpa' && main && <Jumpa s={main.s} materi={main.materi} onSiap={() => setLayar(l => (l === 'jumpa' ? 'main' : l))}/>}
         {layar === 'main' && main && <Permainan key={main.ruang ? main.ruang.game?.g : main.s.materi + main.s.ronde} ruang={main.ruang} awal={main.ruang ? { ...main.ruang.lokal, belajar: main.s.belajar, salah: main.s.salah } : main.s} materi={main.materi} ingatAwal={main.materi.ingat || ingatSemua[main.materi.id] || {}} atur={atur} setAtur={setAtur} onArti={artikan} onKeluar={keLobi} onHarian={catatHarian}
           onSelesai={(s, ingat) => { bunyi('menang', atur.bisu); if (main.materi.piala?.final) kirimUrutanFinal(M.peringkat(s).indexOf(0) + 1); if (s.coba) window.logFunnel?.('arena', 'coba_usai'); const tabungan = tabunganKini.current, harian = { n: H.misiKini(tabungan).filter(m => m.selesai).length, poin: poinHarian.current }; const aku = s.pemain[0], juara = M.peringkat(s)[0] === 0; serukan(juara ? 'kisibna' : 'maalesh', aku, { bisu: atur.bisu || atur.seruan === false, penting: true }); const catatan = M.catatMain(tabungan, { benar: aku.benar, jawab: aku.jawab, juara, riwayat: { materi: main.materi.judul, peta: petaAda(s.peta), urutan: M.peringkat(s).indexOf(0) + 1, pemain: s.pemain.length, saat: Date.now() } }), dulu = M.koleksi(tabungan).filter(k => k.buka).map(k => k.kode); const terbuka = (x) => Object.keys(M.KEAHLIAN).filter(k => M.bukaKarakter(x, k).buka); const rihlah = P.tutupTahap(catatan, s), terbukaDi = (f) => { const x = (t) => f(t).filter(k => k.buka).map(k => k.kode), lama = x(tabungan); return x(catatan).filter(k => !lama.includes(k)); }; simpanTabungan(rihlah?.tabungan || catatan); setHasil({ s, rihlah, harian, liontin: terbukaDi(koleksiLiontin), dadu: terbukaDi(koleksiDadu), karakter: terbuka(catatan).filter(k => !terbuka(tabungan).includes(k)), materi: main.materi, ingat, baru: M.koleksi(catatan).filter(k => k.buka && !dulu.includes(k.kode)).map(k => k.kode), poin: M.poinMain(aku.benar, juara) + (rihlah?.poin || 0), saat: Date.now() }); setIngatSemua(baca(KUNCI.ingat, {})); if (!main.ruang) setSimpanan(main.materi.piala ? M.bacaSimpanan(baca(KUNCI.main, null)) : null); setMain(null); setLayar('juara'); }}/>}
-        {layar === 'juara' && hasil && <Juara piala={hasil.materi.piala} onPiala={tutupPiala} potongan={potongan} chat={ruang && <TombolChat ruang={ruang} cuplik/>} s={hasil.s} poin={hasil.poin} baru={hasil.baru} karakter={hasil.karakter} liontin={hasil.liontin} dadu={hasil.dadu} rihlah={hasil.rihlah} harian={hasil.harian} onTahap={bukaRihlah} onLagi={() => (hasil.materi.piala ? setLayar('piala') : ruang ? tungguLagi() : mulaiMain(hasil.materi, hasil.s.rihlah?.id || null))} onLobi={() => { if (ruang) lepasRuang(); masuk(); }} onSyahadah={() => { setLayar(null); window.scrollTo(0, 0); }}/>}
+        {layar === 'juara' && hasil && <Juara piala={hasil.materi.piala} tawaran={tawaran} onPiala={tutupPiala} potongan={potongan} chat={ruang && <TombolChat ruang={ruang} cuplik/>} s={hasil.s} poin={hasil.poin} baru={hasil.baru} karakter={hasil.karakter} liontin={hasil.liontin} dadu={hasil.dadu} rihlah={hasil.rihlah} harian={hasil.harian} onTahap={bukaRihlah} onLagi={() => (hasil.materi.piala ? setLayar('piala') : ruang ? tungguLagi() : mulaiMain(hasil.materi, hasil.s.rihlah?.id || null))} onLobi={() => { if (ruang) lepasRuang(); masuk(); }} onSyahadah={() => { setLayar(null); window.scrollTo(0, 0); }}/>}
 
         {bekal && <Lembar jenis="lebar" label={t('Pilih materinya')} onTutup={() => setBekal(null)}>
           <PilihBekal key={bekal.awal || 'asal'} awal={bekal.awal} sendiri={sendiri} bawaan={BAWAAN} materi={materi} member={member} sibuk={!!proses} baris={baris} onAsal={(x) => { setGagal(null); setKabar(''); if (x === 'talqeeh' && !materi.bawaan && !materi.id.startsWith('talkhis-')) setPilih(BAWAAN[0].id); if (x === 'pdf' && (materi.bawaan || materi.id.startsWith('talkhis-'))) { const m = sendiri.find(q => !q.id.startsWith('talkhis-')); if (m) setPilih(m.id); } }}
