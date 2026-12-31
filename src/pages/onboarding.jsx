@@ -664,12 +664,11 @@ const OverlayFrame = ({ firstName, children }) => (
 
 const UpgradeOfferModal = ({ onClose }) => {
   const settings = useAppSettings();
-  const offer = useWelcomeOffer();
-  const couponOpen = useOfferCoupon();
+  const offer = useBestOffer();
   const flash = useFlashEligible();
   const imtihan = imtihanBundle(settings, offer);
   // Harga khusus sudah tampil di sini, jadi popup hadiah tidak perlu muncul lagi setelahnya.
-  useEffect(() => { if (offer) { try { localStorage.setItem(offer.h3 ? h3SeenKey(offer) : `talqeeh_offer_seen_${offer.endsAt}`, "1"); } catch {} } }, [offer?.endsAt, offer?.name]);
+  useEffect(() => { if (offer?.endsAt) { try { localStorage.setItem(offer.h3 ? h3SeenKey(offer) : `talqeeh_offer_seen_${offer.endsAt}`, "1"); } catch {} } }, [offer?.endsAt, offer?.name]);
   const go = (plan) => { clearUpgradeOffer(); onClose(); navigate(`/gabung?plan=${plan}`); };
   const later = () => { clearUpgradeOffer(); onClose(); };
   const plans = [
@@ -681,9 +680,8 @@ const UpgradeOfferModal = ({ onClose }) => {
       imtihan,
       itemsTitle: t("Semua isi Library, ditambah:"),
       items: AI_BUNDLE_FEATURES,
-      footnote: offer ? <>🎁 {t("Harga khususmu, hangus dalam")} <OfferClock endsAt={offer.endsAt}/></>
+      footnote: offer ? <>🎁 {namaPotongan(offer)}{offer.endsAt && <> · {t("hangus dalam")} <OfferClock endsAt={offer.endsAt}/></>}</>
         : flash ? <>⚡ {t("{name}: {price} + {tokens} token, aktif otomatis di halaman bayar selama {minutes} menit.", { name: flash.name, price: formatRupiah(flash.price), tokens: formatTokens(flash.tokens), minutes: flash.minutes })}</>
-        : couponOpen ? <>🎟️ {t("Follow Instagram @talqeeh, dapat kupon {price}. Klaim di halaman bayar.", { price: formatRupiah(OFFER_COUPON_PRICE) })}</>
         : t("Satu kali bayar untuk persiapan sampai imtihan."),
       cta: t("Ambil Paket Imtihan · {price}", { price: formatRupiah(imtihan.total) }) },
   ];

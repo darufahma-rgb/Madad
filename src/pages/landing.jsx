@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
+import { terminOn } from '../termin.js';
+import { rapat } from '../bonus-harga.js';
 import { HEIR_BY_ID } from '../mawaris-engine.js';
 import { MAWARIS_DEMO } from '../mawaris-demo.js';
 import { HeirSprite, HeirSpriteStyles } from '../components/heir-sprites.jsx';
@@ -703,13 +705,13 @@ const TestimoniSection = () => {
       <div className="container-x">
         <Reveal className="mb-10 text-center">
           <div className="text-xs uppercase tracking-[0.22em] text-gold-400 mb-4 inline-flex items-center gap-2">
-            <span className="w-6 h-px bg-gold-500/70"/>{t('APA KATA MASISIR')}<span className="w-6 h-px bg-gold-500/70"/>
+            <span className="w-6 h-px bg-gold-500/70"/>{t('APA KATA MEREKA')}<span className="w-6 h-px bg-gold-500/70"/>
           </div>
           <h2 className="font-display text-4xl md:text-5xl font-semibold text-ink leading-[1.1] mb-4">
-            {memberCount ? t('{n} member sudah gabung di Talqeeh', { n: memberCount }) : t('Masisir sudah merasakan manfaatnya')}
+            {memberCount ? t('{n} member sudah gabung di Talqeeh', { n: memberCount }) : t('Pelajar sudah merasakan manfaatnya')}
           </h2>
           <p className="text-ink-muted text-base max-w-xl mx-auto">
-            {t('Dari Masisir untuk Masisir — ini pengalaman nyata mereka.')}
+            {t('Pengalaman nyata mereka yang sudah memakainya.')}
           </p>
         </Reveal>
 
@@ -1202,7 +1204,9 @@ const landingFaq = (c) => [
     a: t("Akun Google jadi identitas keanggotaanmu. Pembayaran otomatis tercatat ke akun itu, jadi nggak ada kode yang perlu ditunggu atau diketik, dan kamu bisa belajar di HP maupun laptop dengan akun yang sama.") },
   { q: t("Apa beda paket Library dan Paket Imtihan?"),
     a: t("Library berisi {maddah} maddah, {prompts} template prompt, bank soal imtihan, Siap Imtihan, Muqaranah, Kurasah, dan Companion harian — sekali bayar, berlaku selamanya. Prompt-nya kamu salin ke AI pilihanmu (Claude, ChatGPT, NotebookLM, dll). Paket Imtihan = Library selamanya + {ai}: unggah materi kuliahmu sendiri (PDF, Word, slide, foto diktat, rekaman kuliah), lalu AI membuat ringkasan berpenjelasan, peta konsep, mufradat, flashcard, kuis, dan soal tahriri, menerjemahkan & meng-i'rab kalimat Arab, men-talkhis muqarrar jadi PDF siap cetak, dan menemani lewat tutor serta simulasi syafawi — tanpa pindah aplikasi.", { maddah: CATALOG.maddah, prompts: CATALOG.prompts, ai: imtihanAi() }) },
-  c ? { q: t("Paket tokennya apa saja? Mana yang cocok?"),
+  c?.dua ? { q: t("Paketnya apa saja? Mana yang cocok?"),
+    a: t('Ada dua: {satu} ({hargaSatu}) untuk {n} bulan berisi {isiSatu}, dan {dua} ({hargaDua}) untuk {m} bulan berisi {isiDua}. Dua-duanya membuka Library selamanya, semua fitur AI Partner, dan semua talkhis di Bank Talkhis selama paketnya aktif. Kalau cuma mau menyiapkan imtihan terdekat, ambil yang satu termin. Nanti bisa diperpanjang {perpanjang}.', { satu: c.imtihanPack.name, hargaSatu: formatRupiah(c.big.price), n: c.imtihanPack.months, isiSatu: packText(c.imtihanPack), dua: c.dua.name, hargaDua: formatRupiah(c.dua.price), m: c.dua.months, isiDua: packText(c.dua), perpanjang: formatRupiah(c.perpanjang.price) }) }
+  : c ? { q: t("Paket tokennya apa saja? Mana yang cocok?"),
     a: t('Ada dua: {smallName} ({smallPrice}) berisi {smallPack}, dan {bigName} ({bigPrice}) berisi {bigPack}. Dua-duanya membuka Library selamanya dan semua fitur AI Partner; yang beda cuma jumlah tokennya. Token tidak hangus, jadi mulai dari yang kecil pun aman — kalau habis tinggal beli lagi. Paket besar lebih hemat per token, cocok untuk persiapan imtihan.', { smallName: c.small.name, smallPrice: formatRupiah(c.small.price), smallPack: packText(c.small), bigName: c.big.name, bigPrice: formatRupiah(c.big.price), bigPack: packText(c.big) }) }
   : { q: t("Ada paket AI Partner 1 bulan? Mana yang lebih baik?"),
     a: t('Ada. Paket 1 bulan = Library selamanya + AI Partner 30 hari, bisa diperpanjang per 30 hari. Untuk persiapan imtihan, ambil Paket Imtihan (Library + {ai}, sekali bayar): selama {days} hari itu tidak ada kuota bulanan. Selama ada event promo, harganya lebih murah lagi.', { ai: imtihanAi(), days: IMTIHAN_AI_DAYS }) },
@@ -1218,7 +1222,9 @@ const landingFaq = (c) => [
     a: t("Selamanya. Sekali bayar, dan maddah, prompt, atau fitur Library yang ditambahkan nanti ikut terbuka tanpa biaya tambahan.") },
   { q: t("Bayarnya pakai apa?"),
     a: t("Lewat Mayar: QRIS, virtual account bank, atau e-wallet. Tagihannya dibuat langsung untuk akun Google-mu, jadi akses aktif otomatis begitu pembayaran masuk.") },
-  { q: t("Kalau masa AI Partner habis, Library-nya hilang?"),
+  c?.dua ? { q: t("Kalau masa paketnya habis, apa yang hilang?"),
+    a: t('Library tetap milikmu selamanya dan sisa tokenmu tidak hangus. Yang berakhir akses ke semua talkhis di Bank Talkhis. Tidak ada potongan otomatis; kalau mau lanjut, perpanjang {price} untuk {n} bulan.', { price: formatRupiah(c.perpanjang.price), n: c.perpanjang.months }) }
+  : { q: t("Kalau masa AI Partner habis, Library-nya hilang?"),
     a: t("Nggak. Library tetap milikmu selamanya. Yang berhenti cuma fitur AI Partner — tidak ada potongan otomatis, dan bisa diperpanjang kapan saja (per 30 hari atau Paket Imtihan lagi).") },
   { q: t("Aku member lama yang dulu login pakai kode. Gimana?"),
     a: t(`Admin akan mengirim PIN aktivasi khusus lewat WhatsApp. Login pakai Google, pilih "Punya PIN aktivasi dari admin?", lalu masukkan PIN itu sekali. Keanggotaan, catatan, dan progressmu pindah ke akun Google — setelah itu cukup login pakai Google. Belum dapat PIN? Ada tombol untuk minta ke admin di layar yang sama.`) },
@@ -1229,7 +1235,7 @@ const landingFaq = (c) => [
 const PricingAndCTA = ({ onOpenJoin }) => {
   const settings = useAppSettings();
   const tokens = useTokens();
-  const imtihan = imtihanBundle(settings);
+  const imtihan = imtihanBundle(settings, useBestOffer());
   const monthly = aiBundle(settings);
   const promoLeft = usePromoCountdown();
   const flash = useFlashPromo();
@@ -1252,7 +1258,7 @@ const PricingAndCTA = ({ onOpenJoin }) => {
       {flash && !imtihan.promo && !window.readAffiliateRef?.() && (
         <Reveal><FlashPromoCard promo={flash} onTake={() => onOpenJoin("imtihan")} className="w-full max-w-5xl mx-auto mb-5"/></Reveal>
       )}
-      {imtihan.promo && !imtihan.promo.personal && (
+      {imtihan.promo && !imtihan.promo.personal && !imtihan.promo.affiliate && (
         <Reveal>
           <button onClick={() => onOpenJoin("imtihan")}
             className="w-full max-w-5xl mx-auto mb-5 rounded-2xl px-5 py-4 flex items-center gap-4 flex-wrap text-left"
@@ -1269,8 +1275,8 @@ const PricingAndCTA = ({ onOpenJoin }) => {
 
       {tokens ? (
         <Reveal>
-          <PaketHarga tokens={tokens} pack={tokens.imtihanPack} price={imtihan.total} normal={imtihan.promo?.normal}
-            onImtihan={() => onOpenJoin("imtihan")} onSmall={() => navigate("/gabung")} onLibrary={() => onOpenJoin("library")} onFree={() => onOpenJoin("free")} onStory={() => navigate('/gabung?plan=imtihan&story=1')}/>
+          <PaketHarga tokens={tokens} pack={tokens.imtihanPack} price={imtihan.total} normal={imtihan.promo?.normal} asal={imtihan.promo?.name}
+            onImtihan={() => onOpenJoin("imtihan")} onSmall={() => navigate("/gabung")} onDua={() => navigate("/gabung")} onLibrary={() => onOpenJoin("library")} onFree={() => onOpenJoin("free")} onStory={() => navigate('/gabung?plan=imtihan&story=1')}/>
         </Reveal>
       ) : (
       <Reveal>
@@ -1402,7 +1408,7 @@ const PricingAndCTA = ({ onOpenJoin }) => {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 text-sm">
             {[
               [t("Login Google"), t("Tombol paket langsung minta login dulu.")],
-              [t("Pilih paket"), tokens ? t("Paket token kecil atau besar (keduanya sudah termasuk Library), atau Library saja.") : t("Library, paket 1 bulan, atau Paket Imtihan (rekomendasi).")],
+              [t("Pilih paket"), tokens?.dua ? t("Satu atau dua termin (keduanya sudah termasuk Library), atau Library saja.") : tokens ? t("Paket token kecil atau besar (keduanya sudah termasuk Library), atau Library saja.") : t("Library, paket 1 bulan, atau Paket Imtihan (rekomendasi).")],
               [t("Bayar di Mayar"), t("QRIS, VA, e-wallet. Tagihan langsung atas akunmu.")],
               [t("Aktif otomatis"), tokens ? t("Tanpa kode, tanpa nunggu admin. Token langsung masuk ke akunmu dan AI Partner bisa dipakai saat itu juga.") : t('Tanpa kode, tanpa nunggu admin. AI Partner langsung aktif: 30 hari (paket 1 bulan) atau {days} hari (Paket Imtihan).', { days: IMTIHAN_AI_DAYS })],
             ].map(([title, desc], i) => (
@@ -1427,7 +1433,7 @@ const PricingAndCTA = ({ onOpenJoin }) => {
 /* Penutup halaman: tanya jawab, ajakan terakhir untuk yang membaca sampai bawah (bagian harga ada di dekat atas), dan atsar. */
 const PenutupSection = ({ onOpenJoin, onOpenLogin }) => {
   const tokens = useTokens();
-  const imtihan = imtihanBundle(useAppSettings());
+  const imtihan = imtihanBundle(useAppSettings(), useBestOffer());
   return (
   <section id="tanya" className="section pt-0 scroll-mt-20">
     <div className="container-x">
@@ -1454,7 +1460,7 @@ const PenutupSection = ({ onOpenJoin, onOpenLogin }) => {
       <Reveal className="mt-14 text-center max-w-xl mx-auto">
         <h2 className="font-display text-3xl md:text-4xl font-semibold text-ink leading-tight">{t('Imtihan berikutnya, datang lebih siap.')}</h2>
         <div className="flex flex-col sm:flex-row gap-3 justify-center mt-6" data-ajakan-akhir>
-          <button onClick={() => onOpenJoin("imtihan")} className="btn btn-primary px-6 py-3.5 text-sm font-semibold justify-center">{t('Ambil Paket Imtihan · {price}', { price: formatRupiah(imtihan.total) })}</button>
+          <button onClick={() => onOpenJoin("imtihan")} className="btn btn-primary px-6 py-3.5 text-sm font-semibold justify-center">{t('Ambil Paket Imtihan · {price}', { price: rapat(formatRupiah(imtihan.total)) })}</button>
           <button onClick={() => onOpenJoin("free")} className="btn btn-ghost px-6 py-3.5 text-sm font-semibold justify-center">{t('Coba gratis dulu')}</button>
         </div>
       </Reveal>
@@ -1835,7 +1841,7 @@ const BankTalkhisPreview = () => {
                 <div className="flex items-center justify-between mt-4 text-xs gap-2">
                   <span className="text-emerald-300 font-semibold">{t('{n} pembahasan · pratinjau gratis', { n: x.topics })}</span>
                   <span className="text-ink-soft whitespace-nowrap">
-                    {x.price > 0 ? <><b className="text-gold-300 font-semibold">{tkRb(x.price)}</b> · {t('member Rp5rb')}</> : t('Gratis')}
+                    {x.price > 0 ? <><b className="text-gold-300 font-semibold">{tkRb(x.price)}</b> · {terminOn() ? t('termasuk di Paket Termin') : t('member Rp5rb')}</> : t('Gratis')}
                   </span>
                 </div>
               </button>
@@ -1845,7 +1851,7 @@ const BankTalkhisPreview = () => {
             <button onClick={() => navigate('/bank-talkhis')} className="btn btn-gold px-5 py-2.5 justify-center">
               {t('Lihat Bank Talkhis')}{items && items.length > 4 ? ` (${items.length} talkhis)` : ''} →
             </button>
-            <span className="text-ink-muted">{t('Member Paket Imtihan cuma Rp5rb per talkhis')}</span>
+            <span className="text-ink-muted">{terminOn() ? t('Semua talkhis terbuka dengan Paket Termin') : t('Member Paket Imtihan cuma Rp5rb per talkhis')}</span>
           </div>
         </Reveal>
       </div>

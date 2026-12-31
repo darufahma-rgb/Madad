@@ -52,7 +52,8 @@ addDict('ms', {
   "Kamu memakai akun gratis": "Anda menggunakan akaun percuma",
   "Akses trial bisa berakhir dan jatah AI-nya lebih kecil. Paket Imtihan mengamankan Library selamanya + {ai} tanpa kuota bulanan.": "Akses percubaan boleh tamat dan kuota AI-nya lebih kecil. Paket Imtihan menjamin Library selama-lamanya + {ai} tanpa kuota bulanan.",
   "Terbuka: Nahwu + 1 maddah pilihan, 2 soal bank soal, dan coba AI Partner 1 materi. Paket Imtihan membuka {n} maddah selamanya + {ai}.": "Terbuka: Nahwu + 1 maddah pilihan, 2 soalan bank soalan, dan cuba AI Partner untuk 1 bahan. Paket Imtihan membuka {n} maddah selama-lamanya + {ai}.",
-  "Harga {name}: {price} (normal {normal}), sampai {end}.": "Harga {name}: {price} (biasa {normal}), sehingga {end}.",
+  "{name}: {price} (normal {normal}), sampai {end}.": "{name}: {price} (biasa {normal}), sehingga {end}.",
+  "{name}: {price} (normal {normal}).": "{name}: {price} (biasa {normal}).",
   "Ambil Paket Imtihan": "Ambil Paket Imtihan",
   "Lihat semua paket": "Lihat semua pakej",
 
@@ -478,7 +479,8 @@ addDict('en', {
   "Kamu memakai akun gratis": "You're on a free account",
   "Akses trial bisa berakhir dan jatah AI-nya lebih kecil. Paket Imtihan mengamankan Library selamanya + {ai} tanpa kuota bulanan.": "Trial access can end and its AI allowance is smaller. Paket Imtihan secures Library for life + {ai} with no monthly quota.",
   "Terbuka: Nahwu + 1 maddah pilihan, 2 soal bank soal, dan coba AI Partner 1 materi. Paket Imtihan membuka {n} maddah selamanya + {ai}.": "Unlocked: Nahwu + 1 maddah of your choice, 2 question-bank items, and an AI Partner trial for 1 material. Paket Imtihan unlocks {n} maddah for life + {ai}.",
-  "Harga {name}: {price} (normal {normal}), sampai {end}.": "{name} price: {price} (normally {normal}), until {end}.",
+  "{name}: {price} (normal {normal}), sampai {end}.": "{name}: {price} (normally {normal}), until {end}.",
+  "{name}: {price} (normal {normal}).": "{name}: {price} (normally {normal}).",
   "Ambil Paket Imtihan": "Get Paket Imtihan",
   "Lihat semua paket": "See all plans",
 

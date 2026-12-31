@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FLASH_OFFER, flashCampaignOn, publicFlashPromo, offerEndsAt, offerFromRow, couponVerdict, claimInstagramCoupon, getWelcomeOffer, newCouponCode, couponMatches, WELCOME_OFFER, COMEBACK_OFFER, comebackFromRow } from '../api/_lib/offer.js';
+import { FLASH_OFFER, flashCampaignOn, publicFlashPromo, offerEndsAt, offerFromRow, claimStoryBonus, getWelcomeOffer, newCouponCode, couponMatches, WELCOME_OFFER, COMEBACK_OFFER, comebackFromRow } from '../api/_lib/offer.js';
 import { DEFAULT_TOKENS, packIsImtihan } from '../api/_lib/tokens.js';
 import { mock, beforeEach, afterEach } from 'node:test';
 import { H3_OFFER, h3Name } from '../api/_lib/offer.js';
@@ -16,8 +16,8 @@ test('kupon berlaku 24 jam', () => {
   assert.equal(hoursOf('2026-12-01T10:00:00Z'), 24);
 });
 
-test('akun baru belum punya harga khusus, tapi berhak promo kilat & kupon', () => {
-  assert.deepEqual(offerFromRow({ offer_started_at: null, offer_coupon_at: null }, NOW), { offer: null, couponEligible: true, flashEligible: true });
+test('akun baru belum punya harga khusus, tapi berhak promo kilat', () => {
+  assert.deepEqual(offerFromRow({ offer_started_at: null, offer_coupon_at: null }, NOW), { offer: null, flashEligible: true });
 });
 
 test('promo kilat: 15 menit sejak dimulai, harga & token khusus, sekali per akun per kampanye', () => {
@@ -30,9 +30,9 @@ test('promo kilat: 15 menit sejak dimulai, harga & token khusus, sekali per akun
   assert.equal(live.offer.endsAt, '2026-12-20T10:05:00.000Z');
   assert.equal(live.flashEligible, false);
   const done = offerFromRow({ offer_started_at: '2026-12-20T09:44:59Z' }, NOW);
-  assert.deepEqual(done, { offer: null, couponEligible: true, flashEligible: false });
+  assert.deepEqual(done, { offer: null, flashEligible: false });
   // sisa penawaran otomatis lama (sebelum kampanye) tidak menghalangi promo ini
-  assert.deepEqual(offerFromRow({ offer_started_at: '2026-11-01T01:00:00Z' }, NOW), { offer: null, couponEligible: true, flashEligible: true });
+  assert.deepEqual(offerFromRow({ offer_started_at: '2026-11-01T01:00:00Z' }, NOW), { offer: null, flashEligible: true });
   // kupon IG yang pernah diklaim tidak menghalangi; kupon yang sedang berjalan didahulukan
   assert.equal(offerFromRow({ offer_coupon_at: '2026-12-01T08:00:00Z' }, NOW).flashEligible, true);
   assert.equal(offerFromRow({ offer_coupon_at: '2026-12-20T08:00:00Z' }, NOW).flashEligible, false);
@@ -41,7 +41,7 @@ test('promo kilat: 15 menit sejak dimulai, harga & token khusus, sekali per akun
 test('kupon hanya sekali per akun', () => {
   const live = offerFromRow({ offer_coupon_at: '2026-11-12T08:00:00Z' }, NOW);
   assert.equal(live.offer.endsAt, '2026-11-13T08:00:00.000Z');
-  assert.deepEqual(offerFromRow({ offer_coupon_at: '2026-11-10T08:00:00Z' }, NOW), { offer: null, couponEligible: false, flashEligible: true });
+  assert.deepEqual(offerFromRow({ offer_coupon_at: '2026-11-10T08:00:00Z' }, NOW), { offer: null, flashEligible: true });
 });
 
 test('kode kupon acak per klaim, mudah diketik, cocok tanpa peduli huruf besar/tanda hubung', () => {
@@ -82,17 +82,10 @@ test('promo kilat yang sudah lewat 15 menit tidak berlaku lagi', async t => {
   assert.equal(await getWelcomeOffer(free), null);
 });
 
-test('putusan screenshot: harus profil @talqeeh dan tombolnya sudah mengikuti', () => {
-  assert.equal(couponVerdict({ instagram_profile: true, username: '@Talqeeh', following: true }), 'ok');
-  assert.equal(couponVerdict({ instagram_profile: true, username: 'talqeeh', following: false }), 'not_following');
-  assert.equal(couponVerdict({ instagram_profile: true, username: 'talqeeh.id', following: true }), 'wrong_account');
-  assert.equal(couponVerdict({ instagram_profile: false, username: 'talqeeh', following: true }), 'not_profile');
-  assert.equal(couponVerdict(null), 'not_profile');
-});
-
 const free = { code: 'MSR-AAAA-BBBB', status: 'active', tier: 'free' };
 const img = { image: 'aGVsbG8=', mime: 'image/png' };
-const ok = { now: NOW, verify: async () => ({ instagram_profile: true, username: 'talqeeh', following: true }) };
+const story = { ...img, username: 'namaku' }, benar = { instagram_story: true, own_story: true, mentions_talqeeh: true, shows_talqeeh: true };
+const ok = { verify: async () => benar };
 
 const mockDb = (t, { row = { offer_started_at: null, offer_coupon_at: null }, hashTaken = false, quota = true, patch } = {}) => {
   const calls = [];
@@ -106,37 +99,16 @@ const mockDb = (t, { row = { offer_started_at: null, offer_coupon_at: null }, ha
   return calls;
 };
 
-test('klaim kupon: screenshot valid → harga 149rb 24 jam', async t => {
+test('screenshot story ditolak: sudah dipakai akun lain, terlalu sering, akun bukan gratis, bukan gambar', async t => {
   process.env.SUPABASE_URL = 'https://db.invalid';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only';
-  const calls = mockDb(t);
-  const r = await claimInstagramCoupon(free, img, ok);
-  const patch = calls.find(c => c.init.method === 'PATCH');
-  const sent = JSON.parse(patch.init.body);
-  const { price, endsAt, code, tokens, refill, months } = r.offer;
-  assert.deepEqual([r.ok, price, endsAt, code], [true, WELCOME_OFFER.price, '2026-11-13T10:00:00.000Z', sent.offer_coupon_code]);
-  assert.deepEqual([tokens, refill, months], [100000, 35000, 2]);   // sama dengan promo
-  assert.match(sent.offer_coupon_code, /^TQ-/);
-  assert.match(patch.url, /offer_coupon_at=is\.null/);
-  assert.ok(sent.offer_coupon_hash);
-});
-
-test('klaim kupon ditolak: belum follow, screenshot sudah dipakai, akun bukan gratis, terlalu sering', async t => {
-  process.env.SUPABASE_URL = 'https://db.invalid';
-  process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only';
-  let m = mockDb(t);
-  assert.equal((await claimInstagramCoupon(free, img, { now: NOW, verify: async () => ({ instagram_profile: true, username: 'talqeeh', following: false }) })).status, 'not_following');
-  t.mock.restoreAll();
   mockDb(t, { hashTaken: true });
-  assert.equal((await claimInstagramCoupon(free, img, ok)).status, 'screenshot_used');
+  assert.equal((await claimStoryBonus(free, story, ok)).status, 'screenshot_used');
   t.mock.restoreAll();
   mockDb(t, { quota: false });
-  assert.equal((await claimInstagramCoupon(free, img, ok)).status, 'rate_limited');
-  t.mock.restoreAll();
-  mockDb(t, { row: { offer_coupon_at: '2026-11-01T00:00:00Z' } });
-  assert.equal((await claimInstagramCoupon(free, img, ok)).status, 'coupon_used');
-  assert.equal((await claimInstagramCoupon({ ...free, tier: 'library' }, img, ok)).status, 'not_eligible');
-  assert.equal((await claimInstagramCoupon(free, { image: 'x', mime: 'application/pdf' }, ok)).status, 'bad_image');
+  assert.equal((await claimStoryBonus(free, story, ok)).status, 'rate_limited');
+  assert.equal((await claimStoryBonus({ ...free, tier: 'library' }, story, ok)).status, 'not_eligible');
+  assert.equal((await claimStoryBonus(free, { ...story, mime: 'application/pdf' }, ok)).status, 'bad_image');
 });
 
 test('galat AI tidak menghabiskan jatah percobaan; jatah dihitung setelah AI menjawab', async t => {
@@ -148,11 +120,11 @@ test('galat AI tidak menghabiskan jatah percobaan; jatah dihitung setelah AI men
     if (String(url).includes('offer_coupon_hash=eq.')) return new Response(JSON.stringify([]));
     return new Response(JSON.stringify([{ offer_started_at: null, offer_coupon_at: null }]));
   });
-  await assert.rejects(claimInstagramCoupon(free, img, { now: NOW, verify: async () => { throw new Error('model down'); } }), /model down/);
+  await assert.rejects(claimStoryBonus(free, story, { verify: async () => { throw new Error('model down'); } }), /model down/);
   assert.deepEqual(kinds, ['ig_coupon_guard']);          // hanya pagar kasar; jatah 'ig_coupon' belum disentuh
-  const r = await claimInstagramCoupon(free, img, { now: NOW, verify: async () => ({ instagram_profile: true, username: 'talqeeh', following: false }) });
-  assert.equal(r.status, 'not_following');
-  assert.deepEqual(r.seen, { instagram_profile: true, username: 'talqeeh', following: false });  // untuk dicatat di log, bukan dikirim ke browser
+  const r = await claimStoryBonus(free, story, { verify: async () => ({ ...benar, mentions_talqeeh: false }) });
+  assert.equal(r.status, 'no_mention');
+  assert.deepEqual(r.seen, { ...benar, mentions_talqeeh: false });  // untuk dicatat di log, bukan dikirim ke browser
   assert.ok(kinds.includes('ig_coupon'));
 });
 
@@ -206,7 +178,7 @@ test('kupon akun ini dipakai otomatis dari toko token, dan tetap gugur setelah 2
   at = new Date(Date.now() - 25 * 3600e3).toISOString();
   assert.equal(await getWelcomeOffer(free, { autoCoupon: true }), null);
 });
-test('Promo Akhir Tahun jadi tawaran utama sampai 31 Desember; klaim kupon baru dijeda lalu terbuka lagi', async t => {
+test('Promo Akhir Tahun jadi tawaran utama sampai 31 Desember', async t => {
   process.env.SUPABASE_URL = 'https://db.invalid';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only';
   const IN = Date.parse('2026-12-20T10:00:00Z'), LAST = Date.parse('2026-12-31T21:59:59Z'), AFTER = Date.parse('2026-12-31T22:00:00Z');
@@ -215,9 +187,7 @@ test('Promo Akhir Tahun jadi tawaran utama sampai 31 Desember; klaim kupon baru 
   assert.equal(publicFlashPromo({}, AFTER), null);
   t.mock.method(globalThis, 'fetch', async (u) => new Response(JSON.stringify(String(u).includes('payment_checkouts') ? [] : [{ offer_started_at: null, offer_coupon_at: null }])));
   const on = await getOfferState(free, IN), off = await getOfferState(free, AFTER);
-  assert.deepEqual([on.flashEligible, on.couponEligible], [true, false]);
-  assert.deepEqual([off.flashEligible, off.couponEligible], [false, true]);
-  assert.equal((await claimInstagramCoupon(free, img, { ...ok, now: IN })).status, 'paused');
+  assert.deepEqual([on.flashEligible, off.flashEligible], [true, false]);
   assert.equal((await startFlashOffer(free, AFTER)).ok, false);
   // Yang dimulai menjelang akhir kampanye tetap mendapat 15 menit penuh.
   assert.equal(offerFromRow({ offer_started_at: '2026-12-31T21:50:00Z' }, Date.parse('2026-12-31T22:04:00Z')).offer.flash, true);

@@ -1,4 +1,5 @@
 // Link ajakan untuk pembeli (api/_lib/buyer-invite.js).
+import './jam-lama.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

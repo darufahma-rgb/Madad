@@ -71,7 +71,7 @@ export default async function handler(req, res) {
     // Promo Akhir Tahun (api/_lib/offer.js FLASH_OFFER) selama kampanyenya berjalan; null = tidak ada.
     flashPromo: tokens ? publicFlashPromo(tokens.grants) : null,
     tokens: tokens ? {
-      packs: tokens.packs, addons: tokens.addons, freeName: tokens.freeName,
+      packs: tokens.packs, addons: tokens.addons, freeName: tokens.freeName, ...(tokens.termin ? { termin: tokens.termin } : {}),
       imtihan: tokens.grants.imtihan, imtihanMonths: tokens.grants.imtihanMonths, imtihanRefill: tokens.grants.imtihanRefill,
       free: tokens.grants.free, gift: tokens.grants.gift, legacy: tokens.legacy, guide: tokenGuide(tokens), mawaris: tokens.fixed.mawaris, talkhisTopic: tokens.fixed.talkhisTopic,
     } : null,

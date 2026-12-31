@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { namaUtama } from './termin.js';
 import TutorialModal, { openTutorial } from './components/tutorial-modal.jsx';
 import WhatsappPrompt from './components/whatsapp-prompt.jsx';
 import RatingPrompt from './components/rating-prompt.jsx';
@@ -133,7 +134,7 @@ const App = () => {
       if (!r) return;
       // Paket yang dipilih sebelum kupon (mis. paket token harga normal) tidak dilanjutkan lagi: tujuannya sekarang harga kupon.
       if (r.ok) { saveJoinPlan(null); navigate("/gabung?plan=imtihan"); }
-      window.alert(r.ok ? `Kupon aktif! Harga Paket Imtihan ${formatRupiah(r.offer.price)} berlaku sampai ${window.offerEndLabel(r.offer.endsAt)}. Kodenya sudah terpasang otomatis.` : r.message);
+      window.alert(r.ok ? `Kupon aktif! Harga ${namaUtama()} ${formatRupiah(r.offer.price)} berlaku sampai ${window.offerEndLabel(r.offer.endsAt)}. Kodenya sudah terpasang otomatis.` : r.message);
     }).catch(() => {});
   }, [session?.code]);
   // Selesai main 1 ronde coba sebelum masuk: potongannya diambil begitu akunnya siap, lalu ke halaman bayar.

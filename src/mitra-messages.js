@@ -1,11 +1,13 @@
 /* Naskah WhatsApp Program Mitra: dipakai di Admin → Mitra (pesan admin ke mitra) dan dasbor #/mitra (caption siap
    sebar). Huruf kecil, gaya obrolan. Tautan selalu di baris sendiri supaya pratinjau WhatsApp (talqeeh.id/ajak/…) muncul. */
 
+import { hargaUtama, namaUtama } from './termin.js';
+
 const rp = (n) => `${Math.round((Number(n) || 0) / 1000)}rb`;
 
 // Harga Paket Imtihan lewat tautan mitra. base = harga normal yang berlaku.
 const offerLine = ({ discount, base }) => (discount > 0
-  ? `paket imtihan jadi ${rp(base - discount)} (normalnya ${rp(base)})`
+  ? `${namaUtama().toLowerCase()} jadi ${rp(base - discount)} (normalnya ${rp(base)})`
   : 'bisa langsung coba gratis dulu');
 
 // Tautan mitra: /ajak/<kode> berbahasa Indonesia, /my/<kode> berbahasa Melayu. Harga dan penandaan mitranya sama.
@@ -13,7 +15,7 @@ export const mitraUrl = (origin, slug, lang = 'id') => `${origin}/${lang === 'ms
 
 const rpMs = (n) => `Rp${Math.round(Number(n) || 0).toLocaleString('id-ID')}`;
 const offerLineMs = ({ discount, base }) => (discount > 0
-  ? `Pakej Imtihan jadi ${rpMs(base - discount)} (harga biasa ${rpMs(base)})`
+  ? `${namaUtama().replace('Paket', 'Pakej')} jadi ${rpMs(base - discount)} (harga biasa ${rpMs(base)})`
   : 'boleh cuba percuma dahulu');
 const captionsMs = (o) => [
   {
@@ -34,7 +36,7 @@ const captionsMs = (o) => [
 ];
 
 // Caption untuk disebar mitra ke teman/pengikut/grup. lang 'ms' = untuk mitra Malaysia.
-export const mitraCaptions = ({ url, discount = 0, base = 199000, lang = 'id' }) => (lang === 'ms' ? captionsMs({ url, discount, base }) : [
+export const mitraCaptions = ({ url, discount = 0, base = hargaUtama(), lang = 'id' }) => (lang === 'ms' ? captionsMs({ url, discount, base }) : [
   {
     id: 'singkat',
     label: 'Singkat',
@@ -53,17 +55,17 @@ export const mitraCaptions = ({ url, discount = 0, base = 199000, lang = 'id' })
 ]);
 
 // Pesan dari pembeli ke temannya (components/buyer-invite.jsx).
-export const buyerCaption = ({ url, discount = 0, base = 199000, lang = 'id' }) => (lang === 'ms'
+export const buyerCaption = ({ url, discount = 0, base = hargaUtama(), lang = 'id' }) => (lang === 'ms'
   ? `Saya guna Talqeeh untuk persediaan imtihan. Muat naik muqarrar, nanti dapat ringkasan, talkhis, kad imbasan dan latihan soalan.\n\nMelalui pautan saya, ${offerLineMs({ discount, base })}:\n${url}`
   : `aku pakai talqeeh buat persiapan imtihan. diktat kita diunggah, nanti dibikinin ringkasan, talkhis, flashcard, sama latihan soal\n\nlewat link aku, ${offerLine({ discount, base })}:\n${url}`);
 
 // Pesan pembuka dari admin ke mitra yang baru disetujui, berisi tautan, hitungan komisi, dan satu caption contoh.
-export const mitraWelcomeMessage = ({ name, url, discount = 0, base = 199000, commission = 0, payout }) => {
+export const mitraWelcomeMessage = ({ name, url, discount = 0, base = hargaUtama(), commission = 0, payout }) => {
   const first = String(name || '').trim().split(/\s+/)[0]?.toLowerCase() || '';
   return [
     `assalamualaikum${first ? ` ${first}` : ''}, link mitra talqeeh kamu udah aktif ya`,
     url,
-    `siapa aja yang daftar lewat link ini ${discount > 0 ? `dapet harga khusus, ${offerLine({ discount, base })}` : 'tercatat ke kamu'}, dan kamu dapet ${rp(commission)} tiap ada yang beli paket imtihan. komisinya nanti aku transfer${payout ? ` ke ${String(payout).trim()}` : ''}`,
+    `siapa aja yang daftar lewat link ini ${discount > 0 ? `dapet harga khusus, ${offerLine({ discount, base })}` : 'tercatat ke kamu'}, dan kamu dapet ${rp(commission)} tiap ada yang beli ${namaUtama().toLowerCase()}. komisinya nanti aku transfer${payout ? ` ke ${String(payout).trim()}` : ''}`,
     'progresnya bisa kamu pantau sendiri di talqeeh.id, menu jadi mitra. di sana juga ada caption siap kirim. ini salah satu contohnya, boleh dipakai atau diubah sesuai gaya kamu:',
     '---',
     mitraCaptions({ url, discount, base })[1].text,
@@ -78,7 +80,7 @@ const sapaan = (name) => {
   const first = String(name || '').trim().split(/\s+/)[0] || '';
   return first ? first[0].toUpperCase() + first.slice(1).toLowerCase() : '';
 };
-export const mitraFollowUpMessage = ({ name, url, discount = 0, base = 199000, piala = null }) => {
+export const mitraFollowUpMessage = ({ name, url, discount = 0, base = hargaUtama(), piala = null }) => {
   const nama = sapaan(name);
   const pembuka = piala
     ? `Terima kasih sudah ikut Piala Talqeeh mewakili ${piala.nama}. Berikut tautan pribadi Anda:`
@@ -86,7 +88,7 @@ export const mitraFollowUpMessage = ({ name, url, discount = 0, base = 199000, p
   const ajakan = piala
     ? `Setiap teman yang mencoba Talqeeh lewat tautan ini menambah poin untuk ${piala.nama}. Lomba berlangsung sampai ${piala.sampai}, silakan dibagikan ke teman dan grup angkatan.`
     : discount > 0
-      ? `Teman yang mendaftar lewat tautan ini mendapat Paket Imtihan seharga ${rupiah(base - discount)} (normal ${rupiah(base)}). Silakan dibagikan ke teman dan grup angkatan.`
+      ? `Teman yang mendaftar lewat tautan ini mendapat ${namaUtama()} seharga ${rupiah(base - discount)} (normal ${rupiah(base)}). Silakan dibagikan ke teman dan grup angkatan.`
       : 'Silakan dibagikan ke teman dan grup angkatan.';
   const info = piala ? 'Klasemen dan info lomba: talqeeh.id/kompetisi' : 'Info lengkap: talqeeh.id';
   return [

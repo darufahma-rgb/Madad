@@ -1,5 +1,6 @@
 /* Gangguan server Mayar saat membuat tagihan (kasus nyata 21 Des 2026: 13x HTTP 500 "Cannot read properties of null (reading 'incr')").
    Talqeeh mencoba ulang otomatis, dan kalau Mayar tetap gangguan pembeli diberi tahu, bukan dapat galat umum. */
+import './jam-lama.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';

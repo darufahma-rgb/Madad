@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { hargaUtama, namaUtama } from '../termin.js';
 import { mitraCaptions, mitraUrl, waLink } from '../mitra-messages.js';
 import { t, uiLang } from '../i18n.js';
 import { KOMPETISI, pesertaPiala } from '../kompetisi-config.js';
 import { BuyerInviteCard, PayoutForm } from '../components/buyer-invite.jsx';
 
 // Yang dihitung komisinya: Paket Imtihan, dan di model token juga paket token utama yang dibeli teman baru.
-const soldWhat = () => 'Paket Imtihan';
+const soldWhat = () => t(namaUtama());
 /* Talqeeh — Program Mitra (#/mitra): daftar jadi mitra, lalu dasbor tautan ajakan & komisi.
    Server: action affiliate-* di api/login.js → api/_lib/affiliates.js. Harga & komisi selalu dihitung server. */
 
@@ -177,7 +178,7 @@ const MitraDashboard = ({ affiliate, stats, program, onChanged }) => {
   const toast = useToast();
   const url = shareUrlFor(affiliate.slug);
   const copy = () => navigator.clipboard?.writeText(url).then(() => toast.push(t('Tautan disalin.'))).catch(() => toast.push(t('Gagal menyalin. Salin manual ya.')));
-  const captions = mitraCaptions({ url, discount: affiliate.discount ?? program.discount ?? 0, base: program.base || 199000, lang: shareLang(affiliate.slug) });
+  const captions = mitraCaptions({ url, discount: affiliate.discount ?? program.discount ?? 0, base: program.base || hargaUtama(), lang: shareLang(affiliate.slug) });
   const shareText = captions[1].text;
   const suspended = affiliate.status === 'suspended';
   const s = stats || { signups: 0, sold: 0, earned: 0, paid: 0, unpaid: 0, sales: [] };

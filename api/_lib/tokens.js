@@ -20,6 +20,11 @@
 import { sbConfig, sbHeaders, consumeQuota } from './member.js';
 import { readSettings } from './settings.js';
 import { CLASS_TRIAL_PRODUCT } from './events.js';
+import {
+  TERMIN_MULAI, TERMIN_BULAN, terminOn, katalogTermin, rangkaiTermin,
+  PAKET_TERMIN, PAKET_DUA_TERMIN, PERPANJANG_TERMIN, ISI_ULANG_TERMIN,
+  LANGSUNG_MULAI, ISI_LANGSUNG, langsungOn, katalogLangsung,
+} from '../../src/termin.js';
 
 export const TOKEN_USD = 0.0001;
 
@@ -104,11 +109,15 @@ export const packIsImtihan = (pack, cfg = DEFAULT_TOKENS, imtihanPrice = Infinit
 const blank = (v) => v == null || v === '';
 const int = (v, min, max) => { if (blank(v)) return null; const n = Number(v); return Number.isInteger(n) && n >= min && n <= max ? n : null; };
 
-// Setting tersimpan berupa JSON; bagian yang kosong/tidak valid memakai bawaan. Tidak pernah melempar error.
-export const parseTokenConfig = (raw) => {
+/* Setting tersimpan berupa JSON; bagian yang kosong/tidak valid memakai bawaan. Tidak pernah melempar error.
+   Sejak Paket Termin berlaku (src/termin.js), paket dan isi ulang di setting lama diganti katalog termin. Pengaturan yang disimpan
+   admin sesudahnya bertanda skema 'termin' dan dipakai apa adanya. */
+export const parseTokenConfig = (raw, now = Date.now()) => {
   let o = {};
   try { o = typeof raw === 'string' ? JSON.parse(raw || '{}') : (raw || {}); } catch {}
   const d = DEFAULT_TOKENS;
+  const termin = terminOn(now), tersimpan = termin && o?.skema === 'termin';
+  const bawaan = tersimpan ? { packs: [PAKET_TERMIN], addons: [ISI_ULANG_TERMIN] } : d;
   const pick = (group, min = 0, max = 10000000) => Object.fromEntries(Object.keys(d[group]).map(k => [k, int(o?.[group]?.[k], min, max) ?? d[group][k]]));
   const name = (v, fallback) => String(v ?? '').replace(/[<>]/g, '').trim().slice(0, 40) || fallback;
   const list = (raw, max, withMonths) => (Array.isArray(raw) ? raw : []).map((p, i) => {
@@ -116,20 +125,34 @@ export const parseTokenConfig = (raw) => {
     const tokens = int(p?.tokens, 1, 10000000), price = int(p?.price, 5000, 5000000);
     const id = String(p?.id || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12);
     if (!(tokens && price && id)) return null;
-    const known = [...d.packs, ...d.addons].find(x => x.id === id);
+    const known = [PAKET_TERMIN, PAKET_DUA_TERMIN, PERPANJANG_TERMIN, ...bawaan.addons, ...d.packs, ...d.addons].find(x => x.id === id);
     const item = { id, name: name(p?.name, known?.name || `${label} ${i + 1}`), price, tokens };
     if (!withMonths) return item;
     const months = int(p?.months, 1, 12) ?? known?.months ?? 1;
     return { ...item, months, refill: months > 1 ? (int(p?.refill, 0, 10000000) ?? known?.refill ?? tokens) : 0 };
   }).filter(Boolean).slice(0, max);
-  const packs = list(o?.packs, 4, true);
+  const packs = list(o?.packs, tersimpan ? 1 : 4, true);
   // addons: [] di setting = add-on dimatikan; tidak ada di setting = bawaan. Id tidak boleh sama dengan paket utama.
-  const addons = Array.isArray(o?.addons) ? list(o.addons, 4, false) : d.addons;
-  const packIds = new Set((packs.length ? packs : d.packs).map(p => p.id));
-  return { usdRate: int(o?.usdRate, 1000, 100000) ?? d.usdRate, packs: packs.length ? packs : d.packs,
+  const addons = Array.isArray(o?.addons) ? list(o.addons, 4, false) : bawaan.addons;
+  const jual = packs.length ? packs : bawaan.packs;
+  const packIds = new Set(jual.map(p => p.id));
+  const cfg = { usdRate: int(o?.usdRate, 1000, 100000) ?? d.usdRate, packs: jual,
     addons: addons.filter(a => !packIds.has(a.id)),
     freeName: name(o?.freeName, d.freeName),
     grants: pick('grants'), limits: pick('limits'), legacy: pick('legacy'), convert: pick('convert'), rates: pick('rates', 10, 500), fixed: pick('fixed', 0, 1000000) };
+  const isi = katalogLangsung(cfg, now);
+  if (!termin) return isi;
+  const katalog = katalogTermin(isi);
+  if (!tersimpan) return katalog;
+  const satu = (v, asal) => list([{ ...v, id: asal.id }], 1, true)[0] || { ...asal };
+  // Isi paket utama satu sumber: angka di paketnya juga berlaku untuk plan 'imtihan' (mitra, kupon, Rombongan).
+  const utama = jual[0];
+  return {
+    ...katalog, packs: [utama], addons: cfg.addons,
+    grants: { ...cfg.grants, imtihan: utama.tokens, imtihanMonths: utama.months, imtihanRefill: utama.refill },
+    grantsLama: Object.fromEntries(Object.keys(katalog.grantsLama).map(k => [k, int(o?.grantsLama?.[k], 0, 10000000) ?? ISI_LANGSUNG[k]])),
+    termin: { dua: satu(o?.termin?.dua, PAKET_DUA_TERMIN), perpanjang: satu(o?.termin?.perpanjang, PERPANJANG_TERMIN) },
+  };
 };
 
 // Token untuk satu pemanggilan AI. Biaya tak diketahui (respons terputus) → taksiran dari jumlah token model, harga Sonnet.
@@ -156,7 +179,9 @@ export const saleMargin = ({ price, tokens, fee = 0 }, cfg = DEFAULT_TOKENS) => 
 let cache = { at: 0, cfg: null, start: null };
 const CACHE_MS = 60 * 1000;
 const load = async () => {
-  if (cache.cfg && Date.now() - cache.at < CACHE_MS) return cache;
+  // Setting yang dibaca sebelum isi baru (LANGSUNG_MULAI) atau Paket Termin berlaku tidak dipakai lagi sesudahnya: harga dan isi paket berganti di detik yang sama.
+  const berganti = !!cache.cfg && ((terminOn() && cache.cfg.skema !== 'termin') || (langsungOn() && !cache.cfg.grantsAwal));
+  if (cache.cfg && !berganti && Date.now() - cache.at < CACHE_MS) return cache;
   /* Gagal membaca BUKAN berarti model token belum dipasang. Dulu keduanya disamakan, jadi gangguan sesaat membuat promo hilang
      dan paket lama dijual selama semenit. Sekarang: coba dua kali, lalu pakai setting terakhir yang berhasil dibaca. */
   let s = null, galat;
@@ -166,7 +191,7 @@ const load = async () => {
   if (!s) {
     console.warn('[tokens] setting gagal dibaca:', galat?.message);
     if (!cache.cfg) return { cfg: parseTokenConfig(''), start: null, unknown: true };   // tidak disimpan: permintaan berikutnya mencoba lagi
-    cache = { ...cache, at: Date.now() - CACHE_MS + 5000 };   // coba lagi 5 detik lagi
+    cache = { ...cache, cfg: berganti ? parseTokenConfig(cache.cfg) : cache.cfg, at: Date.now() - CACHE_MS + 5000 };   // coba lagi 5 detik lagi
     return cache;
   }
   const t = Date.parse(s.aiTokensStart || '');
@@ -224,6 +249,11 @@ export const grantTokens = async (code, amount, reason, ref = null) => {
    dipanggil berulang (webhook, cek status, saat saldo dibaca) dan memperbaiki diri kalau satu pemanggilan gagal. */
 const LOOKBACK_DAYS = 130;
 const DAY = 86400000;
+/* Pembelian sejak kapan yang dibaca. Paket termin berjalan 5 sampai 10 bulan dan bisa disambung, jadi jangkauannya lebih panjang.
+   Tidak lebih awal dari jangkauan saat model token mulai, supaya pembelian lama yang dulu sudah lewat tidak ikut dihitung. */
+const TERMIN_LOOKBACK_DAYS = 800;
+export const purchasesSince = (start, now = Date.now()) => new Date(terminOn(now)
+  ? Math.max(now - TERMIN_LOOKBACK_DAYS * DAY, start - LOOKBACK_DAYS * DAY) : now - LOOKBACK_DAYS * DAY).toISOString();
 const CYCLE_DAYS = 30;
 // Masa Paket Imtihan lama: dibuat sebelum 5 Nov 2026 = 120 hari, sesudahnya 60 hari (samakan dengan imtihanDaysFor di payments.js).
 const IMTIHAN_SHORTENED_AT = Date.parse('2026-11-05T00:00:00Z');
@@ -233,9 +263,16 @@ const PLAN_KIND = { imtihan: 'imtihan', rombongan: 'imtihan', group: 'imtihan', 
 // Token paling banyak dari sebuah paket: bulan pertama + isi ulang di bulan-bulan berikutnya.
 export const packTotal = (p) => (Number(p?.tokens) || 0) + Math.max(0, (Number(p?.months) || 1) - 1) * (Number(p?.refill) || 0);
 
+/* Isi Paket Imtihan/Termin untuk tagihan yang tidak mencatat isinya sendiri: tagihan atau kode rombongan yang dibuat sebelum Paket
+   Termin berlaku tetap memakai isi yang lama; yang dari sebelum LANGSUNG_MULAI tetap mendapat isi ulang bulan keduanya. */
+const dibuat = (row) => Date.parse(row.createdAt || row.paidAt || '');
+const grantsOf = (row, cfg) => (cfg.grantsAwal && !(dibuat(row) >= LANGSUNG_MULAI) ? cfg.grantsAwal
+  : cfg.grantsLama && !(dibuat(row) >= TERMIN_MULAI) ? cfg.grantsLama : cfg.grants);
+
 /* Jatah bulanan sebuah tagihan, atau null kalau tagihan itu bukan paket bulanan:
    { first, refill, months, paid, legacy } — legacy = dibayar sebelum model token (semua bulan diisi ulang sampai
-   `refill`); selain itu paket bulanan baru (bulan pertama `first` ditambahkan, bulan berikutnya diisi ulang). */
+   `refill`); selain itu paket bulanan baru (bulan pertama `first` ditambahkan, bulan berikutnya diisi ulang).
+   termin = Paket Termin, 2 Termin, atau perpanjangannya (lihat monthlyPlans). */
 const monthlyPlanOf = (row, { start, cfg, have = new Set() }) => {
   const paid = Date.parse(row.paidAt || '');
   if (!Number.isFinite(paid)) return null;
@@ -248,15 +285,36 @@ const monthlyPlanOf = (row, { start, cfg, have = new Set() }) => {
   }
   if (row.plan === 'token') {
     const months = Math.max(1, Number(row.months) || 1);
-    return months > 1 ? { first: Number(row.tokens) || 0, refill: Number(row.refill) || 0, months, paid, legacy: false } : null;
+    return months > 1 ? { first: Number(row.tokens) || 0, refill: Number(row.refill) || 0, months, paid, legacy: false, termin: isTermin(row, months) } : null;
   }
   if (kind === 'imtihan') {
-    const months = Math.max(1, Number(row.months) || Number(cfg.grants.imtihanMonths) || 1);
-    const first = Number(row.tokens) || cfg.grants.imtihan;
-    const refill = row.refill != null ? Number(row.refill) || 0 : cfg.grants.imtihanRefill;
-    return months > 1 ? { first, refill, months, paid, legacy: false } : null;
+    const g = grantsOf(row, cfg);
+    const months = Math.max(1, Number(row.months) || Number(g.imtihanMonths) || 1);
+    const first = Number(row.tokens) || g.imtihan;
+    const refill = row.refill != null ? Number(row.refill) || 0 : g.imtihanRefill;
+    return months > 1 ? { first, refill, months, paid, legacy: false, termin: isTermin(row, months) } : null;
   }
   return null;
+};
+const isTermin = (row, months) => months >= TERMIN_BULAN && dibuat(row) >= TERMIN_MULAI;
+
+// Semua tagihan beserta jatah bulanannya; paket termin sudah disambung satu sama lain (m.mulai, m.akhir).
+const monthlyPlans = (rows, opt) => {
+  const list = rows.map(row => ({ row, m: monthlyPlanOf(row, opt) }));
+  rangkaiTermin(list.map(x => x.m).filter(m => m?.termin));
+  return list;
+};
+// Paket termin aktif sampai kapan (ms), atau 0 kalau tidak pernah punya. Selama aktif, semua Bank Talkhis terbuka.
+export const terminUntilOf = (rows, opt) => monthlyPlans(rows, opt).reduce((max, { m }) => Math.max(max, m?.termin ? m.akhir : 0), 0);
+
+/* Token paket termin yang sudah waktunya. Semua tokennya diberikan begitu lunas dan tidak hilang kalau akunnya lama tidak dibuka.
+   Isi ulang bulanan hanya ada kalau admin mengaturnya, dan hanya untuk bulan yang berjalan. */
+const terminGrants = (row, m, now) => {
+  const out = [];
+  const cycle = Math.floor((now - m.mulai) / (CYCLE_DAYS * DAY));
+  if (cycle > 0 && cycle < m.months) out.push({ ref: `month:${row.ref}:${cycle + 1}`, amount: m.refill, reason: `month:${cycle + 1}/${m.months}`, topup: true });
+  if (!row.manual) out.push({ ref: `month:${row.ref}:1`, amount: m.first, reason: 'buy' });
+  return out;
 };
 
 /* Murni (dites). rows: [{ ref, plan, paidAt, createdAt, tokens, months, manual }]; have: Set ref yang sudah tercatat.
@@ -270,12 +328,12 @@ export const grantsDue = (rows, { start, now = Date.now(), subActive = false, pa
   const due = [];
   const add = (g) => { if (!have.has(g.ref) && g.amount > 0) due.push(g); };
   let legacySeen = false, boughtNew = false;
-  for (const row of rows) {
+  for (const { row, m } of monthlyPlans(rows, { start, cfg, have })) {
     const paid = Date.parse(row.paidAt || '');
     if (!Number.isFinite(paid)) continue;
     if (paid >= start) boughtNew = true;
     const kind = PLAN_KIND[row.plan];
-    const m = monthlyPlanOf(row, { start, cfg, have });
+    if (m?.termin) { terminGrants(row, m, now).forEach(add); continue; }
     if (m) {
       if (m.legacy) legacySeen = true;
       const cycle = Math.floor((now - m.paid) / (CYCLE_DAYS * DAY));
@@ -300,7 +358,7 @@ export const grantsDue = (rows, { start, now = Date.now(), subActive = false, pa
     if (paid >= start) {
       if (row.manual) continue; // tokennya sudah diatur admin
       // Dibayar setelah model token berlaku: Paket Imtihan sekaligus (kalau diatur 1 bulan); paket lama yang telat lunas dikonversi.
-      if (kind === 'imtihan') { if (!have.has(row.ref)) add({ ref: row.ref, amount: Number(row.tokens) || cfg.grants.imtihan, reason: 'buy' }); }
+      if (kind === 'imtihan') { if (!have.has(row.ref)) add({ ref: row.ref, amount: Number(row.tokens) || grantsOf(row, cfg).imtihan, reason: 'buy' }); }
       else add({ ref: row.ref, amount: cfg.convert[kind], reason: 'convert' });
       continue;
     }
@@ -318,17 +376,17 @@ export const grantsDue = (rows, { start, now = Date.now(), subActive = false, pa
    { target, cycle, cycles, cycleStart, nextResetAt (null = bulan terakhir), endsAt, legacy }, atau null. */
 export const legacySchedule = (rows, { start, now = Date.now(), cfg = DEFAULT_TOKENS, have = new Set() }) => {
   let best = null;
-  for (const row of rows) {
-    const m = monthlyPlanOf(row, { start, cfg, have });
-    if (!m) continue;
+  for (const { row, m } of monthlyPlans(rows, { start, cfg, have })) {
+    if (!(m?.refill > 0)) continue;   // tanpa isi ulang bulanan: tidak ada jadwal
     const days = m.legacy && PLAN_KIND[row.plan] === 'imtihan' ? legacyImtihanDays(row.createdAt) : m.months * CYCLE_DAYS;
-    const end = m.paid + days * DAY;
+    const mulai = m.termin ? m.mulai : m.paid;
+    const end = m.termin ? m.akhir : m.paid + days * DAY;
     if (end <= now) continue;
-    const cycle = Math.floor((now - m.paid) / (CYCLE_DAYS * DAY));
-    const next = m.paid + (cycle + 1) * CYCLE_DAYS * DAY;
+    const cycle = Math.min(m.months - 1, Math.max(0, Math.floor((now - mulai) / (CYCLE_DAYS * DAY))));
+    const next = mulai + (cycle + 1) * CYCLE_DAYS * DAY;
     const item = {
       target: m.refill, first: m.first, cycle: cycle + 1, cycles: m.months, legacy: m.legacy,
-      cycleStart: new Date(m.paid + cycle * CYCLE_DAYS * DAY).toISOString(),
+      cycleStart: new Date(mulai + cycle * CYCLE_DAYS * DAY).toISOString(),
       nextResetAt: cycle + 1 < m.months && next < end ? new Date(next).toISOString() : null,
       endsAt: new Date(end).toISOString(),
     };
@@ -343,7 +401,7 @@ export const legacySchedules = async () => {
   if (start == null) return {};
   const { url, key } = sbConfig();
   const h = { headers: sbHeaders(key) };
-  const from = new Date(Date.now() - LOOKBACK_DAYS * DAY).toISOString();
+  const from = purchasesSince(start);
   const page = async (q) => {
     const out = [];
     for (let offset = 0; offset < 20000; offset += 1000) {
@@ -373,6 +431,12 @@ export const legacySchedules = async () => {
   return out;
 };
 
+// Tagihan lunas & kode rombongan dari database → baris untuk grantsDue / terminUntilOf.
+export const purchaseRows = (checkouts, groups) => [
+  ...(Array.isArray(checkouts) ? checkouts : []).map(x => ({ ref: `checkout:${x.id}`, plan: x.plan, manual: x.paid_via === 'admin', paidAt: x.paid_at, createdAt: x.created_at, tokens: Number(x.tokens) || 0, months: x.token_months, refill: x.token_refill })),
+  ...(Array.isArray(groups) ? groups : []).map(g => ({ ref: `group:${g.code}`, plan: 'group', paidAt: g.redeemed_at, createdAt: g.created_at, tokens: 0 })),
+];
+
 const ensured = new Map(); // code → waktu terakhir diperiksa (per instance)
 const ENSURE_GAP_MS = 10 * 60 * 1000;
 
@@ -388,7 +452,7 @@ export const ensureGrants = async (code, { force = false, welcome = false } = {}
   try {
     const { url, key } = sbConfig();
     const h = { headers: sbHeaders(key) };
-    const since = new Date(Date.now() - LOOKBACK_DAYS * DAY).toISOString();
+    const since = purchasesSince(start);
     const c = encodeURIComponent(code);
     const arr = (r) => (r.ok ? r.json() : []);
     const [checkouts, groups, ledger, subs, members] = await Promise.all([
@@ -409,10 +473,7 @@ export const ensureGrants = async (code, { force = false, welcome = false } = {}
     const m = Array.isArray(members) ? members[0] : null;
     const paidLibrary = !!m && m.status === 'active' && (m.tier || 'library') !== 'free' && m.member_type !== 'trial'
       && !(Date.parse(m.created_at || '') >= start);
-    const rows = [
-      ...(Array.isArray(checkouts) ? checkouts : []).map(x => ({ ref: `checkout:${x.id}`, plan: x.plan, manual: x.paid_via === 'admin', paidAt: x.paid_at, createdAt: x.created_at, tokens: Number(x.tokens) || 0, months: x.token_months, refill: x.token_refill })),
-      ...(Array.isArray(groups) ? groups : []).map(g => ({ ref: `group:${g.code}`, plan: 'group', paidAt: g.redeemed_at, createdAt: g.created_at, tokens: 0 })),
-    ];
+    const rows = purchaseRows(checkouts, groups);
     const have = new Set(ledger.map(r => r.ref));
     const cfg = await getTokenConfig();
     const due = grantsDue(rows, { start, subActive, paidLibrary, have, cfg });

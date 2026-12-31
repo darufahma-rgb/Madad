@@ -4,6 +4,7 @@
    Migrasi: migrations/checkout_reminder.sql. */
 import { NOT_COUPON } from './talkhis-bank.js';
 import { sbConfig, sbHeaders } from './member.js';
+import { namaUtama } from '../../src/termin.js';
 import { emailConfigured, toMessage, resendBatch, renderEmail } from './email.js';
 
 const MIN_AGE_MS = 3 * 3600e3;
@@ -46,7 +47,7 @@ export const selectReminderTargets = ({ pending, paid = [], optouts = [], now = 
 };
 
 export const reminderCampaign = (row) => {
-  const label = PLAN_LABEL[row.plan] || 'Talqeeh';
+  const label = row.plan === 'imtihan' ? namaUtama() : PLAN_LABEL[row.plan] || 'Talqeeh';
   const reply = process.env.EMAIL_REPLY_TO ? 'Kalau ada kendala saat membayar (QRIS, transfer, atau e-wallet), balas email ini dan kami bantu.' : '';
   return {
     subject: '{nama}, pembayaran Talqeeh-mu belum selesai',

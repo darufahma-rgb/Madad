@@ -280,14 +280,17 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
   const payOnline = !!settings.payOnline;
   // Pembeli baru sekaligus mendapat Library, jadi sesinya ikut dimuat ulang setelah lunas.
   const checkout = useCheckout({ plans: ['token'], enabled: open, onPaid: async () => { refreshAiStatus(); await refreshMemberSession(); onClose(); } });
-  const offer = useWelcomeOffer();
-  const packs = tokens?.packs || shop?.packs || [];
+  const offer = useBestOffer();
   // Tambahan token hanya untuk member yang sudah punya Library (akun gratis membeli paket utama).
   const hasLibrary = !!session && !canUpgrade;
+  // Sejak Paket Termin: yang belum punya Library memilih 1 atau 2 termin, member Library memperpanjang.
+  const termin = tokens?.termin || (shop?.dua ? { dua: shop.dua, perpanjang: shop.perpanjang } : null);
+  const paketUtama = tokens?.packs || shop?.packs || [];
+  const packs = !termin ? paketUtama : hasLibrary ? [termin.perpanjang] : [...paketUtama, termin.dua];
   /* Belum punya Library: paket terbesar adalah Paket Imtihan. Dibeli lewat halaman Gabung, tempat harga kupon, promo,
      mitra, dan kekeluargaan berlaku; di sini hanya ditampilkan harganya. */
   // Pembeli lama yang punya kupon atau datang lewat link mitra juga ke sana, supaya harga khususnya terpakai.
-  const bigId = hasLibrary && !offer && !window.readAffiliateRef?.() ? null : [...packs].sort((a, b) => b.price - a.price)[0]?.id;
+  const bigId = termin ? (hasLibrary ? null : paketUtama[0]?.id) : hasLibrary && !offer && !window.readAffiliateRef?.() ? null : [...packs].sort((a, b) => b.price - a.price)[0]?.id;
   const imtihan = imtihanBundle(settings, offer);
   // Harga khusus membawa token khususnya (sama dengan yang ditagih), bukan isi paket normal.
   const packOf = (p) => (p.id === bigId && offer?.tokens && imtihan.total < p.price ? { ...p, tokens: offer.tokens, refill: offer.refill, months: offer.months } : p);
@@ -299,7 +302,7 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
       navigate(`/gabung?plan=imtihan${onGabung ? `&buka=${Date.now()}` : ''}`);
       return;
     }
-    checkout.start('token', { pack: p.id, amount: p.price });
+    checkout.start('token', { pack: p.id, amount: p.price, ...(termin ? { isi: p } : {}) });
   };
   const addons = hasLibrary ? (tokens?.addons || shop?.addons || []) : [];
   // Harga yang benar-benar tampil: paket dengan harga khusus bisa lebih murah daripada isi ulang.
@@ -332,7 +335,7 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
                 <div className="grid grid-cols-2 gap-3 mb-4">
                   {[...addons].sort((a, b) => (b.id === hemat?.id) - (a.id === hemat?.id) || a.price - b.price).map(p => (
                     <button key={p.id} onClick={() => buy(p)} disabled={checkout.status === 'creating'} data-addon={p.id}
-                      className={`rounded-2xl border px-4 py-3 text-left transition-colors disabled:opacity-60 ${p.id === hemat?.id ? 'col-span-2 border-gold-400 bg-gold-500/15 hover:bg-gold-500/20' : 'border-gold-500/30 bg-gold-500/[0.06] hover:bg-gold-500/[0.12]'}`}>
+                      className={`rounded-2xl border px-4 py-3 text-left transition-colors disabled:opacity-60 ${p.id === hemat?.id || addons.length === 1 ? 'col-span-2 border-gold-400 bg-gold-500/15 hover:bg-gold-500/20' : 'border-gold-500/30 bg-gold-500/[0.06] hover:bg-gold-500/[0.12]'}`}>
                       <div className="text-[11px] text-gold-300 mb-0.5">{p.name}{p.id === hemat?.id && <b> · {t('Paling hemat per token')}</b>}</div>
                       <div className="font-display text-xl font-semibold text-ink">+{formatTokens(p.tokens)} <span className="text-xs text-ink-muted font-normal">token</span></div>
                       <div className="text-sm text-gold-200">{formatRupiah(p.price)}</div>
@@ -345,17 +348,19 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
                 </div>
               </>
             )}
-            <div className="text-xs text-ink-soft mb-2">{addons.length ? t('Paket token (sudah termasuk Library)') : t('Beli token')}</div>
+            <div className="text-xs text-ink-soft mb-2">{termin && hasLibrary ? t('Perpanjang, semua Bank Talkhis terbuka lagi') : addons.length ? t('Paket token (sudah termasuk Library)') : t('Beli token')}</div>
             <div className="grid grid-cols-2 gap-3 mb-5">
               {packs.map(packOf).map(p => (
                 <button key={p.id} onClick={() => buy(p)} disabled={checkout.status === 'creating'} data-pack={p.id}
-                  className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] hover:bg-emerald-500/[0.12] px-4 py-3 text-left transition-colors disabled:opacity-60">
+                  className={`rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] hover:bg-emerald-500/[0.12] px-4 py-3 text-left transition-colors disabled:opacity-60 ${packs.length === 1 ? 'col-span-2' : ''}`}>
                   <div className="text-[11px] text-emerald-300 mb-0.5">{p.name}</div>
                   <div className="font-display text-xl font-semibold text-ink">{formatTokens(p.tokens)} <span className="text-xs text-ink-muted font-normal">token</span></div>
-                  {packMonthly(p) && <div className="text-[11px] text-ink-muted">{t('+ bulan depan diisi sampai {n}', { n: formatTokens(p.refill) })}</div>}
+                  {packMonthly(p) && <div className="text-[11px] text-ink-muted">+ {packTail(p)}</div>}
+                  {termin && <div className="text-[11px] text-ink-muted">+ {t('semua Bank Talkhis {n} bulan', { n: p.months })}</div>}
                   <div className="text-sm text-emerald-200">
                     {p.id === bigId && imtihan.total < p.price && <span className="text-ink-soft line-through mr-1.5">{formatRupiah(p.price)}</span>}
                     {formatRupiah(p.id === bigId ? Math.min(imtihan.total, p.price) : p.price)}
+                    {p.id === bigId && imtihan.total < p.price && imtihan.promo && <span className="block text-[11px] text-emerald-300" data-potongan>{imtihan.promo.name}</span>}
                   </div>
                 </button>
               ))}
@@ -438,7 +443,7 @@ const TokenAnnouncement = () => {
      aman. Pengunjung dan akun gratis baru tidak perlu: harga sudah ada di landing & halaman paket, dan akun baru disambut
      kabar token gratis. Lewat pengatur pop-up (popup-gate.js): maksimal satu pop-up otomatis per kunjungan. */
   const oldMember = !!auth?.session && auth.session.tier && auth.session.tier !== 'free';
-  const open = usePopupTurn('tokenAnnounce', !!shop && !quiet && oldMember && !dismissed && !tokenAnnounceSeen());
+  const open = usePopupTurn('tokenAnnounce', !!shop && !shop.dua && !quiet && oldMember && !dismissed && !tokenAnnounceSeen());
   const close = () => {
     try { localStorage.setItem(TOKEN_ANNOUNCE_KEY, new Date().toISOString()); } catch {}
     setDismissed(true);
@@ -606,7 +611,7 @@ const TokenNudge = () => {
             <p className="text-sm text-ink-muted leading-relaxed">{t('Kamu sudah merasakan AI Partner. Lanjutkan belajar tanpa terputus sampai imtihan dengan {pack}:', { pack: pack?.name || 'Paket Imtihan' })}</p>
             <ul className="mt-3 space-y-1.5 text-sm text-ink">
               <li className="flex gap-2"><Icon name="check" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ stroke: '#6ee7b7' }}/>{t('Library selamanya: semua maddah & bank soal')}</li>
-              {pack && <li className="flex gap-2"><Icon name="check" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ stroke: '#6ee7b7' }}/>{packMonthly(pack) ? t('{n} token AI + bulan depan diisi sampai {refill}', { n: formatTokens(pack.tokens), refill: formatTokens(pack.refill) }) : t('{n} token AI', { n: formatTokens(pack.tokens) })}</li>}
+              {pack && <li className="flex gap-2"><Icon name="check" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ stroke: '#6ee7b7' }}/>{imtihanAi(pack)}</li>}
               <li className="flex gap-2"><Icon name="check" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ stroke: '#6ee7b7' }}/>{t("Talkhis, simulasi syafawi & tahriri, i'rab, tutor")}</li>
             </ul>
           </>

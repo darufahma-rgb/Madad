@@ -45,6 +45,7 @@ import { AmbilKartu, LayarLiontin } from '../monopoli-liontin.jsx';
 import { MasukRuang, kodeDiAlamat, useRuang } from '../monopoli-ruang.jsx';
 import { useToko } from '../monopoli-toko.jsx';
 import { LayarCoba, PUTARAN_COBA, cobaDiAlamat, kabarPotongan, mintaTiket, tombolPotongan, usePotongan } from '../monopoli-coba.jsx';
+import { terminOn } from '../termin.js';
 import { LayarPiala, batasPiala, kePiala, kirimUrutanFinal, pialaDiAlamat, setarakan, soalPiala } from '../monopoli-piala.jsx';
 import { AjakanPiala } from '../piala-ajakan.jsx';
 import { majukan } from '../susun-maju.js';
@@ -609,7 +610,7 @@ const MonopoliPage = () => {
   };
   // Main untuk Piala: `m` dari server, sudah disiapkan layar pembukanya. Finalnya lewat ruang online.
   const mulaiPiala = (m) => { window.logFunnel?.('arena', 'piala'); lewatMuat(() => (m.piala.final ? masukRuang(m.piala.ruang, m) : bukaPapan(m, null))); }, tutupPiala = () => { if (ruang) lepasRuang(); setLayar(null); kePiala(); };
-  const potonganMain = usePotongan({ kode: session?.code || null, onPindah: () => { setLayar(null); window.scrollTo(0, 0); } }), potongan = hasil?.s.coba && !member ? potonganMain : null;
+  const potonganMain = usePotongan({ kode: session?.code || null, onPindah: () => { setLayar(null); window.scrollTo(0, 0); } }), potongan = hasil?.s.coba && !member && !terminOn() ? potonganMain : null;   // sejak Paket Termin: tanpa potongan main
   // Peta petualangannya dibuka di tahap `id`, sesudah hasil tahapnya.
   const [petaRihlah, setPetaRihlah] = useState(null), bukaRihlah = (id) => { setHasil(null); setPetaRihlah(id); setLayar('lobi'); };
   useEffect(() => { if (layar !== 'lobi') setPetaRihlah(null); }, [layar]);
@@ -668,7 +669,7 @@ const MonopoliPage = () => {
       <input ref={input} type="file" accept=".pdf,.docx,.pptx,.txt,.md,application/pdf" className="hidden" onChange={unggah} aria-label={t('Unggah PDF')}/>
 
       {layar && <Panggung>
-        {layar === 'coba' && <LayarCoba hadiah={!member} onMulai={mulaiCoba} onTutup={() => { if (window.history.length > 1) window.history.back(); else { window.history.replaceState(null, '', '#/battle'); setLayar(null); } }}/>}
+        {layar === 'coba' && <LayarCoba hadiah={!member && !terminOn()} onMulai={mulaiCoba} onTutup={() => { if (window.history.length > 1) window.history.back(); else { window.history.replaceState(null, '', '#/battle'); setLayar(null); } }}/>}
         {layar === 'piala' && <LayarPiala id={idPiala} siap={authStatus !== 'loading'} onMulai={mulaiPiala}/>}
         {(layar === 'muat' || (layar === 'lobi' && tirai)) && <Muat pudar={tirai === 'pudar'} tugas={bekalLobi({ peta, nama: diriku, lembar: [alamat('ikon'), alamat('tokoh'), alamatWajah(diriku), '/assets/talqeeh-logo.png', '/assets/dauri/logo-tim.webp'], huruf: hurufGame })} onSiap={(paksa) => { tandaiMuat(kunciMuat); const lanjut = sesudahMuat.current; if (lanjut) { sesudahMuat.current = null; lanjut(); return; } setTirai(paksa ? '' : 'tunggu'); setLayar(l => (l === 'muat' ? 'lobi' : l)); }}/>}
         {layar === 'lobi' && <Lobi nama={namaku.split(' ').slice(0, 2).join(' ') || t('Kamu')} atur={atur} setAtur={setAtur} tabungan={tabungan} onNaik={k => simpanTabungan(M.naikLevel(tabungan, k))} materi={materi} simpanan={materiSimpanan ? simpanan : null}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { terminOn } from '../termin.js';
 import { talkhisHtml, talkhisDocHtml, bacaKiri } from '../talkhis-doc.js';
 import { baganHtml, baganDocHtml } from '../bagan-doc.js';
 import { modelKitab, halamanPdf, babTalkhis, babDipelajari } from '../talkhis-cetak.js';
@@ -211,7 +212,7 @@ const BankTalkhisList = () => {
   const shown = (items || []).filter(x => (!fak || x.fakultas === fak) && (!q || `${x.title} ${x.maddah} ${x.kitab || ''}`.toLowerCase().includes(q.toLowerCase())));
   return (
     <div className="container-x py-8 md:py-12 max-w-5xl">
-      <div className="text-xs uppercase tracking-[0.2em] text-gold-300 mb-2">{t('Member Paket Imtihan cuma Rp5rb per talkhis')}</div>
+      <div className="text-xs uppercase tracking-[0.2em] text-gold-300 mb-2">{terminOn() ? t('Semua talkhis terbuka dengan Paket Termin') : t('Member Paket Imtihan cuma Rp5rb per talkhis')}</div>
       <h1 className="font-display text-3xl md:text-4xl font-semibold text-ink">Bank Talkhis</h1>
       <p className="text-ink-muted mt-2 max-w-2xl">{t('Talkhis muqarrar Al-Azhar per maddah, disusun dari kitabnya dan lengkap dengan prediksi soal imtihan. Baca di sini atau unduh PDF-nya. Tetap cocokkan dengan muqarrar-mu sebelum dihafal.')}</p>
       <div className="flex flex-wrap gap-2 mt-6">
@@ -388,6 +389,11 @@ const BankTalkhisRead = ({ slug }) => {
             <div className="flex flex-wrap items-center gap-2 mt-4">
               {data.access && <button onClick={download} className="btn btn-gold text-sm px-4 py-2.5" data-bank-talkhis-pdf>{bagan ? t('Unduh PDF bagan') : t('Unduh PDF')}</button>}
               {data.access && data.md && worldTerbuka() && <button onClick={mainGame} className="btn btn-ghost text-sm px-4 py-2.5" data-bank-talkhis-main>{t('Main dari talkhis ini')}</button>}
+              {data.access === 'termin' && (
+                <span className="text-[11px] rounded-full px-2.5 py-1 text-emerald-200" style={{ background: 'rgba(62,207,142,0.12)', border: '1px solid rgba(62,207,142,0.25)' }} data-bank-talkhis-access="termin">
+                  {t('Terbuka lewat paket terminmu')}
+                </span>
+              )}
               {data.access === 'bought' && (
                 <span className="text-[11px] rounded-full px-2.5 py-1 text-emerald-200" style={{ background: 'rgba(62,207,142,0.12)', border: '1px solid rgba(62,207,142,0.25)' }} data-bank-talkhis-access>
                   {t('Sudah kamu beli')}
@@ -468,7 +474,8 @@ const BankTalkhisRead = ({ slug }) => {
               <div className="font-display text-xl font-semibold text-ink">{t('Buka semua {n} pembahasan', { n: topics.length })}</div>
               <p className="text-sm text-ink-muted mt-1.5 max-w-md mx-auto">
                 {data.price > 0
-                  ? t('Masuk dengan Google dulu, lalu bayar {harga} sekali untuk talkhis ini, sudah termasuk PDF-nya. Member Paket Imtihan cukup bayar {member}.', { harga: rupiah(data.price), member: rupiah(data.memberPrice ?? 5000) })
+                  ? terminOn() ? t('Masuk dengan Google dulu, lalu bayar {harga} sekali untuk talkhis ini, sudah termasuk PDF-nya. Dengan Paket Termin semua talkhis langsung terbuka.', { harga: rupiah(data.price) })
+                  : t('Masuk dengan Google dulu, lalu bayar {harga} sekali untuk talkhis ini, sudah termasuk PDF-nya. Member Paket Imtihan cukup bayar {member}.', { harga: rupiah(data.price), member: rupiah(data.memberPrice ?? 5000) })
                   : t('Masuk dengan Google, langsung bisa baca semuanya dan unduh PDF-nya. Gratis.')}
               </p>
               <button onClick={join} className="btn btn-gold text-sm px-5 py-3 mt-4 justify-center">{t('Masuk untuk membuka')}</button>
@@ -499,9 +506,14 @@ const BankTalkhisRead = ({ slug }) => {
               )}
               {data.paket ? (
                 <div className="mt-3 text-xs text-emerald-300">{data.basePrice > data.price ? t('Harga member Paket, biasanya {harga}.', { harga: rupiah(data.basePrice) }) : t('Harga member Paket.')}</div>
-              ) : (data.memberPrice ?? 5000) < data.price && (
+              ) : !terminOn() && (data.memberPrice ?? 5000) < data.price && (
                 <div className="mt-4 pt-4 border-t border-white/10 text-sm text-ink-muted">
                   {t('Sering butuh talkhis?')} <button onClick={() => navigate('/gabung')} className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200">{t('Ambil Paket Imtihan')}</button>: {t('semua talkhis di Bank Talkhis cuma {harga}, plus AI Partner untuk kuis & latihan syafawi.', { harga: rupiah(data.memberPrice ?? 5000) })}
+                </div>
+              )}
+              {terminOn() && (
+                <div className="mt-4 pt-4 border-t border-white/10 text-sm text-ink-muted" data-bank-talkhis-termin>
+                  {t('Sering butuh talkhis?')} <button onClick={() => navigate('/gabung')} className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200">{data.paket ? t('Perpanjang Termin') : t('Ambil Paket Termin')}</button>{t(', semua talkhis di Bank Talkhis terbuka selama 5 bulan.')}
                 </div>
               )}
               {uiLang() !== 'id' && window.OverseasPayLink && (

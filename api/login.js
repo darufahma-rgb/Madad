@@ -23,15 +23,17 @@ import {
   readAffiliateProgram, resolveMemberAffiliate, getApprovedAffiliate, getAffiliateByMember, affiliatePrice, affiliateDiscount, commissionAmount, commissionLabel,
   readMemberAffiliateSlug, validateApplication, isSlugTaken, cleanSlug, affiliateStats, AFFILIATE_FIELDS,
 } from './_lib/affiliates.js';
-import { WELCOME_OFFER, FLASH_OFFER, loadPromoTerms, withTerms, startFlashOffer, h3On, getWelcomeOffer, getOfferState, claimInstagramCoupon, claimCouponByLink, claimBonus, claimStoryBonus, gameTicket, gameTicketValid, cleanInstagram, BONUS, STORY_PROMPT, grantCouponManually, logCouponAttempt, COUPON_PROMPT, normalizeCoupon } from './_lib/offer.js';
+import { WELCOME_OFFER, FLASH_OFFER, loadPromoTerms, withTerms, startFlashOffer, h3On, getWelcomeOffer, getOfferState, claimCouponByLink, claimBonus, claimStoryBonus, gameTicket, gameTicketValid, cleanInstagram, BONUS, STORY_PROMPT, logCouponAttempt, normalizeCoupon } from './_lib/offer.js';
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
 import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
 import { getBoard, publicBoard, kodePeserta, myMisi, kirimMisi, catatPengajak } from './_lib/kompetisi.js';
+import { terminOn, hargaUtama, namaUtama, HARGA_TEMAN } from '../src/termin.js';
+import { terminUntil } from './_lib/termin.js';
 import { KOMPETISI, KEKELUARGAAN, kekeluargaanOf, pesertaPiala, phaseAt } from '../src/kompetisi-config.js';
 import { pialaPapan, pialaDaftar, pialaMulai, pialaJawab, pialaFinalUsai } from './_lib/piala.js';
 import { PIALA, totalHadiah } from '../src/piala-config.js';
-import { myChallenge, submitChallenge } from './_lib/challenge.js';
+import { CHALLENGE, myChallenge, submitChallenge } from './_lib/challenge.js';
 import { workshopInfo, registerWorkshop, getMyRegistration, refreshRegistration, publicRegistration, grantPracticeTokens, grantEventBonus, myCertificate, testimonialState, submitTestimonial, listCheckin, setAttendance, setGroupJoined, setDeclined, setRegistrationStatus } from './_lib/workshop.js';
 import crypto from 'crypto';
 import { hitungBerbayar } from './_lib/mawaris.js';
@@ -183,10 +185,10 @@ function handleKuponPage(req, res) {
   const k = String(req.query?.k || '').trim();
   const target = KUPON_RE.test(k) ? `/?kupon=${encodeURIComponent(k.split('.')[0])}.${k.split('.')[1]}` : '/';
   const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
-  const price = WELCOME_OFFER.price, normal = 199000;   // normal = harga Paket Imtihan (paket t199 di api/_lib/tokens.js)
+  const price = terminOn() ? HARGA_TEMAN : WELCOME_OFFER.price, normal = hargaUtama();
   const title = `🎁 Klaim diskon Talqeeh: hemat ${rp(normal - price)}`;
-  const desc = `Link khusus untukmu. Paket Imtihan jadi ${rp(price)} (normal ${rp(normal)}), berlaku ${WELCOME_OFFER.hours} jam setelah diklaim. Klik, masuk dengan Google, diskon langsung aktif.`;
-  const img = 'https://talqeeh.id/assets/og-kupon.png';
+  const desc = `Link khusus untukmu. ${namaUtama()} jadi ${rp(price)} (normal ${rp(normal)}), berlaku ${WELCOME_OFFER.hours} jam setelah diklaim. Klik, masuk dengan Google, diskon langsung aktif.`;
+  const img = `https://talqeeh.id/assets/${terminOn() ? 'talqeeh-logo.png' : 'og-kupon.png'}`;   // gambar kupon memuat harga lama
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300');
   res.status(200).send(`<!doctype html><html lang="id"><head><meta charset="utf-8">
@@ -211,12 +213,17 @@ function handleKuponPage(req, res) {
 function handleBonusPage(req, res) {
   const story = req.query?.k === 'story', rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
   const price = BONUS[story ? 'story' : 'game'].price, hemat = rp(FLASH_OFFER.normal - price);
-  const target = story ? '/#/gabung?plan=imtihan&story=1' : '/#/battle?coba=1';
-  const title = story ? `Bikin story, potongan ${hemat} buat Paket Imtihan` : `Main 1 ronde, potongan ${hemat} buat Paket Imtihan`;
-  const desc = story
-    ? `Rekam saat kamu belajar pakai Talqeeh, unggah ke story Instagram (akun publik), dan tandai @talqeeh. Harganya jadi ${rp(price)} dari ${rp(FLASH_OFFER.normal)}.`
-    : `Keliling Kairo sambil jawab soal imtihan. Selesai 1 ronde, Paket Imtihan jadi ${rp(price)} dari ${rp(FLASH_OFFER.normal)}. Gratis, tanpa daftar dulu.`;
-  const img = `https://talqeeh.id/assets/og-${story ? 'story' : 'main'}.jpg`;
+  // Sejak Paket Termin: tanpa potongan harga. Story dibalas token lewat Challenge, dan 1 ronde coba tetap gratis.
+  const termin = terminOn(), token = Number(CHALLENGE.tokens).toLocaleString('id-ID');
+  const target = story ? (termin ? '/#/challenge' : '/#/gabung?plan=imtihan&story=1') : '/#/battle?coba=1';
+  const title = termin ? (story ? `Bikin story, dapat ${token} token Talqeeh` : 'Main 1 ronde Talqeeh Boardgame, gratis')
+    : story ? `Bikin story, potongan ${hemat} buat ${namaUtama()}` : `Main 1 ronde, potongan ${hemat} buat ${namaUtama()}`;
+  const desc = termin
+    ? (story ? `Ceritakan cara kamu belajar pakai Talqeeh di Instagram, tandai @talqeeh, lalu ${token} token masuk ke akunmu setelah diperiksa admin.` : 'Keliling Kairo sambil jawab soal imtihan. Gratis, tanpa daftar dulu.')
+    : story
+    ? `Rekam saat kamu belajar pakai Talqeeh, unggah ke story Instagram (akun publik), dan wajib tag @talqeeh. Harganya jadi ${rp(price)} dari ${rp(FLASH_OFFER.normal)}.`
+    : `Keliling Kairo sambil jawab soal imtihan. Selesai 1 ronde, ${namaUtama()} jadi ${rp(price)} dari ${rp(FLASH_OFFER.normal)}. Gratis, tanpa daftar dulu.`;
+  const img = `https://talqeeh.id/assets/${termin ? (story ? 'og-coba.jpg' : 'og-piala-boardgame.jpg') : story ? 'og-story.jpg' : 'og-main.jpg'}`;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300');
   res.status(200).send(`<!doctype html><html lang="id"><head><meta charset="utf-8">
@@ -245,7 +252,7 @@ function handleBonusPage(req, res) {
 async function handleMitraPage(req, res) {
   const slug = cleanSlug(req.query?.s);
   const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
-  const [program, base] = await Promise.all([readAffiliateProgram().catch(() => null), imtihanPrice().catch(() => 199000)]);
+  const [program, base] = await Promise.all([readAffiliateProgram().catch(() => null), imtihanPrice().catch(() => hargaUtama())]);
   const affiliate = program?.open && slug ? await getApprovedAffiliate(slug).catch(() => null) : null;
   const coba = !!affiliate && pesertaPiala(affiliate.slug);
   const target = affiliate ? `/#/${coba ? 'mulai' : 'gabung'}?ref=${encodeURIComponent(affiliate.slug)}` : '/';
@@ -253,7 +260,7 @@ async function handleMitraPage(req, res) {
   const price = affiliatePrice(base, discount);
   const from = affiliate?.name ? ` dari ${String(affiliate.name).trim().slice(0, 40)}` : '';
   const title = coba ? `Coba Talqeeh gratis, 1 menit. Undangan${from}` : discount > 0
-    ? `🎁 Undangan${from}: Paket Imtihan Talqeeh jadi ${rp(price)}`
+    ? `🎁 Undangan${from}: ${namaUtama()} Talqeeh jadi ${rp(price)}`
     : `Undangan belajar${from} di Talqeeh`;
   const desc = coba
     ? 'Baca matan contoh, lihat ringkasannya, lalu jawab 4 soal. Langsung mulai, tanpa daftar dulu.'
@@ -286,8 +293,8 @@ ${img.endsWith('.jpg') ? '<meta property="og:image:width" content="1200"><meta p
 async function handleMyPage(req, res) {
   const slug = cleanSlug(req.query?.s);
   const [program, base] = slug
-    ? await Promise.all([readAffiliateProgram().catch(() => null), imtihanPrice().catch(() => 199000)])
-    : [null, 199000];
+    ? await Promise.all([readAffiliateProgram().catch(() => null), imtihanPrice().catch(() => hargaUtama())])
+    : [null, hargaUtama()];
   const affiliate = program?.open && slug ? await getApprovedAffiliate(slug).catch(() => null) : null;
   const p = myPage({ affiliate, base, discount: affiliate ? affiliateDiscount(affiliate, program) : 0, coba: !!affiliate && pesertaPiala(affiliate.slug) });
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -529,9 +536,9 @@ async function handleCheckout(req, user, res) {
   if (plan === 'token') {
     if (!tokenModel) return res.status(400).json({ ok: false, status: 'invalid_plan' });
     const cfg = await getTokenConfig();
-    pack = cfg.packs.find(p => p.id === packId) || null;
-    // Tambahan token (add-on) hanya untuk member yang sudah punya Library; akun gratis/baru membeli paket utama.
-    const addon = !pack ? cfg.addons.find(p => p.id === packId) || null : null;
+    pack = [...cfg.packs, cfg.termin?.dua].find(p => p?.id === packId) || null;
+    // Tambahan token (add-on) dan Perpanjang Termin hanya untuk member yang sudah punya Library; akun gratis/baru membeli paket utama.
+    const addon = !pack ? [...cfg.addons, cfg.termin?.perpanjang].find(p => p?.id === packId) || null : null;
     if (addon && !hasLibrary) {
       return res.status(200).json({ ok: false, status: 'addon_needs_library' });
     }
@@ -591,7 +598,7 @@ async function handleTalkhisCheckout(req, user, member, body, res) {
   const row = await getPublishedRow(String(body.talkhis || ''));
   if (!row) return res.status(200).json({ ok: false, status: 'talkhis_not_found' });
   if (member && member.status !== 'active') return res.status(200).json({ ok: false, status: member.status });
-  if (row.price <= 0 || (await boughtTalkhis(user.id, row.id))) {
+  if (row.price <= 0 || (await boughtTalkhis(user.id, row.id)) || (await terminAktif(member))) {
     return res.status(200).json({ ok: false, status: 'already_owned' });
   }
   if (!member) {
@@ -621,6 +628,10 @@ async function handleTalkhisCheckout(req, user, member, body, res) {
   return res.status(200).json({ ok: true, checkout: publicCheckout(result.checkout) });
 }
 
+/* Paket Termin yang masih aktif membuka semua Bank Talkhis (api/_lib/termin.js). Gagal membaca → dianggap tidak aktif: pembaca
+   melihat pratinjau dan bisa memuat ulang, isinya tidak pernah terbuka karena galat. */
+const terminAktif = async (m) => (isPaidMember(m) ? await terminUntil(m.code).catch((err) => { console.warn('[termin]', err.message); return null; }) : null);
+
 // Member yang sudah membayar (Paket Imtihan, paket token, Library). Akun gratis & akses sementara (trial) tidak termasuk.
 const isPaidMember = (m) => !!m && m.status === 'active' && m.tier !== 'free' && m.member_type !== 'trial';
 
@@ -640,8 +651,8 @@ const offerStateFor = async (member) => {
   return mitra ? { ...state, offer: state.offer?.flash ? null : state.offer, flashEligible: false, mitra: true } : state;
 };
 
-/* Kupon Paket Imtihan dari follow Instagram: screenshot profil @talqeeh diperiksa AI (model baca foto). */
-const verifyFollowScreenshot = async (base64, mime, prompt = COUPON_PROMPT) => {
+/* Screenshot story Instagram diperiksa AI (model baca foto). */
+const verifyScreenshot = async (base64, mime, prompt) => {
   const models = await resolveModels();
   const ask = (model) => callAIJson({
     model, maxTokens: 300, temperature: 0,
@@ -684,16 +695,7 @@ async function handleOfferCoupon(req, user, res) {
       const flash = await startFlashOffer(member);
       if (flash.ok) return res.status(200).json({ ok: true, offer: flash.offer });
     }
-    if (!current.couponEligible) return res.status(200).json({ ok: false, status: 'coupon_used' });
-    const grant = await grantCouponManually(member.code);
-    if (grant.ok) {
-      const { code, price, endsAt } = grant;
-      return res.status(200).json({ ok: true, offer: await withTerms({ code, price, endsAt }) });
-    }
-    const latest = await getOfferState(member);
-    return res.status(200).json(latest.offer
-      ? { ok: true, offer: latest.offer }
-      : { ok: false, status: 'unavailable' });
+    return res.status(200).json({ ok: false, status: 'coupon_used' });
   }
   if (link) {
     try {
@@ -705,15 +707,17 @@ async function handleOfferCoupon(req, user, res) {
       return res.status(200).json({ ok: false, status: 'error' });
     }
   }
+  // Kupon follow Instagram sudah ditutup; halaman lama yang masih terbuka di HP bisa saja masih mengirim screenshot-nya.
+  if (!story) return res.status(200).json({ ok: false, status: 'closed' });
   let aiError = null;
   const verify = async (...args) => {
-    try { return await verifyFollowScreenshot(...args, story ? STORY_PROMPT : COUPON_PROMPT); }
+    try { return await verifyScreenshot(...args, STORY_PROMPT); }
     catch (err) { aiError = err; throw err; }
   };
   try {
-    const { seen, ...result } = story ? await claimStoryBonus(member, { image, mime, username }, { verify }) : await claimInstagramCoupon(member, { image, mime }, { verify });
+    const { seen, ...result } = await claimStoryBonus(member, { image, mime, username }, { verify });
     if (member?.code && !['bad_image', 'bad_username'].includes(result.status)) {
-      await logCouponAttempt(member.code, story ? (result.ok ? 'story_ok' : `story_${result.status}`) : result.ok ? 'ok' : result.status, { seen, ...(story ? { detail: `@${cleanInstagram(username)}` } : {}) });
+      await logCouponAttempt(member.code, result.ok ? 'story_ok' : `story_${result.status}`, { seen, detail: `@${cleanInstagram(username)}` });
     }
     return res.status(200).json(result);
   } catch (err) {
@@ -898,7 +902,7 @@ async function handleAffiliateTag(req, user, res) {
 async function handleAffiliateMe(user, res) {
   const member = await resolveMember(user);
   if (!member) return res.status(200).json({ ok: false, status: 'not_member' });
-  const [program, base] = await Promise.all([readAffiliateProgram(), imtihanPrice().catch(() => 199000)]);
+  const [program, base] = await Promise.all([readAffiliateProgram(), imtihanPrice().catch(() => hargaUtama())]);
   let affiliate;
   try { affiliate = await getAffiliateByMember(member.code); }
   catch (err) {
@@ -1016,8 +1020,8 @@ async function handleTrack(req, res) {
   return res.status(200).json({ ok: r.ok });
 }
 
-/* Bank Talkhis (publik). Isi lengkap & PDF untuk: akun yang sudah membeli talkhis ini ('bought'), atau akun mana pun yang
-   masuk kalau talkhisnya gratis ('free'). Yang lain mendapat daftar isi + cuplikan dengan gate 'login' (belum masuk) atau
+/* Bank Talkhis (publik). Isi lengkap & PDF untuk: akun yang sudah membeli talkhis ini ('bought'), pemilik Paket Termin yang masih
+   aktif ('termin', semua talkhis), atau akun mana pun yang masuk kalau talkhisnya gratis ('free'). Yang lain mendapat daftar isi + cuplikan dengan gate 'login' (belum masuk) atau
    'buy'; member berbayar membeli dengan harga member (priceFor). Hanya membaca, tidak membuat/menautkan akun. */
 async function handleTalkhisBank(req, res) {
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
@@ -1038,6 +1042,7 @@ async function handleTalkhisBank(req, res) {
   let reason = null;
   if (signedIn && row.price <= 0) reason = 'free';
   else if (signedIn && (await boughtTalkhis(user.id, row.id))) reason = 'bought';
+  else if (await terminAktif(member)) reason = 'termin';
   const gate = reason ? null : (signedIn ? 'buy' : 'login');
   // price = yang akan ditagih ke akun ini; basePrice/memberPrice untuk teks perbandingan.
   return res.status(200).json({
@@ -1221,8 +1226,14 @@ export default async function handler(req, res) {
     }
     if (action === 'offer') {
       const member = await resolveMember(user);
-      const state = await offerStateFor(member);
-      return res.status(200).json({ ok: true, offer: state.offer, coupon: { eligible: state.couponEligible }, story: !!state.story && !(state.offer?.price <= BONUS.story.price), game: !!state.game && !(state.offer?.price <= BONUS.game.price),
+      // Ajakan mitra ikut dikirim (dan akunnya ditandai), supaya semua layar menampilkan harga yang sama dengan tagihannya.
+      const { slug } = await parseBody(req);
+      const ajakan = async () => {
+        const program = await readAffiliateProgram();
+        return program.open ? publicAffiliate(await resolveMemberAffiliate(member, slug), program) : null;
+      };
+      const [state, affiliate] = await Promise.all([offerStateFor(member), ajakan().catch(() => null)]);
+      return res.status(200).json({ ok: true, affiliate, offer: state.offer, story: !!state.story && !(state.offer?.price <= BONUS.story.price), game: !!state.game && !(state.offer?.price <= BONUS.game.price),
         flash: state.flashEligible ? { eligible: true, name: FLASH_OFFER.name, price: FLASH_OFFER.price, normal: FLASH_OFFER.normal, minutes: FLASH_OFFER.minutes, ...(state.flashTerms || {}) } : null });
     }
     if (action === 'offer-flash-start') {

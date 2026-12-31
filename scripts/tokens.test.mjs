@@ -1,4 +1,5 @@
 // Model token (api/_lib/tokens.js): potongan per biaya asli, hitungan untung, konversi pembelian lama, alur saldo.
+import './jam-lama.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 

@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { namaUtama } from './termin.js';
+import { rapat } from './bonus-harga.js';
 import { WORLD_TERKUNCI } from './seribu-menara.js';
 import { openTutorial } from './components/tutorial-modal.jsx';
 import { openRating } from './components/rating-prompt.jsx';
@@ -132,7 +134,7 @@ const SidebarItem = ({ item, active, collapsed, locked, onNavigate }) => {
 
 const SidebarContent = ({ collapsed, onToggle, onNavigate, onClose, mobile }) => {
   const { session, profile, logout, isFree, isTrial, canUpgrade } = useAuth();
-  const imtihanTotal = imtihanBundle(useAppSettings()).total;
+  const imtihanTotal = imtihanBundle(useAppSettings(), useBestOffer()).total;
   const pwa = usePwaInstall();
   const path = useRoute();
   const [confirmLogout, setConfirmLogout] = useState(false);
@@ -222,7 +224,7 @@ const SidebarContent = ({ collapsed, onToggle, onNavigate, onClose, mobile }) =>
               {isTrial ? t('Aksesmu masih trial (sementara).') : t('Semua {n} maddah, bank soal, dan Siap Imtihan.', { n: CATALOG.maddah })} {t('Paket Imtihan: Library selamanya + {ai}.', { ai: imtihanAi() })}
             </p>
             <button onClick={() => { navigate('/gabung?plan=imtihan'); onNavigate && onNavigate(); }} className="btn btn-gold w-full text-xs py-2 justify-center">
-              Paket Imtihan · {formatRupiah(imtihanTotal)}
+              {t(namaUtama())} · {rapat(formatRupiah(imtihanTotal))}
             </button>
           </div>
         ))}

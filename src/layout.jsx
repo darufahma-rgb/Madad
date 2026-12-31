@@ -1,4 +1,6 @@
+import { asalPotongan } from './bonus-harga.js';
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
+import { terminOn, hargaUtama, namaUtama, HARGA_TEMAN, TERMIN_BULAN } from './termin.js';
 import { WORLD_TERKUNCI } from './seribu-menara.js';
 import { usePopupTurn, POPUP_PRIORITY } from './popup-gate.js';
 import { proofLines } from './social-proof.js';
@@ -710,7 +712,7 @@ const dateLocale = () => ({ ms: "ms-MY", en: "en-GB" })[window.uiLang?.()] || "i
 // Harga coret Library dihapus (Okt 2026): coretan permanen terkesan diskon palsu. null = tidak ditampilkan.
 const LIBRARY_PRICE_ORIGINAL = null;
 // Paket Imtihan: Library selamanya + AI Partner 2 bulan. Sama dengan api/_lib/payments.js.
-const IMTIHAN_PRICE_IDR = 199000;
+const IMTIHAN_PRICE_IDR = hargaUtama(); // Rp199.000; Rp149.000 sejak Paket Termin (src/termin.js)
 const IMTIHAN_AI_DAYS = 60;
 /* Event penjualan diatur di Admin → Settings → Event penjualan (api/_lib/events.js); /api/config hanya mengirim
    event yang sedang berlangsung, dan server tetap yang menentukan harga tagihan. IMTIHAN_PROMO diisi ulang setiap
@@ -759,7 +761,7 @@ const AI_PARTNER_FEATURES = [
   t("Flashcard pengulangan berjarak, kuis, dan latihan tahriri dinilai AI"),
   t("Tutor dari materimu + simulasi ujian syafawi"),
 ];
-const PLAN_LABELS = { library: "Library", library_ai: "Library + AI Partner 30 hari", ai: "AI Partner 30 hari", imtihan: "Paket Imtihan", rombongan: "Paket Rombongan",
+const PLAN_LABELS = { library: "Library", library_ai: "Library + AI Partner 30 hari", ai: "AI Partner 30 hari", imtihan: namaUtama(), rombongan: "Paket Rombongan",
   talkhis_1: "Tambahan talkhis 1 muqarrar", talkhis_3: "Tambahan talkhis 3 muqarrar", token: "Paket Token AI", talkhis_bank: "Talkhis Bank Talkhis" };
 const isTalkhisAddonPlan = (plan) => plan === "talkhis_1" || plan === "talkhis_3";
 // Pembelian yang dimulai dari halamannya sendiri (bukan halaman Gabung): pemantau menawarkan "Bayar", bukan "Lihat".
@@ -786,7 +788,7 @@ const imtihanBundle = (settings, offer = null) => {
       savingPct: saving ? Math.round((saving / separate) * 100) : null,
       perDay: Math.ceil((total - LIBRARY_PRICE_IDR) / IMTIHAN_AI_DAYS / 100) * 100,
       // Potongan mitra tidak berbatas waktu (endsAt kosong): tanpa tenggat & tanpa jam hitung mundur.
-      promo: { normal: IMTIHAN_PRICE_IDR, name: offer.name || t('Hadiah khusus'), endLabel: offer.endsAt ? offerEndLabel(offer.endsAt) : null, personal: !offer.partner && !offer.h3, affiliate: !!offer.affiliate, endsAt: offer.endsAt || null },
+      promo: { normal: IMTIHAN_PRICE_IDR, name: namaPotongan(offer), endLabel: offer.endsAt ? offerEndLabel(offer.endsAt) : null, personal: !offer.partner && !offer.h3, affiliate: !!offer.affiliate, endsAt: offer.endsAt || null },
     };
   }
   const promo = imtihanPromoActive();
@@ -813,12 +815,10 @@ const usePromoCountdown = () => {
   return d > 0 ? t("{d} hari {h} jam", { d, h }) : t("{h} jam {m} menit", { h, m });
 };
 
-/* ── Kupon Paket Imtihan untuk akun gratis (server: api/_lib/offer.js) ──
-   Follow Instagram @talqeeh → unggah screenshot profilnya → AI memastikan sudah mengikuti → harga khusus 24 jam.
+/* ── Harga khusus akun: kupon admin, bonus main, bonus story, promo (server: api/_lib/offer.js) ──
    Keadaannya dimuat sekali per akun lalu dibagikan ke semua komponen. */
 const offerEndLabel = (iso) => new Date(iso).toLocaleString(dateLocale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const OFFER_COUPON_PRICE = 149000; // = WELCOME_OFFER.price di api/_lib/offer.js
-const TALQEEH_INSTAGRAM = "https://instagram.com/talqeeh";
+const OFFER_COUPON_PRICE = terminOn() ? HARGA_TEMAN : 149000; // = couponPrice di api/_lib/offer.js
 /* Promo Akhir Tahun untuk semua pengunjung: { name, price, normal, tokens, minutes, endsAt } dari /api/config, atau null
    di luar kampanye. Hitung mundur 15 menit per akun tetap dimulai server. */
 // Tautan langsung bayar: masuk (kalau perlu), lalu tagihan Paket Imtihan harga khusus akun ini langsung dibuat (pages/gabung.jsx).
@@ -858,7 +858,7 @@ const FlashPromoCard = ({ promo, onTake, onPlus, cta = t("Ambil promo"), classNa
     style={{ background: "linear-gradient(135deg, rgba(244,63,94,0.16), rgba(201,168,106,0.12))" }}>
     <div className="flex-1 min-w-0">
       <span className="inline-flex rounded-full px-2.5 py-1 bg-rose-500 text-white text-[11px] font-bold uppercase tracking-wider">⚡ {promo.name}</span>
-      <div className="mt-2 font-display text-2xl font-semibold text-ink leading-tight">Paket Imtihan {formatRupiah(promo.price)} <span className="text-base font-normal line-through text-ink-soft whitespace-nowrap">{formatRupiah(promo.normal)}</span></div>
+      <div className="mt-2 font-display text-2xl font-semibold text-ink leading-tight">{t(namaUtama())} {formatRupiah(promo.price)} <span className="text-base font-normal line-through text-ink-soft whitespace-nowrap">{formatRupiah(promo.normal)}</span></div>
       <p className="mt-1.5 text-sm text-ink-muted">
         <b className="text-emerald-300">{t("{n} token AI", { n: formatTokens(promo.tokens) })}</b> {t("(paket biasa {n}) + Library selamanya.", { n: formatTokens(promo.normalTokens) })} {promo.h3 ? t("Untuk semua akun, juga yang sudah pernah membeli. Satu kali per akun.") : t("Setelah aktif di akunmu, cuma berlaku {m} menit dan hanya sekali.", { m: promo.minutes })}
       </p>
@@ -881,45 +881,25 @@ const PromoPage = () => {
       <p className="mt-5 text-center text-xs text-ink-muted">{flash.h3 ? t("Masuk dengan Google, lalu langsung ke pembayaran.") : t("Untuk akun gratis yang belum pernah membeli Paket Imtihan. Masuk dengan Google, harganya aktif otomatis di halaman bayar.")}</p>
     </section>
   );
-  return <CouponPromoPage/>;
+  return <KePaket/>;
 };
-const CouponPromoPage = () => (
-  <section className="mx-auto w-full max-w-xl px-5 py-12 sm:py-20">
-    <div className="rounded-3xl border border-emerald-400/25 bg-emerald-400/5 px-6 py-9 text-center sm:px-10">
-      <img src="/assets/talqeeh-logo.png" alt="Talqeeh" className="brand-logo mx-auto mb-6 h-16 w-16 object-contain"/>
-      <p className="mb-2 text-sm font-semibold text-ink-muted">{t("Promo Paket Imtihan")}</p>
-      <h1 className="text-3xl font-bold text-ink sm:text-4xl">Paket Imtihan Rp149.000</h1>
-      <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-ink-muted">
-        {t("Masuk dengan akun gratis yang memenuhi syarat untuk mengaktifkan harga promo otomatis.")}{" "}
-        {t("Ikuti @talqeeh di Instagram untuk kabar dan tips belajar.")}
-      </p>
-      <div className="mt-7 grid gap-3">
-        <a href={TALQEEH_INSTAGRAM} target="_blank" rel="noopener noreferrer"
-          className="rounded-xl bg-emerald-400 px-5 py-3 font-semibold text-emerald-950 hover:bg-emerald-300">
-          {t("Buka Instagram @talqeeh")}
-        </a>
-        <a href="/#/gabung?plan=imtihan&promo=instagram"
-          className="rounded-xl border border-emerald-400/30 px-5 py-3 font-semibold text-ink hover:bg-emerald-400/10">
-          {t("Lanjut Klaim Kupon")}
-        </a>
-      </div>
-      <p className="mt-5 text-xs text-ink-muted">{t("Kupon tersedia untuk akun gratis yang belum berlangganan dan memenuhi syarat.")}</p>
-    </div>
-  </section>
-);
-const offerStore = { code: null, offer: null, coupon: false, story: false, game: false, flash: null, promise: null, listeners: new Set() };
+// talqeeh.id/promo di luar masa promo: langsung ke halaman paket.
+const KePaket = () => { useEffect(() => { navigate("/gabung"); }, []); return null; };
+const offerStore = { code: null, slug: '', offer: null, affiliate: null, story: false, game: false, flash: null, promise: null, listeners: new Set() };
 const notifyOffer = () => offerStore.listeners.forEach(f => f());
 const loadWelcomeOffer = (code) => {
-  if (offerStore.code === code && offerStore.promise) return offerStore.promise;
-  offerStore.code = code;
-  offerStore.offer = null;
-  offerStore.coupon = false;
+  // Efek halaman jalan sebelum efek App yang menyimpan ?ref=, jadi kunjungan pertama dari tautan disimpan di sini dulu.
+  window.captureAffiliateRef?.();
+  const slug = window.readAffiliateRef?.() || "";
+  if (offerStore.code === code && offerStore.slug === slug && offerStore.promise) return offerStore.promise;
+  offerStore.code = code; offerStore.slug = slug;
+  offerStore.offer = offerStore.affiliate = null;
   offerStore.story = offerStore.game = false;
   offerStore.flash = null;
-  offerStore.promise = Promise.resolve(window.authFetch?.("/api/login?action=offer", { method: "POST", body: "{}" }))
+  offerStore.promise = Promise.resolve(window.authFetch?.("/api/login?action=offer", { method: "POST", body: JSON.stringify({ slug }) }))
     .then(r => r?.json()).then(d => {
       offerStore.offer = d?.ok && d.offer ? d.offer : null;
-      offerStore.coupon = !!(d?.ok && d.coupon?.eligible);
+      offerStore.affiliate = (d?.ok && d.affiliate) || null;
       offerStore.story = !!(d?.ok && d.story);
       offerStore.game = !!(d?.ok && d.game);
       offerStore.flash = d?.ok && d.flash?.eligible ? d.flash : null;
@@ -933,20 +913,6 @@ window.addEventListener("talqeeh:checkout-paid", () => {
   offerStore.promise = null;
   loadWelcomeOffer(offerStore.code);
 });
-const COUPON_ERRORS = {
-  not_profile: t("Itu belum terlihat seperti halaman profil Instagram. Buka profil @talqeeh lalu screenshot satu layar penuh."),
-  wrong_account: t("Profil di screenshot bukan @talqeeh. Buka instagram.com/talqeeh lalu screenshot profilnya."),
-  not_following: t('Tombolnya belum "Mengikuti". Tekan Ikuti di profil @talqeeh dulu, lalu screenshot lagi.'),
-  screenshot_used: t("Screenshot ini sudah dipakai akun lain. Ambil screenshot baru dari HP-mu sendiri."),
-  coupon_used: t("Akun ini sudah pernah mendapat kupon."),
-  rate_limited: t("Terlalu banyak percobaan hari ini. Coba lagi besok, ya."),
-  bad_image: t("Gambarnya tidak bisa dibaca. Unggah screenshot berformat JPG atau PNG."),
-  not_eligible: t("Kupon ini khusus akun gratis yang belum berlangganan."),
-  unavailable: t("Kupon belum bisa diklaim sekarang. Coba lagi sebentar."),
-  paused: t("Klaim kupon sedang dijeda selama Promo Akhir Tahun."),
-  ai_failed: t("AI pemeriksa sedang bermasalah, bukan salah screenshot-mu. Coba lagi beberapa menit lagi, atau kabari admin."),
-  unauthenticated: t("Sesi login-mu habis. Muat ulang halaman, masuk lagi, lalu unggah ulang."),
-};
 /* Screenshot selalu dikecilkan ke JPEG (sisi terpanjang 1600px) sebelum dikirim: screenshot tablet/HP baru bisa
    beberapa MB, dan format yang tidak bisa dibuka browser ketahuan di sini, bukan menggantung. */
 const shrinkScreenshot = (file) => new Promise((resolve, reject) => {
@@ -985,27 +951,6 @@ const applyOfferCoupon = (entered) => {
   window.logFunnel?.("coupon_applied", "instagram");
   return { ok: true };
 };
-// Kirim screenshot ke server. Berhasil → kode kupon acak 24 jam untuk akun ini.
-const claimOfferCoupon = async (file) => {
-  let image = "";
-  try { image = await shrinkScreenshot(file); } catch {}
-  if (!image) return { ok: false, message: COUPON_ERRORS.bad_image };
-  const r = await window.authFetch("/api/login?action=offer-coupon", {
-    method: "POST", body: JSON.stringify({ image, mime: "image/jpeg" }),
-  });
-  const d = await r.json().catch(() => ({}));
-  if (d?.ok && d.offer) {
-    offerStore.offer = d.offer;
-    offerStore.coupon = false;
-    notifyOffer();
-    window.logFunnel?.("coupon_claimed", "instagram");
-    return { ok: true, offer: d.offer };
-  }
-  if (d?.status === "coupon_used") { offerStore.coupon = false; notifyOffer(); }
-  if (d?.detail) console.warn("[kupon]", d.status, d.detail);
-  // Kode di ujung pesan membantu admin melacak penyebabnya dari screenshot keluhan pengguna.
-  return { ok: false, status: d?.status || r.status, message: COUPON_ERRORS[d?.status] || t("Gagal memeriksa screenshot. Coba lagi beberapa menit lagi. (kode {code})", { code: d?.status || r.status }) };
-};
 // Tautan kupon dari admin (?kupon=<kode>.<token>): disimpan dulu karena pemilik akun mungkin belum login, lalu diklaim setelah login.
 const LINK_KEY = "talqeeh_coupon_link";
 const captureCouponLink = () => {
@@ -1036,7 +981,7 @@ const claimCouponLink = async (memberCode) => {
   if (d?.status === "error") return { ok: false, message: t("Gagal mengaktifkan kupon. Coba buka tautannya lagi sebentar lagi.") };
   try { localStorage.removeItem(LINK_KEY); } catch {}
   if (d?.ok && d.offer) {
-    offerStore.offer = d.offer; offerStore.coupon = false;
+    offerStore.offer = d.offer;
     if (d.offer.code) applyOfferCoupon(d.offer.code); else notifyOffer(); // tanpa kode = promo kilat yang sedang berjalan
     window.logFunnel?.("coupon_claimed", "link");
     return { ok: true, offer: d.offer };
@@ -1051,7 +996,7 @@ const klaimBonus = async (isi) => {
   const d = await r.json().catch(() => ({}));
   if (d?.detail) console.warn("[bonus]", d.status, d.detail);
   if (!d?.ok || !d.offer) return { ok: false, status: String(d?.status || r.status) };
-  offerStore.offer = d.offer; offerStore.coupon = offerStore.game = false; offerStore.flash = null;
+  offerStore.offer = d.offer; offerStore.game = false; offerStore.flash = null;
   if (d.offer.kind === "story") offerStore.story = false;
   if (d.offer.code) applyOfferCoupon(d.offer.code); else notifyOffer();
   return { ok: true, offer: d.offer };
@@ -1088,22 +1033,10 @@ const useBonusOpen = () => {
     loadWelcomeOffer(session.code);
     return () => { offerStore.listeners.delete(f); };
   }, [session?.code, isFree]);
+  if (terminOn()) return { game: false, story: false };   // satu-satunya potongan: tautan teman
   if (!session?.code) return { game: true, story: true };
   const siap = isFree && offerStore.code === session.code;
   return { game: siap && offerStore.game, story: siap && offerStore.story };
-};
-// true kalau akun gratis ini masih bisa mengklaim kupon follow Instagram.
-const useOfferCoupon = () => {
-  const { session, isFree } = useAuth();
-  const [, rerender] = useState(0);
-  useEffect(() => {
-    if (!session?.code || !isFree) return;
-    const f = () => rerender(x => x + 1);
-    offerStore.listeners.add(f);
-    loadWelcomeOffer(session.code);
-    return () => { offerStore.listeners.delete(f); };
-  }, [session?.code, isFree]);
-  return !!(session?.code && isFree && offerStore.code === session.code && offerStore.coupon && !offerStore.offer);
 };
 // Kupon yang sudah diklaim tapi kodenya belum dimasukkan: { code, price, endsAt } atau null.
 const useCouponCode = () => {
@@ -1136,17 +1069,18 @@ const CouponCodeReveal = ({ offer }) => {
   );
 };
 
-/* Panel kupon di halaman bayar Paket Imtihan: klaim (follow IG) → kode muncul → satu ketukan → harga turun.
-   Kupon yang diklaim di browser/HP lain juga muncul di sini, jadi kodenya tidak perlu diketik ulang. */
-const ImtihanCouponPanel = ({ autoApply = false }) => {
-  const open = useOfferCoupon();
+/* Panel kupon di halaman bayar paket utama: kode milik akun ini → satu ketukan → harga turun.
+   Kupon yang diklaim di browser/HP lain juga muncul di sini, jadi kodenya tidak perlu diketik ulang.
+   mitra: harga dari ajakan mitra. Kalau itu sudah sama atau lebih murah, kuponnya tidak ditawarkan supaya pembeli tidak membayar lebih. */
+const ImtihanCouponPanel = ({ mitra = null }) => {
   const pending = useCouponCode();
   const offer = useWelcomeOffer();
+  if (mitra && (offer || pending)?.price > mitra) return null;
   if (offer?.code) {
     return (
       <div className="rounded-2xl border border-emerald-400/30 bg-emerald-400/5 px-4 py-3 text-sm text-ink flex items-center gap-2">
         <Icon name="check" className="w-4 h-4 text-emerald-300 flex-shrink-0"/>
-        <span>{t("Kupon")} <b className="font-mono">{offer.code}</b> {t("dipakai · hangus dalam")} <OfferClock endsAt={offer.endsAt}/></span>
+        <span><b className="block">{namaPotongan(offer)}</b>{t("Kupon")} <span className="font-mono">{offer.code}</span> {t("dipakai · hangus dalam")} <OfferClock endsAt={offer.endsAt}/></span>
       </div>
     );
   }
@@ -1161,121 +1095,9 @@ const ImtihanCouponPanel = ({ autoApply = false }) => {
       </div>
     );
   }
-  return open ? <InstagramCouponCard compact autoApply={autoApply}/> : null;
+  return null;
 };
 
-const DirectImtihanPromo = () => {
-  const { session } = useAuth();
-  const [retry, setRetry] = useState(0);
-  const [status, setStatus] = useState('loading');
-  const code = session?.code;
-  useEffect(() => {
-    if (!code) return;
-    let cancelled = false;
-    setStatus('loading');
-    (async () => {
-      try {
-        await loadWelcomeOffer(code);
-        if (cancelled || offerStore.code !== code) return;
-        const response = await window.authFetch("/api/login?action=offer-coupon", {
-          method: "POST", body: JSON.stringify({ promo: "imtihan" }),
-        });
-        const result = await response.json();
-        if (cancelled || offerStore.code !== code) return;
-        if (!result.ok || !result.offer) {
-          setStatus(['coupon_used', 'not_eligible'].includes(result.status) ? 'ineligible' : 'error');
-          return;
-        }
-        offerStore.offer = result.offer;
-        offerStore.coupon = false;
-        if (result.offer.code) applyOfferCoupon(result.offer.code);
-        notifyOffer();
-        setStatus('active');
-      } catch {
-        if (!cancelled) setStatus('error');
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [code, retry]);
-
-  return (
-    <div role="status" className="rounded-xl border border-emerald-400/30 p-4 text-sm text-ink">
-      {status === 'loading' && t('Mengaktifkan harga promo…')}
-      {status === 'active' && t('Promo aktif. Lihat harga akhir di ringkasan pembayaran.')}
-      {status === 'ineligible' && t('Akun ini sudah pernah menggunakan promo atau belum memenuhi syarat.')}
-      {status === 'error' && <>
-        {t('Promo belum bisa diaktifkan.')}{' '}
-        <button type="button" className="underline" onClick={() => setRetry(value => value + 1)}>{t('Coba lagi')}</button>
-      </>}
-    </div>
-  );
-};
-
-/* Kartu klaim kupon: tiga langkah, unggah screenshot, AI memeriksa, lalu kode kupon acak muncul.
-   compact = di panel bayar Gabung. */
-const InstagramCouponCard = ({ compact = false, autoApply = false, onClaimed }) => {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [failCode, setFailCode] = useState("");
-  const inputRef = useRef(null);
-  const toast = useToast();
-  const { session } = useAuth();
-  const settings = useAppSettings();
-  const adminWa = String(settings?.whatsapp || "").replace(/\D/g, "");
-  const pick = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    if (!/^image\//.test(file.type)) { setError(COUPON_ERRORS.bad_image); return; }
-    setBusy(true); setError("");
-    try {
-      const r = await claimOfferCoupon(file);
-      if (r.ok) {
-        const applied = autoApply && applyOfferCoupon(r.offer.code).ok;
-        toast.push(applied ? t("Kupon aktif! Paket Imtihan jadi {price}.", { price: formatRupiah(r.offer.price) }) : t("Terverifikasi! Kode kuponmu {code}.", { code: r.offer.code }));
-        onClaimed?.(r.offer);
-      }
-      else { setError(r.message); setFailCode(String(r.status || "")); }
-    } catch { setError(t("Gagal mengirim screenshot. Periksa koneksimu lalu coba lagi.")); setFailCode("jaringan"); }
-    setBusy(false);
-  };
-  return (
-    <div className={`rounded-2xl border border-gold-500/30 text-left ${compact ? "p-4" : "p-4 bg-black/30"}`}
-      style={compact ? { background: "linear-gradient(135deg, rgba(201,168,106,0.12), rgba(62,207,142,0.06))" } : undefined}>
-      {compact && (
-        <div className="text-sm font-semibold text-ink mb-1">{t("Kupon Paket Imtihan {price}", { price: formatRupiah(OFFER_COUPON_PRICE) })}</div>
-      )}
-      {compact && <p className="text-xs text-ink-muted mb-3">{t("Follow Instagram Talqeeh, kirim screenshot-nya, dan harga ini berlaku 24 jam untuk akunmu.")}</p>}
-      <ol className="space-y-2 text-sm text-ink">
-        <li className="flex gap-2.5"><span className="w-5 h-5 rounded-full bg-gold-400 text-black text-[11px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">1</span>
-          <span>{t("Follow")} <a href={TALQEEH_INSTAGRAM} target="_blank" rel="noopener noreferrer" className="text-gold-200 underline underline-offset-2 font-semibold">@talqeeh</a> {t("di Instagram")}</span></li>
-        <li className="flex gap-2.5"><span className="w-5 h-5 rounded-full bg-gold-400 text-black text-[11px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">2</span>
-          <span>{t("Screenshot profil @talqeeh yang tombolnya sudah")} <b>{t('"Mengikuti"')}</b></span></li>
-        <li className="flex gap-2.5"><span className="w-5 h-5 rounded-full bg-gold-400 text-black text-[11px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">3</span>
-          <span>{t("Unggah screenshot-nya di sini, AI memeriksanya dalam beberapa detik")}</span></li>
-      </ol>
-      <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={pick}/>
-      <div className="flex flex-col sm:flex-row gap-2 mt-4">
-        <a href={TALQEEH_INSTAGRAM} target="_blank" rel="noopener noreferrer" onClick={() => window.logFunnel?.("coupon_open_ig", compact ? "gabung" : "popup")}
-          className="btn btn-ghost text-sm py-2.5 justify-center flex-1">
-          <Icon name="arrowRight" className="w-4 h-4"/> {t("Buka Instagram")}
-        </a>
-        <button onClick={() => inputRef.current?.click()} disabled={busy}
-          className={`btn btn-gold text-sm py-2.5 justify-center flex-1 ${busy ? "opacity-60 cursor-wait" : ""}`}>
-          <Icon name={busy ? "refresh" : "upload"} className={`w-4 h-4 ${busy ? "animate-spin" : ""}`}/>
-          {busy ? t("Memeriksa…") : t("Unggah screenshot")}
-        </button>
-      </div>
-      {error && <p className="text-xs text-rose-300 mt-2.5" role="alert">{error}</p>}
-      {error && adminWa && failCode !== "rate_limited" && failCode !== "coupon_used" && (
-        <a href={`https://wa.me/${adminWa}?text=${encodeURIComponent(`Assalamu'alaikum admin, screenshot follow Instagram saya ditolak terus. Akun: ${session?.code || "-"} (${session?.email || "-"}). Kode galat: ${failCode || "-"}. Mohon dibantu ya.`)}`}
-          target="_blank" rel="noopener noreferrer" className="inline-block text-xs text-emerald-300 underline underline-offset-2 mt-1.5" data-coupon-help>
-          {t("Sudah benar tapi tetap ditolak? Kirim ke admin lewat WhatsApp")}
-        </a>
-      )}
-    </div>
-  );
-};
 const useWelcomeOffer = () => {
   const { session } = useAuth();   // pembeli lama juga: bisa punya kupon dari admin
   const [, rerender] = useState(0);
@@ -1292,6 +1114,43 @@ const useWelcomeOffer = () => {
   const o = session?.code && offerStore.code === session.code ? offerStore.offer : null;
   // Penawaran dari kupon baru berlaku setelah kodenya dimasukkan (couponApplied).
   return o && Date.parse(o.endsAt) > Date.now() && couponApplied(o) ? o : null;
+};
+/* Ajakan mitra atau peserta Piala ({ slug, name, discount, pack }) yang berlaku untuk akun ini, atau dari tautan tersimpan kalau
+   pengunjungnya belum masuk. Dimuat sekali lalu dibagikan ke semua layar; harga tagihan tetap dihitung server. */
+const guestAffiliate = { slug: "", value: null, promise: null };
+const useAffiliateRef = (memberCode) => {
+  const [, rerender] = useState(0);
+  useEffect(() => {
+    const f = () => rerender(x => x + 1);
+    if (memberCode) {
+      offerStore.listeners.add(f);
+      loadWelcomeOffer(memberCode);
+      return () => offerStore.listeners.delete(f);
+    }
+    let alive = true;
+    window.captureAffiliateRef?.();
+    const slug = window.readAffiliateRef?.() || "";
+    if (guestAffiliate.slug !== slug || !guestAffiliate.promise) {
+      Object.assign(guestAffiliate, { slug, value: null });
+      guestAffiliate.promise = Promise.resolve(slug ? window.getAffiliateInfo(slug) : null).catch(() => null)
+        .then(a => { if (guestAffiliate.slug === slug) guestAffiliate.value = a; });
+    }
+    guestAffiliate.promise.then(() => { if (alive) f(); });
+    return () => { alive = false; };
+  }, [memberCode]);
+  return memberCode ? (offerStore.code === memberCode ? offerStore.affiliate : null) : guestAffiliate.value;
+};
+// Potongan mitra dihitung dari harga yang sedang berlaku (event atau normal), sama seperti di server.
+const ajakanMitra = (a) => (a?.discount > 0
+  ? { ...(a.pack || {}), price: (imtihanPromoActive() ? IMTIHAN_PROMO.price : IMTIHAN_PRICE_IDR) - a.discount, dari: a.name, partner: true, affiliate: true, endsAt: null }
+  : null);
+const namaPotongan = (offer) => t(...asalPotongan(offer));
+/* Harga khusus termurah untuk yang sedang melihat: miliknya sendiri (kupon, bonus) atau dari ajakan mitra. Semua layar yang menampilkan
+   harga paket utama memakai ini, supaya angkanya sama dengan yang ditagih. */
+const useBestOffer = () => {
+  const { session } = useAuth();
+  const offer = useWelcomeOffer(), ajakan = ajakanMitra(useAffiliateRef(session?.code));
+  return offer && ajakan ? (offer.price <= ajakan.price ? offer : ajakan) : offer || ajakan;
 };
 /* Promo kilat: mulai hitung mundurnya di server (sekali per akun), lalu simpan penawarannya. */
 const startFlashOffer = async () => {
@@ -1332,18 +1191,17 @@ const OfferClock = ({ endsAt, className = "" }) => {
   return <span className={`font-mono tabular-nums ${className}`}>{clock}</span>;
 };
 
-/* Popup sekali per akun: akun gratis yang belum klaim ditawari kupon follow Instagram. */
+/* Popup sekali per akun: akun gratis punya kode kupon yang belum dipakai. */
 const CouponPopup = () => {
   const { profile, session } = useAuth();
   const path = useRoute();
-  const eligible = useOfferCoupon();
   const pending = useCouponCode();
   const key = session?.code ? `talqeeh_igcoupon_seen_${session.code}` : null;
   const [seen, setSeen] = useState(true);
   useEffect(() => { if (key) { try { setSeen(localStorage.getItem(key) === "1"); } catch { setSeen(false); } } }, [key]);
   const blocked = !profile || /^\/(admin|seminar|gabung|onboarding)/.test(path) || !!window.readUpgradeOffer?.();
-  // Lewat pengatur pop-up (popup-gate.js). Sudah punya kode kupon yang belum dipakai = selangkah lagi bayar → prioritas setara penawaran berjalan.
-  const turn = usePopupTurn('coupon', !!(eligible || pending) && !seen && !blocked, pending ? POPUP_PRIORITY.offer : POPUP_PRIORITY.coupon);
+  // Lewat pengatur pop-up (popup-gate.js). Selangkah lagi bayar → prioritas setara penawaran berjalan.
+  const turn = usePopupTurn('coupon', !!pending && !seen && !blocked, POPUP_PRIORITY.offer);
   if (!turn) return null;
   const close = () => { setSeen(true); try { localStorage.setItem(key, "1"); } catch {} };
   const use = () => { close(); navigate("/gabung?plan=imtihan"); };
@@ -1356,36 +1214,31 @@ const CouponPopup = () => {
           <Icon name="x" className="w-4 h-4"/>
         </button>
         <div className="text-4xl mb-2" aria-hidden="true">🎟️</div>
-        <div className="text-[11px] uppercase tracking-[0.2em] text-gold-300">{t("Kupon follow Instagram")}</div>
+        <div className="text-[11px] uppercase tracking-[0.2em] text-gold-300">{t("Khusus untukmu")}</div>
         <h2 id="coupon-title" className="font-display text-2xl font-semibold text-ink mt-1 leading-tight">{t("Paket Imtihan cuma {price}", { price: formatRupiah(OFFER_COUPON_PRICE) })}</h2>
         <p className="text-sm text-ink-muted mt-2 mb-4">
           {t("Hemat {saving} dari harga normal {normal}.", { saving: formatRupiah(IMTIHAN_PRICE_IDR - OFFER_COUPON_PRICE), normal: formatRupiah(IMTIHAN_PRICE_IDR) })}
-          {" "}{pending ? t("Ketuk Pakai kupon di halaman bayar Paket Imtihan.") : t("Kode kupon berlaku 24 jam setelah kamu dapat.")}
+          {" "}{t("Ketuk Pakai kupon di halaman bayar Paket Imtihan.")}
         </p>
-        {pending ? (
-          <>
-            <CouponCodeReveal offer={pending}/>
-            <button onClick={use} className="btn btn-gold w-full justify-center text-sm py-3 mt-4">{t("Pakai di halaman bayar")}</button>
-          </>
-        ) : <InstagramCouponCard/>}
+        <CouponCodeReveal offer={pending}/>
+        <button onClick={use} className="btn btn-gold w-full justify-center text-sm py-3 mt-4">{t("Pakai di halaman bayar")}</button>
         <button onClick={close} className="text-xs text-ink-soft hover:text-ink-muted mt-4">{t("Nanti saja")}</button>
       </div>
     </div>
   );
 };
 
-/* Popup sekali per penawaran: muncul saat akun gratis membuka app selama penawaran berjalan. Belum punya kupon →
+/* Popup sekali per penawaran: muncul saat akun gratis membuka app selama penawaran berjalan. Punya kode yang belum dipakai →
    popup kupon. */
 const WelcomeOfferPopup = () => {
   const offer = useWelcomeOffer();
   const { profile } = useAuth();
   const path = useRoute();
-  const eligible = useOfferCoupon();
   const pending = useCouponCode();
   const flashInfo = useFlashEligible();
   if (offer?.h3) return null;   // pop-up sendiri: components/h3-offer.jsx
   if (offer?.flash || (!offer && flashInfo)) return <FlashOfferPopup offer={offer} info={flashInfo} profile={profile} path={path}/>;
-  if (!offer && (eligible || pending)) return <CouponPopup/>;
+  if (!offer && pending) return <CouponPopup/>;
   return <RunningOfferPopup offer={offer} profile={profile} path={path}/>;
 };
 
@@ -1533,7 +1386,7 @@ const RunningOfferPopup = ({ offer, profile, path }) => {
           <Icon name="x" className="w-4 h-4"/>
         </button>
         <div className="text-4xl mb-2" aria-hidden="true">🎁</div>
-        <div className="text-[11px] uppercase tracking-[0.2em] text-gold-300">{t("Hadiah khusus akunmu")}</div>
+        <div className="text-[11px] uppercase tracking-[0.2em] text-gold-300">{namaPotongan(offer)}</div>
         <h2 id="offer-title" className="font-display text-2xl font-semibold text-ink mt-1 leading-tight">{t("Paket Imtihan cuma {price}", { price: formatRupiah(offer.price) })}</h2>
         <p className="text-sm text-ink-muted mt-2">
           {t("Hemat {saving} dari harga normal {normal}.", { saving: formatRupiah(saving), normal: formatRupiah(IMTIHAN_PRICE_IDR) })}{" "}
@@ -1547,7 +1400,7 @@ const RunningOfferPopup = ({ offer, profile, path }) => {
         <ul className="mt-4 space-y-1.5 text-left text-sm text-ink">
           {[t("Talkhis otomatis muqarrar + PDF siap cetak"), t("Live Caption: terjemah kuliah duktur secara langsung"),
             // Tawaran yang membawa token sendiri (hadiah untuk yang belum jadi bayar) menampilkan token yang benar-benar ditagih.
-            offer.tokens ? (Number(offer.refill) > 0 ? t("{n} token AI + bulan depan diisi sampai {refill}", { n: formatTokens(offer.tokens), refill: formatTokens(offer.refill) }) : t("{n} token AI (tidak hangus)", { n: formatTokens(offer.tokens) })) : `${imtihanAi()}`,
+            offer.tokens ? imtihanAi({ ...offer, months: offer.months || 2 }) : `${imtihanAi()}`,
             canUpgrade ? t("Library {n} maddah + bank soal, selamanya", { n: CATALOG.maddah }) : t("Langsung ditambahkan ke token yang kamu punya")].map(item => (
             <li key={item} className="flex gap-2"><Icon name="check" className="w-4 h-4 text-emerald-300 flex-shrink-0 mt-0.5"/>{item}</li>
           ))}
@@ -1561,7 +1414,7 @@ const RunningOfferPopup = ({ offer, profile, path }) => {
 
 /* Bar promo di bawah header: satu desain untuk semua promo. Emas polos dengan tulisan hijau tua di tema gelap maupun terang.
    HP: harga di baris pertama, rincian (children) di baris kedua. Laptop: satu baris di tengah. */
-const BarPromo = ({ label, judul = "Paket Imtihan", harga, coret, cta, onTake, onClose, children, ...rest }) => (
+const BarPromo = ({ label, judul = t(namaUtama()), harga, coret, cta, onTake, onClose, children, ...rest }) => (
   <div className="relative z-[5] bg-[#e9c46a] py-2 text-[#0a2419]" {...rest}>
     <div className="container-x flex items-center sm:justify-center gap-3 sm:gap-5">
       <div className="min-w-0 flex-1 sm:flex-none flex flex-col sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-4 leading-snug">
@@ -1574,7 +1427,7 @@ const BarPromo = ({ label, judul = "Paket Imtihan", harga, coret, cta, onTake, o
       </div>
       <button type="button" onClick={onTake}
         className="shrink-0 rounded-lg bg-[#0c2a1f] px-4 py-3 text-sm font-bold leading-none whitespace-nowrap text-[#ffffff] transition-colors hover:bg-[#14503a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0c2a1f]">{cta}</button>
-      {onClose && <button type="button" onClick={onClose} aria-label={t("Tutup banner event")} className="-mx-2 grid h-9 w-9 shrink-0 place-items-center rounded-lg hover:bg-[#0c2a1f]/10"><Icon name="x" className="w-4 h-4"/></button>}
+      {onClose && <button type="button" onClick={onClose} aria-label={t("Tutup banner event")} className="-mx-2 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[#0a2419] hover:bg-[#0c2a1f]/10"><Icon name="x" className="w-4 h-4" style={{ stroke: "#0a2419" }}/></button>}
     </div>
   </div>
 );
@@ -1588,7 +1441,8 @@ const EventBanner = () => {
   const path = useRoute();
   const left = usePromoCountdown();
   const offer = useWelcomeOffer();
-  const couponOpen = useOfferCoupon();
+  const best = useBestOffer();
+  const [ajakanHidden, setAjakanHidden] = useState(() => { try { return sessionStorage.getItem("talqeeh_ajakan_hide") === "1"; } catch { return false; } });
   const pendingCoupon = useCouponCode();
   const [hidden, setHidden] = useState(() => { try { return sessionStorage.getItem("talqeeh_event_hide") === IMTIHAN_PROMO.endsAt; } catch { return false; } });
   const ambil = (sumber, plan = "imtihan") => () => { window.logFunnel?.("view_join", sumber); navigate(`/gabung?plan=${plan}`); };
@@ -1601,25 +1455,28 @@ const EventBanner = () => {
       </BarPromo>
     );
   }
-  if (offer && !/^\/(admin|seminar|gabung)/.test(path)) {
+  // Harga khusus yang sedang berlaku, dengan asalnya: story, main game, kupon admin, atau siapa yang mengajak.
+  if (best && !best.affiliate && !/^\/(admin|seminar|gabung)/.test(path)) {
     return (
-      <BarPromo label={offer.flash ? t("Akhir Tahun") : t("Hadiah")} harga={formatRupiah(offer.price)} coret={formatRupiah(IMTIHAN_PRICE_IDR)} cta={t("Ambil")} onTake={ambil("offer_banner")}>
-        <span className="hidden sm:inline">{offer.flash ? t("+ {n} token · cuma sekali", { n: Number(offer.tokens).toLocaleString("id-ID") }) : offer.tokens ? t("+ {n} token · khusus untukmu", { n: Number(offer.tokens).toLocaleString("id-ID") }) : t("khusus untukmu")}</span>
-        <span>{t("hangus dalam")} <b className="whitespace-nowrap"><OfferClock endsAt={offer.endsAt}/></b></span>
+      <BarPromo label={t(namaUtama())} judul={<span data-asal-potongan>{namaPotongan(best)}</span>} harga={formatRupiah(best.price)} coret={formatRupiah(IMTIHAN_PRICE_IDR)} cta={t("Ambil")} onTake={ambil("offer_banner")}>
+        {best.tokens && <span className="hidden sm:inline">+ {formatTokens(best.tokens)} token</span>}
+        <span>{t("hangus dalam")} <b className="whitespace-nowrap"><OfferClock endsAt={best.endsAt}/></b></span>
       </BarPromo>
     );
   }
-  if (pendingCoupon && !/^\/(admin|seminar|gabung)/.test(path)) {
+  // Ajakan mitra tidak berbatas 24 jam, jadi tanpa hitung mundur dan bisa ditutup. Halaman lomba, game, dan coba gratis tidak diganggu.
+  if (best?.affiliate && !ajakanHidden && (!session || canUpgrade) && !/^\/(admin|seminar|gabung|promo|mulai|main|battle|kompetisi|piala|mitra|onboarding)/.test(path)) {
+    const tutup = () => { setAjakanHidden(true); try { sessionStorage.setItem("talqeeh_ajakan_hide", "1"); } catch {} };
+    return (
+      <BarPromo label={t(namaUtama())} judul={<span data-asal-potongan>{namaPotongan(best)}</span>} harga={formatRupiah(best.price)} coret={formatRupiah(IMTIHAN_PRICE_IDR)} cta={t("Ambil")} onTake={ambil("mitra_banner")} onClose={tutup}>
+        <span>{t("Hemat {amount}", { amount: formatRupiah(IMTIHAN_PRICE_IDR - best.price) })}</span>
+      </BarPromo>
+    );
+  }
+  if (pendingCoupon && !(best?.price <= pendingCoupon.price) && !/^\/(admin|seminar|gabung)/.test(path)) {
     return (
       <BarPromo label={t("Kupon")} judul={<span>{t("Kode")} {pendingCoupon.code}</span>} cta={t("Pakai")} onTake={ambil("coupon_code_banner")}>
         <span>{t("siap dipakai · hangus dalam")} <b className="whitespace-nowrap"><OfferClock endsAt={pendingCoupon.endsAt}/></b></span>
-      </BarPromo>
-    );
-  }
-  if (couponOpen && !left && !/^\/(admin|seminar|gabung)/.test(path)) {
-    return (
-      <BarPromo label={t("Kupon")} harga={formatRupiah(OFFER_COUPON_PRICE)} coret={formatRupiah(IMTIHAN_PRICE_IDR)} cta={t("Klaim")} onTake={ambil("coupon_banner")}>
-        <span>{t("untuk yang follow Instagram @talqeeh")}</span>
       </BarPromo>
     );
   }
@@ -1692,26 +1549,32 @@ const AiBundleBreakdown = ({ bundle, className = "" }) => bundle ? (
 const useTokens = () => {
   const tk = useAppSettings().tokens;
   if (!tk || !Array.isArray(tk.packs) || !tk.packs.length) return null;
-  const packs = [...tk.packs].sort((a, b) => a.price - b.price);
+  const packs = [...tk.packs].sort((a, b) => a.price - b.price).map(p => ({ ...p, name: t(p.name) }));
   const addons = Array.isArray(tk.addons) ? [...tk.addons].sort((a, b) => a.price - b.price) : [];
   const big = packs[packs.length - 1];
   // Paket Imtihan (plan 'imtihan') = paket besar: token bulan pertama + isi ulang bulanan.
-  const imtihanPack = { name: big.name || 'Paket Imtihan', tokens: tk.imtihan || big.tokens, months: tk.imtihanMonths || big.months || 1, refill: tk.imtihanRefill ?? big.refill ?? 0 };
-  return { packs, addons, small: packs[0], big, imtihan: imtihanPack.tokens, imtihanPack, freeName: tk.freeName || t('Coba Gratis'), free: tk.free || 0, guide: tk.guide || {}, mawaris: tk.mawaris || 300, talkhisTopic: tk.talkhisTopic || 0 };
+  const imtihanPack = { name: big.name || t(namaUtama()), price: big.price, tokens: tk.imtihan || big.tokens, months: tk.imtihanMonths || big.months || 1, refill: tk.imtihanRefill ?? big.refill ?? 0 };
+  // dua & perpanjang: hanya ada sejak Paket Termin (null sebelumnya).
+  return { packs, addons, dua: tk.termin?.dua || null, perpanjang: tk.termin?.perpanjang || null, small: packs[0], big, imtihan: imtihanPack.tokens, imtihanPack, freeName: tk.freeName || t('Coba Gratis'), free: tk.free || 0, guide: tk.guide || {}, mawaris: tk.mawaris || 300, talkhisTopic: tk.talkhisTopic || 0 };
 };
 const formatTokens = (n) => Number(n || 0).toLocaleString("id-ID");
 /* Isi paket token dalam kalimat: "35.000 token" atau "75.000 token + bulan depan diisi ulang jadi 35.000".
    short: versi ringkas untuk label kecil. */
 const packMonthly = (p) => (Number(p?.months) || 1) > 1 && Number(p?.refill) > 0;
+// Isi ulang bulanan dalam kalimat, tanpa token pertamanya: "bulan depan diisi sampai 35.000" / "4 bulan berikutnya diisi sampai 15.000".
+const packTail = (p) => {
+  const v = { refill: formatTokens(p.refill), more: Number(p.months) - 1 };
+  return v.more === 1 ? t("bulan depan diisi sampai {refill}", v)
+    : t("{more} bulan berikutnya diisi sampai {refill}", v);
+};
 const packText = (p, { short = false } = {}) => {
   if (!p) return "";
   if (!packMonthly(p)) return `${formatTokens(p.tokens)} token`;
   const more = Number(p.months) - 1;
+  if (more > 1) return t(short ? "{n} token + {isi}" : "{n} token, lalu {isi}", { n: formatTokens(p.tokens), isi: packTail(p) });
   return short
     ? t("{n} token + bulan depan diisi sampai {refill}", { n: formatTokens(p.tokens), refill: formatTokens(p.refill) })
-    : more === 1
-      ? t("{n} token, lalu bulan depan diisi ulang jadi {refill}", { n: formatTokens(p.tokens), refill: formatTokens(p.refill) })
-      : t("{n} token, lalu {more} bulan berikutnya diisi ulang jadi {refill}", { n: formatTokens(p.tokens), more, refill: formatTokens(p.refill) });
+    : t("{n} token, lalu bulan depan diisi ulang jadi {refill}", { n: formatTokens(p.tokens), refill: formatTokens(p.refill) });
 };
 // Kira-kira apa yang didapat dari sejumlah token (untuk teks paket). Angka dibulatkan ke bawah.
 const tokenExamples = (n, guide = {}) => {
@@ -1724,6 +1587,7 @@ const imtihanAi = (pack) => {
   const tk = getAppSettings()?.tokens;
   if (!tk) return t("AI Partner {days} hari", { days: IMTIHAN_AI_DAYS });
   const p = pack?.tokens ? pack : { tokens: tk.imtihan, months: tk.imtihanMonths || 1, refill: tk.imtihanRefill || 0 };
+  if (packMonthly(p) && p.months > 2) return t("{n} token AI + {isi}", { n: formatTokens(p.tokens), isi: packTail(p) });
   return packMonthly(p)
     ? t("{n} token AI + bulan depan diisi sampai {refill}", { n: formatTokens(p.tokens), refill: formatTokens(p.refill) })
     : t("{n} token AI (tidak hangus)", { n: formatTokens(p.tokens) });
@@ -1895,7 +1759,7 @@ const CHECKOUT_ERRORS = {
   ai_price_unset:    t("Harga AI Partner belum diumumkan. Hubungi admin untuk akses AI Partner."),
   already_library:   t("Akunmu sudah member Library."),
   needs_library:     t("AI Partner adalah tambahan untuk member Library. Pilih paket Library + AI Partner."),
-  addon_needs_library: t("Tambahan token khusus member Library. Pilih paket token (Rp100rb atau Rp199rb) yang sudah termasuk Library."),
+  addon_needs_library: terminOn() ? t("Isi ulang dan Perpanjang Termin khusus member Library. Ambil Paket Termin dulu, Library sudah termasuk di dalamnya.") : t("Tambahan token khusus member Library. Pilih paket token (Rp100rb atau Rp199rb) yang sudah termasuk Library."),
   rate_limited:      t("Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi."),
   plan_closed:       t("Paket ini sudah tidak dijual. Sekarang AI Talqeeh memakai token — pilih paket token di halaman Paket."),
   invalid_pack:      t("Paket token ini sudah tidak tersedia. Muat ulang halaman lalu pilih lagi."),
@@ -2203,6 +2067,7 @@ const checkoutLines = (c, hasLibrary = false) => {
   if (c?.plan === "ai") return [["AI Study Partner", t("30 hari penuh"), amount]];
   // Tambahan token (add-on) lebih murah dari paket termurah dan tidak membawa Library.
   if (c?.plan === "token") {
+    if (Number(c.months) >= TERMIN_BULAN) return [[hasLibrary ? "Token AI" : "Library + Token AI", `${imtihanAi(c)} · ${t("semua Bank Talkhis {n} bulan", { n: c.months })}`, amount]];
     const smallest = Math.min(...((getAppSettings()?.tokens?.packs || []).map(p => p.price)), Infinity);
     return [["Token AI", amount < smallest ? t("tambahan token · tidak hangus") : t("tidak hangus · termasuk Library selamanya"), amount]];
   }
@@ -2591,8 +2456,8 @@ Object.assign(window, {
   PLAN_LABELS, DEFAULT_ADMIN_WA, PAYMENT_WAIT_LIMIT_MS, aiBundle, AI_BUNDLE_FEATURES, AiBundleBreakdown,
   imtihanBundle, ImtihanBreakdown, IMTIHAN_PRICE_IDR, IMTIHAN_AI_DAYS, IMTIHAN_PROMO, imtihanPromoActive, EventBanner, usePromoCountdown,
   rombonganEvent,
-  useWelcomeOffer, useBonusOpen, claimStoryBonus, claimGameBonus, OfferClock, WelcomeOfferPopup, SocialProof, useOfferCoupon, useCouponCode, InstagramCouponCard, ImtihanCouponPanel, DirectImtihanPromo, PromoPage, useFlashPromo, useFlashEligible, startFlashOffer, FlashPromoCard, OFFER_COUPON_PRICE, readAppliedCoupon, offerEndLabel, checkoutOutpriced,
-  useTokens, formatTokens, packText, packMonthly, tokenExamples, TOKEN_RULES, imtihanAi,
+  useWelcomeOffer, useBestOffer, useAffiliateRef, ajakanMitra, namaPotongan, useBonusOpen, claimStoryBonus, claimGameBonus, OfferClock, WelcomeOfferPopup, SocialProof, useCouponCode, ImtihanCouponPanel, PromoPage, useFlashPromo, useFlashEligible, startFlashOffer, FlashPromoCard, OFFER_COUPON_PRICE, readAppliedCoupon, offerEndLabel, checkoutOutpriced,
+  useTokens, formatTokens, packText, packTail, packMonthly, tokenExamples, TOKEN_RULES, imtihanAi,
   useCheckout, CheckoutWaiting, OverseasPayLink, PurchaseNote, CheckoutWatcher, CheckoutPayModal, readPendingCheckout, savePendingCheckout, formatRupiah, isTalkhisAddonPlan,
   LIBRARY_PRICE, LIBRARY_PRICE_IDR, AI_RENEW_PRICE_IDR, LIBRARY_PRICE_ORIGINAL, LIBRARY_FEATURES, AI_PARTNER_FEATURES, CATALOG,
   scrollToLandingSection, scrollToPaket,

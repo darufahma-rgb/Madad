@@ -35,7 +35,7 @@ const UpgradeWall = () => {
   const { canUpgrade: isFree } = useAuth();
   const [reason, setReason] = useState(null);
   const left = window.usePromoCountdown ? window.usePromoCountdown() : null;
-  const offer = useWelcomeOffer();
+  const offer = useBestOffer();
   const shop = useTokens(); // model token: yang dijual paket token, bukan langganan
 
   useEffect(() => {
@@ -110,8 +110,8 @@ const UpgradeWall = () => {
             </div>
             {offer ? (
               <div className="text-right">
-                <div className="text-[10px] uppercase tracking-wider text-gold-300">{t("Harga khususmu hangus")}</div>
-                <OfferClock endsAt={offer.endsAt} className="text-base font-semibold text-gold-200"/>
+                <div className="text-[10px] uppercase tracking-wider text-gold-300">{namaPotongan(offer)}</div>
+                {offer.endsAt && <OfferClock endsAt={offer.endsAt} className="text-base font-semibold text-gold-200"/>}
               </div>
             ) : promo && (
               <div className="text-right">

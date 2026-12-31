@@ -42,7 +42,7 @@ addDict('ms', {
   "Sisa token selalu terlihat di AI Partner": "Baki token sentiasa kelihatan di AI Partner",
 
   // Kelebihan
-  "Khusus muqarrar Al-Azhar": "Khusus muqarrar Al-Azhar",
+  "Lengkap dengan muqarrar Al-Azhar": "Lengkap dengan muqarrar Al-Azhar",
   "{n} maddah S1 & Ma'had disusun per tingkat — bukan materi umum yang harus kamu sesuaikan sendiri.": "{n} maddah S1 & Ma'had disusun mengikut tahap — bukan bahan umum yang perlu anda sesuaikan sendiri.",
   "{n} prompt siap pakai": "{n} prompt sedia guna",
   "Tinggal salin ke ChatGPT, Claude, atau Gemini. Lengkap dengan rekomendasi AI yang paling cocok per maddah.": "Hanya salin ke ChatGPT, Claude atau Gemini. Lengkap dengan cadangan AI yang paling sesuai bagi setiap maddah.",
@@ -96,6 +96,7 @@ addDict('ms', {
   "Upload PDF muqarrar utuh, talkhis, peta konsep, tahriri, syafawi": "Muat naik PDF muqarrar penuh, talkhis, peta konsep, tahriri, syafawi",
   "Live Caption & rekaman kuliah duktur": "Live Caption & rakaman kuliah duktur",
   "Token AI yang dibeli (tidak hangus)": "Token AI yang dibeli (tidak luput)",
+  "{small}, atau {big}": "{small}, atau {big}",
   "{small}, atau {big} + isi ulang": "{small}, atau {big} + isi semula",
 
   // Testimoni
@@ -107,7 +108,7 @@ addDict('ms', {
   "Apa bedanya dengan pakai ChatGPT langsung?": "Apa bezanya dengan guna ChatGPT terus?",
   "Kamu tidak mulai dari nol. Talqeeh sudah menyiapkan prompt untuk tiap maddah muqarrar Azhar, rekomendasi AI yang paling cocok, dan bank soal imtihan. AI Partner juga dibuat khusus untuk teks Arab: i'rab, harakat, dan ringkasan gaya kitab.": "Anda tidak bermula dari kosong. Talqeeh sudah menyediakan prompt untuk setiap maddah muqarrar Azhar, cadangan AI yang paling sesuai dan bank soalan imtihan. AI Partner juga dibina khusus untuk teks Arab: i'rab, baris dan ringkasan gaya kitab.",
   "Apa itu Paket Imtihan?": "Apa itu Paket Imtihan?",
-  "{name}: Library selamanya + {pack}, dalam sekali bayar. Token tidak hangus. Harga normal {price}, lebih murah lewat kupon atau event promo.": "{name}: Library selama-lamanya + {pack}, dengan sekali bayar. Token tidak luput. Harga biasa {price}, lebih murah melalui kupon atau acara promosi.",
+  "{name}: Library selamanya + {pack}, dalam sekali bayar. Token tidak hangus. Harga normal {price}, lebih murah lewat tautan teman, main Talqeeh Boardgame, atau bikin story yang tag @talqeeh.": "{name}: Library selama-lamanya + {pack}, dengan sekali bayar. Token tidak luput. Harga biasa {price}, lebih murah melalui pautan kawan, main Talqeeh Boardgame, atau buat story yang tag @talqeeh.",
   "Library selamanya + {ai} untuk persiapan imtihan, dalam sekali bayar — harga normal {price}, lebih murah selama event promo. Setelah masanya habis, Library tetap milikmu dan AI bisa diperpanjang {renew} per 30 hari, kapan saja.": "Library selama-lamanya + {ai} untuk persediaan imtihan, dengan sekali bayar — harga biasa {price}, lebih murah semasa acara promosi. Selepas tempohnya tamat, Library tetap milik anda dan AI boleh dilanjutkan {renew} setiap 30 hari, bila-bila masa.",
   "Library bayar sekali atau bulanan?": "Library bayar sekali atau bulanan?",
   "Sekali bayar, berlaku selamanya — termasuk semua update fitur Library ke depan. Library ikut di setiap paket token, atau bisa dibeli sendiri {price} tanpa token AI.": "Sekali bayar, sah selama-lamanya — termasuk semua kemas kini ciri Library akan datang. Library disertakan dalam setiap pakej token, atau boleh dibeli berasingan {price} tanpa token AI.",
@@ -196,7 +197,6 @@ addDict('ms', {
   "Library semua maddah + bank soal, selamanya": "Library semua maddah + bank soalan, selama-lamanya",
   "{n} token AI bulan ini": "{n} token AI bulan ini",
   "Bulan depan diisi ulang jadi {n} token": "Bulan depan diisi semula menjadi {n} token",
-  "Siap semua maddah sebelum hari H": "Bersedia untuk semua maddah sebelum hari peperiksaan",
   "Bukan sekadar akses AI: rencana harian, latihan yang dinilai, dan bab yang paling sering keluar, dalam sekali bayar.": "Bukan sekadar akses AI: rancangan harian, latihan yang dinilai dan bab yang paling kerap keluar, dengan sekali bayar.",
   "termasuk": "termasuk",
   "Kalau dibeli terpisah di Talqeeh": "Jika dibeli berasingan di Talqeeh",
@@ -238,11 +238,8 @@ addDict('ms', {
 
   // Hero
   "Gabung Talqeeh": "Sertai Talqeeh",
-  "Buka semua yang kamu butuhkan untuk": "Buka semua yang anda perlukan untuk",
-  "lulus imtihan": "lulus imtihan",
-  "Belajar muqarrar Azhar jadi": "Belajar muqarrar Azhar jadi",
-  "lebih terarah": "lebih terarah",
-  "dengan AI": "dengan AI",
+  "Belajar ilmu agama jadi": "Belajar ilmu agama jadi",
+  "jauh lebih mudah": "jauh lebih mudah",
   "Aksesmu sekarang masih trial (sementara). Ambil Paket Imtihan supaya Library jadi milikmu selamanya, plus {ai} tanpa kuota bulanan.": "Akses anda sekarang masih percubaan (sementara). Ambil Paket Imtihan supaya Library menjadi milik anda selama-lamanya, serta {ai} tanpa kuota bulanan.",
   "Kamu sedang memakai akun gratis. Paket Imtihan membuka semua maddah, bank soal, dan persiapan imtihan selamanya, plus {ai} — sekali bayar.": "Anda sedang menggunakan akaun percuma. Paket Imtihan membuka semua maddah, bank soalan dan persediaan imtihan selama-lamanya, serta {ai} — sekali bayar.",
   "{maddah} maddah, {prompts} prompt siap pakai, bank soal imtihan, dan AI Partner yang paham teks Arab. Mulai gratis, upgrade kapan saja.": "{maddah} maddah, {prompts} prompt sedia guna, bank soalan imtihan dan AI Partner yang faham teks Arab. Mula secara percuma, naik taraf bila-bila masa.",
@@ -357,7 +354,7 @@ addDict('ms', {
 
   // Kenapa Talqeeh & perbandingan
   "Kenapa Talqeeh": "Mengapa Talqeeh",
-  "Dibuat khusus untuk Masisir, bukan AI umum": "Dibina khusus untuk pelajar Al-Azhar, bukan AI umum",
+  "Dibuat khusus untuk pelajar ilmu agama, bukan AI umum": "Dibina khusus untuk pelajar ilmu agama, bukan AI umum",
   "ChatGPT bisa menjawab apa saja — Talqeeh menyiapkan jalannya: maddah yang tepat, prompt yang teruji, dan latihan yang mengarah ke imtihan.": "ChatGPT boleh menjawab apa sahaja — Talqeeh menyediakan jalannya: maddah yang tepat, prompt yang teruji dan latihan yang menuju ke imtihan.",
   "Bandingkan paketnya": "Bandingkan pakej",
   "Semua yang kamu dapat, dalam satu tabel.": "Semua yang anda dapat, dalam satu jadual.",
@@ -370,8 +367,8 @@ addDict('ms', {
 
   // Testimoni, FAQ, penutup
   "{n} member sudah gabung di Talqeeh": "{n} ahli sudah menyertai Talqeeh",
-  "Masisir sudah merasakan manfaatnya": "Pelajar sudah merasai manfaatnya",
-  "Dari Masisir, untuk Masisir.": "Daripada pelajar, untuk pelajar.",
+  "Pelajar sudah merasakan manfaatnya": "Pelajar sudah merasai manfaatnya",
+  "Pengalaman nyata mereka yang sudah memakainya.": "Pengalaman sebenar mereka yang sudah menggunakannya.",
   "Member Talqeeh": "Ahli Talqeeh",
   "Pertanyaan yang sering muncul": "Soalan lazim",
   "Siap buka semua maddah?": "Sedia membuka semua maddah?",
@@ -458,7 +455,7 @@ addDict('en', {
   "Sisa token selalu terlihat di AI Partner": "Your token balance is always shown in AI Partner",
 
   // Kelebihan
-  "Khusus muqarrar Al-Azhar": "Built for the Al-Azhar muqarrar",
+  "Lengkap dengan muqarrar Al-Azhar": "Includes the Al-Azhar muqarrar",
   "{n} maddah S1 & Ma'had disusun per tingkat — bukan materi umum yang harus kamu sesuaikan sendiri.": "{n} S1 & Ma'had maddah organised by level — not generic material you have to adapt yourself.",
   "{n} prompt siap pakai": "{n} ready-to-use prompts",
   "Tinggal salin ke ChatGPT, Claude, atau Gemini. Lengkap dengan rekomendasi AI yang paling cocok per maddah.": "Just copy them into ChatGPT, Claude, or Gemini. Comes with the best-suited AI recommendation for each maddah.",
@@ -512,6 +509,7 @@ addDict('en', {
   "Upload PDF muqarrar utuh, talkhis, peta konsep, tahriri, syafawi": "Full muqarrar PDF upload, talkhis, concept maps, tahriri, syafawi",
   "Live Caption & rekaman kuliah duktur": "Live Caption & duktur lecture recordings",
   "Token AI yang dibeli (tidak hangus)": "Purchased AI tokens (never expire)",
+  "{small}, atau {big}": "{small}, or {big}",
   "{small}, atau {big} + isi ulang": "{small}, or {big} + top-up",
 
   // Testimoni
@@ -523,7 +521,7 @@ addDict('en', {
   "Apa bedanya dengan pakai ChatGPT langsung?": "How is this different from using ChatGPT directly?",
   "Kamu tidak mulai dari nol. Talqeeh sudah menyiapkan prompt untuk tiap maddah muqarrar Azhar, rekomendasi AI yang paling cocok, dan bank soal imtihan. AI Partner juga dibuat khusus untuk teks Arab: i'rab, harakat, dan ringkasan gaya kitab.": "You don't start from scratch. Talqeeh has prepared prompts for every maddah of the Azhar muqarrar, the best-suited AI recommendations, and an imtihan question bank. AI Partner is also built specifically for Arabic texts: i'rab, harakat, and kitab-style summaries.",
   "Apa itu Paket Imtihan?": "What is Paket Imtihan?",
-  "{name}: Library selamanya + {pack}, dalam sekali bayar. Token tidak hangus. Harga normal {price}, lebih murah lewat kupon atau event promo.": "{name}: Library forever + {pack}, in a single payment. Tokens never expire. Regular price {price}, cheaper with a coupon or during promo events.",
+  "{name}: Library selamanya + {pack}, dalam sekali bayar. Token tidak hangus. Harga normal {price}, lebih murah lewat tautan teman, main Talqeeh Boardgame, atau bikin story yang tag @talqeeh.": "{name}: Library forever + {pack}, in a single payment. Tokens never expire. Regular price {price}, cheaper through a friend's link, by playing Talqeeh Boardgame, or by posting a story that tags @talqeeh.",
   "Library selamanya + {ai} untuk persiapan imtihan, dalam sekali bayar — harga normal {price}, lebih murah selama event promo. Setelah masanya habis, Library tetap milikmu dan AI bisa diperpanjang {renew} per 30 hari, kapan saja.": "Library forever + {ai} for imtihan preparation, in a single payment — regular price {price}, cheaper during promo events. When the period ends, Library stays yours and AI can be renewed for {renew} per 30 days, anytime.",
   "Library bayar sekali atau bulanan?": "Is Library a one-time or monthly payment?",
   "Sekali bayar, berlaku selamanya — termasuk semua update fitur Library ke depan. Library ikut di setiap paket token, atau bisa dibeli sendiri {price} tanpa token AI.": "Pay once, valid forever — including all future Library feature updates. Library comes with every token plan, or you can buy it alone for {price} without AI tokens.",
@@ -612,7 +610,6 @@ addDict('en', {
   "Library semua maddah + bank soal, selamanya": "Library of all maddah + question bank, forever",
   "{n} token AI bulan ini": "{n} AI tokens this month",
   "Bulan depan diisi ulang jadi {n} token": "Topped up to {n} tokens next month",
-  "Siap semua maddah sebelum hari H": "Ready for every maddah before exam day",
   "Bukan sekadar akses AI: rencana harian, latihan yang dinilai, dan bab yang paling sering keluar, dalam sekali bayar.": "More than AI access: a daily plan, graded practice, and the chapters that come up most often, in a single payment.",
   "termasuk": "included",
   "Kalau dibeli terpisah di Talqeeh": "If bought separately on Talqeeh",
@@ -654,11 +651,8 @@ addDict('en', {
 
   // Hero
   "Gabung Talqeeh": "Join Talqeeh",
-  "Buka semua yang kamu butuhkan untuk": "Unlock everything you need to",
-  "lulus imtihan": "pass your imtihan",
-  "Belajar muqarrar Azhar jadi": "Study the Azhar muqarrar",
-  "lebih terarah": "with clearer direction",
-  "dengan AI": "using AI",
+  "Belajar ilmu agama jadi": "Study the Islamic sciences",
+  "jauh lebih mudah": "the easier way",
   "Aksesmu sekarang masih trial (sementara). Ambil Paket Imtihan supaya Library jadi milikmu selamanya, plus {ai} tanpa kuota bulanan.": "Your access is currently a (temporary) trial. Get Paket Imtihan to own Library forever, plus {ai} with no monthly quota.",
   "Kamu sedang memakai akun gratis. Paket Imtihan membuka semua maddah, bank soal, dan persiapan imtihan selamanya, plus {ai} — sekali bayar.": "You're on a free account. Paket Imtihan unlocks every maddah, the question bank, and imtihan preparation forever, plus {ai} — in a single payment.",
   "{maddah} maddah, {prompts} prompt siap pakai, bank soal imtihan, dan AI Partner yang paham teks Arab. Mulai gratis, upgrade kapan saja.": "{maddah} maddah, {prompts} ready-to-use prompts, an imtihan question bank, and an AI Partner that understands Arabic texts. Start free, upgrade anytime.",
@@ -773,7 +767,7 @@ addDict('en', {
 
   // Kenapa Talqeeh & perbandingan
   "Kenapa Talqeeh": "Why Talqeeh",
-  "Dibuat khusus untuk Masisir, bukan AI umum": "Built specifically for Masisir, not a generic AI",
+  "Dibuat khusus untuk pelajar ilmu agama, bukan AI umum": "Built for students of the Islamic sciences, not a generic AI",
   "ChatGPT bisa menjawab apa saja — Talqeeh menyiapkan jalannya: maddah yang tepat, prompt yang teruji, dan latihan yang mengarah ke imtihan.": "ChatGPT can answer anything — Talqeeh lays out the path: the right maddah, tested prompts, and practice aimed at imtihan.",
   "Bandingkan paketnya": "Compare the plans",
   "Semua yang kamu dapat, dalam satu tabel.": "Everything you get, in one table.",
@@ -786,8 +780,8 @@ addDict('en', {
 
   // Testimoni, FAQ, penutup
   "{n} member sudah gabung di Talqeeh": "{n} members have joined Talqeeh",
-  "Masisir sudah merasakan manfaatnya": "Masisir are already benefiting",
-  "Dari Masisir, untuk Masisir.": "From Masisir, for Masisir.",
+  "Pelajar sudah merasakan manfaatnya": "Students already feel the benefit",
+  "Pengalaman nyata mereka yang sudah memakainya.": "Real experiences from people who use it.",
   "Member Talqeeh": "Talqeeh member",
   "Pertanyaan yang sering muncul": "Frequently asked questions",
   "Siap buka semua maddah?": "Ready to unlock every maddah?",

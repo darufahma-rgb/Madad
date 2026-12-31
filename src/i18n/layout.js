@@ -143,6 +143,10 @@ addDict('ms', {
 
   // Promo & hitung mundur
   'Hadiah khusus': 'Hadiah istimewa',
+  'Diajak {name}': 'Jemputan {name}',
+  'Potongan story kamu': 'Diskaun story anda',
+  'Hadiah main Boardgame': 'Ganjaran main Boardgame',
+  'Kupon khusus dari Talqeeh': 'Kupon khas daripada Talqeeh',
   '{d} hari {h} jam': '{d} hari {h} jam',
   '{h} jam {m} menit': '{h} jam {m} minit',
   '{d} hari': '{d} hari',
@@ -546,6 +550,10 @@ addDict('en', {
 
   // Promos & countdowns
   'Hadiah khusus': 'Special gift',
+  'Diajak {name}': 'Invited by {name}',
+  'Potongan story kamu': 'Your story discount',
+  'Hadiah main Boardgame': 'Boardgame reward',
+  'Kupon khusus dari Talqeeh': 'Special coupon from Talqeeh',
   '{d} hari {h} jam': '{d}d {h}h',
   '{h} jam {m} menit': '{h}h {m}m',
   '{d} hari': '{d}d',

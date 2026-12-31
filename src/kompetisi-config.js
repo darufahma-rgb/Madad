@@ -13,6 +13,8 @@
    - Hadiah peserta hanya dari lomba; komisi Program Mitra tidak berlaku untuk link lomba (commissionAmount di affiliates.js).
    - Poin kekeluargaan seri: yang lebih dulu mencapai skornya. Poin peserta seri: yang temannya paling banyak nyobain, lalu yang lebih dulu.
    Jumlah hadiah harus sama dengan totalPrize (dites di scripts/kompetisi.test.mjs). */
+import { namaUtama } from './termin.js';
+
 export const KOMPETISI = {
   name: 'Piala Talqeeh',
   tagline: 'Lomba belajar antar kekeluargaan Masisir',
@@ -48,7 +50,7 @@ export const KOMPETISI = {
 export const daftarMisi = (ev = KOMPETISI) => [
   { id: 'nyobain', poin: ev.points.tried, per: 'teman', jumlah: 'nyobain', tim: true, judul: 'Ajak teman nyobain', cara: 'Kirim linkmu. Poin masuk setelah dia dapat hasil pertamanya dari AI Talqeeh, gratis.' },
   { id: 'balik', poin: ev.points.returned, per: 'teman', jumlah: 'balik', tim: true, judul: 'Ajak dia balik belajar', cara: 'Dia memakai AI Talqeeh lagi di hari yang lain.' },
-  { id: 'beli', poin: ev.points.bought, per: 'teman', jumlah: 'beli', tim: true, judul: 'Temanmu beli Paket Imtihan', cara: 'Dihitung sekali per teman, setelah pembayarannya lunas.' },
+  { id: 'beli', poin: ev.points.bought, per: 'teman', jumlah: 'beli', tim: true, judul: `Temanmu beli ${namaUtama()}`, cara: 'Dihitung sekali per teman, setelah pembayarannya lunas.' },
   { id: 'share', poin: ev.misi.share, per: 'hari', jumlah: 'share', tim: false, judul: `Share linkmu ke ${ev.misi.tempat} tempat`, cara: 'Boleh grup, status, story, atau chat. Unggah screenshot hari itu di halaman ini.' },
   { id: 'ajak', poin: ev.misi.ajak, per: 'orang', jumlah: 'ajak', tim: false, judul: 'Ajak orang ikut lomba', cara: 'Poin masuk setelah dia daftar dari link ajakanmu dan 1 temannya nyobain.' },
 ];

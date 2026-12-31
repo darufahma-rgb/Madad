@@ -6,6 +6,7 @@
 import { sbConfig, sbHeaders } from './member.js';
 import { readSettings } from './settings.js';
 import { pesertaPiala } from '../../src/kompetisi-config.js';
+import { terminOn, POTONGAN_TEMAN } from '../../src/termin.js';
 
 // Komisi mitra berbentuk rupiah tetap per penjualan Paket Imtihan (paket token tidak diberi komisi).
 // Bawaan: pembeli hemat Rp54.000 (199rb → 145rb, di bawah Promo Akhir Tahun 149rb), mitra dapat Rp20.000, Talqeeh terima Rp125.000.
@@ -43,13 +44,17 @@ export const validateAffiliateProgram = (raw) => {
   return { value: { open: obj.open !== false, amount: Math.round(amount / 1000) * 1000, discount: Math.round(discount / 1000) * 1000 } };
 };
 
-export const readAffiliateProgram = async () =>
-  validateAffiliateProgram((await readSettings(['affiliateProgram']).catch(() => ({}))).affiliateProgram || '').value || { ...AFFILIATE_DEFAULTS };
+// Sejak Paket Termin (harga normal Rp149.000), potongan lewat teman/mitra paling banyak Rp20.000: satu harga untuk semua tautan.
+const batasPotongan = (n, now = Date.now()) => (terminOn(now) ? Math.min(n, POTONGAN_TEMAN) : n);
+export const readAffiliateProgram = async () => {
+  const p = validateAffiliateProgram((await readSettings(['affiliateProgram']).catch(() => ({}))).affiliateProgram || '').value || { ...AFFILIATE_DEFAULTS };
+  return { ...p, discount: batasPotongan(p.discount) };
+};
 
 /* Pengaturan khusus per mitra (migrations/mitra_custom.sql), kosong = ikut program:
    commission_amount = komisi rupiah per penjualan; buyer_discount = potongan Paket Imtihan untuk pembelinya, paling kecil sebesar potongan program (harga lewat tautan mitra sama untuk semua). */
 export const affiliateDiscount = (affiliate, program) =>
-  (affiliate && Number.isInteger(affiliate.buyer_discount) ? Math.max(affiliate.buyer_discount, program.discount) : program.discount);
+  batasPotongan(affiliate && Number.isInteger(affiliate.buyer_discount) ? Math.max(affiliate.buyer_discount, program.discount) : program.discount);
 // Peserta Piala Talqeeh mendapat hadiah lomba, bukan komisi (kecuali admin mengisi komisi khusus untuknya).
 export const commissionAmount = (affiliate, program) =>
   (affiliate && Number.isInteger(affiliate.commission_amount) ? affiliate.commission_amount : pesertaPiala(affiliate?.slug) ? 0 : program.amount);

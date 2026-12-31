@@ -11,6 +11,7 @@ import './i18n/ai-tools.js';
 import './i18n/labs.js';
 import './i18n/imtihan.js';
 import './i18n/murajaah.js';
+import './i18n/termin.js';
 import './i18n/extra.js';
 import './i18n/arena.js';
 import './i18n/monopoli.js';

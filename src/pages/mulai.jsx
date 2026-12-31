@@ -37,7 +37,7 @@ const StarterOffer = ({ affiliate, hasLibrary, onTake }) => {
       </div>
       <div className="text-xs text-ink-muted mt-1">
         {affiliate.pack ? (hasLibrary ? window.imtihanAi(affiliate.pack) : t('Library selamanya + {ai}', { ai: window.imtihanAi(affiliate.pack) }))
-          : hasLibrary ? t('Token AI, isi ulang bulanan') : t('Library selamanya + token AI dengan isi ulang bulanan')}
+          : hasLibrary ? window.imtihanAi() : t('Library selamanya + {ai}', { ai: window.imtihanAi() })}
         {price < normal && <> · {t('Harga khusus undangan dari {name}', { name: affiliate.name })}</>}
       </div>
       <button onClick={onTake} className="btn btn-primary w-full sm:w-auto mt-4 px-6 py-3.5 text-base" data-starter-offer-cta>

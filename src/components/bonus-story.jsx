@@ -7,12 +7,12 @@ import { HARGA_STORY, TOKEN_STORY, rapat } from '../bonus-harga.js';
 
 addDict('ms', {
   'Rekam atau foto layar Talqeeh saat kamu lagi belajar atau lagi main Talqeeh Boardgame. Layarnya harus terlihat jelas.': 'Rakam atau ambil gambar skrin Talqeeh semasa anda belajar atau bermain Talqeeh Boardgame. Skrinnya mesti kelihatan jelas.',
-  'Unggah ke story Instagram dan tambahkan stiker sebutan @talqeeh.': 'Muat naik ke story Instagram dan tambahkan pelekat sebutan @talqeeh.',
+  'Unggah ke story Instagram dan wajib tag @talqeeh pakai stiker sebutan. Tanpa tag, potongannya ditolak.': 'Muat naik ke story Instagram dan wajib tag @talqeeh dengan pelekat sebutan. Tanpa tag, potongannya ditolak.',
   'Contoh': 'Contoh',
   'Storymu boleh kami bagikan ulang di Instagram @talqeeh.': 'Story anda boleh kami kongsi semula di Instagram @talqeeh.',
   'Di storymu belum terlihat jelas kamu sedang belajar pakai Talqeeh atau main Talqeeh Boardgame. Tampilkan layarnya, lalu unggah lagi.': 'Di story anda belum kelihatan jelas anda sedang belajar dengan Talqeeh atau bermain Talqeeh Boardgame. Tunjukkan skrinnya, kemudian muat naik lagi.',
-  'Tunjukkan belajarmu pakai Talqeeh di story Instagram, potongannya {amount}.': 'Tunjukkan anda belajar dengan Talqeeh di story Instagram, potongannya {amount}.',
-  'Bikin story, bayar {price}': 'Buat story, bayar {price}',
+  'Rekam belajarmu pakai Talqeeh di story Instagram dan wajib tag @talqeeh. Potongannya {amount}.': 'Rakam anda belajar dengan Talqeeh di story Instagram dan wajib tag @talqeeh. Potongannya {amount}.',
+  'Story + tag @talqeeh, bayar {price}': 'Story + tag @talqeeh, bayar {price}',
   'Isinya Library selamanya + {n} token AI. Harganya berlaku 24 jam sejak storymu diterima, sekali per akun.': 'Isinya Library selama-lamanya + {n} token AI. Harganya sah 24 jam sejak story anda diterima, sekali bagi setiap akaun.',
   'Buka story yang sudah terbit, screenshot, lalu unggah di sini.': 'Buka story yang sudah diterbitkan, ambil tangkapan layar, kemudian muat naik di sini.',
   'Akunmu harus publik. Dari akun private, sebutannya tidak sampai ke kami dan kuponnya dibatalkan.': 'Akaun anda mesti umum. Daripada akaun peribadi, sebutannya tidak sampai kepada kami dan kuponnya dibatalkan.',
@@ -34,12 +34,12 @@ addDict('ms', {
 });
 addDict('en', {
   'Rekam atau foto layar Talqeeh saat kamu lagi belajar atau lagi main Talqeeh Boardgame. Layarnya harus terlihat jelas.': 'Film or photograph the Talqeeh screen while you study or play Talqeeh Boardgame. The screen must be clearly visible.',
-  'Unggah ke story Instagram dan tambahkan stiker sebutan @talqeeh.': 'Post it to your Instagram story and add a mention sticker for @talqeeh.',
+  'Unggah ke story Instagram dan wajib tag @talqeeh pakai stiker sebutan. Tanpa tag, potongannya ditolak.': 'Post it to your Instagram story. You must tag @talqeeh with a mention sticker. Without the tag, the discount is refused.',
   'Contoh': 'Example',
   'Storymu boleh kami bagikan ulang di Instagram @talqeeh.': 'We may reshare your story on Instagram @talqeeh.',
   'Di storymu belum terlihat jelas kamu sedang belajar pakai Talqeeh atau main Talqeeh Boardgame. Tampilkan layarnya, lalu unggah lagi.': 'Your story does not clearly show you studying with Talqeeh or playing Talqeeh Boardgame. Show the screen, then upload again.',
-  'Tunjukkan belajarmu pakai Talqeeh di story Instagram, potongannya {amount}.': 'Show yourself studying with Talqeeh in your Instagram story and get {amount} off.',
-  'Bikin story, bayar {price}': 'Post a story, pay {price}',
+  'Rekam belajarmu pakai Talqeeh di story Instagram dan wajib tag @talqeeh. Potongannya {amount}.': 'Film yourself studying with Talqeeh in your Instagram story. You must tag @talqeeh to get {amount} off.',
+  'Story + tag @talqeeh, bayar {price}': 'Story + tag @talqeeh, pay {price}',
   'Isinya Library selamanya + {n} token AI. Harganya berlaku 24 jam sejak storymu diterima, sekali per akun.': 'You get the Library for life + {n} AI tokens. The price lasts 24 hours after your story is accepted, once per account.',
   'Buka story yang sudah terbit, screenshot, lalu unggah di sini.': 'Open the published story, take a screenshot, and upload it here.',
   'Akunmu harus publik. Dari akun private, sebutannya tidak sampai ke kami dan kuponnya dibatalkan.': 'Your account must be public. Mentions from private accounts do not reach us, and the coupon is cancelled.',
@@ -103,14 +103,14 @@ export const StoryBonus = ({ buka = false, onLogin, className = '' }) => {
     } catch { setGalat(gagal); }
     setSibuk(false);
   };
-  const langkah = [t('Rekam atau foto layar Talqeeh saat kamu lagi belajar atau lagi main Talqeeh Boardgame. Layarnya harus terlihat jelas.'), t('Unggah ke story Instagram dan tambahkan stiker sebutan @talqeeh.'), t('Buka story yang sudah terbit, screenshot, lalu unggah di sini.')];
+  const langkah = [t('Rekam atau foto layar Talqeeh saat kamu lagi belajar atau lagi main Talqeeh Boardgame. Layarnya harus terlihat jelas.'), t('Unggah ke story Instagram dan wajib tag @talqeeh pakai stiker sebutan. Tanpa tag, potongannya ditolak.'), t('Buka story yang sudah terbit, screenshot, lalu unggah di sini.')];
   return (
     <section className={`rounded-2xl border border-gold-500/40 bg-gold-500/[0.07] text-left ${className}`} data-bonus-story>
       <h3>
         <button type="button" aria-expanded={terbuka} onClick={() => setTerbuka(x => !x)} className="w-full flex items-center justify-between gap-4 px-4 py-3.5 text-left">
           <span className="min-w-0">
-            <span className="block text-base font-semibold text-ink">{t('Bikin story, bayar {price}', { price: rapat(formatRupiah(HARGA_STORY)) })}</span>
-            <span className="block text-sm text-ink-muted mt-0.5">{t('Tunjukkan belajarmu pakai Talqeeh di story Instagram, potongannya {amount}.', { amount: rapat(formatRupiah(IMTIHAN_PRICE_IDR - HARGA_STORY)) })}</span>
+            <span className="block text-base font-semibold text-ink">{t('Story + tag @talqeeh, bayar {price}', { price: rapat(formatRupiah(HARGA_STORY)) })}</span>
+            <span className="block text-sm text-ink-muted mt-0.5">{t('Rekam belajarmu pakai Talqeeh di story Instagram dan wajib tag @talqeeh. Potongannya {amount}.', { amount: rapat(formatRupiah(IMTIHAN_PRICE_IDR - HARGA_STORY)) })}</span>
           </span>
           <Icon name={terbuka ? 'chevronUp' : 'chevronDown'} className="w-4 h-4 flex-shrink-0 opacity-70"/>
         </button>
@@ -125,7 +125,7 @@ export const StoryBonus = ({ buka = false, onLogin, className = '' }) => {
           </div>
           <p className="text-sm text-ink mt-3 leading-relaxed font-medium">{t('Akunmu harus publik. Dari akun private, sebutannya tidak sampai ke kami dan kuponnya dibatalkan.')}</p>
           <p className="text-sm text-ink-muted mt-1.5 leading-relaxed">{t('Storymu boleh kami bagikan ulang di Instagram @talqeeh.')}</p>
-          <p className="text-xs text-ink-muted mt-2 leading-relaxed">{t('Isinya Library selamanya + {n} token AI. Harganya berlaku 24 jam sejak storymu diterima, sekali per akun.', { n: formatTokens(TOKEN_STORY) })}</p>
+          <p className="text-xs text-ink-muted mt-2 leading-relaxed">{t('Isinya Library selamanya + {n} token AI. Harganya berlaku 24 jam sejak storymu diterima, sekali per akun.', { n: formatTokens(Math.max(TOKEN_STORY, Number(window.getAppSettings?.()?.tokens?.imtihan) || 0)) })}</p>
           {onLogin ? (
             <button type="button" onClick={onLogin} className="btn btn-gold w-full justify-center text-sm py-3 mt-4" data-story-masuk>{t('Masuk untuk ambil bonusnya')}</button>
           ) : <>

@@ -480,8 +480,7 @@ const HomeBadge = ({ children, tone }) => (
 // Ajakan upgrade untuk akun gratis dan member trial: keduanya diarahkan ke Paket Imtihan (harga mengikuti event/penawaran).
 const FreeTierBanner = ({ compact }) => {
   const { isTrial } = useAuth();
-  const offer = useWelcomeOffer();
-  const imtihan = imtihanBundle(useAppSettings(), offer);
+  const imtihan = imtihanBundle(useAppSettings(), useBestOffer());
   const go = () => { window.logFunnel?.('view_join', isTrial ? 'trial_banner' : 'free_banner'); navigate('/gabung?plan=imtihan'); };
   return (
     <div className={`card-glass ${compact ? 'p-4' : 'p-5'} flex items-center gap-4 flex-wrap`} style={{ border: '1px solid rgba(201,168,106,0.3)' }}>
@@ -494,11 +493,11 @@ const FreeTierBanner = ({ compact }) => {
           {isTrial
             ? t('Akses trial bisa berakhir dan jatah AI-nya lebih kecil. Paket Imtihan mengamankan Library selamanya + {ai} tanpa kuota bulanan.', { ai: imtihanAi() })
             : t('Terbuka: Nahwu + 1 maddah pilihan, 2 soal bank soal, dan coba AI Partner 1 materi. Paket Imtihan membuka {n} maddah selamanya + {ai}.', { n: CATALOG.maddah, ai: imtihanAi() })}
-          {imtihan.promo && <span className="text-gold-300"> {t("Harga {name}: {price} (normal {normal}), sampai {end}.", { name: imtihan.promo.name, price: formatRupiah(imtihan.total), normal: formatRupiah(imtihan.promo.normal), end: imtihan.promo.endLabel })}</span>}
+          {imtihan.promo && <span className="text-gold-300"> {t(imtihan.promo.endLabel ? "{name}: {price} (normal {normal}), sampai {end}." : "{name}: {price} (normal {normal}).", { name: imtihan.promo.name, price: formatRupiah(imtihan.total), normal: formatRupiah(imtihan.promo.normal), end: imtihan.promo.endLabel })}</span>}
         </div>
       </div>
       <div className="flex flex-col items-stretch gap-1.5">
-        <button onClick={go} className="btn btn-gold text-xs px-4 py-2 justify-center">{t("Ambil Paket Imtihan")} · {formatRupiah(imtihan.total)}</button>
+        <button onClick={go} className="btn btn-gold text-xs px-4 py-2 justify-center">{t("Ambil Paket Imtihan")} · <span className="whitespace-nowrap">{formatRupiah(imtihan.total)}</span></button>
         <button onClick={() => navigate('/gabung')} className="text-[11px] text-ink-soft hover:text-ink underline underline-offset-2">{t("Lihat semua paket")}</button>
       </div>
     </div>

@@ -3,6 +3,7 @@
    Lima op: 'sebab' (sebab khilaf), 'tahriri' (contoh jawaban imtihan), 'soal' (3 soal latihan, JSON),
    'nilai' (menilai jawaban latihan), 'tanya' (pertanyaan bebas). Khusus pelanggan AI Partner;
    token dipotong lewat COST_KIND 'muqaranah-ai' → 'chat'. */
+import { namaUtama } from '../../../src/termin.js';
 import { JSON_TEXT, STUDY_LANGUAGE } from './prompts.js';
 import { callAI, callAIJson } from '../ai.js';
 import { resolveModels, TASK_THINKING } from '../models.js';
@@ -73,7 +74,7 @@ export async function handleMuqaranahAi(ctx, body, res, { takeQuota, quotaExceed
     if (kasus.length < 10) return res.status(400).json({ ok: false, error: 'Tulis kasusnya dulu, minimal satu kalimat.' });
     if (!library) return res.status(503).json({ ok: false, error: 'Sumber rujukan belum tersedia.' });
     // Khusus Paket Imtihan (atau akun bebas kuota dari admin).
-    if (!(await library.imtihan())) return res.status(403).json({ ok: false, imtihanOnly: true, error: 'Tanya kasus ke Majelis khusus pemilik Paket Imtihan.' });
+    if (!(await library.imtihan())) return res.status(403).json({ ok: false, imtihanOnly: true, error: `Tanya kasus ke Majelis khusus pemilik ${namaUtama()}.` });
     const over = await takeQuota(ctx, 'chat');
     if (over) return quotaExceeded(res, 'chat', over, ctx);
     const pustaka = (await library.activeBooks().catch(() => 0)) > 0;

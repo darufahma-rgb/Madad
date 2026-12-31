@@ -3,8 +3,8 @@
 import test, { mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BONUS, bonusKind, bonusOpen, claimBonus, claimInstagramCoupon, claimStoryBonus, cleanInstagram, gameTicket, gameTicketValid, getOfferState, getWelcomeOffer, newCouponCode, offerFromRow, revokeStoryBonus, storyVerdict } from '../api/_lib/offer.js';
-import { HARGA_MAIN, HARGA_STORY, TOKEN_STORY } from '../src/bonus-harga.js';
+import { BONUS, bonusKind, bonusOpen, claimBonus, claimStoryBonus, cleanInstagram, gameTicket, gameTicketValid, getOfferState, getWelcomeOffer, newCouponCode, offerFromRow, revokeStoryBonus, storyVerdict } from '../api/_lib/offer.js';
+import { HARGA_MAIN, HARGA_STORY, TOKEN_STORY, asalPotongan } from '../src/bonus-harga.js';
 import { WORLD_TERKUNCI, worldTerbuka } from '../src/seribu-menara.js';
 import * as M from '../src/monopoli.js';
 import * as B from '../src/monopoli-bab.js';
@@ -50,6 +50,14 @@ test('jenis kupon dikenali dari awalan kodenya; kode kupon follow tidak berubah'
   assert.deepEqual(['TG-7K3M9P', 'TS-7K3M9P', 'TQ-7K3M9P', undefined].map(harga), [169000, 134000, 149000, 149000]);
 });
 
+test('asal potongan disebut: story, main game, kupon admin, atau siapa yang mengajak', () => {
+  const asal = (c) => asalPotongan(offerFromRow({ offer_coupon_at: lalu(1), offer_coupon_code: c }).offer)[0];
+  assert.deepEqual(['TS-7K3M9P', 'TG-7K3M9P', 'TQ-7K3M9P'].map(asal), ['Potongan story kamu', 'Hadiah main Boardgame', 'Kupon khusus dari Talqeeh']);
+  assert.deepEqual(asalPotongan({ dari: 'Ahmad', affiliate: true }), ['Diajak {name}', { name: 'Ahmad' }]);
+  assert.ok(asalPotongan({ dari: 'Persatuan Pelajar yang Namanya Panjang' })[1].name.length <= 24);
+  assert.deepEqual([asalPotongan({ name: 'Promo Akhir Tahun', flash: true }), asalPotongan({ comeback: true })], [['Promo Akhir Tahun'], ['Hadiah khusus']]);
+});
+
 test('boleh naik ke potongan yang lebih besar, tidak bisa mengulang atau turun', () => {
   const baris = (c) => (c ? { offer_coupon_at: lalu(48), offer_coupon_code: `${c}-7K3M9P` } : { offer_coupon_at: null });
   const buka = (c) => ['game', 'follow', 'story'].map(k => bonusOpen(baris(c), k));
@@ -57,7 +65,6 @@ test('boleh naik ke potongan yang lebih besar, tidak bisa mengulang atau turun',
   assert.deepEqual(buka('TG'), [false, true, true]);
   assert.deepEqual(buka('TQ'), [false, false, true]);
   assert.deepEqual(buka('TS'), [false, false, false]);
-  assert.equal(offerFromRow(baris('TG')).couponEligible, true);   // yang sudah main tetap berhak kupon follow
 });
 
 test('tiket main: ditolak kalau terlalu cepat, kedaluwarsa, atau dipalsukan', () => {
@@ -120,14 +127,14 @@ test('nama Instagram dirapikan, dan akun @talqeeh sendiri ditolak', () => {
   assert.deepEqual(['@Nama.Ku ', 'https://www.instagram.com/nama_ku/?hl=id', 'nama ku', '', 'talqeeh', 'a"b'].map(cleanInstagram), ['nama.ku', 'nama_ku', null, null, null, null]);
 });
 
-test('story diterima: 134rb dengan 80rb token, menggantikan kupon main yang masih berjalan', async t => {
+test('story diterima: 134rb dengan 100rb token langsung, menggantikan kupon main yang masih berjalan', async t => {
   const { m } = db(t, { row: { offer_coupon_at: lalu(3), offer_coupon_code: 'TG-7K3M9P' } });
   assert.equal((await getOfferState(gratis)).story, true);
   const r = await claimStoryBonus(gratis, gambar, { verify: async () => cocok });
-  assert.deepEqual([r.ok, r.offer.price, r.offer.kind, r.offer.tokens, r.offer.refill, r.offer.months], [true, 134000, 'story', 80000, 35000, 2]);
+  assert.deepEqual([r.ok, r.offer.price, r.offer.kind, r.offer.tokens, r.offer.refill, r.offer.months], [true, 134000, 'story', 100000, 0, 1]);
   assert.match(m.offer_coupon_code, /^TS-/); assert.ok(m.offer_coupon_hash);
   assert.equal((await getOfferState(gratis)).story, false);
-  assert.equal((await getWelcomeOffer(gratis, { coupon: m.offer_coupon_code })).tokens, 80000);
+  assert.equal((await getWelcomeOffer(gratis, { coupon: m.offer_coupon_code })).tokens, 100000);
 });
 
 test('story ditolak tanpa menghabiskan bonusnya', async t => {
@@ -149,12 +156,6 @@ test('kupon story yang dibatalkan admin langsung hangus dan tidak bisa diambil l
   assert.equal((await claimStoryBonus(gratis, gambar, { verify: async () => cocok })).status, 'coupon_used');
   t.mock.restoreAll(); db(t, { row: { offer_coupon_at: lalu(1), offer_coupon_code: 'TQ-7K3M9P' } });
   assert.equal(await revokeStoryBonus(gratis.code), false);   // kupon lain tidak tersentuh
-});
-
-test('kupon follow bisa diambil sesudah kupon main hangus', async t => {
-  const { m } = db(t, { row: { offer_coupon_at: lalu(40), offer_coupon_code: 'TG-7K3M9P' } });
-  const r = await claimInstagramCoupon(gratis, gambar, { now: Date.now(), verify: async () => ({ instagram_profile: true, username: 'talqeeh', following: true }) });
-  assert.equal(r.offer.price, 149000); assert.match(m.offer_coupon_code, /^TQ-/);
 });
 
 test('halaman harga tahu bonus mana yang masih terbuka', async t => {

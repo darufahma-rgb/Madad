@@ -7,6 +7,7 @@ import {
   readAffiliateProgram, getAffiliateByMember, commissionAmount, affiliateDiscount, slugFromName, slugAllowed, AFFILIATE_FIELDS_BASE,
 } from './affiliates.js';
 import { kekeluargaanOf, pesertaPiala } from '../../src/kompetisi-config.js';
+import { hargaUtama } from '../../src/termin.js';
 
 // Tampil di Admin → Mitra pada "Cara mengajak", supaya mudah dibedakan dari pendaftar formulir.
 export const BUYER_CHANNEL = 'Pembeli, link langsung aktif dari akunnya';
@@ -57,7 +58,7 @@ const createLink = async (member) => {
 
 export async function buyerInvite(member, { paid, start = false } = {}) {
   if (!paid) return { ok: true, invite: null };
-  const [program, base] = await Promise.all([readAffiliateProgram(), imtihanPrice().catch(() => 199000)]);
+  const [program, base] = await Promise.all([readAffiliateProgram(), imtihanPrice().catch(() => hargaUtama())]);
   let affiliate;
   try { affiliate = await getAffiliateByMember(member.code); }
   catch (err) {

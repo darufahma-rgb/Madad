@@ -5,8 +5,9 @@
    Disimpan sebagai JSON string. Server yang menentukan harga tagihan; /api/config hanya menampilkan event yang
    sedang berlangsung. */
 import { readSettings } from './settings.js';
+import { hargaUtama } from '../../src/termin.js';
 
-export const NORMAL_IMTIHAN_PRICE = 199000;   // samakan dengan IMTIHAN_PRICE_IDR di payments.js
+const normalPrice = () => hargaUtama();        // harga normal paket utama hari ini (src/termin.js)
 const MIN_SEAT_PRICE = 70000;                 // di atas harga Library (63.000) supaya bagian AI tidak nol/negatif
 export const ROMBONGAN_SEATS = [2, 3, 4, 5, 6, 8, 10];
 const CACHE_MS = 30 * 1000;
@@ -33,8 +34,8 @@ export const validateImtihanEvent = (raw) => {
   const name = str(obj.name, 60);
   if (name.length < 3) return { error: 'Nama event Paket Imtihan minimal 3 huruf.' };
   const price = asInt(obj.price);
-  if (!(price >= MIN_SEAT_PRICE && price < NORMAL_IMTIHAN_PRICE)) {
-    return { error: `Harga event Paket Imtihan harus antara ${MIN_SEAT_PRICE.toLocaleString('id-ID')} dan ${(NORMAL_IMTIHAN_PRICE - 1000).toLocaleString('id-ID')}.` };
+  if (!(price >= MIN_SEAT_PRICE && price < normalPrice())) {
+    return { error: `Harga event Paket Imtihan harus antara ${MIN_SEAT_PRICE.toLocaleString('id-ID')} dan ${(normalPrice() - 1000).toLocaleString('id-ID')}.` };
   }
   const w = parseWindow(obj);
   if (w.error) return w;
@@ -50,8 +51,8 @@ export const validateRombonganEvent = (raw) => {
   for (const s of Array.isArray(obj.sizes) ? obj.sizes : []) {
     const seats = asInt(s?.seats), price = asInt(s?.price);
     if (!ROMBONGAN_SEATS.includes(seats)) return { error: `Jumlah orang rombongan harus salah satu dari ${ROMBONGAN_SEATS.join(', ')}.` };
-    if (!(price >= seats * MIN_SEAT_PRICE && price < seats * NORMAL_IMTIHAN_PRICE)) {
-      return { error: `Harga rombongan ${seats} orang harus antara ${(seats * MIN_SEAT_PRICE).toLocaleString('id-ID')} dan ${(seats * NORMAL_IMTIHAN_PRICE - 1000).toLocaleString('id-ID')}.` };
+    if (!(price >= seats * MIN_SEAT_PRICE && price < seats * normalPrice())) {
+      return { error: `Harga rombongan ${seats} orang harus antara ${(seats * MIN_SEAT_PRICE).toLocaleString('id-ID')} dan ${(seats * normalPrice() - 1000).toLocaleString('id-ID')}.` };
     }
     if (sizes.some(x => x.seats === seats)) return { error: `Ukuran rombongan ${seats} orang ditulis dua kali.` };
     sizes.push({ seats, price });
@@ -79,8 +80,8 @@ export const validatePartnerLinks = (raw) => {
     const name = str(item?.name, 60);
     if (name.length < 3) return { error: `Nama kekeluargaan untuk "${slug}" minimal 3 huruf.` };
     const price = asInt(item?.price);
-    if (!(price >= MIN_SEAT_PRICE && price < NORMAL_IMTIHAN_PRICE)) {
-      return { error: `Harga tautan "${slug}" harus antara ${MIN_SEAT_PRICE.toLocaleString('id-ID')} dan ${(NORMAL_IMTIHAN_PRICE - 1000).toLocaleString('id-ID')}.` };
+    if (!(price >= MIN_SEAT_PRICE && price < normalPrice())) {
+      return { error: `Harga tautan "${slug}" harus antara ${MIN_SEAT_PRICE.toLocaleString('id-ID')} dan ${(normalPrice() - 1000).toLocaleString('id-ID')}.` };
     }
     const kasPercent = item?.kasPercent === '' || item?.kasPercent == null ? 0 : asInt(item.kasPercent);
     if (!(kasPercent >= 0 && kasPercent <= 50)) return { error: `Bagian kas tautan "${slug}" harus 0 sampai 50 persen.` };

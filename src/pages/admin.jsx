@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
+import { terminOn, langsungOn, namaUtama, katalogTermin, katalogLangsung, totalTermin } from '../termin.js';
 import { createPortal } from 'react-dom';
 import { marked } from 'marked';
 import { FotoAkun } from '../components/foto-akun.jsx';
@@ -2375,7 +2376,7 @@ const useTokenMode = () => {
   return on;
 };
 // Pilihan cepat jumlah token di "Beri akses" (bisa juga diketik sendiri).
-const TOKEN_GRANT_PRESETS = [[1500, "1.500"], [5000, "5.000"], [35000, "35.000"], [75000, "75.000"]];
+const TOKEN_GRANT_PRESETS = [[1500, "1.500"], [5000, "5.000"], [35000, "35.000"], [75000, "75.000"], [100000, "100.000"]];
 
 const AI_GRANT_DURATIONS = [[30, "30 hari"], [60, "60 hari"], [90, "90 hari"], [180, "6 bulan"], [365, "1 tahun"], [0, "Tanpa batas"]];
 const GRANT_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -2567,7 +2568,7 @@ const GrantAccessModal = ({ open, onClose, members = [], initialTarget = "", onD
                   </div>
                   <input inputMode="numeric" value={tokens} onChange={e => setTokens(e.target.value.replace(/[^\d]/g, "").slice(0, 7))} placeholder="jumlah token"
                     className="w-40 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-ink outline-none font-mono focus:border-emerald-500/45"/>
-                  <p className="text-[11px] text-ink-soft">Paket Rp100rb = 35.000 token, Rp199rb = 75.000 token. Akun tim yang tidak dipotong token: pakai Settings → Limit khusus per email → Bebas kuota.</p>
+                  <p className="text-[11px] text-ink-soft">{terminOn() ? 'Paket Termin = 100.000 token.' : `Paket Rp100rb = 35.000 token, Rp199rb = ${langsungOn() ? '100.000' : '75.000'} token.`} Akun tim yang tidak dipotong token: pakai Settings → Limit khusus per email → Bebas kuota.</p>
                 </div>
               )}
             </div>
@@ -2965,14 +2966,15 @@ const MemberActions = ({ member, foto, updateMember, onDelete, onReload, members
             <button onClick={async () => {
               close();
               const lama = member.tier !== "free";
-              if (!confirm(`Beri kupon Paket Imtihan Rp149.000 (100.000 token) ke ${member.name || member.code}? Berlaku 24 jam sejak sekarang.${lama ? " Akun ini sudah punya Library, jadi tokennya ditambahkan ke saldonya." : ""}`)) return;
+              if (terminOn() && lama) { toast.push('Member ini sudah punya Library: cukup Perpanjang Termin di halaman Paket, lebih murah dari kupon.'); return; }
+                      if (!confirm(`Beri kupon ${namaUtama()} ${formatRupiah(OFFER_COUPON_PRICE)}${terminOn() ? '' : ' (100.000 token)'} ke ${member.name || member.code}? Berlaku 24 jam sejak sekarang.${lama ? " Akun ini sudah punya Library, jadi tokennya ditambahkan ke saldonya." : ""}`)) return;
               try {
                 const d = await adminMembersAPI("coupon-grant", member.code); onReload && onReload();
                 if (d.free) window.prompt("Kupon diberikan. Kirim kode ini ke pengguna lewat WA (berlaku 24 jam):", d.code);
                 else window.prompt("Kupon sudah aktif di akunnya, tanpa kode. Kirim link ini lewat WA (berlaku 24 jam):", "https://talqeeh.id/#/gabung?plan=imtihan");
               } catch (e) { toast.push(e.message); }
             }} className={`${item} text-gold-300`} data-grant-coupon>
-              <Icon name="crown" className="w-3.5 h-3.5"/> Beri kupon Paket Imtihan…
+              <Icon name="crown" className="w-3.5 h-3.5"/> Beri kupon {namaUtama()}…
             </button>
             <button onClick={async () => {
               close();
@@ -3082,7 +3084,7 @@ const GenerateModal = ({ open, onClose, members, onAdd }) => {
       ? pinSteps(created.pin, created.pinExpiresAt)
       : "Cara masuk:\n1️⃣ Buka https://talqeeh.id → tombol *Masuk* (pojok kanan atas) → *Masuk dengan Google*\n2️⃣ Pilih akun Google *" + email.trim().toLowerCase() + "* — akses langsung aktif, tanpa PIN.";
     if (kind === 'free') {
-      return "Assalamu'alaikum, " + name + "! 👋\n\nAkun Talqeeh kamu sudah disiapkan dan ada harga khusus Paket Imtihan Rp149.000 (normalnya Rp199.000).\n\nCara pakai:\n1️⃣ Buka tautan ini di Chrome atau Safari:\n" + (couponLink || "https://talqeeh.id") + "\n2️⃣ Masuk dengan Google memakai email *" + email.trim().toLowerCase() + "*\n3️⃣ Kuponnya terpasang otomatis dan kamu dibawa ke halaman bayar.\n\n⏰ Kupon berlaku 24 jam sejak tautan dibuka, jadi buka saat siap bayar." + WA_FOOTER;
+      return "Assalamu'alaikum, " + name + "! 👋\n\nAkun Talqeeh kamu sudah disiapkan dan ada harga khusus " + namaUtama() + " " + formatRupiah(OFFER_COUPON_PRICE) + " (normalnya " + formatRupiah(IMTIHAN_PRICE_IDR) + ").\n\nCara pakai:\n1️⃣ Buka tautan ini di Chrome atau Safari:\n" + (couponLink || "https://talqeeh.id") + "\n2️⃣ Masuk dengan Google memakai email *" + email.trim().toLowerCase() + "*\n3️⃣ Kuponnya terpasang otomatis dan kamu dibawa ke halaman bayar.\n\n⏰ Kupon berlaku 24 jam sejak tautan dibuka, jadi buka saat siap bayar." + WA_FOOTER;
     }
     return "Assalamu'alaikum, " + name + "! 👋\n\nSelamat datang di Talqeeh — Panduan belajar efektif Materi Al-Azhar dengan AI.\n\nKeanggotaan kamu sudah aktif.\n\n" +
       loginSteps +
@@ -3139,7 +3141,7 @@ const GenerateModal = ({ open, onClose, members, onAdd }) => {
                 <>
                   <label className="text-xs uppercase tracking-wider text-ink-muted mb-1.5 block">Token awal</label>
                   <div className="flex gap-2">
-                    {[0, 35000, 75000, 110000].map(d => (
+                    {[0, 35000, 75000, 100000].map(d => (
                       <button key={d} type="button" onClick={() => setTokens(d)}
                         className={`flex-1 py-2 rounded-xl text-sm font-medium border transition-colors ${tokens === d ? "text-black border-transparent" : "bg-white/5 text-ink-muted border-white/8 hover:bg-white/10"}`}
                         style={tokens === d ? {background:"rgba(62,207,142,0.85)"} : {}}>
@@ -3946,14 +3948,17 @@ const TokenSettingsCard = ({ tokens, setTokens, eventPrice }) => {
   const fmt = (n) => Number(n || 0).toLocaleString("id-ID");
   // Untung per penjualan bila SEMUA token terpakai (kasus terburuk). Belum dipotong biaya Mayar dan komisi mitra.
   // Token paling banyak dari satu pembelian: bulan pertama + isi ulang di bulan-bulan berikutnya (kasus terburuk).
-  const total = (t, months, refill) => (Number(t) || 0) + Math.max(0, (Number(months) || 1) - 1) * (Number(refill) || 0);
+  const total = (t, months, refill) => totalTermin({ tokens: t, months: tokens.skema ? months : Math.min(5, Number(months) || 1), refill });
+  const setTermin = (id, k, v) => setTokens(c => ({ ...c, termin: { ...c.termin, [id]: { ...c.termin[id], [k]: k === 'name' ? v.slice(0, 40) : num(v) } } }));
+  const termin = tokens.termin ? ['dua', 'perpanjang'].filter(id => tokens.termin[id]).map(id => ({ kunci: id, ...tokens.termin[id] })) : [];
   const imtihanTotal = total(tokens.grants.imtihan, tokens.grants.imtihanMonths, tokens.grants.imtihanRefill);
   const sales = [
     ...tokens.packs.map(p => [`${p.name || 'Paket'} (${fmt(total(p.tokens, p.months, p.refill))} token maks.)`, Number(p.price) || 0, total(p.tokens, p.months, p.refill)]),
     ...(tokens.addons || []).filter(a => a.price && a.tokens).map(a => [`${a.name || 'Isi ulang'} (${fmt(a.tokens)} token)`, Number(a.price) || 0, a.tokens]),
-    ['Paket Imtihan · harga normal', IMTIHAN_PRICE_IDR, imtihanTotal],
-    ['Paket Imtihan · kupon Instagram', OFFER_COUPON_PRICE, imtihanTotal],
-    eventPrice ? ['Paket Imtihan · harga event', eventPrice, imtihanTotal] : null,
+    ...termin.map(p => [`${p.name} (${fmt(total(p.tokens, p.months, p.refill))} token maks.)`, Number(p.price) || 0, total(p.tokens, p.months, p.refill)]),
+    tokens.skema ? null : ['Paket Imtihan · harga normal', IMTIHAN_PRICE_IDR, imtihanTotal],
+    [tokens.skema ? 'Paket Termin · lewat teman atau kupon' : 'Paket utama · kupon admin', OFFER_COUPON_PRICE, imtihanTotal],
+    eventPrice ? [`${namaUtama()} · harga event`, eventPrice, imtihanTotal] : null,
   ].filter(Boolean);
   return (
     <div className="card-glass p-6 space-y-5">
@@ -3985,7 +3990,20 @@ const TokenSettingsCard = ({ tokens, setTokens, eventPrice }) => {
               </div>
             </div>
           ))}
-          <p className="text-[11px] text-ink-soft">1 bulan = token sekali tanpa isi ulang. Lebih dari 1 bulan = token bulan pertama ditambahkan, lalu tiap 30 hari saldo dinaikkan sampai angka isi ulang (tidak menumpuk; token yang dibeli sendiri tidak terhapus).</p>
+          {termin.map(p => (
+            <div key={p.kunci} className="rounded-xl border border-white/[0.06] p-3 space-y-2" data-set-termin={p.kunci}>
+              <div className="flex flex-wrap items-center gap-2">
+                <input value={p.name ?? ""} onChange={e => setTermin(p.kunci, 'name', e.target.value)} aria-label="Nama paket" className={tokenInputClass + " max-w-[260px] font-sans"}/>
+                <span className="text-[11px] text-ink-soft">{p.kunci === 'dua' ? 'untuk pembeli baru, dua termin sekaligus' : 'khusus yang sudah punya Library'}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {[['price', 'Rp', 110], ['tokens', '→', 110], ['months', 'token, selama', 60], ['refill', 'bulan; tiap bulan berikutnya diisi ulang jadi', 110]].map(([k, label, w]) => (
+                  <React.Fragment key={k}><span className="text-xs text-ink-soft">{label}</span><input inputMode="numeric" value={p[k] ?? ""} onChange={e => setTermin(p.kunci, k, e.target.value)} className={tokenInputClass} style={{ maxWidth: w }}/></React.Fragment>
+                ))}
+              </div>
+            </div>
+          ))}
+          <p className="text-[11px] text-ink-soft">1 bulan, atau isi ulang 0 = semua token masuk sekaligus. Lebih dari 1 bulan dengan isi ulang = token bulan pertama ditambahkan, lalu tiap 30 hari saldo dinaikkan sampai angka isi ulang (tidak menumpuk; token yang dibeli sendiri tidak terhapus).</p>
         </div>
         <div className="text-[11px] text-ink-muted mt-4 mb-2">Isi ulang token (add-on) <span className="text-ink-soft">· khusus member yang sudah punya Library, tanpa Library di dalamnya; maksimal 4 tingkat</span></div>
         <div className="space-y-2">
@@ -4004,7 +4022,7 @@ const TokenSettingsCard = ({ tokens, setTokens, eventPrice }) => {
           )}
         </div>
         <p className="text-[11px] text-ink-soft mt-1.5">Harga minimal Rp5.000. Hapus semua add-on untuk mematikannya. Sebaiknya per token sedikit lebih mahal daripada paket besar.</p>
-        <div className="mt-4">
+        {!tokens.skema && <div className="mt-4">
           <div className="text-[11px] text-ink-muted mb-2">Paket Imtihan lewat halaman Paket untuk pembeli baru <span className="text-ink-soft">(harga kupon/mitra/event/Rombongan berlaku)</span></div>
           <div className="flex flex-wrap items-center gap-2">
             <input inputMode="numeric" value={tokens.grants.imtihan ?? ""} onChange={e => setIn('grants', 'imtihan', e.target.value)} className={tokenInputClass + " max-w-[110px]"}/>
@@ -4014,7 +4032,7 @@ const TokenSettingsCard = ({ tokens, setTokens, eventPrice }) => {
             <input inputMode="numeric" value={tokens.grants.imtihanRefill ?? ""} onChange={e => setIn('grants', 'imtihanRefill', e.target.value)} className={tokenInputClass + " max-w-[110px]"}/>
           </div>
           <p className="text-[11px] text-ink-soft mt-1.5">Samakan dengan paket besar di atas. Mengubah angka ini tidak mengubah hak pembeli yang sudah membayar.</p>
-        </div>
+        </div>}
         <div className="mt-4 max-w-[260px]">
           <label className="text-[11px] text-ink-soft block mb-1">Nama penawaran gratis</label>
           <input value={tokens.freeName ?? ""} onChange={e => setTokens(c => ({ ...c, freeName: e.target.value.slice(0, 40) }))} className={tokenInputClass + " font-sans"}/>
@@ -4200,7 +4218,11 @@ const AdminSettings = () => {
         try { setLimits(JSON.parse(server.aiMonthlyLimits || '{}') || {}); } catch { setLimits({}); }
         try { const o = JSON.parse(server.aiQuotaOverrides || '[]'); setOverrides(Array.isArray(o) ? o : []); } catch { setOverrides([]); }
         try {
-          const c = JSON.parse(server.aiTokens || '{}') || {};
+          const asal = JSON.parse(server.aiTokens || '{}') || {};
+          // Sejak Paket Termin, pengaturan lama ditampilkan sebagai katalog termin (sama dengan yang dipakai server) sampai disimpan ulang.
+          const paket = (Array.isArray(asal.packs) && asal.packs.length ? asal.packs : TOKEN_DEFAULTS.packs).map(p => ({ ...(TOKEN_DEFAULTS.packs.find(d => d.id === p.id) || {}), ...p }));
+          const isi = asal.skema === 'termin' ? asal : katalogLangsung({ ...asal, packs: paket, grants: { ...TOKEN_DEFAULTS.grants, ...(asal.grants || {}) } });
+          const c = terminOn() && asal.skema !== 'termin' ? katalogTermin(isi) : isi;
           setTokens({
             usdRate: c.usdRate || TOKEN_DEFAULTS.usdRate,
             // Paket yang tersimpan sebelum ada nama/bulan/isi ulang dilengkapi dari bawaan (per id).
@@ -4213,6 +4235,7 @@ const AdminSettings = () => {
             rates: { ...TOKEN_DEFAULTS.rates, ...(c.rates || {}) },
             fixed: { ...TOKEN_DEFAULTS.fixed, ...(c.fixed || {}) },
             convert: { ...TOKEN_DEFAULTS.convert, ...(c.convert || {}) },
+            ...(c.skema === 'termin' ? { skema: c.skema, termin: c.termin, grantsLama: c.grantsLama } : {}),
           });
         } catch {}
         const ie = parseEventSetting(server.imtihanEvent);

@@ -1,5 +1,6 @@
 /* Paket Rombongan dari membeli sampai teman menukar kode, dengan database tiruan yang meniru PostgREST (filter, kolom unik,
    kolom yang tidak ada ditolak) dan Mayar tiruan. */
+import './jam-lama.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

@@ -6,6 +6,7 @@ import { sbConfig, sbHeaders, newMemberCode } from './member.js';
 import { readSettings } from './settings.js';
 import { getLiveEvents, CLASS_TRIAL_PRODUCT, CLASS_TRIAL_HOURS, CLASS_TRIAL_DEFAULT_MAX } from './events.js';
 import { ensureGrants, tokensOn, getTokenConfig } from './tokens.js';
+import { LANGSUNG_MULAI, NAMA_LANGSUNG, langsungOn, TERMIN_MULAI, TERMIN_BULAN, HARGA_LAMA, PAKET_TERMIN, hargaUtama, namaUtama } from '../../src/termin.js';
 
 // Samakan dengan LIBRARY_PRICE di src/layout.jsx.
 export const LIBRARY_PRICE_IDR = 63000;
@@ -31,7 +32,8 @@ export const TALKHIS_ADDONS = {
 export const isTalkhisAddon = (plan) => Object.prototype.hasOwnProperty.call(TALKHIS_ADDONS, plan);
 // Paket Imtihan: Library selamanya + AI Partner 2 bulan dengan satu harga.
 // Samakan dengan IMTIHAN_PRICE_IDR dan IMTIHAN_AI_DAYS di src/layout.jsx.
-export const IMTIHAN_PRICE_IDR = 199000;
+// Kalau Paket Termin dijadwalkan, harganya mengikuti paket itu (hargaUtama, src/termin.js).
+export const IMTIHAN_PRICE_IDR = HARGA_LAMA;
 export const IMTIHAN_AI_DAYS = 60;
 // Tagihan & kode rombongan yang dibuat sebelum paket dipersingkat tetap mendapat masa yang dijanjikan saat dibeli.
 export const IMTIHAN_LEGACY_DAYS = 120;
@@ -42,7 +44,7 @@ export const imtihanDaysFor = (createdAt) => {
 };
 /* Event promo Paket Imtihan & Paket Rombongan diatur di Admin → Settings (api/_lib/events.js). Di luar event,
    harga normal berlaku otomatis. */
-export const imtihanPrice = async (now = Date.now()) => (await getLiveEvents(now)).imtihan?.price || IMTIHAN_PRICE_IDR;
+export const imtihanPrice = async (now = Date.now()) => Math.min((await getLiveEvents(now)).imtihan?.price || Infinity, hargaUtama(now));
 
 const LIFETIME_EXPIRY = '2099-12-31';
 const CHECKOUT_TTL_MS = 24 * 3600 * 1000;
@@ -60,7 +62,7 @@ const PLAN_TITLES = {
   talkhis_3:  'Talqeeh Tambahan Talkhis 3 muqarrar',
 };
 const talkhisTitle = (t) => `Talqeeh Talkhis ${String(t?.maddah || '').trim()}${t?.title ? ` — ${String(t.title).trim()}` : ''}`.slice(0, 150);
-const rombonganTitle = (seats) => `Talqeeh Paket Rombongan ${seats} orang (Paket Imtihan)`;
+const rombonganTitle = (seats) => `Talqeeh Paket Rombongan ${seats} orang (${namaUtama()})`;
 /* Judul tagihan di Mayar (tampil di email "Pembayaran Diterima") memakai nama paket yang sama dengan toko token di aplikasi,
    plus isi tokennya: "Talqeeh Paket Muraja'ah (35.000 token AI)", "Talqeeh Isi Ulang Ringan (35.000 token AI)",
    "Talqeeh Paket Imtihan (Library + 75.000 token AI + bulan depan diisi sampai 35.000)". Sebelum model token berlaku,
@@ -72,7 +74,7 @@ export const tokenContents = ({ tokens, months, refill } = {}) => {
   return `${idNum(tokens)} token AI${monthly ? ` + ${more === 1 ? 'bulan depan' : `${more} bulan berikutnya`} diisi sampai ${idNum(refill)}` : ''}`;
 };
 const tokenTitle = (pack) => `Talqeeh ${String(pack?.name || 'Paket Token').trim()} (${tokenContents(pack)})`;
-export const imtihanTokenTitle = (grant) => `Talqeeh Paket Imtihan (Library + ${tokenContents(grant)})`;
+export const imtihanTokenTitle = (grant) => `Talqeeh ${Number(grant?.months) >= TERMIN_BULAN ? PAKET_TERMIN.name : langsungOn() && !(Number(grant?.refill) > 0) ? NAMA_LANGSUNG : 'Paket Imtihan'} (Library + ${tokenContents(grant)})`;
 export const planTitle = (plan, seats, pack, tokenGrant) => {
   if (plan === 'rombongan') return rombonganTitle(seats);
   if (plan === 'token') return tokenTitle(pack);
@@ -302,7 +304,9 @@ export async function createCheckout({ user, member, plan, appOrigin, imtihanAmo
 
   // Pembeli yang menekan "Bayar" berkali-kali dapat link yang sama. Baris tanpa link (tagihannya gagal dibuat) dilewati.
   // Tagihan lama seharga sama tapi token janjinya berbeda tidak dipakai ulang.
-  const since = new Date(Date.now() - REUSE_WINDOW_MS).toISOString();
+  // Tagihan dari sebelum Paket Termin berlaku isinya paket lama, jadi tidak dipakai ulang sesudahnya walau harganya sama.
+  // Begitu juga tagihan dari sebelum semua token Paket Imtihan masuk sekaligus.
+  const since = new Date(Math.max(Date.now() - REUSE_WINDOW_MS, ...[LANGSUNG_MULAI, TERMIN_MULAI].filter(t => Date.now() >= t))).toISOString();
   const findPending = async () => (await selectCheckouts(
     `auth_user_id=eq.${encodeURIComponent(user.id)}&plan=eq.${plan}&amount=eq.${amount}&status=eq.pending&link=not.is.null&created_at=gte.${since}${plan === 'talkhis_bank' ? `&talkhis_id=eq.${encodeURIComponent(talkhis.id)}` : ''}${rombongan ? `&seats=eq.${rombongan.seats}` : ''}${partnerSlug ? `&partner_slug=eq.${encodeURIComponent(partnerSlug)}` : ''}${affiliate ? `&affiliate_slug=eq.${encodeURIComponent(affiliate.slug)}` : ''}${plan === 'imtihan' && tokenGrant?.tokens ? `&tokens=eq.${tokenGrant.tokens}` : ''}&order=created_at.desc&limit=1`
   )).find(c => c.link) || null;
@@ -692,7 +696,7 @@ export async function matchWebhookCheckout(data) {
   const product = (data.productName || '').trim();
   // Awalan, bukan judul persis: tagihan lama masih berjudul masa paket yang lama ("Paket Token 35000"), yang baru berisi token AI.
   const titled = Object.values(PLAN_TITLES).includes(product)
-    || /^Talqeeh (Paket (Rombongan \d+ orang|Imtihan \()|Paket Token \d+$)/.test(product)
+    || /^Talqeeh (Paket (Rombongan \d+ orang|(Imtihan|Belajar \d{4}|Termin) \()|Paket Token \d+$)/.test(product)
     || /^Talqeeh .+ \([\d.]+ token AI/.test(product)
     || /^Talqeeh Talkhis /.test(product);
   if (!email || !titled) return null;

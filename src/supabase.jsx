@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { tokensTermin } from './termin.js';
 import { createClient } from '@supabase/supabase-js';
 /* Talqeeh — Supabase Client & Member API (Fase 1)
    Member management via Supabase. Data user pribadi tetap localStorage.
@@ -38,7 +39,7 @@ const safeHttpsUrl = (url) => (typeof url === 'string' && /^https:\/\//i.test(ur
 fetch('/api/config')
   .then(r => r.json())
   .then(({ supabaseUrl, supabaseAnonKey, settings }) => {
-    _appSettings = settings || {};
+    _appSettings = settings?.tokens ? { ...settings, tokens: tokensTermin(settings.tokens) } : settings || {};
     window.dispatchEvent(new Event('talqeeh:settings'));
     // PKCE: Google redirects back to /?code=… (query string), which doesn't clash with the hash router.
     _supabase = createClient(supabaseUrl, supabaseAnonKey, {

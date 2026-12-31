@@ -1,5 +1,6 @@
 /* Tautan /ajak/<kode>: peserta Piala membuka halaman coba gratis tanpa menyebut harga; mitra biasa tetap ke halaman Gabung
    dengan harga khususnya. Memakai handler asli (api/login.js) dengan Supabase tiruan. */
+import './jam-lama.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';

@@ -2,6 +2,8 @@
    (Library + isi ulang token di katalog), dan Garansi Siap Imtihan. Tidak ada angka karangan: tiap baris memakai harga
    produk yang memang dijual; kalau harganya tidak ada di katalog, baris itu tidak diberi harga. */
 
+import { TERMIN_BULAN } from './termin.js';
+
 // Harga token sebanyak n kalau dibeli lewat isi ulang: paket isi ulang yang jumlahnya persis sama, atau tarif isi ulang terdekat.
 export const tokenPrice = (n, addons = []) => {
   const list = (addons || []).filter(a => a && a.tokens > 0 && a.price > 0);
@@ -15,9 +17,11 @@ export const tokenPrice = (n, addons = []) => {
 export const valueStack = ({ pack, addons, libraryPrice, price }) => {
   const rows = [{ id: 'library', label: 'Library semua maddah + bank soal, selamanya', price: libraryPrice || null }];
   if (pack?.tokens) { const t = tokenPrice(pack.tokens, addons); rows.push({ id: 'tokens', label: `${Number(pack.tokens).toLocaleString('id-ID')} token AI bulan ini`, price: t?.price || null, via: t?.via }); }
-  if (pack?.refill && (pack.months || 1) > 1) { const t = tokenPrice(pack.refill, addons); rows.push({ id: 'refill', label: `Bulan depan diisi ulang jadi ${Number(pack.refill).toLocaleString('id-ID')} token`, price: t?.price || null, via: t?.via }); }
+  if (pack?.refill && (pack.months || 1) > 1) { const t = tokenPrice(pack.refill, addons); rows.push({ id: 'refill', label: `Bulan depan diisi ulang jadi ${Number(pack.refill).toLocaleString('id-ID')} token`, price: t?.price ? t.price * (pack.months - 1) : null, via: t?.via }); }
+  // Bank Talkhis dibuka selama paket termin aktif; tanpa harga, supaya hitungan "kalau dibeli terpisah" tidak dibesar-besarkan.
+  if (Number(pack?.months) >= TERMIN_BULAN) rows.push({ id: 'talkhis', label: 'Semua Bank Talkhis', price: null });
   const priced = rows.filter(r => r.price);
-  const separate = priced.length === rows.length ? priced.reduce((s, r) => s + r.price, 0) : null;
+  const separate = priced.length === rows.filter(r => r.id !== 'talkhis').length ? priced.reduce((s, r) => s + r.price, 0) : null;
   return { rows, separate, saving: separate && price && separate > price ? separate - price : null };
 };
 
@@ -32,7 +36,8 @@ export const priceAngles = ({ pack, small, price, guide = {} }) => {
   const times = packTotal(small) > 0 ? Math.floor(packTotal(pack) / packTotal(small)) : 0;
   const gap = price - (Number(small?.price) || 0);
   const chat = guide.chat || 200, gen = guide.generate || 1200, ocr = guide.ocr || 120, talkhis = guide.talkhis || 30000;
-  const left = (Number(pack?.tokens) || 0) - 100 * chat - talkhis;
+  // Paket termin sudah membuka semua Bank Talkhis, jadi tokennya tidak perlu disisihkan untuk membuat talkhis.
+  const left = (Number(pack?.tokens) || 0) - 100 * chat - (Number(pack?.months) >= TERMIN_BULAN ? 0 : talkhis);
   return {
     days, perDay: price > 0 && days >= 60 ? Math.ceil(price / days / 100) * 100 : null,
     times: times >= 2 && gap > 0 ? times : null, gap,

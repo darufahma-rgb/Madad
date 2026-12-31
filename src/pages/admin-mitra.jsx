@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { terminOn, hargaUtama, namaUtama, POTONGAN_TEMAN } from '../termin.js';
 import { mitraWelcomeMessage, mitraFollowUpMessage, mitraUrl, waLink } from '../mitra-messages.js';
 import { AdminMisi } from '../kompetisi-misi.jsx';
 import { AdminPiala } from '../piala-admin.jsx';
@@ -52,7 +53,8 @@ const ProgramCard = ({ program, onSaved }) => {
       setBusy(false);
     }
   };
-  const example = Math.max(0, (window.IMTIHAN_PRICE_IDR || 199000) - (Number(form.discount) || 0));
+  // Sejak Paket Termin server membatasi potongan pembeli Rp20.000 (POTONGAN_TEMAN).
+  const example = Math.max(0, (window.IMTIHAN_PRICE_IDR || hargaUtama()) - Math.min(Number(form.discount) || 0, terminOn() ? POTONGAN_TEMAN : Infinity));
   const exampleFee = Math.min(example, Number(form.amount) || 0);
   return (
     <div className="card-glass p-5 space-y-4">
@@ -73,7 +75,7 @@ const ProgramCard = ({ program, onSaved }) => {
         </label>
       </div>
       <p className="text-[11px] text-ink-muted">
-        Contoh Paket Imtihan: pembeli bayar {formatRupiah(example)}, komisi mitra {formatRupiah(exampleFee)}, masuk ke kamu {formatRupiah(example - exampleFee)} (sebelum potongan Mayar).
+        Contoh {namaUtama()}: pembeli bayar {formatRupiah(example)}, komisi mitra {formatRupiah(exampleFee)}, masuk ke kamu {formatRupiah(example - exampleFee)} (sebelum potongan Mayar).
         Saat ditutup, pendaftaran baru, potongan, dan komisi baru berhenti; komisi yang sudah tercatat tetap ada.
       </p>
       <button onClick={save} disabled={busy} className={`btn btn-primary text-sm px-5 py-2 ${busy ? 'opacity-60' : ''}`}>{busy ? 'Menyimpan…' : 'Simpan pengaturan'}</button>

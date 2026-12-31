@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { t, addDict } from './i18n.js';
 import { sampul } from './sampul-game.jsx';
 import { HARGA_MAIN } from './bonus-harga.js';
+import { HARGA_LAMA } from './termin.js';
 
 addDict('ms', {
   'Main 1 ronde, dapat potongan {n}': 'Main 1 pusingan, dapat potongan {n}',
@@ -30,7 +31,7 @@ addDict('en', {
 });
 
 export const PUTARAN_COBA = 3;
-const NORMAL = 199000, rp = (n) => `Rp${n.toLocaleString('id-ID')}`;
+const NORMAL = HARGA_LAMA, rp = (n) => `Rp${n.toLocaleString('id-ID')}`;
 export const POTONGAN_MAIN = NORMAL - HARGA_MAIN;
 
 const KUNCI = 'talqeeh_main_coba';   // dibaca claimGameBonus (layout.jsx)

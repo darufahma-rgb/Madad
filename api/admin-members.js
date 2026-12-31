@@ -26,6 +26,7 @@ import { QUOTA_KINDS, parseQuotaOverrides, MAX_LIVE_DAILY } from './_lib/ai-part
 import { handleEmailAdmin } from './_lib/email.js';
 import { previewReminders, sendReminders } from './_lib/checkout-reminder.js';
 import { adminTalkhisBank } from './_lib/talkhis-bank.js';
+import { hargaUtama } from '../src/termin.js';
 import { validateAffiliateProgram, readAffiliateProgram, slugAllowed, cleanSlug, summarizeSales, AFFILIATE_FIELDS, AFFILIATE_FIELDS_BASE, commissionLabel, affiliateDiscount, commissionAmount } from './_lib/affiliates.js';
 import { listMisi, reviewMisi } from './_lib/kompetisi.js';
 import { pialaAdmin, pialaUbah, pialaSahkan } from './_lib/piala.js';
@@ -528,7 +529,7 @@ export default async function handler(req, res) {
         sbAll(supabaseUrl, serviceKey, 'members?affiliate_slug=not.is.null&select=affiliate_slug', 'code.asc'),
         sbAll(supabaseUrl, serviceKey, 'payment_checkouts?affiliate_slug=not.is.null&status=eq.paid&select=affiliate_slug,amount,affiliate_commission,affiliate_paid_at,paid_at', 'paid_at.desc,id.asc'),
         readAffiliateProgram(),
-        imtihanPrice().catch(() => 199000),
+        imtihanPrice().catch(() => hargaUtama()),
       ]);
       const signups = {};
       for (const row of Array.isArray(tagged.data) ? tagged.data : []) signups[row.affiliate_slug] = (signups[row.affiliate_slug] || 0) + 1;

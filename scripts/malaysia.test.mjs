@@ -1,3 +1,4 @@
+import './jam-lama.mjs';
 // Jalur pelajar Malaysia: tautan talqeeh.id/my, bahasa dari tautan, perkiraan Ringgit, dan caption mitra berbahasa Melayu.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { terminOn } from '../termin.js';
 import { t, uiLang } from '../i18n.js';
 
 /* ════════════════════════════════════════════════════════════════
@@ -11,7 +12,7 @@ import { t, uiLang } from '../i18n.js';
 const VIDEOS = [
   { n: '14', group: 'Mulai di sini', title: 'Coba Talqeeh 1 menit, gratis', desc: 'Masuk dengan Google, baca matan contoh, lihat ringkasannya, lalu uji dirimu.', dur: '0:32' },
   { n: '23', group: 'Mulai di sini', title: 'Persiapan imtihan dari nol', desc: 'Enam langkah: masukkan muqarrar, pahami, hafalkan tiap hari, latihan seperti ujian, syafawi, dan Bank Talkhis.', dur: '0:42' },
-  { n: '15', group: 'Mulai di sini', title: 'Cara berlangganan & token', desc: 'Pilih Paket Imtihan atau Muraja\'ah, bayar lewat Mayar, dan isi ulang token kalau habis.', dur: '0:35' },
+  { n: '15', group: 'Mulai di sini', title: 'Cara berlangganan & token', desc: terminOn() ? 'Pilih paket, bayar lewat Mayar, dan isi ulang token kalau habis.' : 'Pilih Paket Imtihan atau Muraja\'ah, bayar lewat Mayar, dan isi ulang token kalau habis.', dur: '0:35' },
   { n: '16', group: 'Mulai di sini', title: 'Maksimalkan: sesi harian di Beranda', desc: 'Tiga langkah belajar tiap hari dari materimu sendiri, dengan metode yang sudah diteliti.', dur: '0:30' },
   { n: '01', group: 'AI Partner', title: 'Upload materi ke AI Partner', desc: "Masukkan diktat, PDF, atau foto kitab, lalu pelajari lewat Pahami, Hafalkan, Uji Diri, dan Tanya.", dur: '0:34' },
   { n: '02', group: 'AI Partner', title: 'Talkhis otomatis + terjemah', desc: 'Petakan mabahits, tulis talkhis per judul, terjemahkan, lalu unduh PDF.', dur: '0:33' },
@@ -24,13 +25,12 @@ const VIDEOS = [
   { n: '07', group: 'Kuliah & tanya', title: 'Tutor & simulasi syafawi', desc: 'Tutor dari materimu sendiri, dan latihan syafawi dengan suara.', dur: '0:25' },
   { n: '17', group: 'Latihan & imtihan', title: 'Arena Imtihan', desc: 'Latihan soal muqarrar yang dikemas seperti game, lengkap dengan arti tiap pilihan.', dur: '0:27' },
   { n: '09', group: 'Latihan & imtihan', title: 'Bank Soal & Siap Imtihan', desc: 'Soal tahun-tahun sebelumnya dan mode persiapan tahriri & syafawi.', dur: '0:25' },
-  { n: '19', group: 'Latihan & imtihan', title: 'Bank Talkhis', desc: 'Talkhis muqarrar per maddah: intip gratis dulu, beli Rp20rb (member Rp5rb), unduh PDF.', dur: '0:25' },
+  { n: '19', group: 'Latihan & imtihan', title: 'Bank Talkhis', desc: terminOn() ? 'Talkhis muqarrar per maddah: intip gratis dulu, buka semuanya dengan Paket Termin, unduh PDF.' : 'Talkhis muqarrar per maddah: intip gratis dulu, beli Rp20rb (member Rp5rb), unduh PDF.', dur: '0:25' },
   { n: '20', group: 'Lab & alat', title: "Lab Arudh: taqthi' & Tebak Bahr", desc: "Tempel bait berharakat, lihat taqthi' dan bahr-nya, lalu latihan sendiri.", dur: '0:32' },
   { n: '21', group: 'Lab & alat', title: 'Lab Mantiq: qiyas, murabba\' & kasusmu', desc: 'Natijah qiyas, murabba\' Aristoteles, Nisab Arba\', dan kasus sendiri dibantu AI.', dur: '0:37' },
   { n: '13', group: 'Lab & alat', title: 'Majelis Waris: belajar mawaris', desc: "Susun ahli waris, isi harta, lihat keping saham, siapa yang terhalang, 'aul, dan mode Tebak dulu.", dur: '1:13' },
   { n: '08', group: 'Library', title: 'Maddah & template prompt', desc: 'Kitab utama, AI terbaik, dan template prompt per maddah.', dur: '0:23' },
   { n: '10', group: 'Library', title: 'Kurasah', desc: 'Simpan catatan, beri tag, cari, dan export cadangannya.', dur: '0:21' },
-  { n: '11', group: 'Akun', title: 'Kupon Paket Imtihan dari Instagram', desc: 'Follow @talqeeh, unggah screenshot, dapat kode kupon Rp149.000.', dur: '0:30' },
   { n: '12', group: 'Akun', title: 'Ganti ke tema terang', desc: 'Pindah tema gelap atau terang dari Menu.', dur: '0:21' },
 ];
 const GROUPS = ['Semua', ...new Set(VIDEOS.map(v => v.group))];
@@ -171,10 +171,8 @@ function TutorialPage() {
   const [planOpen, setPlanOpen] = useState(false);
   const [variant, chooseVariant] = useVariant();
   const desk = variant === 'desktop';
-  // Video kupon Instagram disembunyikan selama Promo Akhir Tahun (klaim kuponnya dijeda).
-  const couponPaused = !!useAppSettings().flashPromo;
   // Daftar yang benar-benar tampil: dipakai untuk jumlah video, penghitung di pemutar, dan tombol berikutnya.
-  const all = VIDEOS.filter(v => !(couponPaused && v.n === '11'));
+  const all = VIDEOS;
   const words = norm(q).split(' ').filter(Boolean);
   const both = (s) => (s ? `${s} ${t(s)}` : '');
   const hay = (v) => norm(`${both(v.title)} ${both(v.desc)} ${both(v.group)} ${KEYS[v.n] || ''} ${KEYS_X[v.n] || ''} ${NEEDS.filter(x => x.n === v.n).map(x => both(x.q)).join(' ')} ${PLAN.some(s => s.v.includes(v.n)) ? both('Persiapan imtihan dari nol') : ''}`);

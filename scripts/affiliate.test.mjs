@@ -1,4 +1,5 @@
 // Program Mitra: aturan murni di api/_lib/affiliates.js (tanpa Supabase).
+import './jam-lama.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {

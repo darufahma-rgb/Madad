@@ -13,6 +13,7 @@ import { PapanSkor, PAPAN_CSS } from '../kompetisi-papan.jsx';
 import { ShareKlasemen } from '../kompetisi-klasemen.jsx';
 import { MateriShare } from '../kompetisi-materi.jsx';
 import { AjakanPiala } from '../piala-ajakan.jsx';
+import { namaUtama } from '../termin.js';
 
 const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
 
@@ -134,7 +135,7 @@ const contohPoin = CONTOH.nyobain * points.tried + CONTOH.balik * points.returne
 // Aturan main: dua papan yang kebaca sekilas, lalu rincian resminya per topik (ATURAN_DETAIL).
 const DIHITUNG = [
   ['Akun baru dari linkmu', 'Dibuat dan dipakai belajar selama lomba.'],
-  ['Paket Imtihan yang lunas', 'Sekali per teman. Token dan talkhis satuan tidak memberi poin.'],
+  [`${namaUtama()} yang lunas`, 'Sekali per teman. Token dan talkhis satuan tidak memberi poin.'],
   ['Screenshot dari hari itu', 'Linkmu harus kelihatan di gambarnya.'],
   [`Grup yang sama tiap ${misi.jedaHari} hari`, 'Ikuti juga aturan admin grupnya.'],
 ];
@@ -210,7 +211,7 @@ const FAQ = [
   ['Temanku cuma sedikit, tetap dapat hadiah?', `Tetap. Begitu ${token.teman} temanmu nyobain, kamu langsung dapat ${hadiahToken}. Kalau kekeluargaanmu juara, kamu dapat ${hadiahToken} lagi.`],
   ['Temanku sudah nyobain, kok belum dihitung?', 'Yang dihitung hasil pertama dari AI Talqeeh, misalnya ringkasan, kuis, atau jawaban di AI Partner. Latihan contoh 4 soal dan membaca talkhis belum dihitung. Pastikan dia daftar dengan akun baru lewat linkmu selama lomba. Setelah hasilnya keluar, poinmu masuk sekitar 5 menit kemudian.'],
   ['Temanku harus bayar?', 'Tidak. Temanmu bisa daftar dan nyobain gratis, dan kamu tetap dapat poin. Jatah gratisnya terbatas, jadi sarankan dia langsung memakai materi yang memang sedang dipelajari.'],
-  ['Kalau temanku membeli paket?', `Kamu dan kekeluargaanmu dapat ${points.bought} poin kalau dia membeli Paket Imtihan dan pembayarannya lunas selama lomba. Link lomba tidak memberi komisi uang, hadiahnya dari lomba ini.`],
+  ['Kalau temanku membeli paket?', `Kamu dan kekeluargaanmu dapat ${points.bought} poin kalau dia membeli ${namaUtama()} dan pembayarannya lunas selama lomba. Link lomba tidak memberi komisi uang, hadiahnya dari lomba ini.`],
   ['Kekeluargaanku kecil, bisa menang?', 'Bisa. Yang dihitung teman yang benar-benar belajar, bukan jumlah anggotanya. Tim kecil yang aktif bisa mengalahkan tim besar yang diam.'],
   ['Aku baru ikut di tengah jalan, masih sempat?', `Masih. Bonus peserta tercepat dibuka lagi dari nol mulai ${bonus.babak[1].label}. Pendaftaran dibuka sampai hari terakhir, dan poinmu dihitung sejak linkmu jadi.`],
   ['Kekeluargaanku belum ada di pilihan', 'Hubungi admin Talqeeh supaya ditambahkan sebelum kamu mendaftar. Jangan memilih kekeluargaan lain, karena tidak bisa diganti setelah daftar.'],
@@ -531,7 +532,7 @@ const KompetisiPage = () => {
         <section id="misi" className="pt-10 sm:pt-16 scroll-mt-12" data-kompetisi-perolehan>
           <H2 note={board?.me ? 'Pilih yang paling gampang buatmu dulu. Semua poin dihitung dari linkmu.' : 'Semua poin dihitung dari linkmu. Daftar dulu supaya linkmu jadi, lalu pilih misi yang paling gampang buatmu.'}>Misi untuk dapat poin</H2>
           <DaftarMisi me={board?.me} onKerjakan={goDaftar}/>
-          <p className="mt-3.5 sm:mt-6 max-w-3xl text-[15px] sm:text-[17px] text-ink leading-snug sm:leading-relaxed" data-kompetisi-contoh>Contoh: {CONTOH.nyobain} teman nyobain, {CONTOH.balik} balik belajar, dan {CONTOH.beli} beli Paket Imtihan. <b>{contohPoin} poin</b> masuk ke kekeluargaanmu, dan {contohPoin} poin juga ke poin pesertamu. Teman yang cuma daftar belum memberi poin.</p>
+          <p className="mt-3.5 sm:mt-6 max-w-3xl text-[15px] sm:text-[17px] text-ink leading-snug sm:leading-relaxed" data-kompetisi-contoh>Contoh: {CONTOH.nyobain} teman nyobain, {CONTOH.balik} balik belajar, dan {CONTOH.beli} beli {namaUtama()}. <b>{contohPoin} poin</b> masuk ke kekeluargaanmu, dan {contohPoin} poin juga ke poin pesertamu. Teman yang cuma daftar belum memberi poin.</p>
         </section>
 
         <section className="pt-11 sm:pt-20" data-kompetisi-peserta>

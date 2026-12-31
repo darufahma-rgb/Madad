@@ -3,6 +3,8 @@
 // Kamus per halaman ada di src/i18n/*.js dan didaftarkan lewat addDict(). Ganti bahasa memuat ulang halaman,
 // jadi komponen tidak perlu ikut "berlangganan" perubahan bahasa.
 
+import { terminOn, langsungOn } from './termin.js';
+
 export const UI_LANGS = [
   { id: 'id', label: 'Bahasa Indonesia', short: 'ID' },
   { id: 'ms', label: 'Bahasa Melayu', short: 'MS' },
@@ -56,10 +58,15 @@ export const _setLangForTest = (lang) => { current = lang; };
 // t("Halo {nama}", { nama }) — teks Indonesia sebagai kunci; {nama} diganti nilainya.
 // Kata yang sama bisa beda arti per tempat: beri konteks di depan, t("menu|Lainnya"). Tanpa terjemahan,
 // yang tampil teks setelah "|".
+const NAMA_PAKET = { id: 'Paket Belajar', ms: 'Pakej Belajar', en: 'Study Pack' };
 export const t = (s, vars) => {
   if (typeof s !== 'string') return s;
   let out = (current !== 'id' && DICTS[current]?.[s]) || (/^[a-z]+\|/.test(s) ? s.slice(s.indexOf('|') + 1) : s);
   if (vars) out = out.replace(/\{(\w+)\}/g, (m, k) => (vars[k] ?? m));
+  // Paket Imtihan bernama Paket Belajar 2027 sejak 1 Januari 2027 (src/termin.js). Sesudah {…} diisi, supaya nama paket dari sana ikut diterjemahkan.
+  if (langsungOn() && /Pake[tj] (Imtihan|Belajar)/.test(out)) out = terminOn()
+    ? out.replace(/\b(Paket|Pakej) Imtihan\b/g, '$1 Termin')
+    : out.replace(/\bPake[tj] (?:Imtihan\b(?: 2027)?|Belajar 2027)(-mu\b)?/g, (m, mu) => NAMA_PAKET[current] + (mu || ' 2027'));
   return out;
 };
 

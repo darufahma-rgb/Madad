@@ -1,3 +1,4 @@
+import { terminUntil } from './_lib/termin.js';
 import crypto from 'crypto';
 import { verifyToken } from './admin-auth.js';
 import { sbConfig, sbHeaders, normalizeCode, requireAiTier, requireMember, consumeQuota, isActiveMember } from './_lib/member.js';
@@ -278,7 +279,7 @@ const quotaExceeded = (res, kind, scope = 'daily', ctx = null) => {
     const cap = ctx?.talkhisCap ?? imtihanTalkhisCap(ctx);
     return res.status(429).json({
       ok: false, error: 'quota', scope, addon: 'talkhis', used: ctx?.talkhisUsed ?? cap, cap,
-      message: `Jatah talkhis di Paket Imtihan-mu (${cap} muqarrar) sudah terpakai semua. Talkhis dibatasi per paket karena satu muqarrar dibaca dan ditulis ulang judul demi judul oleh AI, jadi biayanya jauh lebih besar dari fitur lain. Kamu bisa menambah jatah talkhis, dan fitur AI lainnya tetap bisa dipakai seperti biasa.`,
+      message: `Jatah talkhis di paketmu (${cap} muqarrar) sudah terpakai semua. Talkhis dibatasi per paket karena satu muqarrar dibaca dan ditulis ulang judul demi judul oleh AI, jadi biayanya jauh lebih besar dari fitur lain. Kamu bisa menambah jatah talkhis, dan fitur AI lainnya tetap bisa dipakai seperti biasa.`,
     });
   }
   if (scope === 'monthly') {
@@ -1809,8 +1810,10 @@ async function handleFeedback(ctx, body, res) {
 // Statistik belajar AI Partner milik member sendiri (halaman "Statistik Belajarku").
 // Saldo + paket + perkiraan pemakaian, untuk ditampilkan di halaman.
 const tokenInfo = async (code, state = null) => {
-  const [st, cfg, news] = await Promise.all([state || tokenState(code), getTokenConfig(), tokenNews(code)]);
-  return { balance: st?.balance ?? 0, packs: cfg.packs, addons: cfg.addons, guide: tokenGuide(cfg), news };
+  // terminUntil: Paket Termin aktif sampai kapan (untuk tawaran Perpanjang); null kalau tidak punya atau gagal dibaca.
+  const [st, cfg, news, until] = await Promise.all([state || tokenState(code), getTokenConfig(), tokenNews(code), terminUntil(code).catch(() => null)]);
+  return { balance: st?.balance ?? 0, packs: cfg.packs, addons: cfg.addons, guide: tokenGuide(cfg), news,
+    ...(cfg.termin ? { termin: cfg.termin, terminUntil: until ? new Date(until).toISOString() : null } : {}) };
 };
 
 async function handleStats(ctx, res) {
