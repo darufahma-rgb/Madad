@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo, createContext
 import { createPortal } from 'react-dom';
 import { marked } from 'marked';
 import { FotoAkun } from '../components/foto-akun.jsx';
+import { fotoPenuh } from '../foto-google.js';
 /* Talqih, Admin Panel
    /admin, PIN gate, then tabbed control center
 */
@@ -1978,7 +1979,7 @@ const AdminMembers = () => {
                   </td>
                   <td className="px-4 py-3.5">
                     <div className="flex items-center gap-3" style={{ flexWrap: "nowrap" }}>
-                    <FotoAkun name={m.name} foto={foto[m.authId]} size={36}/>
+                    <FotoMember name={m.name} foto={foto[m.authId]} size={36}/>
                     <div className="min-w-0">
                     <div className="flex items-center flex-wrap gap-1">
                       <span className="text-ink font-medium">{m.name}</span>
@@ -2136,6 +2137,33 @@ const getMemberProfile = (code) => {
   catch { return null; }
 };
 
+/* Foto member di Admin: diklik → foto utuhnya. Tanpa foto, cuma huruf awal dan tidak bisa diklik. */
+const FotoMember = ({ name, foto, size }) => {
+  const [buka, setBuka] = useState(false);
+  const [gagal, setGagal] = useState(false);
+  if (!foto) return <FotoAkun name={name} size={size}/>;
+  return (
+    <>
+      <button type="button" onClick={() => { setGagal(false); setBuka(true); }} aria-label={`Lihat foto ${name}`} title="Lihat foto"
+        className="flex-shrink-0 rounded-full cursor-zoom-in hover:opacity-80 transition-opacity"><FotoAkun name={name} foto={foto} size={size}/></button>
+      {buka && (
+        <Modal open onClose={() => setBuka(false)} size="md">
+          <div className="p-5" data-foto-penuh>
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <h2 className="font-display text-lg font-semibold text-ink min-w-0 break-words text-left">{name}</h2>
+              <button onClick={() => setBuka(false)} aria-label="Tutup" className="w-8 h-8 flex-shrink-0 rounded-lg text-ink-muted hover:bg-white/5"><Icon name="x" className="w-4 h-4 mx-auto"/></button>
+            </div>
+            {gagal
+              ? <div className="py-12 text-center text-sm text-ink-muted">Fotonya tidak bisa dimuat. Mungkin sudah diganti pemiliknya.</div>
+              : <img src={fotoPenuh(foto)} alt={`Foto ${name}`} referrerPolicy="no-referrer" onError={() => setGagal(true)}
+                  className="block w-full rounded-xl object-contain" style={{ maxHeight: "68vh" }}/>}
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+};
+
 const MemberProfileModal = ({ member, foto, onClose }) => {
   const profile = getMemberProfile(member.code);
   return (
@@ -2143,7 +2171,7 @@ const MemberProfileModal = ({ member, foto, onClose }) => {
       <div className="p-7">
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-4 min-w-0">
-            <FotoAkun name={member.name} foto={foto} size={64}/>
+            <FotoMember name={member.name} foto={foto} size={64}/>
             <h2 className="font-display text-2xl font-semibold text-ink min-w-0 break-words">{member.name}</h2>
           </div>
           <button onClick={onClose} aria-label="Tutup" className="w-8 h-8 flex-shrink-0 rounded-lg text-ink-muted hover:bg-white/5"><Icon name="x" className="w-4 h-4 mx-auto"/></button>

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { fotoGoogle, ukuranFoto } from '../src/foto-google.js';
+import { fotoGoogle, ukuranFoto, fotoPenuh } from '../src/foto-google.js';
 
 process.env.SUPABASE_URL = 'https://db.test'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'kunci-uji';
 const { fotoMember } = await import('../api/_lib/foto-member.js');
@@ -22,6 +22,11 @@ test('hanya alamat foto milik Google yang diterima', () => {
 test('ukuran foto mengikuti lingkarannya', () => {
   assert.equal(ukuranFoto(G, 36), 'https://lh3.googleusercontent.com/a/ACg8uji=s72-c');
   assert.equal(ukuranFoto('https://lh3.googleusercontent.com/a/tanpa', 36), 'https://lh3.googleusercontent.com/a/tanpa');
+});
+
+test('foto penuh tidak dipotong kotak', () => {
+  assert.equal(fotoPenuh(G), 'https://lh3.googleusercontent.com/a/ACg8uji=s1024');
+  assert.equal(fotoPenuh('https://lh3.googleusercontent.com/a/tanpa'), 'https://lh3.googleusercontent.com/a/tanpa');
 });
 
 test('semua halaman akun dibaca, dan hanya id serta alamat foto yang keluar', async () => {
