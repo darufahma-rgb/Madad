@@ -47,6 +47,7 @@ import { handleMuqaranahAi } from './_lib/ai-partner/muqaranah-ai.js';
 import { handlePromptFeedback, handlePromptQualityAdmin } from './_lib/prompt-quality.js';
 import { getMonthlyLimits, cachedMonthlyLimits, getQuotaOverride, getLiveDailyLimit, cachedLiveDailyLimit, DEFAULT_LIVE_DAILY } from './_lib/ai-partner/limits.js';
 import { addHarakat } from './_lib/ai-partner/flashcard-harakat.js';
+import { harakatTeks } from './_lib/ai-partner/harakat-teks.js';
 import { splitChunks, spreadSample, stickyExcerpt, normalizeText } from './_lib/ai-partner/chunks.js';
 import { appendEssays, avoidEssaysNote, kabarSoal, keepAttempts } from './_lib/ai-partner/essays.js';
 import { handleUlangArab } from './_lib/ai-partner/hafalan.js';
@@ -1518,14 +1519,8 @@ async function handleAnalyze(ctx, body, res) {
     if (!check.ok) return res.status(200).json({ ok: false, error: 'Terjemah otomatis belum memuaskan untuk teks ini, jadi tidak ditampilkan. Coba lagi, atau pecah paragraf jadi lebih pendek.' });
   } else {
     const ask = (extra = '') => callAI({ system: TASYKIL_PROMPT + extra, messages: [{ role: 'user', content: text }], maxTokens: 6000, temperature: 0, model }).then(s => s.trim());
-    output = await ask();
-    let check = tasykilIntegrity(text, output);
-    if (!check.ok) { // harakat tidak boleh mengubah isi: ulangi sekali, lalu tolak daripada menampilkan teks yang berubah
-      output = await ask(`\nPERHATIAN: jawaban sebelumnya ditolak (${check.why}). Salin SELURUH teks huruf demi huruf, tanpa menghilangkan, mengganti, atau menerjemahkan apa pun; yang boleh ditambahkan hanya harakat.`);
-      check = tasykilIntegrity(text, output);
-    }
-    if (!check.ok) { recordAiFailure(`harakat ditolak: ${check.why}`, 'mutu_ditolak'); }
-    if (!check.ok) return res.status(200).json({ ok: false, error: 'Harakat otomatis mengubah isi teks (kata hilang atau berganti), jadi hasilnya tidak ditampilkan. Coba paragraf yang lebih pendek.' });
+    output = await harakatTeks(text, ask);
+    if (!output) return res.status(200).json({ ok: false, error: 'Harakat otomatis mengubah isi teks (kata hilang atau berganti), jadi hasilnya tidak ditampilkan. Coba paragraf yang lebih pendek.' });
   }
 
   const kept = refresh ? analyses.filter(a => !(a.mode === mode && a.input === text)) : analyses;

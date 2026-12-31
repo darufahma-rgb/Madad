@@ -23,9 +23,13 @@ export const similarity = (a, b) => {
 };
 const words = (t) => normalizeText(t).split(/\s+/).filter(Boolean);
 
-/* Harakat tidak boleh mengubah isi: kata hilang/bertambah, atau diterjemahkan, ditolak. */
-export const tasykilIntegrity = (input, output) => {
-  const out = String(output || '').trim();
+/* Baris tanpa huruf Arab (penanda halaman "[[PDF 7]]", nama foto, kop dan alamat web diktat) tidak diberi harakat dan sering
+   tidak ikut disalin model. Isi Arabnya tetap utuh, jadi baris itu tidak ikut dihitung. */
+const barisArab = (t) => String(t || '').split('\n').filter(b => /[ء-ي]/.test(b)).join('\n').trim();
+
+/* Harakat tidak boleh mengubah isi: kata Arab hilang/bertambah, atau diterjemahkan, ditolak. */
+export const tasykilIntegrity = (teks, output) => {
+  const input = barisArab(teks), out = barisArab(output);
   if (!out) return { ok: false, why: 'kosong' };
   const wi = words(input).length, wo = words(out).length;
   if (wi >= 3 && (wo < wi * 0.95 || wo > wi * 1.05)) return { ok: false, why: `jumlah kata berubah (${wi} → ${wo})` };

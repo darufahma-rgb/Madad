@@ -187,3 +187,18 @@ test('soal tahriri dengan jawaban Arab lengkap: jatah jawaban utuh di luar ruang
   assert.equal(r.out.length, 5);
   assert.deepEqual(r.asks.map(a => a.max_tokens), [15000 + 8192, 30000 + 8192]);
 });
+
+const { harakatTeks } = await import('../api/_lib/ai-partner/harakat-teks.js');
+const harakat = (teks) => harakatTeks(teks, (extra) => requestAI({ messages: [{ role: 'user', content: teks + extra }], model: SONNET }).then(r => r.text));
+test('harakat: yang ditolak dua kali tidak memotong token; yang berhasil dipotong sekali', async () => {
+  const teks = 'الكلام هو اللفظ المركب', jadi = 'الْكَلَامُ هُوَ اللَّفْظُ الْمُرَكَّبُ', rusak = 'الْكَلَامُ هُوَ';
+  const gagal = await run([rusak, rusak], () => harakat(teks), { code: 'T1', kind: 'analyze', metered: true });
+  assert.equal(gagal.err, undefined);
+  assert.equal(gagal.out, null);
+  assert.equal(gagal.charges.length, 0);
+  assert.equal(gagal.logs.length, 2, 'biaya AI-nya tetap tercatat');
+  const ulang = await run([rusak, jadi], () => harakat(teks), { code: 'T1', kind: 'analyze', metered: true });
+  assert.equal(ulang.out, jadi);
+  assert.equal(ulang.charges.length, 1);
+  assert.match(ulang.asks[1].messages.at(-1).content, /ditolak/);
+});
