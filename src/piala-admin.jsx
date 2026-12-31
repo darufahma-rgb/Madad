@@ -3,6 +3,19 @@
 import React, { useEffect, useState } from 'react';
 import { JURUSAN, MADDAH, PIALA } from './piala-config.js';
 
+/* Link grup WhatsApp peserta. Tersimpan di server dan hanya dikirim ke akun yang terdaftar (api/_lib/piala-grup.js). */
+const LinkGrup = ({ link, onSimpan }) => {
+  const [isi, setIsi] = useState(link || '');
+  useEffect(() => { setIsi(link || ''); }, [link]);
+  return (
+    <form className="rounded-xl bg-white/5 p-4" data-admin-grup-piala onSubmit={e => { e.preventDefault(); onSimpan(isi.trim()); }}>
+      <label htmlFor="grup-piala" className="font-semibold text-ink">Grup WhatsApp peserta</label>
+      <p className="mt-1 text-sm text-ink-muted">{link ? 'Pengumumannya tampil di akun semua peserta. Kosongkan lalu simpan untuk mematikannya.' : 'Belum diisi, jadi pengumumannya belum tampil di akun peserta.'}</p>
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row"><input id="grup-piala" type="url" inputMode="url" value={isi} onChange={e => setIsi(e.target.value)} placeholder="https://chat.whatsapp.com/..." className="min-w-0 flex-1 rounded-lg bg-night-800 px-3 py-2.5 text-sm text-ink"/><button type="submit" className="btn btn-primary justify-center" disabled={isi.trim() === (link || '')}>Simpan link</button></div>
+    </form>
+  );
+};
+
 export const AdminPiala = ({ call }) => {
   const [d, setD] = useState(null), [kode, setKode] = useState(JURUSAN[0].kode), [galat, setGalat] = useState(''), [kabar, setKabar] = useState('');
   const muat = async () => { try { const x = await call('piala-admin'); setD(x?.data || x); } catch (e) { setGalat(e.message || 'Belum bisa dimuat'); } };
@@ -15,6 +28,7 @@ export const AdminPiala = ({ call }) => {
     <section className="space-y-4" data-admin-piala>
       <h2 className="text-lg font-semibold text-ink">Piala Boardgame</h2>
       {kurang > 0 && <p className="text-sm text-gold-400">Isi soalnya belum lengkap: {d.materi.length} dari {MADDAH.length + JURUSAN.length} set sudah masuk.</p>}
+      <LinkGrup link={d.grup} onSimpan={link => kerja('piala-grup', { link })}/>
       <div className="flex flex-wrap gap-2">{JURUSAN.map(q => <button key={q.kode} type="button" onClick={() => setKode(q.kode)} aria-pressed={q.kode === kode} className={`btn ${q.kode === kode ? 'btn-primary' : 'btn-ghost'}`}>{q.nama} ({d.jurusan[q.kode].peserta.length})</button>)}</div>
       {galat && <p role="alert" className="text-sm text-rose-300">{galat}</p>}{kabar && <p role="status" className="text-sm text-emerald-400">{kabar}</p>}
       <div className="rounded-xl bg-white/5 p-4">

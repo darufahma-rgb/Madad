@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
 import { DeenmeCard } from '../components/DeenmeCard.jsx';
 import { UnpaidCard } from '../components/unpaid-notice.jsx';
+import { KartuGrup } from '../piala-grup.jsx';
 import { BuyerInviteCard } from '../components/buyer-invite.jsx';
 import { t } from '../i18n.js';
 import { OnboardingJendela, UpgradeOfferModal } from '../halaman.jsx';
@@ -826,6 +827,7 @@ const DashboardHomePage = () => {
           </Reveal>
 
           <UnpaidCard className="max-w-5xl mb-5"/>
+          <KartuGrup className="max-w-5xl mb-5"/>
           <NextStepCard sets={dashList}/>
           {canUpgrade && <div className="max-w-5xl mb-5"><FreeTierBanner/></div>}
           <BuyerInviteCard className="max-w-5xl mb-5"/>

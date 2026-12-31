@@ -30,6 +30,7 @@ import { hargaUtama } from '../src/termin.js';
 import { validateAffiliateProgram, readAffiliateProgram, slugAllowed, cleanSlug, summarizeSales, AFFILIATE_FIELDS, AFFILIATE_FIELDS_BASE, commissionLabel, affiliateDiscount, commissionAmount } from './_lib/affiliates.js';
 import { listMisi, reviewMisi } from './_lib/kompetisi.js';
 import { pialaAdmin, pialaUbah, pialaSahkan } from './_lib/piala.js';
+import { linkGrup, pialaGrupSimpan } from './_lib/piala-grup.js';
 
 const AFFILIATE_STATUSES = ['pending', 'approved', 'rejected', 'suspended'];
 const AFFILIATE_MIGRATION_ERROR = 'Program Mitra belum siap. Jalankan migrations/mitra.sql di Supabase SQL Editor.';
@@ -587,9 +588,9 @@ export default async function handler(req, res) {
       if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }
       result = { status: 200, data: out };
     } else if (action === 'piala-admin') {
-      result = { status: 200, data: await pialaAdmin() };
-    } else if (action === 'piala-ubah' || action === 'piala-sahkan') {
-      const out = await (action === 'piala-ubah' ? pialaUbah : pialaSahkan)(JSON.parse(body || '{}'));
+      result = { status: 200, data: { ...(await pialaAdmin()), grup: await linkGrup(0).catch(() => null) } };
+    } else if (action === 'piala-ubah' || action === 'piala-sahkan' || action === 'piala-grup') {
+      const out = await { 'piala-ubah': pialaUbah, 'piala-sahkan': pialaSahkan, 'piala-grup': pialaGrupSimpan }[action](JSON.parse(body || '{}'));
       if (!out.ok) { res.status(400).json({ ok: false, error: out.error }); return; }
       result = { status: 200, data: out };
     } else if (action === 'affiliate-payout') {

@@ -32,6 +32,7 @@ import { terminOn, hargaUtama, namaUtama, HARGA_TEMAN } from '../src/termin.js';
 import { terminUntil } from './_lib/termin.js';
 import { KOMPETISI, KEKELUARGAAN, kekeluargaanOf, pesertaPiala, phaseAt } from '../src/kompetisi-config.js';
 import { pialaPapan, pialaDaftar, pialaMulai, pialaJawab, pialaFinalUsai } from './_lib/piala.js';
+import { pialaGrup } from './_lib/piala-grup.js';
 import { PIALA, totalHadiah } from '../src/piala-config.js';
 import { CHALLENGE, myChallenge, submitChallenge } from './_lib/challenge.js';
 import { workshopInfo, registerWorkshop, getMyRegistration, refreshRegistration, publicRegistration, grantPracticeTokens, grantEventBonus, myCertificate, testimonialState, submitTestimonial, listCheckin, setAttendance, setGroupJoined, setDeclined, setRegistrationStatus } from './_lib/workshop.js';
@@ -1112,11 +1113,11 @@ async function handlePiala(req, res, action) {
   const papan = action === 'piala-papan', user = req.headers.authorization ? await getAuthUser(req) : null;
   if (!user && !papan) return res.status(401).json({ ok: false, status: 'unauthenticated' });
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
-  if (!checkTrackLimit(`piala:${papan ? 'papan' : 'main'}:${user?.id || ip}`)) return res.status(429).json({ ok: false, status: 'terlalu_sering' });
+  if (!checkTrackLimit(`piala:${papan ? 'papan' : action === 'piala-grup' ? 'grup' : 'main'}:${user?.id || ip}`)) return res.status(429).json({ ok: false, status: 'terlalu_sering' });
   const member = user ? await resolveMember(user) : null, aktif = member?.code && member.status === 'active' ? member : null;
   if (papan) return res.status(200).json(await pialaPapan(aktif));
   if (!aktif) return res.status(200).json({ ok: false, status: 'bukan_peserta', error: 'Akun belum aktif.' });
-  const kerja = { 'piala-daftar': pialaDaftar, 'piala-mulai': pialaMulai, 'piala-jawab': pialaJawab, 'piala-final-usai': pialaFinalUsai }[action];
+  const kerja = { 'piala-daftar': pialaDaftar, 'piala-mulai': pialaMulai, 'piala-jawab': pialaJawab, 'piala-final-usai': pialaFinalUsai, 'piala-grup': (m) => pialaGrup(m) }[action];
   return kerja ? res.status(200).json(await kerja(aktif, await parseBody(req))) : res.status(404).json({ ok: false });
 }
 

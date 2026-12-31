@@ -13,6 +13,7 @@ import { PapanSkor, PAPAN_CSS } from '../kompetisi-papan.jsx';
 import { ShareKlasemen } from '../kompetisi-klasemen.jsx';
 import { MateriShare } from '../kompetisi-materi.jsx';
 import { AjakanPiala } from '../piala-ajakan.jsx';
+import { KartuGrup } from '../piala-grup.jsx';
 import { namaUtama } from '../termin.js';
 
 const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
@@ -557,6 +558,7 @@ const KompetisiPage = () => {
 
         <section id="daftar" data-tanpa-bilah className="pt-10 sm:pt-16 scroll-mt-16">
           <H2>{board?.me ? 'Markasmu' : 'Ikut lomba'}</H2>
+          {board?.me && <KartuGrup tetap krem className="mb-6"/>}
           <AgentPanel me={board?.me} misiSiap={!!board?.misiSiap} bonusLeft={board?.bonusLeft} onChanged={loadBoard} pilihan={pilihan} onPilih={pilih}/>
         </section>
 

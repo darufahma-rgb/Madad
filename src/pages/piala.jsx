@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { GELOMBANG, JURUSAN, PIALA, babakPiala, finalTerbuka, idFinal, jurusanDari, maddahJurusan, sudahBuka, totalHadiah } from '../piala-config.js';
 import { alamatKartu } from '../monopoli-lembar.js';
 import { sampul } from '../sampul-game.jsx';
+import { KartuGrup, segarkanGrup } from '../piala-grup.jsx';
 
 const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`, ribu = (n) => Number(n).toLocaleString('id-ID');
 const TOKOH = { syariah: 'mulazim-putra', ushuluddin: 'azhariy-putra', lughah: 'thalib-putri' };
@@ -159,9 +160,9 @@ const PialaPage = () => {
       </section>
 
       <section id="ikut" className="container-x scroll-mt-20 !pt-14 md:!pt-20">
-        {masuk && !d ? <p className="py-8 text-ink-muted" role="status">Memuat…</p> : aku && !ganti ? <Punyaku aku={aku} now={now} babak={babak} onGanti={() => setGanti(true)}/> : terbuka ? (d?.belum ? <><H2>Pendaftarannya segera dibuka</H2><p className="text-base text-ink-muted">Mampir lagi sebentar lagi, ya.</p></> : <>
+        {masuk && !d ? <p className="py-8 text-ink-muted" role="status">Memuat…</p> : aku && !ganti ? <><Punyaku aku={aku} now={now} babak={babak} onGanti={() => setGanti(true)}/><KartuGrup tetap className="mt-4"/></> : terbuka ? (d?.belum ? <><H2>Pendaftarannya segera dibuka</H2><p className="text-base text-ink-muted">Mampir lagi sebentar lagi, ya.</p></> : <>
           <H2 note={babak === 'daftar' ? `Daftar dari sekarang, mainnya mulai ${PIALA.startLabel}.` : undefined}>Kamu jurusan apa?</H2>
-          <Daftar key={aku ? 'ganti' : 'baru'} masuk={masuk} papan={d?.papan} aku={aku} onBatal={aku ? () => setGanti(false) : null} onSelesai={() => { setGanti(false); muat(); }}/>
+          <Daftar key={aku ? 'ganti' : 'baru'} masuk={masuk} papan={d?.papan} aku={aku} onBatal={aku ? () => setGanti(false) : null} onSelesai={() => { setGanti(false); muat(); segarkanGrup(); }}/>
         </>) : <><H2>Kualifikasinya sudah ditutup</H2><p className="text-base text-ink-muted">Final tiap jurusan dimainkan {PIALA.finalLabel}. Lihat siapa saja yang lolos di papan skor.</p></>}
       </section>
 
