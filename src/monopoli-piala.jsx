@@ -4,9 +4,10 @@
 import React, { useEffect, useState } from 'react';
 import { t, addDict } from './i18n.js';
 import { sampul } from './sampul-game.jsx';
+import { IkonPetak } from './monopoli-art.jsx';
 import { DADU_AWAL } from './monopoli-isi-dadu.js';
 import { BARANG_AWAL } from './monopoli.js';
-import { PIALA, jurusanFinal, maddahDari } from './piala-config.js';
+import { PIALA, babakPiala, jurusanFinal, maddahDari } from './piala-config.js';
 
 addDict('ms', {
   'Final Piala {nama}': 'Final Piala {nama}',
@@ -34,7 +35,7 @@ addDict('ms', {
   'Akunmu tidak bisa ikut Piala lagi. Hubungi panitia kalau ini keliru.': 'Akaun anda tidak boleh menyertai Piala lagi. Hubungi panitia jika ini silap.',
   'Hari sudah berganti. Buka lagi maddahnya dari halaman Piala.': 'Hari sudah berganti. Buka semula maddahnya dari halaman Piala.',
   'Poin Piala': 'Mata Piala',
-  'Papan skor': 'Papan markah',
+  'Papan skor': 'Papan markah', 'Hadiah {h}': 'Hadiah {h}', 'Final {f}': 'Final {f}',
   'Final Piala': 'Final Piala',
   'Pembahasan': 'Penjelasan',
   'Kamu urutan {n} di papan': 'Anda kedudukan {n} di papan',
@@ -67,7 +68,7 @@ addDict('en', {
   'Akunmu tidak bisa ikut Piala lagi. Hubungi panitia kalau ini keliru.': 'Your account can no longer join the Cup. Contact the organisers if this is a mistake.',
   'Hari sudah berganti. Buka lagi maddahnya dari halaman Piala.': 'The day has changed. Open the subject again from the Cup page.',
   'Poin Piala': 'Cup points',
-  'Papan skor': 'Leaderboard',
+  'Papan skor': 'Leaderboard', 'Hadiah {h}': '{h} prize', 'Final {f}': 'Final {f}', 'Piala Talqeeh': 'Talqeeh Cup',
   'Final Piala': 'Cup final',
   'Pembahasan': 'Answers',
   'Kamu urutan {n} di papan': 'You finished {n} on the board',
@@ -120,6 +121,16 @@ export const soalPiala = (materi, i, cepat) => {
 export const setarakan = (pemain) => pemain.map(p => ({ ...p, lv: 1, barang: BARANG_AWAL, liontin: [], dadu: DADU_AWAL, kekuatan: [], setara: true }));
 export const kirimUrutanFinal = async (urutan) => { for (let n = 0; n < 4; n++) { const d = await panggil('piala-final-usai', { urutan }); if (d.ok || d.status) return d; await new Promise(r => setTimeout(r, 4000)); } return { ok: false }; };
 export const kePiala = () => window.navigate?.('/piala');
+
+// Pintu ke halaman Piala dari lobi. Hilang sendiri sesudah finalnya lewat.
+export const TombolPiala = ({ onBuka, saat = Date.now() }) => {
+  const babak = babakPiala(saat); if (babak === 'usai') return null;
+  return (
+    <button type="button" className="mp-piala-tombol" data-lobi-piala={babak} onClick={onBuka}>
+      <IkonPetak nama="piala"/><span><b>{t('Piala Talqeeh')}</b><small>{['daftar', 'main'].includes(babak) ? t('Hadiah {h}', { h: `Rp${PIALA.hadiah.toLocaleString('id-ID')}` }) : t('Final {f}', { f: PIALA.finalLabel })}</small></span>
+    </button>
+  );
+};
 
 // Layar pertama dari halaman Piala. Satu ketukan memulai semuanya (browser baru mengizinkan suara dan layar penuh sesudah diketuk).
 export const LayarPiala = ({ id, siap, onMulai }) => {

@@ -26,6 +26,7 @@ import { DapatBekal, HasilRihlah, PetaRihlah, TombolRihlah, namaMisi } from './m
 import { Tawaran, Toko } from './monopoli-toko.jsx';
 import * as H from './monopoli-harian.js';
 import { ButirHarian, LembarHarian, TombolHarian } from './monopoli-harian.jsx';
+import { TombolPiala } from './monopoli-piala.jsx';
 import { warnaTim } from './kompetisi-art.jsx';
 import { KEKELUARGAAN } from './kompetisi-config.js';
 
@@ -131,7 +132,7 @@ const Putar = ({ sosok, onSapa, onPutar, ...x }) => {
 /* ── Lobi ── `tahap`: rumah (karaktermu), pilih (map dan lawan), lalu kamar (ruang persiapan). Selama ada `ruang` (main bareng online),
    yang tampil ruang tunggunya. `online`: isi formulir MasukRuang. `rihlah`: langsung ke peta petualangan, di tahap itu. */
 const JUDUL = () => ({ karakter: t('Pilih karaktermu'), barang: t('Pilih barang bawaanmu'), liontin: t('Pilih barang andalanmu'), dadu: t('Pilih dadumu'), keluarga: t('Kekeluargaanmu'), buat: t('Buat karaktermu'), kekuatan: t('Koleksi kekuatan'), catatan: t('Catatanku'), online: t('Main online'), toko: t('Toko'), harian: t('Misi hari ini') });
-export const Lobi = ({ nama, atur, setAtur, tabungan, onNaik, materi, simpanan, awal = null, rihlah, onRihlah, onMulai, onLanjut, onMateri, onAturan, onKeluar, onTampil, ruang, online, onMulaiRuang, onKeluarRuang, toko, onIsiToken, onMasukAkun, utang = [], onPakaiMateri }) => {
+export const Lobi = ({ nama, atur, setAtur, tabungan, onNaik, materi, simpanan, awal = null, rihlah, onRihlah, onMulai, onLanjut, onMateri, onAturan, onKeluar, onTampil, ruang, online, onMulaiRuang, onKeluarRuang, toko, onIsiToken, onMasukAkun, onPiala, utang = [], onPakaiMateri }) => {
   const hari = H.hariIni(), tabunganHari = H.segar(tabungan, hari, H.jumlahUtang(utang));   // misi untuk hari ini, walau hari ini belum main
   const [buka, setBuka] = useState(awal), [tahapku, setTahap] = useState(rihlah ? 'rihlah' : 'rumah'), [tawar, setTawar] = useState(null), onTawar = toko?.buka ? setTawar : undefined, tahap = ruang ? 'ruang' : tahapku, peta = petaAda((ruang && !ruang.akuTuan && ruang.tuan?.aturan.peta) || atur.peta), id = idKarakter(atur.keahlian, tabungan), lv = tabungan.lv?.[id] || 1;
   const p = { keahlian: id, putri: atur.putri, lv, rupa: { kode: atur.kode, putri: atur.putri, sendiri: atur.rupa }, ...(id === 'sendiri' ? { kekuatan: M.pasangan(tabungan, atur.kekuatan) } : {}) }, barang = P.barangKu(tabungan, atur.barang), poin = tabungan.poin || 0, bisaNaik = lv < M.LEVEL_MAKS && poin >= M.biayaNaik(lv);
@@ -152,6 +153,7 @@ export const Lobi = ({ nama, atur, setAtur, tabungan, onNaik, materi, simpanan, 
         {!atur.putarTahu && id !== 'sendiri' && <span className="putar-tahu" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>{t('Geser untuk memutar')}</span>}
         <button type="button" className="diri" data-diri style={{ '--w': warnaTim(atur.kode) }} aria-label={`${nama}, Lv ${lv}`} onClick={() => setBuka('karakter')}><span className="foto"><Wajah p={p} muka="senang"/></span><span className="isi"><b>{nama}{P.tamat(tabungan) && <i className="mp-rahhalah">{t('Rahhalah')}</i>}</b><span className="naik">Lv {lv}<span><u style={{ width: `${lv >= M.LEVEL_MAKS ? 100 : Math.min(100, poin / M.biayaNaik(lv) * 100)}%` }}/></span></span></span></button>
         <TombolHarian t0={tabunganHari} hari={hari} onBuka={() => setBuka('harian')}/>
+        <TombolPiala onBuka={onPiala}/>
         <aside>
           <span className="mp-poin" data-poin={poin} aria-label={t('Poin ilmumu: {n}', { n: poin })}><IkonPetak nama="buku"/>{le(poin)}</span>
           {toko?.buka && <button type="button" className="mp-poin toko" data-lobi-buka="toko" aria-label={toko.saldo == null ? t('Toko') : t('Toko, tokenmu {n}', { n: le(toko.saldo) })} onClick={() => { window.logFunnel?.('arena', 'toko'); setBuka('toko'); }}><IkonPetak nama="token"/>{toko.saldo == null ? t('Toko') : le(toko.saldo)}<i aria-hidden="true">+</i></button>}

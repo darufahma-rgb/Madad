@@ -121,3 +121,9 @@ test('penentuan juara di halaman Piala memakai angka dari aturan, bukan angka ya
   // Contoh di halaman (9 benar, urutan 2) sama dengan hitungan server.
   assert.equal(nilaiFinal([orang(1, { final_poin: 9 * PIALA.poin.final, final_urutan: 2 })]).urut[0].nilai, 110);
 });
+
+test('lobi game punya pintu ke Piala, dan pintunya hilang sesudah finalnya lewat', () => {
+  const baca = (f) => fs.readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+  assert.match(baca('monopoli-lobi.jsx'), /<TombolPiala onBuka=\{onPiala\}\/>/); assert.match(baca('pages/monopoli.jsx'), /onPiala=\{\(\) => \{[^}]*tutupPiala\(\); \}\}/);
+  assert.match(baca('monopoli-piala.jsx'), /const TombolPiala[^\n]*\n[^\n]*babak === 'usai'\) return null/);
+});
