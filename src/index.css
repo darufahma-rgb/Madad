@@ -875,7 +875,8 @@ body:has(.erp) { --c-ink-muted: 163 163 163; --c-ink-soft: 150 150 150; --t-4: r
 .sj-sempit .sj-kunci { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* ── Kertas ujian tahriri (components/KertasUjian.jsx): lembar soal + lembar jawaban bergaris, tinta di atas kertas ── */
-.ku-kertas { background: #f8f4e8; color: #1c1a16; border-radius: 4px; padding: 18px 16px 20px; box-shadow: 0 10px 28px rgba(0,0,0,.35); font-family: "Noto Naskh Arabic", Amiri, serif; }
+/* only light: mode gelap otomatis browser HP tidak mengubah kertas jadi gelap. */
+.ku-kertas { color-scheme: only light; background: #f8f4e8; color: #1c1a16; border-radius: 4px; padding: 18px 16px 20px; box-shadow: 0 10px 28px rgba(0,0,0,.35); font-family: "Noto Naskh Arabic", Amiri, serif; }
 .ku-kepala { border-bottom: 4px double #1c1a16; padding-bottom: 10px; }
 .ku-judul { text-align: center; font-weight: 700; font-size: 19px; line-height: 1.7; }
 .ku-data { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; font-size: 16px; line-height: 1.7; margin-top: 4px; }
@@ -889,7 +890,8 @@ body:has(.erp) { --c-ink-muted: 163 163 163; --c-ink-soft: 150 150 150; --t-4: r
 .ku-teks { font-size: 21px; line-height: 1.95; white-space: pre-line; overflow-wrap: anywhere; text-align: right; }
 .ku-arti { font-family: "DM Sans", system-ui, sans-serif; font-size: 14px; line-height: 1.6; color: #57503f; white-space: pre-line; text-align: start; margin-top: 2px; }
 .ku-kertas .ai-ar-inline { color: inherit; }
-.ku-jawab { font-weight: 700; font-size: 18px; line-height: 1.8; margin-top: 14px; padding-top: 8px; border-top: 1px solid #1c1a16; }
+.ku-jawab { font-weight: 700; font-size: 18px; line-height: 1.8; margin-bottom: 4px; }
+.ku-lembar-jawab { margin-top: 14px; padding-top: 12px; }
 .ku-tulis { --baris: 34px; display: block; width: 100%; min-height: calc(var(--baris) * 8); padding: 0 2px; border: 0; border-radius: 0; resize: vertical; color: #14295c; caret-color: #14295c; font-family: "DM Sans", system-ui, sans-serif; font-size: 16px; line-height: var(--baris);
   background: repeating-linear-gradient(transparent 0 calc(var(--baris) - 1px), #c3bba4 calc(var(--baris) - 1px) var(--baris)) local; }
 .ku-tulis::placeholder { color: #6b6350; opacity: 1; }

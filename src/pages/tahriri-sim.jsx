@@ -20,7 +20,7 @@ import { ambilJawaban } from '../components/JawabanSoal.jsx';
 import { statusJawaban, isiJawaban } from '../soal-jawaban.js';
 import FotoJawaban from '../components/FotoJawaban.jsx';
 import { sambungJawaban } from '../foto-jawaban.js';
-import { KertasUjian, SoalKertas, JudulJawaban } from '../components/KertasUjian.jsx';
+import { KertasUjian, SoalKertas, LembarJawaban } from '../components/KertasUjian.jsx';
 import { waktuUjian } from '../kertas-ujian.js';
 
 const MAX_ANSWER = 4000;
@@ -578,14 +578,15 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
               <div className="flex items-center gap-2 mb-2 flex-wrap"><Pill tone="gold">{t('Soal {n} dari {total}', { n: cur + 1, total: questions.length })}</Pill>{q.jenis && <Pill>{q.jenis}</Pill>}{q.origin === 'bank' && q.tahun && <Pill>{q.tahun}</Pill>}</div>
               <KertasUjian maddah={sess.ctxTitle} kiri={`الزمن: ${waktuUjian(sess.limit)}`} perintah="أجب عن الأسئلة الآتية:" data-tahriri-question>
                 <SoalKertas i={cur} soal={q} arti={q.soal_id}/>
-                <JudulJawaban/>
+              </KertasUjian>
+              <FotoJawaban key={q.key} value={answers[q.key]} onTeks={dariFoto(q.key)} onSibuk={jeda}/>
+              {baca && sess?.limit > 0 && <p className="mt-2 text-sm text-ink-muted" data-tahriri-jeda>{t('Waktu ujian berhenti dulu selama fotomu dibaca.')}</p>}
+              <LembarJawaban>
                 <textarea value={answers[q.key] || ''} onChange={e => setAnswers(a => ({ ...a, [q.key]: e.target.value }))} readOnly={baca} rows={9} maxLength={MAX_ANSWER} dir="auto" data-tahriri-answer
                   placeholder={t('Tulis jawabanmu di sini — boleh bahasa Arab atau Indonesia. Tulis seperti di kertas ujian: muqaddimah, isi, dalil, khatimah.')}
                   className={`ku-tulis ${hasArabic(answers[q.key]) ? 'ku-tulis-ar' : ''}`}/>
-              </KertasUjian>
+              </LembarJawaban>
               <div className="text-[11px] text-ink-soft mt-1.5 flex justify-between"><span>{(answers[q.key] || '').length}/{MAX_ANSWER}</span><span>{t('Disimpan otomatis di perangkat ini')}</span></div>
-              <FotoJawaban key={q.key} value={answers[q.key]} onTeks={dariFoto(q.key)} onSibuk={jeda}/>
-              {baca && sess?.limit > 0 && <p className="mt-2 text-sm text-ink-muted" data-tahriri-jeda>{t('Waktu ujian berhenti dulu selama fotomu dibaca.')}</p>}
             </div>
           )}
 

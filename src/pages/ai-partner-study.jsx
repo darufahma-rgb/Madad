@@ -13,7 +13,7 @@ import {
 } from '../components/MindMap.jsx';
 import SyafawiCall from './syafawi-call.jsx';
 import TahririSim from './tahriri-sim.jsx';
-import { KertasUjian, SoalKertas, JudulJawaban } from '../components/KertasUjian.jsx';
+import { KertasUjian, SoalKertas, LembarJawaban } from '../components/KertasUjian.jsx';
 import FotoJawaban from '../components/FotoJawaban.jsx';
 import { sambungJawaban } from '../foto-jawaban.js';
 import { materialQuestion, recordTahriri } from '../study-progress.js';
@@ -2240,7 +2240,9 @@ const EssayTab = ({ set, setSet, access, askTutor }) => {
         <div className="flex items-center gap-2 mb-2"><Pill tone="gold">{t('Soal {n}', { n: active + 1 })}</Pill>{essay.jenis && <Pill>{essay.jenis}</Pill>}</div>
         <KertasUjian maddah={set.title} perintah="أجب عن السؤال الآتي:">
           <SoalKertas i={active} soal={essay} arti={<AiInline text={essay.soal_id}/>}/>
-          <JudulJawaban/>
+        </KertasUjian>
+        {!result && <FotoJawaban key={active} value={answer} onTeks={dariFoto(active)} onSibuk={setBaca} disabled={grading}/>}
+        <LembarJawaban>
           {!result ? (
             <textarea value={answer} onChange={e => setAnswer(e.target.value)} readOnly={baca} rows={8} maxLength={4000} dir="auto"
               placeholder={t('Tulis jawabanmu di sini — boleh bahasa Arab atau Indonesia. Tulis seperti di kertas ujian: muqaddimah, isi, dalil, khatimah.')}
@@ -2248,10 +2250,9 @@ const EssayTab = ({ set, setSet, access, askTutor }) => {
           ) : (
             <div className={`ku-tulis ku-tulis-jadi ${hasArabic(result.answer) ? 'ku-tulis-ar' : ''}`} dir="auto">{result.answer}</div>
           )}
-        </KertasUjian>
+        </LembarJawaban>
         {!result ? (
           <>
-            <FotoJawaban key={active} value={answer} onTeks={dariFoto(active)} onSibuk={setBaca} disabled={grading}/>
             <div className="flex items-center justify-between mt-3 gap-3 flex-wrap">
               <span className="text-[11px] text-ink-soft">{answer.length}/4000</span>
               <div className="flex gap-2 flex-wrap justify-end">

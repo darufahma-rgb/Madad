@@ -25,4 +25,10 @@ export const SoalKertas = ({ i, soal, arti, tanda }) => (
   </div>
 );
 
-export const JudulJawaban = () => <div className="ku-jawab" dir="rtl" lang="ar">الإجابة:</div>;
+// Lembar terpisah di bawah soal: tombol foto jawaban berada di antara keduanya supaya terlihat sebelum mulai mengetik.
+export const LembarJawaban = ({ children }) => (
+  <section className="ku-kertas ku-lembar-jawab">
+    <div className="ku-jawab" dir="rtl" lang="ar">الإجابة:</div>
+    {children}
+  </section>
+);
