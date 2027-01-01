@@ -3,6 +3,7 @@
    per pengunjung, dan kegagalan apa pun diabaikan: pencatatan tidak boleh mengganggu pengguna. */
 
 import './fetch-later.js';
+import { rapiAsal, tebakAsal } from './asal.js';
 
 const VISITOR_KEY = 'talqeeh_vid';
 const SENT_KEY = 'talqeeh_funnel_sent';
@@ -37,7 +38,7 @@ const logFunnel = (event, detail = '') => {
   try {
     const vid = visitorId();
     if (!vid) return;
-    const d = rapikan(detail);
+    const d = event.startsWith('asal') ? rapiAsal(detail) : rapikan(detail);
     if (!sekaliSehari(`${event}:${d}`)) return;
     const send = window.authFetch || ((url, opts) => fetch(url, { ...opts, headers: { 'Content-Type': 'application/json' } }));
     Promise.resolve(send('/api/login?action=track', { method: 'POST', keepalive: true, body: JSON.stringify({ event, detail: d, visitor: vid }) }))
@@ -67,4 +68,33 @@ const logFunnelNanti = (details) => {
   } catch {}
 };
 
-Object.assign(window, { logFunnel, logFunnelNanti });
+/* Asal pengunjung (src/asal.js). Kodenya disimpan 30 hari di browser karena orang biasanya baru masuk atau membayar belakangan.
+   Link ber-?dari= selalu menggantikan yang lama; tebakan dari situs sebelumnya hanya dipakai kalau belum ada simpanan.
+   Kodenya lalu dihapus dari alamat, supaya tidak ikut terbawa saat alamatnya dibagikan lagi. */
+const ASAL_KEY = 'talqeeh_asal', ASAL_MS = 30 * 86400e3;
+const bacaAsal = () => { try { const a = JSON.parse(localStorage.getItem(ASAL_KEY) || 'null'); return a?.kode && Date.now() - (a.at || 0) < ASAL_MS ? a : null; } catch { return null; } };
+const catatAsal = () => {
+  try {
+    const q = new URLSearchParams(window.location.search), link = rapiAsal(q.get('dari'));
+    let rujukan = document.referrer;
+    try { rujukan = sessionStorage.getItem('talqeeh_rujukan') || rujukan; sessionStorage.removeItem('talqeeh_rujukan'); } catch {}
+    const kode = link || tebakAsal({ rujukan, ua: navigator.userAgent });
+    if (q.has('dari')) {
+      q.delete('dari');
+      const sisa = q.toString();
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${sisa ? `?${sisa}` : ''}${window.location.hash}`);
+    }
+    if (!kode) return;
+    if (link || !bacaAsal()) localStorage.setItem(ASAL_KEY, JSON.stringify({ kode, at: Date.now() }));
+    logFunnel('asal', kode);
+  } catch {}
+};
+// Sesudah masuk: akunnya dikaitkan ke kode itu, sekali per kedatangan.
+const catatAsalAkun = () => {
+  const a = bacaAsal();
+  if (!a || a.akun) return;
+  logFunnel('asal_akun', a.kode);
+  try { localStorage.setItem(ASAL_KEY, JSON.stringify({ ...a, akun: true })); } catch {}
+};
+
+Object.assign(window, { logFunnel, logFunnelNanti, catatAsal, catatAsalAkun });

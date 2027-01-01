@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { marked } from 'marked';
 import { FotoAkun } from '../components/foto-akun.jsx';
 import { fotoPenuh } from '../foto-google.js';
+import { AsalSection } from '../admin-asal.jsx';
 /* Talqih, Admin Panel
    /admin, PIN gate, then tabbed control center
 */
@@ -1200,6 +1201,7 @@ const AdminAnalytics = () => {
           <KpiCard label="Pembeli ulang di periode ini" value={`${data.health.repeat} / ${data.health.buyers}`} sub="Pembeli dengan transaksi lunas bernominal positif sebelumnya, termasuk sebelum periode ini. Hanya checkout yang tercatat dan terhubung ke kode member; pembayaran lama di luar sistem belum tercakup."/>
         </div> : <p className="text-sm text-ink-muted">Data belum lengkap; ukuran kembali dan pembelian ulang belum tersedia.</p>}
       </Section>
+      <AsalSection asal={data.funnel?.asal}/>
       <FunnelSection funnel={data.funnel}/>
       <GameSection game={data.funnel?.game}/>
 

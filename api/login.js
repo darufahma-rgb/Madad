@@ -34,6 +34,7 @@ import { KOMPETISI, KEKELUARGAAN, kekeluargaanOf, pesertaPiala, phaseAt } from '
 import { pialaPapan, pialaDaftar, pialaMulai, pialaJawab, pialaFinalUsai } from './_lib/piala.js';
 import { pialaGrup } from './_lib/piala-grup.js';
 import { PIALA, totalHadiah } from '../src/piala-config.js';
+import { denganAsal } from '../src/asal.js';
 import { CHALLENGE, myChallenge, submitChallenge } from './_lib/challenge.js';
 import { workshopInfo, registerWorkshop, getMyRegistration, refreshRegistration, publicRegistration, grantPracticeTokens, grantEventBonus, myCertificate, testimonialState, submitTestimonial, listCheckin, setAttendance, setGroupJoined, setDeclined, setRegistrationStatus } from './_lib/workshop.js';
 import crypto from 'crypto';
@@ -182,6 +183,9 @@ async function handleTrackFeature(req, user, res) {
    Pengunjung langsung diteruskan ke /?kupon=… (alur klaim yang sudah ada di layout.jsx, termasuk login dulu bila perlu). */
 const KUPON_RE = /^[A-Z0-9-]{3,40}\.[0-9a-f]{24}$/i;
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+/* Halaman bagikan langsung meneruskan pengunjung, jadi situs asalnya (Instagram, Google, ...) dititipkan dulu untuk dibaca
+   catatAsal di src/funnel.jsx. Kode ?dari= ikut lewat alamat tujuannya (denganAsal). */
+const teruskan = (target) => `<script>try{sessionStorage.setItem('talqeeh_rujukan',document.referrer)}catch(e){}location.replace(${JSON.stringify(target)});</script>`;
 function handleKuponPage(req, res) {
   const k = String(req.query?.k || '').trim();
   const target = KUPON_RE.test(k) ? `/?kupon=${encodeURIComponent(k.split('.')[0])}.${k.split('.')[1]}` : '/';
@@ -206,7 +210,7 @@ function handleKuponPage(req, res) {
 <meta http-equiv="refresh" content="0;url=${esc(target)}">
 </head><body style="background:#0c0c0c;color:#eee;font-family:system-ui,sans-serif;text-align:center;padding:40px">
 <p>Membuka halaman klaim diskon… <a href="${esc(target)}" style="color:#3ecf8e">Klik di sini kalau tidak terbuka.</a></p>
-<script>location.replace(${JSON.stringify(target)});</script>
+${teruskan(target)}
 </body></html>`);
 }
 
@@ -216,7 +220,7 @@ function handleBonusPage(req, res) {
   const price = BONUS[story ? 'story' : 'game'].price, hemat = rp(FLASH_OFFER.normal - price);
   // Sejak Paket Termin: tanpa potongan harga. Story dibalas token lewat Challenge, dan 1 ronde coba tetap gratis.
   const termin = terminOn(), token = Number(CHALLENGE.tokens).toLocaleString('id-ID');
-  const target = story ? (termin ? '/#/challenge' : '/#/gabung?plan=imtihan&story=1') : '/#/battle?coba=1';
+  const target = denganAsal(story ? (termin ? '/#/challenge' : '/#/gabung?plan=imtihan&story=1') : '/#/battle?coba=1', req.query?.dari);
   const title = termin ? (story ? `Bikin story, dapat ${token} token Talqeeh` : 'Main 1 ronde Talqeeh Boardgame, gratis')
     : story ? `Bikin story, potongan ${hemat} buat ${namaUtama()}` : `Main 1 ronde, potongan ${hemat} buat ${namaUtama()}`;
   const desc = termin
@@ -224,7 +228,7 @@ function handleBonusPage(req, res) {
     : story
     ? `Rekam saat kamu belajar pakai Talqeeh, unggah ke story Instagram (akun publik), dan wajib tag @talqeeh. Harganya jadi ${rp(price)} dari ${rp(FLASH_OFFER.normal)}.`
     : `Keliling Kairo sambil jawab soal imtihan. Selesai 1 ronde, ${namaUtama()} jadi ${rp(price)} dari ${rp(FLASH_OFFER.normal)}. Gratis, tanpa daftar dulu.`;
-  const img = `https://talqeeh.id/assets/${termin ? (story ? 'og-coba.jpg' : 'og-piala-boardgame.jpg') : story ? 'og-story.jpg' : 'og-main.jpg'}`;
+  const img = `https://talqeeh.id/assets/${termin ? (story ? 'og-coba.jpg' : 'og-piala-boardgame.jpg') : story ? 'og-story.jpg?v=2' : 'og-main.jpg?v=2'}`;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300');
   res.status(200).send(`<!doctype html><html lang="id"><head><meta charset="utf-8">
@@ -241,7 +245,7 @@ function handleBonusPage(req, res) {
 <meta http-equiv="refresh" content="0;url=${esc(target)}">
 </head><body style="background:#0c0c0c;color:#eee;font-family:system-ui,sans-serif;text-align:center;padding:40px">
 <p>Membuka Talqeeh… <a href="${esc(target)}" style="color:#3ecf8e">Klik di sini kalau tidak terbuka.</a></p>
-<script>location.replace(${JSON.stringify(target)});</script>
+${teruskan(target)}
 </body></html>`);
 }
 
@@ -256,7 +260,7 @@ async function handleMitraPage(req, res) {
   const [program, base] = await Promise.all([readAffiliateProgram().catch(() => null), imtihanPrice().catch(() => hargaUtama())]);
   const affiliate = program?.open && slug ? await getApprovedAffiliate(slug).catch(() => null) : null;
   const coba = !!affiliate && pesertaPiala(affiliate.slug);
-  const target = affiliate ? `/#/${coba ? 'mulai' : 'gabung'}?ref=${encodeURIComponent(affiliate.slug)}` : '/';
+  const target = denganAsal(affiliate ? `/#/${coba ? 'mulai' : 'gabung'}?ref=${encodeURIComponent(affiliate.slug)}` : '/', req.query?.dari);
   const discount = affiliate ? affiliateDiscount(affiliate, program) : 0;
   const price = affiliatePrice(base, discount);
   const from = affiliate?.name ? ` dari ${String(affiliate.name).trim().slice(0, 40)}` : '';
@@ -269,7 +273,7 @@ async function handleMitraPage(req, res) {
     ? `Hemat ${rp(discount)} (normal ${rp(base)}) khusus lewat link ini. Klik, masuk dengan Google, harga khusus langsung aktif. AI Partner untuk ringkasan, talkhis, flashcard, kuis, i'rab, dan latihan syafawi dari diktatmu sendiri.`
     : `AI Partner untuk ringkasan, talkhis, flashcard, kuis, i'rab, dan latihan syafawi dari diktatmu sendiri. Klik untuk bergabung.`;
   // Gambar berangka hanya bila angkanya cocok (199rb → 145rb); selain itu logo, supaya pratinjau tidak menyebut harga keliru.
-  const img = coba ? 'https://talqeeh.id/assets/og-coba.jpg' : base === 199000 && discount === 54000 ? 'https://talqeeh.id/assets/og-mitra-145.jpg' : 'https://talqeeh.id/assets/talqeeh-logo.png';
+  const img = coba ? 'https://talqeeh.id/assets/og-coba.jpg' : base === 199000 && discount === 54000 ? 'https://talqeeh.id/assets/og-mitra-145.jpg?v=2' : 'https://talqeeh.id/assets/talqeeh-logo.png';
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300');
   res.status(200).send(`<!doctype html><html lang="id"><head><meta charset="utf-8">
@@ -280,12 +284,12 @@ async function handleMitraPage(req, res) {
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${img}">
-${img.endsWith('.jpg') ? '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">\n<meta name="twitter:card" content="summary_large_image">' : ''}
+${img.includes('.jpg') ? '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">\n<meta name="twitter:card" content="summary_large_image">' : ''}
 <meta name="robots" content="noindex">
 <meta http-equiv="refresh" content="0;url=${esc(target)}">
 </head><body style="background:#0c0c0c;color:#eee;font-family:system-ui,sans-serif;text-align:center;padding:40px">
 <p>Membuka Talqeeh… <a href="${esc(target)}" style="color:#3ecf8e">Klik di sini kalau tidak terbuka.</a></p>
-<script>location.replace(${JSON.stringify(target)});</script>
+${teruskan(target)}
 </body></html>`);
 }
 
@@ -344,7 +348,7 @@ async function handleJadwalPage(req, res) {
 <meta http-equiv="refresh" content="0;url=${esc(target)}">
 </head><body style="background:#0c0c0c;color:#eee;font-family:system-ui,sans-serif;text-align:center;padding:40px">
 <p>Membuka jadwal… <a href="${esc(target)}" style="color:#3ecf8e">Klik di sini kalau tidak terbuka.</a></p>
-<script>location.replace(${JSON.stringify(target)});</script>
+${teruskan(target)}
 </body></html>`);
 }
 
@@ -993,7 +997,7 @@ async function handleTrack(req, res) {
   const visitor = String(body.visitor || '');
   const detail = String(body.detail || '');
   const game = gameDetails(body);  // beberapa langkah Talqeeh World dalam satu kiriman
-  if (!FUNNEL_EVENTS.includes(event) || !/^[a-z0-9]{12,40}$/.test(visitor) || !(game ? game.length : /^[a-z_]{0,30}$/.test(detail))) {
+  if (!FUNNEL_EVENTS.includes(event) || !/^[a-z0-9]{12,40}$/.test(visitor) || !(game ? game.length : event.startsWith('asal') ? /^[a-z0-9_]{1,20}$/.test(detail) && !detail.includes('__') : /^[a-z_]{0,30}$/.test(detail))) {
     return res.status(400).json({ ok: false });
   }
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
@@ -1061,7 +1065,7 @@ function handleKompetisiPage(req, res) {
   const img = 'https://talqeeh.id/assets/og-piala.jpg?v=2';
   // Link ajakan ikut lomba: /kompetisi?ajak=ksw-1.
   const ajak = /^[a-z0-9]{2,10}-[1-9]\d{0,2}$/.test(String(req.query?.ajak || '')) ? `?ajak=${req.query.ajak}` : '';
-  const target = `/#/kompetisi${ajak}`;
+  const target = denganAsal(`/#/kompetisi${ajak}`, req.query?.dari);
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300');
   res.status(200).send(`<!doctype html><html lang="id"><head><meta charset="utf-8">
@@ -1078,13 +1082,13 @@ function handleKompetisiPage(req, res) {
 <meta http-equiv="refresh" content="0;url=${esc(target)}">
 </head><body style="background:#0a2e22;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:40px">
 <p>Membuka ${esc(KOMPETISI.name)}… <a href="${esc(target)}" style="color:#3ecf8e">Klik di sini kalau tidak terbuka.</a></p>
-<script>location.replace(${JSON.stringify(target)});</script>
+${teruskan(target)}
 </body></html>`);
 }
 
 /* Halaman Piala Talqeeh Boardgame (talqeeh.id/piala): pratinjau WhatsApp dengan tanggal dan hadiahnya, lalu ke /#/piala. */
 function handlePialaPage(req, res) {
-  const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`, target = '/#/piala';
+  const rp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`, target = denganAsal('/#/piala', req.query?.dari);
   const title = `${PIALA.name} Boardgame: hadiah total ${rp(totalHadiah())}`;
   const desc = `Main Talqeeh Boardgame pakai materi jurusanmu, ${PIALA.startLabel} sampai ${PIALA.endLabel}. Kumpulkan poin dari jawaban benar, 4 teratas tiap jurusan masuk final live. Gratis.`;
   const img = 'https://talqeeh.id/assets/og-piala-boardgame.jpg';
@@ -1104,7 +1108,42 @@ function handlePialaPage(req, res) {
 <meta http-equiv="refresh" content="0;url=${esc(target)}">
 </head><body style="background:#0c0c0c;color:#eee;font-family:system-ui,sans-serif;text-align:center;padding:40px">
 <p>Membuka ${esc(PIALA.name)}… <a href="${esc(target)}" style="color:#3ecf8e">Klik di sini kalau tidak terbuka.</a></p>
-<script>location.replace(${JSON.stringify(target)});</script>
+${teruskan(target)}
+</body></html>`);
+}
+
+/* Link satu talkhis (talqeeh.id/bank-talkhis/<kode>): pratinjau WhatsApp dengan nama maddah, jurusan, dan tingkatnya, lalu ke
+   halaman talkhisnya. Alamat ini juga tercetak di PDF. Kalau halamannya sudah dibuka lalu dimuat ulang, yang dituju tetap halaman
+   yang sedang dibuka (#/...). */
+const JURUSAN = { ushuluddin: 'Ushuluddin', syariah: 'Syariah', lughah: 'Lughah', dirasat: 'Dirasat', dakwah: 'Dakwah', mahad: "Ma'had" };
+async function handleTalkhisPage(req, res) {
+  const slug = String(req.query?.s || '').trim().toLowerCase();
+  const row = /^[a-z0-9-]{1,80}$/.test(slug) ? await getPublishedRow(slug).catch(() => null) : null;
+  const target = denganAsal(`/#/bank-talkhis${/^[a-z0-9-]{1,80}$/.test(slug) ? `/${slug}` : ''}`, req.query?.dari);
+  const kelas = row && [JURUSAN[row.fakultas], row.fakultas !== 'mahad' && Number(row.tingkat) > 0 ? `tingkat ${row.tingkat}` : ''].filter(Boolean).join(' ');
+  const title = row ? `Talkhis ${row.maddah}${kelas ? `, ${kelas}` : ''}` : 'Bank Talkhis Talqeeh';
+  const desc = row
+    ? `${Number(row.topics) > 0 ? `${row.topics} pembahasan, urut` : 'Urut'} sesuai muqarrar. Pembahasan pertamanya bisa dibaca gratis.`
+    : 'Talkhis muqarrar Al-Azhar, urut per pembahasan. Pembahasan pertamanya bisa dibaca gratis.';
+  const img = 'https://talqeeh.id/assets/og-talkhis.jpg';
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.status(200).send(`<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Talqeeh">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${img}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<noscript><meta http-equiv="refresh" content="0;url=${esc(target)}"></noscript>
+</head><body style="background:#0c0c0c;color:#eee;font-family:system-ui,sans-serif;text-align:center;padding:40px">
+<p>Membuka talkhisnya… <a href="${esc(target)}" style="color:#3ecf8e">Klik di sini kalau tidak terbuka.</a></p>
+<script>if(location.hash.length>2)location.replace('/'+location.hash);</script>
+${teruskan(target).replace('location.replace(', 'if(location.hash.length<3)location.replace(')}
 </body></html>`);
 }
 
@@ -1160,6 +1199,7 @@ export default async function handler(req, res) {
   if (action === 'jadwal-page') return await handleJadwalPage(req, res).catch(() => res.redirect(302, '/#/mode-imtihan'));
   if (action === 'kompetisi-page') return handleKompetisiPage(req, res);
   if (action === 'piala-page') return handlePialaPage(req, res);
+  if (action === 'talkhis-page') return await handleTalkhisPage(req, res).catch(() => res.redirect(302, '/#/bank-talkhis'));
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return; }
 
   try {

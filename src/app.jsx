@@ -117,7 +117,8 @@ const App = () => {
   const autoFreeStarted = useRef(false);
   const resumePath = useRef(null);   // tujuan bayar yang dilanjutkan sesudah login; mengalahkan pengalihan "/" → dashboard di bawah
   // Corong konversi: satu "kunjungan" per pengunjung per hari (src/funnel.jsx).
-  useEffect(() => { window.logFunnel?.('visit'); }, []);
+  useEffect(() => { window.logFunnel?.('visit'); window.catatAsal?.(); }, []);
+  useEffect(() => { if (session?.code) window.catatAsalAkun?.(); }, [session?.code]);
   // Pemakaian fitur non-AI per anggota (src/feature-track.jsx): sekali per fitur per hari.
   useEffect(() => { if (session?.code) trackFeature(path); }, [session?.code, path]);
   // Akun yang datang lewat tautan kerja sama ditandai ke kekeluargaannya, di halaman mana pun ia kembali setelah login.

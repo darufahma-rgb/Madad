@@ -5,6 +5,7 @@ import { tokensOn } from './tokens.js';
 import { computeActivation } from './activation.js';
 import { gameFunnel } from './game-funnel.js';
 import { dariTabel } from './funnel-simpan.js';
+import { asalFunnel } from './asal-funnel.js';
 // Agregasi analitik admin: dihitung di server supaya browser admin tidak menerima baris mentah.
 import { sbConfig, sbHeaders } from './member.js';
 import { readSettings } from './settings.js';
@@ -410,7 +411,7 @@ export async function buildAdminAnalytics(days) {
      kohort yang dilacak orang per orang. */
   // Langkah Talqeeh World diambil terpisah: barisnya banyak, dan kalau gagal analitik yang lain tetap harus tampil.
   const [fev, gev, chk, prof, paidHistory] = await Promise.all([
-    fetchAll(`funnel_events?select=event,detail,visitor,member_code&detail=not.like.game_*&day=gte.${from}&day=lte.${to}&order=id.asc`),
+    fetchAll(`funnel_events?select=day,event,detail,visitor,member_code&detail=not.like.game_*&day=gte.${from}&day=lte.${to}&order=id.asc`),
     fetchAll(`funnel_events?select=day,event,detail,visitor&event=eq.visit&detail=like.game_*&day=gte.${from}&day=lte.${to}&order=id.asc`).catch(() => null),
     fetchAll(`payment_checkouts?select=created_at,email,member_code,status&created_at=gte.${from}T00:00:00Z${NOT_COUPON}`),
     fetchAll('user_profiles?select=member_code,profile'),
@@ -456,6 +457,7 @@ export async function buildAdminAnalytics(days) {
     imtihan: imtihanFunnel(fev.rows, chkRows),
     // Fitur dan tombol lain yang hanya dihitung orangnya.
     lain: Object.fromEntries(['view_live_caption', 'view_ilmi_index', 'tutorial_video', 'kanvas_open', 'selftest', 'coupon', 'wa_prompt'].map(e => [e, uniqVisitors([e])])),
+    asal: asalFunnel(fev.rows, signups, paidHistory.rows, from, to),
     game: gev && !gev.missing ? gameFunnel(gev.rows, to) : null,
   };
 

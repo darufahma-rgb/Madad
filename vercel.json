@@ -85,6 +85,7 @@
     { "source": "/jadwal/:c",         "destination": "/api/login?action=jadwal-page&c=:c" },
     { "source": "/kompetisi",         "destination": "/api/login?action=kompetisi-page" },
     { "source": "/piala",             "destination": "/api/login?action=piala-page" },
+    { "source": "/bank-talkhis/:s",   "destination": "/api/login?action=talkhis-page&s=:s" },
     { "source": "/(.*)",               "destination": "/index.html" }
   ]
 }
