@@ -1,9 +1,9 @@
 /* Foto jawaban tahriri: jawaban yang ditulis di kertas difoto, disalin AI ke kotak jawaban (action 'ocr', jenis 'jawaban'),
    dicek pemiliknya, baru dinilai. Tampilannya di components/FotoJawaban.jsx. */
 
-/* Masih tahap uji: ketepatannya untuk tulisan tangan asli belum diukur. Tombolnya hanya muncul di perangkat yang pernah membuka
-   talqeeh.id/?uji=foto-jawaban#/ai-partner. Jadikan true untuk membukanya bagi semua orang. */
-export const FOTO_JAWABAN_TERBUKA = false;
+/* Dibuka untuk semua sejak 2 Januari 2027. Jadikan false untuk menutupnya lagi: tombolnya lalu hanya muncul di perangkat yang
+   pernah membuka talqeeh.id/?uji=foto-jawaban#/ai-partner. */
+export const FOTO_JAWABAN_TERBUKA = true;
 const KUNCI = 'talqeeh_uji_foto_jawaban';
 export const fotoJawabanOn = () => {
   if (FOTO_JAWABAN_TERBUKA) return true;
