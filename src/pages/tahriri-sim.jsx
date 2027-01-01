@@ -18,6 +18,8 @@ import { t } from '../i18n.js';
 import AiRichText, { AiInline } from '../components/AiRichText.jsx';
 import { ambilJawaban } from '../components/JawabanSoal.jsx';
 import { statusJawaban, isiJawaban } from '../soal-jawaban.js';
+import FotoJawaban from '../components/FotoJawaban.jsx';
+import { sambungJawaban } from '../foto-jawaban.js';
 
 const MAX_ANSWER = 4000;
 const MIN_ANSWER = 10;     // sama dengan batas server (action 'grade' dan 'grade-soal')
@@ -201,6 +203,8 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
   const spentRef = useRef(0);                        // detik yang sudah dipakai mengerjakan (ikut tersimpan di draf)
   const graded = useRef({});                         // key soal → hasil penilaian (tidak dinilai/ditagih ulang saat "Coba lagi")
   const submittedRef = useRef(false);
+  const [baca, setBaca] = useState(false);           // foto jawaban sedang dibaca: waktu ujian berhenti dulu
+  const jedaRef = useRef(0);                         // saat waktu mulai berhenti (0 = berjalan)
   const answersRef = useRef({}); answersRef.current = answers;
   const curRef = useRef(0); curRef.current = cur;
   const sessRef = useRef(null); sessRef.current = sess;
@@ -259,18 +263,30 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
   };
 
   // ── timer & draf ──
+  const sisaDetik = () => Math.max(0, Math.round((deadline.current - (jedaRef.current || Date.now())) / 1000));
+  const jeda = (mulai) => {
+    if (mulai) jedaRef.current = Date.now();
+    else if (jedaRef.current) { if (deadline.current) deadline.current += Date.now() - jedaRef.current; jedaRef.current = 0; }
+    setBaca(mulai);
+  };
+  const dariFoto = (key) => (teks) => {
+    const s = sambungJawaban(answersRef.current[key], teks, MAX_ANSWER);
+    setAnswers(a => ({ ...a, [key]: s.teks }));
+    return s.terpotong;
+  };
   const persist = () => {
     const s = sessRef.current;
     if (!s || phase !== 'exam') return;
-    writeDraft({ ...s, answers: answersRef.current, cur: curRef.current, left: deadline.current ? Math.max(0, Math.round((deadline.current - Date.now()) / 1000)) : null, spent: spentRef.current });
+    writeDraft({ ...s, answers: answersRef.current, cur: curRef.current, left: deadline.current ? sisaDetik() : null, spent: spentRef.current });
   };
   useEffect(() => { persist(); }, [answers, cur, phase]);
   useEffect(() => {
     if (phase !== 'exam') return undefined;
     const iv = setInterval(() => {
+      if (jedaRef.current) return;
       spentRef.current += 1;
       if (deadline.current) {
-        const s = Math.max(0, Math.round((deadline.current - Date.now()) / 1000));
+        const s = sisaDetik();
         setLeft(s);
         if (s <= 0 && !submittedRef.current) { toast.push(t('Waktu habis — jawabanmu dikumpulkan otomatis.')); submit(true); }
       }
@@ -280,6 +296,7 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
   }, [phase]);
 
   const begin = (s, { ans = {}, at = 0, remaining = s.limit ? s.limit * 60 : null, spent = 0 } = {}) => {
+    jedaRef.current = 0; setBaca(false);
     spentRef.current = spent; submittedRef.current = false; graded.current = {};
     deadline.current = remaining != null ? Date.now() + remaining * 1000 : null;
     setSess(s); setAnswers(ans); setCur(Math.min(at, s.questions.length - 1)); setLeft(remaining); setErr(''); setReport(null); setRows([]); setPhase('exam');
@@ -551,7 +568,7 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
             <div data-tahriri-exam>
               <div className="flex gap-1.5 flex-wrap mb-3">
                 {questions.map((x, k) => (
-                  <button key={x.key} onClick={() => setCur(k)} aria-label={t('Soal {n}', { n: k + 1 })} data-pill={k}
+                  <button key={x.key} onClick={() => setCur(k)} disabled={baca} aria-label={t('Soal {n}', { n: k + 1 })} data-pill={k}
                     className={`w-9 h-9 rounded-full text-sm font-semibold border tabular-nums ${k === cur ? 'border-gold-400 bg-gold-500/20 text-gold-100' : isAnswered(x) ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200' : 'border-white/15 text-ink-muted'}`}>{k + 1}</button>
                 ))}
                 <span className="ml-auto text-xs text-ink-soft self-center">{t('{done}/{total} terjawab', { done: answeredCount, total: questions.length })}</span>
@@ -561,10 +578,12 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
                 <div dir="rtl" className="text-ink text-[20px] md:text-[24px] whitespace-pre-line" style={{ fontFamily: '"Noto Naskh Arabic", serif', lineHeight: 1.9 }}>{q.soal_ar}</div>
                 {q.soal_id && <div className="text-[13px] md:text-sm text-ink-muted mt-1 leading-relaxed whitespace-pre-line">{q.soal_id}</div>}
               </div>
-              <textarea value={answers[q.key] || ''} onChange={e => setAnswers(a => ({ ...a, [q.key]: e.target.value }))} rows={9} maxLength={MAX_ANSWER} dir="auto" data-tahriri-answer
+              <textarea value={answers[q.key] || ''} onChange={e => setAnswers(a => ({ ...a, [q.key]: e.target.value }))} readOnly={baca} rows={9} maxLength={MAX_ANSWER} dir="auto" data-tahriri-answer
                 placeholder={t('Tulis jawabanmu di sini — boleh bahasa Arab atau Indonesia. Tulis seperti di kertas ujian: muqaddimah, isi, dalil, khatimah.')}
                 className={`${aiInputClass} leading-relaxed mt-3`} style={{ fontSize: hasArabic(answers[q.key]) ? 19 : 15, fontFamily: hasArabic(answers[q.key]) ? '"Noto Naskh Arabic", serif' : 'inherit', minHeight: 200 }}/>
               <div className="text-[11px] text-ink-soft mt-1.5 flex justify-between"><span>{(answers[q.key] || '').length}/{MAX_ANSWER}</span><span>{t('Disimpan otomatis di perangkat ini')}</span></div>
+              <FotoJawaban key={q.key} value={answers[q.key]} onTeks={dariFoto(q.key)} onSibuk={jeda}/>
+              {baca && sess?.limit > 0 && <p className="mt-2 text-sm text-ink-muted" data-tahriri-jeda>{t('Waktu ujian berhenti dulu selama fotomu dibaca.')}</p>}
             </div>
           )}
 
@@ -599,11 +618,11 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
       {inExam && q && (
         <div className="shrink-0 px-4 pt-3 pb-[max(14px,env(safe-area-inset-bottom))] backdrop-blur" style={{ borderTop: '1px solid rgba(255,255,255,0.07)', background: 'rgba(11,14,12,0.92)' }} data-tahriri-footer>
           <div className="max-w-2xl mx-auto flex items-center gap-2">
-            <button onClick={() => setCur(c => Math.max(0, c - 1))} disabled={cur === 0} className="btn btn-ghost px-4 py-3 text-sm disabled:opacity-40" aria-label={t('Soal sebelumnya')}>‹</button>
+            <button onClick={() => setCur(c => Math.max(0, c - 1))} disabled={baca || cur === 0} className="btn btn-ghost px-4 py-3 text-sm disabled:opacity-40" aria-label={t('Soal sebelumnya')}>‹</button>
             {cur < questions.length - 1
-              ? <button onClick={() => setCur(c => c + 1)} className="btn btn-ghost flex-1 py-3 text-sm" data-tahriri-next>{t('Soal berikutnya')} ›</button>
+              ? <button onClick={() => setCur(c => c + 1)} disabled={baca} className="btn btn-ghost flex-1 py-3 text-sm disabled:opacity-40" data-tahriri-next>{t('Soal berikutnya')} ›</button>
               : <span className="flex-1 text-center text-xs text-ink-soft">{t('Soal terakhir')}</span>}
-            <button onClick={() => submit(false)} className="btn btn-primary px-5 py-3 text-sm" data-tahriri-submit>{t('Kumpulkan')}</button>
+            <button onClick={() => submit(false)} disabled={baca} className="btn btn-primary px-5 py-3 text-sm disabled:opacity-40" data-tahriri-submit>{t('Kumpulkan')}</button>
           </div>
         </div>
       )}

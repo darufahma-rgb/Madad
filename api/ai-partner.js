@@ -7,7 +7,7 @@ import { withAiDeadline, AI_PARTNER_DEADLINE_MS, callAI, callAIJson, requestAI, 
 import { resolveModels, isValidModelId, clearModelCache, TASK_THINKING, TASK_DEFAULTS } from './_lib/models.js';
 import {
   PROMPTS, FLASHCARDS_AR, contohLembarNote, FLASHCARDS_AR_NOTE, SUMMARY_LANGS, summaryPrompt, weakPointsNote, GRADE_PROMPT, IRAB_PROMPT, TASYKIL_PROMPT, TERJEMAH_PROMPT,
-  OCR_PROMPT, transcribePrompt, transcribeAnswerPrompt, TRANSCRIBE_DIALECTS,
+  OCR_PROMPT, JAWABAN_OCR_PROMPT, transcribePrompt, transcribeAnswerPrompt, TRANSCRIBE_DIALECTS,
   lectureTalkhisPrompt, lectureTalkhisInput, LECTURE_TALKHIS_CONTINUE, tutorSystem, GURU_RULES, syafawiSystem, SYAFAWI_REPORT_PROMPT, TAHRIRI_REPORT_PROMPT, gradeSoalUserPrompt, learnerContext,
   isHighStakesFiqh, FIQH_REMINDER,
   SUMMARY_MAP_NOTE, SUMMARY_REDUCE_NOTE, gradeUserPrompt, promptChatSystem,
@@ -541,7 +541,9 @@ async function handleOcr(ctx, body, res) {
   }
   if (foto_base64.length > 3_500_000) return res.status(400).json({ ok: false, error: 'Foto terlalu besar' });
   // Halaman PDF yang sudah pernah dibaca (oleh member ini, atau terverifikasi dua member) tidak memakai jatah baca.
-  const cacheKey = (ctx.library || (await isPayingAi(ctx))) ? ocrCacheKey(body) : null;
+  // Foto jawaban tahriri (tulisan tangan) memakai aturan salin sendiri dan tidak pernah masuk cache halaman.
+  const jawaban = body.jenis === 'jawaban';
+  const cacheKey = !jawaban && (ctx.library || (await isPayingAi(ctx))) ? ocrCacheKey(body) : null;
   if (cacheKey) {
     const hit = (await lookupOcrPages(ctx.code, cacheKey.hash, [cacheKey.page]))[cacheKey.page];
     if (hit) return res.status(200).json({ ok: true, teks: hit, truncated: false, cached: true });
@@ -582,7 +584,7 @@ async function handleOcr(ctx, body, res) {
         role: 'user',
         content: [
           { type: 'image_url', image_url: { url: `data:${mime_type};base64,${foto_base64}` } },
-          { type: 'text', text: OCR_PROMPT },
+          { type: 'text', text: jawaban ? JAWABAN_OCR_PROMPT : OCR_PROMPT },
         ],
       }],
     });

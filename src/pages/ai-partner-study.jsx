@@ -13,6 +13,8 @@ import {
 } from '../components/MindMap.jsx';
 import SyafawiCall from './syafawi-call.jsx';
 import TahririSim from './tahriri-sim.jsx';
+import FotoJawaban from '../components/FotoJawaban.jsx';
+import { sambungJawaban } from '../foto-jawaban.js';
 import { materialQuestion, recordTahriri } from '../study-progress.js';
 import { ESSAY_BATCH, MAX_ESSAYS } from '../tahriri-utils.js';
 import { partialJson, partialString } from '../partial-json.js';
@@ -2145,6 +2147,7 @@ const EssayTab = ({ set, setSet, access, askTutor }) => {
   const [active, setActive] = useState(null);
   const [answer, setAnswer] = useState('');
   const [grading, setGrading] = useState(false);
+  const [baca, setBaca] = useState(false);   // foto jawaban sedang dibaca
   const [result, setResult] = useState(null);
   const [sim, setSim] = useState(false);   // simulasi ujian tahriri (tahriri-sim.jsx)
   const [peek, setPeek] = useState(false);   // jawaban dibuka langsung, tanpa menjawab dulu
@@ -2175,6 +2178,13 @@ const EssayTab = ({ set, setSet, access, askTutor }) => {
     );
   }
 
+  // Foto yang selesai dibaca setelah pindah soal tidak masuk ke soal lain.
+  const dariFoto = (i) => (teks) => {
+    if (activeRef.current !== i) return false;
+    const s = sambungJawaban(answer, teks, 4000);
+    setAnswer(s.teks);
+    return s.terpotong;
+  };
   const openEssay = (i) => { setActive(i); setAnswer(''); setResult(null); setPeek(false); };
   const full = essays.length >= MAX_ESSAYS;
   // Tambah soal: soal & nilai lama tetap, yang baru menyusul di belakang. Dari soal terakhir langsung membuka soal barunya.
@@ -2231,16 +2241,17 @@ const EssayTab = ({ set, setSet, access, askTutor }) => {
         <p className="text-sm text-ink-muted mb-5"><AiInline text={essay.soal_id}/></p>
         {!result ? (
           <>
-            <textarea value={answer} onChange={e => setAnswer(e.target.value)} rows={8} maxLength={4000} dir="auto"
+            <textarea value={answer} onChange={e => setAnswer(e.target.value)} readOnly={baca} rows={8} maxLength={4000} dir="auto"
               placeholder={t('Tulis jawabanmu di sini — boleh bahasa Arab atau Indonesia. Tulis seperti di kertas ujian: muqaddimah, isi, dalil, khatimah.')}
               className={`${aiInputClass} leading-relaxed`} style={{ fontSize: hasArabic(answer) ? 19 : 15, fontFamily: hasArabic(answer) ? '"Noto Naskh Arabic", serif' : 'inherit' }}/>
+            <FotoJawaban key={active} value={answer} onTeks={dariFoto(active)} onSibuk={setBaca} disabled={grading}/>
             <div className="flex items-center justify-between mt-3 gap-3 flex-wrap">
               <span className="text-[11px] text-ink-soft">{answer.length}/4000</span>
               <div className="flex gap-2 flex-wrap justify-end">
                 <button onClick={() => setPeek(v => !v)} aria-expanded={peek} className="btn btn-ghost text-sm px-4 py-2.5" data-essay-peek>
                   <Icon name="bookOpen" className="w-4 h-4"/> {peek ? t('Sembunyikan jawabannya') : t('Lihat jawabannya')}
                 </button>
-                <button onClick={submit} disabled={grading || answer.trim().length < 10} className="btn btn-primary text-sm px-5 py-2.5">
+                <button onClick={submit} disabled={grading || baca || answer.trim().length < 10} className="btn btn-primary text-sm px-5 py-2.5">
                   {grading ? t('Duktur AI sedang menilai…') : t('Nilai jawabanku')}
                 </button>
               </div>
