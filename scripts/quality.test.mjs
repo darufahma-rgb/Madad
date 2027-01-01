@@ -75,3 +75,12 @@ test('profil pelajar: non-Azhar tidak dianggap mahasiswa Azhar', async () => {
   assert.match(learnerContext({ school: 'pesantren' }), /pesantren/);
   assert.equal(learnerContext({ school: 'azhar' }), '');
 });
+
+/* 7 penolakan harakat 30–31 Des 2026: kop diktat dan penanda halaman ikut dihitung sebagai kata yang hilang. */
+const HALAMAN = `[[PDF 7]]\nNama Bimbel\nBelajar Muqarrar Daring Pertama\n${BARE}\nwww.contoh.id 7\nIg : @contoh`;
+test('harakat: penanda halaman dan kop yang tidak ikut disalin tidak dianggap mengubah isi', () => {
+  assert.equal(tasykilIntegrity(HALAMAN, VOWELLED).ok, true);
+  assert.equal(tasykilIntegrity(HALAMAN, HALAMAN.replace(BARE, VOWELLED)).ok, true);
+  assert.equal(tasykilIntegrity(HALAMAN, HALAMAN.replace(BARE, 'الْكَلَامُ هُوَ اللَّفْظُ')).ok, false);   // kata Arab hilang tetap ditolak
+  assert.equal(tasykilIntegrity(HALAMAN, HALAMAN.replace(BARE, 'Kalam adalah lafaz')).ok, false);   // diterjemahkan tetap ditolak
+});

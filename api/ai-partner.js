@@ -47,6 +47,7 @@ import { handleMuqaranahAi } from './_lib/ai-partner/muqaranah-ai.js';
 import { handlePromptFeedback, handlePromptQualityAdmin } from './_lib/prompt-quality.js';
 import { getMonthlyLimits, cachedMonthlyLimits, getQuotaOverride, getLiveDailyLimit, cachedLiveDailyLimit, DEFAULT_LIVE_DAILY } from './_lib/ai-partner/limits.js';
 import { addHarakat } from './_lib/ai-partner/flashcard-harakat.js';
+import { harakatTeks } from './_lib/ai-partner/harakat-teks.js';
 import { splitChunks, spreadSample, stickyExcerpt, normalizeText } from './_lib/ai-partner/chunks.js';
 import { appendEssays, avoidEssaysNote, kabarSoal, keepAttempts } from './_lib/ai-partner/essays.js';
 import { handleUlangArab } from './_lib/ai-partner/hafalan.js';
@@ -1355,10 +1356,11 @@ async function handleTahririReport(ctx, body, res) {
     ? `SOAL ${k + 1}: ${i.soal}\nSkor: ${i.skor}/10\nSudah benar: ${i.benar.join('; ') || '-'}\nKurang: ${i.kurang.join('; ') || '-'}\nKoreksi bahasa: ${i.bahasa.join('; ') || '-'}\nCuplikan jawaban: ${i.jawaban}`
     : `SOAL ${k + 1}: ${i.soal}\nTIDAK DIJAWAB (skor 0)`).join('\n\n');
   const models = await resolveModels();
+  // Jatah 1.400 memotong 7 laporan (Des 2026): sarannya di ujung JSON, jadi yang hilang justru itu.
   const raw = await callAIJson({
     system: TAHRIRI_REPORT_PROMPT + learnerContext(body.learner),
     messages: [{ role: 'user', content: `${bank ? 'SUMBER' : 'MATERI'}: ${title}\nJumlah soal: ${items.length}, dijawab: ${items.filter(i => i.answered).length}. Skor total (dihitung sistem): ${skor}/100.\n\n${text}` }],
-    maxTokens: 1400, temperature: 0.3, model: models.chat || models.default,
+    maxTokens: 3000, temperature: 0.3, model: models.chat || models.default,
   });
   const narrative = cleanTahririReport(raw);
   if (!narrative) throw new Error('AI gagal membuat laporan tahriri yang valid');
@@ -1394,7 +1396,7 @@ async function handleGradeSoal(ctx, body, res) {
   const over = await takeQuota(ctx, 'grade');
   if (over) return quotaExceeded(res, 'grade', over, ctx);
   const model = (await resolveModels()).grade;
-  const result = cleanGrade(await callAIJson({ system: GRADE_PROMPT + learnerContext(body.learner), messages: [{ role: 'user', content: gradeSoalUserPrompt(q, answer) }], maxTokens: 2000, temperature: 0.2, model, thinking: TASK_THINKING.grade }));
+  const result = cleanGrade(await callAIJson({ system: GRADE_PROMPT + learnerContext(body.learner), messages: [{ role: 'user', content: gradeSoalUserPrompt(q, answer) }], maxTokens: 2000, temperature: 0.2, model, thinking: TASK_THINKING.grade, minItems: Infinity }));
   if (!result) throw new Error('AI gagal menilai jawaban');
   return res.status(200).json({ ok: true, data: { answer, ...result, model, at: new Date().toISOString() } });
 }
@@ -1517,14 +1519,8 @@ async function handleAnalyze(ctx, body, res) {
     if (!check.ok) return res.status(200).json({ ok: false, error: 'Terjemah otomatis belum memuaskan untuk teks ini, jadi tidak ditampilkan. Coba lagi, atau pecah paragraf jadi lebih pendek.' });
   } else {
     const ask = (extra = '') => callAI({ system: TASYKIL_PROMPT + extra, messages: [{ role: 'user', content: text }], maxTokens: 6000, temperature: 0, model }).then(s => s.trim());
-    output = await ask();
-    let check = tasykilIntegrity(text, output);
-    if (!check.ok) { // harakat tidak boleh mengubah isi: ulangi sekali, lalu tolak daripada menampilkan teks yang berubah
-      output = await ask(`\nPERHATIAN: jawaban sebelumnya ditolak (${check.why}). Salin SELURUH teks huruf demi huruf, tanpa menghilangkan, mengganti, atau menerjemahkan apa pun; yang boleh ditambahkan hanya harakat.`);
-      check = tasykilIntegrity(text, output);
-    }
-    if (!check.ok) { recordAiFailure(`harakat ditolak: ${check.why}`, 'mutu_ditolak'); }
-    if (!check.ok) return res.status(200).json({ ok: false, error: 'Harakat otomatis mengubah isi teks (kata hilang atau berganti), jadi hasilnya tidak ditampilkan. Coba paragraf yang lebih pendek.' });
+    output = await harakatTeks(text, ask);
+    if (!output) return res.status(200).json({ ok: false, error: 'Harakat otomatis mengubah isi teks (kata hilang atau berganti), jadi hasilnya tidak ditampilkan. Coba paragraf yang lebih pendek.' });
   }
 
   const kept = refresh ? analyses.filter(a => !(a.mode === mode && a.input === text)) : analyses;
@@ -1549,7 +1545,7 @@ async function handleGrade(ctx, body, res) {
 
   const prompt = gradeUserPrompt(essay, answer);
   const model = (await resolveModels()).grade;
-  const result = cleanGrade(await callAIJson({ system: GRADE_PROMPT + learnerContext(body.learner), messages: [{ role: 'user', content: prompt }], maxTokens: 2000, temperature: 0.2, model, thinking: TASK_THINKING.grade }));
+  const result = cleanGrade(await callAIJson({ system: GRADE_PROMPT + learnerContext(body.learner), messages: [{ role: 'user', content: prompt }], maxTokens: 2000, temperature: 0.2, model, thinking: TASK_THINKING.grade, minItems: Infinity }));
   if (!result) throw new Error('AI gagal menilai jawaban');
 
   const attempt = { index, answer, ...result, model, at: new Date().toISOString() };

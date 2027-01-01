@@ -100,6 +100,10 @@ const buildBody = async ({ modelId, maxTokens, temperature, messages, stream, th
   const gemini = /^google\/gemini-2\.5-flash(?!-lite)/.test(modelId);
   const geminiThinking = gemini && thinking > 0;
   const forced = reasoning ? null : await alwaysThinks(modelId);
+  /* Claude Sonnet 5 dst. tidak mengenal batas angka token berpikir (hanya effort), jadi jatah 2.048 tidak ditaati: penilaian
+     jawaban menghabiskan seluruh max_tokens untuk berpikir (7x gagal 26 Des 2026). Dipakai effort + ruang yang longgar.
+     Balasan bertahap (tutor, jatah 1.024) tidak diubah: teksnya terlihat mengalir dan bisa dilanjutkan. */
+  const byEffort = reasoning && thinking > 0 && !stream;
   if ((thinking === 'off' || thinking === 'low') && !gemini) {
     const params = await paramsOf(modelId);
     const canReason = params ? params.includes('reasoning') : reasoning;
@@ -121,11 +125,12 @@ const buildBody = async ({ modelId, maxTokens, temperature, messages, stream, th
     ...(fallback ? { models: [modelId, backup] } : {}),
     // Model berpikir: berpikir singkat saja (hemat & cepat), jatah token ditambah supaya jawabannya tetap utuh,
     // dan teks berpikirnya tidak dikirim balik.
-    max_tokens: reasoning && thinking > 0 ? maxTokens + thinking
+    max_tokens: byEffort ? maxTokens + THINKING_ROOM
+      : reasoning && thinking > 0 ? maxTokens + thinking
       : reasoning ? Math.ceil(maxTokens * 1.25)
       : geminiThinking ? maxTokens + thinking
       : forced ? maxTokens + Math.max(THINKING_ROOM, Number(thinking) || 0) : maxTokens,
-    ...(reasoning ? { reasoning: thinking > 0 ? { max_tokens: thinking, exclude: true } : { effort: 'low', exclude: true } } : {}),
+    ...(reasoning ? { reasoning: byEffort ? { effort: 'medium', exclude: true } : thinking > 0 ? { max_tokens: thinking, exclude: true } : { effort: 'low', exclude: true } } : {}),
     ...(gemini ? { reasoning: geminiThinking ? { max_tokens: thinking, exclude: true } : { enabled: false } } : {}),
     // Gemini yang sedang berpikir: temperature tidak dikirim (Claude cadangan menolak temperature bersama mode berpikir).
     ...(!geminiThinking && (await acceptsTemperature(modelId)) ? { temperature } : {}),
@@ -174,6 +179,17 @@ export const friendlyAiError = (err) => {
   return 'AI sedang bermasalah. Coba lagi sebentar.';
 };
 
+// Alasan berhenti & jumlah token (tanpa isi jawaban) untuk log, supaya sebab jawaban kosong/terputus terbaca.
+const stopNote = ({ finish, native, usage, model }) => `finish=${finish || '-'} native=${native || '-'} out=${usage?.completion_tokens ?? '-'} think=${usage?.completion_tokens_details?.reasoning_tokens ?? '-'} model=${model}`;
+const isCut = (finish, native) => finish === 'length' || /^max_tokens$/i.test(native || '');
+// Dihentikan penyedia (saringan isi, dianggap mengutip, galat): mengulang di model yang sama biasanya berakhir sama.
+const isBlocked = (finish, native) => /content_filter|error/i.test(finish || '') || /recitation|safety|prohibited|blocklist|malformed/i.test(native || '');
+// Balasan tanpa teks. noText dibaca callAIJson: 'cut' = jatah token habis untuk berpikir, 'empty' = kosong karena sebab lain.
+const noTextError = (truncated, stop) => {
+  console.warn('[ai] balasan kosong:', stop);
+  return Object.assign(new Error(truncated ? 'AI tidak mengembalikan hasil (jatah token habis untuk berpikir)' : 'AI tidak mengembalikan hasil'), { noText: truncated ? 'cut' : 'empty' });
+};
+
 /* Panggil model lewat OpenRouter. Mengembalikan teks + apakah jawabannya terpotong batas token.
    cacheSystem: system prompt (mis. materi panjang untuk tutor) di-cache Anthropic ±5 menit, jadi pesan
    berikutnya dalam satu sesi chat jauh lebih murah dan cepat. Model non-Anthropic menerima teks biasa. */
@@ -216,15 +232,13 @@ export const requestAI = async ({ system: baseSystem, messages, maxTokens = 2000
   if (data.error) throw new Error(data.error.message || `OpenRouter error (${res.status})`);
   const choice = data.choices?.[0] || {};
   const text = choice.message?.content || '';
-  if (!text) {
-    const cut = choice.finish_reason === 'length' || choice.native_finish_reason === 'max_tokens';
-    throw new Error(cut ? 'AI tidak mengembalikan hasil (jatah token habis untuk berpikir)' : 'AI tidak mengembalikan hasil');
-  }
-  const truncated = choice.finish_reason === 'length' || choice.native_finish_reason === 'max_tokens';
+  const truncated = isCut(choice.finish_reason, choice.native_finish_reason);
+  const stop = stopNote({ finish: choice.finish_reason, native: choice.native_finish_reason, usage: data.usage, model: data.model || modelId });
+  if (!text) throw noTextError(truncated, stop);
   // data.model = model yang benar-benar menjawab (bisa model cadangan).
   logFallback(modelId, data.model);
   await recordAiCost(data.model || modelId, data.usage);
-  return { text, truncated, model: data.model || modelId, usage: data.usage || null, annotations: choice.message?.annotations || [] };
+  return { text, truncated, stop, blocked: isBlocked(choice.finish_reason, choice.native_finish_reason), model: data.model || modelId, usage: data.usage || null, annotations: choice.message?.annotations || [] };
 };
 
 // Catat di log Vercel bila model cadangan yang menjawab (OpenRouter bisa menambah akhiran versi pada nama model).
@@ -350,7 +364,7 @@ const streamOnce = async ({ system: baseSystem, messages, maxTokens = 2000, temp
 
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
-    let buffer = '', text = '', truncated = false, usedModel = modelId, usage = null;
+    let buffer = '', text = '', truncated = false, usedModel = modelId, usage = null, finish = null, native = null;
     const handleLine = (line) => {
       if (!line.startsWith('data:')) return; // baris komentar ": OPENROUTER PROCESSING"
       const payload = line.slice(5).trim();
@@ -366,7 +380,8 @@ const streamOnce = async ({ system: baseSystem, messages, maxTokens = 2000, temp
         if (firstTimer) { clearTimeout(firstTimer); firstTimer = null; }
         text += piece; onDelta?.(piece);
       }
-      if (choice?.finish_reason === 'length' || choice?.native_finish_reason === 'max_tokens') truncated = true;
+      finish = choice?.finish_reason || finish; native = choice?.native_finish_reason || native;
+      if (isCut(finish, native)) truncated = true;
     };
     try {
       for (;;) {
@@ -390,9 +405,10 @@ const streamOnce = async ({ system: baseSystem, messages, maxTokens = 2000, temp
     await recordAiCost(usedModel, usage, usage ? null : {
       tokensIn: Math.round(((system || '').length + JSON.stringify(messages).length) / 2), tokensOut: text.length,
     });
-    if (!text) throw new Error(timedOut ? 'AI terlalu lama merespons' : 'AI tidak mengembalikan hasil');
+    const stop = stopNote({ finish, native, usage, model: usedModel });
+    if (!text) throw timedOut ? new Error('AI terlalu lama merespons') : noTextError(truncated, stop);
     logFallback(modelId, usedModel);
-    return { text, truncated: truncated || timedOut, timedOut, model: usedModel, usage };
+    return { text, truncated: truncated || timedOut, timedOut, stop, blocked: isBlocked(finish, native), model: usedModel, usage };
   } finally {
     if (timer) clearTimeout(timer);
     if (firstTimer) clearTimeout(firstTimer);
@@ -437,29 +453,39 @@ const RETRY_MAX_TOKENS = 32000;
 /* Panggil AI yang jawabannya JSON. Token pemakai tidak dipotong kalau hasilnya tetap tidak bisa dipakai (chargeOnSuccess).
    - Terpotong batas token: item yang sudah utuh dipakai bila jumlahnya cukup (minItems), tanpa mengirim ulang materi (mahal).
      Kurang dari itu, atau jatahnya habis untuk berpikir, diulang sekali dengan jatah dua kali lipat.
+   - Kosong tanpa sebab jatah token, atau dihentikan penyedia di tengah jalan: diulang sekali dengan model cadangan, karena model
+     yang sama terbukti mengulang hasil yang sama (4x kosong dalam 4-8 dtk, 27 Des 2026). Live Caption tidak diulang.
+   - minItems Infinity: hasil sebagian tidak pernah dipakai (penilaian jawaban: daftar "kurang" yang hilang menyesatkan).
    - Bukan JSON valid: diminta ulang sekali; kalau masih rusak, item yang utuh dari kedua jawaban dipakai bila cukup.
    `onDelta(potongan)`: jawabannya dibaca bertahap, untuk layar yang menampilkan kemajuannya. Hasil akhirnya sama. */
 export const callAIJson = ({ minItems = 1, ...opts }, onDelta) => chargeOnSuccess(async () => {
-  let first = null, best = null;
+  let first = null, best = null, noText = null;
   const salvage = (text) => { const v = salvageJson(text); if (jsonSize(v) > jsonSize(best)) best = v; };
   try {
     first = onDelta ? await streamAI(opts, onDelta) : await requestAI(opts);
   } catch (err) {
-    if (!/jatah token habis/.test(err?.message)) throw err;
+    noText = err?.noText;
+    if (!noText || (noText === 'empty' && opts.thinking === 'off')) throw err;
   }
   if (first) {
     try { return parseJsonReply(first.text); } catch { salvage(first.text); }
+    console.warn('[ai] JSON tidak utuh, percobaan 1:', first.stop);
     if (first.truncated && jsonSize(best) >= minItems) return best;
   }
 
+  const swap = opts.thinking !== 'off' && (noText === 'empty' || !!first?.blocked);
   const cut = !first || first.truncated;
   const asked = opts.maxTokens || 2000;
   try {
-    const retry = await requestAI(cut
-      ? { ...opts, maxTokens: Math.max(asked, Math.min(asked * 2, RETRY_MAX_TOKENS)) }
+    const retry = await requestAI(swap
+      ? { ...opts, model: fallbackFor(opts.model || activeModel()) }
+      : cut
+      // Jatah habis hanya untuk berpikir: percobaan kedua berpikir singkat saja.
+      ? { ...opts, maxTokens: Math.max(asked, Math.min(asked * 2, RETRY_MAX_TOKENS)), ...(noText && opts.thinking > 0 ? { thinking: 'low' } : {}) }
       : { ...opts, messages: [...opts.messages, { role: 'assistant', content: first.text },
         { role: 'user', content: 'Balasan tadi bukan JSON valid. Kirim ulang HANYA JSON valid, tanpa teks lain.' }] });
     try { return parseJsonReply(retry.text); } catch { salvage(retry.text); }
+    console.warn('[ai] JSON tidak utuh, percobaan 2:', retry.stop);
   } catch (err) {
     if (jsonSize(best) < minItems) throw err;
   }
