@@ -873,3 +873,36 @@ body:has(.erp) { --c-ink-muted: 163 163 163; --c-ink-soft: 150 150 150; --t-4: r
 .sj-kartu.sj-sempit { padding: 0; --sj-arab: 17px; }
 .sj-sempit .sj-dua { display: block; }
 .sj-sempit .sj-kunci { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* ── Kertas ujian tahriri (components/KertasUjian.jsx): lembar soal + lembar jawaban bergaris, tinta di atas kertas ── */
+.ku-kertas { background: #f8f4e8; color: #1c1a16; border-radius: 4px; padding: 18px 16px 20px; box-shadow: 0 10px 28px rgba(0,0,0,.35); font-family: "Noto Naskh Arabic", Amiri, serif; }
+.ku-kepala { border-bottom: 4px double #1c1a16; padding-bottom: 10px; }
+.ku-judul { text-align: center; font-weight: 700; font-size: 19px; line-height: 1.7; }
+.ku-data { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; font-size: 16px; line-height: 1.7; margin-top: 4px; }
+.ku-maddah { min-width: 0; overflow-wrap: anywhere; }
+.ku-kiri { flex-shrink: 0; }
+.ku-perintah { text-align: center; font-weight: 700; font-size: 17px; line-height: 1.8; margin-top: 10px; }
+.ku-soal { padding-top: 10px; }
+.ku-nomor { display: flex; align-items: baseline; gap: 10px; font-size: 18px; line-height: 1.8; }
+.ku-nomor b { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
+.ku-nomor > span { font-size: 15px; }
+.ku-teks { font-size: 21px; line-height: 1.95; white-space: pre-line; overflow-wrap: anywhere; text-align: right; }
+.ku-arti { font-family: "DM Sans", system-ui, sans-serif; font-size: 14px; line-height: 1.6; color: #57503f; white-space: pre-line; text-align: start; margin-top: 2px; }
+.ku-kertas .ai-ar-inline { color: inherit; }
+.ku-jawab { font-weight: 700; font-size: 18px; line-height: 1.8; margin-top: 14px; padding-top: 8px; border-top: 1px solid #1c1a16; }
+.ku-tulis { --baris: 34px; display: block; width: 100%; min-height: calc(var(--baris) * 8); padding: 0 2px; border: 0; border-radius: 0; resize: vertical; color: #14295c; caret-color: #14295c; font-family: "DM Sans", system-ui, sans-serif; font-size: 16px; line-height: var(--baris);
+  background: repeating-linear-gradient(transparent 0 calc(var(--baris) - 1px), #c3bba4 calc(var(--baris) - 1px) var(--baris)) local; }
+.ku-tulis::placeholder { color: #6b6350; opacity: 1; }
+.ku-tulis:focus { outline: 2px solid #1d6b4c; outline-offset: 4px; }
+.ku-tulis-ar { --baris: 42px; font-family: "Noto Naskh Arabic", Amiri, serif; font-size: 20px; }
+.ku-tulis-jadi { min-height: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ku-baris { display: block; width: 100%; text-align: start; padding-bottom: 14px; border-bottom: 1px solid #cfc7b1; cursor: pointer; }
+.ku-baris:last-child { border-bottom: 0; padding-bottom: 0; }
+.ku-baris:hover .ku-teks { color: #1d6b4c; }
+.ku-baris:focus-visible { outline: 2px solid #1d6b4c; outline-offset: 3px; }
+.ku-nomor > .ku-nilai, .ku-nomor > .ku-belum { margin-right: auto; font-family: "DM Sans", system-ui, sans-serif; font-size: 13px; flex-shrink: 0; }
+.ku-nilai { font-weight: 700; color: #b3261e; border: 2px solid currentColor; border-radius: 999px; padding: 0 9px; line-height: 1.7; }
+.ku-nilai-baik { color: #1d6b4c; }
+.ku-nilai-cukup { color: #875a00; }
+.ku-belum { color: #6b6350; }
+@media (min-width: 768px) { .ku-kertas { padding: 30px 36px 34px; } .ku-judul { font-size: 23px; } .ku-teks { font-size: 24px; } .ku-data { font-size: 18px; } }

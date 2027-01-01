@@ -20,6 +20,8 @@ import { ambilJawaban } from '../components/JawabanSoal.jsx';
 import { statusJawaban, isiJawaban } from '../soal-jawaban.js';
 import FotoJawaban from '../components/FotoJawaban.jsx';
 import { sambungJawaban } from '../foto-jawaban.js';
+import { KertasUjian, SoalKertas, JudulJawaban } from '../components/KertasUjian.jsx';
+import { waktuUjian } from '../kertas-ujian.js';
 
 const MAX_ANSWER = 4000;
 const MIN_ANSWER = 10;     // sama dengan batas server (action 'grade' dan 'grade-soal')
@@ -573,14 +575,14 @@ const TahririSim = ({ set: setProp, setSet: setSetProp, initialSource, autoResum
                 ))}
                 <span className="ml-auto text-xs text-ink-soft self-center">{t('{done}/{total} terjawab', { done: answeredCount, total: questions.length })}</span>
               </div>
-              <div className="rounded-2xl border border-gold-500/30 bg-gold-500/[0.06] px-4 py-3.5" data-tahriri-question>
-                <div className="flex items-center gap-2 mb-1.5 flex-wrap"><Pill tone="gold">{t('Soal {n} dari {total}', { n: cur + 1, total: questions.length })}</Pill>{q.jenis && <Pill>{q.jenis}</Pill>}{q.origin === 'bank' && q.tahun && <Pill>{q.tahun}</Pill>}</div>
-                <div dir="rtl" className="text-ink text-[20px] md:text-[24px] whitespace-pre-line" style={{ fontFamily: '"Noto Naskh Arabic", serif', lineHeight: 1.9 }}>{q.soal_ar}</div>
-                {q.soal_id && <div className="text-[13px] md:text-sm text-ink-muted mt-1 leading-relaxed whitespace-pre-line">{q.soal_id}</div>}
-              </div>
-              <textarea value={answers[q.key] || ''} onChange={e => setAnswers(a => ({ ...a, [q.key]: e.target.value }))} readOnly={baca} rows={9} maxLength={MAX_ANSWER} dir="auto" data-tahriri-answer
-                placeholder={t('Tulis jawabanmu di sini — boleh bahasa Arab atau Indonesia. Tulis seperti di kertas ujian: muqaddimah, isi, dalil, khatimah.')}
-                className={`${aiInputClass} leading-relaxed mt-3`} style={{ fontSize: hasArabic(answers[q.key]) ? 19 : 15, fontFamily: hasArabic(answers[q.key]) ? '"Noto Naskh Arabic", serif' : 'inherit', minHeight: 200 }}/>
+              <div className="flex items-center gap-2 mb-2 flex-wrap"><Pill tone="gold">{t('Soal {n} dari {total}', { n: cur + 1, total: questions.length })}</Pill>{q.jenis && <Pill>{q.jenis}</Pill>}{q.origin === 'bank' && q.tahun && <Pill>{q.tahun}</Pill>}</div>
+              <KertasUjian maddah={sess.ctxTitle} kiri={`الزمن: ${waktuUjian(sess.limit)}`} perintah="أجب عن الأسئلة الآتية:" data-tahriri-question>
+                <SoalKertas i={cur} soal={q} arti={q.soal_id}/>
+                <JudulJawaban/>
+                <textarea value={answers[q.key] || ''} onChange={e => setAnswers(a => ({ ...a, [q.key]: e.target.value }))} readOnly={baca} rows={9} maxLength={MAX_ANSWER} dir="auto" data-tahriri-answer
+                  placeholder={t('Tulis jawabanmu di sini — boleh bahasa Arab atau Indonesia. Tulis seperti di kertas ujian: muqaddimah, isi, dalil, khatimah.')}
+                  className={`ku-tulis ${hasArabic(answers[q.key]) ? 'ku-tulis-ar' : ''}`}/>
+              </KertasUjian>
               <div className="text-[11px] text-ink-soft mt-1.5 flex justify-between"><span>{(answers[q.key] || '').length}/{MAX_ANSWER}</span><span>{t('Disimpan otomatis di perangkat ini')}</span></div>
               <FotoJawaban key={q.key} value={answers[q.key]} onTeks={dariFoto(q.key)} onSibuk={jeda}/>
               {baca && sess?.limit > 0 && <p className="mt-2 text-sm text-ink-muted" data-tahriri-jeda>{t('Waktu ujian berhenti dulu selama fotomu dibaca.')}</p>}

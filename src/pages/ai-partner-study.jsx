@@ -13,6 +13,7 @@ import {
 } from '../components/MindMap.jsx';
 import SyafawiCall from './syafawi-call.jsx';
 import TahririSim from './tahriri-sim.jsx';
+import { KertasUjian, SoalKertas, JudulJawaban } from '../components/KertasUjian.jsx';
 import FotoJawaban from '../components/FotoJawaban.jsx';
 import { sambungJawaban } from '../foto-jawaban.js';
 import { materialQuestion, recordTahriri } from '../study-progress.js';
@@ -2237,13 +2238,19 @@ const EssayTab = ({ set, setSet, access, askTutor }) => {
           <Icon name="chevronLeft" className="w-4 h-4"/> {t('Semua soal')}
         </button>
         <div className="flex items-center gap-2 mb-2"><Pill tone="gold">{t('Soal {n}', { n: active + 1 })}</Pill>{essay.jenis && <Pill>{essay.jenis}</Pill>}</div>
-        <ArabicText size={24}>{essay.soal_ar}</ArabicText>
-        <p className="text-sm text-ink-muted mb-5"><AiInline text={essay.soal_id}/></p>
-        {!result ? (
-          <>
+        <KertasUjian maddah={set.title} perintah="أجب عن السؤال الآتي:">
+          <SoalKertas i={active} soal={essay} arti={<AiInline text={essay.soal_id}/>}/>
+          <JudulJawaban/>
+          {!result ? (
             <textarea value={answer} onChange={e => setAnswer(e.target.value)} readOnly={baca} rows={8} maxLength={4000} dir="auto"
               placeholder={t('Tulis jawabanmu di sini — boleh bahasa Arab atau Indonesia. Tulis seperti di kertas ujian: muqaddimah, isi, dalil, khatimah.')}
-              className={`${aiInputClass} leading-relaxed`} style={{ fontSize: hasArabic(answer) ? 19 : 15, fontFamily: hasArabic(answer) ? '"Noto Naskh Arabic", serif' : 'inherit' }}/>
+              className={`ku-tulis ${hasArabic(answer) ? 'ku-tulis-ar' : ''}`}/>
+          ) : (
+            <div className={`ku-tulis ku-tulis-jadi ${hasArabic(result.answer) ? 'ku-tulis-ar' : ''}`} dir="auto">{result.answer}</div>
+          )}
+        </KertasUjian>
+        {!result ? (
+          <>
             <FotoJawaban key={active} value={answer} onTeks={dariFoto(active)} onSibuk={setBaca} disabled={grading}/>
             <div className="flex items-center justify-between mt-3 gap-3 flex-wrap">
               <span className="text-[11px] text-ink-soft">{answer.length}/4000</span>
@@ -2273,10 +2280,6 @@ const EssayTab = ({ set, setSet, access, askTutor }) => {
           </>
         ) : (
           <>
-            <div className="rounded-xl bg-white/3 border border-white/8 p-4 text-ink whitespace-pre-wrap" dir="auto"
-              style={{ fontSize: hasArabic(result.answer) ? 18 : 14, fontFamily: hasArabic(result.answer) ? '"Noto Naskh Arabic", serif' : 'inherit' }}>
-              {result.answer}
-            </div>
             <GradeResult askTutor={askTutor} attempt={result} essay={essay} setId={set.id} source={set.content} onCite={essayCite.onCite} essaysModel={set.progress?.models?.essays}/>
             {essayCite.modal}
             <div className="flex gap-2 justify-end mt-5 flex-wrap">
@@ -2311,22 +2314,18 @@ const EssayTab = ({ set, setSet, access, askTutor }) => {
         )}
       </div>
       {busy && <div className="mb-4">{progressBox}</div>}
-      <div className="space-y-3">
+      <KertasUjian maddah={set.title} perintah="أجب عن الأسئلة الآتية:" data-kertas-soal>
         {essays.map((e, i) => {
           const best = bestFor(i);
+          const tanda = best >= 0 ? <span className={`ku-nilai ${best >= 8 ? 'ku-nilai-baik' : best >= 6 ? 'ku-nilai-cukup' : ''}`} dir="ltr">{best}/10</span>
+            : <span className="ku-belum" dir="ltr">{newFrom !== null && i >= newFrom ? t('Baru') : t('Belum')}</span>;
           return (
-            <button key={i} ref={i === newFrom ? newRef : undefined} onClick={() => openEssay(i)}
-              className="card-glass w-full p-4 md:p-5 text-start hov-lift flex items-center gap-4">
-              <span className="w-9 h-9 rounded-xl bg-gold-500/12 border border-gold-500/25 text-gold-300 text-sm font-semibold flex items-center justify-center flex-shrink-0">{i + 1}</span>
-              <div className="flex-1 min-w-0">
-                <ArabicText size={19}>{e.soal_ar}</ArabicText>
-                <div className="text-xs text-ink-muted truncate">{plainAi(e.soal_id)}</div>
-              </div>
-              {best >= 0 ? <Pill tone={best >= 8 ? 'emerald' : best >= 6 ? 'gold' : 'rose'}>{best}/10</Pill> : newFrom !== null && i >= newFrom ? <Pill tone="emerald">{t('Baru')}</Pill> : <Pill>{t('Belum')}</Pill>}
+            <button key={i} ref={i === newFrom ? newRef : undefined} onClick={() => openEssay(i)} className="ku-baris">
+              <SoalKertas i={i} soal={e} arti={plainAi(e.soal_id)} tanda={tanda}/>
             </button>
           );
         })}
-      </div>
+      </KertasUjian>
       {full ? (
         <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-center" data-essay-full>
           <p className="text-sm text-ink-muted">{t('Materi ini sudah punya {n} soal, batas paling banyak. Ulangi yang nilainya masih rendah, atau ganti semuanya.', { n: essays.length })}</p>
