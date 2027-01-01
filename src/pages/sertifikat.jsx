@@ -4,6 +4,7 @@
    pengguna. Gambar digambar di canvas (A4 lanskap) supaya bisa diunduh sebagai PNG atau dicetak/simpan PDF. */
 import React, { useState, useEffect, useRef } from 'react';
 import { t } from '../i18n.js';
+import { CETAK_SEGERA } from '../cetak-segera.js';
 
 const CERT_W = 2480, CERT_H = 1754;   // A4 lanskap ±210 dpi
 const GOLD = '#c9a86a', GOLD_SOFT = '#e6cf9c', EMERALD = '#3ecf8e', INK = '#f4f1ea', MUTED = '#b9b4a8';
@@ -150,7 +151,7 @@ const SertifikatPage = () => {
     if (!w) { downloadPng(); return; }
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safeFile(data.name)}</title>
       <style>@page{size:A4 landscape;margin:0}html,body{margin:0;background:#0b0d0c}img{width:100vw;height:100vh;object-fit:contain;display:block}</style></head>
-      <body><img src="${img}" onload="setTimeout(function(){window.print()},300)"></body></html>`);
+      <body><img src="${img}">${CETAK_SEGERA}</body></html>`);
     w.document.close();
   };
 

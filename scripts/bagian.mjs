@@ -40,7 +40,7 @@ export const PUTUS = {
    'maddah' berisi data saja, jadi namanya tidak berganti (dan tidak terunduh ulang) saat situs ganti versi. */
 export const KELOMPOK = {
   // Dipakai semua halaman dan hampir tidak pernah berubah; satu potongan dengan React dan Supabase.
-  vendor: ['i18n.js', 'termin.js', 'muat.jsx', 'talkhis-jenjang.js', 'titip-bab.js'],
+  vendor: ['i18n.js', 'termin.js', 'muat.jsx', 'talkhis-jenjang.js', 'titip-bab.js', 'cetak-segera.js'],
   maddah: ['maddah-data.jsx?ringkas', 'mahad-data.jsx?ringkas'],
   'maddah-lengkap': ['maddah-data.jsx', 'mahad-data.jsx'],
   perkakas: [

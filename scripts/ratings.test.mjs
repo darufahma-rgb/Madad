@@ -1,7 +1,7 @@
 // Rating kepuasan dan aspirasi pengguna (api/_lib/ratings.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ratingStatus, submitRating, ringkasRating, adminRatings, ASPIRASI_MAX } from '../api/_lib/ratings.js';
+import { ratingStatus, submitRating, ringkasRating, adminRatings, ASPIRASI_MAX, KIRIM_MAKS } from '../api/_lib/ratings.js';
 
 process.env.SUPABASE_URL = 'http://sb.test'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'k';
 const aktif = { code: 'TQ1', status: 'active' };
@@ -39,9 +39,22 @@ test('kirim: bintang wajib 1-5 bulat, aspirasi boleh kosong dan dipotong', async
     assert.equal(calls.length, 0);
     assert.equal((await submitRating(aktif, { rating: 4, aspirasi: '   ' })).ok, true);
     assert.equal((await submitRating(aktif, { rating: 5, aspirasi: 'a'.repeat(ASPIRASI_MAX + 50) })).ok, true);
-    assert.deepEqual(JSON.parse(calls[0][1].body), { member_code: 'TQ1', rating: 4, aspirasi: null });
-    assert.equal(JSON.parse(calls[1][1].body).aspirasi.length, ASPIRASI_MAX);
+    const kirim = calls.filter(([, o]) => o.method === 'POST');
+    assert.deepEqual(JSON.parse(kirim[0][1].body), { member_code: 'TQ1', rating: 4, aspirasi: null });
+    assert.equal(JSON.parse(kirim[1][1].body).aspirasi.length, ASPIRASI_MAX);
   });
+});
+
+test('satu akun dibatasi per hari, dan gangguan saat menghitung tidak menghalangi', async () => {
+  const coba = (status, jumlah) => pakai((u, o) => (o.method === 'POST' ? [201, null] : [status, Array.from({ length: jumlah }, (_, id) => ({ id }))]), async (calls) => {
+    const r = await submitRating(aktif, { rating: 5 }, NOW);
+    return [r.ok, calls.some(([, o]) => o.method === 'POST'), calls[0][0]];
+  });
+  const penuh = await coba(200, KIRIM_MAKS);
+  assert.deepEqual(penuh.slice(0, 2), [false, false]);
+  assert.match(penuh[2], /member_code=eq\.TQ1&created_at=gte\.2026-12-19T00:00:00/);
+  assert.deepEqual((await coba(200, KIRIM_MAKS - 1)).slice(0, 2), [true, true]);
+  assert.deepEqual((await coba(503, 0)).slice(0, 2), [true, true]);
 });
 
 test('ringkasan memakai jawaban terbaru tiap orang', () => {

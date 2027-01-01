@@ -5,6 +5,7 @@ import { talkhisHtml, talkhisDocHtml } from '../talkhis-doc.js';
 import { modelPengguna } from '../talkhis-cetak.js';
 import { splitSections } from '../kanvas-doc.js';
 import { t, uiLang } from '../i18n.js';
+import { CETAK_SEGERA } from '../cetak-segera.js';
 
 /* ════════════════════════════════════════════════════════════════
    KANVAS — hasil AI dibuka sebagai dokumen yang nyaman dibaca, seperti Notion.
@@ -343,7 +344,7 @@ blockquote{border-left:3px solid #2e9e6b;margin:10px 0;padding:4px 12px;color:#3
   w.document.write(`<!doctype html><html lang="${uiLang()}"><head><meta charset="utf-8"><title>${escapeHtml(opts.title)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
 <style>${css}</style></head><body><h1 class="doc">${escapeHtml(opts.title)}</h1><div class="sub">Talqeeh · ${escapeHtml(t('dokumen Kanvas beserta tanda & catatanmu'))}</div>${body}
-<script>window.onload=function(){setTimeout(function(){window.print()},600)}<\/script></body></html>`);
+${CETAK_SEGERA}</body></html>`);
   w.document.close();
 };
 

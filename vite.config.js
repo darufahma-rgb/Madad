@@ -1,12 +1,13 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { pluginBagian } from './scripts/bagian.mjs';
+import { pluginIzinSkrip } from './scripts/izin-skrip.mjs';
 
 // Kode dibagi per halaman: lihat scripts/bagian.mjs dan src/halaman.jsx.
 const bagian = pluginBagian();
 
 export default defineConfig({
-  plugins: [bagian, react()],
+  plugins: [bagian, react(), pluginIzinSkrip()],
   build: {
     outDir: 'dist',
     // Satu berkas CSS untuk semua halaman, supaya halaman tidak menunggu CSS-nya sendiri.

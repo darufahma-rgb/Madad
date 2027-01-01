@@ -1,6 +1,8 @@
 /* Talqeeh — talkhisan faraidh (mawaris-talkhis.js) sebagai gambar JPG atau halaman cetak (simpan PDF).
    Digambar di canvas dengan arah kanan-ke-kiri: judul masalah, tabel الورثة | الفروض | السهام, ta'lil, lalu hisab. */
 
+import { CETAK_SEGERA } from './cetak-segera.js';
+
 const W = 1600, M = 80;
 const AR = '"Noto Naskh Arabic", "Amiri", serif';
 const F = { title: `700 44px ${AR}`, head: `700 30px ${AR}`, cell: `400 32px ${AR}`, body: `400 30px ${AR}`, sub: `700 32px ${AR}` };
@@ -111,6 +113,6 @@ export const printMawaris = async (t, opts = {}) => {
   if (!w) { const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.93)); save(blob, 'Talkhisan faraidh - Talqeeh.jpg'); return; }
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Talkhisan faraidh</title>
     <style>@page{size:A4;margin:10mm}html,body{margin:0}img{width:100%;display:block}</style></head>
-    <body><img src="${src}" onload="setTimeout(function(){window.print()},300)"></body></html>`);
+    <body><img src="${src}">${CETAK_SEGERA}</body></html>`);
   w.document.close();
 };

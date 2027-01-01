@@ -3,6 +3,7 @@
 import { sbConfig, sbHeaders } from './member.js';
 
 export const ASPIRASI_MAX = 1500;
+export const KIRIM_MAKS = 3;   // per akun dalam 24 jam; batas di api/login.js hanya di memori server
 export const MIN_UMUR_AKUN = 2 * 86400e3;   // akun baru belum ditanya: belum sempat memakai
 const PAGE = 1000, MAX_ROWS = 50000;
 
@@ -25,11 +26,14 @@ export async function ratingStatus(member, now = Date.now()) {
   return { ok: true, show: !!m?.created_at && now - Date.parse(m.created_at) >= MIN_UMUR_AKUN };
 }
 
-export async function submitRating(member, body) {
+export async function submitRating(member, body, now = Date.now()) {
   const rating = Number(body?.rating);
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) return { ok: false, error: 'Pilih bintang 1 sampai 5 dulu, ya.' };
   if (!member?.code || member.status !== 'active') return { ok: false, error: 'Akun belum aktif.' };
   const aspirasi = String(body?.aspirasi || '').trim().slice(0, ASPIRASI_MAX) || null;
+  // Gagal menghitung tidak menghalangi orang yang sungguhan mengirim.
+  const baru = await read(`user_ratings?member_code=eq.${encodeURIComponent(member.code)}&created_at=gte.${new Date(now - 86400e3).toISOString()}&select=id&limit=${KIRIM_MAKS}`).catch(() => null);
+  if (baru?.length >= KIRIM_MAKS) return { ok: false, error: 'Kamu sudah mengirim beberapa kali hari ini. Coba lagi besok, ya.' };
   const { url, key } = sbConfig();
   const r = await fetch(`${url}/rest/v1/user_ratings`, {
     method: 'POST', headers: sbHeaders(key, { Prefer: 'return=minimal' }),
