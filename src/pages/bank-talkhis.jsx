@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { terminOn } from '../termin.js';
-import { talkhisHtml, talkhisDocHtml, bacaKiri } from '../talkhis-doc.js';
-import { baganHtml, baganDocHtml } from '../bagan-doc.js';
-import { modelKitab, halamanPdf, babTalkhis, babDipelajari } from '../talkhis-cetak.js';
+import { talkhisHtml, bacaKiri } from '../talkhis-doc.js';
+import { baganHtml } from '../bagan-doc.js';
+import { dokTalkhis } from '../talkhis-unduh.js';
+import { halamanPdf, babTalkhis, babDipelajari } from '../talkhis-cetak.js';
 import { titipBab } from '../titip-bab.js';
 import { titipTalkhis, worldTerbuka } from '../seribu-menara.js';
 import { FAKULTAS_LABEL, labelJurusan, labelTingkat } from '../talkhis-jenjang.js';
@@ -101,7 +102,7 @@ const sudahDitawari = (slug) => {
   try { if (sessionStorage.getItem(kunci)) return true; sessionStorage.setItem(kunci, '1'); } catch {}
   return false;
 };
-const AjakanUnduh = ({ open, onClose, md, maddah, paket, jumlah }) => {
+const AjakanUnduh = ({ open, onClose, md, maddah, paket, jumlah, url }) => {
   const tutup = useRef(null);
   useEffect(() => {
     if (!open) return;
@@ -117,10 +118,11 @@ const AjakanUnduh = ({ open, onClose, md, maddah, paket, jumlah }) => {
     <Modal open={open} onClose={onClose} size="md">
       <div role="dialog" aria-modal="true" aria-labelledby="ajakan-unduh-judul" className="p-5 sm:p-6" data-bank-talkhis-ajakan-unduh>
         <div className="flex items-start gap-3">
-          <h2 id="ajakan-unduh-judul" className="flex-1 font-display text-xl font-semibold text-ink leading-tight">{t('Sudah diunduh. Yuk, cicil bacanya!')}</h2>
+          <h2 id="ajakan-unduh-judul" className="flex-1 font-display text-xl font-semibold text-ink leading-tight">{t('PDF sedang diunduh. Yuk, cicil bacanya!')}</h2>
           <button ref={tutup} onClick={onClose} aria-label={t('Tutup')} className="-mt-2 -mr-2 w-11 h-11 shrink-0 flex items-center justify-center rounded-full text-ink-muted hover:text-ink"><Icon name="x" className="w-5 h-5"/></button>
         </div>
-        <p className="text-sm text-ink-muted mt-1">{jumlah > 1 ? t('{n} pembahasan jadi ringan kalau dibuka satu per satu.', { n: jumlah }) : t('Talkhis tebal jadi ringan kalau dibuka satu per satu.')}</p>
+        <p className="text-sm text-ink-muted mt-1" data-bank-talkhis-cek-unduhan>{t('Cek di folder Download atau aplikasi File.')} {url && <a href={url} className="text-emerald-300 underline underline-offset-2">{t('Belum muncul? Unduh lagi')}</a>}</p>
+        <p className="text-sm text-ink-muted mt-3">{jumlah > 1 ? t('{n} pembahasan jadi ringan kalau dibuka satu per satu.', { n: jumlah }) : t('Talkhis tebal jadi ringan kalau dibuka satu per satu.')}</p>
         <ul className="mt-4 space-y-2">
           {fitur.map(([nama, guna, berbayar]) => (
             <li key={nama} className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
@@ -342,7 +344,11 @@ const BankTalkhisRead = ({ slug }) => {
   const [view, setView] = useState('full');
   const [ajakan, setAjakan] = useState(false);
   const tutupAjakan = useCallback(() => setAjakan(false), []);
+  // PDF siap unduh: '' | 'proses' | 'cetak' (PDF belum dibuat, pakai halaman cetak) | 'gagal' | tautan unduhnya.
+  const [pdf, setPdf] = useState('');
+  const pdfUrl = pdf.startsWith('https:') ? pdf : '';
   useEffect(() => { setView('full'); setAjakan(false); }, [slug]);
+  useEffect(() => { setPdf(''); }, [slug, view]);
   const bagan = view === 'bagan' && data?.hasBagan;
   // Talkhis yang terbuka ditampilkan per bab, supaya tiap bab berakhir dengan tombol lanjut belajar. Pratinjau tetap satu bagian.
   const babs = useMemo(() => {
@@ -356,18 +362,23 @@ const BankTalkhisRead = ({ slug }) => {
   const sampleHtml = useMemo(() => (data?.sample?.md ? talkhisHtml(data.sample.md, undefined, { ltr: bacaKiri(data.sample.md) }) : ''), [data?.sample?.md]);
   const baganPreviewHtml = useMemo(() => (data?.baganPreview ? baganHtml(data.baganPreview) : ''), [data?.baganPreview]);
   const topics = (data?.toc || []).filter(h => h.level === 3);
-  const download = () => {
+  // Tautannya dikirim server sebagai lampiran, jadi berkasnya langsung terunduh dan halaman ini tetap terbuka.
+  const download = async () => {
+    if (pdf === 'proses') return;
+    setPdf('proses');
+    window.logFunnel?.('click_pay', bagan ? 'bank_talkhis_pdf_bagan' : 'bank_talkhis_pdf');
+    const r = await callBank({ op: 'pdf', slug, bagan: !!bagan }).catch(() => null);
+    if (!r?.ok || !r.url) { setPdf(r?.status === 'not_ready' ? 'cetak' : 'gagal'); return; }
+    setPdf(r.url);
+    window.location.assign(r.url);
+    if (data.md && !sudahDitawari(slug)) setAjakan(true);
+  };
+  const cetak = () => {
     const w = window.open('', '_blank');
     if (!w) return;
-    const x = data.item;
-    const model = (md, pilihan) => modelKitab(x, md, { asal: window.location.origin, ...pilihan });
     w.document.open();
-    w.document.write(bagan && data.bagan
-      ? baganDocHtml(x.maddah, x.title, data.bagan, model(data.bagan, { bagan: true }))
-      : talkhisDocHtml(`${x.maddah} — ${x.title}`, data.md, { layout: 'ringkas', color: false, ...model(data.md) }));
+    w.document.write(dokTalkhis(data.item, bagan && data.bagan ? data.bagan : data.md, { bagan: !!(bagan && data.bagan), asal: window.location.origin }));
     w.document.close();
-    window.logFunnel?.('click_pay', bagan ? 'bank_talkhis_pdf_bagan' : 'bank_talkhis_pdf');
-    if (data.md && !sudahDitawari(slug)) setAjakan(true);
   };
   // Isi talkhis yang terbuka jadi kasus dan soal di game Talqeeh World (src/seribu-menara.js).
   const mainGame = () => { titipTalkhis({ maddah: data.item.maddah, judul: data.item.title, md: data.md }); window.logFunnel?.('visit', 'bank_talkhis_main_game'); navigate('/seribu-menara'); };
@@ -387,7 +398,7 @@ const BankTalkhisRead = ({ slug }) => {
             <div className="text-ink-muted mt-1">{data.item.title}{!data.item.kitab && data.item.halaman ? <> · <bdi>{data.item.halaman}</bdi></> : ''}</div>
             <TebalPdf slug={slug} className="mt-2"/>
             <div className="flex flex-wrap items-center gap-2 mt-4">
-              {data.access && <button onClick={download} className="btn btn-gold text-sm px-4 py-2.5" data-bank-talkhis-pdf>{bagan ? t('Unduh PDF bagan') : t('Unduh PDF')}</button>}
+              {data.access && <button onClick={download} disabled={pdf === 'proses'} className="btn btn-gold text-sm px-4 py-2.5" data-bank-talkhis-pdf>{pdf === 'proses' ? t('Menyiapkan PDF…') : bagan ? t('Unduh PDF bagan') : t('Unduh PDF')}</button>}
               {data.access && data.md && worldTerbuka() && <button onClick={mainGame} className="btn btn-ghost text-sm px-4 py-2.5" data-bank-talkhis-main>{t('Main dari talkhis ini')}</button>}
               {data.access === 'termin' && (
                 <span className="text-[11px] rounded-full px-2.5 py-1 text-emerald-200" style={{ background: 'rgba(62,207,142,0.12)', border: '1px solid rgba(62,207,142,0.25)' }} data-bank-talkhis-access="termin">
@@ -407,6 +418,10 @@ const BankTalkhisRead = ({ slug }) => {
               )}
               <span className="text-xs text-ink-soft">{t('{n} pembahasan · disusun dengan Talqeeh, cocokkan dengan muqarrar sebelum dihafal', { n: topics.length })}</span>
             </div>
+            <div role="status" className="text-sm text-ink-muted" data-bank-talkhis-pdf-kabar>
+              {pdfUrl && !ajakan && <p className="mt-2">{t('PDF sedang diunduh.')} {t('Cek di folder Download atau aplikasi File.')} <a href={pdfUrl} className="text-emerald-300 underline underline-offset-2">{t('Belum muncul? Unduh lagi')}</a></p>}
+              {(pdf === 'cetak' || pdf === 'gagal') && <p className="mt-2 text-amber-300">{pdf === 'cetak' ? t('PDF talkhis ini masih disiapkan. Sementara itu, buka halaman cetak lalu pilih "Simpan sebagai PDF".') : t('PDF belum bisa diunduh. Coba lagi, atau buka halaman cetak lalu pilih "Simpan sebagai PDF".')} <button onClick={cetak} className="py-2 underline underline-offset-2 text-emerald-300">{t('Buka halaman cetak')}</button></p>}
+            </div>
           </div>
           {data.hasBagan && (
             <div className="mt-5 inline-flex rounded-xl border border-white/10 bg-white/[0.03] p-1" role="tablist" data-bank-talkhis-views>
@@ -416,7 +431,7 @@ const BankTalkhisRead = ({ slug }) => {
               ))}
             </div>
           )}
-          {data.access && data.md && <AjakanUnduh open={ajakan} onClose={tutupAjakan} md={data.md} maddah={data.item.maddah} paket={data.paket} jumlah={topics.length}/>}
+          {data.access && data.md && <AjakanUnduh open={ajakan} onClose={tutupAjakan} md={data.md} maddah={data.item.maddah} paket={data.paket} jumlah={topics.length} url={pdfUrl}/>}
           {data.access && data.md && <PanduanAiPartner md={data.md} maddah={data.item.maddah} className="mt-5"/>}
           {!bagan && data.locked && topics.length > 1 && (
             <details className="mt-5 rounded-2xl border border-white/10 bg-white/[0.02] p-4">

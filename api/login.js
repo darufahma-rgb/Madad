@@ -1,4 +1,5 @@
 import { listPublished, getPublishedRow, entryView, priceFor, TALKHIS_COUPON, couponHolders, couponAllows, revokeCoupon } from './_lib/talkhis-bank.js';
+import { pdfLink } from './_lib/talkhis-pdf.js';
 import { sbConfig, sbHeaders, getAuthUser, resolveMember, newMemberCode, consumeQuota, getAiAccess } from './_lib/member.js';
 import { normalizeWa } from './_lib/whatsapp.js';
 import { recordFeature } from './_lib/features.js';
@@ -1049,6 +1050,12 @@ async function handleTalkhisBank(req, res) {
   else if (signedIn && (await boughtTalkhis(user.id, row.id))) reason = 'bought';
   else if (await terminAktif(member)) reason = 'termin';
   const gate = reason ? null : (signedIn ? 'buy' : 'login');
+  // Tautan unduh PDF (api/_lib/talkhis-pdf.js): hanya untuk yang boleh membaca isi lengkapnya.
+  if (body.op === 'pdf') {
+    if (!reason) return res.status(403).json({ ok: false, status: gate });
+    const url = await pdfLink(row, body.bagan === true);
+    return res.status(200).json(url ? { ok: true, url } : { ok: false, status: 'not_ready' });
+  }
   // price = yang akan ditagih ke akun ini; basePrice/memberPrice untuk teks perbandingan.
   return res.status(200).json({
     ...entryView(row, { full: !!reason, have: typeof body.have === 'string' ? body.have : null }), signedIn, access: reason, gate, paket,
