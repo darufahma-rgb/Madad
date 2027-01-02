@@ -145,7 +145,7 @@ const Lain = ({ id, name, price, idr, text, note, cta, onClick, current, disable
 
 /* Dua cara mendapat harga lebih murah. Yang tampil hanya yang benar-benar di bawah harga pembeli ini sekarang: selama Promo Akhir Tahun
    (Rp149.000) ajakan main (Rp169.000) disembunyikan. Lewat tautan mitra dua-duanya tidak tampil, karena potongannya tidak digabung. */
-const usePromoHarga = (price) => {
+export const usePromoHarga = (price) => {
   const buka = useBonusOpen(), flash = useFlashPromo(), kini = Math.min(price, flash?.price || price), mitra = !!window.readAffiliateRef?.();
   const main = !mitra && buka.game && HARGA_MAIN < kini, story = !mitra && buka.story && HARGA_STORY < kini;
   return { main, story, termurah: story ? HARGA_STORY : main ? HARGA_MAIN : 0 };
@@ -164,7 +164,8 @@ const IsiPromo = ({ judul, cara, aksi, harga, price }) => (
     </span>
   </>
 );
-const LebihMurah = ({ price, tokens, promo: { main, story }, onStory }) => (!main && !story ? null : (
+// Dipakai juga pop-up token habis (TokenNudge). `onMain`: dipanggil saat ajakan main ditekan, untuk menutup pop-upnya.
+export const LebihMurah = ({ price, tokens, promo: { main, story }, onStory, onMain }) => (!main && !story ? null : (
   <section className="mt-5 rounded-2xl border border-gold-500/40 bg-gold-500/[0.07] p-3.5 md:p-4" data-lebih-murah>
     <h3 className="text-base font-semibold text-ink">{t('Mau bayar lebih murah?')}</h3>
     <div className="space-y-2 mt-3">
@@ -174,7 +175,7 @@ const LebihMurah = ({ price, tokens, promo: { main, story }, onStory }) => (!mai
         </button>
       )}
       {main && (
-        <a href={`#${TAUTAN_COBA}`} className={BARIS_PROMO} data-murah="main">
+        <a href={`#${TAUTAN_COBA}`} onClick={onMain} className={BARIS_PROMO} data-murah="main">
           <IsiPromo judul={t('Main Boardgame 1 ronde')} cara={t('3 putaran lawan komputer, gratis. Selesai main, diskonnya langsung terpasang.')} aksi={t('Main sekarang')} harga={HARGA_MAIN} price={price}/>
         </a>
       )}

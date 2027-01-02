@@ -3,18 +3,23 @@ import React, { useState, useEffect, useSyncExternalStore, useRef } from 'react'
 import { AI_PROGRESS, etaSeconds, estimatePct } from '../ai-progress.js';
 import { usePopupTurn } from '../popup-gate.js';
 import { nudgeKind, nudgeDue, readNudge, writeNudge, topupCheaper, bestTopup, barTampil } from '../token-nudge.js';
+import { LebihMurah, usePromoHarga } from '../components/paket-harga.jsx';
 import { t, addDict } from '../i18n.js';
 addDict('ms', {
   'Pilih isi ulangnya, token masuk otomatis begitu lunas.': 'Pilih tambah nilainya, token masuk secara automatik sebaik sahaja dibayar.',
   'Pilihan lain': 'Pilihan lain',
   'Isi ulang mulai {price}, langsung bisa dipakai lagi.': 'Tambah nilai bermula {price}, terus boleh digunakan semula.',
   'Lanjut pakai AI, paket mulai {price}.': 'Terus guna AI, pakej bermula {price}.',
+  'Ada cara dapat diskon: {pack} jadi {price}.': 'Ada cara dapat diskaun: {pack} jadi {price}.',
+  'Lihat caranya': 'Lihat caranya',
 });
 addDict('en', {
   'Pilih isi ulangnya, token masuk otomatis begitu lunas.': 'Pick a top-up; tokens arrive automatically once paid.',
   'Pilihan lain': 'Other options',
   'Isi ulang mulai {price}, langsung bisa dipakai lagi.': 'Top up from {price} and keep going right away.',
   'Lanjut pakai AI, paket mulai {price}.': 'Keep using AI, plans from {price}.',
+  'Ada cara dapat diskon: {pack} jadi {price}.': 'You can get a discount: {pack} for {price}.',
+  'Lihat caranya': 'See how',
 });
 /* Talqeeh — AI Partner: helper & komponen kecil yang dipakai halaman daftar, wizard, dan tab belajar */
 
@@ -610,6 +615,8 @@ const TokenNudge = () => {
   // Jenis yang sedang ditampilkan. Disimpan terpisah: begitu tampil langsung dicatat "sudah diingatkan", jadi `open` bisa berubah
   // false waktu saldo dimuat ulang atau pindah halaman, padahal pop-upnya belum ditutup.
   const [tampil, setTampil] = useState(null);
+  const pack = shop?.imtihanPack || shop?.big, offer = useBestOffer();
+  const harga = Math.min(offer?.price || Infinity, pack?.price || Infinity), promo = usePromoHarga(harga);
   useEffect(() => {
     const buka = () => setShopOpen(true);
     window.addEventListener('talqeeh:isi-token', buka);
@@ -628,13 +635,13 @@ const TokenNudge = () => {
   if (kind.startsWith('paid')) return <TokenShopModal open ringkas onClose={() => setDismissed(true)} tokens={tk}/>;
   const balance = Math.max(0, tk.balance);
   const close = () => setDismissed(true);
-  const pack = shop?.imtihanPack || shop?.big;
   const title = kind === 'free_empty' ? t('Token gratismu sudah habis') : t('Token gratismu tinggal {n}', { n: formatTokens(balance) });
   const go = () => {
     window.logFunnel?.('click_pay', `nudge_${kind}`);
     setDismissed(true);
     navigate('/gabung?plan=imtihan');
   };
+  const keDiskon = (jalur) => { window.logFunnel?.('paywall', `nudge_${jalur}`); setDismissed(true); };
   return (
     <Modal open onClose={close} size="md">
       <div className="p-6 md:p-8" data-token-nudge={kind}>
@@ -648,9 +655,12 @@ const TokenNudge = () => {
               {pack && <li className="flex gap-2"><Icon name="check" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ stroke: '#6ee7b7' }}/>{imtihanAi(pack)}</li>}
               <li className="flex gap-2"><Icon name="check" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ stroke: '#6ee7b7' }}/>{t("Talkhis, simulasi syafawi & tahriri, i'rab, tutor")}</li>
             </ul>
-        <div className="flex gap-3 mt-6">
+        {/* Cara mendapat harga lebih murah, sama dengan di halaman harga. Hilang sendiri kalau promonya tidak berlaku untuk akun ini. */}
+        {pack && <LebihMurah price={harga} tokens={offer?.tokens || pack.tokens} promo={promo} onMain={() => keDiskon('main')}
+          onStory={() => { keDiskon('story'); navigate('/gabung?plan=imtihan&story=1'); }}/>}
+        <div className="flex gap-3 mt-5">
           <button onClick={go} className="btn btn-primary flex-1 justify-center text-sm py-3" data-token-nudge-go>
-            {`${t('Lihat {name}', { name: pack?.name || t('paket') })}${pack ? ` · ${formatRupiah(pack.price)}` : ''}`}
+            {`${t('Lihat {name}', { name: pack?.name || t('paket') })}${pack ? ` · ${formatRupiah(harga)}` : ''}`}
           </button>
           <button onClick={close} className="btn btn-ghost justify-center text-sm py-3 px-5">{t('Nanti')}</button>
         </div>
@@ -672,14 +682,15 @@ const useTokenBar = () => {
   return { kind, balance: Math.max(0, balance), pembeli, mulai, onClose: () => { setTutup(kind); try { sessionStorage.setItem(TUTUP_BAR, kind); } catch {} } };
 };
 const TokenBar = ({ kind, balance, pembeli, mulai, onClose }) => {
+  const shop = useTokens(), pack = shop?.imtihanPack || shop?.big, { termurah } = usePromoHarga(pack?.price || 0), rapi = (n) => formatRupiah(n).replace(/\s/g, '\u00a0');
   const ambil = () => {
     window.logFunnel?.('paywall', `bar_${kind}`);
     if (pembeli) window.dispatchEvent(new Event('talqeeh:isi-token')); else navigate('/gabung');
   };
-  const harga = formatRupiah(mulai).replace(/\s/g, '\u00a0');
+  const harga = rapi(mulai), diskon = !pembeli && termurah > 0;
   return (
-    <window.BarPromo data-token-bar={kind} judul={balance > 0 ? t('Tokenmu tinggal {n}', { n: formatTokens(balance) }) : t('Tokenmu habis')} cta={pembeli ? t('Isi token') : t('Lihat paket')} onTake={ambil} onClose={onClose}>
-      <span>{pembeli ? t('Isi ulang mulai {price}, langsung bisa dipakai lagi.', { price: harga }) : t('Lanjut pakai AI, paket mulai {price}.', { price: harga })}</span>
+    <window.BarPromo data-token-bar={kind} judul={balance > 0 ? t('Tokenmu tinggal {n}', { n: formatTokens(balance) }) : t('Tokenmu habis')} cta={pembeli ? t('Isi token') : diskon ? t('Lihat caranya') : t('Lihat paket')} onTake={ambil} onClose={onClose}>
+      <span>{diskon ? t('Ada cara dapat diskon: {pack} jadi {price}.', { pack: pack.name, price: rapi(termurah) }) : pembeli ? t('Isi ulang mulai {price}, langsung bisa dipakai lagi.', { price: harga }) : t('Lanjut pakai AI, paket mulai {price}.', { price: harga })}</span>
     </window.BarPromo>
   );
 };
