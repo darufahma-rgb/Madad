@@ -94,3 +94,13 @@ export const rangkaiTermin = (list) => {
   }
   return list;
 };
+
+/* Paket yang dipakai halaman sebelum jawaban /api/config datang, atau kalau gagal termuat: sama dengan bentuk `tokens` di api/config.js
+   untuk setting bawaan (diuji di scripts/langsung.test.mjs). Tanpa ini halaman sempat menampilkan paket lama (sebelum model token). */
+export const KATALOG_AWAL = {
+  packs: [{ id: 't100', name: "Paket Muraja'ah", price: 100000, tokens: 35000, months: 1, refill: 0 }, { id: 't199', name: NAMA_LANGSUNG, price: HARGA_LAMA, tokens: 100000, months: 1, refill: 0 }],
+  addons: [{ id: 'r60', name: 'Isi Ulang Ringan', price: 60000, tokens: 35000 }, { id: 'r115', name: 'Isi Ulang Sedang', price: 115000, tokens: 75000 }, { id: 'r199', name: 'Isi Ulang Besar', price: 199000, tokens: 140000 }],
+  freeName: 'Coba Gratis', ...ISI_LANGSUNG, free: 2000, gift: 6000, legacy: { imtihan: 60000, monthly: 60000 },
+  guide: { chat: 180, analyze: 350, generate: 1050, ocr: 110, livePerMinute: 120, transcribePerMinute: 70, talkhis: 26300, ilmi: 5300, harakatPer1000: 370, terjemahPer1000: 140 },
+  mawaris: 300, talkhisTopic: 1200,
+};

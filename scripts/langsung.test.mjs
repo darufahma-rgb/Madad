@@ -1,8 +1,8 @@
 /* Paket Imtihan sejak 1 Januari 2027 05.00 WIB: 100.000 token langsung, sama di semua harga; pembeli lama tetap dapat isi ulangnya. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { namaUtama, LANGSUNG_MULAI, TERMIN_MULAI, ISI_LAMA, ISI_LANGSUNG, tokensTermin, katalogLangsung } from '../src/termin.js';
-import { parseTokenConfig, grantsDue, packIsImtihan, legacySchedule } from '../api/_lib/tokens.js';
+import { namaUtama, LANGSUNG_MULAI, TERMIN_MULAI, ISI_LAMA, ISI_LANGSUNG, tokensTermin, katalogLangsung, KATALOG_AWAL } from '../src/termin.js';
+import { parseTokenConfig, grantsDue, packIsImtihan, legacySchedule, tokenGuide } from '../api/_lib/tokens.js';
 import { promoTerms, withTerms, publicFlashPromo, FLASH_OFFER, WELCOME_OFFER } from '../api/_lib/offer.js';
 import { t as terjemah, _setLangForTest } from '../src/i18n.js';
 import { valueStack, priceAngles } from '../src/offer-value.js';
@@ -101,4 +101,18 @@ test('namanya Paket Belajar 2027 di tiga bahasa, dan tidak pernah dobel', async 
   assert.equal(terjemah('Paket Imtihan-mu aktif'), 'Paket Belajar-mu aktif');
   t.mock.timers.setTime(SEBELUM);
   assert.equal(terjemah('Ambil Paket Imtihan'), 'Ambil Paket Imtihan');
+});
+
+test('katalog cadangan di halaman sama persis dengan yang dikirim /api/config, dan tabel tidak punya isi paket lama', async () => {
+  const c = parseTokenConfig(LIVE, SESUDAH), g = c.grants;
+  assert.deepEqual(KATALOG_AWAL, {
+    packs: c.packs, addons: c.addons, freeName: c.freeName, imtihan: g.imtihan, imtihanMonths: g.imtihanMonths, imtihanRefill: g.imtihanRefill,
+    free: g.free, gift: g.gift, legacy: c.legacy, guide: tokenGuide(c), mawaris: c.fixed.mawaris, talkhisTopic: c.fixed.talkhisTopic,
+  });
+  const { readFileSync } = await import('node:fs');
+  const baca = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+  assert.match(baca('supabase.jsx'), /let _appSettings = \{ tokens: tokensTermin\(KATALOG_AWAL\) \};/);
+  const tabel = baca('pages/gabung.jsx').split('const compareRows')[1].split('const TESTIMONIALS')[0];
+  assert.doesNotMatch(tabel, /materi\/hari|Sepuasnya|8 jam/);
+  assert.match(tabel, /Simulasi ujian syafawi'\), false, false, useTok/);
 });

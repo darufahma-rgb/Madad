@@ -159,47 +159,22 @@ const ADVANTAGES = () => [
     text: t('Profil Belajar 8 dimensi membuat saran dan penjelasan AI mengikuti level Arab, target, dan gaya belajarmu.') },
 ];
 
-// [fitur, gratis, library, library+ai] — true = termasuk, false = tidak, string = keterangan.
-// Angka jatah mengikuti api/ai-partner.js (TRIAL_TASTE, TRIAL_MAX_CONTENT, FREE_OCR_LIFETIME, LIMITS, IMTIHAN_TALKHIS_CAP).
 const IMTIHAN_TALKHIS_CAP = 3;
-// c = useTokens(): null selama model token belum berlaku (teks paket lama).
+// [fitur, gratis, library, paket utama]: true = termasuk, false = tidak, string = keterangan. c = useTokens().
+// Yang dibuka tiap akun mengikuti server: simulasi syafawi khusus yang pernah membeli token (canSyafawi), harga talkhis member (MEMBER_PRICE).
 const compareRows = (c) => {
-  if (c) return tokenCompareRows(c);
-  const all = t('Semua {n}', { n: CATALOG.maddah }), unlimited = t('Sepuasnya*');
-  return [
-    [t("Maddah S1 + Ma'had"), 'Nahwu + 1', all, all],
-    [t('Template prompt per maddah'), t('Maddah terbuka'), CATALOG.prompts, CATALOG.prompts],
-    [t('Bank soal imtihan tahriri'), t('2 soal'), t('Semua'), t('Semua')],
-    [t('Siap Imtihan (tahriri & syafawi)'), false, true, true],
-    [t('Muqaranah 4 madzhab'), false, true, true],
-    [t('Kurasah, Statistik & Profil Belajar'), true, true, true],
-    [t('AI Partner: ringkasan, flashcard, kuis, mufradat'), t('1 materi pendek'), t('1 materi'), t('10 materi/hari*')],
-    [t("AI Partner: terjemah & i'rab"), t('2× coba'), t('10× coba'), unlimited],
-    [t('AI Partner: tanya tutor dari materimu'), t('3× coba'), t('15× coba'), unlimited],
-    [t('Tanya AI langsung di Talqeeh'), t('1 pesan'), t('2 pesan'), unlimited],
-    [t('Baca foto halaman kitab'), t('3 foto'), t('3 per hari'), unlimited],
-    [t('Upload PDF muqarrar utuh'), false, false, true],
-    [t('Talkhis otomatis bahasa Arab + PDF siap cetak & latihan soal'), false, false, t('{n} muqarrar*', { n: IMTIHAN_TALKHIS_CAP })],
-    [t('Peta konsep, harakat, tahriri dinilai AI, simulasi syafawi'), false, false, true],
-    [t('Live Caption kuliah duktur (Arab → Indonesia)'), false, false, t('8 jam/30 hari*')],
-    [t('Unggah rekaman kuliah (audio/video)'), false, false, true],
-  ];
-};
-
-// Model token: kolom ketiga = paket token (dua ukuran, fiturnya sama).
-const tokenCompareRows = (c) => {
-  const all = t('Semua {n}', { n: CATALOG.maddah }), useTok = t('Pakai token');
+  const all = t('Semua {n}', { n: CATALOG.maddah }), useTok = t('Pakai token'), gratis = c.free ? t('{n} gratis', { n: formatTokens(c.free) }) : false;
   return [
     [t("Maddah S1 + Ma'had"), 'Nahwu + 1', all, all],
     [t('Template prompt per maddah'), t('Maddah terbuka'), CATALOG.prompts, CATALOG.prompts],
     [t('Bank soal imtihan tahriri'), t('2 soal'), t('Semua'), t('Semua')],
     [t('Siap Imtihan & Muqaranah 4 madzhab'), false, true, true],
-    [t('Token AI gratis untuk mencoba (sekali)'), c.free ? formatTokens(c.free) : false, c.free ? formatTokens(c.free) : false, true],
+    [t('Token AI (tidak hangus)'), gratis, gratis, packText(c.imtihanPack, { short: true })],
     [t("AI Partner: ringkasan, flashcard, kuis, tutor, terjemah & i'rab"), useTok, useTok, useTok],
-    [t('Upload PDF muqarrar utuh, talkhis, peta konsep, tahriri, syafawi'), useTok, useTok, useTok],
+    [t('Upload PDF muqarrar utuh, talkhis, peta konsep, tahriri dinilai AI'), useTok, useTok, useTok],
     [t('Live Caption & rekaman kuliah duktur'), useTok, useTok, useTok],
-    ...(c.dua ? [[t('Semua talkhis di Bank Talkhis'), t('Contoh gratis'), t('Rp5.000 per talkhis'), t('{n} bulan', { n: c.imtihanPack.months })]] : []),
-    [t('Token AI yang dibeli (tidak hangus)'), false, false, c.dua ? packText(c.imtihanPack, { short: true }) : t(packMonthly(c.big) ? '{small}, atau {big} + isi ulang' : '{small}, atau {big}', { small: formatTokens(c.small.tokens), big: formatTokens(c.big.tokens) })],
+    [t('Simulasi ujian syafawi'), false, false, useTok],
+    [t('Talkhis di Bank Talkhis'), t('Harga biasa'), t('Rp5.000 per talkhis'), c.dua ? t('{n} bulan', { n: c.imtihanPack.months }) : t('Rp5.000 per talkhis')],
   ];
 };
 
@@ -1310,13 +1285,13 @@ const GabungPage = () => {
             <thead>
               <tr className="border-b border-white/10">
                 <th className="text-left font-medium text-ink-muted text-xs px-3 md:px-5 py-4 w-[34%] md:w-[40%]">{t('Fitur')}</th>
-                {[[tokens?.freeName || t('Gratis'), SKY], ['Library', GOLD], [tokens?.dua ? tokens.imtihanPack.name : tokens ? t('Paket token') : 'Paket Imtihan', EMERALD]].map(([label, c]) => (
+                {[[t(tokens.freeName), SKY], ['Library', GOLD], [tokens.imtihanPack.name, EMERALD]].map(([label, c]) => (
                   <th key={label} className="px-1.5 md:px-3 py-4 text-center font-display font-semibold text-xs md:text-sm leading-tight" style={{ color: c }}>{label}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {compareRows(tokens && buysImtihan ? { ...tokens, big: { ...tokens.big, tokens: imtihanPack.tokens } } : tokens).map(([label, ...vals]) => (
+              {compareRows(buysImtihan ? { ...tokens, imtihanPack } : tokens).map(([label, ...vals]) => (
                 <tr key={label} className="border-b border-white/5 last:border-0">
                   <td className="px-3 md:px-5 py-3 text-ink text-[11px] md:text-[13px] leading-snug">{label}</td>
                   {vals.map((v, i) => (
@@ -1336,8 +1311,8 @@ const GabungPage = () => {
           </table>
         </div>
         <p className="text-[11px] text-ink-soft text-center mt-3 max-w-2xl mx-auto">
-          {tokens ? <>*{t('Paket token sekaligus membuka Library selamanya.')} {t(TOKEN_RULES)} {t('Pemakaian token mengikuti panjang materi dan jawaban AI. Materi gratis maksimal ±10–15 halaman.')}</> : <>
-          *{t("Paket Imtihan: materi baru, i'rab, pesan tutor, Tanya AI, dan baca foto sepuasnya selama {days} hari. Live Caption: 8 jam kuliah per 30 hari, mode Akurat dihitung 4×. Talkhis: {cap} muqarrar per paket, maksimal 1 per hari; tambahan Rp39.000/muqarrar atau Rp99.000/3 muqarrar. Materi gratis maksimal ±10–15 halaman.", { days: IMTIHAN_AI_DAYS, cap: IMTIHAN_TALKHIS_CAP })}</>}
+          {!tokens.dua && <span className="block mb-1" data-paket-kecil>{t('{name} ({price}): isinya sama, tokennya {n}.', { name: tokens.small.name, price: formatRupiah(tokens.small.price), n: formatTokens(tokens.small.tokens) })}</span>}
+          {t(TOKEN_RULES)} {t('Pemakaian token mengikuti panjang materi dan jawaban AI. Token gratis bisa membaca sampai 30 halaman scan.')}
         </p>
       </Section>
 

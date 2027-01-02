@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { tokensTermin } from './termin.js';
+import { tokensTermin, KATALOG_AWAL } from './termin.js';
 import { createClient } from '@supabase/supabase-js';
 /* Talqeeh — Supabase Client & Member API (Fase 1)
    Member management via Supabase. Data user pribadi tetap localStorage.
@@ -20,7 +20,8 @@ const _onSupabaseReady = (fn) => {
 const whenSupabaseReady = () => _readyPromise;
 
 /* ── Pengaturan publik dari admin (URL Mayar, harga AI, WA admin) ── */
-let _appSettings = {};
+// Katalog paket sudah ada sejak awal, jadi halaman tidak pernah menampilkan paket lama selama harga dari server belum datang.
+let _appSettings = { tokens: tokensTermin(KATALOG_AWAL) };
 const getAppSettings = () => _appSettings;
 const useAppSettings = () => {
   const [settings, setSettings] = useState(_appSettings);
@@ -39,7 +40,7 @@ const safeHttpsUrl = (url) => (typeof url === 'string' && /^https:\/\//i.test(ur
 fetch('/api/config')
   .then(r => r.json())
   .then(({ supabaseUrl, supabaseAnonKey, settings }) => {
-    _appSettings = settings?.tokens ? { ...settings, tokens: tokensTermin(settings.tokens) } : settings || {};
+    _appSettings = { ...settings, tokens: tokensTermin(settings?.tokens || KATALOG_AWAL) };
     window.dispatchEvent(new Event('talqeeh:settings'));
     // PKCE: Google redirects back to /?code=… (query string), which doesn't clash with the hash router.
     _supabase = createClient(supabaseUrl, supabaseAnonKey, {
