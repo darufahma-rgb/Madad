@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { claimPopup } from '../popup-gate.js';
 import { WhyAiPartner } from '../components/feature-guide.jsx';
 import { PaketHarga, PerpanjangTermin } from '../components/paket-harga.jsx';
-import { StoryBonus, bukaStory, ingatStory } from '../components/bonus-story.jsx';
+import { DiskonAktif, StoryBonus, bonusAktif, bukaStory, ingatStory } from '../components/bonus-story.jsx';
 import { bestTopup } from '../token-nudge.js';
 import { t } from '../i18n.js';
 import { Ringgit } from '../components/ringgit.jsx';
@@ -687,6 +687,15 @@ const GabungPage = () => {
     (flashStep === 'account' ? startFreeAccount() : startFlashOffer()).catch(() => {}).finally(() => setFlashBusy(false));
   }, [flashStep]);
 
+  // Diskon story/main dicatat per akun. Yang baru masuk Google dibuatkan akun gratisnya dulu, supaya kartu pengirim buktinya muncul.
+  const storyAkun = useRef(false);
+  useEffect(() => {
+    if (!storyLink || !noAccount || authInfo?.likelyLegacyMember || storyAkun.current) return;
+    storyAkun.current = true;
+    startFreeAccount().catch(() => {});
+  }, [storyLink, noAccount, authInfo?.likelyLegacyMember]);
+  const diskonAktif = payPlan === 'imtihan' && !usePartner && bestOffer === offer ? bonusAktif(offer, imtihan.total) : null;
+
   // Tagihan Library/Library+AI yang sedang ditunggu (juga dilanjutkan setelah kembali dari Mayar).
   const checkout = useCheckout({
     plans: ['library', 'library_ai', 'ai', 'imtihan', 'rombongan', 'token'],
@@ -1120,7 +1129,8 @@ const GabungPage = () => {
           <div className="card-glass-strong p-6 md:p-8 max-w-2xl mx-auto">
             <h2 className="font-display text-2xl font-semibold text-ink mb-1">{t('Bayar {item}', { item: payPlan === 'rombongan' ? t('Paket Rombongan {n} orang', { n: rombonganSize.seats }) : (/^paket/i.test(PLAN_LABELS[payPlan] || '') ? t(PLAN_LABELS[payPlan]) : t('paket {name}', { name: t(PLAN_LABELS[payPlan]) })) })}</h2>
             <p className="text-sm text-ink-muted mb-5">{t('Tagihan dibuat langsung untuk akun')} <span className="text-ink">{email}</span> {t('— tidak perlu isi data lagi.')}</p>
-            {payPlan === 'imtihan' && isFree && !usePartner && (
+            {diskonAktif && <DiskonAktif offer={diskonAktif} onBayar={payOnline ? openPayment : undefined} sibuk={checkout.status === 'creating'} className="mb-5"/>}
+            {payPlan === 'imtihan' && isFree && !usePartner && !diskonAktif && (
               <div className="mb-5 empty:hidden">
                 <ImtihanCouponPanel mitra={affiliateOffer?.price}/>
               </div>

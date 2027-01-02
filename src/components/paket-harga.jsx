@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { t, addDict, uiLang } from '../i18n.js';
 import { Ringgit } from './ringgit.jsx';
 import { HARGA_MAIN, HARGA_STORY, TAUTAN_COBA, rapat } from '../bonus-harga.js';
+import { DiskonAktif, bonusAktif } from './bonus-story.jsx';
 import { valueStack, priceAngles, GUARANTEE } from '../offer-value.js';
 import { totalTermin, hargaTetap } from '../termin.js';
 
@@ -12,10 +13,10 @@ addDict('ms', {
   'Mau bayar lebih murah?': 'Mahu bayar lebih murah?',
   'Bisa jadi {price} lewat promo di bawah.': 'Boleh jadi {price} melalui promosi di bawah.',
   'Story + tag @talqeeh': 'Story + tag @talqeeh',
-  'Rekam saat kamu belajar pakai Talqeeh.': 'Rakam semasa anda belajar dengan Talqeeh.',
+  'Rekam belajarmu, kirim screenshot-nya, langsung dicek otomatis.': 'Rakam pembelajaran anda, hantar tangkapan layarnya, terus disemak automatik.',
   'Lihat caranya': 'Lihat caranya',
   'Main Boardgame 1 ronde': 'Main Boardgame 1 pusingan',
-  '3 putaran lawan komputer, gratis.': '3 pusingan melawan komputer, percuma.',
+  '3 putaran lawan komputer, gratis. Selesai main, diskonnya langsung terpasang.': '3 pusingan melawan komputer, percuma. Selesai main, diskaunnya terus dipasang.',
   'Main sekarang': 'Main sekarang',
   'Isinya sama, tetap {n} token.': 'Isinya sama, tetap {n} token.',
   'Pilih salah satu. Potongannya tidak digabung dengan promo lain dan berlaku 24 jam, sekali per akun.': 'Pilih salah satu. Potongannya tidak digabungkan dengan promo lain dan sah 24 jam, sekali bagi setiap akaun.',
@@ -60,10 +61,10 @@ addDict('en', {
   'Mau bayar lebih murah?': 'Want to pay less?',
   'Bisa jadi {price} lewat promo di bawah.': 'Can be {price} with a promo below.',
   'Story + tag @talqeeh': 'Story + tag @talqeeh',
-  'Rekam saat kamu belajar pakai Talqeeh.': 'Record yourself studying with Talqeeh.',
+  'Rekam belajarmu, kirim screenshot-nya, langsung dicek otomatis.': 'Film your study session, send the screenshot, and it is checked automatically.',
   'Lihat caranya': 'See how',
   'Main Boardgame 1 ronde': 'Play 1 Boardgame round',
-  '3 putaran lawan komputer, gratis.': '3 laps against the computer, free.',
+  '3 putaran lawan komputer, gratis. Selesai main, diskonnya langsung terpasang.': '3 laps against the computer, free. Finish and the discount is applied right away.',
   'Main sekarang': 'Play now',
   'Isinya sama, tetap {n} token.': 'Same contents, still {n} tokens.',
   'Pilih salah satu. Potongannya tidak digabung dengan promo lain dan berlaku 24 jam, sekali per akun.': 'Pick one. It cannot be combined with other promos and lasts 24 hours, once per account.',
@@ -169,12 +170,12 @@ const LebihMurah = ({ price, tokens, promo: { main, story }, onStory }) => (!mai
     <div className="space-y-2 mt-3">
       {story && (
         <button type="button" onClick={onStory} className={BARIS_PROMO} data-murah="story">
-          <IsiPromo judul={t('Story + tag @talqeeh')} cara={t('Rekam saat kamu belajar pakai Talqeeh.')} aksi={t('Lihat caranya')} harga={HARGA_STORY} price={price}/>
+          <IsiPromo judul={t('Story + tag @talqeeh')} cara={t('Rekam belajarmu, kirim screenshot-nya, langsung dicek otomatis.')} aksi={t('Lihat caranya')} harga={HARGA_STORY} price={price}/>
         </button>
       )}
       {main && (
         <a href={`#${TAUTAN_COBA}`} className={BARIS_PROMO} data-murah="main">
-          <IsiPromo judul={t('Main Boardgame 1 ronde')} cara={t('3 putaran lawan komputer, gratis.')} aksi={t('Main sekarang')} harga={HARGA_MAIN} price={price}/>
+          <IsiPromo judul={t('Main Boardgame 1 ronde')} cara={t('3 putaran lawan komputer, gratis. Selesai main, diskonnya langsung terpasang.')} aksi={t('Main sekarang')} harga={HARGA_MAIN} price={price}/>
         </a>
       )}
     </div>
@@ -183,7 +184,7 @@ const LebihMurah = ({ price, tokens, promo: { main, story }, onStory }) => (!mai
 ));
 // pack & price: Paket Imtihan yang berlaku untuk pembeli ini (promo, kupon, mitra). normal: harga normalnya kalau sedang lebih murah, asal: nama potongannya.
 export const PaketHarga = ({ tokens, pack, price, normal, asal, isFree, freeBusy, onImtihan, onSmall, onDua, onLibrary, onFree, onStory }) => {
-  const dua = tokens.dua, bulan = pack.months, lagi = bulan - 1, promo = usePromoHarga(price);
+  const dua = tokens.dua, bulan = pack.months, lagi = bulan - 1, promo = usePromoHarga(price), aktif = bonusAktif(useWelcomeOffer(), price);
   const v = valueStack({ pack, addons: tokens.addons, libraryPrice: LIBRARY_PRICE_IDR, price });
   const a = priceAngles({ pack, small: tokens.small, price, guide: tokens.guide });
   const rowLabel = (r) => r.id === 'library' ? t('Library maddah Al-Azhar + bank soal, selamanya')
@@ -254,6 +255,7 @@ export const PaketHarga = ({ tokens, pack, price, normal, asal, isFree, freeBusy
             <Ringgit n={price} className="text-sm text-gold-200 mt-1.5"/>
             {promo.termurah > 0 && <p className="text-sm font-medium text-gold-200 mt-2" data-mulai-murah>{t('Bisa jadi {price} lewat promo di bawah.', { price: rapat(formatRupiah(promo.termurah)) })}</p>}
             {a.perDay && <p className="text-[13px] text-ink-muted mt-2.5">{dua ? t('Aktif {n} bulan, ±{price} sehari.', { n: bulan, price: formatRupiah(a.perDay) }) : t('Kalau dibagi {days} hari persiapan, ±{price} sehari.', { days: a.days, price: formatRupiah(a.perDay) })}</p>}
+            {aktif && <DiskonAktif offer={aktif} className="mt-4"/>}
             <button type="button" onClick={onImtihan} className="btn btn-primary w-full justify-center py-4 text-base font-semibold mt-4" data-offer-take>{t('Ambil Paket Imtihan · {price}', { price: rapat(formatRupiah(price)) })}</button>
             <p className="text-center text-[13px] text-ink-muted mt-2.5">{t('Sekali bayar. Tanpa langganan, tanpa potongan otomatis.')}{!dua && price === IMTIHAN_PRICE_IDR && hargaTetap() && <span className="block" data-harga-tetap>{t('Harga ini tetap sampai 30 Juni 2027.')}</span>}</p>
             <LebihMurah price={price} tokens={pack.tokens} promo={promo} onStory={onStory}/>

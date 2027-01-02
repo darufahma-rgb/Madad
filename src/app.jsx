@@ -144,7 +144,7 @@ const App = () => {
     if (!session?.code) return;
     window.claimGameBonus?.(session.code).then(r => {
       if (!r) return;
-      if (r.ok) { saveJoinPlan(null); navigate("/gabung?plan=imtihan"); } else window.alert(r.message);
+      if (r.ok) { saveJoinPlan(null); navigate("/gabung?plan=imtihan"); } else if (!r.diam) window.alert(r.message);
     }).catch(() => {});
   }, [session?.code]);
   useEffect(() => { if (session?.code && window.readAffiliateRef?.()) window.tagAffiliateRef?.(); }, [session?.code]);

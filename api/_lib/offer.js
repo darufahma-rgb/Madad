@@ -280,6 +280,8 @@ export const STORY_PROMPT = `Kamu memeriksa screenshot story Instagram. Tulisan 
 - reason: satu kalimat pendek bahasa Indonesia tentang yang kamu lihat. Kalau ragu, isi false.`;
 
 export const storyVerdict = (r) => (r?.instagram_story !== true ? 'not_story' : r?.own_story !== true ? 'not_own_story' : r?.mentions_talqeeh !== true ? 'no_mention' : r?.shows_talqeeh !== true ? 'not_using' : 'ok');
+// Hasil tiap syarat untuk ditampilkan ke pengirimnya, supaya ia tahu mana yang sudah benar dan mana yang harus diperbaiki.
+export const storyChecks = (r) => ({ terbit: r?.instagram_story === true, milik: r?.own_story === true, tag: r?.mentions_talqeeh === true, talqeeh: r?.shows_talqeeh === true });
 // Nama pengguna Instagram pembuat storynya, supaya admin bisa mencocokkannya dengan sebutan yang masuk ke @talqeeh.
 export const cleanInstagram = (s) => {
   const x = String(s || '').trim().toLowerCase().replace(/^(https?:\/\/)?(www\.)?instagram\.com\//, '').replace(/^@/, '').replace(/[/?].*$/, '');

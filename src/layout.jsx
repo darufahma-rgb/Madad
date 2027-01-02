@@ -903,6 +903,8 @@ const loadWelcomeOffer = (code) => {
       offerStore.story = !!(d?.ok && d.story);
       offerStore.game = !!(d?.ok && d.game);
       offerStore.flash = d?.ok && d.flash?.eligible ? d.flash : null;
+      // Diskon story/main yang didapat di HP atau browser lain: kodenya dipasang sendiri di sini juga.
+      if (offerStore.offer?.kind && !couponApplied(offerStore.offer)) applyOfferCoupon(offerStore.offer.code);
     })
     .catch(() => {}).finally(notifyOffer);
   return offerStore.promise;
@@ -995,7 +997,7 @@ const klaimBonus = async (isi) => {
   const r = await window.authFetch("/api/login?action=offer-coupon", { method: "POST", body: JSON.stringify(isi) });
   const d = await r.json().catch(() => ({}));
   if (d?.detail) console.warn("[bonus]", d.status, d.detail);
-  if (!d?.ok || !d.offer) return { ok: false, status: String(d?.status || r.status) };
+  if (!d?.ok || !d.offer) return { ok: false, status: String(d?.status || r.status), cek: d?.cek };
   offerStore.offer = d.offer; offerStore.game = false; offerStore.flash = null;
   if (d.offer.kind === "story") offerStore.story = false;
   if (d.offer.code) applyOfferCoupon(d.offer.code); else notifyOffer();
@@ -1012,11 +1014,13 @@ const claimGameBonus = async (memberCode) => {
   let v = null;
   try { v = JSON.parse(localStorage.getItem(GAME_KEY) || "null"); } catch {}
   if (!v?.klaim || !v.tiket) return null;
+  // Ronde yang selesai ditandai sendiri. Tiketnya berumur 3 hari; yang sudah lewat dibuang tanpa mengganggu orang yang sekadar masuk.
+  if (v.sendiri && Date.now() - Number(String(v.tiket).split(".")[0]) > 3 * 86400e3) { try { localStorage.removeItem(GAME_KEY); } catch {} return null; }
   await loadWelcomeOffer(memberCode);
   const r = await klaimBonus({ game: v.tiket });
   if (r.ok || !/^(error|unavailable|rate_limited|unauthenticated|[45]\d\d)$/.test(r.status)) { try { localStorage.removeItem(GAME_KEY); } catch {} }
   if (r.ok) return r;
-  return { ...r, message: r.status === "not_eligible" ? t("Potongan ini untuk akun yang belum pernah membeli Paket Imtihan.")
+  return { ...r, diam: !!v.sendiri, message: r.status === "not_eligible" ? t("Potongan ini untuk akun yang belum pernah membeli Paket Imtihan.")
     : r.status === "coupon_used" ? t("Akun ini sudah pernah mendapat kupon.")
     : r.status === "bad_ticket" ? t("Hadiah mainmu tidak terbaca atau sudah lewat 3 hari. Main 1 ronde lagi lewat talqeeh.id/main, ya.")
     : t("Potongannya belum bisa diaktifkan. Coba lagi sebentar lagi.") };

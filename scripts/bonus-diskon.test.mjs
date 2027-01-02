@@ -3,7 +3,7 @@
 import test, { mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BONUS, bonusKind, bonusOpen, claimBonus, claimStoryBonus, cleanInstagram, gameTicket, gameTicketValid, getOfferState, getWelcomeOffer, newCouponCode, offerFromRow, revokeStoryBonus, storyVerdict } from '../api/_lib/offer.js';
+import { BONUS, bonusKind, bonusOpen, claimBonus, claimStoryBonus, cleanInstagram, gameTicket, gameTicketValid, getOfferState, getWelcomeOffer, newCouponCode, offerFromRow, revokeStoryBonus, storyChecks, storyVerdict } from '../api/_lib/offer.js';
 import { HARGA_MAIN, HARGA_STORY, TOKEN_STORY, asalPotongan } from '../src/bonus-harga.js';
 import { WORLD_TERKUNCI, worldTerbuka } from '../src/seribu-menara.js';
 import * as M from '../src/monopoli.js';
@@ -193,4 +193,17 @@ test('tawaran Piala tidak muncul di final dan tidak untuk yang sudah berlanggana
   const isi = readFileSync(new URL('../src/pages/monopoli.jsx', import.meta.url), 'utf8');
   assert.match(isi, /tawaran = hasil\?\.materi\.piala && !hasil\.materi\.piala\.final && !member && !terminOn\(\)/);
   assert.match(isi, /if \(!m\.piala\.final && !member\) mintaTiket\(\);/);
+});
+
+test('hasil cek story dikirim per syarat, dan hanya nilai true yang dianggap sesuai', () => {
+  assert.deepEqual(storyChecks({ ...cocok, mentions_talqeeh: false, shows_talqeeh: 'true', reason: 'x' }), { terbit: true, milik: true, tag: false, talqeeh: false });
+  assert.deepEqual(storyChecks(null), { terbit: false, milik: false, tag: false, talqeeh: false });
+});
+
+test('diskon otomatis: ronde coba yang selesai dipasang sendiri, dan yang diterima selalu melihat langkah bayarnya', () => {
+  const isi = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+  assert.match(isi('monopoli-coba.jsx'), /v\?\.tiket && !v\.klaim\) ambil\(true\)/);               // tidak diminta dua kali sesudah masuk
+  assert.match(isi('pages/monopoli.jsx'), /selesai: !!hasil\?\.s\.coba && !member && !terminOn\(\)/);
+  assert.match(isi('pages/gabung.jsx'), /diskonAktif && <DiskonAktif offer=\{diskonAktif\} onBayar=/);
+  assert.match(isi('pages/gabung.jsx'), /!storyLink \|\| !noAccount \|\| authInfo\?\.likelyLegacyMember/);   // akun Google baru tidak buntu
 });

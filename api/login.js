@@ -24,7 +24,7 @@ import {
   readAffiliateProgram, resolveMemberAffiliate, getApprovedAffiliate, getAffiliateByMember, affiliatePrice, affiliateDiscount, commissionAmount, commissionLabel,
   readMemberAffiliateSlug, validateApplication, isSlugTaken, cleanSlug, affiliateStats, AFFILIATE_FIELDS,
 } from './_lib/affiliates.js';
-import { WELCOME_OFFER, FLASH_OFFER, loadPromoTerms, withTerms, startFlashOffer, h3On, getWelcomeOffer, getOfferState, claimCouponByLink, claimBonus, claimStoryBonus, gameTicket, gameTicketValid, cleanInstagram, BONUS, STORY_PROMPT, logCouponAttempt, normalizeCoupon } from './_lib/offer.js';
+import { WELCOME_OFFER, FLASH_OFFER, loadPromoTerms, withTerms, startFlashOffer, h3On, getWelcomeOffer, getOfferState, claimCouponByLink, claimBonus, claimStoryBonus, storyChecks, gameTicket, gameTicketValid, cleanInstagram, BONUS, STORY_PROMPT, logCouponAttempt, normalizeCoupon } from './_lib/offer.js';
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
 import { resolveModels, TASK_DEFAULTS } from './_lib/models.js';
 import { getLivePartnerLink, getOpenPartnerLink, isLive, classTrialOpen, CLASS_TRIAL_HOURS } from './_lib/events.js';
@@ -725,7 +725,7 @@ async function handleOfferCoupon(req, user, res) {
     if (member?.code && !['bad_image', 'bad_username'].includes(result.status)) {
       await logCouponAttempt(member.code, result.ok ? 'story_ok' : `story_${result.status}`, { seen, detail: `@${cleanInstagram(username)}` });
     }
-    return res.status(200).json(result);
+    return res.status(200).json(seen ? { ...result, cek: storyChecks(seen) } : result);
   } catch (err) {
     console.error('[login:offer-coupon]', aiError ? 'AI:' : 'server:', err.message);
     if (member?.code) await logCouponAttempt(member.code, aiError ? 'ai_failed' : 'error', { detail: aiErrorDetail(err) });

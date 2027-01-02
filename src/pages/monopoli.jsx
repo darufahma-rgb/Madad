@@ -382,8 +382,8 @@ const Hasil = ({ s, materi, ingat, saat, nama, onNama, member, potongan, tawaran
     <div className="grid gap-5" data-pembahasan>
       {potongan && (
         <section className="mp-gelap rounded-2xl p-5 text-[#ffffff]" data-potongan-main>
-          <h2 className="mp-h text-[22px] leading-tight">{kabarPotongan()}</h2>
-          <button type="button" className="mp-btn hijau mt-4 max-sm:w-full" data-ambil-potongan disabled={potongan.sibuk} onClick={potongan.ambil}>{tombolPotongan(potongan.sibuk)}</button>
+          <h2 className="mp-h text-[22px] leading-tight">{kabarPotongan(potongan)}</h2>
+          <button type="button" className="mp-btn hijau mt-4 max-sm:w-full" data-ambil-potongan disabled={potongan.sibuk} onClick={potongan.ambil}>{tombolPotongan(potongan)}</button>
           {potongan.galat && <p role="alert" className="mt-3 text-[15px] font-semibold leading-snug">{potongan.galat}</p>}
         </section>
       )}
@@ -613,7 +613,7 @@ const MonopoliPage = () => {
   };
   // Main untuk Piala: `m` dari server, sudah disiapkan layar pembukanya. Finalnya lewat ruang online.
   const mulaiPiala = (m) => { window.logFunnel?.('arena', 'piala'); if (!m.piala.final && !member) mintaTiket(); lewatMuat(() => (m.piala.final ? masukRuang(m.piala.ruang, m) : bukaPapan(m, null))); }, tutupPiala = () => { if (ruang) lepasRuang(); setLayar(null); kePiala(); };
-  const potonganMain = usePotongan({ kode: session?.code || null, onPindah: () => { setLayar(null); window.scrollTo(0, 0); } }), potongan = hasil?.s.coba && !member && !terminOn() ? potonganMain : null;   // sejak Paket Termin: tanpa potongan main
+  const potonganMain = usePotongan({ kode: session?.code || null, onPindah: () => { setLayar(null); window.scrollTo(0, 0); }, selesai: !!hasil?.s.coba && !member && !terminOn() }), potongan = hasil?.s.coba && !member && !terminOn() ? potonganMain : null;   // sejak Paket Termin: tanpa potongan main
   // Akhir ronde kualifikasi Piala: paket utama ditawarkan dengan harga yang berlaku untuk akun ini (monopoli-tawaran.jsx).
   const harga = hargaTawaran({ berlaku, buka: bonus?.game && !potonganMain.tutup }), tawaran = hasil?.materi.piala && !hasil.materi.piala.final && !member && !terminOn() ? {
     ...harga, sibuk: potonganMain.sibuk, galat: potonganMain.galat,
