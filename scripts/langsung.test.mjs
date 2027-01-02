@@ -5,7 +5,7 @@ import { namaUtama, LANGSUNG_MULAI, TERMIN_MULAI, ISI_LAMA, ISI_LANGSUNG, tokens
 import { parseTokenConfig, grantsDue, packIsImtihan, legacySchedule, tokenGuide } from '../api/_lib/tokens.js';
 import { promoTerms, withTerms, publicFlashPromo, FLASH_OFFER, WELCOME_OFFER } from '../api/_lib/offer.js';
 import { t as terjemah, _setLangForTest } from '../src/i18n.js';
-import { valueStack, priceAngles } from '../src/offer-value.js';
+import { valueStack, priceAngles, jangkauanToken } from '../src/offer-value.js';
 
 const DAY = 86400000, SEBELUM = LANGSUNG_MULAI - DAY, SESUDAH = LANGSUNG_MULAI + DAY;
 const LIVE = JSON.stringify({
@@ -112,7 +112,10 @@ test('katalog cadangan di halaman sama persis dengan yang dikirim /api/config, d
   const { readFileSync } = await import('node:fs');
   const baca = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
   assert.match(baca('supabase.jsx'), /let _appSettings = \{ tokens: tokensTermin\(KATALOG_AWAL\) \};/);
-  const tabel = baca('pages/gabung.jsx').split('const compareRows')[1].split('const TESTIMONIALS')[0];
-  assert.doesNotMatch(tabel, /materi\/hari|Sepuasnya|8 jam/);
-  assert.match(tabel, /Simulasi ujian syafawi'\), false, false, useTok/);
+  const tabel = baca('components/tabel-paket.jsx');
+  assert.doesNotMatch(baca('pages/gabung.jsx') + tabel, /materi\/hari|Sepuasnya|8 jam\/30/);
+  assert.match(tabel, /Simulasi ujian syafawi'\), false, false, true/);
+  // Angka di tabel: dibulatkan ke bawah, dan token gratis memang belum cukup untuk satu talkhis.
+  assert.deepEqual(jangkauanToken(KATALOG_AWAL.imtihan, KATALOG_AWAL.guide), { tutor: 550, buat: 95, menit: 830, talkhis: 3 });
+  assert.deepEqual(jangkauanToken(KATALOG_AWAL.free, KATALOG_AWAL.guide), { tutor: 11, buat: 1, menit: 16, talkhis: 0 });
 });

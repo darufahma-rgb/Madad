@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { claimPopup } from '../popup-gate.js';
 import { WhyAiPartner } from '../components/feature-guide.jsx';
 import { PaketHarga, PerpanjangTermin } from '../components/paket-harga.jsx';
+import { TabelPaket } from '../components/tabel-paket.jsx';
 import { DiskonAktif, StoryBonus, bonusAktif, bukaStory, ingatStory } from '../components/bonus-story.jsx';
 import { bestTopup } from '../token-nudge.js';
 import { t } from '../i18n.js';
@@ -159,24 +160,8 @@ const ADVANTAGES = () => [
     text: t('Profil Belajar 8 dimensi membuat saran dan penjelasan AI mengikuti level Arab, target, dan gaya belajarmu.') },
 ];
 
+// Batas talkhis paket lama (teks sebelum model token).
 const IMTIHAN_TALKHIS_CAP = 3;
-// [fitur, gratis, library, paket utama]: true = termasuk, false = tidak, string = keterangan. c = useTokens().
-// Yang dibuka tiap akun mengikuti server: simulasi syafawi khusus yang pernah membeli token (canSyafawi), harga talkhis member (MEMBER_PRICE).
-const compareRows = (c) => {
-  const all = t('Semua {n}', { n: CATALOG.maddah }), useTok = t('Pakai token'), gratis = c.free ? t('{n} gratis', { n: formatTokens(c.free) }) : false;
-  return [
-    [t("Maddah S1 + Ma'had"), 'Nahwu + 1', all, all],
-    [t('Template prompt per maddah'), t('Maddah terbuka'), CATALOG.prompts, CATALOG.prompts],
-    [t('Bank soal imtihan tahriri'), t('2 soal'), t('Semua'), t('Semua')],
-    [t('Siap Imtihan & Muqaranah 4 madzhab'), false, true, true],
-    [t('Token AI (tidak hangus)'), gratis, gratis, packText(c.imtihanPack, { short: true })],
-    [t("AI Partner: ringkasan, flashcard, kuis, tutor, terjemah & i'rab"), useTok, useTok, useTok],
-    [t('Upload PDF muqarrar utuh, talkhis, peta konsep, tahriri dinilai AI'), useTok, useTok, useTok],
-    [t('Live Caption & rekaman kuliah duktur'), useTok, useTok, useTok],
-    [t('Simulasi ujian syafawi'), false, false, useTok],
-    [t('Talkhis di Bank Talkhis'), t('Harga biasa'), t('Rp5.000 per talkhis'), c.dua ? t('{n} bulan', { n: c.imtihanPack.months }) : t('Rp5.000 per talkhis')],
-  ];
-};
 
 const TESTIMONIALS = () => [
   { text: t('Dari yang awalnya ngerasa gak yakin buat ujian jadi akhirnya yakin dan semangat belajar bisa naik berkat adanya Talqeeh.'), color: EMERALD },
@@ -525,12 +510,6 @@ const PlanCard = ({ color, icon, badge, title, tagline, price, idr, priceNote, s
       </div>
     </div>
   );
-};
-
-const CompareCell = ({ value, color }) => {
-  if (value === true)  return <span className="inline-flex justify-center"><Mark ok color={color}/></span>;
-  if (value === false) return <span className="inline-flex justify-center"><Mark ok={false}/></span>;
-  return <span className="text-[11px] md:text-xs text-ink">{value}</span>;
 };
 
 // .container-x memakai shorthand `padding`, jadi jarak vertikal harus di elemen luar.
@@ -1276,44 +1255,8 @@ const GabungPage = () => {
 
       {/* Perbandingan */}
       <Section className="pb-12 md:pb-16">
-        <div className="text-center mb-7">
-          <h2 className="font-display text-2xl md:text-3xl font-semibold text-ink">{t('Bandingkan paketnya')}</h2>
-          <p className="text-sm text-ink-muted mt-2">{t('Semua yang kamu dapat, dalam satu tabel.')}</p>
-        </div>
-        <div className="card-glass-strong max-w-4xl mx-auto overflow-hidden">
-          <table className="w-full table-fixed text-sm">
-            <thead>
-              <tr className="border-b border-white/10">
-                <th className="text-left font-medium text-ink-muted text-xs px-3 md:px-5 py-4 w-[34%] md:w-[40%]">{t('Fitur')}</th>
-                {[[t(tokens.freeName), SKY], ['Library', GOLD], [tokens.imtihanPack.name, EMERALD]].map(([label, c]) => (
-                  <th key={label} className="px-1.5 md:px-3 py-4 text-center font-display font-semibold text-xs md:text-sm leading-tight" style={{ color: c }}>{label}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {compareRows(buysImtihan ? { ...tokens, imtihanPack } : tokens).map(([label, ...vals]) => (
-                <tr key={label} className="border-b border-white/5 last:border-0">
-                  <td className="px-3 md:px-5 py-3 text-ink text-[11px] md:text-[13px] leading-snug">{label}</td>
-                  {vals.map((v, i) => (
-                    <td key={i} className="px-1.5 md:px-3 py-3 text-center leading-tight" style={i === 1 ? { background: 'rgba(201,168,106,0.05)' } : undefined}>
-                      <CompareCell value={v} color={[SKY, GOLD, EMERALD][i]}/>
-                    </td>
-                  ))}
-                </tr>
-              ))}
-              <tr className="border-t border-white/10">
-                <td className="px-3 md:px-5 py-4 text-ink-muted text-xs">{t('Harga')}</td>
-                <td className="px-1.5 md:px-3 py-4 text-center text-ink font-semibold text-xs md:text-sm">Rp 0</td>
-                <td className="px-1.5 md:px-3 py-4 text-center text-ink font-semibold text-xs md:text-sm" style={{ background: 'rgba(201,168,106,0.05)' }}>{LIBRARY_PRICE}<div className="text-[10px] text-ink-soft font-normal">{t('sekali bayar')}</div></td>
-                <td className="px-1.5 md:px-3 py-4 text-center text-ink font-semibold text-xs md:text-sm">{formatRupiah(imtihan.total)}<div className="text-[10px] text-ink-soft font-normal">{t('Library selamanya + {ai}', { ai: imtihanAi(imtihanPack) })}</div></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p className="text-[11px] text-ink-soft text-center mt-3 max-w-2xl mx-auto">
-          {!tokens.dua && <span className="block mb-1" data-paket-kecil>{t('{name} ({price}): isinya sama, tokennya {n}.', { name: tokens.small.name, price: formatRupiah(tokens.small.price), n: formatTokens(tokens.small.tokens) })}</span>}
-          {t(TOKEN_RULES)} {t('Pemakaian token mengikuti panjang materi dan jawaban AI. Token gratis bisa membaca sampai 30 halaman scan.')}
-        </p>
+        <TabelPaket tokens={tokens} pack={(buysImtihan && imtihanPack) || tokens.imtihanPack} price={imtihan.total} normal={imtihan.promo?.normal} paid={paidMember} freeBusy={startingFree}
+          onAmbil={() => choosePaid('imtihan')} onKecil={() => chooseToken(tokens.small.id)} onFree={isTrial ? () => navigate('/dashboard') : chooseFree}/>
       </Section>
 
       {/* Testimoni */}

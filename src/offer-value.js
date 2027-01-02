@@ -45,6 +45,13 @@ export const priceAngles = ({ pack, small, price, guide = {} }) => {
   };
 };
 
+/* Sejauh apa sejumlah token kalau SEMUANYA dipakai untuk satu hal saja, dibulatkan ke bawah (ke puluhan kalau sudah ratusan).
+   Perkiraan dari panduan tarif yang berlaku (tokenGuide di server), jadi angkanya ikut berubah kalau tarif diganti. */
+export const jangkauanToken = (n, guide = {}) => {
+  const bagi = (k, d) => { const x = Math.floor((Number(n) || 0) / (guide[k] || d)); return x >= 100 ? Math.floor(x / 10) * 10 : x; };
+  return { tutor: bagi('chat', 200), buat: bagi('generate', 1200), menit: bagi('livePerMinute', 120), talkhis: bagi('talkhis', 30000) };
+};
+
 /* Garansi Siap Imtihan: selesaikan ≥80% tugas rencana Mode Imtihan sebelum imtihan terakhir; kalau tetap merasa tidak
    terbantu, token sebanyak yang didapat saat membeli diberikan lagi. Klaim paling lambat 7 hari setelah imtihan terakhir. */
 export const GUARANTEE = { minPct: 80, claimDays: 7 };
