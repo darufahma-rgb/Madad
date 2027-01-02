@@ -1448,6 +1448,7 @@ const EventBanner = () => {
   const best = useBestOffer();
   const [ajakanHidden, setAjakanHidden] = useState(() => { try { return sessionStorage.getItem("talqeeh_ajakan_hide") === "1"; } catch { return false; } });
   const pendingCoupon = useCouponCode();
+  const tokenBar = window.useTokenBar();
   const [hidden, setHidden] = useState(() => { try { return sessionStorage.getItem("talqeeh_event_hide") === IMTIHAN_PROMO.endsAt; } catch { return false; } });
   const ambil = (sumber, plan = "imtihan") => () => { window.logFunnel?.("view_join", sumber); navigate(`/gabung?plan=${plan}`); };
   const langsungBayar = (sumber) => () => { window.logFunnel?.("click_pay", sumber); navigate(DIRECT_PAY_PATH); };
@@ -1493,6 +1494,8 @@ const EventBanner = () => {
       </BarPromo>
     );
   }
+  // Token habis/menipis: ajakan isi ulang (pembeli) atau ambil paket (akun gratis).
+  if (tokenBar && !left) return <window.TokenBar {...tokenBar}/>;
   const rombongan = rombonganEvent(window.getAppSettings?.());
   if (!left && rombongan && !hidden && !/^\/(admin|seminar|gabung|rombongan)/.test(path)) {
     const best = rombongan.sizes[rombongan.sizes.length - 1];
@@ -2460,7 +2463,7 @@ Object.assign(window, {
   PLAN_LABELS, DEFAULT_ADMIN_WA, PAYMENT_WAIT_LIMIT_MS, aiBundle, AI_BUNDLE_FEATURES, AiBundleBreakdown,
   imtihanBundle, ImtihanBreakdown, IMTIHAN_PRICE_IDR, IMTIHAN_AI_DAYS, IMTIHAN_PROMO, imtihanPromoActive, EventBanner, usePromoCountdown,
   rombonganEvent,
-  useWelcomeOffer, useBestOffer, useAffiliateRef, ajakanMitra, namaPotongan, useBonusOpen, claimStoryBonus, claimGameBonus, OfferClock, WelcomeOfferPopup, SocialProof, useCouponCode, ImtihanCouponPanel, PromoPage, useFlashPromo, useFlashEligible, startFlashOffer, FlashPromoCard, OFFER_COUPON_PRICE, readAppliedCoupon, offerEndLabel, checkoutOutpriced,
+  BarPromo, useWelcomeOffer, useBestOffer, useAffiliateRef, ajakanMitra, namaPotongan, useBonusOpen, claimStoryBonus, claimGameBonus, OfferClock, WelcomeOfferPopup, SocialProof, useCouponCode, ImtihanCouponPanel, PromoPage, useFlashPromo, useFlashEligible, startFlashOffer, FlashPromoCard, OFFER_COUPON_PRICE, readAppliedCoupon, offerEndLabel, checkoutOutpriced,
   useTokens, formatTokens, packText, packTail, packMonthly, tokenExamples, TOKEN_RULES, imtihanAi,
   useCheckout, CheckoutWaiting, OverseasPayLink, PurchaseNote, CheckoutWatcher, CheckoutPayModal, readPendingCheckout, savePendingCheckout, formatRupiah, isTalkhisAddonPlan,
   LIBRARY_PRICE, LIBRARY_PRICE_IDR, AI_RENEW_PRICE_IDR, LIBRARY_PRICE_ORIGINAL, LIBRARY_FEATURES, AI_PARTNER_FEATURES, CATALOG,

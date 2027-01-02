@@ -20,6 +20,11 @@ export const nudgeDue = (state, kind, now = Date.now()) => {
   return escalated || now - state.at >= PAUSE[kind];
 };
 
+/* Bar pengingat di bawah header (TokenBar): tetap tampil selama tokennya habis/menipis, di semua halaman kecuali yang punya tujuan sendiri.
+   `tutup`: jenis yang sudah ditutup di kunjungan ini; begitu "menipis" berubah jadi "habis", barnya muncul lagi. */
+export const barTampil = ({ kind, path, tutup }) => !!kind && tutup !== kind
+  && !/^\/(admin|onboarding|gabung|promo|panitia|seminar|event|battle|main|kompetisi|piala|rombongan|challenge)/.test(String(path || ''));
+
 const key = (code) => `talqeeh_token_nudge:${code}`;
 export const readNudge = (code) => { try { return JSON.parse(localStorage.getItem(key(code)) || 'null'); } catch { return null; } };
 export const writeNudge = (code, kind) => { try { localStorage.setItem(key(code), JSON.stringify({ at: Date.now(), kind })); } catch {} };

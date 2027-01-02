@@ -1,7 +1,7 @@
 // Pengingat token (src/token-nudge.js): kapan mengajak beli paket / isi ulang.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nudgeKind, nudgeDue, FREE_LOW, PAID_LOW } from '../src/token-nudge.js';
+import { nudgeKind, nudgeDue, barTampil, FREE_LOW, PAID_LOW } from '../src/token-nudge.js';
 
 const DAY = 86400e3;
 
@@ -29,4 +29,12 @@ test('jeda: habis sekali sehari, menipis tiap 2–3 hari; habis tidak ikut terta
   assert.equal(nudgeDue({ at: now - 3600e3, kind: 'paid_empty' }, 'paid_empty', now), false);
   assert.equal(nudgeDue({ at: now - DAY, kind: 'paid_empty' }, 'paid_empty', now), true);
   assert.equal(nudgeDue(null, null, now), false);
+});
+
+test('bar token: menetap selama habis, tidak mengganggu halaman bayar dan game, dan muncul lagi saat menipis berubah jadi habis', () => {
+  assert.equal(barTampil({ kind: 'paid_empty', path: '/dashboard', tutup: null }), true);
+  assert.equal(barTampil({ kind: null, path: '/dashboard', tutup: null }), false);
+  for (const path of ['/gabung?plan=imtihan', '/battle', '/admin', '/onboarding', '/kompetisi']) assert.equal(barTampil({ kind: 'paid_empty', path, tutup: null }), false, path);
+  assert.equal(barTampil({ kind: 'paid_low', path: '/maddah', tutup: 'paid_low' }), false);
+  assert.equal(barTampil({ kind: 'paid_empty', path: '/maddah', tutup: 'paid_low' }), true);
 });

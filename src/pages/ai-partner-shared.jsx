@@ -2,8 +2,20 @@ import { plainAi } from '../components/aiMarkdown.js';
 import React, { useState, useEffect, useSyncExternalStore, useRef } from 'react';
 import { AI_PROGRESS, etaSeconds, estimatePct } from '../ai-progress.js';
 import { usePopupTurn } from '../popup-gate.js';
-import { nudgeKind, nudgeDue, readNudge, writeNudge, topupCheaper, bestTopup } from '../token-nudge.js';
-import { t } from '../i18n.js';
+import { nudgeKind, nudgeDue, readNudge, writeNudge, topupCheaper, bestTopup, barTampil } from '../token-nudge.js';
+import { t, addDict } from '../i18n.js';
+addDict('ms', {
+  'Pilih isi ulangnya, token masuk otomatis begitu lunas.': 'Pilih tambah nilainya, token masuk secara automatik sebaik sahaja dibayar.',
+  'Pilihan lain': 'Pilihan lain',
+  'Isi ulang mulai {price}, langsung bisa dipakai lagi.': 'Tambah nilai bermula {price}, terus boleh digunakan semula.',
+  'Lanjut pakai AI, paket mulai {price}.': 'Terus guna AI, pakej bermula {price}.',
+});
+addDict('en', {
+  'Pilih isi ulangnya, token masuk otomatis begitu lunas.': 'Pick a top-up; tokens arrive automatically once paid.',
+  'Pilihan lain': 'Other options',
+  'Isi ulang mulai {price}, langsung bisa dipakai lagi.': 'Top up from {price} and keep going right away.',
+  'Lanjut pakai AI, paket mulai {price}.': 'Keep using AI, plans from {price}.',
+});
 /* Talqeeh — AI Partner: helper & komponen kecil yang dipakai halaman daftar, wizard, dan tab belajar */
 
 // Profil belajar (onboarding) → ringkas untuk server, supaya AI menyesuaikan gaya penyajian.
@@ -273,7 +285,9 @@ const TokenMeter = () => {
   );
 };
 
-const TokenShopModal = ({ open, onClose, tokens }) => {
+// `ringkas`: dibuka dari pengingat token habis → langsung pilihan isi ulang; paket, challenge, dan rincian pemakaian menyusul kalau diminta.
+const TokenShopModal = ({ open, onClose, tokens, ringkas = false }) => {
+  const [lengkap, setLengkap] = useState(false);
   const { session, canUpgrade, refreshMemberSession } = useAuth();
   const shop = useTokens();
   const settings = useAppSettings();
@@ -302,12 +316,13 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
       navigate(`/gabung?plan=imtihan${onGabung ? `&buka=${Date.now()}` : ''}`);
       return;
     }
+    if (ringkas) window.logFunnel?.('click_pay', `isi_${p.id}`);
     checkout.start('token', { pack: p.id, amount: p.price, ...(termin ? { isi: p } : {}) });
   };
   const addons = hasLibrary ? (tokens?.addons || shop?.addons || []) : [];
   // Harga yang benar-benar tampil: paket dengan harga khusus bisa lebih murah daripada isi ulang.
   const addonsCheaper = topupCheaper(addons, packs.map(packOf).map(p => (p.id === bigId ? { ...p, price: Math.min(imtihan.total, p.price) } : p)));
-  const hemat = bestTopup(addons);
+  const hemat = bestTopup(addons), pendek = ringkas && !lengkap && payOnline && addons.length > 0;
   const g = tokens?.guide || shop?.guide || {};
   const balance = tokens?.balance ?? null;
   const rows = [
@@ -320,12 +335,16 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
   return (
     <Modal open={open} onClose={onClose} size="md">
       <div className="p-6 md:p-8">
-        <div className="text-[11px] uppercase tracking-[0.18em] text-gold-400 mb-1.5">Token AI</div>
-        {balance != null && (
+        {pendek && <div className="mb-5" data-isi-ringkas>
+          <h2 className="font-display text-2xl font-semibold text-ink leading-snug pr-8">{balance > 0 ? t('Tokenmu tinggal {n}', { n: formatTokens(balance) }) : t('Tokenmu habis')}</h2>
+          <p className="text-sm text-ink-muted leading-relaxed mt-2">{balance > 0 ? t('Isi sekarang supaya tidak terputus di tengah belajar.') : t('Fitur AI berhenti sampai tokenmu diisi lagi.')} {t('Pilih isi ulangnya, token masuk otomatis begitu lunas.')}</p>
+        </div>}
+        {!pendek && <div className="text-[11px] uppercase tracking-[0.18em] text-gold-400 mb-1.5">Token AI</div>}
+        {!pendek && balance != null && (
           <div className="font-display text-3xl font-semibold text-ink mb-1">{formatTokens(Math.max(0, balance))} <span className="text-base text-ink-muted font-normal">token</span></div>
         )}
-        {balance != null && <TokenMeaning balance={balance} guide={g}/>}
-        <p className="text-sm text-ink-muted mb-5">{TOKEN_RULES}</p>
+        {!pendek && balance != null && <TokenMeaning balance={balance} guide={g}/>}
+        {!pendek && <p className="text-sm text-ink-muted mb-5">{TOKEN_RULES}</p>}
 
         {payOnline ? (
           <>
@@ -348,7 +367,7 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
                 </div>
               </>
             )}
-            <div className="text-xs text-ink-soft mb-2">{termin && hasLibrary ? t('Perpanjang, semua Bank Talkhis terbuka lagi') : addons.length ? t('Paket token (sudah termasuk Library)') : t('Beli token')}</div>
+            {!pendek && <><div className="text-xs text-ink-soft mb-2">{termin && hasLibrary ? t('Perpanjang, semua Bank Talkhis terbuka lagi') : addons.length ? t('Paket token (sudah termasuk Library)') : t('Beli token')}</div>
             <div className="grid grid-cols-2 gap-3 mb-5">
               {packs.map(packOf).map(p => (
                 <button key={p.id} onClick={() => buy(p)} disabled={checkout.status === 'creating'} data-pack={p.id}
@@ -365,7 +384,8 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
                 </button>
               ))}
             </div>
-            <PurchaseNote className="-mt-2 mb-5"/>
+            </>}
+            <PurchaseNote className={pendek ? 'mb-4' : '-mt-2 mb-5'}/>
           </>
         ) : <div className="text-sm text-ink-muted mb-5">{t('Pembayaran online belum dibuka. Hubungi admin untuk membeli token.')}</div>}
         {/* Alternatif gratis (challenge) di bawah pilihan beli, supaya tidak menyaingi tombol isi token. */}
@@ -379,6 +399,12 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
           </div>
         )}
 
+        {pendek ? (
+          <div className="flex gap-3">
+            <button type="button" onClick={onClose} className="btn btn-ghost flex-1 justify-center text-sm py-3">{t('Nanti')}</button>
+            <button type="button" onClick={() => setLengkap(true)} className="btn btn-ghost flex-1 justify-center text-sm py-3" data-isi-lengkap>{t('Pilihan lain')}</button>
+          </div>
+        ) : <>
         <a href="/challenge" onClick={(e) => { e.preventDefault(); onClose(); window.navigate ? window.navigate('/challenge') : (window.location.href = '/challenge'); }}
           className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm hover:bg-emerald-500/15" data-challenge-promo>
           <span><b className="text-emerald-200">{t('Dapat 25.000 token gratis:')}</b> <span className="text-ink-muted">{t('upload story atau reels tentang Talqeeh.')}</span></span>
@@ -396,6 +422,7 @@ const TokenShopModal = ({ open, onClose, tokens }) => {
           </div>
           <p className="text-[11px] text-ink-soft leading-relaxed mt-3">{t('Angka perkiraan. Potongan sebenarnya mengikuti panjang materi dan jawaban AI. Membuka materi, flashcard, dan hasil yang sudah dibuat tidak memakai token.')}</p>
         </div>
+        </>}
         <CheckoutPayModal checkout={checkout} email={session?.email}/>
       </div>
     </Modal>
@@ -570,7 +597,7 @@ const newsCopy = (n) => {
 /* ── Pengingat token: bawa ke pembelian ──
    - Akun gratis (belum punya Library) yang token gratisnya hampir/sudah habis → ajak ambil Paket Imtihan (halaman Gabung,
      tempat harga kupon/mitra/event dihitung).
-   - Pembeli (punya Library) yang tokennya menipis/habis → ajak isi ulang (TokenShopModal: Isi Ulang tanpa bayar Library lagi).
+   - Pembeli (punya Library) yang tokennya menipis/habis → langsung pilihan isi ulang (TokenShopModal ringkas), sekali ketuk ke tagihan.
    Muncul lebih awal daripada menunggu fitur ditolak, lewat pengatur pop-up (satu per kunjungan) dan dijeda per akun:
    habis = sekali sehari, menipis = tiap 3 hari. Aturannya murni di src/token-nudge.js (dites). */
 const TokenNudge = () => {
@@ -580,24 +607,33 @@ const TokenNudge = () => {
   const shop = useTokens();
   const [dismissed, setDismissed] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
+  // Jenis yang sedang ditampilkan. Disimpan terpisah: begitu tampil langsung dicatat "sudah diingatkan", jadi `open` bisa berubah
+  // false waktu saldo dimuat ulang atau pindah halaman, padahal pop-upnya belum ditutup.
+  const [tampil, setTampil] = useState(null);
+  useEffect(() => {
+    const buka = () => setShopOpen(true);
+    window.addEventListener('talqeeh:isi-token', buka);
+    return () => window.removeEventListener('talqeeh:isi-token', buka);
+  }, []);
   const tk = status.tokens;
-  const kind = !status.unlimited && tk && typeof tk.balance === 'number' && session?.code
+  const sekarang = !status.unlimited && tk && typeof tk.balance === 'number' && session?.code
     ? nudgeKind({ balance: tk.balance, hasLibrary: session.tier !== 'free' }) : null;
   const quiet = /^\/(admin|onboarding|gabung|panitia|seminar|event)/.test(String(path || ''));
-  const due = kind && nudgeDue(readNudge(session.code), kind);
+  const due = sekarang && nudgeDue(readNudge(session.code), sekarang);
   const open = usePopupTurn('tokenNudge', !!due && !quiet && !dismissed && !shopOpen);
-  useEffect(() => { if (open) { writeNudge(session.code, kind); window.logFunnel?.('paywall', `nudge_${kind}`); } }, [open]);
-  if (shopOpen) return <TokenShopModal open onClose={() => setShopOpen(false)} tokens={tk}/>;
-  if (!open) return null;
+  useEffect(() => { if (open) { writeNudge(session.code, sekarang); window.logFunnel?.('paywall', `nudge_${sekarang}`); setTampil(sekarang); } }, [open]);
+  if (shopOpen) return <TokenShopModal open ringkas onClose={() => setShopOpen(false)} tokens={tk}/>;
+  if (!tampil || dismissed || quiet || !tk) return null;
+  const kind = tampil;
+  if (kind.startsWith('paid')) return <TokenShopModal open ringkas onClose={() => setDismissed(true)} tokens={tk}/>;
   const balance = Math.max(0, tk.balance);
   const close = () => setDismissed(true);
   const pack = shop?.imtihanPack || shop?.big;
-  const isFree = kind === 'free_low' || kind === 'free_empty';
-  const title = { free_empty: t('Token gratismu sudah habis'), free_low: t('Token gratismu tinggal {n}', { n: formatTokens(balance) }), paid_empty: t('Tokenmu habis'), paid_low: t('Tokenmu tinggal {n}', { n: formatTokens(balance) }) }[kind];
+  const title = kind === 'free_empty' ? t('Token gratismu sudah habis') : t('Token gratismu tinggal {n}', { n: formatTokens(balance) });
   const go = () => {
     window.logFunnel?.('click_pay', `nudge_${kind}`);
     setDismissed(true);
-    if (isFree) navigate('/gabung?plan=imtihan'); else setShopOpen(true);
+    navigate('/gabung?plan=imtihan');
   };
   return (
     <Modal open onClose={close} size="md">
@@ -606,26 +642,45 @@ const TokenNudge = () => {
           <Icon name="sparkles" className="w-5 h-5" style={{ stroke: balance <= 0 ? '#fda4af' : '#fcd34d' }}/>
         </div>
         <h2 className="font-display text-xl font-semibold text-ink leading-snug mb-2">{title}</h2>
-        {isFree ? (
-          <>
             <p className="text-sm text-ink-muted leading-relaxed">{t('Kamu sudah merasakan AI Partner. Lanjutkan belajar tanpa terputus sampai imtihan dengan {pack}:', { pack: pack?.name || 'Paket Imtihan' })}</p>
             <ul className="mt-3 space-y-1.5 text-sm text-ink">
               <li className="flex gap-2"><Icon name="check" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ stroke: '#6ee7b7' }}/>{t('Library selamanya: semua maddah & bank soal')}</li>
               {pack && <li className="flex gap-2"><Icon name="check" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ stroke: '#6ee7b7' }}/>{imtihanAi(pack)}</li>}
               <li className="flex gap-2"><Icon name="check" className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ stroke: '#6ee7b7' }}/>{t("Talkhis, simulasi syafawi & tahriri, i'rab, tutor")}</li>
             </ul>
-          </>
-        ) : (
-          <p className="text-sm text-ink-muted leading-relaxed">{balance <= 0 ? t('Fitur AI berhenti sampai tokenmu diisi lagi.') : t('Isi sekarang supaya tidak terputus di tengah belajar.')} {t('Isi ulang tanpa membayar Library lagi, dan token tidak hangus. Materi, flashcard, dan progresmu tetap tersimpan.')}</p>
-        )}
         <div className="flex gap-3 mt-6">
           <button onClick={go} className="btn btn-primary flex-1 justify-center text-sm py-3" data-token-nudge-go>
-            {isFree ? `${t('Lihat {name}', { name: pack?.name || t('paket') })}${pack ? ` · ${formatRupiah(pack.price)}` : ''}` : t('Isi token')}
+            {`${t('Lihat {name}', { name: pack?.name || t('paket') })}${pack ? ` · ${formatRupiah(pack.price)}` : ''}`}
           </button>
           <button onClick={close} className="btn btn-ghost justify-center text-sm py-3 px-5">{t('Nanti')}</button>
         </div>
       </div>
     </Modal>
+  );
+};
+
+/* Pengingat yang menetap di bawah header: pop-upnya paling banyak sekali sehari dan kalah oleh pop-up lain, bar ini selalu ada selama
+   tokennya habis/menipis. useTokenBar dipakai EventBanner (layout.jsx) supaya tidak ada dua bar sekaligus. */
+const TUTUP_BAR = 'talqeeh_bar_token';
+const useTokenBar = () => {
+  const status = useAiStatus(), { session, canUpgrade } = useAuth(), path = useRoute(), shop = useTokens();
+  const [tutup, setTutup] = useState(() => { try { return sessionStorage.getItem(TUTUP_BAR); } catch { return null; } });
+  const balance = status.tokens?.balance, pembeli = !canUpgrade;
+  const kind = !status.unlimited && typeof balance === 'number' && session?.code ? nudgeKind({ balance, hasLibrary: pembeli }) : null;
+  const mulai = pembeli ? shop?.addons?.[0]?.price : shop?.small?.price;
+  if (!mulai || !barTampil({ kind, path, tutup })) return null;
+  return { kind, balance: Math.max(0, balance), pembeli, mulai, onClose: () => { setTutup(kind); try { sessionStorage.setItem(TUTUP_BAR, kind); } catch {} } };
+};
+const TokenBar = ({ kind, balance, pembeli, mulai, onClose }) => {
+  const ambil = () => {
+    window.logFunnel?.('paywall', `bar_${kind}`);
+    if (pembeli) window.dispatchEvent(new Event('talqeeh:isi-token')); else navigate('/gabung');
+  };
+  const harga = formatRupiah(mulai).replace(/\s/g, '\u00a0');
+  return (
+    <window.BarPromo data-token-bar={kind} judul={balance > 0 ? t('Tokenmu tinggal {n}', { n: formatTokens(balance) }) : t('Tokenmu habis')} cta={pembeli ? t('Isi token') : t('Lihat paket')} onTake={ambil} onClose={onClose}>
+      <span>{pembeli ? t('Isi ulang mulai {price}, langsung bisa dipakai lagi.', { price: harga }) : t('Lanjut pakai AI, paket mulai {price}.', { price: harga })}</span>
+    </window.BarPromo>
   );
 };
 
@@ -1222,7 +1277,7 @@ const FeedbackBar = ({ setId, kind, refId, content, model, label = t('Hasil ini 
 };
 
 Object.assign(window, {
-  aiCall, aiStream, useAiStatus, loadAiStatus, AccessProblem, accessProblem, TokenBadge, TokenMeter, UnlimitedPill, TokenShopModal, TokenAnnouncement, TokenNews, markNewsSeen, TokenNudge, FeedbackBar, openAiUpgrade, refreshAiStatus, trialTaste, learnerPayload, learnerSummary, maddahName, hasArabic, isMostlyArabic, speakArabic, saveToKurasah,
+  aiCall, aiStream, useAiStatus, loadAiStatus, AccessProblem, accessProblem, TokenBadge, TokenMeter, UnlimitedPill, TokenShopModal, TokenAnnouncement, TokenNews, markNewsSeen, TokenNudge, TokenBar, useTokenBar, FeedbackBar, openAiUpgrade, refreshAiStatus, trialTaste, learnerPayload, learnerSummary, maddahName, hasArabic, isMostlyArabic, speakArabic, saveToKurasah,
   TTS, useTts, SpeechPlayer, segmentForSpeech,
   SOURCE_META, STUDY_STEPS, stepDone, studyPercent,
   ProgressRing, Skeleton, AiProgress, GeneratePanel, UpgradeCard, Pill, ArabicText, SpeakButton, aiInputClass,
