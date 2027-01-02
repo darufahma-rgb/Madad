@@ -5,7 +5,8 @@
    dicatat di tagihannya. Admin mentransfer komisi sendiri lalu menandainya lunas di panel admin. */
 import { sbConfig, sbHeaders } from './member.js';
 import { readSettings } from './settings.js';
-import { pesertaPiala } from '../../src/kompetisi-config.js';
+import { masihLomba } from '../../src/kompetisi-config.js';
+import { dariTabel, keTabel } from './funnel-simpan.js';
 import { terminOn, POTONGAN_TEMAN } from '../../src/termin.js';
 
 // Komisi mitra berbentuk rupiah tetap per penjualan Paket Imtihan (paket token tidak diberi komisi).
@@ -55,9 +56,10 @@ export const readAffiliateProgram = async () => {
    commission_amount = komisi rupiah per penjualan; buyer_discount = potongan Paket Imtihan untuk pembelinya, paling kecil sebesar potongan program (harga lewat tautan mitra sama untuk semua). */
 export const affiliateDiscount = (affiliate, program) =>
   batasPotongan(affiliate && Number.isInteger(affiliate.buyer_discount) ? Math.max(affiliate.buyer_discount, program.discount) : program.discount);
-// Peserta Piala Talqeeh mendapat hadiah lomba, bukan komisi (kecuali admin mengisi komisi khusus untuknya).
-export const commissionAmount = (affiliate, program) =>
-  (affiliate && Number.isInteger(affiliate.commission_amount) ? affiliate.commission_amount : pesertaPiala(affiliate?.slug) ? 0 : program.amount);
+// Selama Piala Talqeeh, pesertanya mendapat hadiah lomba, bukan komisi (kecuali admin mengisi komisi khusus). Sesudah lomba selesai,
+// link yang sama memberi komisi seperti mitra lain.
+export const commissionAmount = (affiliate, program, now = Date.now()) =>
+  (affiliate && Number.isInteger(affiliate.commission_amount) ? affiliate.commission_amount : masihLomba(affiliate?.slug, now) ? 0 : program.amount);
 // Teks komisi untuk dasbor/admin, mis. "Rp20.000".
 export const commissionLabel = (affiliate, program) => `Rp${commissionAmount(affiliate, program).toLocaleString('id-ID')}`;
 // Harga Paket Imtihan untuk pembeli lewat tautan mitra (base = harga normal atau harga event yang berlaku).
@@ -151,16 +153,39 @@ export const validateApplication = (body) => {
   return { value: { name, whatsapp, payout, channel, slug } };
 };
 
-/* Ringkasan untuk dasbor mitra: akun yang diajak, penjualan, komisi. Pembeli tidak disebut namanya. */
+/* Jumlah orang yang membuka link tiap mitra, dari catatan 'mitra' di funnel_events (captureAffiliateRef di src/supabase.jsx), mulai
+   2 Januari 2027. Orang yang sama di hari lain tetap dihitung satu. rows: { event, detail, visitor } → { kode: jumlah }. */
+export const hitungKlik = (rows) => {
+  const orang = {};
+  for (const r of (rows || []).map(dariTabel)) if (r?.event === 'mitra' && r.detail) (orang[r.detail] ||= new Set()).add(r.visitor);
+  return Object.fromEntries(Object.entries(orang).map(([slug, s]) => [slug, s.size]));
+};
+
+// Supabase memberi paling banyak 1.000 baris sekali ambil. null = belum bisa dibaca.
+async function klikMitra(slug) {
+  const { url, h } = sb();
+  const rows = [], { event, detail } = keTabel('mitra', slug);
+  for (let dari = 0; dari < 20000; dari += 1000) {
+    const r = await fetch(`${url}/rest/v1/funnel_events?event=eq.${event}&detail=eq.${encodeURIComponent(detail)}&select=event,detail,visitor&order=id.asc&limit=1000&offset=${dari}`, { headers: h() });
+    if (!r.ok) return null;
+    const d = await r.json();
+    rows.push(...d);
+    if (d.length < 1000) break;
+  }
+  return hitungKlik(rows)[slug] || 0;
+}
+
+/* Ringkasan untuk dasbor mitra: orang yang membuka link, akun yang diajak, penjualan, komisi. Pembeli tidak disebut namanya. */
 export async function affiliateStats(slug) {
   const { url, h } = sb();
-  const [members, sales] = await Promise.all([
+  const [members, sales, klik] = await Promise.all([
     fetch(`${url}/rest/v1/members?affiliate_slug=eq.${encodeURIComponent(slug)}&select=code&limit=5000`, { headers: h() })
       .then(r => (r.ok ? r.json() : [])).catch(() => []),
     fetch(`${url}/rest/v1/payment_checkouts?affiliate_slug=eq.${encodeURIComponent(slug)}&status=eq.paid&select=amount,affiliate_commission,affiliate_paid_at,paid_at&order=paid_at.desc&limit=500`, { headers: h() })
       .then(r => (r.ok ? r.json() : [])).catch(() => []),
+    klikMitra(slug).catch(() => null),
   ]);
-  return summarizeSales(Array.isArray(members) ? members.length : 0, Array.isArray(sales) ? sales : []);
+  return { ...summarizeSales(Array.isArray(members) ? members.length : 0, Array.isArray(sales) ? sales : []), klik };
 }
 
 export const summarizeSales = (signups, sales) => {

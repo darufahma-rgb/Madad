@@ -6,18 +6,18 @@ import { imtihanPrice } from './payments.js';
 import {
   readAffiliateProgram, getAffiliateByMember, commissionAmount, affiliateDiscount, slugFromName, slugAllowed, AFFILIATE_FIELDS_BASE,
 } from './affiliates.js';
-import { kekeluargaanOf, pesertaPiala } from '../../src/kompetisi-config.js';
+import { kekeluargaanOf, masihLomba } from '../../src/kompetisi-config.js';
 import { hargaUtama } from '../../src/termin.js';
 
 // Tampil di Admin → Mitra pada "Cara mengajak", supaya mudah dibedakan dari pendaftar formulir.
 export const BUYER_CHANNEL = 'Pembeli, link langsung aktif dari akunnya';
 
 /* 'new' = boleh mengambil link; 'active' = sudah punya; null = tidak ditawari (belum membeli, program ditutup, pendaftaran lama
-   masih diperiksa/ditolak/dinonaktifkan admin, atau peserta Piala yang sudah punya link lomba). */
-export const inviteState = ({ paid, program, affiliate }) => {
+   masih diperiksa/ditolak/dinonaktifkan admin, atau peserta Piala selama lombanya berjalan, yang sudah punya link lomba). */
+export const inviteState = ({ paid, program, affiliate, now = Date.now() }) => {
   if (!paid || !program?.open) return null;
   if (!affiliate) return 'new';
-  return affiliate.status === 'approved' && !pesertaPiala(affiliate.slug) ? 'active' : null;
+  return affiliate.status === 'approved' && !masihLomba(affiliate.slug, now) ? 'active' : null;
 };
 
 // Percobaan ke-0: nama apa adanya; berikutnya diberi angka acak. Awalan kekeluargaan hanya untuk peserta Piala.

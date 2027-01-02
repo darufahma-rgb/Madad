@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { hargaUtama, namaUtama } from '../termin.js';
 import { mitraCaptions, mitraUrl, waLink } from '../mitra-messages.js';
 import { t, uiLang } from '../i18n.js';
-import { KOMPETISI, pesertaPiala } from '../kompetisi-config.js';
+import { KOMPETISI, masihLomba } from '../kompetisi-config.js';
 import { BuyerInviteCard, PayoutForm } from '../components/buyer-invite.jsx';
 
 // Yang dihitung komisinya: Paket Imtihan, dan di model token juga paket token utama yang dibeli teman baru.
@@ -20,8 +20,8 @@ const mitraCall = async (action, body = {}) => {
 };
 
 // talqeeh.id/ajak/<kode>: pratinjau WhatsApp menyebut harga khusus, lalu diteruskan ke #/gabung?ref=<kode>.
-// Tampilan Melayu: talqeeh.id/my/<kode>, supaya pratinjau dan halamannya langsung berbahasa Melayu. Peserta Piala tetap /ajak (dicek panitia).
-const shareLang = (slug) => (uiLang() === 'ms' && !pesertaPiala(slug) ? 'ms' : 'id');
+// Tampilan Melayu: talqeeh.id/my/<kode>, supaya pratinjau dan halamannya langsung berbahasa Melayu. Selama Piala, pesertanya tetap /ajak (dicek panitia).
+const shareLang = (slug) => (uiLang() === 'ms' && !masihLomba(slug) ? 'ms' : 'id');
 const shareUrlFor = (slug) => mitraUrl(window.location.origin, slug, shareLang(slug));
 const formatDate = (iso) => (iso ? new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 
@@ -210,7 +210,8 @@ const MitraDashboard = ({ affiliate, stats, program, onChanged }) => {
 
       {!suspended && <CaptionCard captions={captions}/>}
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+      <div className={`grid grid-cols-2 gap-2.5 ${s.klik != null ? 'md:grid-cols-5 max-md:[&>:first-child]:col-span-2' : 'md:grid-cols-4'}`} data-mitra-angka>
+        {s.klik != null && <StatTile label={t("Link dibuka")} value={t("{n} orang", { n: s.klik })} sub={t("sejak 2 Januari 2027")}/>}
         <StatTile label={t("Akun diajak")} value={s.signups} sub={t("login lewat tautanmu")}/>
         <StatTile label={t("Terjual")} value={s.sold} sub={t("{what} lunas", { what: soldWhat() })}/>
         <StatTile label={t("Komisi belum dibayar")} value={formatRupiah(s.unpaid)} color={MITRA_GOLD}/>
@@ -335,12 +336,12 @@ const MitraPage = () => {
           {p.open && <ApplyForm initial={a} onDone={load}/>}
         </div>
       );
-    } else if (pesertaPiala(a.slug) && !a.amount && !state.stats?.earned) {
+    } else if (masihLomba(a.slug) && !a.amount && !state.stats?.earned) {
       // Peserta lomba: hadiahnya dari lomba, jadi dasbor komisi tidak ditampilkan.
       body = (
         <div className="card-glass-strong p-6 max-w-xl mx-auto text-center space-y-3" data-mitra-peserta>
           <div className="font-display text-xl font-semibold text-ink">{t("Kamu peserta {name}", { name: KOMPETISI.name })}</div>
-          <p className="text-sm text-ink-muted">{t("Link dan poinmu ada di halaman lomba. Link lomba tidak memberi komisi. Mau pindah ke Program Mitra setelah lomba? Hubungi admin.")}</p>
+          <p className="text-sm text-ink-muted">{t("Link dan poinmu ada di halaman lomba. Selama lomba, link ini memberi poin. Setelah lomba selesai, link yang sama memberi komisi.")}</p>
           <button onClick={() => navigate('/kompetisi')} className="btn btn-primary px-6 py-3">{t("Buka halaman lomba")}</button>
         </div>
       );

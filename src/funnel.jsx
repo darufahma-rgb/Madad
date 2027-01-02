@@ -38,7 +38,7 @@ const logFunnel = (event, detail = '') => {
   try {
     const vid = visitorId();
     if (!vid) return;
-    const d = event.startsWith('asal') ? rapiAsal(detail) : rapikan(detail);
+    const d = event === 'mitra' ? String(detail) : event.startsWith('asal') ? rapiAsal(detail) : rapikan(detail);   // mitra: kode link, sudah diperiksa captureAffiliateRef
     if (!sekaliSehari(`${event}:${d}`)) return;
     const send = window.authFetch || ((url, opts) => fetch(url, { ...opts, headers: { 'Content-Type': 'application/json' } }));
     Promise.resolve(send('/api/login?action=track', { method: 'POST', keepalive: true, body: JSON.stringify({ event, detail: d, visitor: vid }) }))

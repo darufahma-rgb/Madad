@@ -256,7 +256,9 @@ const captureAffiliateRef = () => {
     const q = new URLSearchParams(window.location.search);
     const hq = new URLSearchParams(window.location.hash.split('?')[1] || '');
     const slug = String(hq.get('ref') || q.get('ref') || '').trim().toLowerCase();
-    if (/^[a-z0-9][a-z0-9-]{2,23}$/.test(slug)) localStorage.setItem(AFFILIATE_REF_KEY, JSON.stringify({ slug, at: Date.now() }));
+    if (!/^[a-z0-9][a-z0-9-]{2,23}$/.test(slug)) return;
+    localStorage.setItem(AFFILIATE_REF_KEY, JSON.stringify({ slug, at: Date.now() }));
+    window.logFunnel?.('mitra', slug);   // orang yang membuka link mitra ini, sekali per hari
   } catch {}
 };
 const readAffiliateRef = () => {

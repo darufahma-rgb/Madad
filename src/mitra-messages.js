@@ -80,7 +80,7 @@ const sapaan = (name) => {
   const first = String(name || '').trim().split(/\s+/)[0] || '';
   return first ? first[0].toUpperCase() + first.slice(1).toLowerCase() : '';
 };
-export const mitraFollowUpMessage = ({ name, url, discount = 0, base = hargaUtama(), piala = null }) => {
+export const mitraFollowUpMessage = ({ name, url, discount = 0, base = hargaUtama(), commission = 0, piala = null }) => {
   const nama = sapaan(name);
   const pembuka = piala
     ? `Terima kasih sudah ikut Piala Talqeeh mewakili ${piala.nama}. Berikut tautan pribadi Anda:`
@@ -90,12 +90,14 @@ export const mitraFollowUpMessage = ({ name, url, discount = 0, base = hargaUtam
     : discount > 0
       ? `Teman yang mendaftar lewat tautan ini mendapat ${namaUtama()} seharga ${rupiah(base - discount)} (normal ${rupiah(base)}). Silakan dibagikan ke teman dan grup angkatan.`
       : 'Silakan dibagikan ke teman dan grup angkatan.';
+  const komisi = !piala && commission > 0 ? `Anda mendapat ${rupiah(commission)} setiap ada yang membeli ${namaUtama()} lewat tautan ini.` : '';
   const info = piala ? 'Klasemen dan info lomba: talqeeh.id/kompetisi' : 'Info lengkap: talqeeh.id';
   return [
     `Assalamu'alaikum${nama ? ` ${nama}` : ''},`,
     pembuka,
     url,
     ajakan,
+    ...(komisi ? [komisi] : []),
     `${info}\nAdmin: ${ADMIN_WA_DISPLAY}`,
     'Terima kasih.',
   ].join('\n\n');

@@ -27,7 +27,8 @@ import { handleEmailAdmin } from './_lib/email.js';
 import { previewReminders, sendReminders } from './_lib/checkout-reminder.js';
 import { adminTalkhisBank } from './_lib/talkhis-bank.js';
 import { hargaUtama } from '../src/termin.js';
-import { validateAffiliateProgram, readAffiliateProgram, slugAllowed, cleanSlug, summarizeSales, AFFILIATE_FIELDS, AFFILIATE_FIELDS_BASE, commissionLabel, affiliateDiscount, commissionAmount } from './_lib/affiliates.js';
+import { validateAffiliateProgram, readAffiliateProgram, slugAllowed, cleanSlug, summarizeSales, AFFILIATE_FIELDS, AFFILIATE_FIELDS_BASE, commissionLabel, affiliateDiscount, commissionAmount, hitungKlik } from './_lib/affiliates.js';
+import { keTabel } from './_lib/funnel-simpan.js';
 import { listMisi, reviewMisi } from './_lib/kompetisi.js';
 import { pialaAdmin, pialaUbah, pialaSahkan } from './_lib/piala.js';
 import { linkGrup, pialaGrupSimpan } from './_lib/piala-grup.js';
@@ -526,12 +527,14 @@ export default async function handler(req, res) {
       // Kolom khusus per mitra (migrations/mitra_custom.sql) belum ada → tetap tampilkan dengan kolom lama.
       if (list.status === 400) list = await sbRequest(supabaseUrl, serviceKey, 'GET', `affiliates?select=${AFFILIATE_FIELDS_BASE}&order=created_at.desc&limit=1000`);
       if (list.status >= 400) { res.status(400).json({ ok: false, error: AFFILIATE_MIGRATION_ERROR }); return; }
-      const [tagged, sold, program, base] = await Promise.all([
+      const [tagged, sold, program, base, klikRows] = await Promise.all([
         sbAll(supabaseUrl, serviceKey, 'members?affiliate_slug=not.is.null&select=affiliate_slug', 'code.asc'),
         sbAll(supabaseUrl, serviceKey, 'payment_checkouts?affiliate_slug=not.is.null&status=eq.paid&select=affiliate_slug,amount,affiliate_commission,affiliate_paid_at,paid_at', 'paid_at.desc,id.asc'),
         readAffiliateProgram(),
         imtihanPrice().catch(() => hargaUtama()),
+        sbAll(supabaseUrl, serviceKey, `funnel_events?event=eq.visit&detail=like.${keTabel('mitra').detail}*&select=event,detail,visitor`, 'id.asc').catch(() => null),
       ]);
+      const klik = Array.isArray(klikRows?.data) && klikRows.status < 400 ? hitungKlik(klikRows.data) : null;   // null = belum bisa dibaca
       const signups = {};
       for (const row of Array.isArray(tagged.data) ? tagged.data : []) signups[row.affiliate_slug] = (signups[row.affiliate_slug] || 0) + 1;
       const salesBySlug = {};
@@ -540,7 +543,7 @@ export default async function handler(req, res) {
         program: { ...program, base },
         affiliates: (Array.isArray(list.data) ? list.data : []).map(a => {
           const s = summarizeSales(signups[a.slug] || 0, salesBySlug[a.slug] || []);
-          return { ...a, amount: commissionAmount(a, program), commission: commissionLabel(a, program), discount: affiliateDiscount(a, program), signups: s.signups, sold: s.sold, gross: (salesBySlug[a.slug] || []).reduce((n, r) => n + (Number(r.amount) || 0), 0), earned: s.earned, paid: s.paid, unpaid: s.unpaid };
+          return { ...a, amount: commissionAmount(a, program), commission: commissionLabel(a, program), discount: affiliateDiscount(a, program), klik: klik && (klik[a.slug] || 0), signups: s.signups, sold: s.sold, gross: (salesBySlug[a.slug] || []).reduce((n, r) => n + (Number(r.amount) || 0), 0), earned: s.earned, paid: s.paid, unpaid: s.unpaid };
         }),
       } };
     } else if (action === 'affiliate-update') {
@@ -579,6 +582,7 @@ export default async function handler(req, res) {
         const moved = { affiliate_slug: patch.slug };
         await sbRequest(supabaseUrl, serviceKey, 'PATCH', `members?affiliate_slug=eq.${encodeURIComponent(oldSlug)}`, moved, 'return=minimal');
         await sbRequest(supabaseUrl, serviceKey, 'PATCH', `payment_checkouts?affiliate_slug=eq.${encodeURIComponent(oldSlug)}`, moved, 'return=minimal');
+        await sbRequest(supabaseUrl, serviceKey, 'PATCH', `funnel_events?event=eq.visit&detail=eq.${encodeURIComponent(keTabel('mitra', oldSlug).detail)}`, { detail: keTabel('mitra', patch.slug).detail }, 'return=minimal');
       }
     } else if (action === 'kompetisi-misi-list') {
       result = { status: 200, data: await listMisi() };

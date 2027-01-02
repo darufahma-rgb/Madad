@@ -3,7 +3,7 @@ import './jam-lama.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { computeBoard, susunKlasemen, susunPapan, kekeluargaanOf, nomorPeserta, pesertaPiala, publicName, phaseAt, daftarMisi, KOMPETISI, KEKELUARGAAN } from '../src/kompetisi-config.js';
+import { computeBoard, susunKlasemen, susunPapan, kekeluargaanOf, nomorPeserta, pesertaPiala, masihLomba, publicName, phaseAt, daftarMisi, KOMPETISI, KEKELUARGAAN } from '../src/kompetisi-config.js';
 import { susunMateri, timBerposter } from '../src/kompetisi-caption.js';
 import { publicBoard, kodePeserta, readBoardData, cekKiriman, nilaiBacaan, tandaiUlang, kirimMisi, pengajakOf, catatPengajak, penerimaToken, bagiToken } from '../api/_lib/kompetisi.js';
 import { commissionAmount, affiliateDiscount, AFFILIATE_DEFAULTS } from '../api/_lib/affiliates.js';
@@ -23,8 +23,16 @@ test('hadiah juara umum: bagian tiap penyumbang teratas di atas Rp100.000', () =
   assert.ok(KOMPETISI.teamWinners <= KOMPETISI.minTeamAgents);   // tim juara selalu punya cukup penerima
 });
 
+test('komisi: selama lomba peserta nol, sesudah lomba sama dengan mitra lain', () => {
+  const akhir = Date.parse(KOMPETISI.endsAt);
+  const saat = (now) => [{ slug: 'kpj-12' }, { slug: 'ahmad-1' }, { slug: 'kpj-12', commission_amount: 5000 }].map(a => commissionAmount(a, AFFILIATE_DEFAULTS, now));
+  assert.deepEqual(saat(akhir), [0, 20000, 5000]);
+  assert.deepEqual(saat(akhir + 1000), [20000, 20000, 5000]);
+  assert.deepEqual([masihLomba('kpj-12', akhir), masihLomba('kpj-12', akhir + 1000), masihLomba('ahmad', akhir)], [true, false, false]);
+});
+
 test('komisi: peserta lomba nol, mitra biasa tetap, potongan pembelinya sama', () => {
-  const komisi = (a) => commissionAmount(a, AFFILIATE_DEFAULTS);
+  const komisi = (a) => commissionAmount(a, AFFILIATE_DEFAULTS, Date.parse(KOMPETISI.startsAt));
   assert.deepEqual([komisi({ slug: 'kpj-12' }), komisi({ slug: 'ahmad-1' }), komisi({ slug: 'kmm-2026' }), komisi({ slug: 'kpj-12', commission_amount: 5000 })], [0, 20000, 20000, 5000]);
   assert.equal(affiliateDiscount({ slug: 'kpj-12' }, AFFILIATE_DEFAULTS), 54000);
 });

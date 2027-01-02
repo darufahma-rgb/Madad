@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 process.env.SUPABASE_URL = 'http://sb.test'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'k';
 const { inviteState, slugCandidate, buyerInvite, setPayout, BUYER_CHANNEL } = await import('../api/_lib/buyer-invite.js');
 const { slugAllowed } = await import('../api/_lib/affiliates.js');
-const { kekeluargaanOf, KEKELUARGAAN } = await import('../src/kompetisi-config.js');
+const { kekeluargaanOf, KEKELUARGAAN, KOMPETISI } = await import('../src/kompetisi-config.js');
 const { buyerCaption } = await import('../src/mitra-messages.js');
 
 const program = { open: true, amount: 20000, discount: 54000 };
@@ -19,7 +19,9 @@ test('siapa yang ditawari link', () => {
   assert.equal(st({ program: { ...program, open: false } }), null);
   assert.equal(st({ affiliate: { status: 'approved', slug: 'ahmad' } }), 'active');
   for (const status of ['pending', 'rejected', 'suspended']) assert.equal(st({ affiliate: { status, slug: 'ahmad' } }), null, status);
-  assert.equal(st({ affiliate: { status: 'approved', slug: `${KEKELUARGAAN[0].kode}-3` } }), null, 'peserta Piala punya link lomba');
+  const peserta = { status: 'approved', slug: `${KEKELUARGAAN[0].kode}-3` }, akhir = Date.parse(KOMPETISI.endsAt);
+  assert.equal(st({ affiliate: peserta, now: akhir }), null, 'peserta Piala punya link lomba');
+  assert.equal(st({ affiliate: peserta, now: akhir + 1000 }), 'active', 'sesudah lomba link-nya jadi link mitra');
 });
 
 test('kode link selalu sah dan tidak menyerupai kode peserta Piala', () => {

@@ -22,7 +22,7 @@ import {
 } from './_lib/payments.js';
 import {
   readAffiliateProgram, resolveMemberAffiliate, getApprovedAffiliate, getAffiliateByMember, affiliatePrice, affiliateDiscount, commissionAmount, commissionLabel,
-  readMemberAffiliateSlug, validateApplication, isSlugTaken, cleanSlug, affiliateStats, AFFILIATE_FIELDS,
+  readMemberAffiliateSlug, validateApplication, isSlugTaken, cleanSlug, affiliateStats, AFFILIATE_FIELDS, AFFILIATE_SLUG_RE,
 } from './_lib/affiliates.js';
 import { WELCOME_OFFER, FLASH_OFFER, loadPromoTerms, withTerms, startFlashOffer, h3On, getWelcomeOffer, getOfferState, claimCouponByLink, claimBonus, claimStoryBonus, storyChecks, gameTicket, gameTicketValid, cleanInstagram, BONUS, STORY_PROMPT, logCouponAttempt, normalizeCoupon } from './_lib/offer.js';
 import { callAIJson, aiErrorDetail } from './_lib/ai.js';
@@ -998,7 +998,7 @@ async function handleTrack(req, res) {
   const visitor = String(body.visitor || '');
   const detail = String(body.detail || '');
   const game = gameDetails(body);  // beberapa langkah Talqeeh World dalam satu kiriman
-  if (!FUNNEL_EVENTS.includes(event) || !/^[a-z0-9]{12,40}$/.test(visitor) || !(game ? game.length : event.startsWith('asal') ? /^[a-z0-9_]{1,20}$/.test(detail) && !detail.includes('__') : /^[a-z_]{0,30}$/.test(detail))) {
+  if (!FUNNEL_EVENTS.includes(event) || !/^[a-z0-9]{12,40}$/.test(visitor) || !(game ? game.length : event === 'mitra' ? AFFILIATE_SLUG_RE.test(detail) : event.startsWith('asal') ? /^[a-z0-9_]{1,20}$/.test(detail) && !detail.includes('__') : /^[a-z_]{0,30}$/.test(detail))) {
     return res.status(400).json({ ok: false });
   }
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
@@ -1016,6 +1016,11 @@ async function handleTrack(req, res) {
         if (m.ok) memberCode = (await m.json())?.[0]?.code || null;
       }
     } catch {}
+  }
+  // Klik link mitra: hanya kode mitra yang aktif, dan mitra yang membuka linknya sendiri tidak dihitung.
+  if (event === 'mitra') {
+    const mitra = await getApprovedAffiliate(detail).catch(() => null);
+    if (!mitra || mitra.member_code === memberCode) return res.status(200).json({ ok: true });
   }
   const r = await fetch(`${url}/rest/v1/funnel_events?on_conflict=day,event,detail,visitor`, {
     method: 'POST',

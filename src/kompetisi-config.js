@@ -10,7 +10,8 @@
    - Poin PESERTA = semua poin dari temannya sendiri (sama dengan sumbangannya ke tim) + misi (`misi`): mengajak orang ikut lomba
      (+5, setelah 1 temannya nyobain) dan share ke 5 tempat (+2, sekali sehari, screenshot diperiksa otomatis). Share sengaja kecil
      supaya yang menang yang paling banyak mengajak. Juaranya tetap wajib punya `minAgentTried` teman yang nyobain.
-   - Hadiah peserta hanya dari lomba; komisi Program Mitra tidak berlaku untuk link lomba (commissionAmount di affiliates.js).
+   - Selama lomba, hadiah peserta hanya dari lomba; komisi Program Mitra baru berlaku untuk link lomba sesudah lomba selesai
+     (masihLomba di bawah, commissionAmount di affiliates.js).
    - Poin kekeluargaan seri: yang lebih dulu mencapai skornya. Poin peserta seri: yang temannya paling banyak nyobain, lalu yang lebih dulu.
    Jumlah hadiah harus sama dengan totalPrize (dites di scripts/kompetisi.test.mjs). */
 import { namaUtama } from './termin.js';
@@ -239,3 +240,6 @@ export const phaseAt = (now, ev = KOMPETISI) => {
   if (now <= e) return { phase: 'live', target: e };
   return { phase: 'done', target: e };
 };
+
+// Link peserta yang lombanya belum selesai. Sesudah selesai, link yang sama jadi link Program Mitra biasa: dapat komisi.
+export const masihLomba = (slug, now = Date.now(), ev = KOMPETISI) => pesertaPiala(slug) && phaseAt(now, ev).phase !== 'done';

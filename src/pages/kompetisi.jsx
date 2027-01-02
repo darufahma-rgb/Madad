@@ -5,7 +5,7 @@
    Tampilannya mengikuti poster lomba: langit pixel hijau, tanah emas, kartu krem, tokoh pixel (src/kompetisi-art.jsx).
    Warnanya tetap di tema gelap maupun terang; variabel tema diganti khusus di dalam .piala (lihat CSS di bawah). */
 import React, { useState, useEffect } from 'react';
-import { KOMPETISI, KEKELUARGAAN, daftarMisi, phaseAt, babakAt, nomorPeserta } from '../kompetisi-config.js';
+import { KOMPETISI, KEKELUARGAAN, daftarMisi, phaseAt, babakAt, nomorPeserta, pesertaPiala, masihLomba } from '../kompetisi-config.js';
 import { Regu, useLebar, Kerumunan, PodiumJuara, Umbul, Langit } from '../kompetisi-art.jsx';
 import { HeirSpriteStyles } from '../components/heir-sprites.jsx';
 import { MisiPeserta, simpanAjak, bacaAjak } from '../kompetisi-misi.jsx';
@@ -212,7 +212,7 @@ const FAQ = [
   ['Temanku cuma sedikit, tetap dapat hadiah?', `Tetap. Begitu ${token.teman} temanmu nyobain, kamu langsung dapat ${hadiahToken}. Kalau kekeluargaanmu juara, kamu dapat ${hadiahToken} lagi.`],
   ['Temanku sudah nyobain, kok belum dihitung?', 'Yang dihitung hasil pertama dari AI Talqeeh, misalnya ringkasan, kuis, atau jawaban di AI Partner. Latihan contoh 4 soal dan membaca talkhis belum dihitung. Pastikan dia daftar dengan akun baru lewat linkmu selama lomba. Setelah hasilnya keluar, poinmu masuk sekitar 5 menit kemudian.'],
   ['Temanku harus bayar?', 'Tidak. Temanmu bisa daftar dan nyobain gratis, dan kamu tetap dapat poin. Jatah gratisnya terbatas, jadi sarankan dia langsung memakai materi yang memang sedang dipelajari.'],
-  ['Kalau temanku membeli paket?', `Kamu dan kekeluargaanmu dapat ${points.bought} poin kalau dia membeli ${namaUtama()} dan pembayarannya lunas selama lomba. Link lomba tidak memberi komisi uang, hadiahnya dari lomba ini.`],
+  ['Kalau temanku membeli paket?', `Kamu dan kekeluargaanmu dapat ${points.bought} poin kalau dia membeli ${namaUtama()} dan pembayarannya lunas selama lomba. Selama lomba, linkmu tidak memberi komisi uang karena hadiahnya dari lomba ini. Setelah lomba selesai, link yang sama memberi komisi Program Mitra.`],
   ['Kekeluargaanku kecil, bisa menang?', 'Bisa. Yang dihitung teman yang benar-benar belajar, bukan jumlah anggotanya. Tim kecil yang aktif bisa mengalahkan tim besar yang diam.'],
   ['Aku baru ikut di tengah jalan, masih sempat?', `Masih. Bonus peserta tercepat dibuka lagi dari nol mulai ${bonus.babak[1].label}. Pendaftaran dibuka sampai hari terakhir, dan poinmu dihitung sejak linkmu jadi.`],
   ['Kekeluargaanku belum ada di pilihan', 'Hubungi admin Talqeeh supaya ditambahkan sebelum kamu mendaftar. Jangan memilih kekeluargaan lain, karena tidak bisa diganti setelah daftar.'],
@@ -290,7 +290,7 @@ const AgentPanel = ({ me, misiSiap, bonusLeft, onChanged, pilihan, onPilih }) =>
   if (aff && aff.status === 'approved') {
     const link = `https://talqeeh.id/ajak/${aff.slug}`;
     const team = KEKELUARGAAN.find(k => aff.slug.startsWith(`${k.kode}-`));
-    const share = `Lagi belajar buat imtihan? Coba Talqeeh. Foto atau unggah diktatmu, nanti dibantu jadi ringkasan, flashcard, dan latihan soal. Gratis buat nyobain: ${link}${team ? `\n\nAku lagi ikut Piala Talqeeh mewakili ${team.nama}. Kalau kamu nyobain lewat link ini, kekeluargaanku dapat poin 🙏` : ""}`;
+    const share = `Lagi belajar buat imtihan? Coba Talqeeh. Foto atau unggah diktatmu, nanti dibantu jadi ringkasan, flashcard, dan latihan soal. Gratis buat nyobain: ${link}${team && masihLomba(aff.slug) ? `\n\nAku lagi ikut Piala Talqeeh mewakili ${team.nama}. Kalau kamu nyobain lewat link ini, kekeluargaanku dapat poin 🙏` : ""}`;
     const inTeam = !!team;
     const copy = async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch {} };
     return (<>
@@ -306,6 +306,13 @@ const AgentPanel = ({ me, misiSiap, bonusLeft, onChanged, pilihan, onPilih }) =>
           <button onClick={copy} className="btn btn-ghost px-4 text-sm shrink-0">{copied ? 'Tersalin' : 'Salin'}</button>
         </div>
         <a href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noopener" className="btn btn-primary !px-6 !py-3.5 !text-base mt-3 inline-flex">Share ke WhatsApp</a>
+        {pesertaPiala(aff.slug) && !masihLomba(aff.slug) && aff.amount > 0 && (
+          <div className="mt-5 rounded-xl bg-[#0c2a1f] p-4 text-[#ffffff]" data-kompetisi-komisi>
+            <p className="text-lg font-extrabold leading-snug text-[#fbd56f]">Linkmu sekarang dapat komisi</p>
+            <p className="mt-1 leading-relaxed">Lombanya sudah selesai, tapi linkmu tetap aktif. Kamu dapat {rp(aff.amount)} tiap ada yang membeli {namaUtama()} lewat link ini.</p>
+            <button type="button" onClick={() => window.navigate('/mitra')} className="mt-3 min-h-[44px] font-bold text-[#ffffff] underline decoration-2 underline-offset-[6px] decoration-[#fbd56f]">Buka dasbor mitra</button>
+          </div>
+        )}
         {me && <p className="mt-5 text-ink">Sumbanganmu untuk {me.kekeluargaan}: <b className="text-emerald-400">{me.poinTim} poin</b></p>}
         {me && <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2 text-center">
           {[['Daftar', me.daftar, 0], ['Nyobain', me.nyobain, points.tried], ['Balik belajar', me.balik, points.returned], ['Beli paket', me.beli || 0, points.bought]].map(([l, n, nilai]) => (
